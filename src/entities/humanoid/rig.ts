@@ -658,14 +658,16 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const src = inst.low(), M = sk.boneMatrices as Float32Array;
       const pos = src.getAttribute('position'), nor = src.getAttribute('normal'), si = src.getAttribute('skinIndex'), sw = src.getAttribute('skinWeight');
       const n = pos.count, P = new Float32Array(n * 3), N = new Int8Array(n * 3);
+      // the raw skin arrays (float weights, byte indices): on Safari, getComponent() here sometimes summed to NaN
+      const W = sw.array, S = si.array;
       const e = _inv.copy(root.matrixWorld).invert().elements;
       for (let i = 0; i < n; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
         let wx = 0, wy = 0, wz = 0, top = -1, best = 0;
         for (let j = 0; j < 4; j++) {
-          const w = sw.getComponent(i, j);
+          const w = W[i * 4 + j];
           if (w <= 0) continue;
-          const o = si.getComponent(i, j) * 16;
+          const o = S[i * 4 + j] * 16;
           if (w > top) { top = w; best = o; }
           wx += w * (M[o] * x + M[o + 4] * y + M[o + 8] * z + M[o + 12]);
           wy += w * (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z + M[o + 13]);
