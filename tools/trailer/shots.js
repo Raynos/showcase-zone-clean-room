@@ -55,13 +55,16 @@
     { name: 'pallet', hour: 15.5, dur: 3.4, async setup(G, g, T, c) {
       field(8, 'bandsaw');
       const e = def('big_pallet');
-      const m = G.spawn(e.kind, 86, -5, { level: e.level, variant: e.variant, elite: e, hpMul: 30, aggro: true });
+      const m = G.spawn(e.kind, 37.1, -14.0, { level: e.level, variant: e.variant, elite: e, hpMul: 30, aggro: true });
       c.m = m;
-      G.place(79, 1, 2.3);
+      G.place(44.5, -16.9, -1.20);
       await G.settleMobs();
+      calm(m);
+      m.pos.copy(m.home); m.vx = m.vz = 0;
+      m.yaw = Math.atan2(g.player.pos.x - m.pos.x, g.player.pos.z - m.pos.z);
       g.combat.target = m; m.gcd = 9; face(m);
-      g.trailer.orbit({ at: () => g.player.pos.clone().lerp(m.pos, 0.5), r: A(8.5, 10.5), h: 2.6, yaw: 2.3 + PI / 2 + 0.2, rate: 0.05, look: 0.7, fov: A(46, 60) });
-      await G.secs(0.4);
+      g.trailer.orbit({ at: () => g.player.pos.clone().lerp(m.pos, 0.49), r: A(7.4, 9.5), h: 1.85, yaw: 2.30, rate: 0.04, look: 1.30, fov: A(45, 59) });
+      await G.frames(1);
     }, async action(G, g, T, c) {
       const m = c.m; force(m, atk(m, 'ram'));
       await windup(m, 0.82);
