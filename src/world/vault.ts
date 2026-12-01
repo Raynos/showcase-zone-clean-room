@@ -4,7 +4,7 @@ import type { RAPIER } from '../core/physics';
 import { TAU, clamp, rand } from '../core/util';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
-import { barrierMat, portalMat, shaftMat } from '../gfx/energy';
+import { portalMat, shaftMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
@@ -92,6 +92,15 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
       g.box(1.08,0.28,0.79,{at:[x,y+dy+door.h-0.12,trimZ],color:LIMESTONE,layer:T.CONCRETE});
     }
     g.at(cx,y+dy,trimZ,0,()=>stoneArch(g,door.w/2+0.02,Math.min(0.72,h-dy-door.h-0.46),door.h,0.70,0.52,9));
+    if(w>=22){
+      for(const s of [-1,1]){
+        const x=cx+s*(door.w/2+sw*0.48), hanger=y+dy+Math.min(door.h+1.35,h-dy-0.6);
+        g.at(x,hanger,trimZ+face*0.37,side==='n'?0:Math.PI,()=>{
+          g.box(2.14,0.16,0.41,{color:BRONZE,layer:T.METAL});
+          cloth(g,Math.min(4.05,hanger-y-0.6),1.82,dy>0?0x35444a:0x764a36,'banner',0,0xc7a875);
+        });
+      }
+    }
   }
   // Continuous curved soffit, with transverse ribs below it and supports at each spring.
   roof.at(cx,y+h-rise-0.2,cz,0,()=>{
@@ -110,8 +119,8 @@ function platMesh(w: number, d: number, trim: number = PAL.cyan): THREE.Mesh {
   g.box(w, 0.5, d, { at: [0, -0.25, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, bevel: 0.06 });
   g.box(w + 0.16, 0.18, d + 0.16, { at: [0, -0.3, 0], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
   g.box(w * 0.5, 0.3, d * 0.5, { at: [0, -0.62, 0], color: PAL.slateDeep, layer: T.METAL });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.3, 0.06, 0.3, { at: [sx * (w / 2 - 0.3), 0.02, sz * (d / 2 - 0.3)], color: trim, emit: 2.4 });
-  g.cyl(0.3, 0.5, 0.5, 8, { at: [0, -1.0, 0], color: trim, emit: 1.6 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.3, 0.06, 0.3, { at: [sx * (w / 2 - 0.3), 0.02, sz * (d / 2 - 0.3)], color: trim, emit: 0.60 });
+  g.cyl(0.3, 0.5, 0.5, 8, { at: [0, -1.0, 0], color: BRONZE, layer:T.METAL });
   const m = g.mesh(worldMat());
   m.frustumCulled = false;
   return m;
@@ -133,13 +142,13 @@ export function build(game: Game) {
     }
     for (const [cx, cz, n] of [[-4.6, 64, 2], [4.5, 66.5, 3], [-4.4, 70.5, 1]] as const) for (let i = 0; i < n; i++)
       crate(g, 1.3, { x: cx, y: i * 1.3, z: cz, ry: cx + i * 0.6, color: i % 2 ? 0xb98548 : PAL.crate, alt: i % 2 === 0, col: i === 0 });
-    g.push().translate(0, 6.0, 60.9); pixelText(g, 'CHAMBER 1  LOGIC', 0.12, { color: PAL.cyan, emit: 2 }); g.pop();
+    g.push().translate(0, 6.0, 60.9); pixelText(g, 'CHAMBER 1  LOGIC', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 1: logic plates --------
     room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }]);
     // central pylon
     g.cyl(1.5, 1.9, 0.6, 8, { at: [0, 0.3, 45], color: PAL.slateDeep, layer: T.METAL, col: true });
     g.cyl(0.9, 1.1, 4.4, 8, { at: [0, 2.8, 45], color: PAL.slate, layer: T.PANEL, col: true, grad: 0.6 });
-    g.cyl(1.3, 0.9, 0.5, 8, { at: [0, 5.2, 45], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    g.cyl(1.3, 0.9, 0.5, 8, { at: [0, 5.2, 45], color: BRONZE, layer: T.METAL });
     // Differential regulator. The four rods meet their respective indicator on the central shaft.
     g.cyl(0.23,0.32,1.62,10,{at:[0,5.78,45],color:BRONZE,layer:T.METAL});
     for(const r of [0.86,1.20]) g.torus(r,0.085,6,24,{at:[0,5.94,45],rot:[Math.PI/2,0,0],color:BRONZE,layer:T.METAL});
@@ -152,13 +161,13 @@ export function build(game: Game) {
     }
     PLATE_POS.forEach(([px, pz], i) => {
       g.box(3.6, 0.16, 3.6, { at: [px, 0.08, pz], color: PAL.slateDeep, layer: T.METAL, bevel: 0.05 });
-      g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz + 1.95], color: PLATE_COL[i], emit: 1.2 }); g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz - 1.95], color: PLATE_COL[i], emit: 1.2 });
-      g.box(0.2, 0.06, 3.9, { at: [px + 1.95, 0.1, pz], color: PLATE_COL[i], emit: 1.2 }); g.box(0.2, 0.06, 3.9, { at: [px - 1.95, 0.1, pz], color: PLATE_COL[i], emit: 1.2 });
+      g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz + 1.95], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 }); g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz - 1.95], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 });
+      g.box(0.2, 0.06, 3.9, { at: [px + 1.95, 0.1, pz], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 }); g.box(0.2, 0.06, 3.9, { at: [px - 1.95, 0.1, pz], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 });
       // cable trench from plate to pylon
       const dx = -px, dz = 45 - pz, len = Math.hypot(dx, dz);
-      g.box(0.22, 0.05, len - 3.6, { at: [px / 2, 0.07, (pz + 45) / 2], rot: [0, Math.atan2(dx, dz), 0], color: PLATE_COL[i], emit: 0.7 });
+      g.box(0.22, 0.05, len - 3.6, { at: [px / 2, 0.07, (pz + 45) / 2], rot: [0, Math.atan2(dx, dz), 0], color: BRONZE, layer:T.METAL });
     });
-    g.push().translate(0, 7.6, 30.9); pixelText(g, 'CHAMBER 2  COMBAT', 0.12, { color: PAL.amber, emit: 2 }); g.pop();
+    g.push().translate(0, 7.6, 30.9); pixelText(g, 'CHAMBER 2  COMBAT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 2: combat --------
     room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], { floor: 0x99938a });
     // thresholds: two rooms' end walls stand 0.8 m apart, and the floor slabs stop at the walls, so
@@ -170,20 +179,20 @@ export function build(game: Game) {
     }
     for (const [px, pz] of [[-7.5, 16], [7.5, 16], [-7.5, 2], [7.5, 2]] as const) {
       g.box(2.2, 10, 2.2, { at: [px, 5, pz], color: LIMESTONE, layer: T.BRICK, uvScale:0.30,col: true, bevel: 0.14, grad: 0.55 });
-      g.box(2.5, 0.7, 2.5, { at: [px, 1.6, pz], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+      g.box(2.5, 0.7, 2.5, { at: [px, 1.6, pz], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
       g.box(2.6, 0.6, 2.6, { at: [px, 0.3, pz], color: PAL.slateDeep, layer: T.METAL });
       for (const a of [0, 1, 2, 3]) g.box(0.14, 5, 0.14, { at: [px + Math.cos(a * TAU / 4 + 0.785) * 1.56, 5.5, pz + Math.sin(a * TAU / 4 + 0.785) * 1.56], color: BRONZE, layer: T.METAL });
     }
     g.torus(4.5, 0.1, 4, 36, { at: [0, 0.07, 9], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
-    g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: PAL.cyan, emit: 2 }); g.pop();
+    g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 3: the ascent shaft --------
     room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP }]);
     const ledge = (x0: number, x1: number, z0: number, z1: number, h: number, sup = true) => {
       const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       g.box(w, 0.5, d, { at: [cx, h - 0.25, cz], color: PAL.slate, layer: T.PLATE, col: true, uvScale: 0.35, bevel: 0.05 });
       g.box(w + 0.14, 0.2, d + 0.14, { at: [cx, h - 0.34, cz], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
-      g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z0 + 0.25], color: PAL.cyan, emit: 1.6 }); g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z1 - 0.25], color: PAL.cyan, emit: 1.6 });
+      g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z0 + 0.25], color: 0xbfaa72, emit: 0.42 }); g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z1 - 0.25], color: 0xbfaa72, emit: 0.42 });
       if (sup) g.box(0.5, h - 0.5, 0.5, { at: [cx, (h - 0.5) / 2, cz], color: PAL.slateDeep, layer: T.METAL, col: true });
     };
     // warm-up steps on the west side
@@ -211,9 +220,9 @@ export function build(game: Game) {
       // Ropes follow the wall outside the existing lift travel.
       for(const z of [-34.5,-25.1])g.cyl(0.055,0.055,19.5,5,{at:[side*9.82,11.35,z],color:0x4d493e,layer:T.METAL});
     }
-    g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-    for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: PAL.cyan, emit: 2.6 });
-    g.push().translate(0, UP + 6.6, -41.1); pixelText(g, 'EXAMINATION', 0.14, { color: PAL.red, emit: 2.2 }); g.pop();
+    g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
+    for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: 0xeac493, emit: 0.68 });
+    g.push().translate(0, UP + 6.6, -41.1); pixelText(g, 'EXAMINATION', 0.14, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 4: examination hall (upper level) --------
     room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5 }], { floor: 0x87847c });
     g.torus(13, 0.14, 4, 48, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xa47a4c, layer: T.METAL });
@@ -221,7 +230,11 @@ export function build(game: Game) {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + 0.39, px = Math.cos(a) * 15.6, pz = -65 + Math.sin(a) * 19.5;
       g.cyl(0.9, 1.2, 14, 8, { at: [px, UP + 7, pz], color: LIMESTONE, layer:T.BRICK, uvScale:0.33,col: true, grad: 0.5 });
-      g.cyl(1.3, 1.3, 0.5, 8, { at: [px, UP + 2.0, pz], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.lathe([[1.24,0.02],[1.37,0.12],[1.37,0.40],[1.20,0.52],[1.14,0.74]],12,
+        {at:[px,UP,pz],color:0xa99e87,layer:T.CONCRETE});
+      g.lathe([[0.95,0],[1.06,0.15],[1.07,0.57],[1.23,0.72],[1.28,0.88]],12,
+        {at:[px,UP+12.94,pz],color:0xb6aa93,layer:T.CONCRETE});
+      g.cyl(1.22,1.22,0.18,10,{at:[px,UP+2,pz],color:BRONZE,layer:T.METAL});
       g.sphere(0.4, 8, 6, { at: [px, UP + 4.2, pz], color: 0xedbb76, emit: 0.65 });
     }
     // examiner's dais + certification seal on the back wall
@@ -235,15 +248,15 @@ export function build(game: Game) {
     g.at(0,UP,-87.19,0,()=>stoneArch(g,5.35,4.50,4.35,0.78,0.76));
     g.cyl(5, 5.6, 0.5, 20, { at: [0, UP + 0.25, -82], color: PAL.concrete, layer: T.CONCRETE, col: true });
     g.torus(3.2, 0.5, 8, 28, { at: [0, UP + 5.6, -87.2], color: PAL.slate, layer: T.METAL });
-    g.torus(3.2, 0.2, 6, 28, { at: [0, UP + 5.6, -86.95], color: PAL.cyan, emit: 1.8 });
-    g.push().translate(0, UP + 10.4, -87.1); pixelText(g, 'CERTIFICATION', 0.18, { color: PAL.amber, emit: 2 }); g.pop();
+    g.torus(3.2, 0.2, 6, 28, { at: [0, UP + 5.6, -86.95], color: BRONZE, layer: T.METAL });
+    g.push().translate(0, UP + 10.4, -87.1); pixelText(g, 'CERTIFICATION', 0.18, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // chest plinth
     g.box(2.4, 0.5, 1.8, { at: [0, UP + 0.75, -78.5], color: PAL.slateDeep, layer: T.METAL, bevel: 0.08, col: true });
     roof.pop();
   });
 }
 
-interface Door { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; half: number }
+interface Door { mesh: THREE.Group; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; half: number }
 type Stage = 'idle' | 'logic' | 'combatWait' | 'combat' | 'ascent' | 'bossWait' | 'intro' | 'boss' | 'done';
 const FIGHT: Array<Array<[RobotKind, number, RobotVariant?, string?]>> = [
   [['mite', 5], ['pallet', 2]],
@@ -283,13 +296,12 @@ export class Vault implements System {
     // the floors are polished plate: they show the rooms' lights and whoever stands on them (gfx/mirror.ts)
     g.mirror.plane = () => (g.interior === 'vault' ? (g.player.pos.z < -42 ? Y + UP : Y) + 0.06 : null);
     // doors: 0 logic exit, 1 combat entry, 2 combat exit, 3 boss entry
-    this.doors.push(this.door(30 - 0.8, 0, 2.5, 5, 0x3fe3ff), this.door(26 + 0.8, 0, 2.5, 5, 0xff8a2e), this.door(-8 - 0.8, 0, 2.5, 5, 0xff8a2e), this.door(-42 - 0.8, UP, 3, 5.5, 0xff3c1a));
+    this.doors.push(this.door(30 - 0.8, 0, 2.5, 5), this.door(26 + 0.8, 0, 2.5, 5), this.door(-8 - 0.8, 0, 2.5, 5), this.door(-42 - 0.8, UP, 3, 5.5));
     // arrival portal (the way back out)
     const back = new THREE.Mesh(new THREE.CircleGeometry(2.1, 36), portalMat(0x3fe3ff, 0xffffff));
     back.position.set(X, Y + 3.2, 76.9); back.rotation.y = Math.PI; this.group.add(back);
     addEmitter(g, { loop: 'portal', x: X, y: Y + 3.2, z: 76.9, r: 18, vol: 0.7, interior: 'vault' });
     addEmitter(g, { loop: 'portal', x: X, y: Y + UP + 5.6, z: -86.9, r: 22, vol: 0.7, interior: 'vault', on: () => this.stage === 'done' });
-    for (const d of this.doors) addEmitter(g, { loop: 'arc', x: d.x, y: d.y + 2.5, z: d.z, r: 13, vol: 0.5, interior: 'vault', on: () => !d.want });
     g.interact.add({ id: 'vault_leave', pos: new THREE.Vector3(X, Y + 1, 74.5), radius: 3, icon: 'star', label: 'Leave the vault', enabled: () => g.interior === 'vault', onUse: () => this.leave() });
     // ---- logic plates ----
     PLATE_POS.forEach(([px, pz], i) => {
@@ -355,11 +367,31 @@ export class Vault implements System {
     g.addSystem(this);
   }
 
-  private door(z: number, y: number, half: number, h: number, color: number): Door {
-    const mat = barrierMat(color, [half * 2, h]);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, h), mat);
-    mesh.position.set(X, Y + y + h / 2, z); mesh.renderOrder = 6; this.group.add(mesh);
-    return { mesh, mat, col: null, open: 0, want: false, x: X, y: Y + y, z, half };
+  private door(z:number, y:number, half:number, h:number):Door {
+    const mesh=new THREE.Group();
+    for(const side of [-1,1]){
+      const leaf=new Geo(), cx=side*half/2;
+      for(let i=0;i<5;i++) leaf.box(half/5-0.015,h-0.04,0.32,
+        {at:[side*(i+0.5)*half/5,h/2,0],color:i%3?0x635744:0x70614a,layer:T.TIMBER,uvScale:0.62});
+      for(const face of [-1,1]){
+        for(const py of [0.46,h*0.54,h-0.43]){
+          leaf.box(half,0.25,0.12,{at:[cx,py,face*0.20],color:CAST_IRON,layer:T.METAL});
+          for(const i of [0.16,0.80])leaf.cyl(0.078,0.084,0.10,6,
+            {at:[side*i*half,py,face*0.29],rot:[Math.PI/2,0,0],color:BRONZE,layer:T.METAL});
+        }
+        leaf.box(0.13,h,0.14,{at:[side*0.09,h/2,face*0.21],color:BRONZE,layer:T.METAL});
+        leaf.torus(0.25,0.048,6,14,{at:[side*0.39,h*0.47,face*0.26],color:BRONZE,layer:T.METAL});
+      }
+      mesh.add(leaf.mesh(worldMat()));
+    }
+    mesh.position.set(X,Y+y,z);this.group.add(mesh);
+    return {mesh,col:null,open:0,want:false,x:X,y:Y+y,z,half};
+  }
+  private poseDoor(d:Door){
+    const offset=d.open*d.open*(3-2*d.open)*(d.half+0.12);
+    d.mesh.children[0].position.x=-offset;
+    d.mesh.children[1].position.x=offset;
+    d.mesh.visible=d.open<1;
   }
   private setDoor(i: number, open: boolean, snap = false) {
     const d = this.doors[i], g = this.game;
@@ -367,7 +399,7 @@ export class Vault implements System {
     d.want = open;
     if (!open && !d.col) d.col = g.physics.addBox(d.x, d.y + 4, d.z, d.half + 0.4, 5, 0.5);
     else if (open && d.col) { g.physics.remove(d.col); d.col = null; }
-    if (snap) { d.open = open ? 1 : 0; d.mat.uniforms.uOpen.value = d.open; d.mesh.visible = !open; }
+    if (snap) { d.open = open ? 1 : 0; this.poseDoor(d); }
   }
 
   enter() {
@@ -580,10 +612,8 @@ export class Vault implements System {
     for (const d of this.doors) {
       const target = d.want ? 1 : 0;
       if (d.open !== target) {
-        d.mesh.visible = true;
         d.open = target > d.open ? Math.min(1, d.open + rdt / 0.9) : Math.max(0, d.open - rdt / 0.4);
-        d.mat.uniforms.uOpen.value = d.open;
-        if (d.open >= 1) d.mesh.visible = false;
+        this.poseDoor(d);
       }
     }
     if (this.stage === 'logic') this.updateLogic(dt);
