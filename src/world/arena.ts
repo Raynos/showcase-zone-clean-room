@@ -15,7 +15,7 @@ import type { Mob } from '../systems/mobs';
 import { TITAN_YARD } from './east';
 import type { InteriorLook } from './environment';
 import { ARENA, PAL } from './layout';
-import { crate, crateBox, pixelText } from './props';
+import { cloth, crate, crateBox, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 
 /**
@@ -49,6 +49,33 @@ const PHASE_SUB = ['', 'Phase 1 · Stacked', 'Phase 2 · Unpacked', 'Phase 3 · 
 // ------------------------------------------------------------------------------------------------
 // Static shell
 // ------------------------------------------------------------------------------------------------
+/** Arched furnace-hall glazing. Recess, pale ribbed glass, and projecting sill have separate depths. */
+function clerestory(g: Geo, bay: number) {
+  const outline=(r:number,base:number,head:number):Array<[number,number]>=>{
+    const pts:Array<[number,number]>=[[-r,base],[r,base]];
+    for(let i=0;i<=12;i++){const a=i*Math.PI/12;pts.push([r*Math.cos(a),head+r*Math.sin(a)]);}
+    return pts;
+  };
+  const r=4.12, head=39.0, foot=32.6;
+  g.extrude(outline(r+0.45,foot-0.34,head),0.5,{at:[0,0,-0.29],color:0x514b40,layer:T.METAL});
+  g.extrude(outline(r,foot,head),0.12,{at:[0,0,-0.57],color:bay%8<4?0xacb8ba:0x81959d,emit:0.38,grad:0.61});
+  for(const frac of [-0.5,0,0.5]){
+    const x=r*frac, top=head+Math.sqrt(r*r-x*x);
+    g.box(0.16,top-foot,0.22,{at:[x,(top+foot)/2,-0.73],color:0x47453e,layer:T.METAL});
+  }
+  for(const y of [foot+2.2,head,head+2.2]){
+    const w=y>head?2*Math.sqrt(r*r-(y-head)**2):r*2;
+    g.box(w,0.14,0.22,{at:[0,y,-0.73],color:0x47453e,layer:T.METAL});
+  }
+  for(let i=0;i<9;i++){
+    const a=(i+0.05)*Math.PI/9,b=(i+0.95)*Math.PI/9;
+    const p=(angle:number,rad:number):[number,number]=>[rad*Math.cos(angle),head+rad*Math.sin(angle)];
+    g.extrude([p(a,r+0.1),p(a,r+0.95),p(b,r+0.95),p(b,r+0.1)],0.77,
+      {at:[0,0,-0.37],color:i%3===0?0xbdb19b:0xa59c8b,layer:T.CONCRETE,uvScale:0.48});
+  }
+  g.box(9.8,0.40,1.05,{at:[0,foot-0.35,-0.48],color:0xae9f85,layer:T.BRICK});
+}
+
 export function build(game: Game) {
   const g = game.chunks.named('arena'), roof = game.chunks.named('arena_roof');
   const ringLine = (b: Geo, R: number, w: number, y: number, h: number, o: { color: number; layer?: number; emit?: number; uv?: 'world' | 'fit'; uvScale?: number }, n = 64) => {
@@ -59,13 +86,13 @@ export function build(game: Game) {
   };
   g.at(X, Y, Z, 0, () => {
     // ---------------- floor: matte mid-grey so additive telegraphs read ----------------
-    g.cyl(62, 62, 2, 48, { at: [0, -1, 0], color: 0x727982, layer: T.CONCRETE, uv: 'world', uvScale: 0.09 });
+    g.cyl(62, 62, 2, 48, { at: [0, -1, 0], color: 0x88847b, layer: T.PAVER, uv: 'world', uvScale: 0.34 });
     g.colBox(128, 4, 128, { at: [0, -2, 0] });   // a slab, not a 62 m cylinder: cheap and robust under the character controller
     g.cyl(10, 10, 0.06, 40, { at: [0, 0.0, 0], color: 0x4a515a, layer: T.PLATE, uv: 'world', uvScale: 0.18 });
-    ringLine(g, 10.2, 0.7, 0.04, 0.07, { color: PAL.orange, emit: 0.35 }, 40);
+    ringLine(g, 10.2, 0.7, 0.04, 0.07, { color: 0x9f7954, layer:T.METAL }, 40);
     ringLine(g, 26, 0.5, 0.035, 0.07, { color: 0xc4c9cf });
-    ringLine(g, 42, 1.3, 0.035, 0.07, { color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 }, 96);
-    ringLine(g, 56.6, 0.9, 0.035, 0.07, { color: 0xd9502a, emit: 0.25 }, 96);
+    ringLine(g, 42, 1.3, 0.035, 0.07, { color: 0x9a8668, layer: T.PLATE, uvScale: 0.5 }, 96);
+    ringLine(g, 56.6, 0.9, 0.035, 0.07, { color: 0x99734e, layer: T.METAL }, 96);
     for (let k = 0; k < 8; k++) {
       // wedge boundaries (paint) and vent strips down each wedge's centre line
       const ab = Math.PI / 8 + k * Math.PI / 4, av = k * Math.PI / 4;
@@ -95,7 +122,7 @@ export function build(game: Game) {
         // local frame: +z points out of the arena, the inner face is z = 0
         if (i === 0) {
           // the entry: lintel over an 11 m door, alcove behind it
-          g.box(W, H - 8.6, 4, { at: [0, 8.6 + (H - 8.6) / 2, 2], color: 0x8791a0, layer: T.TILE, col: true, grad: 0.8, uvScale: 0.12 });
+          g.box(W, H - 8.6, 4, { at: [0, 8.6 + (H - 8.6) / 2, 2], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.8, uvScale: 0.12 });
           for (const sx of [-1, 1]) g.box(0.9, 8.6, 2.6, { at: [sx * 5.75, 4.3, 0.6], color: PAL.slateLight, layer: T.METAL, col: true, grad: 0.6 });
           for (const sx of [-1, 1]) g.box(0.18, 6.6, 0.18, { at: [sx * 5.2, 4.0, -0.75], color: PAL.amber, emit: 2 });
           g.box(W, 1.3, 2.9, { at: [0, 9.2, 0.4], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.4 });
@@ -104,11 +131,11 @@ export function build(game: Game) {
           g.box(13, 2, 18, { at: [0, -1, 9], color: 0x727982, layer: T.CONCRETE, col: true, uv: 'world', uvScale: 0.12 });
           g.box(4, 0.06, 15, { at: [0, 0.03, 8.5], color: PAL.slate, layer: T.PLATE, uv: 'world', uvScale: 0.3 });
           for (const sx of [-1, 1]) {
-            g.box(1.5, 8.6, 16.5, { at: [sx * 6.4, 4.3, 8.4], color: 0x8791a0, layer: T.TILE, col: true, grad: 0.75, uvScale: 0.2 });
+            g.box(1.5, 8.6, 16.5, { at: [sx * 6.4, 4.3, 8.4], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.75, uvScale: 0.2 });
             g.box(0.2, 0.7, 15, { at: [sx * 5.6, 1.5, 8.4], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-            for (const pz of [3.5, 8.5, 13.5]) g.box(0.14, 5.4, 0.3, { at: [sx * 5.6, 4.8, pz], color: PAL.cyan, emit: 2.2 });
+            for (const pz of [3.5, 8.5, 13.5]) g.box(0.14, 5.4, 0.3, { at: [sx * 5.6, 4.8, pz], color: 0xbb9865, layer:T.METAL });
           }
-          g.box(14.4, 8.6, 1.5, { at: [0, 4.3, 17.4], color: 0x8791a0, layer: T.TILE, col: true, grad: 0.75, uvScale: 0.2 });
+          g.box(14.4, 8.6, 1.5, { at: [0, 4.3, 17.4], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.75, uvScale: 0.2 });
           roof.box(14.4, 1, 18, { at: [X, Y + 9.1, Z + WR + 8.6], color: PAL.slate, layer: T.PANEL, uvScale: 0.2 });
           for (const pz of [4, 9, 14]) roof.box(5, 0.12, 0.6, { at: [X, Y + 8.55, Z + WR + pz], color: 0xbfefff, emit: 2.4 });
           g.cyl(3.4, 3.8, 0.3, 20, { at: [0, 0.15, 14], color: PAL.concrete, layer: T.CONCRETE, col: true });
@@ -118,11 +145,12 @@ export function build(game: Game) {
             crate(g, 1.4, { x: cx, y: j * 1.4, z: cz, ry: cx + j * 0.5, color: j % 2 ? 0xb98548 : PAL.crate, alt: j % 2 === 1, col: j === 0 });
           return;
         }
-        g.box(W, H, 4, { at: [0, H / 2, 2], color: 0x8791a0, layer: T.TILE, col: true, grad: 0.75, uvScale: 0.12 });
+        g.box(W, H, 4, { at: [0, H / 2, 2], color: 0xb4a997, layer: T.BRICK, col: true, grad: 0.65, uvScale: 0.20 });
+        clerestory(g,i);
         // seam rib + light strip
         g.box(1.4, H - 2, 1.7, { at: [W / 2 - 0.25, (H - 2) / 2, -0.6], color: PAL.slateLight, layer: T.METAL, grad: 0.5 });
-        g.box(0.24, 24, 0.24, { at: [W / 2 - 0.25, 30, -1.52], color: PAL.cyan, emit: 2.2 });
-        g.box(0.24, 7, 0.24, { at: [W / 2 - 0.25, 10.4, -1.52], color: PAL.amber, emit: 1.8 });
+        g.cyl(0.22,0.22,28,8,{at:[W/2-0.25,29,-1.52],color:0x82735c,layer:T.METAL});
+        for(const y of [13.6,24,34,42]) g.box(0.68,0.24,0.65,{at:[W/2-0.25,y,-1.42],color:0x49493f,layer:T.METAL});
         // gantry ring at 16 m
         g.box(W, 0.35, 3.4, { at: [0, 16, -1.7], color: PAL.slateDark, layer: T.GRATE, uv: 'world', uvScale: 0.4 });
         g.box(W, 0.55, 0.4, { at: [0, 15.65, -3.3], color: PAL.orange, layer: T.METAL });
@@ -131,9 +159,10 @@ export function build(game: Game) {
         for (const px of [-4, 0, 4]) g.box(0.12, 1.3, 0.12, { at: [px, 16.6, -3.3], color: PAL.slateDeep, layer: T.METAL });
         for (const px of [-5.2, 5.2]) g.box(0.3, 4.6, 0.3, { at: [px, 14.0, -1.6], rot: [0.75, 0, 0], color: PAL.slateDeep, layer: T.METAL });
         // upper bands
-        g.box(W, 1.5, 0.4, { at: [0, 38, -0.2], color: PAL.orangeDeep, layer: T.STRIPE, uv: 'world', uvScale: 0.22 });
+        g.box(W, 0.76, 0.65, { at: [0, 31.8, -0.28], color: 0x998f7a, layer: T.BRICK, uvScale: 0.30 });
         g.box(W, 0.6, 0.6, { at: [0, 45, -0.3], color: PAL.slateDeep, layer: T.METAL });
         if (k === 0) {
+          g.at(-3.95,24,-1.59,0,()=>cloth(g,6.0,2.05,0x6d4337,'banner',0,0xbda170));
           // cargo bay door
           g.box(10.2, 14, 1.0, { at: [0, 7, -0.5], color: PAL.slateDeep, layer: T.METAL, col: true });
           g.box(8.6, 12.6, 0.5, { at: [0, 6.4, -1.05], color: PAL.slate, layer: T.PANEL, uvScale: 0.3, grad: 0.6 });
@@ -150,7 +179,7 @@ export function build(game: Game) {
           g.cyl(5.4, 5.4, 0.7, 20, { at: [0, 28, -0.25], rot: [Math.PI / 2, 0, 0], color: PAL.slateDeep, layer: T.METAL });
           // (a dark throat with a lit rim and a guard over the blades: a flat lit disc behind them read as a sticker on the wall)
           g.cyl(4.5, 4.5, 0.1, 20, { at: [0, 28, -0.64], rot: [Math.PI / 2, 0, 0], color: 0x123842, emit: 0.3 });
-          g.torus(4.3, 0.16, 6, 28, { at: [0, 28, -0.72], color: 0x5ef0ff, emit: 1.6 });
+          g.torus(4.3, 0.16, 6, 28, { at: [0, 28, -0.72], color: 0x9a8162, layer: T.METAL });
           for (const rr of [1.9, 3.3]) g.torus(rr, 0.07, 5, 24, { at: [0, 28, -1.16], color: PAL.slateDark, layer: T.METAL });
           for (let b = 0; b < 4; b++) g.box(9.6, 0.12, 0.12, { at: [0, 28, -1.16], rot: [0, 0, (b / 4) * Math.PI + 0.2], color: PAL.slateDark, layer: T.METAL });
           g.torus(5.1, 0.5, 8, 28, { at: [0, 28, -0.7], color: PAL.orange, layer: T.METAL });
@@ -313,7 +342,7 @@ export class Arena implements System {
     // ---- floodlight lenses + beams ----
     {
       const lg = new Geo();
-      this.shaftM = beamMat(LOOKS[1].lamp, 0.42);
+      this.shaftM = beamMat(LOOKS[1].lamp, 0.17);
       for (let i = 1; i < N; i++) {
         if (i % 4 !== 1 && i % 4 !== 3) continue;
         const a = (i / N) * TAU, sx = Math.sin(a), cz = Math.cos(a);
@@ -387,7 +416,7 @@ export class Arena implements System {
       const eg = new Geo();
       eg.cyl(4.2, 4.6, 0.5, 20, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE });
       eg.torus(3.3, 0.5, 8, 28, { at: [0, 4.3, 0], color: PAL.slate, layer: T.METAL });
-      eg.torus(3.3, 0.2, 6, 28, { at: [0, 4.3, 0.28], color: PAL.cyan, emit: 2.2 });
+      eg.torus(3.3, 0.2, 6, 28, { at: [0, 4.3, 0.28], color: 0xbb9865, layer:T.METAL });
       for (const sx of [-1, 1]) { eg.box(1.3, 1.8, 1.5, { at: [sx * 3.6, 1.3, 0], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.1 }); eg.box(1.36, 0.4, 1.56, { at: [sx * 3.6, 1.9, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' }); }
       this.exitGate.add(eg.mesh(worldMat()));
       this.exitPortal = portalMat(0x3fe3ff, 0xffffff); this.exitPortal.uniforms.uOn.value = 0;
@@ -1035,7 +1064,7 @@ export class Arena implements System {
       this.lampCol.lerp(_c2.setHex(tg.lamp), k);
       this.lampFlick = Math.max(0, this.lampFlick - rdt * 2);
       const pulse = this.lookPhase >= 3 ? 0.8 + Math.sin(this.t * 5) * 0.2 : 1;
-      this.lamps.color.copy(this.lampCol).multiplyScalar(3.4 * pulse);
+      this.lamps.color.copy(this.lampCol).multiplyScalar(1.35 * pulse);
       (this.shaftM.uniforms.uColor.value as THREE.Color).copy(this.lampCol);
     }
     // safety net: nobody leaves the hall through the floor

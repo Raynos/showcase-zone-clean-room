@@ -6,13 +6,14 @@ import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { barrierMat, portalMat, shaftMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
-import type { Geo } from '../gfx/geo';
+import { Geo } from '../gfx/geo';
+import { worldMat } from '../gfx/material';
 import { addGlow, type Glow } from '../gfx/lighting';
 import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGate } from './layout';
 import { piece, pieceShape } from './pieces';
-import { crate, pixelIcon, pixelText } from './props';
+import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 
 const _v = new THREE.Vector3();
@@ -161,27 +162,27 @@ export function buildEast(game: Game) {
       const g = chunks.solid(c.x, c.z);
       g.at(c.x, y0, c.z, 0, () => {
         g.box(S + 2, 0.8, S + 2, { at: [0, 0.2, 0], color: PAL.concrete, layer: T.CONCRETE, col: true, uvScale: 0.25 });
-        g.box(S - 1, 0.1, S - 1, { at: [0, 0.62, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.3 });
+        g.box(S - 1, 0.1, S - 1, { at: [0, 0.62, 0], color: 0xa69d8a, layer: T.PAVER, uvScale: 0.35 });
         // centre ring marking
-        g.torus(5, 0.12, 4, 36, { at: [0, 0.68, 0], rot: [Math.PI / 2, 0, 0], color: ci === 1 ? PAL.red : PAL.orange, emit: 1.2 });
-        g.torus(2.2, 0.08, 4, 24, { at: [0, 0.68, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.2 });
+        g.torus(5, 0.12, 4, 36, { at: [0, 0.68, 0], rot: [Math.PI / 2, 0, 0], color: 0xa7875d, layer:T.METAL });
+        g.torus(2.2, 0.08, 4, 24, { at: [0, 0.68, 0], rot: [Math.PI / 2, 0, 0], color: 0x797467, layer:T.METAL });
         const seg = (x: number, z: number, w: number, d: number) => {
-          g.box(w, wallH, d, { at: [x, wallH / 2 + 0.6, z], color: PAL.slate, layer: T.PANEL, col: true, bevel: 0.08, grad: 0.7, uvScale: 0.3 });
-          g.box(w + 0.2, 0.5, d + 0.2, { at: [x, wallH + 0.85, z], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+          g.box(w, wallH, d, { at: [x, wallH / 2 + 0.6, z], color: ci===1?0x997d68:0xc3b8a1, layer: ci===1?T.REDBRICK:T.BRICK, col:true, bevel:0.08, grad:0.71, uvScale:0.36 });
+          g.box(w + 0.2, 0.5, d + 0.2, { at: [x, wallH + 0.85, z], color: 0xaaa08a, layer:T.CONCRETE, uvScale:0.5 });
           // both faces (a wall between two courts is fought against from either side): a dark kick plate, a
           // rail, ribs every few metres with a lamp strip on every other one
           const alongX = w > d, L = alongX ? w : d, n = Math.max(1, Math.round(L / 3.3)), f = 0.5;
           for (const side of [-1, 1]) {
             const face = (u: number, out: number, y: number, bw: number, bh: number, bd: number, o: Record<string, unknown>) =>
               g.box(alongX ? bw : bd, bh, alongX ? bd : bw, { at: [x + (alongX ? u : side * (f + out)), y + 0.6, z + (alongX ? side * (f + out) : u)], col: 'none', ...o });
-            face(0, 0.04, 0.6, L - 0.2, 1.2, 0.08, { color: PAL.slateDeep, layer: T.PLATE, uv: 'world', uvScale: 0.4 });
-            face(0, 0.08, 1.3, L - 0.2, 0.12, 0.16, { color: PAL.orange, layer: T.METAL });
+            face(0, 0.04, 0.6, L - 0.2, 1.2, 0.08, { color: 0x766f62, layer:T.BRICK, uv: 'world', uvScale: 0.4 });
+            face(0, 0.08, 1.3, L - 0.2, 0.12, 0.16, { color: 0x988269, layer:T.METAL });
             for (let i = 0; i < n; i++) {
               const u = (i + 0.5 - n / 2) * (L / n);
-              face(u, 0.14, wallH / 2, 0.5, wallH, 0.28, { color: PAL.slateDark, layer: T.METAL, grad: 0.7 });
+              face(u, 0.14, wallH / 2, 0.5, wallH, 0.28, { color: 0xa99e85, layer:T.BRICK, grad:0.71 });
               face(u, 0.2, 0.3, 0.8, 0.6, 0.4, { color: PAL.concrete, layer: T.CONCRETE });
-              face(u, 0.2, wallH - 0.25, 0.7, 0.3, 0.4, { color: PAL.orange, layer: T.METAL });
-              if ((i + n) % 2 === 0) face(u, 0.3, wallH / 2 + 0.5, 0.12, wallH - 3.2, 0.05, { color: ci === 1 ? PAL.red : PAL.amber, emit: 1.6 });
+              face(u, 0.2, wallH - 0.25, 0.7, 0.3, 0.4, { color: 0x988269, layer:T.METAL });
+              if ((i + n) % 2 === 0) face(u, 0.3, wallH / 2 + 0.5, 0.12, wallH - 3.2, 0.05, { color: 0x8d785d, layer:T.METAL });
             }
           }
         };
@@ -192,27 +193,74 @@ export function buildEast(game: Game) {
           for (const s of [-1, 1]) { const o = s * (door / 2 + w / 2); if (axis === 'z') seg(o, pos, w, 1); else seg(pos, o, 1, w); }
           // door frame
           for (const s of [-1, 1]) { const o = s * (door / 2 + 0.1); const at: [number, number, number] = axis === 'z' ? [o, wallH / 2 + 0.9, pos] : [pos, wallH / 2 + 0.9, o]; g.box(axis === 'z' ? 0.5 : 1.4, wallH + 0.6, axis === 'z' ? 1.4 : 0.5, { at, color: PAL.slateDark, layer: T.METAL, bevel: 0.06 }); }
+          g.at(axis==='z'?0:pos,0,axis==='z'?pos:0,axis==='z'?0:Math.PI/2,()=>{
+            for(const side of [-1,1]){
+              const x=side*(door/2+0.34);
+              g.box(0.51,6.72,0.73,{at:[x,9.97,0],color:0x635b4b,layer:T.TIMBER});
+              g.box(0.31,1.51,0.31,{at:[x-side*0.4,12.63,0],rot:[0,0,-side*0.65],color:0x635b4b,layer:T.TIMBER});
+              g.cyl(0.48,0.48,0.28,12,{at:[x,12.76,0.45],rot:[Math.PI/2,0,0],color:0x817353,layer:T.METAL});
+            }
+            g.box(door+1.63,0.57,0.91,{at:[0,13.38,0],color:0x635b4b,layer:T.TIMBER});
+          });
         };
         split('z', -hs, false);                    // north: solid
         split('z', hs, ci === 0);                  // south: entrance on court A only
         split('x', hs, ci > 0);                    // east: door toward the previous court
         if (ci === 2) split('x', -hs, false);      // far west end
+        // Each court's machinery sits on its closed north wall. The centre stays open for the spawns.
+        g.at(0,0,-hs,0,()=>{
+          if(ci===0){
+            // Stone spectator arcade and the inspection guild's pennants.
+            for(const x of [-7.35,-2.45,2.45,7.35]){
+              for(let i=0;i<9;i++){
+                const a=(i+0.015)*Math.PI/9,b=(i+0.985)*Math.PI/9;
+                const p=(a:number,r:number):[number,number]=>[x+Math.cos(a)*r,6.68+Math.sin(a)*r];
+                g.extrude([p(a,1.95),p(a,2.50),p(b,2.50),p(b,1.95)],0.90,{color:i===4?0xc6bba3:0xa99f89,layer:T.CONCRETE,uvScale:0.55});
+              }
+            }
+            for(const x of [-7.35,7.35])g.at(x,6.9,0.86,0,()=>cloth(g,3.1,1.55,0x3b4a50,'banner',0.10,0xc1a16c));
+          }else if(ci===1){
+            // Three fire mouths feed a pair of tapered brick furnace chimneys.
+            for(const x of [-7.2,0,7.2]){
+              g.box(3.7,3.5,0.18,{at:[x,2.52,0.62],color:0x504537,layer:T.METAL});
+              g.box(2.75,1.72,0.20,{at:[x,2.44,0.77],color:0xdf9556,emit:0.85});
+              for(let i=-2;i<=2;i++)g.box(0.12,1.84,0.14,{at:[x+i*0.55,2.44,0.90],color:0x403d35,layer:T.METAL});
+              g.extrude([[-2.15,0],[2.15,0],[1.18,1.7],[-1.18,1.7]],1.07,{at:[x,4.0,0.34],color:0x6a6251,layer:T.METAL});
+            }
+            for(const x of [-6.4,6.4]){
+              const height=x<0?8.6:6.9;
+              g.cylUp(0.77,1.36,height,12,{at:[x,5.9,0],color:0xa99780,layer:T.REDBRICK,uvScale:0.43});
+              for(const dy of [0.5,height*0.57,height-0.28])g.cyl(1.38-dy/height*0.57,1.38-dy/height*0.57,0.20,12,{at:[x,5.9+dy,0],color:0x585346,layer:T.METAL});
+            }
+          }else{
+            // Bronze shift bell between braced oak bents, high above the final encounter.
+            for(const x of [-4.05,4.05]){
+              g.box(0.54,6.8,0.77,{at:[x,9.45,0],color:0x6c5841,layer:T.TIMBER});
+              g.box(0.31,2.40,0.37,{at:[x-Math.sign(x)*0.67,11.52,0.12],rot:[0,0,-Math.sign(x)*Math.PI/4],color:0x645141,layer:T.TIMBER});
+            }
+            g.box(8.9,0.64,0.88,{at:[0,12.74,0],color:0x594b3c,layer:T.TIMBER});
+            g.box(0.41,0.83,0.43,{at:[0,12.03,0],color:0x45473e,layer:T.METAL});
+            g.lathe([[1.70,0],[1.83,0.15],[1.78,0.32],[1.47,0.48],[1.18,0.96],[0.94,1.82],[0.74,2.18],[0.34,2.43],[0.01,2.45]],20,
+              {at:[0,9.32,0],color:0x867852,layer:T.METAL});
+            g.sphere(0.28,9,7,{at:[0,9.26,0],color:0x564b3e,layer:T.METAL});
+          }
+        });
         // corner towers
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
           if (ci > 0 && sx === 1) continue;
           g.box(2, wallH + 2.4, 2, { at: [sx * hs, (wallH + 2.4) / 2 + 0.6, sz * hs], color: PAL.concrete, layer: T.CONCRETE, col: true, bevel: 0.12, grad: 0.7 });
-          g.sphere(0.35, 8, 6, { at: [sx * hs, wallH + 3.5, sz * hs], color: ci === 1 ? PAL.red : PAL.amber, emit: 2.4 });
+          g.sphere(0.35, 8, 6, { at: [sx * hs, wallH + 3.5, sz * hs], color: 0xc99758, emit:0.65 });
         }
         // spawn pads in the corners
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.5, 1.5, 0.08, 12, { at: [sx * (hs - 3.4), 0.68, sz * (hs - 3.4)], color: PAL.slateDeep, layer: T.GRATE });
-        g.push().translate(0, wallH + 2.2, -hs + 0.55); pixelText(g, ['COURT I', 'COURT II', 'COURT III'][ci], 0.2, { color: PAL.amber, emit: 1.8 }); g.pop();
+        g.push().translate(0, wallH + 2.2, -hs + 0.55); pixelText(g, ['COURT I', 'COURT II', 'COURT III'][ci], 0.2, { color: 0xe1c89d, emit:0.20 }); g.pop();
       });
     });
     // entrance arch + sign on court A's south side, and the start console
     const A = GAUNTLET.courts[0], g = chunks.solid(A.x, A.z);
     g.at(A.x, y0, A.z + hs, 0, () => {
       g.box(8, 1.6, 1.6, { at: [0, wallH + 2.0, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.08 });
-      g.push().translate(0, wallH + 2.0, 0.82); pixelText(g, 'THE GAUNTLET', 0.16, { color: PAL.red, emit: 2.2 }); g.pop();
+      g.push().translate(0, wallH + 2.0, 0.82); pixelText(g, 'THE GAUNTLET', 0.16, { color: 0xe4d0ac, emit:0.22 }); g.pop();
       g.box(6, 0.3, 4, { at: [0, 0.35, 2.4], rot: [0.1, 0, 0], color: PAL.slate, layer: T.PLATE, col: true });
     });
     g.at(A.x, y0 + 0.6, A.z, 0, () => {
@@ -224,7 +272,7 @@ export function buildEast(game: Game) {
 }
 
 interface Gate { def: BandGate; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; warnT: number }
-interface Door { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; h: number }
+interface Door { mesh: THREE.Mesh; mat: THREE.ShaderMaterial | null; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; h: number }
 interface WaveDef { court: number; spawns: Array<[RobotKind, number, RobotVariant?, string?]>; title: string }
 const WAVES: WaveDef[] = [
   { court: 0, title: 'Wave 1 · Swarm', spawns: [['mite', 7], ['pallet', 2]] },
@@ -329,9 +377,9 @@ export class East implements System {
     // ---- gauntlet doors: 0 entrance, 1 A|B, 2 B|C ----
     {
       const S = GAUNTLET.size, hs = S / 2, y = GAUNTLET.y + 0.3, C = GAUNTLET.courts;
-      this.doors.push(this.makeDoor(C[0].x, y, C[0].z + hs, 0, 2.5, 6.4, 0xff5a2a));
-      this.doors.push(this.makeDoor(C[1].x + hs, y, C[1].z, Math.PI / 2, 2.5, 6.4, 0xff5a2a));
-      this.doors.push(this.makeDoor(C[2].x + hs, y, C[2].z, Math.PI / 2, 2.5, 6.4, 0xff5a2a));
+      this.doors.push(this.makeDoor(C[0].x, y, C[0].z + hs, 0, 2.5, 6.4));
+      this.doors.push(this.makeDoor(C[1].x + hs, y, C[1].z, Math.PI / 2, 2.5, 6.4));
+      this.doors.push(this.makeDoor(C[2].x + hs, y, C[2].z, Math.PI / 2, 2.5, 6.4));
       // every door stands open while the gauntlet is idle: a reload must never find the player behind a sealed one
       for (const d of this.doors) { d.want = true; this.snapDoor(d); }
       g.interact.add({ id: 'gauntlet_start', pos: new THREE.Vector3(C[0].x, y + 0.5, C[0].z), radius: 3, icon: 'skull', priority: 1,
@@ -380,16 +428,37 @@ export class East implements System {
     if (def.lock === 'level10') return st.d.level >= 10 || !!st.flag('gate_service');
     return !!st.flag('gate_' + def.id);
   }
-  private makeDoor(x: number, y: number, z: number, yaw: number, half: number, h: number, color: number): Door {
-    const mat = barrierMat(color, [half * 2, h]);
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, h), mat);
-    mesh.position.set(x, y + h / 2, z); mesh.rotation.y = yaw; mesh.renderOrder = 6;
+  private makeDoor(x: number, y: number, z: number, yaw: number, half: number, h: number, color?: number): Door {
+    const mat = color !== undefined ? barrierMat(color,[half*2,h]) : null;
+    let mesh: THREE.Mesh;
+    if(mat){
+      mesh=new THREE.Mesh(new THREE.PlaneGeometry(half*2,h),mat);
+      mesh.renderOrder=6;
+    }else{
+      const grille=new Geo();
+      for(let i=0;i<9;i++){
+        const px=(i/8-0.5)*(half*2-0.24);
+        grille.box(0.13,h-0.3,0.19,{at:[px,h/2+0.12,0],color:0x56574b,layer:T.METAL});
+        grille.cone(0.13,0.36,4,{at:[px,0.18,0],rot:[0,0,Math.PI],color:0x7f7762,layer:T.METAL});
+      }
+      for(const py of [0.65,h*0.53,h-0.27])grille.box(half*2,0.23,0.27,{at:[0,py,0],color:0x8d7a56,layer:T.METAL});
+      mesh=grille.mesh(worldMat());
+    }
+    mesh.position.set(x,mat?y+h/2:y,z);mesh.rotation.y=yaw;
     this.game.scene.add(mesh);
     const d: Door = { mesh, mat, col: null, open: 0, want: false, x, y, z, yaw, half, h };
-    addEmitter(this.game, { loop: 'arc', x, y: y + h / 2, z, r: 15, vol: 0.5, on: () => !d.want });
+    if(mat)addEmitter(this.game, { loop: 'arc', x, y: y + h / 2, z, r: 15, vol: 0.5, on: () => !d.want });
     return d;
   }
-  private snapDoor(d: Door) { d.open = d.want ? 1 : 0; d.mat.uniforms.uOpen.value = d.open; d.mesh.visible = !d.want; this.doorCollider(d); }
+  private poseDoor(d:Door) {
+    if(d.mat){
+      d.mat.uniforms.uOpen.value=d.open;
+      d.mesh.visible=d.open<1;
+    }else{
+      d.mesh.position.y=d.y+d.h*d.open;
+    }
+  }
+  private snapDoor(d: Door) { d.open = d.want ? 1 : 0; this.poseDoor(d); this.doorCollider(d); }
   private doorCollider(d: Door | Gate) {
     const g = this.game, closed = !d.want;
     if (closed && !d.col) d.col = g.physics.addBox(d.x, d.y + 6, d.z, d.half + 0.2, 7, 0.4, d.yaw);
@@ -561,10 +630,8 @@ export class East implements System {
     for (const d of [...this.doors, this.titanDoor]) {
       const target = d.want ? 1 : 0;
       if (d.open !== target) {
-        d.mesh.visible = true;
         d.open = target > d.open ? Math.min(1, d.open + rdt / 0.9) : Math.max(0, d.open - rdt / 0.5);
-        d.mat.uniforms.uOpen.value = d.open;
-        if (d.open >= 1) d.mesh.visible = false;
+        this.poseDoor(d);
       }
     }
     // lit beacons breathe embers

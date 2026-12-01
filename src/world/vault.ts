@@ -13,7 +13,7 @@ import type { Mob } from '../systems/mobs';
 import type { InteriorLook } from './environment';
 import { PAL, VAULT, VAULT_PORTAL } from './layout';
 import { piece } from './pieces';
-import { crate, pixelText } from './props';
+import { cloth, crate, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 import { WardenExam } from '../systems/mechanics/exam';
 
@@ -23,71 +23,92 @@ import { WardenExam } from '../systems/mechanics/exam';
  *   -> EXAMINATION hall with the Vault Warden (-88..-42, on the upper level)
  */
 const X = VAULT.x, Y = VAULT.y, UP = 16;
-const LOOK: InteriorLook = { fog: 0x16343f, fogD: 0.0045, hemiSky: 0xc4e6f2, hemiGround: 0x7a6650, hemiI: 2.5, exposure: 1.08, light: 0xdff2ff, lightI: 3.2, lightDir: [0.35, 1, 0.42] };
+const LOOK: InteriorLook = { fog: 0x464a48, fogD: 0.0042, hemiSky: 0xc8d1dd, hemiGround: 0x87745e, hemiI: 1.8, exposure: 1.04, light: 0xffe3bb, lightI: 3.0, lightDir: [0.82, 1, 0.32] };
 const PLATE_COL = [0x3fe3ff, 0xff8a2e, 0xffd23a, 0xb07cff];
 const PLATE_POS: Array<[number, number]> = [[-6.5, 51.5], [6.5, 51.5], [-6.5, 38.5], [6.5, 38.5]];
 
 interface RoomDoor { side: 'n' | 's'; w: number; h: number; y?: number }
-function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, doors: RoomDoor[], o: { floor?: number; trim?: number; wall?: number } = {}) {
-  const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, th = 1.6;
-  // floor slab + inset plating
-  g.box(w + th * 2, 1.2, d + th * 2, { at: [cx, y - 0.6, cz], color: PAL.slateDeep, layer: T.CONCRETE, col: true, uvScale: 0.25 });
-  g.box(w - 0.6, 0.06, d - 0.6, { at: [cx, y + 0.02, cz], color: o.floor ?? 0x8f98a2, layer: T.CONCRETE, uvScale: 0.16 });
-  g.box(Math.min(5, w * 0.3), 0.04, d - 0.6, { at: [cx, y + 0.045, cz], color: PAL.slate, layer: T.PLATE, uvScale: 0.3 });
-  // floor edge light gutters
-  for (const sx of [-1, 1]) g.box(0.16, 0.05, d - 1.2, { at: [cx + sx * (w / 2 - 0.45), y + 0.06, cz], color: o.trim ?? PAL.cyan, emit: 1.5 });
-  const wallCol = o.wall ?? 0x6f7985;
-  const wallSeg = (px: number, pz: number, sw: number, sd: number, py = y, ph = h) => {
-    g.box(sw, ph, sd, { at: [px, py + ph / 2, pz], color: wallCol, layer: T.PANEL, col: true, grad: 0.55, uvScale: 0.22 });
-  };
-  // long side walls with ribs and light strips
-  for (const sx of [-1, 1]) {
-    const px = cx + sx * (w / 2 + th / 2);
-    wallSeg(px, cz, th, d + th * 2);
-    g.box(0.25, 0.7, d, { at: [px - sx * (th / 2 + 0.1), y + 1.5, cz], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-    const n = Math.max(2, Math.round(d / 7));
-    for (let i = 0; i < n; i++) {
-      const pz = z0 + ((i + 0.5) / n) * d;
-      g.box(0.7, h, 1.3, { at: [px - sx * (th / 2 + 0.3), y + h / 2, pz], color: PAL.slateLight, layer: T.METAL, grad: 0.6, bevel: 0.08 });
-      g.box(0.12, h - 3.4, 0.36, { at: [px - sx * (th / 2 + 0.68), y + h / 2 + 0.4, pz], color: o.trim ?? PAL.cyan, emit: 2.1 });
-      g.box(1.0, 0.5, 1.6, { at: [px - sx * (th / 2 + 0.3), y + 0.25, pz], color: PAL.slateDeep, layer: T.METAL });
-    }
-    // conduit run
-    g.box(0.3, 0.3, d, { at: [px - sx * (th / 2 + 0.2), y + h - 1.2, cz], color: PAL.orangeDeep, layer: T.METAL });
-    g.box(0.2, 0.2, d, { at: [px - sx * (th / 2 + 0.16), y + h - 1.75, cz], color: PAL.steel, layer: T.METAL });
-  }
-  // end walls with door gaps
-  for (const side of ['n', 's'] as const) {
-    const pz = side === 'n' ? z0 - th / 2 : z1 + th / 2;
-    const dr = doors.find((q) => q.side === side);
-    if (!dr) { wallSeg(cx, pz, w, th); continue; }
-    const dy = dr.y ?? 0, sw = (w - dr.w) / 2;
-    wallSeg(cx - dr.w / 2 - sw / 2, pz, sw, th); wallSeg(cx + dr.w / 2 + sw / 2, pz, sw, th);
-    if (dy > 0.01) wallSeg(cx, pz, dr.w, th, y, dy);
-    if (h - dy - dr.h > 0.01) wallSeg(cx, pz, dr.w, th, y + dy + dr.h, h - dy - dr.h);
-    // door frame
-    const face = side === 'n' ? 1 : -1;
-    for (const sx of [-1, 1]) {
-      g.box(0.7, dr.h + 0.5, th + 0.5, { at: [cx + sx * (dr.w / 2 + 0.3), y + dy + (dr.h + 0.5) / 2, pz], color: PAL.slate, layer: T.METAL, bevel: 0.08 });
-      g.box(0.14, dr.h - 0.8, 0.14, { at: [cx + sx * (dr.w / 2 - 0.02), y + dy + dr.h / 2, pz + face * (th / 2 + 0.22)], color: PAL.amber, emit: 1.8 });
-    }
-    g.box(dr.w + 1.9, 0.8, th + 0.5, { at: [cx, y + dy + dr.h + 0.4, pz], color: PAL.slate, layer: T.METAL, bevel: 0.08 });
-    g.box(dr.w + 1.4, 0.3, th + 0.6, { at: [cx, y + dy + dr.h + 0.95, pz], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-  }
-  // ceiling: beams + light panels (no shadows so the fake key light reaches the floor)
-  roof.box(w + th * 2, 1, d + th * 2, { at: [cx, y + h + 0.5, cz], color: PAL.slate, layer: T.PANEL, uvScale: 0.2 });
-  const nb = Math.max(2, Math.round(d / 6));
-  for (let i = 0; i < nb; i++) {
-    const pz = z0 + ((i + 0.5) / nb) * d;
-    roof.box(w, 0.7, 0.7, { at: [cx, y + h - 0.35, pz], color: PAL.slate, layer: T.METAL });
-    roof.box(w * 0.42, 0.12, 0.5, { at: [cx, y + h - 0.76, pz], color: 0xbfefff, emit: 2.6 });
+const LIMESTONE = 0xb2aa99, BASALT = 0x716e65, CAST_IRON = 0x544f43, BRONZE = 0x9c8053;
+const STONE_COURSES = [0xc5bca9, 0xb0a795, 0xbcb3a0, 0xa7a08f, 0xb3ae9f];
+
+/** Individual tapering voussoirs support a shallow elliptical vault. Local floor lies in XY. */
+function stoneArch(g: Geo, rx: number, rise: number, spring: number, depth: number, thickness: number, count = 13) {
+  const point = (a: number, t: number): [number, number] => [(rx + t) * Math.cos(a), spring + (rise + t) * Math.sin(a)];
+  for (let i = 0; i < count; i++) {
+    const a = (i + 0.018) * Math.PI / count, b = (i + 0.982) * Math.PI / count;
+    const key = i === (count - 1) / 2;
+    const t = thickness * (key ? 1.23 : 1);
+    g.extrude([point(a,0),point(a,t),point(b,t),point(b,0)],depth + (key ? 0.11 : 0),
+      {color:STONE_COURSES[i % STONE_COURSES.length],layer:T.CONCRETE,uvScale:0.55,col:'none'});
   }
 }
 
+/** A shielded glass lamp under a pitched hood, against the wall in local XY. */
+function wallLamp(g: Geo, x: number, y: number, z: number, yaw: number) {
+  g.at(x,y,z,yaw,()=>{
+    g.box(0.55,0.93,0.26,{at:[0,0,-0.03],color:CAST_IRON,layer:T.METAL});
+    g.cyl(0.28,0.20,0.66,6,{at:[0,0,0.22],color:0xffcd85,emit:0.90});
+    g.cyl(0.16,0.43,0.28,6,{at:[0,0.45,0.22],color:BRONZE,layer:T.METAL});
+    g.cyl(0.26,0.16,0.16,6,{at:[0,-0.40,0.22],color:CAST_IRON,layer:T.METAL});
+    for(const side of [-1,1]) g.box(0.04,0.66,0.04,{at:[side*0.16,0,0.39],color:CAST_IRON,layer:T.METAL});
+  });
+}
+
+function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, doors: RoomDoor[], o: { floor?: number } = {}) {
+  const w=x1-x0, d=z1-z0, cx=(x0+x1)/2, cz=(z0+z1)/2, th=1.6;
+  g.box(w+th*2,1.2,d+th*2,{at:[cx,y-0.6,cz],color:BASALT,layer:T.CONCRETE,col:true,uvScale:0.4});
+  g.box(w-0.6,0.06,d-0.6,{at:[cx,y+0.02,cz],color:o.floor??0x999487,layer:T.PAVER,uvScale:0.28});
+  g.box(Math.min(4.0,w*0.25),0.04,d-0.6,{at:[cx,y+0.045,cz],color:0x858078,layer:T.PLATE,uvScale:0.32});
+  const wall = (x:number,z:number,sw:number,sd:number,py=y,ph=h) => {
+    g.box(sw,ph,sd,{at:[x,py+ph/2,z],color:LIMESTONE,layer:T.BRICK,col:true,grad:0.71,uvScale:0.29});
+  };
+  const rise=Math.min(h*0.31,w*0.22), spring=h-rise-0.60;
+  const bays=Math.max(2,Math.round(d/8.5));
+  for(const side of [-1,1]){
+    const face=cx+side*w/2;
+    wall(face+side*th/2,cz,th,d+th*2);
+    g.box(0.25,0.95,d,{at:[face-side*0.1,y+0.47,cz],color:BASALT,layer:T.BRICK,uvScale:0.35});
+    g.box(0.32,0.19,d,{at:[face-side*0.13,y+1.02,cz],color:0x9f988c,layer:T.CONCRETE});
+    for(let i=0;i<bays;i++){
+      const z=z0+(i+0.5)*d/bays;
+      g.box(0.65,spring,0.84,{at:[face-side*0.28,y+spring/2,z],color:0xa8a08e,layer:T.BRICK,uvScale:0.34,grad:0.72});
+      g.box(0.91,0.54,1.15,{at:[face-side*0.31,y+0.28,z],color:BASALT,layer:T.CONCRETE});
+      g.box(0.91,0.32,1.1,{at:[face-side*0.31,y+spring-0.13,z],color:0xc3bba7,layer:T.CONCRETE});
+      wallLamp(g,face-side*0.57,y+Math.min(3.65,spring-0.75),z,-side*Math.PI/2);
+    }
+  }
+  for(const side of ['n','s'] as const){
+    const face=side==='n'?1:-1, pz=side==='n'?z0-th/2:z1+th/2;
+    const door=doors.find(d=>d.side===side);
+    if(!door){wall(cx,pz,w,th);continue;}
+    const dy=door.y??0, sw=(w-door.w)/2;
+    wall(cx-door.w/2-sw/2,pz,sw,th);wall(cx+door.w/2+sw/2,pz,sw,th);
+    if(dy>0.01)wall(cx,pz,door.w,th,y,dy);
+    if(h-dy-door.h>0.01)wall(cx,pz,door.w,th,y+dy+door.h,h-dy-door.h);
+    const trimZ=pz+face*(th/2+0.15);
+    for(const s of [-1,1]){
+      const x=cx+s*(door.w/2+0.42);
+      g.box(0.84,door.h,0.65,{at:[x,y+dy+door.h/2,trimZ],color:STONE_COURSES[2],layer:T.BRICK,uvScale:0.41});
+      g.box(1.08,0.28,0.79,{at:[x,y+dy+door.h-0.12,trimZ],color:LIMESTONE,layer:T.CONCRETE});
+    }
+    g.at(cx,y+dy,trimZ,0,()=>stoneArch(g,door.w/2+0.02,Math.min(0.72,h-dy-door.h-0.46),door.h,0.70,0.52,9));
+  }
+  // Continuous curved soffit, with transverse ribs below it and supports at each spring.
+  roof.at(cx,y+h-rise-0.2,cz,0,()=>{
+    const arc:Array<[number,number]>=[];
+    for(let i=0;i<=14;i++){const a=i*Math.PI/14;arc.push([w/2*Math.cos(a),rise*Math.sin(a)]);}
+    arc.push([-w/2, rise+0.8],[w/2,rise+0.8]);
+    roof.extrude(arc,d+0.14,{color:0x887e6d,layer:T.REDBRICK,uvScale:0.29,col:'none'});
+  });
+  for(let i=0;i<bays;i++){
+    const z=z0+(i+0.5)*d/bays;
+    roof.at(cx,y,z,0,()=>stoneArch(roof,w/2-0.57,rise,spring,0.76,0.52));
+  }
+}
 function platMesh(w: number, d: number, trim: number = PAL.cyan): THREE.Mesh {
   const g = new Geo();
   g.box(w, 0.5, d, { at: [0, -0.25, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, bevel: 0.06 });
-  g.box(w + 0.16, 0.18, d + 0.16, { at: [0, -0.3, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+  g.box(w + 0.16, 0.18, d + 0.16, { at: [0, -0.3, 0], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
   g.box(w * 0.5, 0.3, d * 0.5, { at: [0, -0.62, 0], color: PAL.slateDeep, layer: T.METAL });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.3, 0.06, 0.3, { at: [sx * (w / 2 - 0.3), 0.02, sz * (d / 2 - 0.3)], color: trim, emit: 2.4 });
   g.cyl(0.3, 0.5, 0.5, 8, { at: [0, -1.0, 0], color: trim, emit: 1.6 });
@@ -119,6 +140,16 @@ export function build(game: Game) {
     g.cyl(1.5, 1.9, 0.6, 8, { at: [0, 0.3, 45], color: PAL.slateDeep, layer: T.METAL, col: true });
     g.cyl(0.9, 1.1, 4.4, 8, { at: [0, 2.8, 45], color: PAL.slate, layer: T.PANEL, col: true, grad: 0.6 });
     g.cyl(1.3, 0.9, 0.5, 8, { at: [0, 5.2, 45], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    // Differential regulator. The four rods meet their respective indicator on the central shaft.
+    g.cyl(0.23,0.32,1.62,10,{at:[0,5.78,45],color:BRONZE,layer:T.METAL});
+    for(const r of [0.86,1.20]) g.torus(r,0.085,6,24,{at:[0,5.94,45],rot:[Math.PI/2,0,0],color:BRONZE,layer:T.METAL});
+    for(const [px,pz] of PLATE_POS){
+      const a=Math.atan2(px,pz-45);
+      g.at(0,5.94,45,a,()=>{
+        g.box(0.12,0.11,1.38,{at:[0,0,0.6],color:CAST_IRON,layer:T.METAL});
+        g.cyl(0.09,0.09,1.63,8,{at:[0,-0.85,1.12],color:BRONZE,layer:T.METAL});
+      });
+    }
     PLATE_POS.forEach(([px, pz], i) => {
       g.box(3.6, 0.16, 3.6, { at: [px, 0.08, pz], color: PAL.slateDeep, layer: T.METAL, bevel: 0.05 });
       g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz + 1.95], color: PLATE_COL[i], emit: 1.2 }); g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz - 1.95], color: PLATE_COL[i], emit: 1.2 });
@@ -129,7 +160,7 @@ export function build(game: Game) {
     });
     g.push().translate(0, 7.6, 30.9); pixelText(g, 'CHAMBER 2  COMBAT', 0.12, { color: PAL.amber, emit: 2 }); g.pop();
     // -------- chamber 2: combat --------
-    room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], { trim: PAL.amber });
+    room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], { floor: 0x99938a });
     // thresholds: two rooms' end walls stand 0.8 m apart, and the floor slabs stop at the walls, so
     // each doorway had a 5 x 0.8 m slot the hero's capsule (0.72 m across) could drop through
     // (QA 2026-11-26: walking south at x 199.9, the hero sank at z 28.2 and fell to y -260)
@@ -138,12 +169,12 @@ export function build(game: Game) {
       g.box(5, 0.05, 0.8, { at: [0, 0.025, tz], color: PAL.slate, layer: T.PLATE, uvScale: 0.3 });
     }
     for (const [px, pz] of [[-7.5, 16], [7.5, 16], [-7.5, 2], [7.5, 2]] as const) {
-      g.box(2.2, 10, 2.2, { at: [px, 5, pz], color: PAL.slate, layer: T.PANEL, col: true, bevel: 0.14, grad: 0.55 });
+      g.box(2.2, 10, 2.2, { at: [px, 5, pz], color: LIMESTONE, layer: T.BRICK, uvScale:0.30,col: true, bevel: 0.14, grad: 0.55 });
       g.box(2.5, 0.7, 2.5, { at: [px, 1.6, pz], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
       g.box(2.6, 0.6, 2.6, { at: [px, 0.3, pz], color: PAL.slateDeep, layer: T.METAL });
-      for (const a of [0, 1, 2, 3]) g.box(0.14, 5, 0.14, { at: [px + Math.cos(a * TAU / 4 + 0.785) * 1.56, 5.5, pz + Math.sin(a * TAU / 4 + 0.785) * 1.56], color: PAL.amber, emit: 1.6 });
+      for (const a of [0, 1, 2, 3]) g.box(0.14, 5, 0.14, { at: [px + Math.cos(a * TAU / 4 + 0.785) * 1.56, 5.5, pz + Math.sin(a * TAU / 4 + 0.785) * 1.56], color: BRONZE, layer: T.METAL });
     }
-    g.torus(4.5, 0.1, 4, 36, { at: [0, 0.07, 9], rot: [Math.PI / 2, 0, 0], color: PAL.amber, emit: 1.3 });
+    g.torus(4.5, 0.1, 4, 36, { at: [0, 0.07, 9], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
     g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: PAL.cyan, emit: 2 }); g.pop();
     // -------- chamber 3: the ascent shaft --------
@@ -151,7 +182,7 @@ export function build(game: Game) {
     const ledge = (x0: number, x1: number, z0: number, z1: number, h: number, sup = true) => {
       const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       g.box(w, 0.5, d, { at: [cx, h - 0.25, cz], color: PAL.slate, layer: T.PLATE, col: true, uvScale: 0.35, bevel: 0.05 });
-      g.box(w + 0.14, 0.2, d + 0.14, { at: [cx, h - 0.34, cz], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+      g.box(w + 0.14, 0.2, d + 0.14, { at: [cx, h - 0.34, cz], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
       g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z0 + 0.25], color: PAL.cyan, emit: 1.6 }); g.box(w - 0.5, 0.05, 0.14, { at: [cx, h + 0.02, z1 - 0.25], color: PAL.cyan, emit: 1.6 });
       if (sup) g.box(0.5, h - 0.5, 0.5, { at: [cx, (h - 0.5) / 2, cz], color: PAL.slateDeep, layer: T.METAL, col: true });
     };
@@ -169,20 +200,39 @@ export function build(game: Game) {
       for (let x = x0 + 0.3; x <= x1; x += 2.35) g.box(0.1, 1.0, 0.1, { at: [x, h + 0.5, z], color: PAL.slateDeep, layer: T.METAL });
     }
     // hazard floor decals + shaft uplights
+    // Rope drums and sheaves over the lift rails mark the shaft's height from below.
+    for(const side of [-1,1]){
+      const x=side*8.3;
+      g.box(1.35,0.42,8.1,{at:[x,21.1,-29.8],color:CAST_IRON,layer:T.METAL});
+      for(const z of [-33.4,-26.2]){
+        g.cyl(1.12,1.12,0.65,20,{at:[x,21.85,z],rot:[0,0,Math.PI/2],color:BRONZE,layer:T.METAL});
+        for(const xx of [x-0.40,x+0.40])g.torus(1.16,0.11,6,20,{at:[xx,21.85,z],rot:[0,Math.PI/2,0],color:CAST_IRON,layer:T.METAL});
+      }
+      // Ropes follow the wall outside the existing lift travel.
+      for(const z of [-34.5,-25.1])g.cyl(0.055,0.055,19.5,5,{at:[side*9.82,11.35,z],color:0x4d493e,layer:T.METAL});
+    }
     g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
     for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: PAL.cyan, emit: 2.6 });
     g.push().translate(0, UP + 6.6, -41.1); pixelText(g, 'EXAMINATION', 0.14, { color: PAL.red, emit: 2.2 }); g.pop();
     // -------- chamber 4: examination hall (upper level) --------
-    room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5 }], { trim: 0xff5a3c, floor: 0x7a8088 });
-    g.torus(13, 0.14, 4, 48, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xff5a3c, emit: 1.4 });
-    g.torus(6, 0.1, 4, 36, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.3 });
+    room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5 }], { floor: 0x87847c });
+    g.torus(13, 0.14, 4, 48, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xa47a4c, layer: T.METAL });
+    g.torus(6, 0.1, 4, 36, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xad9270, layer: T.METAL });
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + 0.39, px = Math.cos(a) * 15.6, pz = -65 + Math.sin(a) * 19.5;
-      g.cyl(0.9, 1.2, 14, 8, { at: [px, UP + 7, pz], color: PAL.slate, layer: T.PANEL, col: true, grad: 0.5 });
+      g.cyl(0.9, 1.2, 14, 8, { at: [px, UP + 7, pz], color: LIMESTONE, layer:T.BRICK, uvScale:0.33,col: true, grad: 0.5 });
       g.cyl(1.3, 1.3, 0.5, 8, { at: [px, UP + 2.0, pz], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g.sphere(0.4, 8, 6, { at: [px, UP + 4.2, pz], color: 0xff5a3c, emit: 2.6 });
+      g.sphere(0.4, 8, 6, { at: [px, UP + 4.2, pz], color: 0xedbb76, emit: 0.65 });
     }
     // examiner's dais + certification seal on the back wall
+    for(const side of [-1,1]){
+      const x=side*7.2;
+      g.at(x,UP+11.6,-87.1,0,()=>{
+        g.cyl(0.09,0.09,3.25,9,{rot:[0,0,Math.PI/2],color:BRONZE,layer:T.METAL});
+        cloth(g,6.15,2.80,0x664033,'banner',0,0xc3a975);
+      });
+    }
+    g.at(0,UP,-87.19,0,()=>stoneArch(g,5.35,4.50,4.35,0.78,0.76));
     g.cyl(5, 5.6, 0.5, 20, { at: [0, UP + 0.25, -82], color: PAL.concrete, layer: T.CONCRETE, col: true });
     g.torus(3.2, 0.5, 8, 28, { at: [0, UP + 5.6, -87.2], color: PAL.slate, layer: T.METAL });
     g.torus(3.2, 0.2, 6, 28, { at: [0, UP + 5.6, -86.95], color: PAL.cyan, emit: 1.8 });
