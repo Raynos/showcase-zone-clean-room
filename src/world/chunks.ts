@@ -120,9 +120,10 @@ class Store {
     P[o3] = g.pos[v3]; P[o3 + 1] = g.pos[v3 + 1]; P[o3 + 2] = g.pos[v3 + 2];
     this.U[o * 2] = g.uv[v * 2]; this.U[o * 2 + 1] = g.uv[v * 2 + 1];
     NL[o4] = Math.round(g.nor[v3] * 127); NL[o4 + 1] = Math.round(g.nor[v3 + 1] * 127); NL[o4 + 2] = Math.round(g.nor[v3 + 2] * 127);
-    NL[o4 + 3] = g.lay[v];
+    // A negative layer byte tags the window response and retains its actual surface index.
+    NL[o4 + 3] = g.emi[v] < 0 ? -1-g.lay[v] : g.lay[v];
     CE[o4] = packSqrt(g.col[v3], COLOR_MAX); CE[o4 + 1] = packSqrt(g.col[v3 + 1], COLOR_MAX); CE[o4 + 2] = packSqrt(g.col[v3 + 2], COLOR_MAX);
-    CE[o4 + 3] = packSqrt(g.emi[v], EMIT_MAX);
+    CE[o4 + 3] = packSqrt(Math.abs(g.emi[v]), EMIT_MAX);
     if (this.SW) this.SW[o4] = Math.round(Math.min(1, Math.max(0, g.swy[v] || 0)) * 255);
     this.AO[o * 2] = AO_NONE; this.AO[o * 2 + 1] = AO_NONE;
   }
@@ -192,7 +193,7 @@ function packedMaterial(wind: boolean): WorldMaterial {
     const decl = 'attribute float aLayer; attribute float aEmit;', colour = '#include <color_vertex>';
     if (!sh.vertexShader.includes(decl) || !sh.vertexShader.includes(colour)) console.error('chunks: world vertex shader changed, packed attributes are not wired up');
     sh.vertexShader = sh.vertexShader
-      .replace(decl, `attribute vec4 aNL; attribute vec4 aCE; attribute vec2 aAO; varying vec2 vYardAO;\n#define aLayer (aNL.w * 127.0)\n#define aEmit (aCE.a * aCE.a * ${EMIT_MAX.toFixed(2)})`)
+      .replace(decl, `attribute vec4 aNL; attribute vec4 aCE; attribute vec2 aAO; varying vec2 vYardAO;\n#define aLayer (aNL.w < 0.0 ? -1.0-aNL.w*127.0 : aNL.w*127.0)\n#define aEmit ((aNL.w < 0.0 ? -1.0 : 1.0) * aCE.a * aCE.a * ${EMIT_MAX.toFixed(2)})`)
       .replace(colour, `${colour}\nvColor.rgb = aCE.rgb * aCE.rgb * ${COLOR_MAX.toFixed(1)}; vYardAO = aAO * ${(1 / 256).toFixed(8)};`);
     // baked occlusion (gfx/lighting.ts): per-vertex foot and eave distances, and the ground contact map for what lies flat
     sh.fragmentShader = '#define YARD_VAO\n#define YARD_GAO\n' + sh.fragmentShader;

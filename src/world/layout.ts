@@ -4,13 +4,13 @@ import { clamp01, fbm, ridged, smooth, vnoise, lerp } from '../core/util';
 export const HALF = 250;
 
 export const PAL = {
-  orange: 0xf28a2e, orangeDeep: 0xd9641a, orangeLight: 0xffb35c, rust: 0xa8451f, amber: 0xffa53a,
+  orange: 0xad7747, orangeDeep: 0x865133, orangeLight: 0xc39765, rust: 0x814e39, amber: 0xe3af70,
   cream: 0xf3e3c8, sand: 0xd9c19a, plaster: 0xeed9b8, plasterWarm: 0xe8c79a,
   slate: 0x5b6470, slateDark: 0x383e47, slateDeep: 0x23272e, slateLight: 0x8a939e, steel: 0x9aa4ae, concrete: 0xb3b1a8, stone: 0x8d9299,
-  cyan: 0x3fe3ff, cyanDeep: 0x1aa6c9, teal: 0x2b7f8c, tealDark: 0x1d4f5c,
-  wood: 0xb07a45, woodDark: 0x6e4a2a, woodLight: 0xd6a66a, crate: 0xc9955a,
+  cyan: 0x94b5b0, cyanDeep: 0x547c7c, teal: 0x516f71, tealDark: 0x1d4f5c,
+  wood: 0x947557, woodDark: 0x5b4937, woodLight: 0xb6a07e, crate: 0xad8e68,
   leafOrange: 0x8b8651, leafRust: 0x796345, leafGold: 0xa99a5d, leafTeal: 0x586f62, leafDeep: 0x595c3d,
-  white: 0xffffff, black: 0x15171a, red: 0xe5432e, yellow: 0xffcf3a, purple: 0x9a6cff, green: 0x7ed957,
+  white: 0xffffff, black: 0x15171a, red: 0xe5432e, yellow: 0xb99859, purple: 0x8e7796, green: 0x899a73,
 } as const;
 
 // ---------------------------------------------------------------------------------------------

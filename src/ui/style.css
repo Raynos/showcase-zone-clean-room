@@ -93,7 +93,7 @@
 
 /* ---------- experience: a hairline, shown when it moves ---------- */
 .xp { position: relative; height: 2px; border-radius: 1px; background: rgba(6, 8, 11, .5); }
-.xp i { display: block; height: 100%; border-radius: 1px; background: linear-gradient(90deg, #c78aff, #5ef0ff); transform-origin: left; transition: transform .5s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 0 6px rgba(94, 240, 255, .5); }
+.xp i { display: block; height: 100%; border-radius: 1px; background: linear-gradient(90deg, #c78aff, #5ef0ff); transform-origin: left; transition: transform .5s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 0 6px rgba(157, 191, 183, .6); }
 .xp span { display: none; position: absolute; left: calc(100% + 8px); top: -5px; white-space: nowrap; font-size: 9.5px; font-weight: 700; color: #cfd6df; text-shadow: var(--tsh); letter-spacing: .08em; }
 .s-xp.k-text .xp span { display: block; }
 .hud:not([data-form=desktop]) .s-xp { opacity: 0; transition: opacity .9s; }
@@ -307,7 +307,7 @@ html[data-motion=reduced] .tracker .q.in, html[data-motion=reduced] .tracker .q.
 /* the primary */
 #ui .abtn.atk { --tint: #2a1406; }
 /* warm glass, not a painted disc: the ground shows through it, as it does through the references' primary */
-.abtn.atk:not(.in-bar) .face { background: radial-gradient(circle at 50% 28%, rgba(255, 205, 140, .74), rgba(247, 141, 48, .64) 52%, rgba(206, 88, 18, .62)); box-shadow: inset 0 0 0 1.5px rgba(255, 238, 214, .85), 0 0 18px rgba(255, 122, 26, .22), 0 2px 8px rgba(0, 0, 0, .3); }
+.abtn.atk:not(.in-bar) .face { background: radial-gradient(circle at 50% 28%, rgba(220, 195, 150, .88), rgba(171, 139, 94, .84) 52%, rgba(128, 97, 66, .84)); box-shadow: inset 0 0 0 1.5px rgba(255, 238, 214, .85), 0 1px 4px rgba(38, 31, 25, .26), 0 2px 8px rgba(0, 0, 0, .3); }
 .abtn.atk .ico { filter: drop-shadow(0 1px 0 rgba(255, 226, 190, .6)); }
 .abtn.atk .ico svg { width: calc(var(--d) * .44); height: calc(var(--d) * .44); stroke-width: 2.2; }
 /* a reload sweeps the primary, and the reload button counts it down */
@@ -316,14 +316,14 @@ html[data-motion=reduced] .tracker .q.in, html[data-motion=reduced] .tracker .q.
 #ui .abtn.f2 { --tint: var(--amber); }
 .abtn.f2 .face { background: rgba(247, 141, 48, .2); box-shadow: inset 0 0 0 1.5px rgba(255, 196, 106, .75); }
 #ui .abtn.sk { --tint: var(--cyan); }
-.abtn.sk .face { box-shadow: inset 0 0 0 1.25px rgba(94, 240, 255, .5); }
+.abtn.sk .face { box-shadow: inset 0 0 0 1.25px rgba(157, 191, 183, .6); }
 #ui .abtn.od { --tint: #ffe9a8; }
-.abtn.od .face { background: radial-gradient(circle at 50% 30%, rgba(150, 110, 24, .85), rgba(52, 36, 6, .8)); box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px rgba(255, 207, 90, .5); animation: odready 1.1s ease-in-out infinite; }
-@keyframes odready { 50% { box-shadow: inset 0 0 0 1.5px #fff3c4, 0 0 26px 3px rgba(255, 207, 90, .75); } }
+.abtn.od .face { background: radial-gradient(circle at 50% 30%, rgba(150, 110, 24, .85), rgba(52, 36, 6, .8)); box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 7px rgba(222, 185, 111, .28); animation: odready 1.1s ease-in-out infinite; }
+@keyframes odready { 50% { box-shadow: inset 0 0 0 1.5px #fff3c4, 0 0 10px 1px rgba(223, 192, 132, .44); } }
 .abtn.chip .face { background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
 .abtn.chip::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
-#ui .abtn.kit { --tint: #7dffb0; }
-.abtn.kit .face { box-shadow: inset 0 0 0 1.25px rgba(125, 255, 176, .6), 0 0 12px rgba(125, 255, 176, .25); }
+#ui .abtn.kit { --tint: var(--green); }
+.abtn.kit .face { box-shadow: inset 0 0 0 1.25px rgba(166, 195, 154, .7), 0 2px 5px rgba(26, 36, 28, .36); }
 
 /* pressed: the face lights, the button sinks, a ring snaps on round it */
 .abtn::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 1.5px solid #fff; opacity: 0; transition: opacity .28s, inset .28s; pointer-events: none; }
