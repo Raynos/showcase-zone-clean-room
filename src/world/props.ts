@@ -299,7 +299,7 @@ export function hayBale(g: Geo, o: { x?: number; z?: number; y?: number; ry?: nu
 // Street furniture
 // ---------------------------------------------------------------------------------------------
 /** Curved iron lamp post with a hanging cyan lantern. Returns the lantern's local position. */
-export function lampPost(g: Geo, h = 3.6, color: number = PAL.cyan, o: { double?: boolean } = {}): [number, number, number] {
+export function lampPost(g: Geo, h = 3.6, color: number = 0xffce95, o: { double?: boolean } = {}): [number, number, number] {
   const iron = 0x343a44;
   // the authored post: a dressed footing, a forged shaft with worn edges, brass at the corners
   if (!piece(g, 'lamp-post', { scale: [1, (h + 0.36) / 3.476, 1] })) {
@@ -318,7 +318,7 @@ export function lampPost(g: Geo, h = 3.6, color: number = PAL.cyan, o: { double?
   return [0.62, top - 0.3, 0];
 }
 /** The lantern cage + glowing core, hanging from (x, y, z) (y is the hook height). */
-export function lanternBody(g: Geo, x: number, y: number, z: number, color: number = PAL.cyan, s = 1) {
+export function lanternBody(g: Geo, x: number, y: number, z: number, color: number = 0xffce95, s = 1) {
   const iron = 0x343a44;
   g.box(0.03 * s, 0.14 * s, 0.03 * s, { at: [x, y + 0.07 * s, z], color: iron, layer: T.METAL, col: 'none' });
   g.cone(0.2 * s, 0.14 * s, 6, { at: [x, y - 0.02 * s, z], color: iron, layer: T.METAL, col: 'none' });
@@ -326,7 +326,7 @@ export function lanternBody(g: Geo, x: number, y: number, z: number, color: numb
   g.cyl(0.15 * s, 0.15 * s, 0.04 * s, 6, { at: [x, y - 0.41 * s, z], color: iron, layer: T.METAL, col: 'none' });
 }
 /** Wall-mounted lantern on a bracket; mount point at origin, wall behind (-Z). Returns lantern local position. */
-export function wallLantern(g: Geo, color: number = PAL.cyan, s = 1): [number, number, number] {
+export function wallLantern(g: Geo, color: number = 0xffce95, s = 1): [number, number, number] {
   const iron = 0x343a44;
   // the authored lantern: an oak wall plate, a scrolled bracket, a caged glass in this one's colour (it hangs where the box one did)
   if (piece(g, 'wall-lantern', { at: [0, -0.69 * s, 0], scale: s, colors: { glass: color } })) return [0, -0.3 * s, 0.46 * s];
@@ -493,8 +493,8 @@ export function stringLights(g: Geo, a: [number, number, number], b: [number, nu
   g.tube(pts, 0.018, 4, { color: 0x2a2a2e, layer: T.FLAT, col: 'none', div: 12 });
   for (let i = 1; i < n; i++) {
     const t = i / n;
-    const cols = [color, PAL.cyan, color, PAL.orangeLight];
-    g.ico(0.075, 0, { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag - 0.08, a[2] + (b[2] - a[2]) * t], color: cols[i % cols.length], emit: 1.5, flat: true, col: 'none' });
+    const cols = [color, 0xe9c99e, color, 0xd1ae77];
+    g.ico(0.075, 0, { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag - 0.08, a[2] + (b[2] - a[2]) * t], color: cols[i % cols.length], emit: 0.62, flat: true, col: 'none' });
   }
 }
 /** Anvil on a stump. */

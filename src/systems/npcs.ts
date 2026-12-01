@@ -337,9 +337,10 @@ export class Npcs implements System {
     let fov = 50;
     if (portrait) {
       // a 3/4 portrait from beside the player, framed into the upper half (the sheet covers the rest)
-      const back = clamp(d + 0.5, 3.0, 3.8) - d, lat = 0.75;
-      this.camLook.set(n.x - ux * 0.1, eye - 0.62, n.z - uz * 0.1);
-      this.camPos.set(pl.pos.x - ux * back + rx * lat * side, Math.max(pl.pos.y, n.y) + 1.72 - sit * 0.4, pl.pos.z - uz * back + rz * lat * side);
+      const distance = 2.36, lateral = 0.45 * side;
+      fov = 42;
+      this.camLook.set(n.x, eye - 0.36, n.z);
+      this.camPos.set(n.x - ux * distance + rx * lateral, eye + 0.04, n.z - uz * distance + rz * lateral);
     } else {
       // landscape and desktop: head and shoulders on the left third (the choices are on the right), from a lens a
       // step in front of the hero and to his left, so the speaker's body opens toward the empty side of the frame
@@ -394,7 +395,7 @@ export class Npcs implements System {
     const slot = (g.fx as unknown as { lights?: Array<{ color: THREE.Color; life: number; dur: number; peak: number }> }).lights?.[1];
     if (this.talking !== n && this.litK < 0.02) { this.unlight(); return; }
     const m = n.rig?.materials[0];
-    if (m) m.rim.value.w = this.litRim + 0.4 * this.litK;
+    if (m) m.rim.value.w = this.litRim + 0.11 * this.litK;
     if (slot) {
       const cam = g.camera.position, hy = n.y + n.height * 0.9 - (n.idle === 'sit' ? 0.5 : 0);
       _v.set(cam.x - n.x, 0, cam.z - n.z).normalize();

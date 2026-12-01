@@ -201,6 +201,71 @@ def hair(m):
 
 
 # ---- hats ------------------------------------------------------------------------------------
+def yardmaster(m):
+    """Odell's battered felt hat and leather shoulder cape carry the guild's brass seal."""
+    opt(m, 'hatFelt', 'head')
+    for lod, seg in [(1,32),(2,12)]:
+        m.fixed(0x494239,surf='cloth',rough=0.98,texel=1.3,lod=lod)
+        rows=[]
+        for h,rx,rz in [(0.067,0.26,0.28),(0.073,0.261,0.28),(0.081,0.202,0.217),
+                         (0.084,0.166,0.183),(0.129,0.165,0.179),(0.212,0.136,0.135),
+                         (0.233,0.104,0.11),(0.211,0.077,0.087),(0.209,0.015,0.022)]:
+            row=[]
+            for j in range(seg):
+                a=2*PI*j/seg
+                lift=max(0,rx-0.168)*(0.38*math.sin(a)**2-0.13*math.cos(a)+0.24*math.sin(2*a))
+                pinch=max(0,(h-0.125)/0.11) * max(0,math.cos(a)) * math.sin(a)**2
+                indent=0.026*pinch+0.011*math.cos(a*3+0.4)*max(0,(h-0.16)/0.07)
+                row.append(((rx-indent)*math.sin(a)+0.008*(h/0.23),HC+h+lift,
+                            (rz-indent)*math.cos(a)-0.012))
+            rows.append(row)
+        m.loft(rows,close_start=False)
+        m.fixed(0x563d2e,surf='leather',rough=0.79,texel=1.1,lod=lod)
+        m.loft([B.ell(HC+y,rx,rz,cz=-0.012,seg=seg) for y,rx,rz in
+                [(0.083,0.171,0.186),(0.095,0.172,0.187),(0.121,0.168,0.183)]],close_start=False,close_end=False)
+    m.fixed(0xb89459,surf='metal',metal=0.65,rough=0.55,texel=1,lod=1)
+    m.cyl(0.022,0.022,0.01,10,at=(0.103,HC+0.105,0.134),rot=(PI/2,0,0.58))
+    opt(m,'mantle','chest')
+    for lod,seg in [(1,28),(2,12)]:
+        rows=[]
+        for t in (0,0.20,0.54,0.90,1):
+            row=[]
+            for j in range(seg):
+                a=2*PI*j/seg
+                fold=0.009*t*math.sin(7*a)
+                side=(1+math.sin(a))/2
+                rx=0.107+0.224*math.sin(t*PI/2)+fold
+                rz=0.106+0.118*math.sin(t*PI/2)+fold
+                drop=0.16+0.035*side+0.042*(1-math.cos(a))
+                shoulder=0.080*math.sin(a)**2*math.sin(PI*t)
+                row.append((rx*math.sin(a),0.279+shoulder-drop*t**1.7,rz*math.cos(a)-0.003))
+            rows.append(row)
+        m.fixed(0x68503a,surf='leather',rough=0.82,texel=1.4,lod=lod)
+        # A folded hem closes the garment surface so its underside has a consistent winding.
+        lining=[(x*0.975,y+0.001,z*0.97) for x,y,z in rows[-1]]
+        m.loft(list(reversed(rows)),close_start=False,close_end=False)
+        m.loft([lining,rows[-1]],close_start=False,close_end=False)
+        if lod==1:
+            m.fixed(0x94734f,surf='leather',rough=0.85,texel=0.8)
+            m.tube(rows[-1]+[rows[-1][0]],0.004,seg=5)
+    m.fixed(0xb59968,surf='metal',metal=0.67,rough=0.51,texel=1,lod=1)
+    for x in (-0.039,0.039):
+        m.sphere(0.012,7,4,at=(x,0.18,0.211),scale=(1,1,0.46))
+    m.tube([(-0.039,0.18,0.211),(0,0.157,0.223),(0.039,0.18,0.211)],0.004,seg=5)
+    # His waistcoat carries two fastening rows and a pocket-watch chain.
+    for x in (-0.064,0.064):
+        for y in (0.053,-0.011,-0.075):
+            m.sphere(0.009,7,4,at=(x,y,B.chest_z(Y_CHEST+y,x)+0.016),scale=(1,1,0.45))
+    points=[]
+    for j in range(16):
+        t=j/15
+        x=-0.062+0.196*t
+        y=-0.074+0.035*t-0.067*math.sin(t*PI)
+        points.append((x,y,B.chest_z(Y_CHEST+y,x)+0.021))
+    m.tube(points,0.0045,seg=5)
+    m.mat(lod=0)
+
+
 def hats(m):
     b = opt(m, 'hatGoggles', 'head')
     K.goggles(m, b, lod=1)
@@ -570,6 +635,7 @@ def make():
     m.mat(lod=1); B.brows(m); m.mat(lod=0)
     hair(m)
     hats(m)
+    yardmaster(m)
     kit(m)
     adventurer(m)
     outfits(m)

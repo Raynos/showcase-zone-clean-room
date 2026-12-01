@@ -191,9 +191,9 @@ export interface HumanLook {
   face?: Partial<Face>;
   /** head size multiplier */
   head?: number;
-  hat?: 'none' | 'goggles' | 'hardhat' | 'cap' | 'hood' | 'weldmask' | 'strawhat' | 'bandana';
+  hat?: 'none' | 'goggles' | 'hardhat' | 'felt' | 'cap' | 'hood' | 'weldmask' | 'strawhat' | 'bandana';
   /** kit; the last four are adventurers' gear (forearm bracers, knee pads, a quiver on the back, a bandolier of pouches) */
-  extra?: Array<'scarf' | 'apron' | 'backpack' | 'toolbelt' | 'cape' | 'pauldron' | 'beard' | 'moustache' | 'goatee' | 'stubble' | 'glasses' | 'bracers' | 'kneepads' | 'quiver' | 'bandolier'>;
+  extra?: Array<'mantle' | 'scarf' | 'apron' | 'backpack' | 'toolbelt' | 'cape' | 'pauldron' | 'beard' | 'moustache' | 'goatee' | 'stubble' | 'glasses' | 'bracers' | 'kneepads' | 'quiver' | 'bandolier'>;
   /** overall height multiplier (1 = 1.75 m) and build (0.8 slim .. 1.25 stocky) */
   height?: number; build?: number;
 }

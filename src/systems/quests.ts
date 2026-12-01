@@ -126,8 +126,8 @@ export class Quests {
     g.hud.log(`Quest accepted: ${q.name}`, 'quest');
     g.sfx('quest_accept');
     if (q.onAccept) this.effect(q.onAccept, q);
-    // the job just taken is the one the player chose: the tracker and the waypoint follow it
-    g.state.d.track = id;
+    // Pin the first job. Picking up side work preserves the route the player chose.
+    if (!this.tracked) g.state.d.track = id;
     g.state.events.emit('questUpdate', { id });
     return true;
   }
@@ -154,9 +154,10 @@ export class Quests {
     st.addScrip(q.scrip);
     for (const [it, n] of q.items ?? []) { st.addItem(it, n); }
     if (q.weapon) {
+      const alreadyOwned = st.ownsWeapon(q.weapon as WeaponId);
       st.giveWeapon(q.weapon as WeaponId);
       if (!st.d.loadout[1]) st.equip(q.weapon as WeaponId, 1);
-      g.hud.toast(WEAPONS[q.weapon as WeaponId].name, 'loot', 'New weapon');
+      if (!alreadyOwned) g.hud.toast(WEAPONS[q.weapon as WeaponId].name, 'loot', 'New weapon');
     }
     g.hud.log(`Quest complete: ${q.name} (+${q.xp} XP, +${q.scrip} Scrip)`, 'quest');
     st.addXp(q.xp, 'quest');

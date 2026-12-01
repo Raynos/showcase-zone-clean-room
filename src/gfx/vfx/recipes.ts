@@ -148,12 +148,10 @@ export const RECIPES: Record<string, Recipe> = {
   },
   levelup: (fx, c) => {
     const p = c.p;
-    for (let i = 0; i < 3; i++) fx.emit({ x: p.x, y: p.y + 0.1 + i * 0.05, z: p.z }, { count: 1, speed: [0, 0], life: [0.6 + i * 0.16, 0.6 + i * 0.16], size: [0.7, 0.7], grow: 7 + i * 3, color: i === 1 ? CYAN : 0xffc24a, glow: 2.4, sprite: i === 1 ? SP.RING : SP.RING2, flat: true, erode: 0.9 });
-    // a column of light and the chevrons that climb it
-    fx.emit({ x: p.x, y: p.y + 0.2, z: p.z }, { count: 14, dir: UP, align: true, speed: [3, 9], life: [0.5, 0.9], size: [1.2, 2.4], aspect: 0.1, color: 0xffd27a, color2: WHITE, glow: 2.6, sprite: SP.LINE, radius: 0.55 });
-    for (let i = 0; i < 3; i++) fx.after(i * 0.12, 'levelup.rise', p, UP, i === 1 ? CYAN : 0xffd27a, 1 - i * 0.15);
-    fx.emit({ x: p.x, y: p.y + 0.3, z: p.z }, { count: 36, speed: [0.5, 3], up: 5, life: [0.7, 1.5], size: [0.08, 0.18], color: 0xffd27a, color2: CYAN, glow: 4, gravity: -1.5, drag: 1.5, sprite: SP.STAR, radius: 0.8 });
-    fx.flash({ x: p.x, y: p.y + 1.2, z: p.z }, 0xffc24a, 36, 12, 0.5);
+    fx.emit({ x: p.x, y: p.y + 0.08, z: p.z }, { count: 1, speed: [0, 0], life: [0.55, 0.55], size: [0.6, 0.6], grow: 4.1, color: 0xd7bc83, glow: 0.8, sprite: SP.RING2, flat: true, erode: 0.9 });
+    fx.after(0, 'levelup.rise', p, UP, 0xe0c59a, 0.7);
+    fx.emit({ x: p.x, y: p.y + 0.3, z: p.z }, { count: 10, speed: [0.3, 1.1], up: 2, life: [0.45, 0.85], size: [0.04, 0.10], color: 0xffdda0, color2: 0xaf8f5e, glow: 1.5, drag: 1.4, sprite: SP.STAR, radius: 0.35 });
+    fx.flash({ x: p.x, y: p.y + 1.0, z: p.z }, 0xeacb98, 9, 4, 0.22);
   },
   'levelup.rise': (fx, c) => {
     _p.set(c.p.x, c.p.y + 0.5, c.p.z);
@@ -189,10 +187,9 @@ export const RECIPES: Record<string, Recipe> = {
     fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.1], size: [0.5 + 0.25 * pw, 0.6 + 0.3 * pw], grow: 1.6, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
     // the cut itself: a crescent laid across the blow
     right(d).multiplyScalar(Math.random() < 0.5 ? 1 : -1); _r.y = rnd(-0.55, 0.55); _r.normalize();
-    fx.emit(p, { count: 1, dir: _r, align: true, speed: [0, 0], life: [0.14, 0.18], size: [1.9 * pw, 2.3 * pw], aspect: 0.55, grow: 1.22, color: c.tint, glow: 2.4, sprite: SP.SLASH, core: 0.9 });
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.16, 0.2], size: [0.5 * pw, 0.5 * pw], grow: 3.4, color: c.tint, glow: 1.5, sprite: SP.RING2, erode: 0.9 });
-    sparks(fx, p, d, c.tint, 9 * pw, 17 * pw, 0.85);
-    fx.emit(p, { count: big ? 5 : 3, dir: d, spread: 0.5, speed: [18, 27], life: [0.08, 0.15], size: [0.05, 0.08], color: HOT, glow: 4.5, drag: 2, sprite: SP.STREAK, stretch: 0.1, core: 1 });
+    fx.emit(p, { count: 1, dir: _r, align: true, speed: [0, 0], life: [0.14, 0.18], size: [0.80 * pw, 1.04 * pw], aspect: 0.55, grow: 1.22, color: c.tint, glow: 1.2, sprite: SP.SLASH, core: 0.9 });
+    sparks(fx, p, d, 0xe4c198, 4 * pw, 11 * pw, 0.85);
+    fx.emit(p, { count: big ? 3 : 1, dir: d, spread: 0.5, speed: [18, 27], life: [0.08, 0.15], size: [0.05, 0.08], color: HOT, glow: 2.0, drag: 2, sprite: SP.STREAK, stretch: 0.1, core: 1 });
     if (c.paint) fx.emit(p, { additive: false, count: Math.round(2 + 2.5 * pw), dir: d, spread: 1.1, speed: [2, 6.5], up: 2.6, life: [0.5, 0.9], size: [0.07, 0.15], grow: 1, colors: c.paint, gravity: 15, drag: 0.6, spin: 14, sprite: SP.CHIP });
     // the ground under the robot takes it too
     const gx = p.x - d.x * 0.5, gz = p.z - d.z * 0.5, gy = c.k;
@@ -209,7 +206,6 @@ export const RECIPES: Record<string, Recipe> = {
     flat(d).negate();
     fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.1], size: [0.4 + 0.2 * pw, 0.5 + 0.25 * pw], grow: 1.5, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
     fx.emit(p, { count: 1, dir: _n, align: true, speed: [0, 0], life: [0.12, 0.16], size: [3.0 * pw, 3.6 * pw], aspect: 0.3, grow: 1.15, color: c.tint, color2: WHITE, glow: 3, sprite: SP.SPARKLE, core: 1 });
-    for (let i = 0; i < 2; i++) fx.emit({ x: p.x + _n.x * i * 0.7, y: p.y, z: p.z + _n.z * i * 0.7 }, { count: 1, speed: [0, 0], life: [0.14 + i * 0.05, 0.16 + i * 0.05], size: [0.35 + i * 0.2, 0.4 + i * 0.2], grow: 3, color: c.tint, glow: 1.5, sprite: SP.RING2, erode: 0.9 });
     // out of the back in a tight cone, and a few back at the hero
     fx.emit(p, { count: Math.round(8 * pw), dir: _n, spread: 0.3, speed: [10, 26], life: [0.12, 0.3], size: [0.05, 0.09], color: c.tint, color2: WHITE, glow: 4, gravity: 12, drag: 1.5, sprite: SP.STREAK, stretch: 0.09, core: 1 });
     sparks(fx, p, d, c.tint, 4 * pw, 12, 0.7);

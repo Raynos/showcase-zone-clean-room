@@ -1,3 +1,5 @@
+import { startHighland } from './highland';
+import { startMainspring } from './mainspring';
 import type { Game } from '../game';
 import type * as THREE from 'three';
 import { buildBeyond, type Beyond } from './vista/beyond';
@@ -30,6 +32,8 @@ export function start(game: Game) {
   const v = (game as any).vista as Vista;
   game.cratefall = startTraffic(game);
   startWeather(game);
+  startMainspring(game);
+  startHighland(game);
   v.cine = startCinematics(game);
   (game as any).cine = v.cine;
   // the plaza's trophy wall shows what the player has won (it is town dressing, started here with the rest)

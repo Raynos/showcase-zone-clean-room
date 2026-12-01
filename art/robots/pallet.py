@@ -19,7 +19,7 @@ from lib.kit import Model, PI
 TEX = 512
 BUILD = dict(ao_dist=0.3, edge_dist=0.025, edge_w=0.008, scale=1.0)
 
-YELLOW = 0xf2b632
+YELLOW = 0xc18a44
 CHROME = 0xd8dde2
 
 
@@ -62,11 +62,46 @@ def make():
         m.box(0.07, 0.07, 0.34, at=(s * 0.3, 0.2, 0.02), bevel=0)
         m.box(0.05, 0.12, 0.06, at=(s * 0.3, 0.16, -0.08), bevel=0)
 
-    # ---- power unit: cream panels on the frame, grey counterweight behind ------------------
+    # Short crawler pods support the counterweight, with independent flanged rollers.
+    for side in (-1, 1):
+        profile = []
+        for center, start in [(-0.69, PI / 2), (-0.34, -PI / 2)]:
+            for j in range(9):
+                angle = start + PI * j / 8
+                profile.append((0.228 + 0.183 * math.sin(angle), center + 0.183 * math.cos(angle)))
+        m.rubber(texel=1.2)
+        m.loft([[(side*x, y, z) for y,z in profile] for x in (0.423, 0.555)])
+        for j,(y,z) in enumerate(profile):
+            yy,zz = profile[(j+1) % len(profile)]
+            length = math.hypot(yy-y,zz-z)
+            count = max(1,round(length/0.073))
+            m.darkmetal(texel=0.75)
+            for k in range(count):
+                t = (k + 0.5) / count
+                m.box(0.144,0.018,length/count*0.73,
+                      at=(side*0.49,y+(yy-y)*t,z+(zz-z)*t),
+                      rot=(-math.atan2(yy-y,zz-z),0,0),bevel=0.003)
+        for z in (-0.695,-0.515,-0.335):
+            m.paint('body2',texel=0.9)
+            m.cyl(0.115,0.115,0.033,12,at=(side*0.562,0.228,z),rot=(0,0,PI/2),bevel=0.009)
+            m.steel(texel=0.7)
+            m.cyl(0.052,0.052,0.02,8,at=(side*0.585,0.228,z),rot=(0,0,PI/2))
+
+    # Pressed bonnet, lofted from the rear counterweight to the narrow mast.
+    sections = []
+    for z, width, crown in [(-0.80, 0.29, 0.65), (-0.74, 0.37, 0.82),
+                            (-0.53, 0.39, 0.92), (-0.32, 0.37, 0.86),
+                            (-0.17, 0.27, 0.68)]:
+        sections.append([(x * width, y, z) for x, y in
+                         [(-0.92, 0.31), (-1, 0.48), (-0.90, crown-0.10),
+                          (-0.57, crown-0.025), (0, crown), (0.57, crown-0.025),
+                          (0.90, crown-0.10), (1, 0.48), (0.92, 0.31)]])
     m.panel('body', texel=1.25)
-    m.box(0.76, 0.44, 0.58, at=(0, 0.52, -0.46), bevel=0.045)
-    m.panel('body', texel=1.0)
-    m.box(0.6, 0.2, 0.42, at=(0, 0.82, -0.5), bevel=0.045)
+    m.loft(sections)
+    for side in (-1, 1):
+        m.darkmetal(texel=0.5)
+        m.tube([(side*0.30, 0.78, -0.74), (side*0.34, 0.84, -0.53),
+                (side*0.32, 0.78, -0.32), (side*0.23, 0.62, -0.17)], 0.014, seg=6)
     m.paint('body2', texel=0.9)
     m.box(0.7, 0.36, 0.12, at=(0, 0.5, -0.8), bevel=0.04)
     m.vent(texel=0.9)
@@ -89,7 +124,7 @@ def make():
         m.box(0.2, 0.085, 0.5, at=(s * 0.465, 0.465, -0.52), bevel=0.03)
         m.darkmetal(texel=0.5)
         m.cyl(0.05, 0.056, 0.08, 8, at=(s * 0.465, 0.545, -0.31), rot=(PI / 2, 0, 0))
-        m.glow(emit=1.0, texel=0.6)
+        m.glow(emit=0.35, texel=0.6)
         m.sphere(0.04, 8, 3, at=(s * 0.465, 0.545, -0.272), scale=(1, 1, 0.45))
     # status lamps on the cowl's back edge
     for i in range(3):
@@ -225,30 +260,27 @@ def make():
     # ---- head: a cab with one wide lamp for an eye ------------------------------------------
     m.bone('eye', 'truck', (0, 1.1, -0.36))
     m.panel('body', texel=1.3)
-    m.box(0.42, 0.28, 0.33, at=(0, 0.06, 0), bevel=0.055)
-    m.fixed(0x0a0e12, surf='glass', rough=0.25, metal=0.3, texel=0.9)
-    m.box(0.34, 0.14, 0.02, at=(0, 0.05, 0.161), bevel=0.006)
-    m.glow(emit=1.6, texel=1.3)
-    m.box(0.27, 0.078, 0.02, at=(0, 0.05, 0.171), bevel=0.008)
-    m.darkmetal(texel=0.3)
-    for s in (-1, 1):
-        m.box(0.013, 0.088, 0.012, at=(s * 0.046, 0.05, 0.181), bevel=0)
-    # grumpy brow, chin grille, ear hubs
-    m.paint('body2', texel=0.9)
-    m.box(0.46, 0.06, 0.22, at=(0, 0.2, 0.09), rot=(0.4, 0, 0), bevel=0.016)
+    pod = []
+    for z,w,h in [(-0.23,0.135,0.085),(-0.15,0.214,0.134),
+                  (0.045,0.246,0.121),(0.156,0.204,0.067)]:
+        pod.append([(u*w,v*h,z) for u,v in
+                    [(-0.79,-0.63),(-1,-0.08),(-0.83,0.7),(-0.45,1),
+                     (0.67,0.87),(1,0.30),(0.94,-0.44),(0.64,-0.63)]])
+    m.loft(pod)
+    m.darkmetal(texel=0.8)
+    m.cyl(0.084,0.090,0.05,12,at=(0.043,0.018,0.158),rot=(PI/2,0,0),bevel=0.008)
+    m.glow(emit=0.45,texel=1.3)
+    m.sphere(0.063,12,6,at=(0.043,0.018,0.177),scale=(1,1,0.27))
+    m.darkmetal(texel=0.9)
+    for y in (-0.019,0.015,0.049):
+        m.box(0.094,0.013,0.029,at=(-0.114,y,0.159),bevel=0.003)
+    m.paint('body2',texel=0.8)
+    for side in (-1,1):
+        m.tube([(side*0.177,-0.058,0.131),(side*0.235,0.065,-0.012),
+                (side*0.161,0.13,-0.138)],0.016,seg=7)
     m.darkmetal(texel=0.6)
-    m.box(0.3, 0.05, 0.27, at=(0, -0.095, 0.01), bevel=0.012)
-    m.vent(texel=0.6)
-    m.box(0.22, 0.034, 0.012, at=(0, -0.095, 0.147), bevel=0)
-    m.steel(texel=0.5)
-    for s in (-1, 1):
-        m.cyl(0.05, 0.058, 0.04, 8, at=(s * 0.225, 0.04, 0), rot=(0, 0, -s * PI / 2))
-    m.stripe(YELLOW, texel=0.7)
-    m.box(0.22, 0.012, 0.13, at=(0.05, 0.202, -0.075), bevel=0)
-    m.darkmetal(texel=0.3)
-    m.cyl(0.04, 0.046, 0.02, 7, at=(-0.13, 0.208, -0.08))
-
-    m.bone('beacon', 'eye', (-0.13, 0.22, -0.08))
+    m.cyl(0.042,0.047,0.026,9,at=(-0.11,0.135,-0.08))
+    m.bone('beacon', 'eye', (-0.11, 0.15, -0.08))
     m.glow(slot='glow2', emit=1.3, texel=0.5)
     m.cyl(0.026, 0.03, 0.05, 7, at=(0, 0.025, 0))
     m.darkmetal(texel=0.3)

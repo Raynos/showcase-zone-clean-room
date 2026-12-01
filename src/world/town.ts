@@ -9,6 +9,7 @@ import {
   bounce, glowPatch, ladderProp, lampPost, lanternBody, marketStall, pipeRun, pixelIcon, pixelText, planter, sack, signPost, slab, stringLights, toWorld, trough,
   wallLantern, well, windowUnit, workbench, wpos,
 } from './props';
+import { buildGuildCourt } from './guildcourt';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
 import type { HouseOut, HouseSpec } from './props';
@@ -40,7 +41,7 @@ const PI = Math.PI;
 /** Main-street building line (|z|) and carriageway half width. */
 const FRONT = 6.2, ROADW = 4;
 
-function addLantern(c: Ctx, g: Geo, x: number, y: number, z: number, color: number = PAL.cyan) {
+function addLantern(c: Ctx, g: Geo, x: number, y: number, z: number, color: number = 0xffcc94) {
   const p = wpos(g, x, y, z);
   c.info.lanterns.push({ x: p[0], y: p[1], z: p[2], color });
 }
@@ -117,11 +118,11 @@ function ground(c: Ctx) {
   // market square and well court
   pave(c, -48.5, -38.6, -28.6, -21, 0.045, 0xb7a183, T.COBBLE, 0.62, false, 11);
   pave(c, -48.5, 21, -28.6, 38.6, 0.045, 0xb7a183, T.COBBLE, 0.62, false, 12);
-  // guide studs: a dotted cyan line from the west gate to the East Gate
+  // guide studs: inset brass markers from the west gate to the East Gate
   const gs = c.chunks.solid(-60, 1);
   for (let x = sx0 + 2; x < sx1 - 1; x += 4) {
     gs.box(0.5, 0.05, 0.5, { at: [x, 0.04, 0], rot: [0, PI / 4, 0], color: 0x4a4f58, layer: T.METAL, col: 'none' });
-    gs.box(0.24, 0.05, 0.24, { at: [x, 0.06, 0], rot: [0, PI / 4, 0], color: PAL.cyan, emit: 0.9, col: 'none' });
+    gs.box(0.24, 0.05, 0.24, { at: [x, 0.06, 0], rot: [0, PI / 4, 0], color: BRASS, layer: T.BRASS, col: 'none' });
   }
 }
 
@@ -131,7 +132,7 @@ function ground(c: Ctx) {
 function plaza(c: Ctx) {
   const cx = TOWN.plazaX, cz = TOWN.plazaZ, R = TOWN.plazaR;
   const g = c.chunks.solid(cx, cz + 1);
-  // ---- the Mainspring: a brass orrery fountain with a cyan core
+  // ---- the Mainspring: a brass orrery fountain. The moving instrument and water are built in mainspring.ts
   g.at(cx, 0, cz, 0, () => {
     // the basin: a ring of dressed limestone blocks over a course of fired tile
     const rim = piece(g, 'fountain-basin', { scale: [1.235, 0.98, 1.235], colors: { stone: STONE_L, course: 0xb99c84 } });
@@ -141,54 +142,12 @@ function plaza(c: Ctx) {
       g.cylUp(5.0, 5.25, 0.8, 28, { color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: true, grad: 0.7 });
       g.torus(5.02, 0.2, 6, 32, { at: [0, 0.82, 0], rot: [PI / 2, 0, 0], color: 0xe9e1d0, layer: T.BRICK, uvScale: 0.5, col: 'none' });
     }
-    g.cyl(4.85, 4.85, 0.06, 28, { at: [0, 0.6, 0], color: 0x2c93ad, emit: 0.3, layer: T.FLAT, col: 'none' });
-    g.torus(3.3, 0.05, 4, 28, { at: [0, 0.635, 0], rot: [PI / 2, 0, 0], color: 0xbff3ff, emit: 0.7, col: 'none' });
-    g.torus(4.2, 0.04, 4, 28, { at: [0, 0.635, 0], rot: [PI / 2, 0, 0], color: 0xbff3ff, emit: 0.45, col: 'none' });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * PI * 2;
-      g.ico(0.17, 0, { at: [Math.sin(a) * (rim ? 4.9 : 5.02), rim ? 1.0 : 1.05, Math.cos(a) * (rim ? 4.9 : 5.02)], color: BRASS, layer: T.BRASS, flat: true, col: 'none' });
-    }
-    // drum with a great horizontal gear
-    g.cylUp(2.2, 2.5, 1.5, 16, { color: STONE, layer: T.BRICK, uvScale: 0.5, col: true, grad: 0.75 });
-    g.push().translate(0, 1.18, 0).rotateX(-PI / 2); gear(g, 3.0, 18, 0.3, BRASS); g.pop();
-    g.cyl(2.0, 2.0, 0.06, 16, { at: [0, 1.5, 0], color: 0x2c93ad, emit: 0.35, col: 'none' });
-    g.torus(2.2, 0.16, 6, 20, { at: [0, 1.52, 0], rot: [PI / 2, 0, 0], color: 0xe9e1d0, layer: T.BRICK, col: 'none' });
-    // half-sunk gears turning in the basin
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * PI * 2 + PI / 4;
-      g.push().translate(Math.sin(a) * 3.75, 0.72, Math.cos(a) * 3.75).rotateY(a + PI / 2 + (i % 2 ? 0.4 : -0.3)).rotateX(i % 2 ? 0.25 : -0.2);
-      gear(g, i % 2 ? 1.0 : 1.3, i % 2 ? 9 : 12, 0.22, i % 2 ? 0xd9a441 : 0xb8862e);
-      g.pop();
-    }
-    // column
-    g.cylUp(0.62, 0.9, 3.3, 10, { at: [0, 1.5, 0], color: 0xa67c2e, layer: T.METAL, uvScale: 0.6, col: true });
-    for (const yy of [1.75, 2.9, 4.5]) g.torus(yy > 4 ? 0.74 : 0.86, 0.11, 6, 14, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: 0xe0b455, layer: T.METAL, col: 'none' });
-    g.cylUp(1.25, 0.6, 0.5, 10, { at: [0, 4.75, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-    g.cyl(1.05, 1.05, 0.05, 10, { at: [0, 5.2, 0], color: 0x2c93ad, emit: 0.4, col: 'none' });
-    // water arcs
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * PI * 2, sa = Math.sin(a), ca = Math.cos(a);
-      g.tube([[sa * 1.1, 5.1, ca * 1.1], [sa * 1.7, 5.0, ca * 1.7], [sa * 2.0, 3.6, ca * 2.0], [sa * 2.05, 1.55, ca * 2.05]], 0.07, 5, { color: 0x9fe6f7, emit: 0.3, col: 'none', div: 10 });
-      g.cyl(0.1, 0.14, 0.4, 6, { at: [sa * 1.05, 5.12, ca * 1.05], rot: [0, a, PI / 2.6], color: 0xe0b455, layer: T.METAL, col: 'none' });
-    }
-    // orrery
-    const oy = 7.6;
-    g.cylUp(0.16, 0.3, oy - 5.2 - 0.9, 8, { at: [0, 5.2, 0], color: 0xa67c2e, layer: T.METAL, col: 'none' });
-    g.push().translate(0, oy, 0).rotateY(PI / 2); gear(g, 2.6, 22, 0.3, BRASS, { ring: true }); g.pop();
-    g.torus(2.02, 0.09, 6, 30, { at: [0, oy, 0], rot: [0.5, 0.3, 0], color: 0xe0b455, layer: T.METAL, col: 'none' });
-    g.torus(1.66, 0.08, 6, 26, { at: [0, oy, 0], rot: [PI / 2 - 0.35, 0, 0.4], color: 0xd9a441, layer: T.METAL, col: 'none' });
-    g.torus(1.3, 0.07, 6, 24, { at: [0, oy, 0], rot: [-0.7, 1.1, 0], color: 0xf0c66a, layer: T.METAL, col: 'none' });
-    g.ico(0.82, 2, { at: [0, oy, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
-    g.ico(1.0, 1, { at: [0, oy, 0], color: 0x9ff2ff, emit: 0.3, flat: true, col: 'none', scale: [0.999, 0.999, 0.999] });
-    // little planets riding the rings
-    g.ico(0.2, 1, { at: [1.9, oy + 0.55, 0.5], color: PAL.orange, emit: 0.9, col: 'none' });
-    g.ico(0.15, 1, { at: [-1.1, oy - 1.0, -0.8], color: 0xfff1d6, emit: 0.9, col: 'none' });
-    g.ico(0.13, 1, { at: [0.3, oy + 1.2, -0.45], color: PAL.cyan, emit: 0.85, col: 'none' });
-    addLantern(c, g, 0, oy, 0);
+    g.colCyl(1.75, 2.9, { at: [0, 1.45, 0] });
+
   });
 
   // ---- rim furniture (the arc toward the main street stays clear: it is the first view from spawn)
-  for (const deg of [25, 75, 105, 140, 220, 255, 285, 335]) {
+  for (const deg of [75, 105, 140, 220, 255, 285]) {
     const a = deg * PI / 180, x = cx + Math.cos(a) * (R - 1.6), z = cz + Math.sin(a) * (R - 1.6);
     lamp(c, x, z, Math.atan2(cx - x, cz - z) - PI / 2, true, 4.2);
   }
@@ -201,7 +160,7 @@ function plaza(c: Ctx) {
     const a = deg * PI / 180, big = deg < 100 || deg > 260, rr = big ? 15.6 : 15.9, x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
     const gp = c.chunks.solid(x, z);
     gp.at(x, 0, z, a, () => planter(gp, c.r, big ? 2.4 : 1.7, 0, { round: true }));
-    if (big) tree(c, x, z, 0.62, 'ember', 0.5);
+    if (big) tree(c, x, z, 1.31, 'ember', 0.5);
   }
 }
 
@@ -217,7 +176,7 @@ function plazaPaving(c: Ctx) {
   ring(c, g, cx, cz, 12.0, 12.45, y + 0.008, 0x4f5761, T.BRICK, 0.8);
   ring(c, g, cx, cz, 12.45, R - 0.7, y, 0xcdc1ab, T.PAVER, 0.5);
   ring(c, g, cx, cz, R - 0.7, R, y + 0.012, 0xe5dccb, T.BRICK, 0.9);
-  // the plaza is a clock face: twelve brass hour studs and four light channels to the gates
+  // the plaza is a clock face: twelve brass hour studs and four inlaid channels to the gates
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * PI * 2, big = i % 3 === 0;
     g.box(big ? 0.5 : 0.28, 0.05, big ? 1.5 : 0.9, { at: [cx + Math.sin(a) * 9.9, y + 0.01, cz + Math.cos(a) * 9.9], rot: [0, a, 0], color: BRASS, layer: T.BRASS, col: 'none' });
@@ -225,7 +184,7 @@ function plazaPaving(c: Ctx) {
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * PI * 2, sa = Math.sin(a), ca = Math.cos(a), len = R - 0.9 - 7.9, mid = 7.9 + len / 2;
     g.box(0.5, 0.04, len, { at: [cx + sa * mid, y + 0.005, cz + ca * mid], rot: [0, a, 0], color: 0x424852, layer: T.METAL, col: 'none' });
-    g.box(0.16, 0.04, len - 0.2, { at: [cx + sa * mid, y + 0.02, cz + ca * mid], rot: [0, a, 0], color: PAL.cyan, emit: 0.8, col: 'none' });
+    g.box(0.16, 0.04, len - 0.2, { at: [cx + sa * mid, y + 0.02, cz + ca * mid], rot: [0, a, 0], color: BRASS, layer: T.BRASS, col: 'none' });
   }
 
 }
@@ -233,7 +192,7 @@ function plazaPaving(c: Ctx) {
 function lamp(c: Ctx, x: number, z: number, ry = 0, double = false, h = 3.7) {
   const g = c.chunks.solid(x, z);
   g.at(x, 0, z, ry, () => {
-    const p = lampPost(g, h, PAL.cyan, { double });
+    const p = lampPost(g, h, 0xffce95, { double });
     addLantern(c, g, p[0], p[1], p[2]);
     if (double) addLantern(c, g, -p[0], p[1], p[2]);
   });
@@ -262,12 +221,12 @@ function wallPiece(c: Ctx, g: Geo, lg: Geo, L: number, feature: boolean) {
     g.box(1.3, 1.2, 0.9, { at: [0, 3.75, WT / 2 + 0.2], rot: [-0.45, 0, 0], color: STONE_D, layer: T.BRICK, uvScale: 0.4, col: 'none' });
     g.box(1.0, WALK - 0.3, 0.3, { at: [0, (WALK - 0.3) / 2, -WT / 2 - 0.14], color: STONE_D, layer: T.BRICK, uvScale: 0.4, col: 'none', grad: 0.8 });
     g.push().translate(0, 3.5, -WT / 2 - 0.3).rotateY(PI);
-    const lp = wallLantern(g, PAL.cyan, 1.1);
+    const lp = wallLantern(g, 0xffcf9d, 1.1);
     addLantern(c, g, lp[0], lp[1], lp[2]);
     g.pop();
     g.box(1.5, 0.08, 0.08, { at: [0, WALK + 0.2, WT / 2 + 0.36], color: IRON, layer: T.METAL, col: 'none' });
     lg.push().translate(0, WALK + 0.16, WT / 2 + 0.4);
-    cloth(lg, 3.0, 1.2, PAL.orange, 'banner', 0.14, PAL.cyan);
+    cloth(lg, 3.0, 1.2, PAL.orange, 'banner', 0.14, 0xac9c79);
     lg.pop();
   } else {
     // arrow slit
@@ -297,10 +256,10 @@ function pavilion(c: Ctx, g: Geo, lg: Geo, x: number, y: number, z: number, w: n
   g.cylUp(0.05, 0.09, 1.9, 5, { at: [0, roofH - 0.1, 0], color: IRON, layer: T.METAL, col: 'none' });
   g.ico(0.16, 0, { at: [0, roofH + 0.1, 0], color: BRASS, layer: T.BRASS, flat: true, col: 'none' });
   g.pop();
-  lanternBody(g, x, y + 2.86, z, PAL.cyan, 1.5);
+  lanternBody(g, x, y + 2.86, z, 0xffcf9d, 1.5);
   addLantern(c, g, x, y + 2.5, z);
   lg.push().translate(x, y + 3.1 + roofH + 1.7, z);
-  cloth(lg, 1.7, 0.9, PAL.orange, 'flag', 0.55, PAL.cyan);
+  cloth(lg, 1.7, 0.9, PAL.orange, 'flag', 0.55, 0xb7ab88);
   lg.pop();
 }
 /** Arched gate through the curtain wall with twin towers. Frame: +X along the wall, +Z out of town. */
@@ -324,12 +283,12 @@ function townGate(c: Ctx, x: number, z: number, nx: number, nz: number, label: s
     pavilion(c, g, lg, s * tc, WALK, 0, tw + 0.5, td + 0.5, 2.7);
     for (const sz of [-1, 1]) {
       g.push().translate(s * (half + 1.0), 3.3, sz * (td / 2 + 0.02)); if (sz < 0) g.rotateY(PI);
-      const lp = wallLantern(g, PAL.cyan, 1.2);
+      const lp = wallLantern(g, 0xffcf9d, 1.2);
       addLantern(c, g, lp[0], lp[1], lp[2]);
       g.pop();
     }
     lg.push().translate(s * (tc + 0.9), 4.3, td / 2 + 0.06);
-    cloth(lg, 2.9, 1.15, PAL.orange, 'banner', 0.14, PAL.cyan);
+    cloth(lg, 2.9, 1.15, PAL.orange, 'banner', 0.14, 0xac9c79);
     lg.pop();
     // open gate leaves swung into town
     g.box(0.16, 4.0, 3.1, { at: [s * (half - 0.1), 2.05, -td / 2 - 1.0], rot: [0, s * 0.12, 0], color: 0x9a6a3c, layer: T.PLANKS, uvScale: 1.3, col: 'none' });
@@ -346,10 +305,10 @@ function townGate(c: Ctx, x: number, z: number, nx: number, nz: number, label: s
   g.box(5.9, 1.0, 0.08, { at: [0, WALK + 0.85, WT / 2 + 0.28], color: PAL.slateDeep, layer: T.PANEL, uvScale: 0.4, col: 'none' });
   g.push().translate(0, WALK + 0.86, WT / 2 + 0.32); pixelText(g, label, 0.12, { color: PAL.amber, emit: 0.8, depth: 0.04 }); g.pop();
   g.push().translate(0, WALK - 0.4, WT / 2 + 0.1); gear(g, 0.62, 10, 0.16, BRASS, { spokes: false }); g.pop();
-  g.ico(0.2, 1, { at: [0, WALK - 0.4, WT / 2 + 0.24], color: PAL.cyan, emit: 1.1, col: 'none' });
+  g.ico(0.2, 1, { at: [0, WALK - 0.4, WT / 2 + 0.24], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   // inside: the same crest
   g.push().translate(0, WALK - 0.4, -WT / 2 - 0.1).rotateY(PI); gear(g, 0.62, 10, 0.16, BRASS, { spokes: false }); g.pop();
-  g.ico(0.2, 1, { at: [0, WALK - 0.4, -WT / 2 - 0.24], color: PAL.cyan, emit: 1.1, col: 'none' });
+  g.ico(0.2, 1, { at: [0, WALK - 0.4, -WT / 2 - 0.24], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   // raised portcullis
   for (let px = -2.9; px <= 2.91; px += 0.58) {
     g.box(0.1, 0.7, 0.1, { at: [px, 3.86, 0.55], color: IRON, layer: T.METAL, col: 'none' });
@@ -384,7 +343,7 @@ function bastion(c: Ctx, x: number, z: number) {
     g.box(0.3, 3.2, 0.3, { at: [Math.sin(a) * 2.3, WALK + 1.6, Math.cos(a) * 2.3], rot: [0, a, 0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: true });
   }
   g.cyl(2.75, 2.75, 0.22, 12, { at: [0, WALK + 3.2, 0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  const rr = new Raw(g).mat(PAL.orangeDeep, T.ROOF);
+  const rr = new Raw(g).mat(0x595a54, T.ROOF);
   const N = 12, RH = 4.4, RR = 3.5, y0 = WALK + 3.2;
   for (let i = 0; i < N; i++) {
     const a0 = (i / N) * PI * 2, a1 = ((i + 1) / N) * PI * 2;
@@ -393,10 +352,10 @@ function bastion(c: Ctx, x: number, z: number) {
   g.cyl(RR, RR, 0.1, N, { at: [0, y0 - 0.3, 0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
   g.cylUp(0.05, 0.09, 2.2, 5, { at: [0, y0 + RH - 0.1, 0], color: IRON, layer: T.METAL, col: 'none' });
   g.ico(0.2, 0, { at: [0, y0 + RH + 0.1, 0], color: BRASS, layer: T.BRASS, flat: true, col: 'none' });
-  lanternBody(g, 0, y0 - 0.1, 0, PAL.cyan, 1.8);
+  lanternBody(g, 0, y0 - 0.1, 0, 0xffcf9d, 1.8);
   addLantern(c, g, 0, y0 - 0.6, 0);
   lg.push().translate(0, y0 + RH + 2.0, 0);
-  cloth(lg, 2.2, 1.1, PAL.orange, 'flag', 0.6, PAL.cyan);
+  cloth(lg, 2.2, 1.1, PAL.orange, 'flag', 0.6, 0xac9c79);
   lg.pop();
   g.pop(); lg.pop();
 }
@@ -442,7 +401,7 @@ function stableGate(c: Ctx, x: number, z: number) {
     g.box(0.12, 2.3, 2.3, { at: [s * (hw - 0.12), 1.3, WT / 2 + 1.1], rot: [0, s * -0.2, 0], color: 0xa9753f, layer: T.PLANKS, uvScale: 0.6, col: 'none' });
     g.box(0.16, 0.12, 2.5, { at: [s * (hw - 0.12), 1.3, WT / 2 + 1.1], rot: [s * 0.75, s * -0.2, 0], color: 0x8a5e36, layer: T.PLANKS, uvScale: 0.6, col: 'none' });
     g.push().translate(s * (hw + 0.65), 3.2, -WT / 2 - 0.37).rotateY(PI);
-    const lp = wallLantern(g, PAL.cyan, 1.1);
+    const lp = wallLantern(g, 0xffcf9d, 1.1);
     addLantern(c, g, lp[0], lp[1], lp[2]);
     g.pop();
   }
@@ -506,7 +465,7 @@ function blastWall(c: Ctx) {
       g.box(0.06, 1.1, L, { at: [s * 3.02, 1.95, 0], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
       g.box(0.05, 0.28, L, { at: [s * 3.02, 10.9, 0], color: PAL.orangeDeep, layer: T.FLAT, col: 'none' });
       g.box(0.2, 0.42, L, { at: [s * 3.06, 9.85, 0], color: PAL.slateDark, layer: T.METAL, uvScale: 0.4, col: 'none' });
-      g.box(0.1, 0.13, L, { at: [s * 3.18, 9.85, 0], color: PAL.cyan, emit: 0.9, col: 'none' });
+      g.box(0.1, 0.13, L, { at: [s * 3.18, 9.85, 0], color: BRASS, layer: T.BRASS, col: 'none' });
       if (!full) continue;
       for (const pz of [-1, 1]) g.box(0.12, 5.4, L / 2 - 1.5, { at: [s * 3.04, 6.1, pz * (L / 4 + 0.15)], color: 0x9aa3ad, layer: T.PANEL, uv: 'fit', col: 'none' });
       // buttress fin (none where the service stair climbs the town face)
@@ -525,12 +484,12 @@ function blastWall(c: Ctx) {
         g.push().translate(2.1, H, 0);
         bbox(g, 1.5, 0.7, 1.5, { at: [0, 0.35, 0], bevel: 0.1, color: PAL.slateDark, layer: T.PANEL, uvScale: 0.6, col: true });
         g.cylUp(0.3, 0.5, 3.6, 8, { at: [0, 0.7, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.5, col: 'none' });
-        for (const yy of [1.5, 2.5, 3.5]) g.torus(0.52 - yy * 0.04, 0.09, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 1.0, col: 'none' });
+        for (const yy of [1.5, 2.5, 3.5]) g.torus(0.52 - yy * 0.04, 0.09, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
         for (let k = 0; k < 3; k++) {
           const a = (k / 3) * PI * 2;
           g.box(0.12, 1.3, 0.2, { at: [Math.sin(a) * 0.62, 4.75, Math.cos(a) * 0.62], rot: [0.3, a, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
         }
-        g.ico(0.48, 1, { at: [0, 4.95, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
+        g.ico(0.48, 1, { at: [0, 4.95, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
         g.pop();
       }
     }
@@ -571,15 +530,15 @@ function eastGate(c: Ctx) {
   g.push().translate(gx, 0, 0); lg.push().translate(gx, 0, 0);
   for (const s of [-1, 1]) {
     const tz = s * 8;
-    bbox(g, 11.7, 5, 6.7, { at: [0, 1.0, tz], bevel: 0.18, color: 0x8e9196, layer: T.CONCRETE, uvScale: 0.2, col: 'none', grad: 0.7 });
-    g.box(11, H + 2, 6, { at: [0, H / 2 - 1, tz], color: CONC, layer: T.CONCRETE, uvScale: 0.2, col: true, grad: 0.9 });
-    g.box(11.06, 0.9, 6.06, { at: [0, 4.05, tz], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
+    bbox(g, 11.7, 5, 6.7, { at: [0, 1.0, tz], bevel: 0.18, color: 0xa19380, layer: T.BRICK, uvScale: 0.38, col: 'none', grad: 0.7 });
+    g.box(11, H + 2, 6, { at: [0, H / 2 - 1, tz], color: CONC, layer: T.BRICK, uvScale: 0.42, col: true, grad: 0.9 });
+    g.box(11.06, 0.9, 6.06, { at: [0, 4.05, tz], color: 0x7d7566, layer: T.METAL, uvScale: 0.5, col: 'none' });
     g.box(11.5, 0.6, 6.5, { at: [0, H - 0.3, tz], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) g.box(0.8, H - 4.6, 0.8, { at: [sx * 5.2, 4.6 + (H - 4.6) / 2 - 0.3, tz + sz * 2.7], color: 0x5f6772, layer: T.METAL, uvScale: 0.4, col: 'none' });
       // light slots + armour panel on the outer faces
       g.box(0.12, 6.4, 2.6, { at: [sx * 5.55, 8.3, tz + s * 0.2], color: 0x9aa3ad, layer: T.PANEL, uv: 'fit', col: 'none' });
-      for (const o of [-1, 1]) g.box(0.1, 5.4, 0.22, { at: [sx * 5.64, 8.3, tz + s * 0.2 + o * 0.7], color: PAL.cyan, emit: 1.0, col: 'none' });
+      for (const o of [-1, 1]) g.box(0.1, 5.4, 0.22, { at: [sx * 5.64, 8.3, tz + s * 0.2 + o * 0.7], color: 0x8b7959, layer: T.BRASS, col: 'none' });
       // warning beacon by the opening
       g.box(0.5, 0.2, 0.5, { at: [sx * 5.75, 7.0, s * 5.9], color: PAL.slateDark, layer: T.METAL, col: 'none' });
       g.cylUp(0.2, 0.2, 0.36, 8, { at: [sx * 5.75, 7.1, s * 5.9], color: PAL.amber, emit: 1.3, col: 'none' });
@@ -590,30 +549,30 @@ function eastGate(c: Ctx) {
       for (const sz of [-1, 1]) bbox(g, 1.3, 3.5, 1.3, { at: [sx * 4.85, H + 1.75, tz + sz * 2.35], bevel: 0.08, color: 0x6b737e, layer: T.METAL, uvScale: 0.4, col: true });
     }
     g.box(12.0, 0.6, 7.0, { at: [0, H + 3.8, tz], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: true });
-    g.box(12.04, 0.22, 7.04, { at: [0, H + 3.62, tz], color: PAL.cyan, emit: 1.0, col: 'none' });
+    g.box(12.04, 0.22, 7.04, { at: [0, H + 3.62, tz], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     g.push().translate(0, H + 4.1, tz);
-    hipRoof(g, 11.4, 6.4, 2.7, { color: PAL.orangeDeep, ridge: 5.4, ov: 0.5 });
+    hipRoof(g, 11.4, 6.4, 2.7, { color: 0x5a5c58, ridge: 5.4, ov: 0.5 });
     // shield emitter mast
     g.cylUp(0.26, 0.5, 3.6, 8, { at: [0, 2.4, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    for (const yy of [3.4, 4.3, 5.2]) g.torus(0.6 - (yy - 3.4) * 0.08, 0.1, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 1.0, col: 'none' });
+    for (const yy of [3.4, 4.3, 5.2]) g.torus(0.6 - (yy - 3.4) * 0.08, 0.1, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * PI * 2 + PI / 4;
       g.box(0.14, 1.7, 0.26, { at: [Math.sin(a) * 0.85, 6.5, Math.cos(a) * 0.85], rot: [0.35, a, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     }
-    g.ico(0.75, 2, { at: [0, 6.8, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
+    g.ico(0.75, 2, { at: [0, 6.8, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     g.pop();
     lg.push().translate(-3.6, H + 4.1 + 2.7 + 0.1, tz);
     lg.pop();
     // passage wall dressing: chevrons, emitter column, portcullis guide
-    g.box(11, 1.3, 0.08, { at: [0, 0.95, s * 4.97], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
+    g.box(11, 1.3, 0.08, { at: [0, 0.95, s * 4.97], color: 0x7d7566, layer: T.METAL, uvScale: 0.5, col: 'none' });
     g.box(0.5, LB, 0.4, { at: [-3.3, LB / 2, s * 4.85], color: PAL.slateDark, layer: T.METAL, uvScale: 0.4, col: 'none' });
     g.box(1.0, 7.4, 0.5, { at: [3.2, 4.3, s * 4.8], color: PAL.slateDark, layer: T.PANEL, uvScale: 0.5, col: 'none' });
-    for (let k = 0; k < 6; k++) g.box(1.16, 0.26, 0.62, { at: [3.2, 1.5 + k * 1.15, s * 4.78], color: PAL.cyan, emit: 1.1, col: 'none' });
+    for (let k = 0; k < 6; k++) g.box(1.16, 0.26, 0.62, { at: [3.2, 1.5 + k * 1.15, s * 4.78], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     for (const yy of [0.75, 8.0]) g.box(0.24, 0.24, 1.5, { at: [3.2, yy, s * 4.1], rot: [yy > 4 ? s * 0.5 : s * -0.5, 0, 0], color: PAL.slate, layer: T.METAL, col: 'none' });
-    for (const yy of [0.5, 8.25]) g.ico(0.2, 0, { at: [3.2, yy, s * 3.4], color: PAL.cyan, emit: 1.35, flat: true, col: 'none' });
+    for (const yy of [0.5, 8.25]) g.ico(0.2, 0, { at: [3.2, yy, s * 3.4], color: 0xb0965d, layer: T.BRASS, flat: true, col: 'none' });
     // bollards
     for (const bx of [-7.4, 7.4]) {
-      g.cylUp(0.24, 0.28, 1.15, 8, { at: [bx, 0, s * 5.7], color: PAL.orange, layer: T.STRIPE, uvScale: 1.2, col: true });
+      g.cylUp(0.24, 0.28, 1.15, 8, { at: [bx, 0, s * 5.7], color: 0x7d7566, layer: T.METAL, uvScale: 1.2, col: true });
       g.cylUp(0.28, 0.24, 0.12, 8, { at: [bx, 1.15, s * 5.7], color: PAL.slateDark, layer: T.METAL, col: 'none' });
       g.cylUp(0.1, 0.1, 0.1, 6, { at: [bx, 1.27, s * 5.7], color: PAL.amber, emit: 1.0, col: 'none' });
     }
@@ -622,17 +581,17 @@ function eastGate(c: Ctx) {
     lg.pop();
   }
   // lintel
-  g.box(11, H - LB, 10, { at: [0, (H + LB) / 2, 0], color: CONC, layer: T.CONCRETE, uvScale: 0.2, col: true });
+  g.box(11, H - LB, 10, { at: [0, (H + LB) / 2, 0], color: CONC, layer: T.BRICK, uvScale: 0.42, col: true });
   g.box(11.5, 0.6, 10, { at: [0, H - 0.3, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
   g.box(4.9, 0.05, 22, { at: [0, H + 0.03, 0], color: 0x4a4f58, layer: T.GRATE, uvScale: 0.8, col: 'none' });
   for (const sx of [-1, 1]) {
     g.box(0.5, 1.1, 10, { at: [sx * 5.25, H + 0.55, 0], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
-    g.box(0.1, 0.9, 10, { at: [sx * 5.53, LB + 0.5, 0], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
+    g.box(0.1, 0.9, 10, { at: [sx * 5.53, LB + 0.5, 0], color: 0x7d7566, layer: T.METAL, uvScale: 0.5, col: 'none' });
     // sign: LIVE YARD toward town, BRASSWICK toward the yard
     g.push().translate(sx * 5.52, 11.25, 0).rotateY(sx * PI / 2);
     bbox(g, 8.8, 2.1, 0.2, { at: [0, 0, 0.02], bevel: 0.05, color: PAL.slateDeep, layer: T.PANEL, uvScale: 0.3, col: 'none' });
-    g.box(9.0, 0.1, 0.24, { at: [0, 1.1, 0.02], color: PAL.cyan, emit: 0.9, col: 'none' });
-    g.box(9.0, 0.1, 0.24, { at: [0, -1.1, 0.02], color: PAL.cyan, emit: 0.9, col: 'none' });
+    g.box(9.0, 0.1, 0.24, { at: [0, 1.1, 0.02], color: BRASS, layer: T.BRASS, col: 'none' });
+    g.box(9.0, 0.1, 0.24, { at: [0, -1.1, 0.02], color: BRASS, layer: T.BRASS, col: 'none' });
     g.translate(0, 0.02, 0.13);
     pixelText(g, sx < 0 ? 'LIVE YARD' : 'BRASSWICK', sx < 0 ? 0.23 : 0.2, { color: PAL.amber, emit: 0.8, depth: 0.06 });
     g.pop();
@@ -642,7 +601,27 @@ function eastGate(c: Ctx) {
       g.pop();
     }
   }
-  for (const lz of [-3, 0, 3]) g.box(7, 0.08, 0.3, { at: [0.6, LB - 0.04, lz], color: PAL.cyan, emit: 0.85, col: 'none' });
+  for (const lz of [-3, 0, 3]) g.box(7, 0.08, 0.3, { at: [0.6, LB - 0.04, lz], color: 0x8b7959, layer: T.BRASS, col: 'none' });
+  // Dressed arch stones face the road on both sides of the older industrial lintel.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 19; i++) {
+      const point = (angle: number, outer: boolean): P3 => [
+        side * 5.79, 5.65 + Math.sin(angle) * (outer ? 3.85 : 3.10),
+        Math.cos(angle) * (outer ? 5.62 : 4.92),
+      ];
+      const a = PI * (i + 0.018) / 19, b = PI * (i + 0.982) / 19;
+      const block = [point(a, false), point(b, false), point(b, true), point(a, true)];
+      if (side < 0) block.reverse();
+      slab(g, block, [-side * 0.75, 0, 0], { color: [0xc0b5a0,0xcac1b1,0xbbad96][i % 3], layer: T.PAVER },
+        { color: STONE_D, layer: T.BRICK });
+    }
+    for (const jamb of [-1, 1]) {
+      for (let i = 0; i < 7; i++) {
+        g.box(0.78, 0.79, i % 2 ? 0.64 : 0.82, { at: [side*5.44, (i+0.5)*0.81, jamb*5.31],
+          color: i % 2 ? STONE_L : STONE, layer: T.PAVER, uvScale: 0.5, col: 'none' });
+      }
+    }
+  }
   // raised portcullis
   for (let pz = -4.4; pz <= 4.41; pz += 0.8) {
     g.box(0.14, 1.5, 0.14, { at: [-3.3, LB - 0.5, pz], color: IRON, layer: T.METAL, col: 'none' });
@@ -651,14 +630,14 @@ function eastGate(c: Ctx) {
   for (const yy of [LB - 0.3, LB - 0.95]) g.box(0.1, 0.14, 9.4, { at: [-3.3, yy, 0], color: IRON, layer: T.METAL, col: 'none' });
   // threshold of the field
   g.box(0.9, 0.05, 9.5, { at: [3.2, 0.07, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.6, col: 'none' });
-  g.box(0.18, 0.05, 9.4, { at: [3.2, 0.09, 0], color: PAL.cyan, emit: 1.0, col: 'none' });
+  g.box(0.18, 0.05, 9.4, { at: [3.2, 0.09, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   g.box(0.5, 0.2, 9.5, { at: [3.2, LB - 0.1, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.box(0.14, 0.06, 9.4, { at: [3.2, LB - 0.22, 0], color: PAL.cyan, emit: 1.0, col: 'none' });
+  g.box(0.14, 0.06, 9.4, { at: [3.2, LB - 0.22, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   // banners on the town-facing tower fronts
   for (const s of [-1, 1]) {
     g.box(0.1, 0.1, 2.0, { at: [-5.7, 12.3, s * 8], color: IRON, layer: T.METAL, col: 'none' });
     lg.push().translate(-5.72, 12.25, s * 8).rotateY(-PI / 2);
-    cloth(lg, 5.2, 1.7, PAL.orange, 'banner', 0.16, PAL.cyan);
+    cloth(lg, 5.2, 1.7, PAL.orange, 'banner', 0.16, 0xac9c79);
     lg.pop();
   }
   g.pop(); lg.pop();
@@ -670,7 +649,9 @@ function eastGate(c: Ctx) {
 function placeHouse(c: Ctx, x: number, z: number, ry: number, sp: HouseSpec, extras?: (g: Geo, lg: Geo, out: HouseOut) => void): HouseOut {
   const g = c.chunks.solid(x, z), lg = c.chunks.leaf(x, z);
   g.push().translate(x, 0, z).rotateY(ry); lg.push().translate(x, 0, z).rotateY(ry);
-  const out = house(g, c.r, sp);
+  const slate = [0x485559, 0x63584d, 0x565b5c, 0x715344];
+  const roofCol = slate[Math.abs(Math.round(x * 3 + z * 7)) % slate.length];
+  const out = house(g, c.r, { ...sp, roofCol });
   for (const l of out.lanterns) addLantern(c, g, l[0], l[1], l[2]);
   if (out.chimney) { const p = wpos(g, out.chimney[0], out.chimney[1], out.chimney[2]); c.info.chimneys.push({ x: p[0], y: p[1], z: p[2] }); }
   c.info.windows += out.windows;
@@ -739,7 +720,7 @@ function weaponsShop(c: Ctx) {
 function tinkerShop(c: Ctx) {
   const x = -48, w = 10, d = 10, z = FRONT + d / 2;
   placeHouse(c, x, z, PI, {
-    w, d, floors: 2, h0: 3.7, base: 'brick', wall: 0xead9c0, roof: 'front', roofCol: 0xc8551c, open: 3.1, sign: 'gear', signCol: PAL.teal, tiles: true,
+    w, d, floors: 2, h0: 3.7, base: 'stone', wall: 0xead9c0, roof: 'front', roofCol: 0xc8551c, open: 3.1, sign: 'gear', signCol: PAL.teal, tiles: true,
     chimney: [-3.3, 0.6], wins: 2, shutters: PAL.orangeDeep, lit: 0.85, roofH: 4.2,
   }, (g) => {
     const zf = d / 2, zb = zf - 3.1, h0 = 3.7;
@@ -763,7 +744,7 @@ function tinkerShop(c: Ctx) {
     }
     // arc tank
     g.cylUp(0.5, 0.56, 0.3, 10, { at: [4.1, 0.12, zf - 0.9], color: PAL.slateDark, layer: T.METAL, col: true });
-    g.cylUp(0.42, 0.42, 1.5, 10, { at: [4.1, 0.42, zf - 0.9], color: PAL.cyan, emit: 1.0, col: 'none' });
+    g.cylUp(0.42, 0.42, 1.5, 10, { at: [4.1, 0.42, zf - 0.9], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     g.cylUp(0.5, 0.5, 0.2, 10, { at: [4.1, 1.92, zf - 0.9], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     for (const a of [0, 2.1, 4.2]) g.box(0.06, 1.5, 0.06, { at: [4.1 + Math.sin(a) * 0.46, 1.17, zf - 0.9 + Math.cos(a) * 0.46], color: BRASS, layer: T.BRASS, col: 'none' });
     g.tube([[4.1, 2.1, zf - 0.9], [4.1, 2.9, zf - 0.9], [3.6, 3.3, zf - 1.6], [3.0, 3.4, zb + 0.2]], 0.07, 6, { color: BRASS, layer: T.BRASS, col: 'none', div: 10 });
@@ -771,10 +752,10 @@ function tinkerShop(c: Ctx) {
     // interlocking gears on the facade
     g.push().translate(0, h0 + 1.5, zf + 0.16); gear(g, 1.15, 12, 0.2, BRASS); g.pop();
     g.push().translate(1.52, h0 + 2.35, zf + 0.14).rotateZ(0.26); gear(g, 0.58, 8, 0.16, 0xe0b455, { spokes: false }); g.pop();
-    g.ico(0.17, 1, { at: [0, h0 + 1.5, zf + 0.34], color: PAL.cyan, emit: 1.1, col: 'none' });
+    g.ico(0.17, 1, { at: [0, h0 + 1.5, zf + 0.34], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     // brass piping up the side
     g.push().translate(-w / 2 - 0.2, 0.3, zf - 4.5).rotateZ(PI / 2); pipeRun(g, 5.4, 0.13, BRASS); g.pop();
-    g.push().translate(-w / 2 - 0.2, 5.7, zf - 4.5).rotateY(PI / 2); pipeRun(g, 3.0, 0.13, BRASS, { glow: PAL.cyan }); g.pop();
+    g.push().translate(-w / 2 - 0.2, 5.7, zf - 4.5).rotateY(PI / 2); pipeRun(g, 3.0, 0.13, BRASS, {}); g.pop();
     lanternBody(g, 1.0, h0 - 0.35, zf - 1.3, PAL.amber, 1.4);
     addLantern(c, g, 1.0, h0 - 0.8, zf - 1.3, PAL.amber);
     crate(g, 0.8, { x: -4.3, z: zf + 0.75, ry: 0.2 }); crate(g, 0.6, { x: -4.2, z: zf + 0.72, y: 0.8, ry: -0.3, alt: true });
@@ -825,7 +806,7 @@ function questHall(c: Ctx) {
   for (const s of [-1, 1]) {
     bbox(g, 0.6, 1.3, 2.0, { at: [s * (sw / 2 + 0.3), 0.65, 1.0], bevel: 0.05, color: STONE, layer: T.BRICK, uvScale: 0.42, col: true });
     g.cylUp(0.07, 0.1, 1.0, 6, { at: [s * (sw / 2 + 0.3), 1.3, 1.6], color: IRON, layer: T.METAL, col: 'none' });
-    lanternBody(g, s * (sw / 2 + 0.3), 2.85, 1.6, PAL.cyan, 1.3);
+    lanternBody(g, s * (sw / 2 + 0.3), 2.85, 1.6, 0xffcf9d, 1.3);
     g.box(0.36, 0.05, 0.36, { at: [s * (sw / 2 + 0.3), 2.32, 1.6], color: IRON, layer: T.METAL, col: 'none' });
     addLantern(c, g, s * (sw / 2 + 0.3), 2.6, 1.6);
   }
@@ -854,10 +835,10 @@ function questHall(c: Ctx) {
   g.pop();
   // cupola
   g.box(1.9, 1.7, 1.9, { at: [0, 3.9, 0], color: wallCol, layer: T.PLASTER, uvScale: 0.4, col: 'none' });
-  for (let i = 0; i < 4; i++) g.box(1.0, 0.9, 0.08, { at: [Math.sin(i * PI / 2) * 0.96, 4.1, Math.cos(i * PI / 2) * 0.96], rot: [0, i * PI / 2, 0], color: PAL.cyan, emit: 0.8, col: 'none' });
+  for (let i = 0; i < 4; i++) g.box(1.0, 0.9, 0.08, { at: [Math.sin(i * PI / 2) * 0.96, 4.1, Math.cos(i * PI / 2) * 0.96], rot: [0, i * PI / 2, 0], color: BRASS, layer: T.BRASS, col: 'none' });
   g.push().translate(0, 4.75, 0); hipRoof(g, 2.1, 2.1, 1.7, { color: 0xb84a20, ov: 0.3 }); g.pop();
   g.cylUp(0.05, 0.08, 1.1, 5, { at: [0, 6.3, 0], color: IRON, layer: T.METAL, col: 'none' });
-  g.ico(0.2, 1, { at: [0, 7.5, 0], color: PAL.cyan, emit: 1.35, col: 'none' });
+  g.ico(0.2, 1, { at: [0, 7.5, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   addLantern(c, g, 0, 4.1, 0);
   g.pop();
   // doors and windows
@@ -869,7 +850,7 @@ function questHall(c: Ctx) {
   // banners between the columns
   for (const bx of [-3.62, 3.62]) {
     g.box(1.6, 0.07, 0.07, { at: [bx, top - 0.85, -0.2], color: IRON, layer: T.METAL, col: 'none' });
-    lg.push().translate(bx, top - 0.88, -0.2); cloth(lg, 3.4, 1.3, PAL.orange, 'banner', 0.12, PAL.cyan); lg.pop();
+    lg.push().translate(bx, top - 0.88, -0.2); cloth(lg, 3.4, 1.3, PAL.orange, 'banner', 0.12, 0xb7ab88); lg.pop();
   }
   g.push().translate(5.5, 0, 1.2).rotateY(-0.25); signPost(g, 'QUESTS', { cell: 0.075 }); g.pop();
   g.pop(); lg.pop();
@@ -897,7 +878,7 @@ function clockTower(c: Ctx) {
     for (const sx of [-1, 1]) {
       g.box(0.36, BH, 0.7, { at: [sx * 3.5, BH / 2, s * 6.2], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
       g.push().translate(sx * 3.52, 4.3, s * 4.9).rotateY(sx * PI / 2);
-      const lp = wallLantern(g, PAL.cyan, 1.3);
+      const lp = wallLantern(g, 0xffcf9d, 1.3);
       addLantern(c, g, lp[0], lp[1], lp[2]);
       g.pop();
     }
@@ -913,7 +894,7 @@ function clockTower(c: Ctx) {
     g.translate(0, 0, 0.1); pixelText(g, 'BRASSWICK', 0.125, { color: PAL.amber, emit: 0.9, depth: 0.04 });
     g.pop();
   }
-  lanternBody(g, 0, AS + AW - 0.1, 0, PAL.cyan, 2.0);
+  lanternBody(g, 0, AS + AW - 0.1, 0, 0xffcf9d, 2.0);
   addLantern(c, g, 0, AS + AW - 0.7, 0);
   // shaft
   const S1 = BH, S2 = 14.4;
@@ -939,7 +920,7 @@ function clockTower(c: Ctx) {
     // the authored clock: a cast case, a brass bezel, an enamel dial that glows a little after dark
     if (piece(g, 'clock-face', { at: [0, 0, 0.12], scale: 1.75, emit: { dial: 0.2 } })) { g.pop(); continue; }
     g.cyl(2.25, 2.25, 0.14, 32, { at: [0, 0, 0.06], rot: [PI / 2, 0, 0], color: 0xfff3d6, emit: 0.2, col: 'none' });
-    g.cyl(1.1, 1.1, 0.03, 20, { at: [0, 0, 0.14], rot: [PI / 2, 0, 0], color: 0xa9ecfa, emit: 0.3, col: 'none' });
+    g.cyl(1.1, 1.1, 0.03, 20, { at: [0, 0, 0.14], rot: [PI / 2, 0, 0], color: 0xd0c9ae, emit: 0.04, col: 'none' });
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * PI * 2;
       g.box(k % 3 ? 0.1 : 0.17, k % 3 ? 0.34 : 0.5, 0.05, { at: [Math.sin(a) * 1.85, Math.cos(a) * 1.85, 0.15], rot: [0, 0, -a], color: 0x3a2e22, col: 'none' });
@@ -965,31 +946,40 @@ function clockTower(c: Ctx) {
   g.cylUp(0.55, 1.25, 1.5, 12, { at: [0, B1 + 1.2, 0], color: 0xd9a441, layer: T.METAL, uvScale: 0.6, col: 'none' });
   g.sphere(0.56, 10, 6, { at: [0, B1 + 2.65, 0], scale: [1, 0.7, 1], color: 0xd9a441, layer: T.METAL, col: 'none' });
   g.torus(1.25, 0.09, 5, 14, { at: [0, B1 + 1.22, 0], rot: [PI / 2, 0, 0], color: 0xf0c66a, layer: T.METAL, col: 'none' });
-  g.ico(0.42, 1, { at: [0, B1 + 0.75, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
+  g.ico(0.42, 1, { at: [0, B1 + 0.75, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   addLantern(c, g, 0, B1 + 0.75, 0);
   bbox(g, 8.0, 0.5, 8.0, { at: [0, B2 + 0.25, 0], bevel: 0.1, color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
   // spire
   const R0 = B2 + 0.5, RH = 7.4;
   g.push().translate(0, R0, 0);
-  hipRoof(g, 7.2, 7.2, RH, { color: 0xd9641a, ov: 0.55 });
-  for (let i = 0; i < 4; i++) {
-    g.push().rotateY(i * PI / 2).translate(0, 1.0, 2.55);
-    g.box(1.3, 1.3, 1.5, { at: [0, 0.55, -0.4], color: 0xf0e4cc, layer: T.PLASTER, uvScale: 0.4, col: 'none' });
-    g.push().translate(0, 0.6, 0.36); windowUnit(g, 0.7, 0.8, { lit: true }); g.pop();
-    g.push().translate(0, 1.2, -0.4); gableRoof(g, 1.3, 1.7, 0.7, { color: 0xb84a20, gable: { color: 0xf0e4cc, layer: T.PLASTER }, ov: 0.2, ovG: 0.15, thick: 0.1 }); g.pop();
-    g.pop(); c.info.windows++;
+  // Eight bays of folded copper over a deep eave. The concave spire and its
+  // corner pinnacles give the clock a distinct outline from every street.
+  const courses = [[0,4.53],[0.26,4.68],[0.48,4.45],[1.05,3.55],[2.0,2.56],[3.25,1.64],[4.7,0.87],[6.4,0.36],[7.35,0.10]];
+  for (let j=1; j<courses.length; j++) {
+    const [lo,r0]=courses[j-1], [hi,r1]=courses[j];
+    g.cylUp(r1,r0,hi-lo,8,{at:[0,lo,0],rot:[0,PI/8,0],color:0x66716d,layer:T.METAL,uvScale:0.42,col:'none'});
+    for (let k=0;k<8;k++) {
+      const a=PI/8+k*PI/4;
+      g.tube([[Math.cos(a)*r0,lo,Math.sin(a)*r0],[Math.cos(a)*r1,hi,Math.sin(a)*r1]],
+        0.044,5,{color:0x9c9075,layer:T.BRASS,col:'none'});
+    }
+  }
+  for (const sx of [-1,1]) for (const sz of [-1,1]) {
+    const px=sx*3.28, pz=sz*3.28;
+    g.cylUp(0.39,0.55,2.0,8,{at:[px,0,pz],color:STONE_L,layer:T.BRICK,col:'none'});
+    g.cylUp(0.02,0.51,2.0,8,{at:[px,2.0,pz],color:0x55615e,layer:T.METAL,col:'none'});
   }
   g.cylUp(0.07, 0.16, 3.2, 6, { at: [0, RH - 0.2, 0], color: IRON, layer: T.METAL, col: 'none' });
   g.ico(0.3, 1, { at: [0, RH + 0.5, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-  g.ico(0.36, 1, { at: [0, RH + 1.6, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
+  g.ico(0.36, 1, { at: [0, RH + 1.6, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   g.box(1.5, 0.08, 0.08, { at: [0, RH + 2.4, 0], color: BRASS, layer: T.BRASS, col: 'none' });
   g.cone(0.16, 0.4, 4, { at: [0.85, RH + 2.4, 0], rot: [0, 0, -PI / 2], color: BRASS, layer: T.BRASS, col: 'none' });
   g.pop();
   addLantern(c, g, 0, R0 + RH + 1.6, 0);
-  lg.push().translate(0, R0 + RH + 2.9, 0); cloth(lg, 2.6, 1.3, PAL.orange, 'flag', 0.6, PAL.cyan); lg.pop();
+  lg.push().translate(0, R0 + RH + 2.9, 0); cloth(lg, 2.6, 1.3, PAL.orange, 'flag', 0.6, 0xac9c79); lg.pop();
   // banners flanking the arch
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    lg.push().translate(sx * 3.6, 6.6, sz * 5.0).rotateY(sx * PI / 2); cloth(lg, 3.4, 1.2, PAL.orange, 'banner', 0.12, PAL.cyan); lg.pop();
+    lg.push().translate(sx * 3.6, 6.6, sz * 5.0).rotateY(sx * PI / 2); cloth(lg, 3.4, 1.2, PAL.orange, 'banner', 0.12, 0xb7ab88); lg.pop();
   }
   g.pop(); lg.pop();
 }
@@ -1066,10 +1056,10 @@ function zipline(c: Ctx) {
   for (const sx of [-1, 1]) g.box(0.14, 1.3, 0.14, { at: [sx * 1.5, Y + 3.9, 2.0], rot: [0, 0, sx * 0.8], color: TIMBER, layer: T.PLANKS, col: 'none' });
   g.cyl(0.3, 0.3, 0.14, 10, { at: [0, Y + 3.95, 2.0], rot: [0, 0, PI / 2], color: BRASS, layer: T.BRASS, col: 'none' });
   g.box(0.5, 0.1, 0.1, { at: [0, Y + 3.95, 2.0], color: IRON, layer: T.METAL, col: 'none' });
-  g.ico(0.14, 0, { at: [1.95, Y + 4.55, 2.0], color: PAL.cyan, emit: 1.3, flat: true, col: 'none' });
-  g.ico(0.14, 0, { at: [-1.95, Y + 4.55, 2.0], color: PAL.cyan, emit: 1.3, flat: true, col: 'none' });
+  g.ico(0.14, 0, { at: [1.95, Y + 4.55, 2.0], color: 0xc9ad72, layer: T.BRASS, flat: true, col: 'none' });
+  g.ico(0.14, 0, { at: [-1.95, Y + 4.55, 2.0], color: 0xc9ad72, layer: T.BRASS, flat: true, col: 'none' });
   addLantern(c, g, 0, Y + 4.5, 2.0);
-  lg.push().translate(1.95, Y + 5.7, 2.0); cloth(lg, 1.5, 0.8, PAL.orange, 'flag', 0.5, PAL.cyan); lg.pop();
+  lg.push().translate(1.95, Y + 5.7, 2.0); cloth(lg, 1.5, 0.8, PAL.orange, 'flag', 0.5, 0xb7ab88); lg.pop();
   g.cylUp(0.04, 0.05, 1.3, 5, { at: [1.95, Y + 4.5, 2.0], color: IRON, layer: T.METAL, col: 'none' });
   // stair down the west side
   const n = 15, run = 4.6, rise = Y / n, tread = run / n, th = Math.atan2(Y, run), len = Math.hypot(Y, run), sw = 1.7;
@@ -1092,7 +1082,7 @@ function board(c: Ctx) {
     g.box(0.3, 3.9, 0.3, { at: [s * 2.3, 1.95, 0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: true });
     bbox(g, 0.6, 0.6, 0.6, { at: [s * 2.3, 0.3, 0], bevel: 0.06, color: STONE, layer: T.BRICK, uvScale: 0.6, col: 'none' });
     g.push().translate(s * 2.3, 3.0, 0.16);
-    const lp = wallLantern(g, PAL.cyan, 1.0);
+    const lp = wallLantern(g, 0xffcf9d, 1.0);
     addLantern(c, g, lp[0], lp[1], lp[2]);
     g.pop();
   }
@@ -1114,7 +1104,7 @@ function board(c: Ctx) {
     g.pop();
   }
   // the elite contract glows
-  g.box(0.9, 1.04, 0.015, { at: [1.15, 1.42, 0.072], rot: [0, 0, 0.02], color: PAL.cyan, emit: 0.9, col: 'none' });
+  g.box(0.9, 1.04, 0.015, { at: [1.15, 1.42, 0.072], rot: [0, 0, 0.02], color: BRASS, layer: T.BRASS, col: 'none' });
   g.pop();
   c.info.board = { x: x + Math.sin(yaw) * 0.4, y: 1.95, z: z + Math.cos(yaw) * 0.4, yaw };
 }
@@ -1129,7 +1119,7 @@ function trophyWall(c: Ctx) {
     // brazier
     g.cylUp(0.2, 0.3, 0.3, 8, { at: [s * (W / 2 - 0.1), H + 0.7, 0], color: IRON, layer: T.METAL, col: 'none' });
     g.cylUp(0.5, 0.26, 0.4, 8, { at: [s * (W / 2 - 0.1), H + 1.0, 0], color: IRON, layer: T.METAL, col: 'none' });
-    g.ico(0.36, 1, { at: [s * (W / 2 - 0.1), H + 1.62, 0], scale: [1, 1.5, 1], lump: 0.2, seed: 2, color: PAL.cyan, emit: 1.35, col: 'none' });
+    g.ico(0.36, 1, { at: [s * (W / 2 - 0.1), H + 1.62, 0], scale: [1, 1.5, 1], lump: 0.2, seed: 2, color: 0x8b7959, layer: T.BRASS, col: 'none' });
     addLantern(c, g, s * (W / 2 - 0.1), H + 1.6, 0);
   }
   g.push().translate(0, H, 0).rotateY(PI / 2); gableRoof(g, 1.6, W - 1.2, 0.8, { color: 0xd9641a, ov: 0.15, ovG: 0, thick: 0.12, gable: null }); g.pop();
@@ -1180,7 +1170,7 @@ function buildings(c: Ctx) {
     g.colBox(2.5, 1.4, 0.5, { at: [-4.4, 0.7, zf + 0.5] });
     for (const s of [-1, 1]) {
       g.box(0.07, 0.07, 1.2, { at: [s * 2.2, 5.6, zf + 0.6], color: IRON, layer: T.METAL, col: 'none' });
-      lg.push().translate(s * 2.2, 5.56, zf + 1.1); cloth(lg, 2.6, 1.0, s > 0 ? PAL.orange : PAL.teal, 'banner', 0.14, s > 0 ? PAL.cyan : PAL.orange); lg.pop();
+      lg.push().translate(s * 2.2, 5.56, zf + 1.1); cloth(lg, 2.6, 1.0, s > 0 ? PAL.orange : PAL.teal, 'banner', 0.14, s > 0 ? 0xb7ab88 : PAL.orange); lg.pop();
     }
   });
   placeHouse(c, -8.5, 27.2, PI, {
@@ -1325,6 +1315,7 @@ export function buildTown(chunks: Chunks, terrain: Terrain): TownInfo {
   blastWall(c);
   eastGate(c);
   buildings(c);
+  buildGuildCourt(chunks);
   zipline(c);
   board(c);
   trophyWall(c);

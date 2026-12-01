@@ -39,9 +39,9 @@ function fsMat(frag: string, uniforms: Record<string, THREE.IUniform>) {
 /** Grading / lens state driven by gameplay each frame. */
 export class PostState {
   exposure = 1.0;
-  bloom = 0.85;
+  bloom = 0.32;
   /** share of each wider bloom octave that reaches the next sharper one: 1 is a wide veil, lower hugs the source */
-  bloomSpread = 0.72;
+  bloomSpread = 0.49;
   saturation = 1.12;
   contrast = 1.06;
   vignette = 0.42;

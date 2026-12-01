@@ -4,7 +4,7 @@ import type { HumanLook } from './types';
 export const HERO_LOOK: HumanLook = {
   kind: 'hero',
   skin: 0xe9b48e, hair: 0x744528, hairStyle: 'short',
-  top: 0xf39a2c, bottom: 0x3d4b68, accent: 0xff5a1c, boots: 0x6a4630,
+  top: 0x424f60, bottom: 0x443f39, accent: 0xa3492e, boots: 0x544235,
   hat: 'goggles',
   extra: ['scarf', 'backpack', 'toolbelt'],
   height: 1, build: 1,
@@ -19,7 +19,7 @@ const HAIR = { black: 0x25201e, brown: 0x4a3122, auburn: 0x7a3b1e, blond: 0xd9b2
  */
 export const TOWN_LOOKS: Record<string, HumanLook> = {
   // Marshal: yard marshal, runs the gate and the first quest chain
-  quest1: { kind: 'townsfolk', shape: 'square', age: 'adult', skin: SKIN.brown, hair: HAIR.brown, hairStyle: 'short', top: 0x4f86b8, top2: 0x2c3558, bottom: 0x2b2f44, accent: 0xf5b030, boots: 0x2a2624, eyes: 0x6b4a2a, hat: 'hardhat', face: { smile: 1, browTilt: -0.06, browThick: 1.25 }, extra: ['stubble', 'pauldron', 'toolbelt'], height: 1.04, build: 1.1 },
+  quest1: { kind: 'townsfolk', shape: 'long', age: 'elder', skin: SKIN.brown, hair: 0x504a41, hairStyle: 'short', top: 0x5a463a, top2: 0x414644, bottom: 0x403e39, accent: 0xa37848, boots: 0x48382c, eyes: 0x61442f, hat: 'felt', head: 0.88, outfit: 'vest', sleeves: 'long', face: { smile: 0.1, eye: 0.90, lidDrop: 0.18, jawL: 1.12, nose: 1.16, noseL: 1.15, browTilt: -0.1, browThick: 1.25 }, extra: ['beard','mantle','toolbelt'], height: 1.04, build: 1.03 },
   // Surveyor: maps the bands
   quest2: { kind: 'townsfolk', shape: 'heart', age: 'adult', skin: SKIN.fair, hair: HAIR.auburn, hairStyle: 'bun', top: 0xd9c19a, bottom: 0x6e4a2a, accent: 0x2b7f8c, boots: 0x4a3626, hat: 'strawhat', outfit: 'vest', sleeves: 'long', extra: ['glasses', 'toolbelt'], height: 0.97, build: 0.9 },
   // Warden-Captain: veteran of the east half

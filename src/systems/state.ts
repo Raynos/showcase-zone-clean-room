@@ -128,7 +128,7 @@ export function freshSave(): SaveData {
     weapons: ['shop_blade'], loadout: ['shop_blade', null], active: 0, ammo: 'bolt', skills: {},
     inv: { kit: 3 }, upgrades: {}, quests: {}, kills: {}, contracts: {}, trophies: [], titles: [], title: null,
     pbs: {}, found: {}, flags: {}, playTime: 0,
-    settings: { quality: 'auto', sfx: 0.8, music: 0.6, sens: 1, invertY: false, autoFollow: true, shake: 1, dmgNumbers: true, haptics: true, lefty: false, fps: true, view: 'third', fpFov: 0, headBob: true },
+    settings: { quality: 'auto', sfx: 0.8, music: 0.6, sens: 1, invertY: false, autoFollow: true, shake: 1, dmgNumbers: true, haptics: true, lefty: false, fps: false, view: 'third', fpFov: 0, headBob: true },
   };
 }
 

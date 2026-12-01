@@ -126,7 +126,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const inst = instantiate(fit.model, fit.palette, fit.hide, 2.4, { shadowDist: Infinity, shadowLow: look.kind !== 'hero', lodDist: fit.lodDist });
   applyFit(inst, fit);
   const mat = inst.material;
-  mat.rim.value.w = 0.65;
+  mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
   const H = look.height ?? 1;
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -187,7 +187,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
 
   // cloth is flat, so the fresnel rim would wash it out: it gets its own rim-less material
   const clothMat = fit.ribbons.length ? new WorldMaterial() : null;
-  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = false; body.add(r.mesh); meshes++; tris += spec.n * 4; return r; });
+  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = false; body.add(r.mesh); meshes++; tris += spec.n * 16; return r; });
 
   // ---- first person: the eye camera skips the head's triangles (moved to the end of a private index) and the cloth
   let fpFn: ((cam: THREE.Camera) => FpDraw) | null = null;
@@ -311,7 +311,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
     inst.mesh.parent!.add(fm);
     fm.bind(fskel, inst.mesh.bindMatrix);
     fm.frustumCulled = false; fm.castShadow = false; fm.receiveShadow = true; fm.visible = false;
-    fa.material.rim.value.w = 0.4;
+    fa.material.rim.value.w = 0.075;
     const foreJ = [armF[L], armF[R], armU[L], armU[R]].map((b) => bones.indexOf(b));
     const gloveI = hand.map((h) => { const out: number[] = []; h.traverse((o) => { const i = bones.indexOf(o as THREE.Bone); if (i >= 0) out.push(i); }); return out; });
     const base = fskel.update.bind(fskel);

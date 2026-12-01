@@ -26,6 +26,20 @@ const CL = {
 };
 
 const MEDIA_CLIPS = [
+  { id: 'workshop-drive', views: ['d'], secs: 6, crf: 23, hour: 10.2, poster: 0.44,
+    title: "Pim's pump house",
+    where: "The east face of Pim's workshop in Brasswick.",
+    why: 'The flywheel, connecting rod and slide share a crank angle. The guild standard hangs above the drive.',
+    async setup(G, g) {
+      G.place(-39.7,8.3,-1.25);
+      const eye = g.camera.position.clone(), aim = eye.clone().set(-42.8,3.75,10.55);
+      g.cameraRig.startCine({
+        pos: t => eye.set(-32.2-Math.min(t,8)*0.29,3.1+Math.min(t,8)*0.04,6.1+Math.min(t,8)*0.10),
+        look: () => aim, fov: 46,
+      },true);
+      await G.secs(0.6); G.quiet();
+    },
+    what: "A slow approach to Pim's, with the pump cycling under the guild's compass standard." },
   { id: 'clips/opening-shot', dev: false, secs: 7, poster: 0.2, title: 'The opening shot',
     where: 'A fresh save: Start on the title screen.',
     why: 'The first seconds of play are a fly-in over Brasswick that hands over to the hero (src/systems/intro.ts; the brief\'s "wow from the very first frame").',

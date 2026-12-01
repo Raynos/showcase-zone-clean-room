@@ -19,8 +19,8 @@ const NIGHT: Omit<Key, 't'> = {
   exposure: 1.32, sunset: 0, night: 1, cloudLit: 0x4c6699, cloudDark: 0x111d3c,
 };
 const DAY: Omit<Key, 't'> = {
-  zenith: 0x1f62d2, horizon: 0x9ccaf2, haze: 0xb8d2ea, light: 0xfff0d6, lightI: 3.5,
-  hemiSky: 0xa8ccf8, hemiGround: 0x8f7658, hemiI: 0.95, fog: 0xa4c4e8, fogSun: 0xf4e4c8, fogD: 0.00112,
+  zenith: 0x416f99, horizon: 0xc4d2d7, haze: 0xcdd2ca, light: 0xfff0d6, lightI: 3.5,
+  hemiSky: 0xbacbd4, hemiGround: 0x938473, hemiI: 0.95, fog: 0xbac7c8, fogSun: 0xe5dac3, fogD: 0.00112,
   exposure: 1.0, sunset: 0, night: 0, cloudLit: 0xffffff, cloudDark: 0x7088b8,
 };
 const KEYS: Key[] = [
@@ -28,7 +28,7 @@ const KEYS: Key[] = [
   { t: 4.7, ...NIGHT },
   { t: 5.6, zenith: 0x17244f, horizon: 0xc97c64, haze: 0x5c4e5e, light: 0xffa272, lightI: 0.5, hemiSky: 0x4c5c92, hemiGround: 0x2c2529, hemiI: 0.85, fog: 0x6b5b6d, fogSun: 0xe28c62, fogD: 0.00260, exposure: 1.22, sunset: 0.9, night: 0.4, cloudLit: 0xf2a282, cloudDark: 0x2b2b46 },
   { t: 6.4, zenith: 0x2f5eb2, horizon: 0xffb27a, haze: 0xcb9c7c, light: 0xff9e52, lightI: 2.5, hemiSky: 0x80a0da, hemiGround: 0x5c4c3c, hemiI: 0.8, fog: 0xe4aa82, fogSun: 0xffaa62, fogD: 0.00286, exposure: 1.08, sunset: 1, night: 0, cloudLit: 0xffd2a2, cloudDark: 0x6c5c72 },
-  { t: 7.7, zenith: 0x3a7ad8, horizon: 0xffdaac, haze: 0xeacaa2, light: 0xffc684, lightI: 3.3, hemiSky: 0x9fc0f0, hemiGround: 0x7c644a, hemiI: 0.88, fog: 0xf0d2aa, fogSun: 0xffca92, fogD: 0.00218, exposure: 1.0, sunset: 0.42, night: 0, cloudLit: 0xfff2da, cloudDark: 0x8c8ca2 },
+  { t: 7.7, zenith: 0x567b99, horizon: 0xe3d1b2, haze: 0xeacaa2, light: 0xffc684, lightI: 3.3, hemiSky: 0x9fc0f0, hemiGround: 0x7c644a, hemiI: 0.88, fog: 0xf0d2aa, fogSun: 0xffca92, fogD: 0.00218, exposure: 1.0, sunset: 0.42, night: 0, cloudLit: 0xfff2da, cloudDark: 0x8c8ca2 },
   { t: 10.5, ...DAY },
   { t: 15.2, ...DAY },
   { t: 17.0, zenith: 0x3070cc, horizon: 0xffd2a2, haze: 0xeac292, light: 0xffbe72, lightI: 3.2, hemiSky: 0x9fb8e8, hemiGround: 0x82664c, hemiI: 0.86, fog: 0xeecaa2, fogSun: 0xffc282, fogD: 0.00055, exposure: 1.0, sunset: 0.5, night: 0, cloudLit: 0xffeaca, cloudDark: 0x8c86a2 },
@@ -43,8 +43,8 @@ const KEYS: Key[] = [
  * Lift is the colour (rgb) and height (w) of the floor under the darkest values.
  */
 export const GRADE = {
-  liftDay: [0.6, 0.58, 1.0, 0.06], liftNight: [0.3, 0.55, 1.0, 0.1], liftIn: [0.42, 0.6, 1.0, 0.09],
-  expDay: 1.1, expNight: 0.9, vibDay: 0.38, vibNight: 0.3, satDay: 1.12, satNight: 1.05, conDay: 1.06, conNight: 1.04,
+  liftDay: [0.62, 0.66, 0.69, 0.045], liftNight: [0.3, 0.55, 1.0, 0.1], liftIn: [0.42, 0.6, 1.0, 0.09],
+  expDay: 1.1, expNight: 0.9, vibDay: 0.09, vibNight: 0.3, satDay: 0.98, satNight: 1.05, conDay: 1.06, conNight: 1.04,
   /** baked lamp light: gain by day, after dark and indoors */
   lampDay: 0.3, lampNight: 0.85, lampIn: 1.2,
   /** floor gloss after dark, indoors and in the Slagworks (hosed down, never dry); rain is its own term */
@@ -66,7 +66,7 @@ export const GRADE = {
   /** storm: the slate everything is pulled to, and the cold key */
   stormSlate: [0.15, 0.2, 0.27], stormKey: [0.66, 0.8, 1.0],
   /** key-light rim on characters */
-  rimDay: 0.55, rimNight: 0.7, rimIn: 0.6,
+  rimDay: 0.12, rimNight: 0.35, rimIn: 0.29,
   farShade: 0.8,
 };
 

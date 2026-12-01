@@ -121,6 +121,50 @@ export function crag(g: Geo, r: Rng, s = 1, color: number = 0x8a9099) {
   }
 }
 
+// Jointed limestone breaks along a shared dip. The crown of each buttress
+// is a tilted slab with two fracture planes rather than a regular cone.
+const limestoneFaces: THREE.BufferGeometry[] = [];
+function jointedRock(variant: number) {
+  if (limestoneFaces[variant]) return limestoneFaces[variant];
+  const rng = new Rng(1009 + variant);
+  const sides = 9, positions: number[] = [], indices: number[] = [];
+  const outline = Array.from({length: sides}, (_, i) => {
+    const a = (i + rng.range(-0.20,0.20)) * TAU / sides;
+    return [Math.cos(a)*rng.range(0.84,1.09), Math.sin(a)*rng.range(0.78,1.06)];
+  });
+  for (const [h, width, shear] of [[0,1.08,0],[0.31,1,0.11],[0.69,0.87,0.25],[1,0.72,0.33]]) {
+    for (const [x,z] of outline) {
+      const uneven = h * (0.15*x - 0.22*z + rng.range(-0.09,0.09));
+      positions.push(x*width+shear, h+uneven, z*width);
+    }
+  }
+  for (let row=0;row<3;row++) for (let j=0;j<sides;j++) {
+    const a=row*sides+j,b=row*sides+(j+1)%sides;
+    indices.push(a,a+sides,b, b,a+sides,b+sides);
+  }
+  const top=positions.length/3;
+  positions.push(0.45,1.06,-0.08);
+  for(let j=0;j<sides;j++) indices.push(top,3*sides+(j+1)%sides,3*sides+j);
+  const mesh=new THREE.BufferGeometry();
+  mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  mesh.setIndex(indices);
+  const facets=mesh.toNonIndexed();
+  mesh.dispose();
+  facets.computeVertexNormals();
+  return limestoneFaces[variant]=facets;
+}
+
+function limestoneSpur(g:Geo,r:Rng,size:number) {
+  g.mat(0x98938a,T.ROCK).uvScale(0.20);
+  const dip=r.range(-0.22,0.04);
+  for(let i=0;i<3;i++) {
+    const h=size*(i===1?1.18:r.range(0.50,0.82));
+    g.add(jointedRock(r.int(0,8)), {at:[size*(i-1)*0.68, -size*0.06, r.range(-0.18,0.18)*size],
+      rot:[dip,r.range(-0.24,0.24),-0.15],color:r.pick([0x918f83,0xa39b89,0x858880]),grad:0.77,col:'none'},
+      new THREE.Vector3(size*r.range(0.63,0.92),h*1.38,size*r.range(0.54,0.77)));
+  }
+}
+
 /** Glowing cyan sparkbloom + pale daisies: small accents in the gold. */
 export function sparkbloom(g: Geo, r: Rng) {
   const n = r.int(2, 5);
@@ -199,7 +243,10 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
       if (roll < (edge < 30 ? 0.62 : onRidge ? 0.55 : 0.3)) {
         const g = chunks.solid(px, pz);
         const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : roll < 0.2 ? 0x8a9099 : 0x7d858f;
-        if (edge < 30 || onRidge) { const big = edge < 30 ? rng.range(4.5, 8.5) : rng.range(2.6, 4.6); g.at(px, h - big * 0.35, pz, yaw, () => crag(g, r, big, col)); }
+        if (edge < 30 || onRidge) { const big = edge < 30 ? rng.range(4.5, 8.5) : rng.range(2.6, 4.6); if (onRidge && px < 132 && Math.abs(pz) < 95) {
+          const strike = Math.abs(px-120)<10 ? Math.PI/2 : 0;
+          g.at(px,h-big*0.34,pz,strike+0.22*Math.sin(px*0.13+pz*0.08),()=>limestoneSpur(g,r,big));
+        } else g.at(px, h - big * 0.35, pz, yaw, () => crag(g, r, big, col)); }
         else { const big = rng.range(0.8, 1.8); g.at(px, h - 0.2 * big, pz, yaw, () => boulders(g, r, big, col, slope < 0.5)); }
       } else if (roll > 0.86 && slope < 0.35 && !band && Math.hypot(px - ROCK.x, pz - ROCK.z) < ROCK.r) {
         const g = chunks.leaf(px, pz);
@@ -219,13 +266,13 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
     else { pTree = 0; pBush = 0.01; pRock = 0.1; pFlower = 0.05; }
     if (roll < pTree) {
       const g = chunks.leaf(px, pz);
-      const coolGrove = vnoise(px * 0.01, pz * 0.01, 99) > 0.62;
+      const coolGrove = vnoise(px * 0.01, pz * 0.01, 99) > (band?.id === 1 ? 0.43 : 0.58);
       g.at(px, h - 0.12, pz, yaw, () => {
         let t;
         if (coolGrove && kind < 0.8) t = slatePine(g, r, sc);
         else if (kind < 0.62) t = emberTree(g, r, sc);
         else if (kind < 0.84) t = poplar(g, r, sc);
-        else t = emberTree(g, r, sc * 0.9, [0xb8542a, 0xf0a030, 0xffcf5a]);
+        else t = emberTree(g, r, sc * 0.9, [0x746141, 0xa29359, 0xbdae77]);
         g.colCyl(t.r, 4, { at: [0, 2, 0] });
       });
       // the crown's leaves lie under it, drifting downwind

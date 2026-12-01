@@ -379,7 +379,6 @@ export class Mob implements Hittable {
         // on guard at home: the player is still about but out of reach. Face them, shields up, until they come in
         if (this.aggro && hostile && (!inReach || this.holdT > 1)) {
           this.holdT = Math.max(1, this.holdT - dt); face = toPlayer; wantVx = 0; wantVz = 0; this.pose.action = 'idle';
-          if (this.rig.root.visible && Math.random() < dt * 1.2) this.mobs.game.fx.ring(_v.set(this.pos.x, this.pos.y + 0.08, this.pos.z), this.radius * 2.4 + 0.6, 0x9fd8ff, 0.4, 1.4);
           break;
         }
         this.holdT = 0;
@@ -506,7 +505,6 @@ export class Mob implements Hittable {
           core.addScaledVector(_d, this.radius * 0.75);
           const s = (0.7 + this.radius * 0.6) * (0.85 + 0.3 * Math.sin(this.pose.time * 14));
           g.fx.play('robot.broken', core, undefined, 0xffd890, s, this.radius);
-          if (Math.random() < 0.08) g.fx.ring(_v2.set(this.pos.x, this.pos.y + 0.08, this.pos.z), this.radius * 3.2 + 1, 0xffc870, 0.5, 2);
         }
         if (this.stT >= this.brokenDur) {
           this.stag = 0; this.breakImmune = this.brk.immune;

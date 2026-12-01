@@ -41,25 +41,27 @@ export class Ribbon {
     const n = spec.n, rings = n + 1;
     for (let i = 0; i < rings; i++) { this.p.push(new THREE.Vector3()); this.q.push(new THREE.Vector3()); this.loc.push(new THREE.Vector3()); }
     const g = new THREE.BufferGeometry();
-    const vc = rings * 4;
+    const vc = rings * 10;
     const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), col = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
-    const lay = new Float32Array(vc).fill(T.FLAT), emi = new Float32Array(vc);
+    const lay = new Float32Array(vc).fill(T.CANVAS), emi = new Float32Array(vc);
     const c = new THREE.Color(spec.color), cs = new THREE.Color(spec.stripe || spec.color);
     const idx: number[] = [];
     for (let i = 0; i < rings; i++) {
       const u = i / n;
-      // two stripes near the tail
+      // The woven selvedge darkens at the hem.
       const striped = !!spec.stripe && i === n;
       const k = 0.82 + 0.18 * u;
-      for (let j = 0; j < 4; j++) {
-        const o = i * 4 + j, cc = striped ? cs : c, back = j >= 2 ? 0.8 : 1;
+      for (let j = 0; j < 10; j++) {
+        const o = i * 10 + j, cc = striped ? cs : c, back = j >= 5 ? 0.83 : 1;
         col[o * 3] = cc.r * k * back; col[o * 3 + 1] = cc.g * k * back; col[o * 3 + 2] = cc.b * k * back;
-        uv[o * 2] = (j & 1) * 0.6; uv[o * 2 + 1] = u * n * spec.segLen * 4;
+        uv[o * 2] = (j % 5) * 0.056; uv[o * 2 + 1] = u * n * spec.segLen * 4;
       }
       if (i < n) {
-        const a = i * 4, b = a + 4;
-        idx.push(a, a + 1, b + 1, a, b + 1, b);         // top face
-        idx.push(a + 2, b + 3, a + 3, a + 2, b + 2, b + 3); // bottom face
+        for (let j = 0; j < 4; j++) {
+          const a = i * 10 + j, b = a + 10;
+          idx.push(a, a + 1, b + 1, a, b + 1, b);
+          idx.push(a + 5, b + 6, a + 6, a + 5, b + 5, b + 6);
+        }
       }
     }
     this.pos = new THREE.BufferAttribute(pos, 3); this.pos.setUsage(THREE.DynamicDrawUsage);
@@ -150,11 +152,18 @@ export class Ribbon {
       _b.multiplyScalar(Math.cos(tw)).addScaledVector(_n, Math.sin(tw));
       _n.crossVectors(_b, _t).normalize();
       const hw = (s.w0 + (s.w1 - s.w0) * Math.sqrt(u)) * scale * is;
-      const c = loc[i], o = i * 12;
-      for (let j = 0; j < 4; j++) {
-        const sgn = j & 1 ? 1 : -1, top = j < 2 ? 1 : -1;
-        P[o + j * 3] = c.x + _b.x * hw * sgn + _n.x * 0.004 * top; P[o + j * 3 + 1] = c.y + _b.y * hw * sgn + _n.y * 0.004 * top; P[o + j * 3 + 2] = c.z + _b.z * hw * sgn + _n.z * 0.004 * top;
-        N[o + j * 3] = _n.x * top; N[o + j * 3 + 1] = _n.y * top; N[o + j * 3 + 2] = _n.z * top;
+      // A shallow bias fold runs down the cloth. The hem moves furthest in the breeze.
+      const c = loc[i], phase = 0.52 * i + 0.26 * Math.sin(time * 2.1 + u * 3 + ph);
+      for (let j = 0; j < 10; j++) {
+        const v = (j % 5) / 2 - 1, top = j < 5 ? 1 : -1;
+        const angle = 2.7 * v + phase;
+        const depth = hw * 0.23 * Math.sin(angle) + 0.002 * top;
+        const o = (i * 10 + j) * 3;
+        P[o] = c.x + _b.x * hw * v + _n.x * depth;
+        P[o+1] = c.y + _b.y * hw * v + _n.y * depth;
+        P[o+2] = c.z + _b.z * hw * v + _n.z * depth;
+        _a.copy(_n).addScaledVector(_b,-0.621 * Math.cos(angle)).normalize().multiplyScalar(top);
+        N[o] = _a.x; N[o+1] = _a.y; N[o+2] = _a.z;
       }
     }
     this.pos.needsUpdate = true; this.nor.needsUpdate = true;

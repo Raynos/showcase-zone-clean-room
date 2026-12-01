@@ -6,8 +6,6 @@ import { icon } from '../icons';
 import type { Host } from './common';
 import { playTime } from './common';
 
-const CRATE = `<svg viewBox="0 0 64 64" width="54" height="54" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M8 20L32 8l24 12v26L32 58 8 46z" fill="#f28a2e" stroke="#2a1608" stroke-width="3"/><path d="M8 20l24 12 24-12M32 32v26" stroke="#2a1608" stroke-width="3"/><path d="M14 27l12 6v13l-12-6zM50 27l-12 6v13l12-6z" fill="#ffc46a" stroke="#2a1608" stroke-width="2.4"/><path d="M26 14l12 6" stroke="#5ef0ff" stroke-width="3.4"/></svg>`;
-
 /** Where the save left Rook, in words. */
 function where(host: Host): string {
   const g = host.game, [x, , z] = g.state.d.pos ?? [0, 0, 0];
@@ -30,15 +28,15 @@ export function showTitle(host: Host, root: HTMLElement): Promise<void> {
     const has = State.hasSave() && st.d.playTime > 5;
     const t = el('div', 'pn-title');
     t.innerHTML = `<div class="tt-top"></div><div class="tt-bot"></div>
-      <div class="tt-logo"><div class="tt-crate">${CRATE}</div>
+      <div class="tt-logo">
         <div class="tt-word" data-w="CRATEFALL">CRATEFALL</div>
         <div class="tt-rule"><i></i></div>
-        <div class="tt-sub">The Proving Yard</div></div>
+        <div class="tt-sub">Highland Foundry</div></div>
       <div class="tt-menu">
         ${has ? `${saveCard(host)}<div class="tt-btn pri" data-t="go"><b>Continue</b><small>${where(host)}</small></div>
           <div class="tt-row"><div class="tt-btn" data-t="new"><b>New game</b></div><div class="tt-btn" data-t="set">${icon('gear', 16)}<b>Settings</b></div></div>
           <div class="tt-btn ghost" data-t="view"><b>${st.d.settings.view === 'first' ? 'First person' : 'Third person'}</b><small>View · ${tap} to switch</small></div>`
-          : `<div class="tt-btn pri" data-t="go"><b>Start</b><small>Level 1 in Brasswick to the Crate Titan</small></div>
+          : `<div class="tt-btn pri" data-t="go"><b>Enter Brasswick</b><small>Meet Yardmaster Odell at the east gate</small></div>
         <div class="tt-btn ghost" data-t="set">${icon('gear', 16)}<b>Settings</b></div>
         <div class="tt-btn ghost" data-t="view"><b>${st.d.settings.view === 'first' ? 'First person' : 'Third person'}</b><small>View · ${tap} to switch</small></div>
         <div class="tt-tap">${g.input.isTouch ? 'Tap' : 'Click'} to start</div>`}

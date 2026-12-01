@@ -40,6 +40,7 @@ export const shopPanel: PanelSpec = {
       host.setTabs([...(post ? [] : [{ id: 'weapons', label: 'Weapons' }]), { id: 'supplies', label: 'Supplies' }, { id: 'sell', label: 'Sell' }], tab);
       let h = '';
       if (tab === 'weapons') {
+        const questWeapons = new Map(g.quests.active().filter(q => q.weapon).map(q => [q.weapon, q.name]));
         for (const k of KINDS) {
           h += `<div class="pn-sec">${KIND_NAME[k]}</div>`;
           for (const id of WEAPON_ORDER) {
@@ -53,8 +54,10 @@ export const shopPanel: PanelSpec = {
             if (owned) right = `<div class="own">${btn('<small>Slot</small>1', 'equip0', id, 'sq' + (st.d.loadout[0] === id ? ' on' : ''))}${btn('<small>Slot</small>2', 'equip1', id, 'sq' + (st.d.loadout[1] === id ? ' on' : ''))}</div>`;
             else if (locked) right = `<div class="lockd">${icon('lock', 16)}Level ${w.level}</div>`;
             else right = btn(`${scripHtml(w.price)}${poor ? `<small class="why">Need ${(w.price - st.d.scrip).toLocaleString('en-US')} more</small>` : ''}`, 'buy', id, 'buy sm' + (poor ? ' off' : ''));
+            const reward = !owned && questWeapons.get(id);
+            const description = reward ? 'Earn this weapon from “' + reward + '”.' : w.desc;
             void col;
-            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · Level ${w.level}${owned ? ' · Owned' : ''}</small><p>${w.desc}</p></div>${right}</div>`;
+            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · Level ${w.level}${owned ? ' · Owned' : ''}</small><p>${description}</p></div>${right}</div>`;
           }
         }
       } else if (tab === 'supplies') {

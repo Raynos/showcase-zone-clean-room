@@ -323,15 +323,15 @@ diffuseColor.a = tuft.a * (1.0 + vFar * 0.03);
 float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
 // per-blade drift: some rust, some pale straw
-base = mix(base, base * vec3(1.12, 0.74, 0.5), smoothstep(0.7, 1.0, vRnd) * 0.7);
+base = mix(base, base * vec3(1.05, 0.96, 0.80), smoothstep(0.7, 1.0, vRnd) * 0.7);
 base = mix(base, vec3(dot(base, vec3(0.4, 0.5, 0.1))) * vec3(1.15, 1.08, 0.8), smoothstep(0.3, 0.0, vRnd) * 0.55);
-vec3 gc = base * vec3(1.08, 1.02, 0.86) * mix(0.4, 1.34, pow(tip, 0.6));
+vec3 gc = base * vec3(0.97, 1.01, 0.90) * mix(0.4, 1.34, pow(tip, 0.6));
 gc += vec3(0.07, 0.05, 0.02) * tip * tip * tip;
 gc *= 0.92 + 0.3 * smoothstep(0.4, 0.8, vWave) * tip;
 // each painted blade has its own tone; seed heads are pale straw, petals white to lilac
 gc *= 0.55 + 0.6 * tuft.r;
 float seedM = smoothstep(0.55, 0.9, tuft.g) * (1.0 - tuft.b);
-gc = mix(gc, (base * 0.9 + vec3(0.3, 0.2, 0.05)) * (0.8 + 0.3 * tuft.r), seedM);
+gc = mix(gc, (base * 0.9 + vec3(0.16, 0.14, 0.07)) * (0.8 + 0.3 * tuft.r), seedM);
 float petal = smoothstep(0.5, 0.9, tuft.b);
 gc = mix(gc, mix(vec3(0.85, 0.82, 0.76), vec3(0.6, 0.5, 0.8), step(0.5, vRnd)), petal);
 gc = mix(gc, vec3(1.0, 0.78, 0.2), petal * smoothstep(0.5, 0.75, tuft.g));

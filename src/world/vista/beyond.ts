@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Rng, TAU, clamp, fbm, ridged, smooth } from '../../core/util';
 import type { Game } from '../../game';
+import { aqueduct } from '../guildcourt';
 import { Geo } from '../../gfx/geo';
 import { GU, WorldMaterial } from '../../gfx/material';
 import { T } from '../../gfx/textures';
@@ -61,6 +62,13 @@ export function beyondH(x: number, z: number): number {
     + a * (8 + 56 * cragA * cragA + 14 * spike)
     + mid * (8 + 50 * horn + 14 * spike * tooth)
     + b * (26 + 54 * peak + 40 * horn + 14 * spike);
+  // A glacial headwall rises behind Brasswick. Keep the road passes and playable rim
+  // at their authored heights. Three asymmetric summits read between the rooflines.
+  const alpine = smooth(85, 150, d) * (1 - yard) * (1 - mesa);
+  const summits = 128 * Math.exp(-(((x + 430) / 69) ** 2 + ((z + 71) / 88) ** 2))
+    + 88 * Math.exp(-(((x + 418) / 47) ** 2 + ((z - 118) / 53) ** 2))
+    + 105 * Math.exp(-(((z + 437) / 60) ** 2 + ((x + 90) / 73) ** 2));
+  m += alpine * summits * (0.62 + 0.38 * tooth);
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;
@@ -146,7 +154,7 @@ varying float vSnow;`)
   // scree and dry grass lie on whatever is not steep, low down
   float turf = (1.0 - steep) * (1.0 - smoothstep(34.0, 78.0, wp.y + (macro2 - 0.5) * 30.0)) * (1.0 - vSnow * 0.35);
   vec3 col = diffuseColor.rgb * alb;
-  col = mix(col, mix(vec3(0.5, 0.4, 0.25), diffuseColor.rgb * 0.8, 0.45) * (0.8 + 0.4 * macro2), turf * 0.75);
+  col = mix(col, mix(vec3(0.34, 0.37, 0.24), diffuseColor.rgb * 0.8, 0.45) * (0.8 + 0.4 * macro2), turf * 0.75);
   // snow gathers on the high shelves and leaves the faces bare
   // and it lies in drifts: whole only on the highest tops, in tongues down the gullies below them
   float line = 58.0 + (macro - 0.5) * 30.0;
@@ -391,10 +399,57 @@ function buildYard(): THREE.Mesh {
   put(-40, -HALF - 46, -0.35, () => gridPylon(g, 70));
   put(-64, -HALF - 108, -0.35, () => gridPylon(g, 78));
   put(-88, -HALF - 172, -0.35, () => gridPylon(g, 66));
+  g.at(-310, 41, 48, Math.PI/2+0.13, () => aqueduct(g));
   const m = g.mesh(farMat(), false);
   m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = false;
   m.name = 'beyond-yard';
   return m;
+}
+
+/** Opaque fir silhouettes break the contact between the foothills and snowy headwall.
+ * Each radial tier has staggered drooping boughs. The whole stand takes one color draw. */
+function foothillForest() {
+  const rng = new Rng(4721);
+  const pos: number[] = [];
+  const colors: number[] = [];
+  for (let tier = 0; tier < 5; tier++) {
+    const base = 0.12 + 0.145 * tier, width = 0.27 * (1 - tier * 0.16);
+    for (let i = 0; i < 7; i++) {
+      const a = TAU * (i + tier * 0.54) / 7;
+      const r = width * rng.range(0.83, 1.16);
+      pos.push(Math.cos(a-0.50)*r*0.75, base+0.04, Math.sin(a-0.50)*r*0.75,
+        Math.cos(a)*r, base-0.02, Math.sin(a)*r,
+        0, base + (tier === 4 ? 0.30 : 0.38), 0);
+      pos.push(Math.cos(a)*r, base-0.02, Math.sin(a)*r,
+        Math.cos(a+0.50)*r*0.76, base+0.04, Math.sin(a+0.50)*r*0.76,
+        0, base + (tier === 4 ? 0.30 : 0.38), 0);
+      const tone = new THREE.Color(tier > 2 ? 0x61756b : 0x43594c);
+      for (let j = 0; j < 6; j++) colors.push(tone.r, tone.g, tone.b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const forest = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }), 900);
+  const dummy = new THREE.Object3D();
+  let count = 0;
+  for (let i = 0; i < 3600 && count < 900; i++) {
+    const x = rng.range(-430, 430), z = rng.range(-430,430);
+    const dist = outDist(x,z);
+    if (dist < 15 || dist > 150 || yardAt(x,z)>0.2 || mesaAt(x,z)>0.5) continue;
+    const y = beyondH(x,z);
+    if (y < 8 || y > 74 || fbm(x*0.017,z*0.017,2,428)<0.47) continue;
+    const size = rng.range(5.8,12.0);
+    dummy.position.set(x,y-0.85,z);
+    dummy.rotation.y = rng.range(0,TAU);
+    dummy.scale.set(size*rng.range(0.72,1.05),size,size);
+    dummy.updateMatrix();
+    forest.setMatrixAt(count++,dummy.matrix);
+  }
+  forest.count=count;
+  forest.name='Foothill firs';
+  return forest;
 }
 
 export interface Beyond { land: THREE.Mesh; yard: THREE.Mesh; group: THREE.Group }
@@ -403,7 +458,7 @@ export function buildBeyond(game: Game): Beyond {
   const group = new THREE.Group();
   group.name = 'beyond';
   const land = buildLand(game), yard = buildYard();
-  group.add(land, yard);
+  group.add(land, yard, foothillForest());
   game.scene.add(group);
   return { land, yard, group };
 }

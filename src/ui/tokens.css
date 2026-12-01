@@ -3,7 +3,7 @@
    a bevelled metal rim round a dark glass face, lit from the top left. */
 :root {
   /* ---- brand and signal colour (the HUD's originals; do not retune without re-shooting the bar) */
-  --orange: #ff9a3c; --orange-deep: #e06a1a; --amber: #ffc46a; --cyan: #5ef0ff; --cyan-deep: #1aa6c9;
+  --orange: #d6a16d; --orange-deep: #a56948; --amber: #e8c78e; --cyan: #a9d1ca; --cyan-deep: #629590;
   --ink: #14171c; --panel: rgba(20, 23, 28, 0.74); --panel-solid: #1b1f26; --line: rgba(255, 255, 255, 0.13);
   --text: #f3ede2; --dim: #a9b0ba; --red: #ff5a3c; --green: #7dffb0; --gold: #ffcf5a; --purple: #c79bff;
   --font: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", system-ui, sans-serif;

@@ -69,7 +69,7 @@ export class Rig implements RobotRig {
     this.key = `${kind}|${look.variant}`;
     this.height = baseHeight * this.scale; this.radius = baseRadius * this.scale;
     this.mat = new WorldMaterial({ rim: true });
-    this.mat.rim.value.set(0.55, 0.85, 1.0, 0.3);
+    this.mat.rim.value.set(0.74, 0.71, 0.62, 0.085);
     if (look.variant === 'rare') this.mat.rim.value.set(0.8, 0.65, 1.0, 0.35);
     if (look.variant === 'night' || look.variant === 'nightElite') this.mat.rim.value.set(0.45, 0.9, 1.0, 0.45);
     this.materials = [this.mat];

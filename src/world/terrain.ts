@@ -194,11 +194,11 @@ ${STORY_GLSL}`)
   float fold = (macro2 - 0.5) * 5.0 + (macro - 0.5) * 9.0;
   vec2 bed = texture2D(uNoise, vec2((vWPos.y + fold) * 0.021, 0.37)).rg;
   // crisp-edged beds, a dark seam where one ends, and every ledge's top plane lit and warm
-  float bedT = smoothstep(0.47, 0.53, bed.x);
+  float bedT = smoothstep(0.30, 0.70, bed.x);
   float seam = 1.0 - smoothstep(0.0, 0.035, abs(bed.x - 0.5));
   float topP = smoothstep(0.62, 0.8, wn.y);
-  rA.rgb *= mix(0.7, 1.12, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.4 * (1.0 - topP));
-  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.34, 1.26, 1.1) + 0.02, topP);
+  rA.rgb *= mix(0.86, 1.07, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.16 * (1.0 - topP));
+  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.13, 1.10, 1.04) + 0.01, topP);
   vec3 alb = cm.rgb * mix(sA.rgb * 1.25, rA.rgb * 1.2, rw);
   alb *= (0.86 + 0.3 * macro + 0.1 * macro2) * mix(1.0, 0.62, cm.a * (1.0 - rw));
   // sunlit earth and dry grass are rich, not chalky: deepen the ground's colour around its own grey and warm it

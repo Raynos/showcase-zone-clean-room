@@ -53,7 +53,7 @@ function hash(s: string): number {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** hats that cover the crown: hair on top is left off under them */
-const COVERS = new Set(['hardhat', 'cap', 'hood', 'strawhat', 'bandana']);
+const COVERS = new Set(['felt', 'hardhat', 'cap', 'hood', 'strawhat', 'bandana']);
 
 const SHAPES: Record<FaceShape, [jawW: number, jawL: number, chin: number, cheek: number]> = {
   oval: [1, 1, 1, 1], round: [1.09, 0.93, 0.96, 1.1], square: [1.15, 1.03, 1.05, 1.0], long: [0.95, 1.13, 1.03, 0.93], heart: [0.87, 1.0, 0.96, 1.05],
@@ -106,13 +106,13 @@ export function fitLook(look: HumanLook): Fit {
     return {
       model: 'rook',
       palette: {
-        skin, hair, top, top2: 0xd9792a, bottom, cloth2: 0x2f4670, accent, boots, glove: 0x3f444d, iris: look.eyes ?? 0x8a5a26,
-        leather: LEATHER, steel: STEEL, dark: DARK, glow: CYAN, glow2: 0xffa53a,
+        skin, hair, top, top2: 0x364459, bottom, cloth2: 0x2f4670, accent, boots, glove: 0x3f444d, iris: look.eyes ?? 0x8a5a26,
+        leather: LEATHER, steel: STEEL, dark: DARK, glow: 0x647374, glow2: 0x9d784a,
       },
       hide: () => false,
-      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 1,
-      shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.3 * bz, headY: 0.15,
-      ribbons: [{ n: 8, segLen: 0.118, w0: 0.046, w1: 0.078, color: accent, stripe: CREAM, anchor: [-0.07, 0.25, -0.13], stiff: 0.22, phase: 0 }],
+      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.87,
+      shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
+      ribbons: [{ n: 10, segLen: 0.113, w0: 0.13, w1: 0.087, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.68, stiff: 0.22, phase: 0 }],
       face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
     };
   }

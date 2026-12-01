@@ -2,9 +2,8 @@
 Rook, the hero: a test-yard technician-adventurer, seen from behind in every frame of the game.
 
 From the back, top to bottom: tousled chestnut hair in overlapping locks, goggles' strap, a red
-scarf wound round the neck (its knot is here; its tail is simulated cloth), an orange work jacket
-with a navy yoke, collar, side panels and arm bands, slate shoulder plates, a rounded pack on
-leather straps with a buckled lid and a caged cyan power cell (the signature), a tool belt, navy
+scarf wound round the neck (its knot is here; its tail is simulated cloth), an indigo travel coat
+with a navy yoke, collar, side panels and arm bands, slate shoulder plates, a russet mantle and a leather dispatch bag, a tool belt, navy
 trousers with a thigh pouch and knee guards, cuffed steel-toed boots with a heel light. Gloves with
 leather bracers and a wrist computer are what first person looks at.
 
@@ -21,10 +20,9 @@ from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.45, grime=0.35, ao_min=0.42, edge_other=0.25, quality=80)
 
-PACK = 0x6f8aa6
-PACK_LID = 0x8aa2ba
-PACK_DARK = 0x4b5f78
-PLATE = 0x6c86a4
+PACK = 0x655644
+PACK_LID = 0x806c55
+PLATE = 0x586363
 GREY = 0x8b939d
 
 
@@ -51,7 +49,7 @@ def gauntlets(m):
                 # wrist computer
                 m.darkmetal(texel=1.9)
                 m.box(0.026, 0.08, 0.074, at=(cx - k * 0.1, Y_SHOULDER - 0.466, 0), rot=(0, 0, -k * 0.16), bevel=0.008)
-                m.glow(emit=1.2, texel=1.2)
+                m.fixed(0xb39667, surf='metal', metal=0.7, rough=0.32, texel=1.2)
                 m.box(0.01, 0.05, 0.048, at=(cx - k * 0.113, Y_SHOULDER - 0.465, 0), rot=(0, 0, -k * 0.16), bevel=0.003)
         m.on(F)
         # armoured glove: a knuckle bar and a plate on the back of the hand (hand frame: +Z knuckles,
@@ -111,54 +109,43 @@ def jacket_extras(m):
     m.box(0.034, 0.036, 0.014, at=(0.0, 0.105, B.chest_z(Y_CHEST + 0.105, 0.0) + 0.016), bevel=0)
 
 
-def backpack(m):
-    """
-    The pack: a rounded body, a lid buckled down with two straps, a pocket on each side, a bedroll-free
-    top so the scarf and hair read above it, and low on its back the power cell: a cyan tube in a steel cage.
-    """
+def field_kit(m):
+    """A soft shoulder mantle and a leather dispatch bag slung low across the back."""
     m.on('chest')
-    z = -0.2
-    m.fixed(PACK, surf='cloth', rough=0.85, texel=1.1); B.region(m, 'pack')
-    R = [(-0.165, 0.09, 0.045), (-0.15, 0.128, 0.07), (-0.06, 0.143, 0.086), (0.05, 0.14, 0.084), (0.13, 0.13, 0.074), (0.175, 0.1, 0.05)]
-    m.loft([B.ell(y, rx, rz, cz=z, seg=12, p=3.2) for y, rx, rz in R])
-    # the lid: a second layer over the top third, its edge turned
-    m.fixed(PACK_LID, surf='cloth', rough=0.85, texel=1.1)
-    R = [(0.052, 0.14, 0.085), (0.046, 0.149, 0.094), (0.09, 0.148, 0.093), (0.14, 0.137, 0.081), (0.185, 0.106, 0.056), (0.198, 0.05, 0.02)]
-    m.loft([B.ell(y, rx, rz, cz=z, seg=12, p=3.2) for y, rx, rz in R], close_start=False)
-    B.region(m, 'none')
-    # two straps over the lid, buckled below it
-    B.leather(m, 'leather', 0.9)
-    for k in (1, -1):
-        m.box(0.03, 0.2, 0.012, at=(k * 0.07, 0.085, z - 0.097), rot=(0.06, 0, 0), bevel=0.004)
-    m.steel(texel=1.0)
-    for k in (1, -1):
-        m.box(0.042, 0.03, 0.016, at=(k * 0.07, 0.022, z - 0.094), bevel=0.005)
-    # side pocket and canteen
-    m.fixed(PACK_DARK, surf='cloth', rough=0.85, texel=0.9)
-    m.box(0.056, 0.13, 0.1, at=(0.15, -0.055, z + 0.005), bevel=0.02, seg=2)
-    m.fixed(PACK_LID, surf='cloth', rough=0.85, texel=0.7)
-    m.box(0.06, 0.04, 0.104, at=(0.151, -0.002, z + 0.005), bevel=0.012)
-    m.steel(texel=0.9)
-    m.cyl(0.038, 0.038, 0.12, 8, at=(-0.158, -0.05, z + 0.005), bevel=0.012)
-    m.darkmetal(texel=0.6)
-    m.cyl(0.018, 0.018, 0.03, 6, at=(-0.158, 0.025, z + 0.005))
-    # power cell: a dark recess, a glowing tube, a steel cage over it
-    zc = z - 0.086
-    m.fixed(0x1a2230, surf='dark', rough=0.5, texel=0.7)
-    m.box(0.1, 0.17, 0.02, at=(0, -0.065, zc + 0.004), bevel=0)
-    m.glow(emit=1.45, texel=1.4)
-    m.capsule(0.027, 0.085, 6, at=(0, -0.065, zc - 0.01))
-    m.steel(texel=1.1)
-    for y in (0.012, -0.142):
-        m.cyl(0.038, 0.038, 0.022, 8, at=(0, y, zc - 0.008), bevel=0.005)
-    for k in (1, -1):
-        m.box(0.01, 0.15, 0.01, at=(k * 0.031, -0.065, zc - 0.03), bevel=0)
-    m.box(0.07, 0.01, 0.01, at=(0, -0.065, zc - 0.036), bevel=0)
-    m.mat(slot='glow2', surf='glow', metal=0.0, rough=0.4, emit=1.4, texel=0.8)
-    m.box(0.03, 0.014, 0.016, at=(0.092, 0.03, z - 0.082), bevel=0)
-    # hose from the cell up into the pack
-    m.fixed(0x23262c, surf='rubber', rough=0.9, texel=0.5)
-    m.tube([(-0.036, 0.012, zc - 0.008), (-0.075, 0.03, zc - 0.012), (-0.105, 0.02, zc + 0.004), (-0.115, -0.03, zc + 0.02)], 0.011, seg=5)
+    # The bias-cut cloth falls farther on the left. Alternating depths form broad folds.
+    rings = []
+    for t in (0, 0.2, 0.55, 0.92, 1):
+        ring = []
+        for j in range(36):
+            a = 2 * math.pi * j / 36
+            left = (1 - math.cos(a)) / 2
+            width = 0.098 + t * (0.125 + 0.045 * left)
+            depth = 0.097 + t * (0.073 + 0.01 * math.sin(7 * a))
+            y = 0.265 - t * (0.095 + 0.18 * left + 0.013 * math.sin(5 * a))
+            ring.append((width * math.cos(a), y, depth * math.sin(a) - 0.012))
+        rings.append(ring)
+    m.fixed(0x884c36, surf='cloth', rough=0.98, texel=1.3)
+    m.loft(rings, close_start=False, close_end=False)
+    m.fixed(0x795139, surf='cloth', rough=0.95, texel=1)
+    m.tube(rings[-1] + [rings[-1][0]], 0.0038, seg=5)
+
+    # The studded shoulder sling follows the back under the mantle.
+    B.leather(m, 'leather', 1.0)
+    path = [(0.15, 0.215, -0.113), (0.105, 0.146, -0.158),
+            (0.041, 0.060, -0.183), (-0.041, -0.036, -0.178),
+            (-0.102, -0.12, -0.167), (-0.159, -0.187, -0.132)]
+    for a, b in zip(path, path[1:]):
+        dx, dy = b[0]-a[0], b[1]-a[1]
+        m.box(0.042, math.hypot(dx, dy)+0.012, 0.013,
+              at=tuple((i+j)/2 for i,j in zip(a,b)), rot=(0,0,-math.atan2(dx,dy)), bevel=0.004)
+    m.fixed(PACK, surf='cloth', rough=0.94, texel=1.3)
+    m.loft([B.ell(y, rx, rz, cx=-0.145, cz=-0.122, seg=14, p=3)
+            for y,rx,rz in [(-0.3,0.084,0.042),(-0.28,0.105,0.057),
+                            (-0.17,0.106,0.063),(-0.13,0.08,0.043)]])
+    m.fixed(PACK_LID, surf='cloth', rough=0.91, texel=1.1)
+    m.box(0.197,0.079,0.039,at=(-0.144,-0.17,-0.169),rot=(0.18,0,-0.1),bevel=0.014,seg=2)
+    m.fixed(0xb49a68,surf='metal',metal=0.72,rough=0.44,texel=0.9)
+    m.box(0.029,0.025,0.013,at=(-0.141,-0.201,-0.194),bevel=0.004)
 
 
 def toolbelt(m, bone='hips', lod=0):
@@ -182,6 +169,31 @@ def toolbelt(m, bone='hips', lod=0):
         m.box(0.074, 0.13, 0.088, at=(0.2, 0.0, 0.01), bevel=0)
         m.box(0.094, 0.1, 0.058, at=(-0.078, 0.0, -0.136), bevel=0)
     m.mat(lod=0)
+
+
+def riding_coat(m):
+    """Split, lined skirts allow a full stride. Each panel rides its own thigh."""
+    for side, sign in SIDES:
+        m.on('thigh_' + side)
+        rings = []
+        for y, spread, depth in [(0.095, 0.86, 0.135), (0.015, 1.0, 0.15),
+                                 (-0.13, 1.12, 0.157), (-0.30, 1.26, 0.172)]:
+            # Consecutive stations go from the back vent around the outside to the front cutaway.
+            run = [(-0.085, -0.94), (-0.028, -1.09), (0.035, -1.05),
+                   (0.099, -0.76), (0.130, -0.15), (0.121, 0.64), (0.072, 0.84)]
+            edge = []
+            for j, (x, z) in enumerate(run):
+                hem = (0.055 * abs(j-2) + 0.016*(j%2)) if y < -0.2 else 0
+                edge.append((sign*x*spread, y+hem, z*depth))
+            inside = [(x*0.97, yy+0.004, zz*0.97) for x, yy, zz in reversed(edge)]
+            rings.append(edge+inside)
+        B.cloth(m, 'top', 1.6)
+        m.loft(rings)
+        # A bound hem and the seam near the vent catch the light from behind.
+        B.leather(m, 'leather', 0.9)
+        m.tube(rings[-1][:7], 0.005, seg=5)
+        B.cloth(m, 'cloth2', 1.1)
+        m.tube([row[2] for row in rings], 0.005, seg=5)
 
 
 def leg_gear(m):
@@ -274,9 +286,10 @@ def make():
     B.boots(m, 'boots', cuff=('fixed', GREY), toe=('fixed', 0x7b838d), welt='accent', strap=True)
     jacket_extras(m)
     shoulder_plates(m)
-    backpack(m)
+    field_kit(m)
     toolbelt(m)
     leg_gear(m)
+    riding_coat(m)
     B.head(m)
     B.eyes(m)
     B.brows(m)

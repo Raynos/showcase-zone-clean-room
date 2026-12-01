@@ -13,8 +13,7 @@
 #boot.ld > * { position: relative; width: min(100%, 440px); }
 
 .ld-top { display: flex; flex-direction: column; align-items: center; }
-.ld-crate { margin-bottom: -2px; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6)); animation: tt-float 3.4s ease-in-out infinite; }
-.ld .bt-word { font-size: 50px; -webkit-text-stroke-width: 7px; filter: drop-shadow(0 4px 0 #1c0f06) drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); }
+.ld .bt-word { font-family: Georgia, serif; font-size: 46px; font-weight: 500; letter-spacing: .07em; color: #f2dfb4; text-shadow: 0 2px 6px #251d15; }
 .ld-sub { margin-top: 6px; font-size: 13px; font-weight: 700; letter-spacing: .5em; text-indent: .5em; text-transform: uppercase; color: var(--text-2); text-shadow: 0 2px 6px #000; }
 
 .ld-toy { flex: 1 1 0; min-height: 110px; max-height: 300px; position: relative; border-radius: var(--rad-3); cursor: pointer; touch-action: none;

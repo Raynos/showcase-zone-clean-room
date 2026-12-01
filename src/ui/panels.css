@@ -357,27 +357,21 @@ body.desktop .pn-kx { margin-right: -4px; }
 .tt-bot { bottom: 0; height: 50%; background: linear-gradient(0deg, rgba(8, 10, 14, .92), rgba(8, 10, 14, .5) 52%, transparent); }
 .tt-logo { position: relative; display: flex; flex-direction: column; align-items: center; transform: translateY(14px); transition: transform var(--t-sheet) var(--ease); }
 .pn-title.on .tt-logo { transform: none; }
-.tt-crate { margin-bottom: -4px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); animation: tt-float 3.4s ease-in-out infinite; }
-@keyframes tt-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(3deg); } }
-.tt-word, .bt-word { position: relative; font-family: var(--font); font-size: clamp(50px, 16.5vw, 132px); font-weight: 900; line-height: 1; letter-spacing: .02em; text-transform: uppercase; transform: skewX(-7deg);
-  color: #1c0f06; -webkit-text-stroke: 9px #1c0f06; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #1c0f06) drop-shadow(0 10px 14px rgba(0, 0, 0, .55)); }
-.tt-word::after, .bt-word::after { content: attr(data-w); position: absolute; inset: 0; -webkit-text-stroke: 0; background: linear-gradient(180deg, #fff3cf 6%, #ffc46a 32%, #ff9a3c 58%, #e0541a 94%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-.tt-word::before { content: attr(data-w); position: absolute; inset: 0; z-index: 1; -webkit-text-stroke: 0; color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
-  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, .85) 50%, transparent 58%) no-repeat; background-size: 250% 100%; background-position: 130% 0; animation: tt-shine 5.5s 1.2s ease-in-out infinite; }
-@keyframes tt-shine { 0% { background-position: 130% 0; } 22%, 100% { background-position: -40% 0; } }
-.tt-rule { width: 88%; height: 5px; margin-top: 6px; background: rgba(94, 240, 255, .18); transform: skewX(-30deg); overflow: hidden; }
-.tt-rule i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan-deep), var(--cyan), #fff, var(--cyan)); box-shadow: 0 0 14px var(--cyan); transform-origin: 0 50%; transform: scaleX(0); transition: transform 1s .25s var(--ease); }
-.pn-title.on .tt-rule i { transform: none; }
-.tt-sub { margin-top: 12px; font-size: clamp(15px, 4.6vw, 24px); font-weight: 700; letter-spacing: .52em; text-indent: .52em; text-transform: uppercase; color: #f3ede2; text-shadow: 0 2px 8px #000; }
+.tt-word, .bt-word {
+  position: relative; font-family: "Baskervville", Georgia, serif; font-size: clamp(40px, 12.3vw, 108px);
+  font-weight: 500; line-height: 1.12; letter-spacing: .07em; color: #f2dfb4;
+  text-shadow: 0 2px 3px #251d15, 0 5px 22px #171711;
+}
+.tt-rule { width: 90%; height: 1px; margin-top: 8px; }
+.tt-rule i { display: block; height: 100%; background: linear-gradient(90deg,transparent,#e7d2a8 25%,#e7d2a8 75%,transparent); }
+.tt-sub { margin-top: 12px; font-size: clamp(13px,3.5vw,21px); font-weight: 600; letter-spacing: .32em; text-indent: .32em; text-transform: uppercase; color: #f3ede2; text-shadow: 0 2px 8px #000; }
 .tt-menu { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 .tt-btn { --c: 12px; --bw: 2px; --rimg: var(--rim); width: min(330px, 84vw); min-height: 52px; padding: 7px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6));
   transition: transform var(--t-press), filter var(--t-press); }
 .tt-btn b { font-size: 18px; font-weight: 800; letter-spacing: .2em; text-indent: .2em; text-transform: uppercase; text-shadow: var(--ts); }
 .tt-btn small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; color: var(--dim); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tt-btn.pri { --rimg: var(--rim-warm); --faceg: linear-gradient(180deg, #ffe3a8 0%, #ffb04a 30%, #f78d30 62%, #d9641a 100%); min-height: 70px; color: #2a1406; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6)) drop-shadow(0 0 14px rgba(255, 122, 26, .5)); overflow: hidden; }
-.tt-btn.pri::before { box-shadow: inset 0 2px 2px rgba(255, 255, 255, .7), inset 0 -12px 16px rgba(106, 36, 0, .42); }
-.tt-btn.pri::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); transform: skewX(-20deg); animation: tt-sweep 3.6s 1s ease-in-out infinite; }
-@keyframes tt-sweep { 0% { left: -40%; } 30%, 100% { left: 130%; } }
+.tt-btn.pri { --rimg: linear-gradient(#d3ba89,#88764f); --faceg: linear-gradient(180deg,#e2d2b2,#c2a67c); min-height: 64px; color: #2b261f; overflow: hidden; }
+.tt-btn.pri::before { box-shadow: inset 0 1px 1px #ecddc3; }
 .tt-btn.pri b { font-size: 25px; text-shadow: 0 1px 0 rgba(255, 233, 196, .7); }
 .tt-btn.pri small { color: #5a2c06; font-weight: 800; }
 .tt-btn.ghost { flex-direction: row; gap: 8px; min-height: var(--hit); width: auto; background: none; clip-path: none; filter: none; color: #e6dfd2; }

@@ -8,7 +8,7 @@ export function makePallet(look: RobotLook): RobotRig {
   const rig = new Rig('pallet', look, 1.5, 0.85);
   const p = rig.paint, v = look.variant;
   // body: art/robots/pallet.py. The bones are the parts this file has always animated.
-  const look2 = v === 'normal' ? { body: 0xe6dcc6, body2: 0x8b9299, glow: 0xff8a2a, glow2: 0xffb43a }
+  const look2 = v === 'normal' ? { body: 0xa67b43, body2: 0x535952, glow: 0xe1bb83, glow2: 0xf29443 }
     : v === 'rare' ? { body: 0xfbf6ea, body2: 0xd9be6e }
     : {};
   const b = rig.useModel('pallet', look2);
@@ -46,7 +46,7 @@ export function makePallet(look: RobotLook): RobotRig {
       tg.pitch = 0.025; tg.lift = 0.16; tg.til = -0.5 - Math.min(0.4, pose.speed * 0.04); tg.tilZ = Math.sin(tm * 6) * 0.08; tg.eyeYaw = pose.aimYaw * 0.9; tg.shake = 0.006;
       tg.arm = 0.16 + Math.sin(tm * 7) * 0.04; tg.armD = Math.sin(tm * 3.5) * 0.1;
     } else if (a === 'windup') {
-      tg.pitch = 0.07 + t * 0.03; tg.lift = 0.0; tg.tilt = 0.03; tg.shake = 0.012 + t * 0.014; tg.til = 0.25; tg.tilZ = Math.sin(tm * 30) * 0.06; tg.eyePitch = 0.25; tg.eyeYaw = 0;
+      tg.pitch = 0.06 + ss(0, 0.65, t) * 0.10; tg.lift = 0.0; tg.tilt = -0.08; tg.shake = 0.004 + t * 0.004; tg.til = 0.25; tg.tilZ = Math.sin(tm * 30) * 0.06; tg.eyePitch = 0.25; tg.eyeYaw = 0;
       tg.arm = -0.5 - t * 0.25; tg.splay = 0.12 + t * 0.1; tg.armD = Math.sin(tm * 30) * 0.03;
     } else if (a === 'attack') {
       tg.pitch = 0.06 + bump(t, 0.85, 0.95, 1) * 0.12; tg.lift = 0.02; tg.tilt = 0.0; tg.shake = 0.014; tg.til = -0.85; tg.eyePitch = 0.2; tg.eyeYaw = 0;

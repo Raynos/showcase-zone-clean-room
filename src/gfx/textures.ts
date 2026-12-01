@@ -489,7 +489,7 @@ const PAINT: Record<number, Paint> = {
   [T.PLASTER]: { file: 'plaster', bump: 0.7, rough: 0.9, roughK: 0.1, contrast: 1.4 },
   [T.METAL]: { file: 'metal', bump: 1.0, rough: 0.34, roughK: 0.5, metal: 0.9, rust: true, hue: 1, contrast: 1.2 },
   [T.CONCRETE]: { file: 'concrete', bump: 0.9, rough: 0.88, roughK: 0.15, contrast: 1.5 },
-  [T.ROCK]: { file: 'rock', bump: 1.6, rough: 0.88, roughK: 0.15, contrast: 1.45 },
+  [T.ROCK]: { file: 'quarry-limestone', bump: 1.35, rough: 0.92, roughK: 0.12, contrast: 1.16 },
   [T.DIRT]: { file: 'dirt', bump: 1.1, rough: 0.93, roughK: 0.1, contrast: 1.3 },
   [T.GRASS]: { file: 'grassground', bump: 0.8, rough: 0.9, contrast: 1.2 },
   [T.GRAVEL]: { file: 'gravel', bump: 1.5, rough: 0.86, roughK: 0.15, contrast: 1.4 },

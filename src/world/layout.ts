@@ -9,7 +9,7 @@ export const PAL = {
   slate: 0x5b6470, slateDark: 0x383e47, slateDeep: 0x23272e, slateLight: 0x8a939e, steel: 0x9aa4ae, concrete: 0xb3b1a8, stone: 0x8d9299,
   cyan: 0x3fe3ff, cyanDeep: 0x1aa6c9, teal: 0x2b7f8c, tealDark: 0x1d4f5c,
   wood: 0xb07a45, woodDark: 0x6e4a2a, woodLight: 0xd6a66a, crate: 0xc9955a,
-  leafOrange: 0xe8792a, leafRust: 0xc4502a, leafGold: 0xf0b33a, leafTeal: 0x3f8088, leafDeep: 0x9c3a22,
+  leafOrange: 0x8b8651, leafRust: 0x796345, leafGold: 0xa99a5d, leafTeal: 0x586f62, leafDeep: 0x595c3d,
   white: 0xffffff, black: 0x15171a, red: 0xe5432e, yellow: 0xffcf3a, purple: 0x9a6cff, green: 0x7ed957,
 } as const;
 
@@ -21,7 +21,7 @@ export const BLAST_WALL = { x0: 4, x1: 10, h: 13 };
 export const GATE = {
   east: { x: 7, z: 0 }, west: { x: -104, z: 0 }, north: { x: -22, z: -42 }, south: { x: -22, z: 42 },
 };
-export const SPAWN = { x: -30, z: 6, yaw: -Math.PI / 2 };
+export const SPAWN = { x: -8.5, z: -4.3, yaw: -1.47 };
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number; y: number; name: string }
 /** Flattened course pads in the peaceful west. */
@@ -300,14 +300,14 @@ export function groundAt(x: number, z: number, slope: number, h: number): Ground
   const o = _g;
   const n = fbm(x * 0.02, z * 0.02, 3, 51), n2 = fbm(x * 0.08, z * 0.08, 2, 52), n3 = vnoise(x * 0.3, z * 0.3, 53);
   o.dirt = 0; o.rock = 0; o.gravel = 0; o.grass = 1; o.glass = 0;
-  // meadow: golden wheat with amber and sage drifts
-  setRGB(o, 0xb5975c);
-  mixRGB(o, 0xc27c3c, smooth(0.5, 0.75, n) * 0.75);
-  mixRGB(o, 0x8c8e66, smooth(0.52, 0.3, n) * 0.7);
-  mixRGB(o, 0xd4bc86, smooth(0.55, 0.8, n2) * 0.4);
+  // meadow: upland pasture with sage, straw and damp olive drifts
+  setRGB(o, 0x889265);
+  mixRGB(o, 0x8c8055, smooth(0.5, 0.75, n) * 0.75);
+  mixRGB(o, 0x697e61, smooth(0.52, 0.3, n) * 0.7);
+  mixRGB(o, 0xb0a987, smooth(0.55, 0.8, n2) * 0.4);
   const b = bandAt(x, z);
   if (b) {
-    if (b.id === 1) { mixRGB(o, 0xb89a62, 0.35); }
+    if (b.id === 1) { mixRGB(o, 0x979469, 0.35); }
     else if (b.id === 2) { mixRGB(o, 0x8f8272, 0.88); o.grass = smooth(0.5, 0.72, n) * 0.22 + smooth(0.6, 0.85, n2) * 0.12; o.dirt = 0.9; }
     else if (b.id === 3) { mixRGB(o, 0xc8703a, 0.7); o.grass = smooth(0.5, 0.75, n2) * 0.5; o.dirt = 0.5; }
     else if (b.id === 4) { mixRGB(o, 0x4a474a, 0.88); o.grass = 0; o.gravel = 0.8; mixRGB(o, 0x7a3a1c, smooth(0.6, 0.85, n2) * 0.5); }

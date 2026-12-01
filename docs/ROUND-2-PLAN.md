@@ -1,0 +1,54 @@
+# Cratefall, round two
+
+**First milestone.** Give a new player one memorable shift in the Proving Yard. They meet Odell, cross the Blast Wall, learn to read a robot, earn a weapon choice, and spot a supply drop they can chase or let go. At the end of fifteen minutes they should be able to tell someone what happened, what they did about it, and where they want to go next.
+
+This is a proposed production order for the existing single-player, portrait-first zone. The long level 1–20 climb and solo Titan clear are still the full-game goals. The fifteen minutes are a test window. The player can take a detour or miss the drop.
+
+## What the evidence changes
+
+In a fresh 402 × 874 touch-emulated launch, Odell's yellow quest mark and the Brasswick clock tower made the next destination clear from spawn. While Rook stood still there, the chat badge reached 9+ and the green FPS counter stayed on screen. That opening is a quick repeatable check for the HUD pass. The combat observations below come from the review and sampled production footage.
+
+| Evidence | Production implication |
+|---|---|
+| Round one scored 7.07 overall. Graphics scored 7.67, UI 6.80 and polish 6.50. During the opening one reviewer logged 16 HUD lines a minute, including seven chat lines. The other measured a meaningful beat about every 31 seconds. | Keep the rate of things happening. Reduce how often each thing asks for the player's eyes. Count visible lines and player decisions separately on the next run. [Review timings](REVIEW-R1.md#w9-timings-first-15-minutes-portrait-fresh-save) |
+| The gear fountain gives Brasswick a landmark you can steer by. The Physics Yard has working machinery, but from its approach the caution-edged pad and scattered crates dominate the frame. | Give the yard a recognizable entrance and show what the machine does from the path. The town already supplies the visual vocabulary. [Brasswick](media/golden/now/03-town-square-morning.jpg) · [Physics Yard](media/zone/west-physics-yard.jpg) |
+| In the Gatecrasher clip the charge, shield and impact occupy much of the same space. The Titan reads clearly at arena entry, then its legs fill the portrait view as Rook closes. | Judge the ordinary player's view at the instant they must dodge. Use the trailer to choose which poses to preserve and continuous, HUD-on play to judge whether the player can see them. [Gatecrasher](media/clips/elite-gatecrasher.mp4) · [Titan](media/clips/titan-fist.mp4) · [Portrait trailer](media/trailer/cratefall-30s-portrait.mp4) |
+| The last commit after the reviewed game adds the review itself. The repo already has attack slots, a camera occluder, a gate router, a priority notice lane, XP-source accounting and after-hours activities. | Repair those systems where they meet. The first implementation work belongs in encounters, camera, guidance and HUD. [Mob AI](../src/systems/mobs.ts) · [Camera geometry](../src/core/camocc.ts) · [Router](../src/systems/route.ts) · [Notices](../src/ui/notices.ts) · [Existing roadmap and QA](AAA-PLAN.md) |
+
+## 1. Make the first fight readable
+
+Start with the first gate road and a supply drop landing beside a live camp. These two encounters exercise ordinary enemies, an event, the camera, the warning effects, rewards and chat in the same piece of ground.
+
+- **Enemy turns.** The current ordinary attack check allows three slot holders and bosses bypass the check. Trial two ordinary windups or active attacks at a time across camp and drop guards. Let waiting robots visibly reposition or recover. Check ranged shots still in flight, elite mechanics, summons, interruption and death so a nominal cap actually gives the player a dodge window. Protect Gatecrasher's first demonstration from adjacent camp attacks.
+- **Camera.** Capture the failing view before adjusting anything. Follow Rook against the Rivet Row rock, around the Rock's cave bend and into melee range of the Titan. Check the drawn surface against the occluder and collider at the two rocks. Tune boss framing separately so the attacking limb and danger on the floor stay visible. Repeat with manual orbit, retreat and aim-down-sights transitions.
+- **HUD.** Default the FPS display off for fresh saves and keep the settings control. Give threat warnings first use of the fight area. Send ambient chat to the chat log, collect routine loot after combat, and give tuning offers a brief prompt with a persistent place to retrieve them. Release the course timer on exit, death or travel. Use the existing notice lane and audit overlays that bypass it.
+
+**Pass when** a continuous portrait capture shows the first elite's tell, the player's dodge and the opening to hit back. Log simultaneous attackers during the camp/drop overlap. Re-run each camera trouble spot in both directions and verify that neither a wall nor a notification hides the response window. Repeat the opening HUD log with the review's 20–40 second target for ambient notices, counting urgent combat tells separately. Keep a quiet exploration clip alongside the fight clip.
+
+## 2. Give the player a route and a reason to take it
+
+- Keep a player's tracked quest when they accept another. Offer an explicit switch and choose a sensible next objective after hand-in. Walk Odell → east gate → first camp → hand-in, then town → range and Physics Yard → Rock. The router already finds gates between regions and aims directly within a region. Add approach points at the fences, container alleys and course entrances where that last leg fails. Improve the visible entrance in the world as well as the arrow.
+- Check the historical level-one band bypasses before changing terrain. Start at the Docks seam near (13, 80) and the service-gate shoulder near (113–125, 11). Record the gate flag, level and actual crossing. Preserve legitimate shortcuts as they unlock.
+- Teach one combat verb in the west and pay it off in the east. For example, after earning the bow, Target Rush can teach a deliberate shot, then a field robot offers a readable weak point. The range remains an optional trip worth choosing. Carry the range's targets, repair benches and line markings through the approach so it reads as a working Brasswick facility.
+- Clarify what the player has earned. The code auto-pays grind bounties and separately offers Collect on outpost dailies. Trigger both on one hunt and give each message its job name, payout state and next action. Trace Waste Not with salvage already in the pack. Show when an existing item satisfies it. Surface one relevant existing purchase or tuning comparison while its benefit is still easy to try.
+
+**Pass when** a first-time player can accept a side job, follow the original job through a real entrance, spend or fit a reward, then explain what changed on their next pull. Reload with a pinned quest and pending tuning. Both choices should still be available. [Quest tracking](../src/systems/quests.ts) · [Bounties and tunings](../src/systems/grind.ts) · [Outpost claims](../src/systems/objectives/daily.ts)
+
+## 3. Carry that quality through level 20
+
+**Pacing comes after the encounter change.** Fewer incoming attacks can change kills per minute, drops and income. Round one recorded 72 XP from the first camp and 260 from Odell. Earlier unboosted QA found 49% kill XP in levels 1–3 and 63–69% in the measured bands from level 10 onward. Measure each band's time, kill share, deaths, purchases and wallet at entry and exit. Start with the opening and the unverified middle-band adjustments. Shift some early reward onto the fight or camp clear if needed, while keeping the first hand-in and first useful purchase satisfying. Use the existing targets of roughly 70% combat XP and band times within 20% of the pacing table. [Pacing targets and measured runs](AAA-PLAN.md#phase-9-a-grind-worth-doing-two-runs) · [Balance data](../src/data/balance.ts)
+
+**Give each elite one move worth remembering.** Carry the Gatecrasher lesson to Slag's armour opening and Foreman's fight beside the sentries. Have a first-time player describe the counter after seeing it once and attempt it on the next exchange. Spend animation and audio effort on anticipation, foot planting, recoil and recovery visible from the gameplay camera. In the Arc Field, trial one supporting robot family and give a night variant a distinctive pose or motion. Verify its tell at phone size and in storm light before extending it across six bands.
+
+**Bring the Titan win home.** After the strongbox and hand-in, let Brasswick acknowledge Rook's clear. Frame the trophy wall, give the armoury a short reaction and expose one existing after-hours activity the player can choose. Tie the celebration to first completion and keep earned trophies and repeat clears consistent across reload. Capture this return on the same save as the kill. [Trophy wall](../src/world/trophies.ts) · [After hours](../src/systems/overtime/index.ts)
+
+## Round-two sign-off
+
+| Question | Evidence to collect |
+|---|---|
+| Can a newcomer read the opening? | Give three fresh players fifteen uncoached minutes each. Record the first fight, hand-in, voluntary detour or event choice, and the moment each player knows what to do next. Ask what hit them and what they would spend their reward on. Any repeated point of confusion becomes the next fix. |
+| Does the phone deliver it? | On the target iPhone 17 Pro, try a cold launch, a sustained town → drop → elite session, and a checkpoint Titan fight. Record tier, frame-time spikes, thumb reach, safe areas, haptics, and whether the attack cue can be heard on the speaker. Check left-handed layout and landscape. Take an early device baseline before the art pass and repeat at sign-off. U4 and P6 remain open until an on-device session. |
+| Does the whole game still connect? | Run the production build and the existing playthrough runner from a fresh save through the Titan, strongbox and hand-in. Record SHA, boost, stalls, deaths and completion. Use a stated boost for continuity and separate unboosted band runs for pacing. Check the Vault floor, gauntlet entry, and desktop aim transition called out in QA. [Runner](../tools/playthrough.sh) · [Review re-checks](REVIEW-R1.md#needs-a-re-check-in-play) |
+| Can the improvement be seen in ordinary play? | Reshoot the same opening, busy fight, Physics Yard and Titan views at the same tier, with HUD on. Keep one uninterrupted first-gate fight and one first-clear homecoming. Compare them beside the original captures and rescore the affected review rows. [Media capture conditions](media/README.md#how-it-was-shot) |
+
+**First work item.** Record one baseline gate-road fight followed by a camp/drop overlap. Change the ordinary attack budget and waiting behavior, replay the same encounters, then inspect the result on the phone. That small comparison tells us whether the next effort belongs in enemy timing, camera framing or competing HUD effects.
