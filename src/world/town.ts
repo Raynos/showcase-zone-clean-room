@@ -6,7 +6,7 @@ import { bush, emberTree, poplar } from './flora';
 import { BLAST_WALL, GATE, HALF, PAL, TOWN } from './layout';
 import {
   Raw, anvil, barrel, bbox, bench, cart, cloth, crate, crateStack, doorUnit, face, fence, gableRoof, gear, hangingSign, hayBale, hipRoof, house,
-  bounce, glowPatch, ladderProp, lampPost, lanternBody, marketStall, pipeRun, pixelIcon, pixelText, planter, sack, signPost, slab, stringLights, toWorld, trough,
+  bounce, glowPatch, ladderProp, lampPost, lanternBody, marketStall, pixelIcon, pixelText, planter, sack, signPost, slab, stringLights, toWorld, trough,
   wallLantern, well, windowUnit, workbench, wpos,
 } from './props';
 import { buildGuildCourt } from './guildcourt';
@@ -721,16 +721,33 @@ function tinkerShop(c: Ctx) {
   const x = -48, w = 10, d = 10, z = FRONT + d / 2;
   placeHouse(c, x, z, PI, {
     w, d, floors: 2, h0: 3.7, base: 'stone', wall: 0xead9c0, roof: 'front', roofCol: 0xc8551c, open: 3.1, sign: 'gear', signCol: PAL.teal, tiles: true,
-    chimney: [-3.3, 0.6], wins: 2, shutters: PAL.orangeDeep, lit: 0.85, roofH: 4.2,
+    chimney: [-3.3, 2.56], wins: 2, shutters: 0x5e6259, lit: 0.30, roofH: 4.2,
   }, (g) => {
     const zf = d / 2, zb = zf - 3.1, h0 = 3.7;
-    // forge
-    bbox(g, 2.3, 1.1, 1.7, { at: [-3.3, 0.67, zb + 1.0], bevel: 0.06, color: 0x8b8880, layer: T.BRICK, uvScale: 0.5, col: true });
-    g.box(1.7, 0.12, 1.1, { at: [-3.3, 1.25, zb + 1.0], color: 0xff7a2a, emit: 1.3, col: 'none' });
-    for (let i = 0; i < 5; i++) g.ico(0.16, 0, { at: [-3.9 + i * 0.3, 1.33, zb + 0.85 + (i % 2) * 0.3], color: i % 2 ? 0xffb14a : 0x2a2420, emit: i % 2 ? 1.8 : 0, flat: true, col: 'none' });
-    g.box(2.4, 0.2, 1.8, { at: [-3.3, 2.5, zb + 1.0], color: 0x3a3f47, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    g.cylUp(0.45, 1.1, 1.0, 4, { at: [-3.3, 2.6, zb + 0.9], rot: [0, PI / 4, 0], color: 0x3a3f47, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    g.box(0.5, 0.4, 1.0, { at: [-1.9, 0.6, zb + 0.6], color: 0x6e4a2a, layer: T.PLANKS, col: 'none' });   // bellows
+    // The hearth, smoke chamber and flue share a centreline with the roof stack.
+    g.push().translate(-3.3,0,zb+0.70);
+    bbox(g,2.38,1.02,1.78,{at:[0,0.61,0.18],bevel:0.045,color:0x918474,layer:T.BRICK,uvScale:0.86,col:true});
+    g.box(2.46,0.15,1.92,{at:[0,1.18,0.21],color:0x625e56,layer:T.ROCK,col:'none'});
+    const hearthStone={color:0x948775,layer:T.BRICK,uvScale:0.82,col:'none' as const};
+    for(const side of [-1,1]){
+      g.box(0.52,0.75,1.26,{...hearthStone,at:[side*0.90,1.62,-0.06]});
+    }
+    g.box(2.32,1.45,0.36,{...hearthStone,at:[0,1.90,-0.57],color:0x48433a});
+    // Nine cut voussoirs carry the inclined gathering hood above the open fire.
+    for(let k=0;k<9;k++){
+      const a=(k+0.5)*PI/9;
+      g.box(0.33,0.32,1.22,{...hearthStone,at:[0.85*Math.cos(a),1.94+0.85*Math.sin(a),-0.05],rot:[0,0,a-PI/2],bevel:0.018});
+    }
+    g.cylUp(0.47,1.39,0.82,4,{at:[0,2.62,-0.04],rot:[0,PI/4,0],color:0x676054,layer:T.BRICK,uvScale:0.8,col:'none'});
+    g.box(0.76,4.0,0.76,{at:[0,5.38,-0.04],color:0x787162,layer:T.BRICK,uvScale:1,col:'none'});
+    for(let i=0;i<29;i++){
+      const a=i*2.39996, r=0.63*Math.sqrt((i+0.5)/29), hot=i%5===1;
+      g.ico(0.12+(i%4)*0.018,1,{at:[r*Math.cos(a),1.27+0.12*(1-r),r*Math.sin(a)*0.78+0.09],
+        scale:[1.2,0.72,1],color:hot?0xcc5726:i%3===0?0x653522:0x36312d,emit:hot?0.69:0,col:'none'});
+    }
+    // The stock rests in the coals with its cool end accessible from the apron.
+    g.box(0.09,0.055,0.9,{at:[0.18,1.38,0.72],rot:[0,0.22,0],color:0x514c46,layer:T.METAL,col:'none'});
+    g.pop();
     addLantern(c, g, -3.3, 1.6, zb + 1.0, 0xff8a3a);
     g.push().translate(-1.1, 0.12, zf - 1.0); anvil(g); g.pop();
     g.push().translate(2.5, 0.12, zb + 0.55); workbench(g, 2.6); g.pop();
@@ -749,13 +766,6 @@ function tinkerShop(c: Ctx) {
     for (const a of [0, 2.1, 4.2]) g.box(0.06, 1.5, 0.06, { at: [4.1 + Math.sin(a) * 0.46, 1.17, zf - 0.9 + Math.cos(a) * 0.46], color: BRASS, layer: T.BRASS, col: 'none' });
     g.tube([[4.1, 2.1, zf - 0.9], [4.1, 2.9, zf - 0.9], [3.6, 3.3, zf - 1.6], [3.0, 3.4, zb + 0.2]], 0.07, 6, { color: BRASS, layer: T.BRASS, col: 'none', div: 10 });
     addLantern(c, g, 4.1, 1.3, zf - 0.9);
-    // interlocking gears on the facade
-    g.push().translate(0, h0 + 1.5, zf + 0.16); gear(g, 1.15, 12, 0.2, BRASS); g.pop();
-    g.push().translate(1.52, h0 + 2.35, zf + 0.14).rotateZ(0.26); gear(g, 0.58, 8, 0.16, 0xe0b455, { spokes: false }); g.pop();
-    g.ico(0.17, 1, { at: [0, h0 + 1.5, zf + 0.34], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-    // brass piping up the side
-    g.push().translate(-w / 2 - 0.2, 0.3, zf - 4.5).rotateZ(PI / 2); pipeRun(g, 5.4, 0.13, BRASS); g.pop();
-    g.push().translate(-w / 2 - 0.2, 5.7, zf - 4.5).rotateY(PI / 2); pipeRun(g, 3.0, 0.13, BRASS, {}); g.pop();
     lanternBody(g, 1.0, h0 - 0.35, zf - 1.3, PAL.amber, 1.4);
     addLantern(c, g, 1.0, h0 - 0.8, zf - 1.3, PAL.amber);
     crate(g, 0.8, { x: -4.3, z: zf + 0.75, ry: 0.2 }); crate(g, 0.6, { x: -4.2, z: zf + 0.72, y: 0.8, ry: -0.3, alt: true });

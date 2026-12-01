@@ -13,6 +13,7 @@ export const GU = {
   uWind: { value: new THREE.Vector4(0.8, 0.6, 1, 0) }, // dir.xz, strength, gust
   uWet: { value: 0 },
   uEmitBoost: { value: 3.2 },
+  uWindowLight: { value: 0 },
   /** flat fill light on characters (rim materials) so they read at night and in storms */
   uCharFill: { value: new THREE.Vector3(0, 0, 0) },
   /** colour × strength of the rim the key light (sun, moon, an interior's key) draws round every character, set by the environment */
@@ -207,7 +208,7 @@ export class WorldMaterial extends THREE.MeshStandardMaterial {
     this.onBeforeCompile = (sh) => {
       sh.uniforms.uTexA = GU.uTexA; sh.uniforms.uTexN = GU.uTexN;
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
-      sh.uniforms.uWet = GU.uWet; sh.uniforms.uEmitBoost = GU.uEmitBoost; sh.uniforms.uCharFill = GU.uCharFill;
+      sh.uniforms.uWindowLight = GU.uWindowLight; sh.uniforms.uWet = GU.uWet; sh.uniforms.uEmitBoost = GU.uEmitBoost; sh.uniforms.uCharFill = GU.uCharFill;
       sh.uniforms.uFlash = this.flash; sh.uniforms.uRim = this.rim; sh.uniforms.uEmitMul = this.emitMul;
       sh.uniforms.uNearFade = GU.uNearFade; sh.uniforms.uHero = GU.uHero; sh.uniforms.uHeroV = GU.uHeroV; sh.uniforms.uUpV = GU.uUpV;
       sh.uniforms.uKeyRim = GU.uKeyRim; sh.uniforms.uSheen = GU.uSheen;
@@ -237,7 +238,7 @@ ${wind ? /* glsl */ `vSway = aSway;
         .replace('#include <common>', /* glsl */ `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uTexA; uniform sampler2DArray uTexN; uniform sampler2D uNoise;
-uniform vec4 uFlash; uniform vec4 uRim; uniform float uEmitBoost; uniform float uEmitMul; uniform float uWet; uniform vec3 uCharFill; uniform vec2 uNearFade; uniform vec3 uKeyRim; uniform float uSheen;
+uniform vec4 uFlash; uniform vec4 uRim; uniform float uWindowLight; uniform float uEmitBoost; uniform float uEmitMul; uniform float uWet; uniform vec3 uCharFill; uniform vec2 uNearFade; uniform vec3 uKeyRim; uniform float uSheen;
 varying float vLayer; varying float vEmit; varying vec2 vWUv;
 ${wind ? '#define LEAF_CONE 0.46\n#define LEAF_LAYER 19.0\nvarying float vSway; uniform sampler2D uLeaf; float gLeaf; uniform float uHero; uniform vec4 uHeroV; uniform vec3 uUpV;' : ''}
 ${!wind && !rim ? 'uniform sampler2D uDecal;\n' + SURFACE_GLSL : ''}
@@ -349,7 +350,7 @@ ${wind ? /* glsl */ `  // foliage cards (gfx/foliage.ts): a painted clump from t
 ${!wind && !rim ? /* glsl */ `  normal = normalize(normal + (viewMatrix * vec4(gSurfTilt, 0.0)).xyz);
   // (wet and glossy floors, puddles and what they mirror are applied with the lighting: gfx/lighting.ts)` : ''}
 }`)
-        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * gTA.rgb * (vEmit * uEmitBoost * uEmitMul);')
+        .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vEmit < 0.0 ? vec3(1.0,0.53,0.20) * (-vEmit*uWindowLight) : vColor.rgb * gTA.rgb * (vEmit * uEmitBoost * uEmitMul);')
         .replace('#include <opaque_fragment>', /* glsl */ `${rim ? /* glsl */ `{
   float rimF = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
   outgoingLight += uRim.rgb * rimF * uRim.a * (0.35 + 0.65 * saturate(normal.y * 0.5 + 0.7));

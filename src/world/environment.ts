@@ -398,7 +398,8 @@ export class Environment {
     this.ember = ember;
     this.hemi.intensity = hemiI;
     // lamps and signs burn brighter after dark and indoors; by day they sit just above the bloom knee
-    GU.uEmitBoost.value = lerp(lerp(1.7, 4.4, Math.min(1, Math.max(k.night, this.w.dim * 1.5))), 3.6, im);
+    GU.uWindowLight.value = k.night * k.night * 1.5;
+    GU.uEmitBoost.value = lerp(lerp(0.95, 2.5, Math.min(1, Math.max(k.night, this.w.dim * 1.5))), 3.6, im);
     { const l = 0.16 + Math.min(1, Math.max(0, lift, k.sunset * 0.5)) * 0.4; GU.uCharFill.value.set(0.7 * l, 0.76 * l, 1.0 * l); }
 
     // sky

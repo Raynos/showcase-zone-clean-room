@@ -663,8 +663,8 @@ export function windowUnit(g: Geo, w: number, h: number, o: WinOpts = {}) {
   const sx = w / 0.95, sy = h / 1.2;
   if (h <= w * 2.2 && piece(g, 'window', {
     at: [0, -0.85 * sy, 0], scale: [sx, sy, 1],
-    colors: { frame, lintel: frame, glass: o.lit ? o.glow ?? 0xffb95e : 0x34505c, shutter: o.shutters ?? 0 },
-    layers: o.lit ? { glass: T.FLAT } : undefined, emit: o.lit ? { glass: 0.5 } : undefined,
+    colors: { frame, lintel: frame, glass: o.glow ?? (o.lit ? 0x697a7b : 0x445b65), shutter: o.shutters ?? 0 },
+    layers: { glass: T.TILE }, emit: { glass: o.lit ? -0.78 : 0 },
     skip: (name) => o.shutters === undefined && name === 'shutter',
   })) {
     if (o.flowers && o.r) {
@@ -675,7 +675,7 @@ export function windowUnit(g: Geo, w: number, h: number, o: WinOpts = {}) {
     return;
   }
   g.box(w + 0.2, h + 0.2, 0.12, { at: [0, 0, 0.02], color: frame, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  if (o.lit) g.box(w, h, 0.06, { at: [0, 0, 0.07], color: o.glow ?? 0xffb95e, emit: 0.5, layer: T.FLAT, col: 'none', grad: 0.75 });
+  if (o.lit) g.box(w, h, 0.06, { at: [0, 0, 0.07], color: o.glow ?? 0x697a7b, emit: -0.78, layer: T.TILE, col: 'none', grad: 0.75 });
   else g.box(w, h, 0.06, { at: [0, 0, 0.07], color: 0x34505c, layer: T.TILE, uv: 'fit', col: 'none', grad: 0.7 });
   if (o.bars !== false) {
     g.box(0.06, h, 0.05, { at: [0, 0, 0.1], color: frame, col: 'none' });

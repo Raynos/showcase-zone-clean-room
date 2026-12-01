@@ -41,7 +41,6 @@ function guildStandards(loader:THREE.TextureLoader) {
     flags.push(panel.applyMatrix4(transform));
   }
   hang(-37.20,5.0,-11.1,Math.PI/2,1.75,2.65,0);
-  hang(-42.51,8.1,10.7,Math.PI/2,2.05,3.20,1);
   hang(-55.98,14.98,-12.2,Math.PI/2,2.4,4.05,0);
   hang(-68.65,14.80,0,Math.PI/2,2.2,3.8,1);
   const metal=new THREE.MeshStandardMaterial({color:0x78674d,metalness:0.70,roughness:0.50});
@@ -54,76 +53,12 @@ function guildStandards(loader:THREE.TextureLoader) {
   return {group,time};
 }
 
-/** The workshop shaft drives a crank pin, connecting rod and vertical pump slide. */
 export function startWorkshop(game:Game, loader:THREE.TextureLoader) {
-  const {group:standards,time} = guildStandards(loader);
-  const frame=new THREE.Group();
-  frame.name='Pim’s pump house';
-  frame.position.set(-42.6,2.68,11.45);
-  frame.rotation.y=Math.PI/2;
-  const bronze=new THREE.MeshStandardMaterial({color:0x746348,metalness:0.68,roughness:0.54});
-  const iron=new THREE.MeshStandardMaterial({color:0x444b48,metalness:0.62,roughness:0.56});
-  const footing=new THREE.MeshStandardMaterial({color:0x837e72,roughness:0.94});
-  const supportParts:THREE.BufferGeometry[]=[];
-  function brace(ax:number, ay:number, bx:number, by:number, width:number) {
-    const dx=bx-ax, dy=by-ay;
-    supportParts.push(new THREE.BoxGeometry(width,Math.hypot(dx,dy),0.20)
-      .rotateZ(-Math.atan2(dx,dy)).translate((ax+bx)/2,(ay+by)/2,-0.20));
-  }
-  for (const side of [-1,1]) {
-    const foot=new THREE.Mesh(new THREE.BoxGeometry(0.74,0.46,0.82),footing);
-    foot.position.set(side*1.24,-2.46,-0.19);
-    foot.receiveShadow=true;
-    frame.add(foot);
-    brace(side*1.24,-2.25,side*0.29,-0.06,0.19);
-    brace(side*1.24,-2.25,side*1.24,-1.02,0.13);
-    brace(side*1.24,-1.02,side*0.18,-0.34,0.13);
-    supportParts.push(new THREE.BoxGeometry(0.58,0.09,0.54).translate(side*1.24,-2.19,-0.21));
-    brace(side*0.25,2.01,side*0.25,3.30,0.10);
-  }
-  supportParts.push(new THREE.BoxGeometry(0.84,0.57,0.41).translate(0,0,-0.21));
-  const support=new THREE.Mesh(mergeGeometries(supportParts),iron);
-  support.castShadow=support.receiveShadow=true;
-  supportParts.forEach(part=>part.dispose());
-  frame.add(support);
-  const wheel=new THREE.Group();
-  const tire=new THREE.Mesh(new THREE.TorusGeometry(1.68,0.132,10,72),iron);
-  tire.castShadow=tire.receiveShadow=true;
-  wheel.add(tire);
-  const parts:THREE.BufferGeometry[]=[
-    new THREE.TorusGeometry(1.70,0.031,8,72).translate(0,0,0.118),
-    new THREE.TorusGeometry(1.48,0.052,6,72).translate(0,0,0.055),
-    new THREE.CylinderGeometry(0.32,0.34,0.5,20).rotateX(Math.PI/2),
-  ];
-  for(let i=0;i<8;i++){
-    const a=i*Math.PI/4;
-    const spoke=new THREE.CatmullRomCurve3([new THREE.Vector3(0.25,0,0),new THREE.Vector3(0.68,-0.16,0),new THREE.Vector3(1.12,-0.17,0),new THREE.Vector3(1.60,0,0)]);
-    parts.push(new THREE.TubeGeometry(spoke,11,0.078,7,false).rotateZ(a));
-  }
-  const casting=new THREE.Mesh(mergeGeometries(parts),bronze);
-  casting.castShadow=casting.receiveShadow=true;
-  parts.forEach(part=>part.dispose());
-  wheel.add(casting);
-  const pin=new THREE.Mesh(new THREE.CylinderGeometry(0.135,0.135,0.31,12).rotateX(Math.PI/2),bronze);
-  pin.position.set(0.85,0,0.18);
-  wheel.add(pin);
-  frame.add(wheel);
-  const beam=new THREE.Mesh(new THREE.BoxGeometry(0.14,1,0.13),iron);
-  const slide=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.91,0.23),bronze);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(0.42,1.5,0.3),iron);
-  rail.position.set(0,2.50,0.12);
-  frame.add(beam,slide,rail);
-  game.scene.add(frame,standards);
+  const {group,time}=guildStandards(loader);
+  group.name='Brasswick guild standards';
+  game.scene.add(group);
   game.addSystem({update(){
-    standards.visible=frame.visible=!game.interior;
-    if(!frame.visible)return;
-    time.value=game.time;
-    const a=game.time*0.85, x=0.85*Math.cos(a),y=0.85*Math.sin(a);
-    const rise=Math.sqrt(2.42**2-x*x);
-    wheel.rotation.z=a;
-    slide.position.set(0,y+rise,0.35);
-    beam.position.set(x/2,y+rise/2,0.35);
-    beam.scale.y=2.42;
-    beam.rotation.z=Math.atan2(x,rise);
+    group.visible=!game.interior;
+    if(group.visible) time.value=game.time;
   }});
 }
