@@ -5,6 +5,7 @@
   "edits": {
     "30": {
       "beats": 75,
+      "poster_frame": 881,
       "shots": [
         { "shot": "town", "in": 0, "beats": 6 },
         { "shot": "mites", "in": 6, "beats": 5 },
@@ -59,6 +60,7 @@
     },
     "15": {
       "beats": 37.5,
+      "poster_frame": 342,
       "shots": [
         { "shot": "town", "in": 12, "beats": 4 },
         { "shot": "mites", "in": 18, "beats": 3 },

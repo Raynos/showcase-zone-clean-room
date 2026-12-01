@@ -69,24 +69,35 @@ for eid in EDITS:
         name = f'cratefall-{eid}s' + ('' if asp == 'l' else '-portrait') + '.mp4'
         out = os.path.join(OUT, name)
         wav = os.path.join(FRAMES, f'trailer-{eid}.wav')
+        master = os.path.join(FRAMES, f'trailer-{eid}.m4a')
         dur = len(seq) / FPS
         cmd = ['ffmpeg', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst]
-        if os.path.exists(wav):
+        if os.path.exists(master):
+            cmd += ['-i', master]
+        elif os.path.exists(wav):
             cmd += ['-i', wav]
         # a 3.5 Mbps cap keeps 30 s near 14 MB with the audio; the frames are clean renders, so CRF 20 rarely reaches it
         cmd += ['-vf', f'scale={size}:flags=lanczos:in_range=pc:out_range=tv,fps={FPS},format=yuv420p', '-color_range', 'tv', '-t', f'{dur:.3f}',
                 '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '20', '-maxrate', '3.5M', '-bufsize', '7M',
                 '-g', str(FPS), '-movflags', '+faststart']
-        if os.path.exists(wav):
+        if os.path.exists(master):
+            # A picture remaster keeps the exact approved stereo mix and encoder priming.
+            cmd += ['-c:a', 'copy']
+        elif os.path.exists(wav):
             # the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS
             cmd += ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000',
                     '-af', f'loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st={dur - 0.25:.3f}:d=0.25']
         cmd.append(out)
         subprocess.run(cmd, check=True)
         mb = os.path.getsize(out) / 1e6
-        print(f'{name}: {dur:.1f} s, {mb:.1f} MB, {"sound" if os.path.exists(wav) else "silent"}')
+        print(f'{name}: {dur:.1f} s, {mb:.1f} MB, {"sound" if os.path.exists(master) or os.path.exists(wav) else "silent"}')
         for line in log:
             print('   ', line)
+        # Match the original poster frames in both aspects: the held wordmark or Rook facing the Titan.
+        poster_frame = e['poster_frame']
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', out,
+                        '-vf', f'select=eq(n\\,{poster_frame})', '-frames:v', '1', '-q:v', '2',
+                        out.replace('.mp4', '-poster.jpg')], check=True)
         # contact sheet: every half second
         cols = 10 if asp == 'l' else 15
         w = 192 if asp == 'l' else 128

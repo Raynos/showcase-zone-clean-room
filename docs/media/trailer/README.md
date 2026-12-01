@@ -64,7 +64,7 @@ lands on a beat (0.4 s).
 | 10.8 s | Flashes          | Gauntlet, then Rook facing the Titan           |
 | 11.6 s | Title            | CRATEFALL logo over the town at dusk           |
 
-The title card is the game's own title-screen logo, "The Proving Yard", and
+The title card uses the Highland Foundry title-screen wordmark and
 the line "Level 1 in Brasswick to the Crate Titan". There are no quotes,
 platform logos, dates or prices.
 
@@ -97,7 +97,7 @@ Use one scratch folder outside the repo, here `$T`.
 5. Render the soundtrack from the game's audio code:
    `node tools/trailer/render.mjs 30 15` (starts its own Vite on 5232,
    writes `$T/frames/trailer-30.wav` and `trailer-15.wav` through the
-   server). Without a WAV the cut is silent.
+   server). To preserve an approved mix during a picture remaster, place its original AAC stream in `$T/frames/trailer-30.m4a` or `trailer-15.m4a`. The editor copies that stream when present.
 6. Cut: `python3 tools/trailer/edit.py $T/frames docs/media/trailer 30 15`.
    It prints each file's shots, and writes a contact sheet (a frame every
    half second) per file to `$T/frames/_edit/` to review.
