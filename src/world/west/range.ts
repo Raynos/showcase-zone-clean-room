@@ -51,14 +51,14 @@ export function build(game: Game) {
     g.box(D + 1.4, 0.16, L + 0.8, { at: [-0.2, 3.5, 0], rot: [0, 0, 0.12], color: PAL.orangeDeep, layer: T.ROOF, uvScale: 0.5, col: true });
     g.box(D + 1.5, 0.1, 0.24, { at: [-0.2, 3.44, -L / 2 - 0.35], rot: [0, 0, 0.12], color: PAL.slateDark, layer: T.METAL });
     g.box(D + 1.5, 0.1, 0.24, { at: [-0.2, 3.44, L / 2 + 0.35], rot: [0, 0, 0.12], color: PAL.slateDark, layer: T.METAL });
-    g.box(0.1, 0.5, L + 0.8, { at: [-D / 2 - 0.75, 3.12, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+    g.box(0.1, 0.5, L + 0.8, { at: [-D / 2 - 0.75, 3.12, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
     // counter along the firing line with lane dividers
     g.box(0.7, 0.12, L - 0.4, { at: [-D / 2 + 0.1, 1.02, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.9 });
     g.box(0.5, 0.94, L - 0.6, { at: [-D / 2 + 0.1, 0.5, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.5, col: true });
     for (let i = 0; i <= 4; i++) {
       const z = -L / 2 + 0.3 + i * 4.5;
       g.box(1.5, 2.3, 0.12, { at: [-D / 2 + 0.6, 1.15, z], color: PAL.slateDark, layer: T.PANEL, col: true });
-      g.box(1.52, 0.2, 0.14, { at: [-D / 2 + 0.6, 2.2, z], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.box(1.52, 0.2, 0.14, { at: [-D / 2 + 0.6, 2.2, z], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     }
     // lane numbers hanging from the eave, readable from inside the shed
     for (let i = 0; i < 4; i++) {
@@ -129,7 +129,7 @@ export function build(game: Game) {
     if (t.move) g.at(t.x, Y, (t.z + t.move) / 2, 0, () => {
       g.box(0.5, 0.16, Math.abs(t.move! - t.z) + 1.6, { at: [0, 0.08, 0], color: PAL.slateDark, layer: T.METAL, col: true });
       g.box(0.14, 0.06, Math.abs(t.move! - t.z) + 1.2, { at: [0, 0.19, 0], color: PAL.cyan, emit: 1.4 });
-      for (const s of [-1, 1]) g.box(0.7, 0.5, 0.3, { at: [0, 0.25, s * (Math.abs(t.move! - t.z) / 2 + 0.8)], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      for (const s of [-1, 1]) g.box(0.7, 0.5, 0.3, { at: [0, 0.25, s * (Math.abs(t.move! - t.z) / 2 + 0.8)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     });
     else g.at(t.x, Y, t.z, 0, () => g.box(0.5, 0.2, 0.9, { at: [0, 0.1, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.03 }));
   }
@@ -138,18 +138,18 @@ export function build(game: Game) {
   g = chunks.solid(RING.x, RING.z);
   g.at(RING.x, Y, RING.z, 0, () => {
     g.cyl(7.2, 7.2, 0.1, 28, { at: [0, 0.0, 0], color: 0xb09a78, layer: T.PAVER, uvScale: 0.35 });
-    g.torus(7.2, 0.14, 4, 36, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: PAL.orange, layer: T.STRIPE });
+    g.torus(7.2, 0.14, 4, 36, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: 0xbb9161, layer: T.STRIPE });
     g.torus(3.2, 0.06, 4, 28, { at: [0, 0.07, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 0.8 });
   });
   for (const d of DUMMIES) g.at(d.x, Y, d.z, 0, () => {
     g.cyl(0.62, 0.74, 0.2, 12, { at: [0, 0.1, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-    g.cyl(0.66, 0.66, 0.06, 12, { at: [0, 0.2, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    g.cyl(0.66, 0.66, 0.06, 12, { at: [0, 0.2, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
   });
   // DPS board frame (the live face is a canvas mesh added in start)
   g.at(RING.x + 0.5, Y, RING.z + 8.0, Math.PI, () => {
     for (const s of [-1, 1]) g.box(0.24, 4.2, 0.24, { at: [s * 2.3, 2.1, 0], color: PAL.slateDark, layer: T.METAL, col: true, bevel: 0.03, grad: 0.7 });
     g.box(5.0, 2.7, 0.2, { at: [0, 2.85, -0.03], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-    g.box(5.1, 0.3, 0.28, { at: [0, 4.3, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    g.box(5.1, 0.3, 0.28, { at: [0, 4.3, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     g.push().translate(0, 4.3, 0.15); pixelText(g, 'DAMAGE METER', 0.05, { color: PAL.slateDeep, depth: 0.02 }); g.pop();
     for (const s of [-1, 1]) g.sphere(0.16, 8, 6, { at: [s * 2.3, 4.35, 0], color: PAL.cyan, emit: 2.4 });
     g.at(-3.4, 0, 0.3, 0.3, () => { barrel(g, 1); sack(g, 1, { x: 0.8, z: 0.3 }); });
@@ -161,7 +161,7 @@ export function build(game: Game) {
     g.box(7, 0.14, 4, { at: [0, 0.02, 0], color: 0xb98548, layer: T.PLANKS, uvScale: 0.6 });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.18, 3.0, 0.18, { at: [sx * 3.3, 1.5, sz * 1.8], color: PAL.woodDark, layer: T.PLANKS, col: true });
     g.box(7.6, 0.12, 4.8, { at: [0, 3.1, 0.2], rot: [0.14, 0, 0], color: PAL.teal, layer: T.CANVAS, uvScale: 0.6 });
-    g.box(7.6, 0.4, 0.06, { at: [0, 2.6, 2.55], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+    g.box(7.6, 0.4, 0.06, { at: [0, 2.6, 2.55], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
     g.box(7, 2.3, 0.12, { at: [0, 1.25, -1.9], color: 0xa9753f, layer: T.PLANKS, uvScale: 0.7, col: true });
     for (let i = 0; i < 3; i++) rack(g, -2.3 + i * 2.3, 0.1, -1.7, 0, i + 2);
     g.at(-2.2, 0.08, 0.6, 0, () => workbench(g, 2));
@@ -176,11 +176,11 @@ export function build(game: Game) {
   g = chunks.solid(RUSH.x, RUSH.z);
   g.at(RUSH.x, Y, RUSH.z, 0, () => {
     g.cyl(RUSH.r, RUSH.r, 0.1, 36, { at: [0, 0, 0], color: 0x8f8a80, layer: T.CONCRETE, uvScale: 0.3 });
-    g.torus(RUSH.r, 0.16, 4, 44, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: PAL.orange, layer: T.STRIPE });
+    g.torus(RUSH.r, 0.16, 4, 44, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: 0xbb9161, layer: T.STRIPE });
     g.torus(1.9, 0.07, 4, 24, { at: [0, 0.07, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 0.9 });
     // start pedestal
     g.cyl(0.55, 0.75, 0.9, 10, { at: [0, 0.45, 0], color: PAL.slateDark, layer: T.METAL, col: true });
-    g.cyl(0.62, 0.62, 0.08, 10, { at: [0, 0.92, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    g.cyl(0.62, 0.62, 0.08, 10, { at: [0, 0.92, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     g.cyl(0.3, 0.34, 0.14, 10, { at: [0, 1.02, 0], color: PAL.red, emit: 1.8 });
     // sandbag crescents around the rim with three gaps
     for (let i = 0; i < 9; i++) {
@@ -334,7 +334,7 @@ function dummyMesh(tier: number): THREE.Mesh {
     else g.box(0.82, 0.86, 0.56, { at: [0, 1.28, 0], color: wood, layer: tier === 3 ? T.CRATE2 : T.CRATE, uv: 'fit', bevel: 0.05, grad: 0.85 });
     if (tier >= 2) {
       g.box(0.9, 0.5, 0.1, { at: [0, 1.36, 0.3], color: tier === 3 ? PAL.cyanDeep : PAL.slate, layer: T.PANEL, bevel: 0.03 });
-      g.box(0.92, 0.12, 0.62, { at: [0, 0.92, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.box(0.92, 0.12, 0.62, { at: [0, 0.92, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
       for (const s of [-1, 1]) g.box(0.3, 0.26, 0.5, { at: [s * 0.56, 1.66, 0], rot: [0, 0, s * -0.3], color: PAL.slate, layer: T.METAL, bevel: 0.05 });
     }
     // bullseye
@@ -354,7 +354,7 @@ function dummyMesh(tier: number): THREE.Mesh {
       g.cyl(0.22, 0.26, 0.38, 10, { at: [0, 1.98, 0], color: tier === 3 ? PAL.cyanDeep : PAL.slate, layer: T.METAL, grad: 0.8 });
       g.box(0.3, 0.07, 0.04, { at: [0, 2.0, 0.235], color: tier === 2 ? PAL.red : PAL.cyan, emit: 1.4 });
       g.torus(0.2, 0.02, 4, 10, { at: [0, 2.2, 0], rot: [0.5, 0, 0], arc: Math.PI, color: PAL.steel, layer: T.METAL });
-      if (tier === 3) { g.box(0.03, 0.4, 0.03, { at: [0.12, 2.36, 0], color: PAL.steel }); g.sphere(0.06, 6, 5, { at: [0.12, 2.58, 0], color: PAL.amber, emit: 2.4 }); }
+      if (tier === 3) { g.box(0.03, 0.4, 0.03, { at: [0.12, 2.36, 0], color: PAL.steel }); g.sphere(0.06, 6, 5, { at: [0.12, 2.58, 0], color: 0xe7be8a, emit: 0.93 }); }
     }
   });
 }

@@ -88,7 +88,7 @@ export function build(game: Game) {
         const px = sx * (RING_R + 0.55);
         g.box(0.34, cy + 0.2, 0.34, { at: [px, (cy + 0.2) / 2, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.04, grad: 0.7 });
         g.box(0.7, 0.3, 0.7, { at: [px, 0.15, 0], color: PAL.concrete, layer: T.CONCRETE });
-        g.box(0.4, 0.3, 0.4, { at: [px, cy * 0.5, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+        g.box(0.4, 0.3, 0.4, { at: [px, cy * 0.5, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
         g.box(0.5, 0.12, 0.2, { at: [px - sx * 0.3, cy, 0], color: PAL.slateDark, layer: T.METAL });
         g.cylUp(0.065,0.19,0.36,8,{at:[px,cy+0.15,0],color:BRASS,layer:T.METAL,col:'none'});
       }
@@ -100,7 +100,7 @@ export function build(game: Game) {
         } else if (kind % 4 === 1) {
           // rail jump
           for (const sx of [-1, 1]) g.box(0.2, 1.35, 0.2, { at: [sx * 1.9, 0.67, 0], color: PAL.cream, layer: T.PLANKS });
-          g.box(3.8, 0.13, 0.13, { at: [0, 0.95, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+          g.box(3.8, 0.13, 0.13, { at: [0, 0.95, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
           g.box(3.8, 0.13, 0.13, { at: [0, 0.5, 0], color: PAL.cream, layer: T.PLANKS });
           g.colBox(3.8, 1.0, 0.3, { at: [0, 0.5, 0] });
         } else if (kind % 4 === 2) {
@@ -145,15 +145,23 @@ export function start(game: Game) {
   layout(game);
   const g = game;
   const course = new Course(g, 'riding', 'Riding Course', RINGS.length);
-  const geo = new THREE.TorusGeometry(RING_R, 0.13, 8, 36);
+  const segments=48, geo=new THREE.TorusGeometry(RING_R,0.15,8,segments);
+  // Alternating painted bands keep the hoop visible against both a sunlit lake and a shaded cliff.
+  const colors: number[] = [], paint = new THREE.Color();
+  for(let i=0;i<geo.attributes.position.count;i++){
+    const segment=(i%(segments+1))%segments;
+    paint.setHex(segment%12<3?0x96664f:0xf4e4bd);
+    colors.push(paint.r,paint.g,paint.b);
+  }
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   const rings = RINGS.map((d) => {
-    const mat = new THREE.MeshStandardMaterial({ color: VERDIGRIS, metalness: 0.40, roughness: 0.56 });
+    const mat = new THREE.MeshStandardMaterial({ color:0xffffff,vertexColors:true,metalness:0.14,roughness:0.70,emissive:0x6d6754,emissiveIntensity:0.36 });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(d.x, d.y, d.z); m.rotation.y = Math.atan2(d.dx, d.dz);
     g.scene.add(m);
     return { d, m, mat, state: 0 as 0 | 1 | 2, pop: 0 }; // 0 waiting, 1 taken, 2 missed
   });
-  const CY = hdr(VERDIGRIS, 1.0), NEXT = hdr(0xf5c083, 1.25), MISS = hdr(0xba5746, 1.0);
+  const CY = hdr(0xf0ecdb, 1.0), NEXT = hdr(0xffc076, 1.46), MISS = hdr(0xba5746, 1.0);
   const start = trackAt(START_S);
   let idx = START_S, prog = 0, taken = 0, missed = 0, hintT = 0;
   const prev = new THREE.Vector3().copy(g.player.pos);

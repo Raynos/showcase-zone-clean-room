@@ -8,6 +8,8 @@ import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { PADS, PAL, ROADS, ROAD_SAMPLES } from '../layout';
 
+import { ASHLAR, BRASS, CHALK, OAK, VERDIGRIS } from './millwork';
+
 export const PI = Math.PI, TAU = PI * 2;
 export const hdr = (hex: number, k: number) => new THREE.Color(hex).multiplyScalar(k);
 
@@ -354,18 +356,18 @@ export class Rope {
 }
 
 /** Standard course sign: a board on two posts with pixel text, facing local +Z. */
-export function courseSign(g: Geo, lines: string[], pixelText: (g: Geo, t: string, cell: number, o: { color: number; emit?: number }) => number, w = 5, color: number = PAL.cyan) {
+export function courseSign(g: Geo, lines: string[], pixelText: (g: Geo, t: string, cell: number, o: { color: number; emit?: number }) => number, w = 5, color: number = CHALK) {
   const h = 0.9 + lines.length * 0.62;
   for (const sx of [-1, 1]) {
-    g.box(0.22, h + 2.3, 0.22, { at: [sx * (w / 2 - 0.2), (h + 2.3) / 2, 0], color: PAL.slateDark, layer: T.METAL });
-    g.box(0.5, 0.3, 0.5, { at: [sx * (w / 2 - 0.2), 0.15, 0], color: PAL.concrete, layer: T.CONCRETE });
+    g.box(0.22, h + 2.3, 0.22, { at: [sx * (w / 2 - 0.2), (h + 2.3) / 2, 0], color: OAK, layer: T.TIMBER });
+    g.box(0.5, 0.3, 0.5, { at: [sx * (w / 2 - 0.2), 0.15, 0], color: ASHLAR, layer: T.ROCK });
   }
-  g.box(w, h, 0.16, { at: [0, 2.0 + h / 2, 0], color: PAL.slateDeep, layer: T.PANEL });
-  g.box(w + 0.16, 0.14, 0.24, { at: [0, 2.0 + h + 0.05, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-  g.box(w + 0.16, 0.14, 0.24, { at: [0, 1.97, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+  g.box(w, h, 0.16, { at: [0, 2.0 + h / 2, 0], color: 0x424c44, layer: T.TIMBER });
+  g.box(w + 0.16, 0.14, 0.24, { at: [0, 2.0 + h + 0.05, 0], color: VERDIGRIS, layer: T.METAL });
+  g.box(w + 0.16, 0.14, 0.24, { at: [0, 1.97, 0], color: BRASS, layer: T.METAL });
   lines.forEach((t, i) => {
     g.push().translate(0, 2.0 + h - 0.55 - i * 0.62, 0.1);
-    pixelText(g, t, i === 0 ? 0.085 : 0.055, { color: i === 0 ? PAL.amber : color, emit: i === 0 ? 1.8 : 1.4 });
+    pixelText(g, t, i === 0 ? 0.085 : 0.055, { color: i === 0 ? CHALK : color, emit: 0.25 });
     g.pop();
   });
 }

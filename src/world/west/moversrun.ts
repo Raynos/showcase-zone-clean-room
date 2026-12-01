@@ -65,7 +65,7 @@ export function build(game: Game) {
       if (sx > 0 && sz < 0) continue; // start corner stays open
       g.cyl(1.25, 1.25, 4.2, 14, { at: [x, 2.1, z], color: PAL.slateLight, layer: T.METAL, col: true, grad: 0.7, uvScale: 0.4 });
       g.sphere(1.25, 14, 8, { at: [x, 4.2, z], scale: [1, 0.45, 1], color: PAL.slateLight, layer: T.METAL });
-      g.cyl(1.3, 1.3, 0.3, 14, { at: [x, 1.4, z], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.cyl(1.3, 1.3, 0.3, 14, { at: [x, 1.4, z], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
       g.cyl(1.3, 1.3, 0.14, 14, { at: [x, 3.3, z], color: BRASS, layer:T.METAL });
       g.tube([[x, 4.6, z], [x, 5.3, z], [x - sx * 2.6, 5.3, z - sz * 0.2], [x - sx * 2.6, 1.6, z - sz * 1.4]], 0.18, 7, { color: PAL.steel, layer: T.METAL, div: 10 });
     }
@@ -88,7 +88,7 @@ export function build(game: Game) {
     // checkpoint decks
     const cp = (c: { x: number; z: number }, h: number, n: string, rails: Array<'n' | 's' | 'e' | 'w'>) => g.at(c.x, h, c.z, 0, () => {
       deck(g, 3.4, 3.4, { drop: h - 0.3, rails, trim: PAL.cyan });
-      g.cyl(0.5, 0.5, 0.03, 14, { at: [0, 0.012, 0], color: PAL.cyan, emit: 0.45 });
+      g.cyl(0.5, 0.5, 0.03, 14, { at: [0, 0.012, 0], color: 0xada68b, emit: 0.06 });
       g.box(0.09, 2.4, 0.09, { at: [1.5, 1.2, -1.5], color: PAL.slateDark, layer: T.METAL });
       g.box(0.6, 0.4, 0.06, { at: [1.5, 2.3, -1.5], color: PAL.slateDeep, layer: T.PANEL });
       g.push().translate(1.5, 2.3, -1.46); pixelText(g, n, 0.06, { color: PAL.cyan, emit: 1.2 }); g.pop();
@@ -99,7 +99,7 @@ export function build(game: Game) {
     for (const s of SLIDERS) {
       g.box(0.3, 0.3, s.a * 2 + 3.2, { at: [s.x, H1 - 0.75, C1.z], color: PAL.slateDark, layer: T.METAL });
       g.box(0.1, 0.06, s.a * 2 + 3.0, { at: [s.x, H1 - 0.58, C1.z], color: PAL.cyan, emit: 1.0 });
-      for (const sz of [-1, 1]) { g.box(0.3, H1 - 0.9, 0.3, { at: [s.x, (H1 - 0.9) / 2, C1.z + sz * (s.a + 1.4)], color: PAL.slateDark, layer: T.METAL, grad: 0.7 }); g.box(0.7, 0.3, 0.7, { at: [s.x, 0.15, C1.z + sz * (s.a + 1.4)], color: PAL.concrete, layer: T.CONCRETE }); g.box(0.5, 0.5, 0.36, { at: [s.x, H1 - 0.75, C1.z + sz * (s.a + 1.5)], color: PAL.orange, layer: T.STRIPE, uv: 'fit' }); }
+      for (const sz of [-1, 1]) { g.box(0.3, H1 - 0.9, 0.3, { at: [s.x, (H1 - 0.9) / 2, C1.z + sz * (s.a + 1.4)], color: PAL.slateDark, layer: T.METAL, grad: 0.7 }); g.box(0.7, 0.3, 0.7, { at: [s.x, 0.15, C1.z + sz * (s.a + 1.4)], color: PAL.concrete, layer: T.CONCRETE }); g.box(0.5, 0.5, 0.36, { at: [s.x, H1 - 0.75, C1.z + sz * (s.a + 1.5)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' }); }
     }
     // lift mast
     for (const sz of [-1, 1]) {
@@ -112,13 +112,13 @@ export function build(game: Game) {
     // orbit hub column (the rotating arms are a dynamic mesh)
     g.cyl(0.55, 0.8, H2 + 1.0, 12, { at: [HUB.x, (H2 + 1.0) / 2, HUB.z], color: PAL.slateDark, layer: T.METAL, grad: 0.7, col: true });
     g.cyl(1.2, 1.2, 0.3, 14, { at: [HUB.x, H2 + 1.0, HUB.z], color: PAL.slate, layer: T.PLATE, col: true });
-    g.cyl(1.25, 1.25, 0.1, 14, { at: [HUB.x, H2 + 0.8, HUB.z], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    g.cyl(1.25, 1.25, 0.1, 14, { at: [HUB.x, H2 + 0.8, HUB.z], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     g.cyl(1.0, 1.2, 0.5, 12, { at: [HUB.x, 0.25, HUB.z], color: PAL.concrete, layer: T.CONCRETE });
     // conveyor 2 frame
     const l2 = BELT2.x1 - BELT2.x0;
     g.at((BELT2.x0 + BELT2.x1) / 2, H2, BELT2.z, Math.PI / 2, () => beltFrame(g, l2, BELT2.w, H2, false));
     // launch chevrons at the end of belt 2
-    g.at(BELT2.x1 + 0.5, H2, BELT2.z, 0, () => { g.box(0.3, 0.3, BELT2.w + 0.4, { at: [-0.3, -0.16, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, BELT2.w / 2 + 0.2], color: PAL.slateDark }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, -BELT2.w / 2 - 0.2], color: PAL.slateDark }); g.push().translate(0.3, 1.5, BELT2.w / 2 + 0.28); pixelText(g, 'JUMP', 0.06, { color: PAL.amber, emit: 1.1 }); g.pop(); });
+    g.at(BELT2.x1 + 0.5, H2, BELT2.z, 0, () => { g.box(0.3, 0.3, BELT2.w + 0.4, { at: [-0.3, -0.16, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, BELT2.w / 2 + 0.2], color: PAL.slateDark }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, -BELT2.w / 2 - 0.2], color: PAL.slateDark }); g.push().translate(0.3, 1.5, BELT2.w / 2 + 0.28); pixelText(g, 'JUMP', 0.06, { color: PAL.amber, emit: 1.1 }); g.pop(); });
     // finish deck + stairs down to the east
     g.at(FIN.x, HF, FIN.z, 0, () => {
       deck(g, FIN.w, FIN.d, { drop: HF - 0.3, rails: ['n', 's'], trim: PAL.cyan });
@@ -146,9 +146,9 @@ export function build(game: Game) {
     g.at(-64, 0, 73.5, 0, () => {
       g.box(4.2, 2.8, 3.2, { at: [0, 1.4, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.4, col: true, bevel: 0.08, grad: 0.75 });
       g.box(4.6, 0.25, 3.6, { at: [0, 2.95, 0], color: PAL.orangeDeep, layer: T.ROOF, uvScale: 0.5 });
-      g.box(2.2, 0.9, 0.08, { at: [-0.4, 1.7, 1.62], color: PAL.cyan, emit: 0.7 });
+      g.box(2.2, 0.9, 0.08, { at: [-0.4, 1.7, 1.62], color: 0x9eaf9c, emit: 0.12 });
       g.box(1.0, 2.0, 0.1, { at: [1.4, 1.0, 1.62], color: PAL.slateDark, layer: T.METAL });
-      g.box(4.3, 0.4, 3.3, { at: [0, 0.9, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+      g.box(4.3, 0.4, 3.3, { at: [0, 0.9, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
       g.cyl(0.08, 0.08, 1.8, 6, { at: [-1.6, 3.9, -1.0], color: PAL.slateDark }); g.sphere(0.14, 6, 5, { at: [-1.6, 4.85, -1.0], color: PAL.red, emit: 2 });
     });
   });
@@ -176,7 +176,7 @@ function platformMesh(size: number, accent: number): THREE.Mesh {
   return dynMesh((g) => {
     g.box(size, 0.3, size, { at: [0, -0.15, 0], color: PAL.slate, layer: T.PLATE, uv: 'fit', bevel: 0.05 });
     g.box(size + 0.08, 0.1, size + 0.08, { at: [0, -0.26, 0], color: PAL.slateDark, layer: T.METAL });
-    for (const s of [-1, 1]) { g.box(size, 0.04, 0.2, { at: [0, 0.012, s * (size / 2 - 0.1)], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); g.box(0.2, 0.04, size - 0.4, { at: [s * (size / 2 - 0.1), 0.012, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); }
+    for (const s of [-1, 1]) { g.box(size, 0.04, 0.2, { at: [0, 0.012, s * (size / 2 - 0.1)], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); g.box(0.2, 0.04, size - 0.4, { at: [s * (size / 2 - 0.1), 0.012, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); }
     g.cyl(0.42, 0.42, 0.03, 12, { at: [0, 0.012, 0], color: accent, emit: 0.5 });
     // hover emitter underneath
     g.cyl(0.5, 0.75, 0.3, 10, { at: [0, -0.45, 0], color: PAL.slateDark, layer: T.METAL });

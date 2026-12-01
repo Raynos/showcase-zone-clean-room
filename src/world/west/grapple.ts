@@ -52,7 +52,7 @@ function tower(g: Geo, p: Plat, gy: number, r: Rng) {
   g.at(p.x, gy, p.z, 0, () => {
     // deck
     g.box(p.s, 0.36, p.s, { at: [0, h - 0.18, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.45, col: true });
-    g.box(p.s + 0.16, 0.2, p.s + 0.16, { at: [0, h - 0.3, 0], color: PAL.orange, layer: T.STRIPE, uvScale: 0.6 });
+    g.box(p.s + 0.16, 0.2, p.s + 0.16, { at: [0, h - 0.3, 0], color: 0xbb9161, layer: T.STRIPE, uvScale: 0.6 });
     g.cyl(1.2, 1.2, 0.03, 16, { at: [0, h + 0.012, 0], color: PAL.cyan, emit: 0.9 });
     g.cyl(0.95, 0.95, 0.035, 16, { at: [0, h + 0.012, 0], color: PAL.slateDeep, layer: T.PLATE });
     g.push().translate(0, h + 0.035, 0).rotateX(-PI / 2); pixelText(g, p.name, p.name.length > 2 ? 0.1 : 0.2, { color: PAL.amber, emit: 1.4, depth: 0.02 }); g.pop();
@@ -75,7 +75,7 @@ function tower(g: Geo, p: Plat, gy: number, r: Rng) {
       }
       // a light on one corner, clutter on the deck
       g.cyl(0.05, 0.06, 1.5, 6, { at: [-hs + 0.2, h + 0.75, -hs + 0.2], color: PAL.slateDark, layer: T.METAL });
-      g.sphere(0.18, 8, 6, { at: [-hs + 0.2, h + 1.6, -hs + 0.2], color: PAL.amber, emit: 2.6 });
+      g.sphere(0.18, 8, 6, { at: [-hs + 0.2, h + 1.6, -hs + 0.2], color: 0xe7be8a, emit: 0.93 });
       g.push().translate(hs - 0.75, h, -hs + 0.7); crate(g, 0.7, { ry: r.range(0, 1), col: false }); g.pop();
       g.torus(0.3, 0.07, 5, 12, { at: [-hs + 0.9, h + 0.07, hs - 0.8], rot: [PI / 2, 0, 0], color: 0xd9c19a, layer: T.CANVAS });
     }
@@ -87,6 +87,21 @@ function mast(g: Geo, a: THREE.Vector3, sx: number, sz: number, gy: number) {
   g.at(mx, gy, mz, Math.atan2(-sx, -sz), () => {
     g.box(0.42, h, 0.42, { at: [0, h / 2, 0], color: OAK, layer: T.TIMBER, col: true, grad: 0.65 });
     g.box(1.1, 0.6, 1.1, { at: [0, 0.3, 0], color: PAL.concrete, layer: T.CONCRETE, col: true });
+    // The two cast jib cheeks and their pierced web sit above the swing path.
+    const spring = h-3.4;
+    for(const side of [-1,1]) {
+      const outer: Array<[number,number,number]> = [], inner: Array<[number,number,number]> = [];
+      for(let i=0;i<=8;i++) {
+        const t=i/8, x=side*0.22, z=t*3.40;
+        outer.push([x,spring+3.60*Math.sin(t*Math.PI/2),z]);
+        inner.push([x,spring+1.8+2.22*Math.sin(t*Math.PI/2),z]);
+      }
+      for(const pts of [outer,inner])g.tube(pts,0.09,5,{color:IRON,layer:T.METAL,col:'none',curve:false});
+      for(let i=1;i<8;i+=2) {
+        g.tube([outer[i-1],inner[i],outer[i+1]],0.052,5,{color:IRON,layer:T.METAL,col:'none',curve:false});
+        g.cyl(0.09,0.09,0.14,6,{at:inner[i],rot:[0,0,Math.PI/2],color:BRASS,layer:T.METAL,col:'none'});
+      }
+    }
     for (let y = 3; y < h - 1; y += 5) g.box(0.52, 0.24, 0.52, { at: [0, y, 0], color: IRON, layer: T.METAL });
     // boom toward the anchor (local +z), tie-back stay, hanger
     g.box(0.2, 0.24, 4.2, { at: [0, h - 0.2, 1.6], color: PAL.orangeDeep, layer: T.METAL });
@@ -122,12 +137,12 @@ export function build(game: Game) {
       const H = 4.4, hw = 2.2;
       for (const sx of [-1, 1]) {
         g.box(0.5, H, 0.5, { at: [sx * hw, H / 2 - 0.3, 0], color: PAL.slateDark, layer: T.METAL, col: true });
-        g.box(0.1, H - 1.4, 0.16, { at: [sx * (hw - 0.3), H / 2 - 0.2, 0], color: PAL.cyan, emit: 1.7 });
+        g.box(0.1, H - 1.4, 0.16, { at: [sx * (hw - 0.3), H / 2 - 0.2, 0], color: 0x8b9781, emit: 0.28 });
       }
       g.box(hw * 2 + 1, 1.3, 0.34, { at: [0, H + 0.2, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g.box(hw * 2 + 1.1, 0.14, 0.4, { at: [0, H + 0.92, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g.push().translate(0, H + 0.2, 0.19); pixelText(g, 'GRAPPLE COURSE', 0.085, { color: PAL.amber, emit: 1.9 }); g.pop();
-      g.push().translate(0, H + 0.2, -0.19).rotateY(PI); pixelText(g, 'AIM HIGH', 0.11, { color: PAL.cyan, emit: 1.9 }); g.pop();
+      g.box(hw * 2 + 1.1, 0.14, 0.4, { at: [0, H + 0.92, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
+      g.push().translate(0, H + 0.2, 0.19); pixelText(g, 'GRAPPLE COURSE', 0.085, { color: 0xe4bd86, emit: 0.35 }); g.pop();
+      g.push().translate(0, H + 0.2, -0.19).rotateY(PI); pixelText(g, 'AIM HIGH', 0.11, { color: 0xd8d2af, emit: 0.30 }); g.pop();
       // ramp up onto the deck
       g.box(3.4, 0.2, 2.6, { at: [0, -0.22, 1.2], rot: [0.16, 0, 0], color: PAL.slate, layer: T.PLATE, col: true });
     });

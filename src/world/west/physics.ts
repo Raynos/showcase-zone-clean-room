@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ASHLAR, BRASS, IRON, weighBeam } from './millwork';
+import { ASHLAR, BRASS, IRON, weighingPan, weighStand } from './millwork';
 import { G_PROP, RAPIER } from '../../core/physics';
 import { Rng, clamp, damp, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
@@ -21,7 +21,7 @@ const P = PADS.physics, Y = P.y;
 /** top of the concrete apron the puzzle sits on */
 const YS = Y + 0.05;
 const CX = -145, CZ = -100;
-const GATE = { x: -158, z: -100, w: 4.2, h: 3.8 };
+const GATE = { x: -158, z: -100, w: 4.2, h: 3.8, wallH: 4.8, bearingH: 1.93 };
 const PLATES = [
   { x: -152, z: -94.2, kind: 'crate' as const },
   { x: -152, z: -101.2, kind: 'crate' as const },
@@ -47,7 +47,7 @@ export function build(game: Game) {
   // ---- the lock-up compound (walls + gate frame) ----
   g = chunks.solid(-164, -100);
   g.at(0, Y, 0, 0, () => {
-    const H = 4.8;
+    const H = GATE.wallH;
     const wall = (x: number, z: number, w: number, d: number) => {
       g.box(w, H, d, { at: [x, H / 2, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.42, bevel: 0.08, grad: 0.68 });
       g.colBox(w, H + 5, d, { at: [x, (H + 5) / 2, z] });
@@ -60,7 +60,7 @@ export function build(game: Game) {
     // gate frame + lintel sign + status lamp housings
     for (const s of [-1, 1]) g.box(0.6, H + 1.2, 0.6, { at: [GATE.x, (H + 1.2) / 2, -100 + s * (GATE.w / 2 + 0.3)], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.08, grad: 0.7 });
     g.box(1.1, 1.3, GATE.w + 1.6, { at: [GATE.x, H + 0.5, -100], color: IRON, layer: T.METAL, bevel: 0.06 });
-    g.at(GATE.x,H+1.15,-100,Math.PI/2,()=>weighBeam(g));
+    g.at(GATE.x,H+1.15,GATE.z,Math.PI/2,()=>weighStand(g));
     g.colBox(1.1, 6, GATE.w + 1.6, { at: [GATE.x, GATE.h + 3.2, -100] });
     g.push().translate(GATE.x + 0.57, H + 0.72, -100).rotateY(Math.PI / 2); pixelText(g, 'LOCK-UP', 0.1, { color: PAL.amber, emit: 1.1 }); g.pop();
     // floor inside + shelves
@@ -79,7 +79,7 @@ export function build(game: Game) {
   g = chunks.solid(-152, -100);
   PLATES.forEach((p) => g.at(p.x, YS, p.z, 0, () => {
     g.box(2.9, 0.08, 2.9, { at: [0, 0.0, 0], color: PAL.slateDark, layer: T.METAL });
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.box(0.4, 0.1, 0.4, { at: [sx * 1.3, 0.0, sz * 1.3], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.box(0.4, 0.1, 0.4, { at: [sx * 1.3, 0.0, sz * 1.3], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     // conduit toward the gate
     g.box(0.16, 0.08, 0.16, { at: [0, 0.06, 0], color: PAL.cyanDeep });
   }));
@@ -110,7 +110,7 @@ export function build(game: Game) {
     // lever console at the tower foot
     g.at(TOWER.x - 0.4, 0, TOWER.z + 4.2, 0, () => {
       g.box(1.2, 1.0, 0.8, { at: [0, 0.5, 0], color: PAL.slateDark, layer: T.PANEL, bevel: 0.05, col: true });
-      g.box(1.3, 0.12, 0.9, { at: [0, 1.04, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.box(1.3, 0.12, 0.9, { at: [0, 1.04, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
       g.box(0.5, 0.2, 0.2, { at: [0, 1.16, 0], color: PAL.slateDeep, layer: T.METAL });
       g.push().translate(0, 0.55, 0.41); pixelText(g, 'PULL', 0.07, { color: PAL.cyan, emit: 1.2 }); g.pop();
     });
@@ -139,7 +139,7 @@ export function build(game: Game) {
       const a0 = -Math.PI / 2 - (i / 5) * (Math.PI / 2), a1 = -Math.PI / 2 - ((i + 1) / 5) * (Math.PI / 2), am = (a0 + a1) / 2;
       const R = 5.45, sl = 2 * R * Math.sin(Math.PI / 20) + 0.2;
       // outer wall (tall, padded) and inner guide. Angles measured so (cos,sin) maps to (x,z).
-      g.box(sl, 1.5, 0.22, { at: [cx + Math.cos(am) * R, 2.75, cz + Math.sin(am) * R], rot: [0, -am + Math.PI / 2, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: true });
+      g.box(sl, 1.5, 0.22, { at: [cx + Math.cos(am) * R, 2.75, cz + Math.sin(am) * R], rot: [0, -am + Math.PI / 2, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: true });
       g.box(sl, 0.12, 0.3, { at: [cx + Math.cos(am) * R, 3.54, cz + Math.sin(am) * R], rot: [0, -am + Math.PI / 2, 0], color: PAL.slateDark, layer: T.METAL });
       const r2 = 2.55, s2 = 2 * r2 * Math.sin(Math.PI / 20) + 0.1;
       g.box(s2, 0.7, 0.16, { at: [cx + Math.cos(am) * r2, 2.4, cz + Math.sin(am) * r2], rot: [0, -am + Math.PI / 2, 0], color: PAL.orange, layer: T.METAL, col: true });
@@ -154,7 +154,7 @@ export function build(game: Game) {
     g.pop();
     // cradle: side bumpers and a padded end stop
     const pc = PLATES[2];
-    for (const s of [-1, 1]) { g.box(0.3, 1.0, 3.6, { at: [pc.x + s * 1.62, 0.5, pc.z + 0.1], color: PAL.slateDark, layer: T.PANEL, col: true, bevel: 0.05 }); g.box(0.34, 0.2, 3.6, { at: [pc.x + s * 1.62, 1.05, pc.z + 0.1], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 }); }
+    for (const s of [-1, 1]) { g.box(0.3, 1.0, 3.6, { at: [pc.x + s * 1.62, 0.5, pc.z + 0.1], color: PAL.slateDark, layer: T.PANEL, col: true, bevel: 0.05 }); g.box(0.34, 0.2, 3.6, { at: [pc.x + s * 1.62, 1.05, pc.z + 0.1], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 }); }
     g.box(3.6, 1.3, 0.5, { at: [pc.x, 0.65, pc.z + 1.9], color: PAL.slateDark, layer: T.PANEL, col: true, bevel: 0.06 });
     for (let i = 0; i < 4; i++) g.cyl(0.36, 0.36, 0.3, 10, { at: [pc.x - 1.2 + i * 0.8, 0.7, pc.z + 1.6], rot: [Math.PI / 2, 0, 0], color: PAL.slateDeep, layer: T.RUBBER });
   });
@@ -300,6 +300,21 @@ export function start(game: Game) {
     m.position.set(GATE.x + 0.62, Y + 4.55, -100 + (i - 1) * 1.1); game.scene.add(m);
     return m;
   });
+  // A working balance above the portcullis indicates the three pressure circuits.
+  const balance = dynMesh(g=>g.box(5.7,0.20,0.19,{color:BRASS,layer:T.METAL,col:'none'}));
+  balance.name='Weighhouse balance';
+  balance.rotation.order='YXZ';
+  balance.rotation.y=Math.PI/2;
+  balance.rotation.z=-0.22;
+  balance.position.set(GATE.x,Y+GATE.wallH+1.15+GATE.bearingH,GATE.z);
+  const leftPan=dynMesh(weighingPan), rightPan=leftPan.clone();
+  const pans=[leftPan,rightPan];
+  pans.forEach((pan,i)=>{
+    pan.position.x=i===0?-2.51:2.51;
+    pan.rotation.z=-balance.rotation.z;
+    balance.add(pan);
+  });
+  game.scene.add(balance);
   // ---- portcullis ----
   const gateMesh = dynMesh((g) => {
     for (let i = 0; i < 7; i++) g.cyl(0.07, 0.07, GATE.h, 6, { at: [0, GATE.h / 2, -GATE.w / 2 + 0.3 + i * (GATE.w - 0.6) / 6], color: PAL.slateDark, layer: T.METAL });
@@ -394,7 +409,9 @@ export function start(game: Game) {
         p.cap.position.y = YS + 0.05 - p.depth * 0.06;
         if (down) downCount++;
       }
-      lamps.forEach((m, i) => (m.material as THREE.MeshBasicMaterial).color.setRGB(solved ? 0.4 : plates[i].down ? 0.3 : 0.16, solved ? 5 : plates[i].down ? 3.4 : 0.08, solved ? 1.2 : plates[i].down ? 4 : 0.03));
+      balance.rotation.z=damp(balance.rotation.z,solved?0:(downCount-3)*0.073,5,dt);
+      for(const pan of pans)pan.rotation.z=-balance.rotation.z;
+      lamps.forEach((m,i)=>(m.material as THREE.MeshBasicMaterial).color.setHex(solved?0xd7dbae:plates[i].down?0xedbb78:0x66513e));
       if (!solved && downCount === 3) {
         solved = true;
         if (course.running) course.finish(); else game.hud.banner('LOCK-UP OPEN', 'The cache is yours', '');

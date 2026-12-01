@@ -45,17 +45,15 @@ export function sheave(g: Geo, radius: number) {
   g.cyl(r*0.2,r*0.21,r*0.6,12,{rot:[Math.PI/2,0,0],color:BRASS,layer:T.METAL,col:'none'});
 }
 
-export function weighBeam(g: Geo) {
-  // A weighbridge hangs from a cast knife-edge bearing above the lock-up lintel.
+export function weighStand(g: Geo) {
   g.box(0.83,0.44,0.75,{at:[0,0.22,0],color:ASHLAR,layer:T.ROCK,col:'none'});
   g.cylUp(0.24,0.50,1.63,8,{at:[0,0.39,0],color:IRON,layer:T.METAL,col:'none'});
-  g.box(5.7,0.20,0.19,{at:[0,1.91,0],rot:[0,0,0.055],color:BRASS,layer:T.METAL,col:'none'});
-  for(const side of [-1,1]) {
-    const x=side*2.51, y=1.91+0.055*x;
-    for (const lip of [-1,1]) g.tube([[x,y-0.09,0],[x+lip*0.62,y-1.20,0]],0.027,5,{color:IRON,col:'none',curve:false});
-    g.cyl(0.65,0.28,0.16,16,{at:[x,y-1.28,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
-  }
   g.cyl(0.16,0.16,0.37,10,{at:[0,1.93,0],rot:[Math.PI/2,0,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
+}
+
+export function weighingPan(g: Geo) {
+  for (const lip of [-1,1]) g.tube([[0,-0.09,0],[lip*0.62,-1.20,0]],0.034,5,{color:IRON,col:'none',curve:false});
+  g.cyl(0.65,0.28,0.16,16,{at:[0,-1.28,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
 }
 
 export function millStack(g: Geo,h: number) {

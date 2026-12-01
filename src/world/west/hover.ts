@@ -54,7 +54,7 @@ function buildFeat(g: Geo, f: Feat) {
       const xs = [-f.hx, f.hx], zs = [...range(-f.hz, -f.hz + p.L * 0.12, 4), ...range(-f.hz + p.L * 0.3, f.hz, 9)];
       top(gridPatch(xs, zs, f.f), WOOD, T.PLANKS, 0.5);
       side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z0: true }), PAL.slateDark, T.PANEL);
-      g.box(p.W + 0.1, 0.06, 0.3, { at: [0, p.H + 0.01, -f.hz + p.L * 0.14], color: PAL.cyan, emit: 0.7 });
+      g.box(p.W + 0.1, 0.06, 0.3, { at: [0, p.H + 0.01, -f.hz + p.L * 0.14], color: 0x9eaf9c, emit: 0.12 });
       for (let i = 0; i < 3; i++) { const z = -f.hz + p.L * (0.42 + i * 0.15); g.box(p.W * 0.5, 0.03, 0.22, { at: [0, f.f(0, z) + 0.035, z], rot: [Math.atan2(f.f(0, z - 0.3) - f.f(0, z + 0.3), 0.6), 0, 0], color: PAL.orange, emit: 0.35 }); }
     } else if (f.kind === 'funbox') {
       const zs = [...range(-f.hz, -f.hz + p.ramp, 7), ...range(f.hz - p.ramp, f.hz, 7)], xs = [-f.hx, f.hx];
@@ -67,7 +67,7 @@ function buildFeat(g: Geo, f: Feat) {
       top(gridPatch(xs.slice(0, nA), zs, f.f), CONCRETE, T.CONCRETE, 0.22);
       top(gridPatch(xs.slice(nA - 1), zs, f.f), DECK, T.PLATE, 0.4);
       side(rectSkirt(xs, zs, f.f, { x1: true, z0: true, z1: true }), PAL.slateDark, T.PANEL);
-      g.cyl(0.075, 0.075, p.L, 8, { at: [-f.hx + p.run, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: PAL.orange, layer: T.METAL, emit: 0.3 });
+      g.cyl(0.075, 0.075, p.L, 8, { at: [-f.hx + p.run, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: 0xb49a75, layer: T.METAL });
       // back rail with a banner panel
       for (let i = 0; i <= 4; i++) g.box(0.1, 1.1, 0.1, { at: [f.hx - 0.08, p.H + 0.55, -f.hz + (i / 4) * p.L], color: PAL.slateDark, layer: T.METAL });
       g.box(0.08, 0.1, p.L, { at: [f.hx - 0.08, p.H + 1.1, 0], color: PAL.slateDark, layer: T.METAL });
@@ -83,15 +83,15 @@ function buildFeat(g: Geo, f: Feat) {
         top(gridPatch(dk, zs, f.f), DECK, T.PLATE, 0.4);
         top(gridPatch(bk, zs, f.f), WOOD, T.PLANKS, 0.5);
         // coping + a glowing lip line
-        g.cyl(0.08, 0.08, p.L, 8, { at: [sx * W2, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: PAL.orange, layer: T.METAL, emit: 0.3 });
-        g.box(0.07, 0.03, p.L, { at: [sx * (W2 + 0.35), p.H + 0.015, 0], color: PAL.cyan, emit: 0.55 });
+        g.cyl(0.08, 0.08, p.L, 8, { at: [sx * W2, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: 0xb49a75, layer: T.METAL });
+        g.box(0.07, 0.03, p.L, { at: [sx * (W2 + 0.35), p.H + 0.015, 0], color: 0xc5bba3, emit: 0.06 });
         g.box(0.3, 0.03, p.L, { at: [sx * (W3 - 0.1), p.H + 0.015, 0], color: PAL.yellow, layer: T.STRIPE, uvScale: 1.5 });
       }
       const all = [-W4, -W3, ...mid, W3, W4];
       side(rectSkirt(all, zs, f.f, { z0: true, z1: true }), PAL.slateDark, T.PANEL);
       // painted flat-bottom markings
-      g.box(0.12, 0.02, p.L - 2, { at: [0, 0.02, 0], color: PAL.cyan, emit: 0.45 });
-      for (const sz of [-1, 1]) g.box(W1 * 2, 0.02, 0.3, { at: [0, 0.02, sz * (f.hz - 0.4)], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      g.box(0.12, 0.02, p.L - 2, { at: [0, 0.02, 0], color: 0xada68b, emit: 0.06 });
+      for (const sz of [-1, 1]) g.box(W1 * 2, 0.02, 0.3, { at: [0, 0.02, sz * (f.hz - 0.4)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
       for (const sz of [-1, 1]) {
         g.push().translate(0, p.H * 0.55, sz * (f.hz + 0.03)); if (sz < 0) g.rotateY(PI);
         pixelText(g, 'HALFPIPE', 0.16, { color: PAL.amber, emit: 0.9 });
@@ -191,7 +191,7 @@ export function build(game: Game) {
       g.at(x, base, z, 0, () => {
         g.cyl(0.16, 0.24, 9, 8, { at: [0, 4.5, 0], color: PAL.slateDark, layer: T.METAL, col: true, grad: 0.7 });
         g.box(0.8, 0.6, 0.8, { at: [0, 0.3, 0], color: PAL.concrete, layer: T.CONCRETE });
-        g.box(0.5, 0.4, 0.5, { at: [0, 3.2, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+        g.box(0.5, 0.4, 0.5, { at: [0, 3.2, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
         g.box(1.9, 0.9, 0.3, { at: [ix * 0.3, 9.2, iz * 0.3], rot: [0, Math.atan2(ix, iz || 0.001), 0], color: PAL.slateDeep, layer: T.PANEL });
         for (let k = -1; k <= 1; k++) g.sphere(0.22, 8, 6, { at: [ix * 0.42 + (iz ? k * 0.55 : 0), 9.2, iz * 0.42 + (iz ? 0 : k * 0.55)], color: 0xfff1d0, emit: 2.6 });
       });
@@ -203,15 +203,16 @@ export function build(game: Game) {
     g.at(gx, base, gz, 0, () => {
       const H = 6;
       for (const sx of [-1, 1]) {
-        g.box(1.1, H, 1.1, { at: [sx * (hw + 0.55), H / 2, 0], color: PAL.concrete, layer: T.CONCRETE, col: true, bevel: 0.1, grad: 0.7 });
-        g.box(1.3, 0.6, 1.3, { at: [sx * (hw + 0.55), H - 1.6, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+        g.box(1.1, H, 1.1, { at: [sx * (hw + 0.55), H / 2, 0], color: ASHLAR, layer: T.BRICK, col: true, bevel: 0.08, grad: 0.7 });
+        g.box(1.3, 0.6, 1.3, { at: [sx * (hw + 0.55), H - 1.6, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
         g.box(0.12, H - 2.6, 0.3, { at: [sx * (hw - 0.02), (H - 2.6) / 2 + 0.6, 0], color: OXIDE, layer:T.ROCK });
         g.cylUp(0.42,0.75,0.62,8,{at:[sx*(hw+0.55),H+0.4,0],color:ASHLAR,layer:T.ROCK,col:'none'});
       }
-      g.box(hw * 2 + 3.2, 0.7, 1.0, { at: [0, H + 0.1, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.06 });
+      stoneArch(g,hw,1.85,H-1.65,0.64,1.22,17);
+      for(const side of [-1,1])g.box(1.42,0.22,1.51,{at:[side*(hw+0.55),H-1.75,0],color:ASHLAR,layer:T.ROCK,col:'none'});
       g.box(hw * 2 + 1.2, 1.7, 0.4, { at: [0, H + 1.3, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g.push().translate(0, H + 1.3, -0.22).rotateY(PI); pixelText(g, 'HOVERBOARD PARK', 0.14, { color: PAL.amber, emit: 2 }); g.pop();
-      g.push().translate(0, H + 1.3, 0.22); pixelText(g, 'RIDE ON', 0.18, { color: PAL.cyan, emit: 2 }); g.pop();
+      g.push().translate(0, H + 1.3, -0.22).rotateY(PI); pixelText(g, 'HOVERBOARD PARK', 0.14, { color: CHALK, emit: 0.30 }); g.pop();
+      g.push().translate(0, H + 1.3, 0.22); pixelText(g, 'RIDE ON', 0.18, { color: CHALK, emit: 0.30 }); g.pop();
       stringLights(g, [-hw - 0.5, H - 0.3, 0.6], [hw + 0.5, H - 0.3, 0.6], 11, 0.8);
     });
     for (const sx of [-1, 1]) { lg.push().translate(gx + sx * (hw + 0.55), base + 8.4, gz).rotateY(0); cloth(lg, 1.7, 0.9, sx > 0 ? PAL.orange : PAL.cyanDeep, 'flag', 0.5, PAL.cream); lg.pop(); g.box(0.07, 1.6, 0.07, { at: [gx + sx * (hw + 0.55), base + 7.7, gz], color: PAL.slateDark, layer: T.METAL }); }
@@ -245,8 +246,8 @@ export function build(game: Game) {
       // scoreboard behind it
       for (const sx of [-1, 1]) g2.box(0.2, 4.4, 0.2, { at: [sx * 2.3, 2.2, -1.6], color: PAL.slateDark, layer: T.METAL, col: true });
       g2.box(5.2, 2.2, 0.24, { at: [0, 3.5, -1.6], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g2.box(5.4, 0.16, 0.3, { at: [0, 4.66, -1.6], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g2.push().translate(0, 4.05, -1.46); pixelText(g2, 'TRICK SESSION', 0.1, { color: PAL.amber, emit: 1.9 }); g2.pop();
+      g2.box(5.4, 0.16, 0.3, { at: [0, 4.66, -1.6], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
+      g2.push().translate(0, 4.05, -1.46); pixelText(g2, 'TRICK SESSION', 0.1, { color: 0xe4bd86, emit: 0.35 }); g2.pop();
       g2.push().translate(0, 3.4, -1.46); pixelText(g2, '60 SECONDS', 0.075, { color: PAL.cyan, emit: 1.6 }); g2.pop();
       g2.push().translate(0, 2.85, -1.46); pixelText(g2, 'CHAIN TRICKS - BANK THE COMBO', 0.045, { color: PAL.cream, emit: 0.9 }); g2.pop();
       // the park side reads too

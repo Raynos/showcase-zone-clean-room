@@ -7,6 +7,7 @@ import { GU, worldMat } from '../../gfx/material';
 import { T } from '../../gfx/textures';
 import { PAL } from '../layout';
 import { gear, pixelText } from '../props';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, VERDIGRIS, stoneArch } from './millwork';
 
 /** Shared helpers for the west-A activity areas (range, physics yard, movers run, climb yard, the Rock). */
 
@@ -34,33 +35,50 @@ export function placePlayer(game: Game, x: number, y: number, z: number) {
 // ---------------------------------------------------------------------------------------------
 /** Course board on two posts, facing local +Z. Origin at ground centre. */
 export function courseBoard(g: Geo, title: string, lines: string[] = [], o: { color?: number; w?: number } = {}) {
-  const w = o.w ?? Math.max(3.2, title.length * 0.17 * 4 * 0.62 + 0.8), c = o.color ?? PAL.orange;
-  for (const s of [-1, 1]) {
-    g.box(0.22, 3.3, 0.22, { at: [s * (w / 2 - 0.1), 1.65, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.03, grad: 0.7 });
-    g.box(0.5, 0.3, 0.5, { at: [s * (w / 2 - 0.1), 0.15, 0], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.04 });
-    g.sphere(0.14, 8, 6, { at: [s * (w / 2 - 0.1), 3.42, 0], color: PAL.amber, emit: 2.2 });
+  const w = o.w ?? Math.max(3.2, title.length * 0.17 * 4 * 0.62 + 0.8);
+  for (const side of [-1, 1]) {
+    const x = side * (w / 2 - 0.13);
+    g.box(0.24,3.4,0.24,{at:[x,1.7,0],color:OAK,layer:T.TIMBER,bevel:0.025,col:'none'});
+    g.box(0.47,0.54,0.47,{at:[x,0.27,0],color:ASHLAR,layer:T.ROCK,bevel:0.05,col:'none'});
+    g.cylUp(0.055,0.19,0.43,8,{at:[x,3.38,0],color:BRASS,layer:T.METAL,col:'none'});
   }
-  g.colBox(w, 3.3, 0.3, { at: [0, 1.65, 0] });
-  g.box(w, 1.9, 0.14, { at: [0, 2.25, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.04, uvScale: 0.5 });
-  g.box(w + 0.1, 0.34, 0.2, { at: [0, 3.2, 0], color: c, layer: T.STRIPE, uv: 'fit' });
-  g.box(w + 0.06, 0.1, 0.18, { at: [0, 1.3, 0], color: PAL.cyan, emit: 1.6 });
-  g.push().translate(0, 2.72, 0.09); pixelText(g, title, Math.min(0.105, (w - 0.5) / (title.length * 4)), { color: PAL.amber, emit: 0.6 }); g.pop();
-  lines.forEach((l, i) => { g.push().translate(0, 2.2 - i * 0.36, 0.09); pixelText(g, l, Math.min(0.055, (w - 0.4) / (l.length * 4)), { color: i === 0 ? PAL.cyan : PAL.cream, emit: i === 0 ? 0.7 : 0.4 }); g.pop(); });
+  g.colBox(w,3.3,0.3,{at:[0,1.65,0]});
+  g.box(w,1.9,0.14,{at:[0,2.25,0],color:0x404b45,layer:T.TIMBER,uvScale:0.55,bevel:0.035,col:'none'});
+  g.box(w+0.22,0.16,0.47,{at:[0,3.28,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
+  g.box(w+0.12,0.12,0.23,{at:[0,1.33,0],color:BRASS,layer:T.METAL,col:'none'});
+  for(const side of [-1,1]) for (const y of [1.51,3.02])
+    g.cyl(0.055,0.055,0.06,8,{at:[side*(w/2-0.19),y,0.092],rot:[Math.PI/2,0,0],color:BRASS,layer:T.METAL,col:'none'});
+  g.push().translate(0,2.72,0.09);
+  pixelText(g,title,Math.min(0.105,(w-0.5)/(title.length*4)),{color:o.color ?? CHALK,emit:0.22}); g.pop();
+  lines.forEach((line,i)=>{
+    g.push().translate(0,2.2-i*0.36,0.09);
+    pixelText(g,line,Math.min(0.055,(w-0.4)/(line.length*4)),{color:0xe1d8be,emit:0.24}); g.pop();
+  });
 }
 
-/** Start / finish arch spanning local X, walk through along Z. Text reads from +Z. */
+/** Course portals use a cut-limestone ring around an iron inner rib, facing local +Z. */
 export function arch(g: Geo, w: number, h: number, label: string, o: { color?: number; emit?: number; both?: boolean } = {}) {
-  const c = o.color ?? PAL.orange;
-  for (const s of [-1, 1]) {
-    g.box(0.36, h, 0.36, { at: [s * w / 2, h / 2, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.05, col: true, grad: 0.7 });
-    g.box(0.42, 0.6, 0.42, { at: [s * w / 2, h * 0.42, 0], color: c, layer: T.STRIPE, uv: 'fit' });
-    g.box(0.1, h - 0.9, 0.1, { at: [s * (w / 2 - 0.2), h / 2, 0], color: o.emit ?? PAL.cyan, emit: 1.6 });
-    g.box(0.6, 0.22, 0.6, { at: [s * w / 2, 0.11, 0], color: PAL.concrete, layer: T.CONCRETE });
+  const rise=Math.min(1.45,w*0.24), spring=h-rise, ring=Math.min(0.53,w*0.10), r=w/2-0.15;
+  for(const side of [-1,1]){
+    const x=side*(r+ring*0.5);
+    g.colBox(0.36,h,0.36,{at:[side*w/2,h/2,0]});
+    g.box(ring+0.16,spring,0.76,{at:[x,spring/2,0],color:ASHLAR,layer:T.BRICK,uvScale:0.40,col:'none'});
+    for(const y of [0.24,spring-0.11])g.box(ring+0.35,0.24,0.94,{at:[x,y,0],color:0xa59c85,layer:T.ROCK,col:'none'});
+    g.box(0.09,spring-0.3,0.12,{at:[side*(r-0.02),spring/2,0.02],color:IRON,layer:T.METAL,col:'none'});
   }
-  g.box(w + 0.6, 0.7, 0.3, { at: [0, h + 0.2, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-  g.box(w + 0.7, 0.12, 0.36, { at: [0, h + 0.61, 0], color: c, layer: T.STRIPE, uv: 'fit' });
-  g.push().translate(0, h + 0.2, 0.17); pixelText(g, label, 0.075, { color: PAL.amber, emit: 0.5 }); g.pop();
-  if (o.both !== false) { g.push().translate(0, h + 0.2, -0.17).rotateY(Math.PI); pixelText(g, label, 0.075, { color: PAL.amber, emit: 0.5 }); g.pop(); }
+  stoneArch(g,r,rise,spring,ring,0.73);
+  const rib: Array<[number,number,number]>=[];
+  for(let i=0;i<=20;i++) {
+    const a=Math.PI*i/20; rib.push([(r-0.03)*Math.cos(a),spring+(rise-0.03)*Math.sin(a),0.03]);
+  }
+  g.tube(rib,0.065,6,{color:IRON,layer:T.METAL,curve:false,col:'none'});
+  const signW=Math.min(w+0.3,Math.max(2.05,label.length*0.31+0.48));
+  for(const side of [-1,1])g.box(0.09,0.58,0.12,{at:[side*(signW/2-0.16),h+ring*0.6,0],color:IRON,layer:T.METAL,col:'none'});
+  g.box(signW,0.61,0.21,{at:[0,h+ring+0.31,0],color:0x424c44,layer:T.TIMBER,bevel:0.035,col:'none'});
+  for(const side of (o.both===false?[1]:[-1,1])){
+    g.push().translate(0,h+ring+0.31,side*0.12).rotateY(side>0?0:Math.PI);
+    pixelText(g,label,0.075,{color:o.color ?? CHALK,emit:0.25}); g.pop();
+  }
 }
 
 /** Painted hazard edge strip on the ground along local X. */

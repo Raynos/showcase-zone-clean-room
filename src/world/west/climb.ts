@@ -77,7 +77,7 @@ function holdWall(g: Geo, w: number, h: number, rng: Rng, o: { color?: number } 
       g.ico(r, 1, { at: [x, y + rng.range(-0.18, 0.18), 0.03], scale: [1.2, 0.8, 0.7], rot: [0, 0, rng.range(0, 3)], lump: 0.2, seed: (i * 7 + Math.floor(y * 3)) % 9, color: rng.pick(HOLD_COLS), flat: true });
     }
   }
-  g.box(w + 0.3, 0.3, 0.4, { at: [0, h - 0.1, 0.0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+  g.box(w + 0.3, 0.3, 0.4, { at: [0, h - 0.1, 0.0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
   g.box(w + 0.2, 0.35, 0.3, { at: [0, 0.17, 0.05], color: PAL.slateDark, layer: T.METAL });
 }
 /** Ladder in the XY plane facing +Z, base at y=0. */
@@ -102,7 +102,7 @@ export function build(game: Game) {
   // ---- practice boulder ----
   g.at(BOULDER.x, Y, BOULDER.z, 0, () => {
     g.box(BOULDER.d, BOULDER.h, BOULDER.w, { at: [0, BOULDER.h / 2, 0], color: PAL.slate, layer: T.CONCRETE, uvScale: 0.3, col: true, bevel: 0.12, grad: 0.7 });
-    g.box(BOULDER.d + 0.2, 0.2, BOULDER.w + 0.2, { at: [0, BOULDER.h + 0.02, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+    g.box(BOULDER.d + 0.2, 0.2, BOULDER.w + 0.2, { at: [0, BOULDER.h + 0.02, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
     g.push().translate(BOULDER.d / 2 + 0.11, 0, 0).rotateY(Math.PI / 2); holdWall(g, BOULDER.w - 0.2, BOULDER.h, rng, { color: 0xcdb48a }); g.pop();
     g.push().translate(-BOULDER.d / 2 - 0.02, 2.2, 0).rotateY(-Math.PI / 2); pixelText(g, 'WARM-UP', 0.09, { color: PAL.cream, depth: 0.03 }); g.pop();
     g.at(-2.3, 0, -1.4, 0.3, () => { hayBale(g); hayBale(g, { x: 0.2, z: 1.2, ry: 0.5 }); hayBale(g, { y: 0.75, z: 0.5, ry: 0.2 }); });
@@ -126,7 +126,7 @@ export function build(game: Game) {
     });
     // crash mats at the wall foot
     g.box(2.4, 0.35, A.half * 2, { at: [A.half + 1.5, 0.17, 0], color: PAL.teal, layer: T.CANVAS, uvScale: 0.8, bevel: 0.08 });
-    g.box(2.5, 0.06, 0.5, { at: [A.half + 1.5, 0.36, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.8 });
+    g.box(2.5, 0.06, 0.5, { at: [A.half + 1.5, 0.36, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.8 });
     g.push().translate(A.half + 0.14, A.h + 1.9, 0).rotateY(Math.PI / 2); g.box(4.4, 0.9, 0.12, { at: [0, 0, -0.07], color: PAL.slateDeep, layer: T.PANEL }); pixelText(g, 'SCRAMBLE WALL', 0.075, { color: PAL.amber, emit: 0.6 }); g.pop();
     for (const s of [-1, 1]) g.box(0.12, 1.5, 0.12, { at: [A.half + 0.1, A.h + 0.75, s * 2.1], color: PAL.slateDark, layer: T.METAL });
   });
@@ -144,7 +144,7 @@ export function build(game: Game) {
       // mast
       const mh = B.nest - B.h;
       g.box(1.3, mh - 0.3, 1.3, { at: [-0.6, (mh - 0.3) / 2, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.4, col: true, grad: 0.75 });
-      g.box(1.4, 0.4, 1.4, { at: [-0.6, mh * 0.5, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+      g.box(1.4, 0.4, 1.4, { at: [-0.6, mh * 0.5, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
       // ladder up the east side to the nest edge
       g.push().translate(B.nestHalf, 0, 0).rotateY(Math.PI / 2); ladder(g, mh, true); g.pop();
       for (const y of [1.6, 3.6]) g.box(B.nestHalf + 0.2, 0.08, 0.08, { at: [B.nestHalf / 2 - 0.2, y, 0.33], color: PAL.slateDark, layer: T.METAL });
