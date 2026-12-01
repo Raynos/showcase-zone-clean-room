@@ -286,7 +286,8 @@ export class CameraRig {
     };
     // the side with the most room (a little extra turn past the edge, so the line clears it), the nearer on a tie
     let bestYaw = this.yaw, best = free;
-    for (const a of [0.45, -0.45, 0.9, -0.9, 1.35, -1.35]) {
+    for (const a of [0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 2.18, -2.18, Math.PI]) {
+      if(Math.abs(a)>1.35 && best>=CRAMP)break;
       const d = room(this.yaw + a, this.pitch);
       if (d > best + 0.4) { best = d; bestYaw = this.yaw + a + Math.sign(a) * 0.15; }
     }
@@ -314,13 +315,17 @@ export class CameraRig {
     const H = Math.max(0.5, topY - feetY);
     const TOP = 0.56, FEET = 0.6, HMIN = 0.55;
     // how far out of frame the top is with the camera as it stands
-    const h0 = this.lift + 1 + dist * Math.sin(this.pitch), D0 = Math.max(1, dist * Math.cos(this.pitch));
+    // Judge the ordinary orbit. Measuring a shot that already framed the boss unwinds the
+    // framing every time the boss fits and makes the composition breathe in and out.
+    const neutral = Math.max(0.16, this.pitch);
+    const h0 = this.lift + 1 + dist * Math.sin(neutral), D0 = Math.max(1, dist * Math.cos(neutral));
     const T0 = Math.tan(fovDeg * Math.PI / 360);
-    const top0 = Math.tan(Math.atan2(H - h0, D0 + gap) + this.pitch) / T0;
+    const top0 = Math.tan(Math.atan2(H - h0, D0 + gap) + neutral) / T0;
     const need = smooth(0.5, 0.85, top0);
-    let h = HMIN, look = 0, s = 0;
+    const pull = clamp(H / dist - 0.45, 0.4, 2.5);
+    let h = HMIN, look = 0, s = 0, depth = dist;
     for (s = 0; s <= 1.001; s += 0.2) {
-      const D = dist * (1 + 0.4 * s), T = Math.tan((fovDeg + 9 * s) * Math.PI / 360);
+      const D = depth = dist * (1 + pull * s), T = Math.tan((fovDeg + 9 * s) * Math.PI / 360);
       const span = Math.atan(TOP * T) + Math.atan(FEET * T);
       const f = (hh: number) => Math.atan2(H - hh, D + gap) + Math.atan2(hh, D);
       h = HMIN;
@@ -336,8 +341,9 @@ export class CameraRig {
       look = Math.atan2(H - h, D + gap) - Math.atan(TOP * T);
     }
     s = Math.min(1, s);
-    this.bigDist = 1 + 0.4 * s; this.bigFov = 9 * s;
+    this.bigFov = 9 * s;
     this.bigPitch = clamp(-look, -0.62, 0.6);
+    this.bigDist = depth / (dist * Math.cos(this.bigPitch));
     this.bigLift = h - dist * this.bigDist * Math.sin(this.bigPitch) - 1;
     return need;
   }
@@ -436,6 +442,11 @@ export class CameraRig {
     this.smoothT.x = damp(this.smoothT.x, _t.x, 18, dt);
     this.smoothT.z = damp(this.smoothT.z, _t.z, 18, dt);
     this.smoothT.y = damp(this.smoothT.y, _t.y, 9, dt);
+    // Following a fast corner or a teleport can leave the smoothed pivot behind masonry.
+    // Keep the start of the lens sweep on the same side of the obstacle as the body.
+    _v.subVectors(this.smoothT,focus);
+    const lag=_v.length();
+    if(lag>0.24 && (lag>6 || this.room(focus,_v.divideScalar(lag),lag,0.10)!==null)) this.smoothT.copy(focus);
     const pivot = this.target.copy(this.smoothT);
     const liftNow = lerp(lerp(this.lift, this.bigLift, this.bigK), cfg.lift, sh);
     if (liftNow > 0) {
@@ -458,7 +469,7 @@ export class CameraRig {
     // orbit offset
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     _dir.set(Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp);
-    this.distWant = baseDist * lerp(1, this.bigDist, this.bigK) * lerp(1, 0.86, clamp(-this.pitch / 0.6, 0, 1));
+    this.distWant = baseDist * lerp(1, this.bigDist, this.bigK) * lerp(1, 0.86, clamp(-this.pitch / 0.6, 0, 1)*(1-this.bigK));
     // collision: sweep a ball the size of the lens from the pivot against the colliders and the drawn
     // solid world (roofs, eaves, arches carry no collider); pull in fast, ease back out slowly
     let maxD = this.distWant;
@@ -487,7 +498,7 @@ export class CameraRig {
     this.cramped(pivot, maxD, sh, dt);
     // in at once (a wall is never seen through); out again over about a second, so a post or an edge
     // the line brushes past does not pump the lens in and out
-    if (maxD < this.distCur) this.distCur = damp(this.distCur, maxD, 40, dt);
+    if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
     else this.distCur = damp(this.distCur, maxD, maxD - this.distCur > 1.5 ? 3 : 2.2, dt);
     const cam = this.cam;
     cam.position.copy(pivot).addScaledVector(_dir, this.distCur);
@@ -571,7 +582,8 @@ export class CameraRig {
     }
     const fov = fovTarget + this.fovExtra + this.fovPunch + (this.cine ? 0 : this.bigFov * this.bigK);
     // at the eyes the hero's own arms and blade are a hand's breadth from the lens
-    const near = lerp(0.3, FP_NEAR, this.eyeAmount);
+    const orbitNear = lerp(FP_NEAR, 0.3, smooth(0.12,1.1,this.distCur));
+    const near = lerp(orbitNear, FP_NEAR, this.eyeAmount);
     let proj = false;
     if (Math.abs(near - cam.near) > 1e-4) { cam.near = near; proj = true; }
     if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = damp(cam.fov, fov, 10, dt); proj = true; }

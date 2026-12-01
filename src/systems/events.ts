@@ -11,7 +11,7 @@ import { SP } from '../gfx/fx';
 import { BANDS, BAND_GATES, GATE, GAUNTLET, HALF, TITAN_GATE, VAULT_PORTAL, bandAt, ridgeAt, roadDist, type Band } from '../world/layout';
 import type { Cratefall, CrateDrop } from '../world/vista/traffic';
 import { enclosed, eventsOpen, noteLeftTown, screenBusy } from './intro';
-import { routeLen } from './route';
+import { WalkingRoute, type Hop } from './route';
 import type { Mob } from './mobs';
 import { icon } from '../ui/icons';
 import '../ui/living.css';
@@ -90,6 +90,10 @@ export class ZoneEvents implements System {
   private cf: Cratefall | null;
   private beam: THREE.Mesh; private core: THREE.Mesh; private beamM: THREE.ShaderMaterial; private coreM: THREE.ShaderMaterial;
   private card: HTMLElement; private cardSig = '';
+  private cardRoute: WalkingRoute;
+  private routeEvent: CrateEvent | null = null;
+  private routeHop: Hop | null = null;
+  private nextRouteAt = 0;
   private chanEl: HTMLElement; private chanFill: HTMLElement; private chanText: HTMLElement;
   private passing = false; private aimPt: { x: number; z: number } | null = null;
   private ringT = 0; private saveT = 0; private boltT = 0;
@@ -106,6 +110,7 @@ export class ZoneEvents implements System {
   private introShown = false;
 
   constructor(private game: Game) {
+    this.cardRoute=new WalkingRoute(game);
     const g = game;
     this.cf = g.cratefall;
     // the beam: a wide soft shell and a hot thin core, one draw each
@@ -535,8 +540,11 @@ export class ZoneEvents implements System {
     // the card is overworld news: not before the drop is announced, and not in the vault, the gauntlet or the arena
     const g = this.game, show = !!e && this.announced && !this.busy() && e.phase !== 'opened' && e.phase !== 'expired';
     if (!show) { if (this.cardSig) { this.cardSig = ''; this.card.classList.remove('on'); } return; }
-    // (the walking length, through the gates, as the waypoint says it; the arrow still points straight at it)
-    const p = g.player.pos, dx = e!.x - p.x, dz = e!.z - p.z, d = Math.round(routeLen(g, e!.x, e!.z));
+    if(!this.routeHop||e!==this.routeEvent||g.time>=this.nextRouteAt){
+      this.routeEvent=e; this.nextRouteAt=g.time+0.5;
+      this.routeHop=this.cardRoute.next(e!.x,e!.z);
+    }
+    const p=g.player.pos, hop=this.routeHop, dx=hop.x-p.x, dz=hop.z-p.z, d=Math.round(hop.left);
     // the arrow points the way on screen: the camera looks along -(sin yaw, cos yaw)
     const cy = g.cameraRig.yaw + Math.PI, rel = Math.atan2(dx, dz) - cy;
     const t = e!.phase === 'inbound' ? Math.max(0, Math.ceil(e!.eta)) : Math.max(0, Math.ceil(e!.left));

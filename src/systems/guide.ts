@@ -6,7 +6,7 @@ import { el } from '../ui/hud';
 import { BEACONS } from '../world/east';
 import { RING as RANGE_RING } from '../world/west/range';
 import { BANDS, GAUNTLET, PADS, ROCK, TITAN_GATE, TOWN, VAULT, VAULT_PORTAL } from '../world/layout';
-import { Router } from './route';
+import { WalkingRoute } from './route';
 
 /** A waypoint; `r` marks an area rather than a point (the map can ring it). */
 export interface Target { x: number; z: number; y?: number; label: string; r?: number }
@@ -26,7 +26,7 @@ export class Guide implements System {
   private mark: HTMLElement; private arrow: HTMLElement; private dist: HTMLElement;
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
-  private goal: Target | null = null; private rest = 0; private router: Router;
+  private goal: Target | null = null; private rest = 0; private router: WalkingRoute;
   /** the objective on the maps (ui/map.ts): `r` rings an area, `moving` says it walks (an escort) */
   private poi = { id: 'quest_target', x: 0, z: 0, icon: 'star', label: 'Objective', color: '#ffcf3a', big: true, r: 0, moving: false, show: () => !!this.goal };
   private movedT = 0;
@@ -47,7 +47,7 @@ export class Guide implements System {
     this.arrow = this.mark.children[0] as HTMLElement; this.dist = this.mark.children[2] as HTMLElement;
     game.hud.hud.appendChild(this.mark);
     game.pois.push(this.poi);
-    this.router = new Router((k) => game.state.flag(k), () => game.state.d.level);
+    this.router = new WalkingRoute(game);
     game.addSystem(this);
   }
 
@@ -56,8 +56,8 @@ export class Guide implements System {
     this.rest = 0;
     const g = this.game, p = g.player.pos;
     if (!goal || g.interior) return goal;
-    const hop = this.router.nextHop(p.x, p.z, goal.x, goal.z);
-    if (!hop.gate) return goal;
+    const hop = this.router.next(goal.x,goal.z);
+    if (!hop.gate && !hop.detour) return goal;
     this.rest = Math.max(0, hop.left - Math.hypot(hop.x - p.x, hop.z - p.z));
     return { x: hop.x, z: hop.z, label: hop.label };
   }

@@ -1,3 +1,6 @@
+import { Vector3 } from 'three';
+import type { Game } from '../game';
+import { CG, groups } from '../core/physics';
 import { BAND_GATES, BLAST_WALL, GATE, TOWN, bandAt, inTown } from '../world/layout';
 
 /**
@@ -52,7 +55,7 @@ function townGates(): Gate[] {
   ];
 }
 
-export interface Hop { x: number; z: number; label: string; gate: boolean; left: number }
+export interface Hop { x: number; z: number; label: string; gate: boolean; left: number; detour?: boolean }
 
 export class Router {
   private gates: Gate[];
@@ -116,9 +119,107 @@ export class Router {
   }
 }
 
+type Point = { x: number; z: number };
+const WALK_BLOCKERS = groups(CG.PLAYER, CG.WORLD | CG.NOCAM);
+const STEP = 2.8, SIDE = 19, MID = (SIDE - 1) / 2;
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
+
+interface Detour {
+  from: Point; to: Point; checked: number; path: Point[]; cursor: number;
+}
+
+/** A marker follows the region gates, then the next walkable corner of its own route. */
+export class WalkingRoute {
+  private router: Router;
+  private detour: Detour | null = null;
+  private origin = new Vector3();
+  private heading = new Vector3();
+  constructor(private game: Game) {
+    this.router = new Router(k => game.state.flag(k), () => game.state.d.level);
+  }
+
+  private clear(a: Point, b: Point): boolean {
+    const game = this.game, span = distance(a, b), steps = Math.max(1, Math.ceil(span / 3.5));
+    let x = a.x, z = a.z, y = game.terrain.h(x, z);
+    for (let i = 1; i <= steps; i++) {
+      const nx = a.x + (b.x - a.x) * i / steps, nz = a.z + (b.z - a.z) * i / steps;
+      const ny = game.terrain.h(nx, nz);
+      if (Math.abs(ny - y) > span / steps * 0.85 + 0.18) return false;
+      this.origin.set(x, y + 0.96, z);
+      this.heading.set(nx - x, ny - y, nz - z);
+      const len = this.heading.length();
+      if (len > 0.02 && game.physics.spherecast(this.origin, this.heading.divideScalar(len), len, 0.29, WALK_BLOCKERS) !== null) return false;
+      x = nx; z = nz; y = ny;
+    }
+    return true;
+  }
+
+  /** Search the ground around an obstructed step. The entire search stays inside a 51 m square. */
+  private around(from: Point, to: Point): Point[] {
+    const count = SIDE * SIDE, root = MID * SIDE + MID;
+    const cost = new Float64Array(count).fill(Infinity), prev = new Int16Array(count).fill(-1);
+    const closed = new Uint8Array(count), open = [root];
+    const points = Array.from({ length: count }, (_, i) => ({
+      x: from.x + (i % SIDE - MID) * STEP, z: from.z + (Math.floor(i / SIDE) - MID) * STEP,
+    }));
+    cost[root] = 0;
+    let best = root, bestGap = distance(from, to);
+    while (open.length) {
+      let nearest = 0, priority = Infinity;
+      for (let i = 0; i < open.length; i++) {
+        const id = open[i], score = cost[id] + distance(points[id], to);
+        if (score < priority) { priority = score; nearest = i; }
+      }
+      const here = open[nearest];
+      open[nearest] = open[open.length - 1]; open.pop();
+      if (closed[here]) continue;
+      closed[here] = 1;
+      const current = points[here], gap = distance(current, to);
+      if (gap < bestGap) { best = here; bestGap = gap; }
+      if (gap <= STEP * 1.5 && this.clear(current, to)) { best = here; break; }
+      const ix = here % SIDE, iz = Math.floor(here / SIDE);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dz) || ix + dx < 0 || ix + dx >= SIDE || iz + dz < 0 || iz + dz >= SIDE) continue;
+        const next = here + dx + dz * SIDE, candidate = cost[here] + Math.hypot(dx, dz) * STEP;
+        if (closed[next] || candidate >= cost[next] || !this.clear(current, points[next])) continue;
+        cost[next] = candidate; prev[next] = here; open.push(next);
+      }
+    }
+    const path: Point[] = [];
+    for (let i = best; i !== root && i >= 0; i = prev[i]) path.unshift(points[i]);
+    return path;
+  }
+
+  next(tx: number, tz: number): Hop {
+    const game = this.game, player = game.player.pos;
+    const hop = this.router.nextHop(player.x, player.z, tx, tz), span = distance(player, hop);
+    if (game.interior || span < 2.8 || Math.abs(player.y - game.terrain.h(player.x, player.z)) > 2.5) return hop;
+    let route = this.detour;
+    if (route?.path[route.cursor] && distance(player, route.path[route.cursor]) < 1.7) route.cursor++;
+    const moved = route ? distance(route.from, player) : Infinity;
+    if (!route || distance(route.to, hop) > 1.5 || moved > 7 || game.time - route.checked > 2 ||
+        (route.path.length ? route.cursor >= route.path.length : moved > 1.4)) {
+      const t = Math.min(1, STEP * (MID - 1) / span);
+      const ahead = { x: player.x + (hop.x - player.x) * t, z: player.z + (hop.z - player.z) * t };
+      const path = this.clear(player, ahead) ? [] : this.around(player, ahead);
+      route = this.detour = { from: { x: player.x, z: player.z }, to: { x: hop.x, z: hop.z }, checked: game.time, path, cursor: 0 };
+    }
+    // Skip grid points whenever a player-sized sweep can walk directly to a later corner.
+    for (let i = route.path.length - 1; i >= route.cursor; i--) {
+      const next = route.path[i];
+      if (distance(player, next) < 1.7 || !this.clear(player, next)) continue;
+      route.cursor = i;
+      let left = distance(player, next) + distance(route.path[route.path.length - 1], hop) + hop.left - span;
+      for (let j = i + 1; j < route.path.length; j++) left += distance(route.path[j - 1], route.path[j]);
+      return { x: next.x, z: next.z, label: hop.label || 'Path', gate: hop.gate, detour: true, left };
+    }
+    return hop;
+  }
+}
+
 /**
- * The walking length from the player to (tx, tz), through the gates (what any distance shown to the player
- * means: the waypoint, the crate card, a toast all say the same number). One router per game, made on first use.
+ * The distance estimate for one-off notifications, through unlocked gates.
+ * Continuously displayed markers use WalkingRoute to include the local detour.
  */
 const ROUTERS = new WeakMap<object, Router>();
 export function routeLen(g: { player: { pos: { x: number; z: number } }; state: { flag(k: string): unknown; d: { level: number } } }, tx: number, tz: number): number {
