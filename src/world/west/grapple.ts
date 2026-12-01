@@ -5,6 +5,7 @@
  * over the weapon range and the town wall to a platform inside Brasswick.
  */
 import * as THREE from 'three';
+import { BRASS, IRON, OAK, VERDIGRIS, sheave } from './millwork';
 import { clamp, clamp01, damp, dampAngle, Rng } from '../../core/util';
 import type { MoveMode, Player } from '../../entities/player';
 import type { Game } from '../../game';
@@ -84,16 +85,19 @@ function tower(g: Geo, p: Plat, gy: number, r: Rng) {
 function mast(g: Geo, a: THREE.Vector3, sx: number, sz: number, gy: number) {
   const mx = a.x + sx * 3.4, mz = a.z + sz * 3.4, h = a.y + 1.4 - gy;
   g.at(mx, gy, mz, Math.atan2(-sx, -sz), () => {
-    g.box(0.42, h, 0.42, { at: [0, h / 2, 0], color: PAL.slateDark, layer: T.METAL, col: true, grad: 0.65 });
+    g.box(0.42, h, 0.42, { at: [0, h / 2, 0], color: OAK, layer: T.TIMBER, col: true, grad: 0.65 });
     g.box(1.1, 0.6, 1.1, { at: [0, 0.3, 0], color: PAL.concrete, layer: T.CONCRETE, col: true });
-    for (let y = 3; y < h - 1; y += 5) g.box(0.5, 0.4, 0.5, { at: [0, y, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+    for (let y = 3; y < h - 1; y += 5) g.box(0.52, 0.24, 0.52, { at: [0, y, 0], color: IRON, layer: T.METAL });
     // boom toward the anchor (local +z), tie-back stay, hanger
     g.box(0.2, 0.24, 4.2, { at: [0, h - 0.2, 1.6], color: PAL.orangeDeep, layer: T.METAL });
     g.box(0.07, 0.07, 3.9, { at: [0, h + 0.75, 1.55], rot: [0.44, 0, 0], color: PAL.slateDark, layer: T.METAL });
     g.box(0.14, 1.9, 0.14, { at: [0, h + 0.75, 0], color: PAL.slateDark, layer: T.METAL });
     g.box(0.07, 0.75, 0.07, { at: [0, h - 0.65, 3.4], color: PAL.slateDark, layer: T.METAL });
     g.box(0.3, 0.16, 0.3, { at: [0, h - 0.34, 3.4], color: PAL.slateDeep, layer: T.METAL });
-    g.sphere(0.14, 6, 5, { at: [0, h + 1.8, 0], color: PAL.red, emit: 2.4 });
+    g.at(0,h+0.11,3.4,Math.PI/2,()=>sheave(g,0.58));
+    g.at(0,h+1.58,0,Math.PI/2,()=>sheave(g,0.35));
+    g.tube([[0,h+1.91,0],[0,h+1.65,0.66],[0,h+0.66,3.40],[0,h+0.38,3.83],[0,h-0.65,3.83]],0.043,5,{color:BRASS,layer:T.CANVAS,col:'none',curve:false});
+    g.cylUp(0.055,0.17,0.42,8,{at:[0,h+1.89,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
   });
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ASHLAR, BRASS, IRON, OXIDE, VERDIGRIS, summitRoof } from './millwork';
 import { RAPIER } from '../../core/physics';
 import { Rng, clamp, damp, lerp, smooth } from '../../core/util';
 import type { MoveMode, Player } from '../../entities/player';
@@ -46,8 +47,8 @@ function tower(g: Geo, half: number, h: number, o: { clad?: boolean } = {}) {
   }
   if (o.clad !== false) {
     // inner cladding so the tower reads as a solid block
-    g.box(w - 0.5, h - 0.3, w - 0.5, { at: [0, (h - 0.3) / 2, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.3, grad: 0.65 });
-    g.box(w - 0.4, 0.6, w - 0.4, { at: [0, h - 1.4, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+    g.box(w - 0.5, h - 0.3, w - 0.5, { at: [0, (h - 0.3) / 2, 0], color: ASHLAR, layer: T.BRICK, uvScale: 0.31, grad: 0.65 });
+    g.box(w - 0.4, 0.36, w - 0.4, { at: [0, h - 1.4, 0], color: IRON, layer: T.METAL, uvScale: 0.5 });
     // x-bracing on each face
     for (let i = 0; i < n; i++) {
       const y0 = (i / n) * h, hh = h / n - 0.3, len = Math.hypot(w - 0.9, hh), ang = Math.atan2(hh, w - 0.9);
@@ -60,7 +61,7 @@ function tower(g: Geo, half: number, h: number, o: { clad?: boolean } = {}) {
   g.colBox(w - 0.1, h, w - 0.1, { at: [0, h / 2, 0] });
 }
 
-const HOLD_COLS = [PAL.orange, PAL.cyan, PAL.cream, PAL.yellow, PAL.red, PAL.orangeLight];
+const HOLD_COLS = [OXIDE, VERDIGRIS, 0xddcdaa, BRASS, 0xa57e68, 0xd2be9a];
 /** Climbing wall panel in the XY plane facing +Z, centred on x, base at y=0. */
 function holdWall(g: Geo, w: number, h: number, rng: Rng, o: { color?: number } = {}) {
   g.box(w, h, 0.22, { at: [0, h / 2, -0.11], color: o.color ?? 0xd9c19a, layer: T.PLANKS, uvScale: 0.45, grad: 0.8 });
@@ -170,7 +171,7 @@ export function build(game: Game) {
       // bell frame
       for (const s of [-1, 1]) g.box(0.2, 3.0, 0.2, { at: [-2.2, 1.5, -1.6 + s * 0.9], color: PAL.woodDark, layer: T.PLANKS });
       g.box(0.26, 0.26, 2.4, { at: [-2.2, 3.05, -1.6], color: PAL.woodDark, layer: T.PLANKS });
-      g.box(0.5, 0.14, 2.7, { at: [-2.2, 3.25, -1.6], rot: [0, 0, 0.0], color: PAL.orangeDeep, layer: T.ROOF });
+      g.at(-2.2,0,-1.6,0,()=>summitRoof(g));
       // lookout bench + telescope + crates
       g.at(-1.2, 0, 2.6, Math.PI / 2 + Math.PI, () => bench(g, 2.0));
       g.cylUp(0.06, 0.08, 1.2, 6, { at: [3.0, 0, -2.9], color: PAL.slateDark, layer: T.METAL });

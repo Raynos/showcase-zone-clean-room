@@ -4,6 +4,7 @@
  * (course id `hover`, best score in state.d.pbs.hover_score).
  */
 import * as THREE from 'three';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
 import { Rng, fmtTime } from '../../core/util';
 import type { Game } from '../../game';
 import { playDt } from '../../systems/playclock';
@@ -16,7 +17,7 @@ import { B, PARK, PI, TAU, Tri, addPatch, arcRun, courseSign, featToWorld, gridP
 const HP = PADS.hover;
 const tri = new Tri();
 const SESSION = 60;
-const CONCRETE = 0xcfc8b8, DECK = PAL.slate, WOOD = 0xd6a66a;
+const CONCRETE = 0xb9b09a, DECK = 0x847e6b, WOOD = 0xa48361;
 
 /** Transition node offsets from the flat (denser where it curves most). */
 function arcNodes(R: number, n = 11): number[] {
@@ -76,7 +77,7 @@ function buildFeat(g: Geo, f: Feat) {
       const W1 = p.F, W2 = p.F + p.run, W3 = W2 + p.deck, W4 = f.hx, zs = range(-f.hz, f.hz, 14);
       const tr = arcNodes(p.R);
       const mid = [...tr.slice().reverse().map((d) => -W1 - d), ...range(-W1, W1, 4).slice(1, -1), ...tr.map((d) => W1 + d)];
-      top(gridPatch(mid, zs, f.f), CONCRETE, T.CONCRETE, 0.22);
+      top(gridPatch(mid, zs, f.f), CONCRETE, T.ROCK, 0.24);
       for (const sx of [-1, 1]) {
         const dk = sx < 0 ? [-W3, -W2] : [W2, W3], bk = sx < 0 ? [-W4, -W3] : [W3, W4];
         top(gridPatch(dk, zs, f.f), DECK, T.PLATE, 0.4);
@@ -98,13 +99,17 @@ function buildFeat(g: Geo, f: Feat) {
       }
     } else if (f.kind === 'bowl') {
       const r0 = p.F, r1 = p.F + p.run, r2 = r1 + p.deck, r3 = p.Rout, seg = 44;
-      top(polarPatch([0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map((d) => r0 + d)], seg, f.f), CONCRETE, T.CONCRETE, 0.22);
+      top(polarPatch([0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map((d) => r0 + d)], seg, f.f), CONCRETE, T.ROCK, 0.24);
       top(polarPatch([r1, r2], seg, f.f), DECK, T.PLATE, 0.4);
       top(polarPatch([r2, r2 + (r3 - r2) * 0.5, r3], seg, f.f), WOOD, T.PLANKS, 0.5);
-      g.torus(r1, 0.08, 6, 44, { at: [0, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: PAL.orange, layer: T.METAL, emit: 0.3 });
-      g.torus(r1 + 0.4, 0.03, 4, 44, { at: [0, p.H + 0.02, 0], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 0.6 });
-      g.torus(r0 * 0.6, 0.04, 4, 28, { at: [0, 0.03, 0], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 0.45 });
-      g.cyl(r0 * 0.3, r0 * 0.3, 0.03, 16, { at: [0, 0.02, 0], color: PAL.orange, emit: 0.1 });
+      g.torus(r1, 0.08, 6, 44, { at: [0, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: BRASS, layer: T.METAL });
+      g.torus(r1 + 0.4, 0.03, 4, 44, { at: [0, p.H + 0.02, 0], rot: [PI / 2, 0, 0], color: CHALK, layer:T.ROCK });
+      g.torus(r0 * 0.6, 0.05, 5, 28, { at: [0, 0.03, 0], rot: [PI / 2, 0, 0], color: BRASS, layer:T.METAL });
+      g.cyl(r0 * 0.3, r0 * 0.3, 0.03, 16, { at: [0, 0.02, 0], color: IRON, layer:T.METAL });
+      for(let i=-3;i<=3;i++) {
+        const z=i*r0*0.064, len=2*Math.sqrt((r0*0.28)**2-z*z);
+        g.box(len,0.024,0.04,{at:[0,0.04,z],color:BRASS,layer:T.METAL,col:'none'});
+      }
     }
   });
 }
@@ -120,10 +125,10 @@ export function build(game: Game) {
     g.box(w, 0.5, d, { at: [mx, base - 0.25, mz], color: 0xbdb5a4, layer: T.CONCRETE, uvScale: 0.14, col: true });
     // kerb
     for (const [x, z, bw, bd] of [[mx, PARK.sz0, w + 0.6, 0.5], [mx, PARK.sz1, w + 0.6, 0.5], [PARK.sx0, mz, 0.5, d], [PARK.sx1, mz, 0.5, d]] as const)
-      g.box(bw, 0.62, bd, { at: [x, base - 0.27, z], color: PAL.orangeDeep, layer: T.STRIPE, uvScale: 0.5 });
+      g.box(bw, 0.62, bd, { at: [x, base - 0.27, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.5 });
     // painted lanes: the jump line, the rail line, the plaza ring
     const paint = (x: number, z: number, pw: number, pd: number, color: number, emit = 0) => g.box(pw, 0.03, pd, { at: [x, base + 0.012, z], color, emit, layer: T.FLAT });
-    paint(-66, 167.2, 64, 0.12, PAL.cyan, 0.4); paint(-66, 172.8, 64, 0.12, PAL.cyan, 0.4);
+    paint(-66,167.2,64,0.12,CHALK); paint(-66,172.8,64,0.12,CHALK);
     for (let x = -36; x > -100; x -= 8) { if (PARK.feats.some((f) => f.kind !== 'pipe' && f.kind !== 'bowl' && Math.abs(x - f.cx) < f.hz + 1.5 && Math.abs(170 - f.cz) < 4)) continue; g.push().translate(x, base + 0.03, 170).rotateX(-PI / 2).rotateZ(PI / 2); pixelText(g, '>', 0.3, { color: PAL.orange, emit: 0.4, depth: 0.02 }); g.pop(); }
     g.torus(5.6, 0.1, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: PAL.orange, emit: 0.5 });
     g.torus(4.8, 0.05, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 0.9 });
@@ -141,8 +146,8 @@ export function build(game: Game) {
     for (let i = 0; i < rail.pts.length; i += step) pts.push([rail.pts[i].x, rail.pts[i].y, rail.pts[i].z]);
     const last = rail.pts[rail.pts.length - 1];
     if (pts[pts.length - 1][0] !== last.x || pts[pts.length - 1][2] !== last.z) pts.push([last.x, last.y, last.z]);
-    g.tube(pts, 0.07, 7, { color: PAL.orange, layer: T.METAL, emit: 0.5, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
-    g.tube(pts.map((q) => [q[0], q[1] + 0.075, q[2]] as [number, number, number]), 0.014, 4, { color: PAL.cyan, emit: 0.7, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
+    g.tube(pts, 0.07, 7, { color: IRON, layer: T.METAL, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
+    g.tube(pts.map((q) => [q[0], q[1] + 0.065, q[2]] as [number, number, number]), 0.022, 5, { color: BRASS,layer:T.METAL, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
     // posts
     const n = Math.max(2, Math.round(rail.len / 2.6));
     for (let i = 0; i <= n; i++) {
@@ -163,6 +168,23 @@ export function build(game: Game) {
     for (let x = PARK.gate.x1; x < fx1 - 0.1; x += 12) run(x, fz0, Math.min(12, fx1 - x), 0);
     for (let x = fx0; x < fx1 - 0.1; x += 12) run(x, fz1, Math.min(12, fx1 - x), 0);
     for (let z = fz0; z < fz1 - 0.1; z += 12) { run(fx0, z, Math.min(12, fz1 - z), -PI / 2); run(fx1, z, Math.min(12, fz1 - z), -PI / 2); }
+    // The kiln flues and open arcade stand on the far side of the coping.
+    // Each bay sits on its own piece of terrain outside every board trajectory.
+    const z=fz1+2.15;
+    for(let i=0;i<4;i++) {
+      const x=-99+i*6.4, g=chunks.solid(x,z), y=game.terrain.h(x,z)-0.1;
+      g.at(x,y,z,0,()=>{
+        g.box(0.94,3.92,1.24,{at:[-3.20,1.36,0],color:ASHLAR,layer:T.BRICK,col:'none'});
+        if(i===3)g.box(0.94,3.92,1.24,{at:[3.20,1.36,0],color:ASHLAR,layer:T.BRICK,col:'none'});
+        stoneArch(g,2.74,1.98,3.14,0.50,1.18);
+        g.box(6.42,0.37,1.30,{at:[0,5.80,0],color:OAK,layer:T.TIMBER,col:'none'});
+        g.box(6.48,0.13,1.42,{at:[0,6.04,0],color:VERDIGRIS,layer:T.METAL,col:'none'});
+      });
+    }
+    for(const [x,h] of [[-103.7,11.8],[-76.1,8.5]]) {
+      const g=chunks.solid(x,z);
+      g.at(x,game.terrain.h(x,z)-0.1,z,0,()=>millStack(g,h));
+    }
     // floodlight masts at the corners and mid-sides
     for (const [x, z] of [[fx0, fz0], [fx1, fz0], [fx0, fz1], [fx1, fz1], [fx0, mz], [fx1, mz], [-58.5, fz1]] as const) {
       const g = chunks.solid(x, z), ix = Math.sign(mx - x), iz = Math.sign(mz - z);
@@ -183,8 +205,8 @@ export function build(game: Game) {
       for (const sx of [-1, 1]) {
         g.box(1.1, H, 1.1, { at: [sx * (hw + 0.55), H / 2, 0], color: PAL.concrete, layer: T.CONCRETE, col: true, bevel: 0.1, grad: 0.7 });
         g.box(1.3, 0.6, 1.3, { at: [sx * (hw + 0.55), H - 1.6, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-        g.box(0.12, H - 2.6, 0.3, { at: [sx * (hw - 0.02), (H - 2.6) / 2 + 0.6, 0], color: PAL.cyan, emit: 1.7 });
-        g.sphere(0.3, 8, 6, { at: [sx * (hw + 0.55), H + 0.75, 0], color: PAL.amber, emit: 2.4 });
+        g.box(0.12, H - 2.6, 0.3, { at: [sx * (hw - 0.02), (H - 2.6) / 2 + 0.6, 0], color: OXIDE, layer:T.ROCK });
+        g.cylUp(0.42,0.75,0.62,8,{at:[sx*(hw+0.55),H+0.4,0],color:ASHLAR,layer:T.ROCK,col:'none'});
       }
       g.box(hw * 2 + 3.2, 0.7, 1.0, { at: [0, H + 0.1, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.06 });
       g.box(hw * 2 + 1.2, 1.7, 0.4, { at: [0, H + 1.3, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });

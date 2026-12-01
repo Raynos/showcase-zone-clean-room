@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ASHLAR, BRASS, IRON, OXIDE, stoneArch } from './millwork';
 import { Rng, TAU, clamp, easeOutBack, rand } from '../../core/util';
 import { enemyHp } from '../../data/balance';
 import type { Game } from '../../game';
@@ -104,12 +105,17 @@ export function build(game: Game) {
   // ---- backstop berm ----
   g = chunks.solid(-98, -108);
   g.at(BACK_X, Y, -108.5, 0, () => {
-    g.box(1.3, 4.2, 19.5, { at: [0, 2.1, 0], color: 0x9a6a3c, layer: T.PLANKS, uvScale: 0.45, col: true, grad: 0.7 });
+    g.box(1.3, 4.2, 19.5, { at: [0, 2.1, 0], color: ASHLAR, layer: T.BRICK, uvScale: 0.32, col: true, grad: 0.7 });
     g.box(1.5, 0.3, 19.7, { at: [0, 4.3, 0], color: PAL.slateDark, layer: T.METAL });
-    for (let i = 0; i < 5; i++) g.box(0.3, 4.4, 0.3, { at: [0.72, 2.2, -9.4 + i * 4.7], color: PAL.slateDark, layer: T.METAL });
+    for (let i = 0; i < 5; i++) {
+      const z=-9.4+i*4.7;
+      g.box(0.78,4.4,0.58,{at:[0.50,2.2,z],color:ASHLAR,layer:T.BRICK,uvScale:0.45,col:'none'});
+      g.box(0.94,0.25,0.76,{at:[0.5,4.4,z],color:BRASS,layer:T.ROCK,col:'none'});
+      if(i<4)g.at(0.84,0,z+2.35,Math.PI/2,()=>stoneArch(g,2.03,1.28,2.62,0.28,0.44));
+    }
     // big painted bullseye
-    for (const [r, c, e] of [[2.0, PAL.cream, 0], [1.45, PAL.orange, 0], [0.9, PAL.cream, 0], [0.42, PAL.cyan, 1.6]] as const)
-      g.cyl(r, r, 0.06 + (2 - r) * 0.02, 24, { at: [0.68, 2.3, 0], rot: [0, 0, Math.PI / 2], color: c, emit: e, layer: T.FLAT });
+    for (const [r, c] of [[1.86, PAL.cream], [1.37, OXIDE], [0.84, PAL.cream], [0.41, IRON]] as const)
+      g.cyl(r, r, 0.065 + (2 - r) * 0.035, 24, { at: [0.97, 2.3, 0], rot: [0, 0, Math.PI / 2], color: c, layer: T.TIMBER });
     g.at(0.95, 0, 0, Math.PI / 2, () => sandbags(g, 18.5, 3));
     // crate steps up to the top (south end), where a cog waits
     crate(g, 1.1, { x: 2.3, z: 11.6 }); crate(g, 1.1, { x: 1.15, z: 11.6, alt: true }); crate(g, 1.1, { x: 1.15, y: 1.1, z: 11.6 });

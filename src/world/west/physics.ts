@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ASHLAR, BRASS, IRON, weighBeam } from './millwork';
 import { G_PROP, RAPIER } from '../../core/physics';
 import { Rng, clamp, damp, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
@@ -48,17 +49,18 @@ export function build(game: Game) {
   g.at(0, Y, 0, 0, () => {
     const H = 4.8;
     const wall = (x: number, z: number, w: number, d: number) => {
-      g.box(w, H, d, { at: [x, H / 2, z], color: PAL.slate, layer: T.PANEL, uvScale: 0.3, bevel: 0.08, grad: 0.68 });
+      g.box(w, H, d, { at: [x, H / 2, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.42, bevel: 0.08, grad: 0.68 });
       g.colBox(w, H + 5, d, { at: [x, (H + 5) / 2, z] });
       g.box(w + 0.25, 0.45, d + 0.25, { at: [x, H + 0.2, z], color: PAL.slateDark, layer: T.METAL });
-      g.box(w + 0.1, 0.55, d + 0.1, { at: [x, 1.3, z], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
+      g.box(w + 0.1, 0.38, d + 0.1, { at: [x, 1.3, z], color: BRASS, layer: T.ROCK, uvScale: 0.5 });
     };
     wall(-164, -108.4, 13, 0.9); wall(-164, -91.6, 13, 0.9); wall(-170.2, -100, 0.9, 17.6);
     const side = (17.6 - GATE.w) / 2;
     wall(GATE.x, -100 - GATE.w / 2 - side / 2, 0.9, side); wall(GATE.x, -100 + GATE.w / 2 + side / 2, 0.9, side);
     // gate frame + lintel sign + status lamp housings
     for (const s of [-1, 1]) g.box(0.6, H + 1.2, 0.6, { at: [GATE.x, (H + 1.2) / 2, -100 + s * (GATE.w / 2 + 0.3)], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.08, grad: 0.7 });
-    g.box(1.1, 1.3, GATE.w + 1.6, { at: [GATE.x, H + 0.5, -100], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.06 });
+    g.box(1.1, 1.3, GATE.w + 1.6, { at: [GATE.x, H + 0.5, -100], color: IRON, layer: T.METAL, bevel: 0.06 });
+    g.at(GATE.x,H+1.15,-100,Math.PI/2,()=>weighBeam(g));
     g.colBox(1.1, 6, GATE.w + 1.6, { at: [GATE.x, GATE.h + 3.2, -100] });
     g.push().translate(GATE.x + 0.57, H + 0.72, -100).rotateY(Math.PI / 2); pixelText(g, 'LOCK-UP', 0.1, { color: PAL.amber, emit: 1.1 }); g.pop();
     // floor inside + shelves

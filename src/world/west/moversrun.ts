@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ASHLAR, BRASS, IRON, VERDIGRIS, millStack, sheave } from './millwork';
 import { Rng, TAU, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
 import { liquidMat } from '../../gfx/energy';
@@ -53,8 +54,8 @@ export function build(game: Game) {
   g = chunks.solid(vx, vz);
   g.at(0, Y, 0, 0, () => {
     const wall = (x: number, z: number, w: number, d: number) => {
-      g.box(w, VAT.wall, d, { at: [x, VAT.wall / 2, z], color: PAL.slate, layer: T.PANEL, uvScale: 0.35, col: true, bevel: 0.06, grad: 0.7 });
-      g.box(w + 0.16, 0.2, d + 0.16, { at: [x, VAT.wall + 0.06, z], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
+      g.box(w, VAT.wall, d, { at: [x, VAT.wall / 2, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.35, col: true, bevel: 0.06, grad: 0.7 });
+      g.box(w + 0.16, 0.2, d + 0.16, { at: [x, VAT.wall + 0.06, z], color: IRON, layer: T.METAL, uvScale: 0.6 });
     };
     wall(vx, VAT.z0 - 0.4, vw + 1.6, 0.8); wall(vx, VAT.z1 + 0.4, vw + 1.6, 0.8); wall(VAT.x0 - 0.4, vz, 0.8, vd); wall(VAT.x1 + 0.4, vz, 0.8, vd);
     g.box(vw, 0.1, vd, { at: [vx, 0.03, vz], color: 0x10242c, layer: T.FLAT });
@@ -65,11 +66,15 @@ export function build(game: Game) {
       g.cyl(1.25, 1.25, 4.2, 14, { at: [x, 2.1, z], color: PAL.slateLight, layer: T.METAL, col: true, grad: 0.7, uvScale: 0.4 });
       g.sphere(1.25, 14, 8, { at: [x, 4.2, z], scale: [1, 0.45, 1], color: PAL.slateLight, layer: T.METAL });
       g.cyl(1.3, 1.3, 0.3, 14, { at: [x, 1.4, z], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g.cyl(1.3, 1.3, 0.14, 14, { at: [x, 3.3, z], color: PAL.cyan, emit: 0.9 });
+      g.cyl(1.3, 1.3, 0.14, 14, { at: [x, 3.3, z], color: BRASS, layer:T.METAL });
       g.tube([[x, 4.6, z], [x, 5.3, z], [x - sx * 2.6, 5.3, z - sz * 0.2], [x - sx * 2.6, 1.6, z - sz * 1.4]], 0.18, 7, { color: PAL.steel, layer: T.METAL, div: 10 });
     }
-    g.at(VAT.x0 - 0.95, 0.5, vz - 9, Math.PI / 2, () => pipeRun(g, 18, 0.2, PAL.steel, { glow: PAL.cyan }));
-    g.at(vx - 12, 0.5, VAT.z1 + 1.0, 0, () => pipeRun(g, 22, 0.2, PAL.steel, { glow: PAL.cyan }));
+    g.at(VAT.x0 - 0.95, 0.5, vz - 9, Math.PI / 2, () => pipeRun(g, 18, 0.2, VERDIGRIS));
+    g.at(vx - 12, 0.5, VAT.z1 + 1.0, 0, () => pipeRun(g, 22, 0.2, VERDIGRIS));
+    // The flue sits behind the original west tank. A rising steam main links it to the vat.
+    g.at(VAT.x0-2.8,0,VAT.z0+1.6,0,()=>millStack(g,10.8));
+    g.at(VAT.x0-1.45,2.0,VAT.z0-0.98,0,()=>sheave(g,0.72));
+    g.tube([[VAT.x0-1.5,1.28,VAT.z0],[VAT.x0-2.9,1.28,VAT.z0],[VAT.x0-2.9,2.62,VAT.z0+1.25]],0.12,7,{color:VERDIGRIS,layer:T.METAL,col:'none'});
     // warning signs on the outer wall faces
     for (const x of [vx - 9, vx + 6]) { g.box(3.6, 0.8, 0.08, { at: [x, 0.85, VAT.z0 - 0.84], color: PAL.slateDeep, layer: T.PANEL }); g.push().translate(x, 0.85, VAT.z0 - 0.89).rotateY(Math.PI); pixelText(g, 'COOLANT', 0.07, { color: PAL.cyan, emit: 0.9 }); g.pop(); }
   });

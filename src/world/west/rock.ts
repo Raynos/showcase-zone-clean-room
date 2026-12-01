@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ASHLAR, BRASS, IRON, VERDIGRIS, stoneArch, surveyLantern } from './millwork';
 import { Rng, clamp, damp, lerp } from '../../core/util';
 import type { MoveMode, Player } from '../../entities/player';
 import type { Locomotion } from '../../entities/humanoid/types';
@@ -229,7 +230,7 @@ function lookout(game: Game) {
     g.box(0.12, 3.2, 0.12, { at: [-hw + 3.5, 1.6, -hd + 0.3], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     g.push().translate(-hw + 2.0, 2.85, -hd + 0.38); pixelText(g, 'THE LOOKOUT', 0.065, { color: PAL.amber, emit: 0.55 }); g.pop();
     g.cylUp(0.07, 0.11, 7.5, 6, { at: [hw - 0.5, 0, -hd + 0.5], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-    g.sphere(0.15, 6, 5, { at: [hw - 0.5, 7.6, -hd + 0.5], color: PAL.cyan, emit: 1.2 });
+    g.at(hw-0.5,7.4,-hd+0.5,0,()=>surveyLantern(g));
     g.at(-hw + 1.0, 0, 1.2, 0.4, () => { crate(g, 0.8); crate(g, 0.6, { x: 0.9, z: -0.4, ry: 0.5, alt: true }); });
     g.box(0.14, 2.3, 0.14, { at: [-hw + 0.4, 1.15, hd - 0.4], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     g.box(0.24, 0.32, 0.24, { at: [-hw + 0.4, 2.4, hd - 0.4], color: PAL.amber, emit: 1.3, col: 'none' });
@@ -287,8 +288,18 @@ function cave(game: Game) {
     g.box(1.7, 3.9, 1.2, { at: [1.5, 1.6, -0.05], rot: [-0.04, -0.15, -0.13], color: rock(1), layer: T.ROCK, uvScale: 0.28, bevel: 0.16, col: 'none' });
     g.box(3.8, 0.9, 1.3, { at: [0.1, 3.2, -0.1], rot: [0.08, 0.06, -0.05], color: rock(2), layer: T.ROCK, uvScale: 0.28, bevel: 0.2, col: 'none' });
     for (let i = 0; i < 7; i++) { const lx = rng.range(-4.2, 4.4); if (Math.abs(lx) < 1.5) continue; lump(lx, -0.7, -1.2 - rng.range(0, 1.8), rng.range(0.35, 0.8), 0.7); }
-    // glow-moss seams along the squeeze
-    for (const [x, z, len, ry] of [[-0.49, 1.6, 1.4, 0], [0.49, 3.0, 1.1, 0], [1.74, 6.4, 1.6, 0], [0.81, 7.8, 1.0, 0]] as const) g.box(0.03, 0.07, len, { at: [x, rng.range(0.9, 1.7), z], rot: [rng.range(-0.25, 0.25), ry, 0], color: 0x58e6d0, emit: 0.9, col: 'none' });
+    // The old adit retains its dressed portal at the point where the passage narrows.
+    g.at(0,0,-0.89,Math.PI,()=>{
+      for (const s of [-1,1]) {
+        for(let row=0;row<5;row++)g.box(0.63,0.39,0.68,{at:[s*1.15,0.2+row*0.40,0],color:row%2?ASHLAR:0xa49e88,layer:T.ROCK,col:'none'});
+        g.box(0.78,0.19,0.82,{at:[s*1.15,2.08,0],color:BRASS,layer:T.ROCK,col:'none'});
+      }
+      stoneArch(g,0.82,0.68,2.18,0.61,0.72,11);
+      g.cyl(0.15,0.14,0.34,8,{at:[1.56,1.6,0.37],color:0xe9bb75,emit:0.55,col:'none'});
+      for(const y of [1.39,1.82])g.cyl(0.22,0.22,0.075,8,{at:[1.56,y,0.37],color:IRON,layer:T.METAL,col:'none'});
+    });
+    // Mineral seams pick out the elbows through the narrow gallery.
+    for (const [x, z, len, ry] of [[-0.49, 1.6, 1.4, 0], [0.49, 3.0, 1.1, 0], [1.74, 6.4, 1.6, 0], [0.81, 7.8, 1.0, 0]] as const) g.box(0.03, 0.07, len, { at: [x, rng.range(0.9, 1.7), z], rot: [rng.range(-0.25, 0.25), ry, 0], color: VERDIGRIS, emit: 0.26, col: 'none' });
     // a faint glow leaks from the kink
     const crystal = (x: number, y: number, z: number, s: number, tilt: number, ry: number, c: number = PAL.cyan) => g.cyl(0.02 * s, 0.17 * s, 0.9 * s, 5, { at: [x, y, z], rot: [tilt, ry, 0], color: c, emit: 1.5, col: 'none' });
     crystal(-0.42, 0.3, 4.75, 0.7, 0.5, 1.2); crystal(-0.38, 0.2, 4.5, 0.45, 0.8, 1.9); crystal(1.66, 0.25, 6.6, 0.5, 0.6, -1.6);

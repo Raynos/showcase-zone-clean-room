@@ -3,6 +3,7 @@
  * jumps), a missed ring costs three seconds. Course id `riding`.
  */
 import * as THREE from 'three';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, trussCrown } from './millwork';
 import { Rng } from '../../core/util';
 import type { Game } from '../../game';
 import { T } from '../../gfx/textures';
@@ -41,21 +42,23 @@ export function build(game: Game) {
       for (const sx of [-1, 1]) {
         g.box(1.1, H, 1.1, { at: [sx * hw, H / 2, 0], color: PAL.woodDark, layer: T.PLANKS, col: true, bevel: 0.08, grad: 0.75 });
         g.box(1.5, 0.7, 1.5, { at: [sx * hw, 0.35, 0], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.06 });
-        g.box(1.2, 0.5, 1.2, { at: [sx * hw, H - 1.5, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-        g.box(0.14, 2.6, 0.14, { at: [sx * (hw - 0.62), 2.2, 0], color: PAL.cyan, emit: 1.8 });
-        g.sphere(0.3, 8, 6, { at: [sx * hw, H + 0.95, 0], color: PAL.amber, emit: 2.4 });
+        g.box(1.2, 0.26, 1.2, { at: [sx * hw, H - 1.5, 0], color: IRON, layer: T.METAL });
+        g.box(0.14, 2.6, 0.14, { at: [sx * (hw - 0.62), 2.2, 0], color: BRASS, layer:T.METAL });
+        g.cylUp(0.34,0.59,0.29,8,{at:[sx*hw,0.65,0],color:ASHLAR,layer:T.ROCK,col:'none'});
         g.cyl(0.18, 0.24, 0.5, 8, { at: [sx * hw, H + 0.5, 0], color: PAL.slateDark, layer: T.METAL });
       }
       g.box(hw * 2 + 1.6, 0.7, 0.9, { at: [0, H + 0.1, 0], color: PAL.woodDark, layer: T.PLANKS, bevel: 0.06 });
-      g.box(hw * 2 - 1.2, 1.5, 0.3, { at: [0, H + 1.2, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g.push().translate(0, H + 1.2, -0.17).rotateY(PI); pixelText(g, 'RIDING COURSE', 0.13, { color: PAL.amber, emit: 1.9 }); g.pop();
-      g.push().translate(0, H + 1.2, 0.17); pixelText(g, 'FINISH', 0.16, { color: PAL.cyan, emit: 1.9 }); g.pop();
+      g.box(hw * 2 - 1.2, 1.5, 0.3, { at: [0, H + 1.2, 0], color: OAK, layer: T.TIMBER, bevel: 0.05 });
+      for(const s of [-1,1])g.box(0.38,1.7,0.56,{at:[s*hw,H+1.1,0],color:OAK,layer:T.TIMBER,col:'none'});
+      trussCrown(g,hw*2+0.35,H+1.98,0.88,2.20);
+      g.push().translate(0, H + 1.2, -0.17).rotateY(PI); pixelText(g, 'RIDING COURSE', 0.13, { color: CHALK, emit: 0.18 }); g.pop();
+      g.push().translate(0, H + 1.2, 0.17); pixelText(g, 'FINISH', 0.16, { color: CHALK, emit: 0.18 }); g.pop();
       // chequered ground line
       for (let i = -4; i < 4; i++) g.box(1, 0.06, 0.7, { at: [i + 0.5, 0.14, 0], color: i & 1 ? PAL.cream : PAL.slateDeep, layer: T.FLAT });
     });
     for (const sx of [-1, 1]) {
       lg.push().translate(p.x - p.dz * sx * 4.4, y + 7.6, p.z + p.dx * sx * 4.4).rotateY(yawOf(p.dx, p.dz) + PI / 2);
-      cloth(lg, 1.6, 0.85, sx > 0 ? PAL.orange : PAL.cyanDeep, 'flag', 0.5, PAL.cream);
+      cloth(lg, 1.6, 0.85, sx > 0 ? OXIDE : VERDIGRIS, 'flag', 0.5, CHALK);
       lg.pop();
     }
   }
@@ -87,7 +90,7 @@ export function build(game: Game) {
         g.box(0.7, 0.3, 0.7, { at: [px, 0.15, 0], color: PAL.concrete, layer: T.CONCRETE });
         g.box(0.4, 0.3, 0.4, { at: [px, cy * 0.5, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
         g.box(0.5, 0.12, 0.2, { at: [px - sx * 0.3, cy, 0], color: PAL.slateDark, layer: T.METAL });
-        g.sphere(0.16, 6, 5, { at: [px, cy + 0.42, 0], color: PAL.cyan, emit: 2.2 });
+        g.cylUp(0.065,0.19,0.36,8,{at:[px,cy+0.15,0],color:BRASS,layer:T.METAL,col:'none'});
       }
       g.push().translate(RING_R + 0.55, cy * 0.5 + 0.55, -0.19).rotateY(PI); pixelText(g, String(i + 1), 0.07, { color: PAL.cream, emit: 0.8 }); g.pop();
       if (rg.jump) {
@@ -144,13 +147,13 @@ export function start(game: Game) {
   const course = new Course(g, 'riding', 'Riding Course', RINGS.length);
   const geo = new THREE.TorusGeometry(RING_R, 0.13, 8, 36);
   const rings = RINGS.map((d) => {
-    const mat = new THREE.MeshBasicMaterial({ color: hdr(PAL.cyan, 1.4) });
+    const mat = new THREE.MeshStandardMaterial({ color: VERDIGRIS, metalness: 0.40, roughness: 0.56 });
     const m = new THREE.Mesh(geo, mat);
     m.position.set(d.x, d.y, d.z); m.rotation.y = Math.atan2(d.dx, d.dz);
     g.scene.add(m);
     return { d, m, mat, state: 0 as 0 | 1 | 2, pop: 0 }; // 0 waiting, 1 taken, 2 missed
   });
-  const CY = hdr(PAL.cyan, 1.3), NEXT = hdr(PAL.amber, 3.2), MISS = hdr(PAL.red, 1.0);
+  const CY = hdr(VERDIGRIS, 1.0), NEXT = hdr(0xf5c083, 1.25), MISS = hdr(0xba5746, 1.0);
   const start = trackAt(START_S);
   let idx = START_S, prog = 0, taken = 0, missed = 0, hintT = 0;
   const prev = new THREE.Vector3().copy(g.player.pos);
