@@ -10,11 +10,12 @@ Bones (driven by src/entities/robots/mite.ts):
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 512
 BUILD = dict(ao_dist=0.22, edge_dist=0.02, edge_w=0.008, scale=1.0)
 
-BONE = 0xf1e6cf
+BONE = 0x887f69
 
 
 def make():
@@ -219,5 +220,7 @@ def make():
             m.strut(knee, (foot[0], foot[1] + 0.035, foot[2]), 0.036, 0.014, 6)
             m.rubber(texel=0.4)
             m.sphere(0.021, 5, 3, at=(foot[0], foot[1] + 0.02, foot[2]), scale=(1, 1.1, 1))
+    m.mat(lod=0)
+    foundry.mite(m)
     m.thin_far(0.13)
     return m

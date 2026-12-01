@@ -9,12 +9,12 @@ export function makeWelder(look: RobotLook): RobotRig {
   const rig = new Rig('welder', look, 2.0, 0.6);
   const p = rig.paint, v = look.variant;
   const hot = v === 'nightElite'; // Hot Mess
-  if (hot) { p.body = 0x3a2a24; p.body2 = 0x241a18; p.glow = 0xff8a2a; p.glow2 = 0xffd23a; p.steel = 0x5a4a44; p.e = 2.2; rig.mat.rim.value.set(1.0, 0.55, 0.25, 0.5); }
+  if (hot) { p.body = 0x3a2a24; p.body2 = 0x241a18; p.glow = 0xe39453; p.glow2 = 0xe7ba78; p.steel = 0x5a4a44; p.e = 2.2; rig.mat.rim.value.set(1.0, 0.65, 0.41, 0.17); }
   if (v === 'elite') p.steel = 0x6f8c96; // Shift Boss Slag wears the works' teal-grey
   const b = rig.useModel('welder', {
-    top: hot ? 0x7a2a16 : 0xd84a2e, bottom: hot ? 0x3a2a24 : 0x2b9aa8, // the two gas tanks
+    top: hot ? 0x7a2a16 : 0x955d4d, bottom: hot ? 0x3a2a24 : 0x597a76, // the two gas tanks
     top2: hot ? 0x241a18 : v === 'elite' ? p.steel : p.dark, // mask plate
-    cloth2: hot ? 0xffd23a : 0xbff6ff, // flame core
+    cloth2: hot ? 0xffd23a : 0xd1d6c1, // flame core
   });
   const all = b.all, hips = b.hips, torso = b.torso, head = b.head;
   const legL = b.legL, legR = b.legR, shinL = b.shinL, shinR = b.shinR;

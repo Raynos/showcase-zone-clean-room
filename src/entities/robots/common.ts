@@ -5,7 +5,8 @@ import { WorldMaterial } from '../../gfx/material';
 import { instantiate } from '../../gfx/models';
 import type { Palette } from '../../gfx/models';
 import { T } from '../../gfx/textures';
-import type { RobotLook, RobotPose, RobotRig, RobotVariant } from './types';
+import type { RobotKind, RobotLook, RobotPose, RobotRig, RobotVariant } from './types';
+import { foundryFinish } from './finish';
 
 /** Per-variant paint job. */
 export interface Paint {
@@ -15,18 +16,33 @@ export interface Paint {
   /** emission strength for eyes / energy */
   e: number;
 }
-export function paintFor(variant: RobotVariant): Paint {
+// The yards bought their machines from different shops. Their service liveries
+// use oxides, ship paint and waxed timber, with small coloured instrument lenses.
+const LIVERIES: Record<RobotKind, [number, number]> = {
+  mite: [0x776850, 0x58685d], pallet: [0x9d794e, 0x505952],
+  drone: [0x788b80, 0x4e625c], welder: [0x805341, 0x5b5045],
+  riveter: [0x617780, 0x3c505a], sentry: [0x81785f, 0x536666],
+  warden: [0x8d8164, 0x56675f], foreman: [0x9d7651, 0x514b41],
+  titan: [0x795a40, 0x454b45],
+};
+export function paintFor(variant: RobotVariant, kind: RobotKind): Paint {
+  const [body, body2] = LIVERIES[kind];
+  const base = { variant, body, body2, steel: 0xacafa6, dark: 0x434742, rubber: 0x292b2a,
+    glow: 0xd2bb89, glow2: 0xd59159, trim: 0xb1996c, wood: 0x9b7954, woodDark: 0x72563f, e: 0.85 };
   switch (variant) {
     case 'rare':
-      return { variant, body: 0xf6ecd8, body2: 0xe2cfa4, steel: 0xd9be6e, dark: 0x554a66, rubber: 0x2c2733, glow: 0xb78cff, glow2: 0xe2b6ff, trim: 0xffcf3a, wood: 0xeadab2, woodDark: 0xbd9e64, e: 1.5 };
+      return { ...base, body: 0xcfccbb, body2: 0xa49677, steel: 0xabb0a4, dark: 0x534c50,
+        glow: 0xb7a1c5, glow2: 0xd2b8ca, trim: 0xb69a64, wood: 0xb9a27f };
     case 'night':
-      return { variant, body: 0x2e3540, body2: 0x20252d, steel: 0x566070, dark: 0x15181d, rubber: 0x101216, glow: 0x5ff2ff, glow2: 0xff4fd8, trim: 0x3fe3ff, wood: 0x4c4238, woodDark: 0x2c2622, e: 1.9 };
+      return { ...base, body: 0x495455, body2: 0x333d3e, steel: 0x84908c,
+        glow: 0x91b5b0, glow2: 0xc19588, trim: 0x98a8a0, wood: 0x756859 };
     case 'elite':
-      return { variant, body: 0xe0661a, body2: 0xb5441a, steel: 0x7e8894, dark: 0x2a2f37, rubber: 0x1a1c20, glow: 0x3fe3ff, glow2: 0xffa53a, trim: 0xffcf3a, wood: 0xb9783c, woodDark: 0x6e4a2a, e: 1.7 };
+      return { ...base, body: 0xa26649, body2: 0x724a39, glow: 0xddbb85,
+        glow2: 0xdf985e, trim: 0xc2a06a, wood: 0x98714d };
     case 'nightElite':
-      return { variant, body: 0x343b48, body2: 0x232831, steel: 0x6a7482, dark: 0x15181d, rubber: 0x101216, glow: 0x5ff2ff, glow2: 0xff4fd8, trim: 0xffcf3a, wood: 0x54483c, woodDark: 0x2e2824, e: 2.0 };
-    default:
-      return { variant, body: 0xf28a2e, body2: 0xd9641a, steel: 0x9aa4ae, dark: 0x343a44, rubber: 0x1c1f24, glow: 0x3fe3ff, glow2: 0x3fe3ff, trim: 0xf3e3c8, wood: 0xc9955a, woodDark: 0x8a5f38, e: 1.4 };
+      return { ...base, body: 0x4a5058, body2: 0x343d42, steel: 0x939a98,
+        glow: 0xa6c0be, glow2: 0xd6a28a, trim: 0xb6a07b, wood: 0x77695a };
+    default: return base;
   }
 }
 
@@ -63,15 +79,15 @@ export class Rig implements RobotRig {
   /** seconds since the action last changed */
   since = 0;
 
-  constructor(kind: string, look: RobotLook, baseHeight: number, baseRadius: number) {
+  constructor(kind: RobotKind, look: RobotLook, baseHeight: number, baseRadius: number) {
     this.scale = look.scale ?? 1;
-    this.paint = paintFor(look.variant);
+    this.paint = paintFor(look.variant, kind);
     this.key = `${kind}|${look.variant}`;
     this.height = baseHeight * this.scale; this.radius = baseRadius * this.scale;
     this.mat = new WorldMaterial({ rim: true });
     this.mat.rim.value.set(0.74, 0.71, 0.62, 0.085);
-    if (look.variant === 'rare') this.mat.rim.value.set(0.8, 0.65, 1.0, 0.35);
-    if (look.variant === 'night' || look.variant === 'nightElite') this.mat.rim.value.set(0.45, 0.9, 1.0, 0.45);
+    if (look.variant === 'rare') this.mat.rim.value.set(0.82, 0.77, 0.74, 0.13);
+    if (look.variant === 'night' || look.variant === 'nightElite') this.mat.rim.value.set(0.66, 0.78, 0.80, 0.15);
     this.materials = [this.mat];
     this.inner.scale.setScalar(this.scale);
     this.root.add(this.inner);
@@ -92,6 +108,7 @@ export class Rig implements RobotRig {
     };
     const inst = instantiate(name, { body: p.body, body2: p.body2, steel: p.steel, dark: p.dark, rubber: p.rubber, glow: p.glow, glow2: p.glow2, trim: p.trim, wood: p.wood, woodDark: p.woodDark, ...extra }, unused, undefined, { shadowLow: true });
     inst.material.rim.value.copy(this.mat.rim.value);
+    foundryFinish(inst.material, name === 'titan' ? 2.1 : 0.85);
     this.mat.dispose();
     this.mat = inst.material; this.materials = [this.mat];
     this.skinned = inst.mesh;

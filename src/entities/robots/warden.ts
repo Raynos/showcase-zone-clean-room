@@ -7,7 +7,7 @@ export function makeWarden(look: RobotLook): RobotRig {
   const rig = new Rig('warden', look, 3.2, 1.3);
   // the hull is white-grey, painted into the model; the palette's body colour is its armour.
   // The standard Warden wears safety yellow, the variants keep their own livery.
-  const b = rig.useModel('warden', look.variant === 'normal' ? { body: 0xf2b62c, body2: 0xd98f1c } : {});
+  const b = rig.useModel('warden', look.variant === 'normal' ? { body: 0xa58b63, body2: 0x80735e } : {});
   const all = b.all, hips = b.hips, torso = b.torso, dial = b.dial, head = b.head;
   const legL = b.legL, legR = b.legR, armL = b.armL, armR = b.armR, fist = b.fist;
   rig.socket('core', torso, 0, 0.98, 0.3);

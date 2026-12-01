@@ -16,6 +16,7 @@ Bones (driven by src/entities/robots/sentry.ts):
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 512
 BUILD = dict(ao_dist=0.4, edge_dist=0.03, edge_w=0.008, scale=1.0)
@@ -267,5 +268,7 @@ def make():
             nz = z + math.sin(a + da) * 0.22
             m.strut((x, y, z), (nx, ny, nz), 0.026 - k * 0.004, 0.02 - k * 0.004, 3)
             x, y, z = nx, ny, nz
+    m.mat(lod=0)
+    foundry.sentry(m)
     m.thin_far(0.17)
     return m

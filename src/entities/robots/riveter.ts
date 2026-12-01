@@ -10,7 +10,7 @@ export function makeRiveter(look: RobotLook): RobotRig {
   const rig = new Rig('riveter', look, 1.9, 0.8);
   const p = rig.paint, v = look.variant;
   const rita = v === 'nightElite'; // Riveting Rita
-  if (rita) { p.body = 0x3f6fb5; p.body2 = 0x2a4c86; p.steel = 0xaab4be; p.dark = 0x2a2f3a; p.trim = 0xffcf3a; p.glow = 0x5ff2ff; p.e = 1.8; }
+  if (rita) { p.body = 0x5e7286; p.body2 = 0x425463; p.steel = 0xaab4be; p.dark = 0x2a2f3a; p.trim = 0xbda070; p.glow = 0xa5bfba; p.e = 1.8; }
   const b = rig.useModel('riveter');
   const base = b.base, turret = b.turret, barrel = b.barrel, drum = b.drum, eye = b.eye;
   const legs = [{ th: b.thighL, sh: b.shinL }, { th: b.thighR, sh: b.shinR }];

@@ -17,6 +17,7 @@ Bones (driven by src/entities/robots/riveter.ts):
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 512
 BUILD = dict(ao_dist=0.5, edge_dist=0.045, edge_w=0.008, scale=2.4)
@@ -295,4 +296,6 @@ def make():
         m.bone('opt_nightElite_' + th, th, (0, 0, 0))
         m.fixed(CUFF, surf='cloth', rough=0.85, texel=0.6)
         m.strut((0, -0.19, -0.144), (0, -0.26, -0.2), 0.17, 0.165, 8)
+    m.mat(lod=0)
+    foundry.riveter(m)
     return m

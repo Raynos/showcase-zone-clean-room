@@ -13,11 +13,12 @@ Bones (driven by src/entities/robots/drone.ts):
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 512
 BUILD = dict(ao_dist=0.25, edge_dist=0.02, edge_w=0.008, scale=1.0)
 
-YELLOW = 0xf2b632
+YELLOW = 0xb18c4c
 BRASS = 'wood'      # the bob, the level's saddle and the compass ring: slot wood carries brass
 
 
@@ -60,7 +61,7 @@ def make():
         m.box(0.03, 0.02, 0.012, at=(s * 0.06, 0.032, 0.39), bevel=0)
 
     # ---- spirit level: its eyebrow --------------------------------------------------------
-    m.fixed(0xb8ff7a, surf='glow', emit=0.35, rough=0.3, texel=0.7)
+    m.fixed(0xc1c395, surf='glow', emit=0.35, rough=0.3, texel=0.7)
     m.cyl(0.034, 0.034, 0.26, 7, at=(0, 0.225, 0.07), rot=(0, 0, PI / 2), cap=False)
     for s in (-1, 1):
         m.darkmetal(texel=0.4)
@@ -228,5 +229,7 @@ def make():
     m.strut((0, 0.02, 0), (0, 0.34, -0.1), 0.011, 0.006, 4)
     m.fixed(0xff5a3a, surf='glow', emit=1.3, rough=0.4, texel=0.4)
     m.sphere(0.028, 6, 4, at=(0, 0.35, -0.1))
+    m.mat(lod=0)
+    foundry.drone(m)
     m.thin_far(0.12)
     return m

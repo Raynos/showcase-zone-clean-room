@@ -22,6 +22,7 @@ cloth2 = flame core.
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 512
 BUILD = dict(ao_dist=0.5, edge_dist=0.045, edge_w=0.008, scale=2.4)
@@ -288,4 +289,6 @@ def make():
         m.box(0.075, 0.085, 0.3, at=(0, -0.05, 0.11), rot=(0.5, s * 0.25, 0), bevel=0.018)
         m.steel(texel=0.4)
         m.box(0.05, 0.06, 0.1, at=(-s * 0.035, -0.115, 0.235), rot=(0.5, -s * 0.5, 0), bevel=0.012, lod=1)
+    m.mat(lod=0)
+    foundry.welder(m)
     return m

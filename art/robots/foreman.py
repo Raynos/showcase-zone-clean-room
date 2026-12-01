@@ -23,6 +23,7 @@ Palette extras set by foreman.ts: top = vest, top2 = hard hat, bottom = trouser 
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 1024
 BUILD = dict(ao_dist=0.7, edge_dist=0.06, edge_w=0.009, scale=3.0, chip=0.8)
@@ -384,4 +385,6 @@ def make():
     for i in range(3):
         m.box(0.07, 0.12, 0.09, at=(-0.1 + i * 0.09, -0.36, 0.04), bevel=0.02, lod=1)
     m.pop()
+    m.mat(lod=0)
+    foundry.foreman(m)
     return m

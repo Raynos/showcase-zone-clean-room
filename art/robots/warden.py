@@ -18,14 +18,15 @@ Bones (driven by src/entities/robots/warden.ts):
 import math
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 1024
 BUILD = dict(ao_dist=0.55, edge_dist=0.05, edge_w=0.010, scale=2.5, chip=0.7, grime=0.85)
 
 HIP = 1.15
-HULL = 0xc6cbd0     # white-grey armour
-HULL2 = 0x8f99a4    # second-tone plates
-BRASS = 0xd9a441
+HULL = 0xa5a69b     # white-grey armour
+HULL2 = 0x727b76    # second-tone plates
+BRASS = 0xa68751
 INK = 0x0b1116
 
 
@@ -403,5 +404,7 @@ def make():
     m.socket('head', 'head', (0, 0.5, 0))
     m.socket('muzzle', 'fist', (0, -1.05, 0))
     m.socket('shield', 'armL', (-0.1, -1.0, 0.9))
+    m.mat(lod=0)
+    foundry.warden(m)
     m.thin_far(0.3)
     return m

@@ -11,7 +11,7 @@ export function makeSentry(look: RobotLook): RobotRig {
   // body: art/robots/sentry.py. The bones are the parts this file has always animated.
   // Slot `wood` carries the insulators' ceramic, `woodDark` the brass of the rings and horns.
   const night = v === 'night' || v === 'nightElite';
-  const b = rig.useModel('sentry', { wood: night ? 0x8a94a6 : 0xf2ecdf, woodDark: night ? 0x8a7a4a : v === 'rare' ? 0xf0cf6a : 0xd9a441 });
+  const b = rig.useModel('sentry', { wood: night ? 0x969c9a : 0xd9d0b9, woodDark: night ? 0x8a7a4a : v === 'rare' ? 0xc2aa79 : 0xab9269 });
   const body = b.body, mastP = b.mast, ringA = b.ringA, ringB = b.ringB, eyeP = b.eyeP, eye = b.eye, arcs = b.arcs;
   const collar = b.collar, core = b.core;
   const legs = [b.leg0, b.leg1, b.leg2];

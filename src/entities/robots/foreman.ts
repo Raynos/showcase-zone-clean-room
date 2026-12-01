@@ -9,7 +9,7 @@ const HIP = 1.2;
 export function makeForeman(look: RobotLook): RobotRig {
   const rig = new Rig('foreman', look, 3.0, 1.1);
   const p = rig.paint, v = look.variant;
-  const hat = v === 'night' || v === 'nightElite' ? 0xcfd6de : 0xf6f1e4, vest = v === 'rare' ? p.trim : 0xff7a1a;
+  const hat = v === 'night' || v === 'nightElite' ? 0xa6adac : 0xc8bea7, vest = v === 'rare' ? p.trim : 0x925a3d;
   // top = the hi-vis vest, top2 = the hard hat, bottom = work-trouser plates on the legs
   const b = rig.useModel('foreman', { top: vest, top2: hat, bottom: v === 'night' || v === 'nightElite' ? 0x232a38 : 0x3a4a66 });
   const all = b.all, hips = b.hips, torso = b.torso, head = b.head, jaw = b.jaw, beacon = b.beacon, blast = b.blast;
