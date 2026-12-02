@@ -8,22 +8,6 @@ const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
 const iron = 0x655e52, shadow = 0x776f62;
 const spring = 6.55, rise = 6.1, radius = 5.01;
 
-/** Sample the unbroken mineral grain inside a flagstone. The masonry joints
- * are already modelled around the perimeter of each block. */
-function dressFace(g: Geo, firstUV: number, vertices: number) {
-  const end = firstUV + vertices * 2;
-  let minU = Infinity, minV = Infinity;
-  for (let i = firstUV; i < end; i += 2) {
-    minU = Math.min(minU, g.uv[i]);
-    minV = Math.min(minV, g.uv[i + 1]);
-  }
-  const start = 0.15 + ((firstUV % 43) / 43) * 0.055;
-  for (let i = firstUV; i < end; i += 2) {
-    g.uv[i] = start + (g.uv[i] - minU) * 0.13;
-    g.uv[i + 1] = 0.13 + (g.uv[i + 1] - minV) * 0.11;
-  }
-}
-
 /** Thin quarry-face ashlar over the wall core. Course heights are shared between
  * bays, while each mason's run has its own stretcher lengths and weathering. */
 export function quarryCourses(g: Geo, x: number, z0: number, z1: number, top: number, seed: number) {
@@ -46,10 +30,8 @@ export function quarryCourses(g: Geo, x: number, z0: number, z1: number, top: nu
       const hr: Point = [faceX, y1 - bevel, zR - bevel + slant];
       // Split faces survive low on the revetment. The masons dressed the exposed stretchers.
       const split = y < 2.3 || stones.chance(0.24);
-      r.mat(stones.pick(limestone), split ? T.ROCK : T.PAVER);
-      const firstUV = g.uv.length;
+      r.mat(stones.pick(limestone), split ? T.ROCK : T.SAND);
       r.flatQuad(lr, ll, hl, hr, 0.32);
-      if (!split) dressFace(g, firstUV, 6);
       r.layer = T.ROCK;
       r.flatQuad(hr, hl, [x, y1, zL + slant], [x, y1, zR + slant], 0.32);
       r.flatQuad(ll, [x, y0, zL], [x, y1, zL + slant], hl, 0.32);
@@ -157,14 +139,12 @@ export function foundryPortal(g: Geo, wallHeight: number) {
         const p = [archPoint(side * x, a + joint, innerWidth, innerHeight), archPoint(side * x, b - joint, innerWidth, innerHeight),
           archPoint(side * x, b - joint, outerWidth, outerHeight), archPoint(side * x, a + joint, outerWidth, outerHeight)];
         if (side < 0) p.reverse();
-        const firstUV = g.uv.length;
         slab(g, p, [-side * depth, 0, 0], { color: col, layer, uvScale: 0.45 }, stoneEdge);
-        if (layer === T.PAVER) dressFace(g, firstUV, 4);
       };
       archBand(5.74, 4.98, 6.07, 5.42, 6.48, 0.78, iron, T.METAL, 0);
       const key = i === 11;
       archBand(key ? 6.58 : 6.19, 5.43, 6.47, key ? 7.38 : 6.87, key ? 8.70 : 8.10, 1.08,
-        key ? 0xd2c9b6 : limestone[(i * 3) % limestone.length], T.PAVER, 0.0046);
+        key ? 0xd2c9b6 : limestone[(i * 3) % limestone.length], T.SAND, 0.0046);
       // The extrados has a projecting rain hood on the exposed field side.
       if (side > 0) archBand(6.42, 6.85, 8.08, 7.14, 8.38, 0.73, 0x9d9583, T.ROCK, 0.0014);
     }
@@ -197,10 +177,8 @@ export function gateTowerFront(g: Geo, flags: Geo, z: number, wallHeight: number
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * i / 11, b = Math.PI * (i + 1) / 11;
     const p = (t: number, r: number): Point => [5.94, center + Math.sin(t) * r, z + Math.cos(t) * r];
-    const firstUV = g.uv.length;
     slab(g, [p(a + 0.004, span), p(b - 0.004, span), p(b - 0.004, 2.04), p(a + 0.004, 2.04)], [-1.82, 0, 0],
-      { color: limestone[(i + 2) % limestone.length], layer: T.PAVER, uvScale: 0.38 }, { color: shadow, layer: T.ROCK });
-    dressFace(g, firstUV, 4);
+      { color: limestone[(i + 2) % limestone.length], layer: T.SAND, uvScale: 0.38 }, { color: shadow, layer: T.ROCK });
   }
   bbox(g, 2.30, 0.43, 6.58, { at: [4.94, wallHeight + 3.88, z], bevel: 0.085, color: 0xc9bda7, layer: T.ROCK, col: 'none' });
   if (z < 0) {
