@@ -103,14 +103,17 @@ export class Terrain {
       return t;
     };
     this.colorMap = mk(col, true); this.splatMap = mk(spl, false);
-    // tracks and trodden ground thin the grass under them
+    // Overlapping marks describe the strongest wear at a point. A curve sampled
+    // twice as often should leave the same amount of grass between its wheels.
+    let unmarkedGrass: Uint8Array | undefined;
     STORIES.thinGrass = (x, z, r, keep) => {
+      unmarkedGrass ??= this.grassGrid.slice();
       const px = (v: number) => ((v + HALF) / size) * MAP - 0.5, cx = px(x), cz = px(z), pr = (r / size) * MAP;
       for (let j = Math.max(0, Math.floor(cz - pr)); j <= Math.min(MAP - 1, Math.ceil(cz + pr)); j++) for (let i = Math.max(0, Math.floor(cx - pr)); i <= Math.min(MAP - 1, Math.ceil(cx + pr)); i++) {
         const d = Math.hypot(i - cx, j - cz) / pr;
         if (d >= 1) continue;
         const o = j * MAP + i, k = 1 - (1 - keep) * (d < 0.6 ? 1 : (1 - d) / 0.4);
-        col[o * 4 + 3] = Math.min(col[o * 4 + 3], Math.round(col[o * 4 + 3] * k));
+        col[o * 4 + 3] = Math.min(col[o * 4 + 3], Math.round(unmarkedGrass[o] * k));
         this.grassGrid[o] = col[o * 4 + 3];
       }
     };

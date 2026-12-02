@@ -152,9 +152,34 @@ export function buildGround(c: Ctx) {
     }
   }
 
-  // ---- feet: camp grounds, elite rings, band gates and beacons are trodden bare
-  for (const cp of CAMPS) S.stamp(cp.x, cp.z, cp.r * 0.95 + 1.5, { wear: 0.8 }, 11);
-  for (const e of ELITES) S.stamp(e.x, e.z, 10, { wear: 0.7 }, 12);
+  // Encounters wear paths between resting places. Meadow survives between
+  // the runs, even where several robots share a large roaming radius.
+  function campWear(x: number, z: number, radius: number, population: number, tracked: boolean) {
+    const seed = Math.round(x*109+z*53), wear = new Rng(seed);
+    S.stamp(x,z,radius,{wear:.19},seed,.60);
+    let heading=wear.range(0,TAU);
+    let px=x+Math.cos(heading)*radius*.68, pz=z+Math.sin(heading)*radius*.68;
+    for (let lane=0;lane<Math.min(3,population);lane++) {
+      heading+=wear.range(1.80,3.50);
+      const reach=wear.range(.48,.86)*radius;
+      const endX=x+Math.cos(heading)*reach, endZ=z+Math.sin(heading)*reach;
+      const bend=wear.range(-.21,.21);
+      const midX=(px+endX)/2+(endZ-pz)*bend, midZ=(pz+endZ)/2-(endX-px)*bend;
+      const points: [number,number][]=[];
+      const steps=Math.ceil(Math.hypot(px-endX,pz-endZ)/.58);
+      for (let i=0;i<=steps;i++) {
+        const t=i/steps, u=1-t;
+        const xx=u*u*px+2*u*t*midX+t*t*endX, zz=u*u*pz+2*u*t*midZ+t*t*endZ;
+        points.push([xx,zz]);
+        if (!tracked) S.stamp(xx,zz,.85+wear.range(0,.36),{wear:.44},seed+lane,.33);
+      }
+      if (tracked) S.line(points,.55);
+      S.stamp(endX,endZ,wear.range(1.05,1.68),{wear:.63},seed+lane);
+      px=endX; pz=endZ;
+    }
+  }
+  for (const cp of CAMPS) campWear(cp.x,cp.z,cp.r,cp.n,cp.kind==='pallet');
+  for (const elite of ELITES) campWear(elite.x,elite.z,10,3,elite.kind==='pallet');
   for (const g of BAND_GATES) S.stamp(g.x, g.z, g.half + 5, { wear: 0.85 }, 13);
   for (const b of BEACONS) S.stamp(b.x, b.z, 5, { wear: 0.8 }, 14);
   // the docks are a working yard: wide patches of bare trodden earth between the stacks

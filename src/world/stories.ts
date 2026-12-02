@@ -98,8 +98,16 @@ export class Stories {
       length += segment;
     }
     if (this.thinGrass) for (let s = 0; s < pts.length - 1; s++) {
-      const [ax, az] = pts[s], [bx, bz] = pts[s + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.8));
-      for (let q = 0; q <= n; q++) this.thinGrass(ax + ((bx - ax) * q) / n, az + ((bz - az) * q) / n, GAUGE + 0.45, grass);
+      const [ax, az] = pts[s], [bx, bz] = pts[s + 1];
+      const dx=bx-ax, dz=bz-az, length=Math.hypot(dx,dz);
+      if (length < .001) continue;
+      const n=Math.ceil(length/.38), offsetX=GAUGE*dz/length, offsetZ=-GAUGE*dx/length;
+      for (let q=0;q<=n;q++) {
+        const x=ax+dx*q/n, z=az+dz*q/n;
+        this.thinGrass(x,z,.84,grass);
+        this.thinGrass(x+offsetX,z+offsetZ,.58,grass*.28);
+        this.thinGrass(x-offsetX,z-offsetZ,.58,grass*.28);
+      }
     }
   }
 
