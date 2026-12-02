@@ -5,7 +5,7 @@ import { T } from '../gfx/textures';
 import type { Geo } from '../gfx/geo';
 import type { Chunks } from './chunks';
 import { piece } from './pieces';
-import { BAND_GATES, BLAST_WALL, HALF, LAKE, PADS, ROCK, bandAt, inTown, rectMask, ridgeAt, roadDist } from './layout';
+import { BAND_GATES, BLAST_WALL, FLATS, HALF, LAKE, PADS, ROCK, bandAt, clearsRoad, inTown, rectMask, ridgeAt } from './layout';
 import type { Terrain } from './terrain';
 import { bush, emberTree, poplar, slatePine } from './trees';
 
@@ -133,13 +133,13 @@ function keptOut(x: number, z: number, margin: number) {
   for (const k of FLORA_KEEPOUT) { const dx = x - k[0], dz = z - k[1], r = k[2] + margin; if (dx * dx + dz * dz < r * r) return true; }
   return false;
 }
+const reservedLots = [...Object.values(PADS), ...FLATS];
 export function freeGround(x: number, z: number, margin = 2): boolean {
   if (Math.abs(x) > HALF - 3 || Math.abs(z) > HALF - 3) return false;
   if (inTown(x, z, margin + 2)) return false;
   if (x > BLAST_WALL.x0 - margin - 2 && x < BLAST_WALL.x1 + margin + 2) return false;
-  if (roadDist(x, z) < margin + 0.8) return false;
-  for (const k in PADS) {
-    const p = PADS[k];
+  if (!clearsRoad(x, z, margin + 0.8)) return false;
+  for (const p of reservedLots) {
     if (x > p.x0 - margin && x < p.x1 + margin && z > p.z0 - margin && z < p.z1 + margin) return false;
   }
   for (const gt of BAND_GATES) if (Math.hypot(x - gt.x, z - gt.z) < gt.half + 6 + margin) return false;

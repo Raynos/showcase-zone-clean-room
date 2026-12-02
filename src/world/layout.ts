@@ -156,6 +156,21 @@ export function roadDist(x: number, z: number): number {
   const a = roadDistGrid[iz * w + ix], b = roadDistGrid[iz * w + ix + 1], c = roadDistGrid[(iz + 1) * w + ix], d = roadDistGrid[(iz + 1) * w + ix + 1];
   return Math.min(12, lerp(lerp(a, b, tx), lerp(c, d, tx), tz));
 }
+/** Large scenery can extend past the road-distance texture's 12 m horizon. */
+export function clearsRoad(x: number, z: number, clearance: number) {
+  if (clearance < 12) return roadDist(x, z) >= clearance;
+  for (let i = 0; i < ROADS.length; i++) {
+    const points = ROAD_SAMPLES[i], limit = ROADS[i].w + clearance;
+    // Each chord joins adjacent samples on the same curve used by the road mesh.
+    for (let j = 1; j < points.length; j++) {
+      const [ax, az] = points[j - 1], [bx, bz] = points[j];
+      if (x < Math.min(ax, bx) - limit || x > Math.max(ax, bx) + limit ||
+          z < Math.min(az, bz) - limit || z > Math.max(az, bz) + limit) continue;
+      if (segDist(x, z, ax, az, bx, bz) < limit) return false;
+    }
+  }
+  return true;
+}
 export function roadKind(x: number, z: number): number {
   const ix = Math.round(clamp01((x + HALF) / RG) * RG), iz = Math.round(clamp01((z + HALF) / RG) * RG);
   return roadKindGrid[iz * (RG + 1) + ix];
