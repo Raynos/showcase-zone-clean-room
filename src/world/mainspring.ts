@@ -73,14 +73,6 @@ export function startMainspring(game: Game) {
   const brass = surface(0xbc954e, 0.76, 0.33);
   const highlight = surface(0xd6b077, 0.7, 0.26);
   const bronze = surface(0x515046, 0.65, 0.46);
-  const limestone = surface(0xa49986, 0, 0.87);
-  const ashlar = new THREE.TextureLoader().load('tex/stonewall.webp');
-  ashlar.colorSpace = THREE.SRGBColorSpace;
-  ashlar.wrapS = THREE.RepeatWrapping;
-  ashlar.repeat.set(4, 1);
-  limestone.map = ashlar;
-  limestone.bumpMap = ashlar;
-  limestone.bumpScale = 0.055;
   const iron = surface(0x4e5658, 0.65, 0.44);
   const water = surface(0x60827e, 0.32, 0.18);
   const flow = surface(0xa7c0b9, 0.34, 0.20);
@@ -143,29 +135,11 @@ export function startMainspring(game: Game) {
     parent.add(piece);
     return piece;
   }
-  // Chiselled rosettes face out from the original collision rim, between dressed pilasters.
-  const reliefs: THREE.BufferGeometry[] = [];
-  const rimRadius=5.13;
-  for(let i=0;i<12;i++){
-    const a=TAU*i/12, x=rimRadius*Math.sin(a), z=rimRadius*Math.cos(a);
-    const place=(g:THREE.BufferGeometry)=>reliefs.push(g.rotateY(a).translate(x,0.55,z));
-    place(new THREE.BoxGeometry(0.71,0.72,0.17).translate(0,0,0.035));
-    place(new THREE.BoxGeometry(0.80,0.095,0.24).translate(0,0.36,0.04));
-    place(new THREE.TorusGeometry(0.235,0.027,6,30).translate(0,0,0.139));
-    for(let petal=0;petal<8;petal++){
-      const b=TAU*petal/8;
-      place(new THREE.SphereGeometry(1,8,5).scale(0.045,0.087,0.028)
-        .translate(0,0.111,0.141).rotateZ(b));
-    }
-  }
-  const sealStone=surface(0xc3b9a0,0.04,0.87);
-  mesh(root,mergeGeometries(reliefs),sealStone);
-  reliefs.forEach(g=>g.dispose());
-  mesh(root, lathe([[0.01,0.63],[2.18,0.63],[2.18,0.82],[2.02,0.91],[1.96,1.08],[1.64,1.14],[1.46,1.55],[1.36,1.62],[1.36,1.78],[1.54,1.86],[1.56,2.04],[1.38,2.13],[0.81,2.15],[0.64,2.45],[0.64,3.05],[0.82,3.18],[0.82,3.36],[0,3.36]]), limestone);
+  // The basin, dressed plinth and instrument bearings are native town
+  // geometry. Both water surfaces and the moving instrument share this datum.
   mesh(root, lathe([[0.01,1.63],[1.58,1.63],[2.33,1.95],[2.45,2.08],[2.44,2.15],[2.31,2.16],[2.2,2.04],[1.3,1.85]]), bronze);
   mesh(root, lathe([[0.01,0.68],[4.78,0.68],[4.78,0.71],[0.01,0.71]]), water);
   mesh(root, lathe([[0.01,2.07],[2.30,2.07],[2.30,2.09],[0.01,2.09]]), water);
-  mesh(root, lathe([[0,3.23],[0.83,3.23],[0.92,3.34],[0.83,3.47],[0.49,3.55],[0.40,3.79],[0.51,3.94],[0.42,4.03],[0,4.03]]), brass);
   const dial = new THREE.Group();
   dial.position.y = 6.25;
   dial.rotation.set(0.08, 1.22, -0.14);

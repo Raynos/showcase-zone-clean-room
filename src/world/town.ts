@@ -18,6 +18,7 @@ import { civicPorch } from './civic-porch';
 import { clockHouse, CLOCK_EAVES } from './clock-house';
 import { armouryHouse } from './armoury-house';
 import { armouryCounter } from './armoury-counter';
+import { orreryBasin, orreryMeridians } from './orrery-basin';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -142,18 +143,7 @@ function plaza(c: Ctx) {
   const cx = TOWN.plazaX, cz = TOWN.plazaZ, R = TOWN.plazaR;
   const g = c.chunks.solid(cx, cz + 1);
   // ---- the Mainspring: a brass orrery fountain. The moving instrument and water are built in mainspring.ts
-  g.at(cx, 0, cz, 0, () => {
-    // the basin: a ring of dressed limestone blocks over a course of fired tile
-    const rim = piece(g, 'fountain-basin', { scale: [1.235, 0.98, 1.235], colors: { stone: STONE_L, course: 0xb99c84 } });
-    // (the dressed ring is trim: this core inside it is the collider and throws the shadow)
-    if (rim) g.cylUp(4.95, 5.15, 0.55, 20, { color: STONE, layer: T.BRICK, uvScale: 0.5, col: 'none' }).colCyl(5.25, 0.8, { at: [0, 0.4, 0] });
-    else {
-      g.cylUp(5.0, 5.25, 0.8, 28, { color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: true, grad: 0.7 });
-      g.torus(5.02, 0.2, 6, 32, { at: [0, 0.82, 0], rot: [PI / 2, 0, 0], color: 0xe9e1d0, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    }
-    g.colCyl(1.75, 2.9, { at: [0, 1.45, 0] });
-
-  });
+  g.at(cx, 0, cz, 0, () => orreryBasin(g));
 
   // ---- rim furniture (the arc toward the main street stays clear: it is the first view from spawn)
   for (const deg of [75, 105, 140, 220, 255, 285]) {
@@ -190,11 +180,7 @@ function plazaPaving(c: Ctx) {
     const a = (i / 12) * PI * 2, big = i % 3 === 0;
     g.box(big ? 0.5 : 0.28, 0.05, big ? 1.5 : 0.9, { at: [cx + Math.sin(a) * 9.9, y + 0.01, cz + Math.cos(a) * 9.9], rot: [0, a, 0], color: BRASS, layer: T.BRASS, col: 'none' });
   }
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * PI * 2, sa = Math.sin(a), ca = Math.cos(a), len = R - 0.9 - 7.9, mid = 7.9 + len / 2;
-    g.box(0.5, 0.04, len, { at: [cx + sa * mid, y + 0.005, cz + ca * mid], rot: [0, a, 0], color: 0x424852, layer: T.METAL, col: 'none' });
-    g.box(0.16, 0.04, len - 0.2, { at: [cx + sa * mid, y + 0.02, cz + ca * mid], rot: [0, a, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-  }
+  g.at(cx, 0, cz, 0, () => orreryMeridians(g, R));
 
 }
 
