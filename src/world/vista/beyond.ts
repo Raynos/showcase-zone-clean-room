@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng, TAU, clamp, fbm, smooth } from '../../core/util';
 import type { Game } from '../../game';
 import { aqueduct } from '../guildcourt';
+import { gableRoof } from '../props';
 import { Geo } from '../../gfx/geo';
 import { GU, WorldMaterial } from '../../gfx/material';
 import { T } from '../../gfx/textures';
@@ -14,8 +15,8 @@ import { HALF, PAL, groundAt, heightRaw } from '../layout';
  *
  *  1. the rim itself (terrain, unchanged: it is what stops the player),
  *  2. a measured highland catchment, one heightfield sewn onto the playable edge,
- *  3. the wider freight yard to the south (ship cranes, rack towers, crate stacks the size of
- *     buildings) and the pylon line that leaves the Arc Field over the north pass,
+ *  3. the wider freight yard to the south (ship cranes, rack towers, grain elevators and their loading
+ *     galleries) and the pylon line that leaves the Arc Field over the north pass,
  *     one merged mesh,
  *  4. the mountains painted on the sky dome (gfx/sky.ts).
  *
@@ -289,12 +290,31 @@ function shipCrane(g: Geo, h: number, color: number, up = false) {
     strut(g, [legX * 0.4, h, sz * legZ * 0.2], [-38 * s, deck + 2 * s, sz * legZ * 0.5], t * 0.3, DARK);
   }
   for (const sx of [-1, 1]) strut(g, [sx * legX, deck, -legZ], [sx * legX, deck, legZ], t * 0.8, color);
-  // the girder: back reach, then the boom
-  g.box(56 * s, 3.4 * s, 5 * s, { at: [-12 * s, deck + 2 * s, 0], color, layer: T.METAL, uvScale: 0.08, col: 'none', grad: 0.85 });
-  g.box(56 * s, 0.9 * s, 5.2 * s, { at: [-12 * s, deck + 0.3 * s, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.1, col: 'none' });
+  // Trolley rails run along two lower chords. The jib folds about the
+  // same horizontal hinge as the stays; a raised crane carries no load.
   const L = 62 * s, ang = up ? 1.05 : 0, hx = 16 * s, hy = deck + 2 * s;
-  const tip: V3 = [hx + Math.cos(ang) * L, hy + Math.sin(ang) * L, 0], mid: V3 = [hx + Math.cos(ang) * L * 0.5, hy + Math.sin(ang) * L * 0.5, 0];
-  g.box(L, 3 * s, 4.4 * s, { at: mid, rot: [0, 0, ang], color, layer: T.METAL, uvScale: 0.08, col: 'none', grad: 0.85 });
+  const tip: V3 = [hx + Math.cos(ang) * L, hy + Math.sin(ang) * L, 0];
+  const mid: V3 = [(hx + tip[0]) / 2, (hy + tip[1]) / 2, 0];
+  const girder = (start: number, length: number, angle: number, sections: number, taper: number) => {
+    g.push().translate(start, hy, 0).rotateZ(angle);
+    for (const side of [-1,1]) {
+      const z = side * 2.5 * s, depth = 5.4 * s;
+      strut(g,[0,0,z],[length,0,z],0.76*s,color);
+      strut(g,[0,depth,z],[length,depth*taper,z],0.70*s,color);
+      for(let bay=0;bay<sections;bay++) {
+        const t0=bay/sections,t1=(bay+1)/sections;
+        const d0=depth*(1+(taper-1)*t0),d1=depth*(1+(taper-1)*t1);
+        strut(g,[t0*length,0,z],[t0*length,d0,z],0.38*s,color);
+        strut(g,[t0*length,bay%2?d0:0,z],[t1*length,bay%2?0:d1,z],0.45*s,color);
+        if(side===1)strut(g,[t0*length,0,-z],[t0*length,0,z],0.5*s,color);
+      }
+      strut(g,[length,0,z],[length,depth*taper,z],0.46*s,color);
+    }
+    strut(g,[length,0,-2.5*s],[length,0,2.5*s],0.66*s,color);
+    g.pop();
+  };
+  girder(-40*s,56*s,0,7,1);
+  girder(hx,L,ang,8,0.34);
   for (const sz of [-1, 1]) {
     strut(g, [legX * 0.4, h, sz * legZ * 0.2], [tip[0] * 0.98, tip[1] + 1.5 * s, sz * 1.6 * s], t * 0.26, DARK);
     if (!up) strut(g, [legX * 0.4, h, sz * legZ * 0.2], [mid[0], mid[1] + 1.5 * s, sz * 1.6 * s], t * 0.26, DARK);
@@ -306,9 +326,18 @@ function shipCrane(g: Geo, h: number, color: number, up = false) {
   if (!up) {
     const tx = hx + L * 0.42;
     g.box(5 * s, 3 * s, 4 * s, { at: [tx, hy - 3 * s, 0], color: DARK, layer: T.METAL, col: 'none' });
-    g.box(3 * s, 1.2 * s, 0.3 * s, { at: [tx, hy - 3.2 * s, 2.1 * s], color: PAL.cyan, emit: 1.8, col: 'none' });
-    for (const sx of [-1, 1]) g.box(0.35 * s, 20 * s, 0.35 * s, { at: [tx + sx * 3 * s, hy - 14.5 * s, 0], color: 0x1a1c20, col: 'none' });
-    g.box(13 * s, 5.4 * s, 5.2 * s, { at: [tx, hy - 27 * s, 0], rot: [0, 0.2, 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', col: 'none' });
+    const loadY = hy - 26 * s;
+    for (const x of [-1,1]) for (const z of [-1,1]) {
+      const cableX = tx + x * 2.02 * s, cableZ = z * 1.33 * s;
+      strut(g,[cableX,hy-3.6*s,cableZ],[cableX,loadY+5*s,cableZ],0.17*s,DARK);
+      strut(g,[cableX,loadY+5*s,cableZ],[tx+x*5.6*s,loadY+2.65*s,z*2.4*s],0.22*s,DARK);
+    }
+    g.box(4.45*s,0.62*s,3.12*s,{at:[tx,loadY+5*s,0],color:DARK,layer:T.METAL,col:'none'});
+    g.box(12*s,5.2*s,5*s,{at:[tx,loadY,0],color:0x897656,layer:T.PLANKS,uvScale:0.45,col:'none'});
+    for(const end of [-1,1]) {
+      for(const z of [-1,1])g.box(0.52*s,5.35*s,0.28*s,{at:[tx+end*5.6*s,loadY,z*2.47*s],color:0x584e3d,layer:T.TIMBER,col:'none'});
+      g.box(0.55*s,0.48*s,5.3*s,{at:[tx+end*5.6*s,loadY-2.8*s,0],color:DARK,layer:T.TIMBER,col:'none'});
+    }
   }
   lamp(g, [legX * 0.4, h + 2.2 * s, 0], 1.5 * s, PAL.red);
   lamp(g, [tip[0], tip[1] + 2 * s, 0], 1.3 * s, PAL.red);
@@ -316,26 +345,38 @@ function shipCrane(g: Geo, h: number, color: number, up = false) {
   for (const sx of [-1, 1]) lamp(g, [sx * legX, deck * 0.42 + 2 * s, legZ + 1.4 * s], 1.0 * s, 0xfff0c8, 1.6);
 }
 
-/** A stack of crates the size of buildings, each tier askew: the Great Stack's big brothers. */
-function megaStack(g: Geo, r: Rng, h: number, base: number) {
-  let y = 0, s = base, i = 0, ox = 0, oz = 0;
-  while (y < h) {
-    const th = Math.min(s * r.range(0.72, 1.0), h - y + 4), ry = r.range(-0.5, 0.5);
-    g.box(s, th, s, { at: [ox, y + th / 2, oz], rot: [0, ry, 0], color: [PAL.crate, 0xb98548, 0xd6a66a][i % 3], layer: i % 2 ? T.CRATE2 : T.CRATE, uv: 'fit', col: 'none', grad: 0.8 });
-    if (i % 2 === 0) g.box(s + 0.5, th * 0.12, s + 0.5, { at: [ox, y + th * 0.5, oz], rot: [0, ry, 0], color: i % 4 ? PAL.cyanDeep : PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.07, col: 'none' });
-    y += th; s *= r.range(0.74, 0.9); i++;
-    ox += r.range(-0.12, 0.12) * s; oz += r.range(-0.12, 0.12) * s;
-    if (s < 7) break;
+/** Harbour granary and elevator. Grain lifts inside the tall headhouse,
+ * crosses the enclosed gallery and falls into a bank of steel bins. */
+function granary(g: Geo, h: number, width: number, roof: number) {
+  const bin = width * 0.21, siloH = h * 0.58, headX = -width * 0.51;
+  for (const x of [-0.09,0.36]) for (const z of [-0.24,0.24]) {
+    const cx = x * width, cz = z * width;
+    g.cylUp(bin*1.04,bin*1.08,5.5,12,{at:[cx,-2.8,cz],color:0x928976,layer:T.BRICK,uvScale:0.18,col:'none'});
+    g.cylUp(bin,bin,siloH,16,{at:[cx,2.55,cz],color:0xafa799,layer:T.METAL,uvScale:0.12,col:'none'});
+    for(const fraction of [0.25,0.53,0.80,1])g.cylUp(bin*1.026,bin*1.026,0.37,16,{
+      at:[cx,2.55+siloH*fraction-0.16,cz],color:0x706d63,layer:T.METAL,col:'none'});
+    g.cylUp(bin*0.15,bin*1.055,bin*0.45,16,{at:[cx,siloH+2.65,cz],color:roof,layer:T.ROOF,col:'none'});
   }
-  strut(g, [ox, y, oz], [ox, y + 9, oz], 0.7, DARK);
-  lamp(g, [ox, y + 10, oz], 1.3, PAL.amber);
-  // a few strays leaning on the foot
-  for (let k = 0; k < 3; k++) { const a = r.range(0, TAU), q = base * r.range(0.3, 0.45); g.box(q, q, q, { at: [Math.cos(a) * base * 0.8, q / 2, Math.sin(a) * base * 0.8], rot: [0, r.range(0, 3), 0], color: k % 2 ? PAL.crate : 0xb98548, layer: T.CRATE, uv: 'fit', col: 'none', grad: 0.75 }); }
+  const headW=width*0.34, headD=width*0.78, eave=h*0.90;
+  g.box(headW,eave+3,headD,{at:[headX,(eave-3)/2,0],color:0xaa9b83,layer:T.BRICK,uvScale:0.20,col:'none'});
+  for(const z of [-1,1]) {
+    for(const x of [-1,1])g.box(1.1,eave+2,1.15,{at:[headX+x*headW*.47,(eave-2)/2,z*headD*.48],color:0x8f8675,layer:T.FREESTONE,uvScale:.27,col:'none'});
+    for(const x of [-0.27,0,0.27])g.box(headW*.15,2.8,.28,{at:[headX+x*headW,eave-3.4,z*headD*.505],color:0x494b42,layer:T.METAL,col:'none'});
+  }
+  g.at(headX,eave,0,0,()=>gableRoof(g,headW+1.2,headD+0.9,h*.078,
+    {color:roof, gable:{color:0xa99a82,layer:T.BRICK},thick:0.55,ov:0.75,ovG:0.82}));
+  const galleryY=siloH+bin*.45+4.0;
+  g.box(width*.90,2.6,3.0,{at:[-width*.02,galleryY,0],color:0x8d816a,layer:T.PLANKS,uvScale:0.22,col:'none'});
+  g.box(width*.92,.51,3.6,{at:[-width*.02,galleryY+1.49,0],color:roof,layer:T.ROOF,col:'none'});
+  // The gallery discharges into both bins in each pair through enclosed chutes.
+  for(const x of [-0.09,0.36])for(const z of [-0.24,0.24]){
+    strut(g,[x*width,galleryY,0],[x*width,siloH+2.75+bin*.45,z*width],.95,0x68685a);
+  }
 }
 
 /** High-bay rack: a steel frame holding containers twenty storeys up, lit along its edges. */
 function rackTower(g: Geo, r: Rng, h: number, w: number, d: number) {
-  const cols = [PAL.orange, PAL.teal, PAL.rust, 0xd9c8a2, PAL.cyanDeep, PAL.slate, PAL.orangeDeep];
+  const cols = [0x9c805e, 0x687870, 0x8d634b, 0xb1a58b, 0x595f58, 0x897c66];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(2, h, 2, { at: [sx * w / 2, h / 2, sz * d / 2], color: 0x4b525c, layer: T.METAL, uvScale: 0.1, col: 'none', grad: 0.7 });
   const lv = Math.floor(h / 10);
   for (let i = 1; i <= lv; i++) {
@@ -349,45 +390,104 @@ function rackTower(g: Geo, r: Rng, h: number, w: number, d: number) {
       g.box(bw, bh, d - 2.4, { at: [sx * (w / 4 + 0.2), y + 0.45 + bh / 2, 0], color: r.pick(cols), layer: T.METAL, uvScale: 0.16, col: 'none', grad: 0.82, jit: 0.06 });
     }
   }
-  for (const sx of [-1, 1]) g.box(0.5, h * 0.92, 0.5, { at: [sx * (w / 2 + 1.1), h * 0.52, d / 2 + 1.1], color: PAL.cyan, emit: 1.5, col: 'none' });
+  // Braced end frames keep the long loading aisles open.
+  for(const side of [-1,1])for(let bay=0;bay<lv;bay++){
+    const y0=bay*h/lv, y1=(bay+1)*h/lv, x=side*w/2;
+    strut(g,[x,y0,-d/2],[x,y1,d/2],0.53,0x776f5e);
+    strut(g,[x,y0,d/2],[x,y1,-d/2],0.49,0x776f5e);
+  }
   // the stacker crane on its roof
   g.box(w * 0.5, 3.4, d * 0.7, { at: [-w * 0.12, h + 2.1, 0], color: PAL.orange, layer: T.PANEL, uvScale: 0.1, col: 'none' });
   strut(g, [-w * 0.12, h + 3, 0], [w * 0.62, h + 8, 0], 1.1, PAL.orange);
   lamp(g, [w * 0.62, h + 9.4, 0], 1.2, PAL.red);
 }
 
-/** Floodlight mast: by day a needle, by night the brightest thing on the horizon. */
+/** A maintenance platform carries two downward-aimed floodlights. */
 function floodMast(g: Geo, h: number) {
-  g.box(1.2, h, 1.2, { at: [0, h / 2, 0], color: 0x4b525c, layer: T.METAL, uvScale: 0.1, col: 'none', grad: 0.7 });
-  g.box(9, 3, 1.4, { at: [0, h + 1.2, 0], color: DARK, layer: T.METAL, col: 'none' });
-  g.box(8, 2.2, 0.3, { at: [0, h + 1.2, -0.8], color: 0xfff0c8, emit: 1.7, col: 'none' });
+  const mast=0x6c6d60;
+  g.cylUp(.52,.94,h+2,8,{at:[0,-2,0],color:mast,layer:T.METAL,col:'none'});
+  strut(g,[-3.05,h,0],[3.05,h,0],.52,mast);
+  for(const side of [-1,1]){
+    strut(g,[0,h-2.2,0],[side*2.9,h,0],.35,mast);
+    g.push().translate(side*2.2,h-.14,0).rotateX(-.53);
+    g.box(2.02,1.38,1.12,{at:[0,-.64,0],color:0x4c504a,layer:T.METAL,col:'none'});
+    g.box(1.51,.91,.12,{at:[0,-.68,-.56],color:0xdfcd9b,emit:.64,layer:T.FLAT,col:'none'});
+    g.box(2.18,.19,1.77,{at:[0,.03,-.23],color:mast,layer:T.METAL,col:'none'});
+    g.pop();
+  }
 }
 
-/** Transmission pylon carrying the Arc Field's output over the pass. Arms along X. */
-function gridPylon(g: Geo, h: number) {
-  const b = h * 0.16;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) strut(g, [sx * b, 0, sz * b], [sx * 1.2, h * 0.86, sz * 1.2], 0.9, 0x56667a);
-  for (const t of [0.3, 0.58]) { const w = b + (1.2 - b) * (t / 0.86); for (const sz of [-1, 1]) strut(g, [-w, h * t, sz * w], [w, h * t, sz * w], 0.5, 0x56667a); for (const sx of [-1, 1]) strut(g, [sx * w, h * t, -w], [sx * w, h * t, w], 0.5, 0x56667a); }
-  g.box(2.4, h * 0.16, 2.4, { at: [0, h * 0.93, 0], color: 0x56667a, layer: T.METAL, col: 'none' });
-  for (const [y, w] of [[0.72, 0.36], [0.86, 0.3], [0.98, 0.2]] as const) {
-    g.box(h * w * 2, 0.8, 1.2, { at: [0, h * y, 0], color: 0x6a7a8e, layer: T.METAL, col: 'none' });
-    for (const sx of [-1, 1]) g.box(0.7, 3.2, 0.7, { at: [sx * h * w * 0.94, h * y - 2, 0], color: PAL.cyan, emit: 1.8, col: 'none' });
+/** The three structures carry six conductors across the head of the pass.
+ * The string caps, conductor clamps and sagging span use the same attachment points. */
+const LINE_ARMS = [[0.67,0.22], [0.80,0.27], [0.93,0.21]];
+const LINE_ANGLE = Math.atan2(24,62);
+function transmissionLine(g: Geo) {
+  const steel = 0x676d67, bolt = 0x575b55, ceramic = 0xada88a;
+  let lastClamps: V3[] = [];
+  for(const [x,z,h] of [[-40,-HALF-46,70],[-64,-HALF-108,78],[-88,-HALF-170,66]]) {
+    const base = beyondH(x,z), half = h*0.125;
+    const world = (u: number, y: number, v: number): V3 => [
+      x+u*Math.cos(LINE_ANGLE)+v*Math.sin(LINE_ANGLE), base+y,
+      z-u*Math.sin(LINE_ANGLE)+v*Math.cos(LINE_ANGLE)];
+    const clamps: V3[] = [];
+    g.at(x,base,z,LINE_ANGLE,()=>{
+      const stages = [0,.21,.39,.53,.67,.80,.93,1];
+      const section = (f: number) => Math.max(.50,half*(1-f)**1.7);
+      for(let i=1;i<stages.length;i++) {
+        const lo=stages[i-1],hi=stages[i],w0=section(lo),w1=section(hi);
+        for(const sx of [-1,1])for(const sz of [-1,1]){
+          let y0=lo*h;
+          if(i===1){
+            const foot=world(sx*w0,0,sz*w0);
+            y0=beyondH(foot[0],foot[2])-base;
+            g.cylUp(1.12,1.62,3,8,{at:[sx*w0,y0-1.9,sz*w0],color:0xa39b8a,layer:T.BRICK,col:'none'});
+          }
+          strut(g,[sx*w0,y0,sz*w0],[sx*w1,hi*h,sz*w1],.57,steel);
+          if(sx===1){
+            strut(g,[sx*w0,y0,sz*w0],[-w1,hi*h,sz*w1],.28,steel);
+            if(i%2===1)strut(g,[-w1,hi*h,sz*w1],[w1,hi*h,sz*w1],.34,steel);
+          }
+          if(sz===-1)strut(g,[sx*w0,y0,sz*w0],[sx*w1,hi*h,w1],.28,steel);
+        }
+      }
+      for(const [f,reach] of LINE_ARMS) for(const side of [-1,1]){
+        const y=h*f,u=side*reach*h,inside=side*section(f);
+        for(const face of [-1,1]){
+          strut(g,[inside,y,face*section(f)],[u,y,0],.46,steel);
+          strut(g,[inside,y-h*.053,face*section(f)],[u,y,0],.38,steel);
+        }
+        const drop=h*.042;
+        strut(g,[u,y,0],[u,y-drop,0],.23,bolt);
+        for(let j=1;j<=4;j++)g.cylUp(.34,.52,.25,7,{at:[u,y-j*drop/5-.12,0],
+          color:ceramic,layer:T.FLAT,col:'none'});
+        g.box(.68,.36,.52,{at:[u,y-drop,0],color:bolt,layer:T.METAL,col:'none'});
+        clamps.push(world(u,y-drop,0));
+      }
+    });
+    for(let i=0;i<lastClamps.length;i++) {
+      const a=lastClamps[i], b=clamps[i], sag=Math.hypot(b[0]-a[0],b[2]-a[2])*.068;
+      const span: V3[] = Array.from({length:9},(_,j)=>{
+        const t=j/8;
+        return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-4*sag*t*(1-t),a[2]+(b[2]-a[2])*t];
+      });
+      g.tube(span,.125,4,{div:8,curve:false,color:0x53584f,layer:T.METAL,col:'none'});
+    }
+    lastClamps=clamps;
   }
-  lamp(g, [0, h * 1.03, 0], 1.0, 0x9ff3ff);
 }
 
 function buildYard(): THREE.Mesh {
   const g = new Geo(), r = new Rng(7301);
   const put = (x: number, z: number, yaw: number, f: () => void) => g.at(x, beyondH(x, z) - 0.6, z, yaw, f);
   // ---- south: the wider freight yard. Front rank close behind the rim, back rank deep in the haze.
-  put(-52, HALF + 74, 0.06, () => shipCrane(g, 84, PAL.orange));
-  put(58, HALF + 98, Math.PI + 0.1, () => shipCrane(g, 96, PAL.orangeDeep, true));
-  put(104, HALF + 62, -0.08, () => shipCrane(g, 76, 0xd9a02a));
+  put(-52, HALF + 74, 0.06, () => shipCrane(g, 84, 0x817863));
+  put(58, HALF + 98, Math.PI + 0.1, () => shipCrane(g, 96, 0x78644f, true));
+  put(104, HALF + 62, -0.08, () => shipCrane(g, 76, 0x8f795a));
   put(-6, HALF + 168, 0.2, () => shipCrane(g, 104, PAL.rust));
-  put(128, HALF + 176, Math.PI - 0.15, () => shipCrane(g, 92, PAL.orange, true));
-  put(8, HALF + 58, 0.2, () => megaStack(g, r, 62, 26));
-  put(-28, HALF + 126, 0.7, () => megaStack(g, r, 92, 34));
-  put(92, HALF + 140, 0.4, () => megaStack(g, r, 84, 30));
+  put(128, HALF + 176, Math.PI - 0.15, () => shipCrane(g, 92, 0x69716a, true));
+  put(8, HALF + 58, 0.2, () => granary(g, 59, 26, 0x64716e));
+  put(-28, HALF + 126, 0.7, () => granary(g, 74, 34, 0x825b48));
+  put(92, HALF + 140, 0.4, () => granary(g, 65, 30, 0x676e65));
   put(34, HALF + 126, 0.05, () => rackTower(g, r, 108, 30, 16));
   put(70, HALF + 52, -0.1, () => rackTower(g, r, 64, 26, 14));
   put(-66, HALF + 150, 0.3, () => rackTower(g, r, 86, 28, 16));
@@ -398,9 +498,7 @@ function buildYard(): THREE.Mesh {
     put(x, z, r.range(-0.1, 0.1), () => { const n = r.int(2, 5); for (let k = 0; k < n; k++) g.box(12.2, 2.6, 2.44, { at: [r.range(-0.4, 0.4), 1.3 + k * 2.6, 0], color: r.pick([PAL.orange, PAL.teal, PAL.rust, 0xd9c8a2, PAL.cyanDeep, PAL.slate]), layer: T.METAL, uvScale: 0.3, col: 'none', grad: 0.85, jit: 0.05 }); });
   }
   // ---- north, behind the Arc Field: the line that carries its charge away over the pass
-  put(-40, -HALF - 46, -0.35, () => gridPylon(g, 70));
-  put(-64, -HALF - 108, -0.35, () => gridPylon(g, 78));
-  put(-88, -HALF - 172, -0.35, () => gridPylon(g, 66));
+  transmissionLine(g);
   g.at(-310, 41, 48, Math.PI/2+0.13, () => aqueduct(g));
   const m = g.mesh(farMat(), false);
   m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = false;
