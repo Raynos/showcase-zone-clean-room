@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 public = Path(__file__).resolve().parents[2] / "public"
-world = ["foundry-grasses", "meadow-stems", "highland-herbs", "quarry-pines",
+world = ["meadow-stems", "highland-herbs", "quarry-pines",
          "foundry-standards", "highland-range", "highland-escarpment",
          "highland-flags", "highland-tracery"]
 models = sorted(p for p in (public / "models").glob("*.webp") if p.stem not in {"warden", "titan"})

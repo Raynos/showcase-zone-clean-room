@@ -52,37 +52,35 @@ function cellHeights(terrain: Terrain): THREE.DataTexture {
 
 const CELLS = 4;
 let tuftTex: THREE.Texture | null = null;
-let stemsTex: THREE.Texture | null = null;
 function tuftAtlas(): THREE.Texture {
   if (!tuftTex) {
-    tuftTex = new PaintLoader().load('tex/foundry-grasses.webp');
+    tuftTex = new PaintLoader().load('tex/meadow-stems.webp');
     tuftTex.colorSpace = THREE.SRGBColorSpace;
     tuftTex.anisotropy = 4;
-    stemsTex = new PaintLoader().load('tex/meadow-stems.webp');
-    stemsTex.colorSpace = THREE.SRGBColorSpace;
-    stemsTex.anisotropy = 4;
   }
   return tuftTex;
 }
 
-/** A square tile of tufts: one upright card each, every vertex carrying the tuft's offset and randoms. */
-function tileGeometry(m: number, cell: number, seed: number): THREE.InstancedBufferGeometry {
-  const vpb = 4, blades = m * m;
-  const pos = new Float32Array(blades * vpb * 3), off = new Float32Array(blades * vpb * 2), rnd = new Float32Array(blades * vpb * 4);
+/** In the near field every third plant has a flexible middle joint. */
+function tileGeometry(m: number, cell: number, seed: number, near: boolean): THREE.InstancedBufferGeometry {
+  const blades = m*m, vertices = blades*4 + (near ? Math.ceil(blades/3)*2 : 0);
+  const pos = new Float32Array(vertices*3), off = new Float32Array(vertices*2), rnd = new Float32Array(vertices*4);
+  let v0 = 0;
   const idx: number[] = [];
   const rng = new Rng(seed);
   // stratified so density is even
   for (let b = 0; b < blades; b++) {
     const ox = ((b % m) + rng.next()) * cell, oz = (Math.floor(b / m) + rng.next()) * cell;
     const r0 = rng.next(), r1 = rng.next(), r2 = rng.next(), r3 = rng.next();
-    const v0 = b * vpb;
+    const vpb = near && b % 3 === 0 ? 6 : 4;
     for (let v = 0; v < vpb; v++) {
       const i = v0 + v;
-      pos[i * 3] = v % 2 ? 0.5 : -0.5; pos[i * 3 + 1] = v < 2 ? 0 : 1;
+      pos[i * 3] = v % 2 ? 0.5 : -0.5; pos[i * 3 + 1] = Math.floor(v / 2) / (vpb / 2 - 1);
       off[i * 2] = ox; off[i * 2 + 1] = oz;
       rnd[i * 4] = r0; rnd[i * 4 + 1] = r1; rnd[i * 4 + 2] = r2; rnd[i * 4 + 3] = r3;
     }
-    idx.push(v0, v0 + 1, v0 + 3, v0, v0 + 3, v0 + 2);
+    for (let k=v0; k<v0+vpb-2; k+=2) idx.push(k,k+1,k+3, k,k+3,k+2);
+    v0 += vpb;
   }
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -106,7 +104,7 @@ const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4(), _box = new THRE
  * and drawn instanced, one instance per tile that is alive, within reach of the camera and
  * inside the view frustum: a single draw call whose vertex count follows what can be seen.
  * A per-tile hash shifts the pattern and re-rolls the tuft randoms so no two tiles match.
- * A tuft is one card turned toward the camera showing a painted fan of fine blades.
+ * Near plants keep their bearings as the player orbits. Distant plants face the lens.
  */
 class Layer {
   mesh: THREE.Mesh;
@@ -143,7 +141,7 @@ class Layer {
       this.hmin[k] = lo; this.hmax[k] = hi; this.live[k] = any;
     }
 
-    const g = this.geo = tileGeometry(m, cell, seed);
+    const g = this.geo = tileGeometry(m, cell, seed, fadeIn === 0);
     const side = Math.ceil((this.reach * 2) / T) + 2;
     this.cap = side * side;
     this.aTile = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4);
@@ -159,7 +157,6 @@ class Layer {
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
       sh.uniforms.uColorMap = { value: terrain.colorMap }; sh.uniforms.uCellH = { value: cellHeights(terrain) };
       sh.uniforms.uTuft = { value: tuftAtlas() };
-      sh.uniforms.uStems = { value: stemsTex };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', /* glsl */ `#include <common>
 attribute vec2 aOff; attribute vec4 aRnd;
@@ -176,10 +173,11 @@ float terrH(vec2 p) {
         .replace('#include <beginnormal_vertex>', /* glsl */ `
 vec4 rnd = fract(aRnd + abs(aTileRnd));
 vec2 wxz = aTile.xy + mod(aOff + aTile.zw, ${T.toFixed(5)});
-// each card turns toward the camera, give or take, so no tuft is ever seen edge-on
+// A fixed bearing in the near meadow keeps stems rooted when the lens orbits.
 vec2 toCam = normalize(uCam.xz - wxz + 1e-4);
 float yaw = (rnd.z - 0.5) * 1.9;
-vec2 fwd = vec2(toCam.x * cos(yaw) - toCam.y * sin(yaw), toCam.x * sin(yaw) + toCam.y * cos(yaw));
+vec2 fwd = ${fadeIn === 0 ? 'vec2(cos(rnd.z*6.28318), sin(rnd.z*6.28318))' :
+  'vec2(toCam.x*cos(yaw)-toCam.y*sin(yaw), toCam.x*sin(yaw)+toCam.y*cos(yaw))'};
 vec3 objectNormal = normalize(vec3(fwd.x * 0.3, 1.0, fwd.y * 0.3));`)
         .replace('#include <begin_vertex>', /* glsl */ `
 const float S = ${size.toFixed(1)};
@@ -199,8 +197,8 @@ float bw = ${bladeW.toFixed(3)} * (0.75 + 0.5 * rnd.w) * step(1e-4, bh) * mix(0.
 // which painted tuft: mostly plain and short, seed heads in drifts, flowers now and then
 float pick = fract(rnd.w * 7.31 + rnd.x * 3.7);
 float seedy = smoothstep(0.42, 0.62, clump);
-float cellI = pick < ${(0.022 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.05 + 0.3 * seedy ? 1.0 : pick < 0.15 + 0.3 * seedy ? 2.0 : 0.0;
-if (cellI == 2.0) { bh *= 0.70; bw *= 0.68; }
+float cellI = pick < ${(0.036 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.045 + 0.22 * seedy ? 1.0 : pick < 0.20 + 0.22 * seedy ? 2.0 : 0.0;
+if (cellI == 2.0) { bh *= 0.75; bw *= 1.12; }
 float flip = rnd.x > 0.5 ? 1.0 : -1.0;
 vTuft = vec2((cellI + 0.5 + position.x * flip * 0.96) / ${CELLS}.0, position.y);
 float y = position.y;
@@ -211,7 +209,7 @@ float flut = sin(uTime * (2.5 + rnd.w * 2.0) + rnd.x * 40.0) * 0.06;
 float lean = ((gust - 0.35) * 1.15 + flut) * uWind.z + (rnd.y - 0.5) * 0.35;
 vec3 p = vec3(-fwd.y * position.x * bw, y * bh, fwd.x * position.x * bw);
 // lean back a little so the card shows from above too
-p.xz -= fwd * y * bh * (0.18 + 0.3 * rnd.y);
+p.xz -= fwd * y*y * bh * (0.12 + 0.22 * rnd.y);
 float bend = y * y;
 p.xz += wdir * lean * bend * bh * 0.9;
 p.y -= abs(lean) * bend * bh * 0.28;
@@ -238,26 +236,23 @@ vGCol = cm.rgb; vTip = y; vWave = gust; vGW = transformed; vRnd = rnd.w; vFar = 
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
 varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRnd; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft, uStems;`)
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
         .replace('#include <map_fragment>', /* glsl */ `
 
 // far cards keep their body as the cut-out thins in the small mips
 vec2 patchUV = vec2(fract(vTuft.x * 4.0), vTuft.y);
 float edge = smoothstep(.025,.12,min(patchUV.x,1.0-patchUV.x));
-float variety = floor(vTuft.x * 4.0);
-vec4 tuft = variety < 2.0
-  ? texture2D(uStems,vec2((variety+patchUV.x)*.5,patchUV.y))
-  : texture2D(uTuft, vTuft);
-// Keep overhanging oat seed heads out of the neighboring tussock's sample.
-if (variety == 2.0) edge *= 1.0 - smoothstep(.54,.68,patchUV.y);
-if (variety == 1.0) edge *= smoothstep(.04,.21,1.0-patchUV.x + patchUV.y*.18);
+vec4 tuft = texture2D(uTuft,vTuft);
 diffuseColor.a = tuft.a * edge * (1.0 + min(vFar * 0.012, 0.32));
 float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
 // Pigment comes from each blade and flower. Ground cover sets the local soil and moisture tint.
 vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),vec3(1.20));
 float dry = smoothstep(.32,.91,vRnd);
-vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.36) * mix(vec3(.81,.86,.64),vec3(.98,.77,.48),dry);
+// Pale ray petals retain their ivory tips beside the darker green stems.
+float flowerTip = step(3.0, floor(vTuft.x*4.0)) * smoothstep(.46,.64,tuft.b);
+vec3 wash = mix(vec3(.84,.89,.69),vec3(.99,.82,.55),dry);
+vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.32) * mix(wash,vec3(1.0),flowerTip);
 gc *= mix(.46,.89,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `

@@ -1,65 +1,155 @@
-"""Bake tapered grass and oat leaves into two cutouts for the wind-animated meadow cards.
-Run with Pillow from the repo root: python tools/tex/meadow.py.
-"""
+"""Draw four highland meadow plants at their in-game scale. Run with uv run --with pillow."""
 import math
 import random
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 W, H, AA = 384, 512, 3
-image = Image.new("RGBA", (2*W*AA,H*AA))
-draw = ImageDraw.Draw(image)
 rng = random.Random(81903)
+dest = Path(__file__).resolve().parents[2] / "public/tex"
 
-def ribbon(curve, width, colour, edge, start=0):
-    left, spine, right = [], [], []
-    for i in range(23):
-        t=i/22
-        x,y=curve(t)
-        tx,ty=curve(min(1,t+.001)) if i<22 else curve(t-.001)
-        dx,dy=tx-x,ty-y
-        if i==22: dx,dy=-dx,-dy
-        norm=math.hypot(dx,dy) or 1
-        nx,ny=-dy/norm,dx/norm
-        r=width*(.82+.18*math.sin(t*math.pi))*(1-t)**.75
-        left.append(((x+nx*r+start)*AA,(y+ny*r)*AA))
-        right.append(((x-nx*r+start)*AA,(y-ny*r)*AA))
-        spine.append(((x+start)*AA,y*AA))
-    draw.polygon(left+spine[::-1],fill=colour)
-    draw.polygon(spine+right[::-1],fill=edge)
 
-for kind in range(2):
-    start=kind*W
-    for stem in range(34 if kind==0 else 22):
-        base=rng.uniform(.16,.84)*W
-        foot=H*(1+rng.uniform(.005,.075))
-        tilt=rng.uniform(-.3,.3)
-        height=H*rng.uniform(.28,.95 if kind==0 else .78)
-        curve_x=rng.uniform(-.1,.1)*W
-        leaf_width=rng.uniform(2.2,4.6)
-        warm=rng.uniform(.17,.83)
-        col=tuple(int(a+(b-a)*warm) for a,b in zip((128,119,77),(217,192,129)))
-        lit=tuple(min(255,int(c*1.17)) for c in col)
-        def blade(t):
-            x=base+W*tilt*t**1.45+curve_x*math.sin(t*math.pi)
-            return x,foot-height*t+.18*height*abs(tilt)*t**3
-        ribbon(blade,leaf_width,lit,col,start)
-    if kind==1:
-        for stem in range(6):
-            base=W*(.26+stem*.092)+rng.uniform(-.03,.03)*W
-            tilt=rng.uniform(-.26,.26)*W
-            height=H*rng.uniform(.70,.97)
-            def stalk(t):
-                return base+tilt*t**1.3,H*1.025-height*t
-            ribbon(stalk,1.45,(192,168,104),(145,127,78),start)
-            for j in range(10):
-                t=.66+.031*j
-                x,y=stalk(t)
-                side=(-1)**j
-                spread=side*(.085-.005*j)*W
-                def grain(v):
-                    return x+spread*v,y-H*.032*math.sin(v*math.pi)-H*.026*v
-                ribbon(grain,2.0,(194,168,109),(147,124,75),start)
-                gx,gy=grain(1)
-                draw.line([((gx+start)*AA,gy*AA),((gx+start+side*7)*AA,(gy-9)*AA)],fill=(188,164,107),width=AA)
-image.resize((2*W,H), Image.Resampling.LANCZOS).save(Path('public/tex/meadow-stems.webp'),lossless=True,method=6)
+def quadratic(a, b, c, t):
+    v = 1-t
+    return (v*v*a[0] + 2*v*t*b[0] + t*t*c[0], v*v*a[1] + 2*v*t*b[1] + t*t*c[1])
+
+
+def pigment(dark, light, amount):
+    return tuple(round(a + (b-a)*amount) for a,b in zip(dark,light))
+
+
+def pixels(points):
+    return [(round(x*AA),round(y*AA)) for x,y in points]
+
+
+def leaf(draw, a, b, c, width, color, flat=False):
+    """Folded blade with a central ridge, a broad lower third and a drawn-out tip."""
+    left, mid, right = [], [], []
+    for i in range(17):
+        t = i/16
+        x,y = quadratic(a,b,c,t)
+        dx = (1-t)*(b[0]-a[0]) + t*(c[0]-b[0])
+        dy = (1-t)*(b[1]-a[1]) + t*(c[1]-b[1])
+        half = width*(.41+.59*math.sin((.13+.87*t)*math.pi))*(1-t)**.65/max(.01,math.hypot(dx,dy))
+        left.append((x-dy*half,y+dx*half))
+        right.append((x+dy*half,y-dx*half))
+        mid.append((x+.22*dy*half,y-.22*dx*half))
+    draw.polygon(pixels(left+mid[::-1]),fill=pigment(color,(252,240,195),.15))
+    draw.polygon(pixels(mid+right[::-1]),fill=color if flat else pigment(color,(73,66,37),.16))
+
+
+def stalk(draw, a,b,c,width,color):
+    draw.line(pixels([quadratic(a,b,c,i/16) for i in range(17)]), fill=color, width=max(1,round(width*AA)))
+
+
+def fescue(draw, n, tall, dry, base):
+    # Individual plants share a loose crown at the soil rather than a row of evenly spaced blades.
+    for _ in range(n):
+        x = base + rng.gauss(0,16)
+        span = rng.uniform(-min(x-9,126),min(W-9-x,128))
+        y = H + rng.uniform(-2,17)
+        length = rng.uniform(.32,1)*tall
+        droop = (.20+.48*abs(span)/128)*length
+        end = (x+span*.98, y-length+droop*.44)
+        elbow = (x+span*.22,y-length-droop)
+        color = pigment((102,116,67) if not dry else (131,116,70),
+                        (199,190,121) if not dry else (229,199,136),rng.random())
+        leaf(draw,(x,y),elbow,end,rng.uniform(2.4,4.8),color)
+
+
+def barley(draw, x, length, lean):
+    root=(x,H+5)
+    bend=(x+lean*.25,H-length*.65)
+    tip=(x+lean,H-length)
+    stalk(draw,root,bend,tip,2.2,(155,144,83))
+    for sign,t in [(-1,.27),(1,.46)]:
+        X,Y=quadratic(root,bend,tip,t)
+        leaf(draw,(X,Y),(X+sign*14,Y-53),(X+sign*47,Y-65),4.1,(172,159,94))
+    # Opposing spikelets lie along the rachis. A long awn springs from each husk.
+    for j in range(10):
+        t=.80+j*.021
+        X,Y=quadratic(root,bend,tip,t)
+        for sign in (-1,1):
+            spread=sign*(4+5*math.sin(j*math.pi/11))
+            head=(X+spread,Y-11)
+            leaf(draw,(X,Y+2),(X+spread*.95,Y-2),head,2.5,(201,176+j,110),True)
+            stalk(draw,head,(head[0]+spread*.52,head[1]-7),(head[0]+spread*.8,head[1]-19+j*.4),.8,(202,182,125))
+
+
+def wild_oat(draw,x,length,lean):
+    base=(x,H+3)
+    bend=(x+lean*.14,H-length*.78)
+    top=(x+lean,H-length)
+    stalk(draw,base,bend,top,1.8,(154,147,96))
+    for j in range(5):
+        at=.69+.065*j
+        X,Y=quadratic(base,bend,top,at)
+        for sign in (-1,1):
+            span=sign*rng.uniform(18,39)*(1-j*.12)
+            end=(X+span,Y+rng.uniform(-9,4))
+            stalk(draw,(X,Y),(X+span*.64,Y-23+j*2),end,1.1,(174,157,100))
+            tip=(end[0]+span*.18,end[1]+rng.uniform(8,16))
+            leaf(draw,end,(end[0]+span*.28,end[1]+7),tip,2.15,(205,183,124),True)
+            stalk(draw,tip,(tip[0]+span*.08,tip[1]+2),(tip[0]+span*.12,tip[1]+8),.75,(197,179,126))
+
+
+def flower(draw,x,y,size):
+    for j in range(11):
+        t=2*math.pi*j/11
+        dx,dy=math.cos(t),math.sin(t)*.62
+        end=(x+dx*size,y+dy*size)
+        leaf(draw,(x,y),(x+dx*size*.52-dy,y+dy*size*.52),end,size*.17,(221,213,177),True)
+    draw.ellipse(pixels([(x-size*.25,y-size*.18),(x+size*.25,y+size*.18)]),fill=(218,171,74))
+
+
+def flowering_stem(draw,x,height):
+    tip=(x+rng.uniform(-25,25),H-height)
+    root=(x,H+5)
+    bend=(x+rng.uniform(-14,14),H-height*.64)
+    stalk(draw,root,bend,tip,2.3,(122,133,70))
+    flower(draw,*tip,rng.uniform(7,11))
+    for j,t in enumerate((.26,.41,.53,.65,.75)):
+        X,Y=quadratic(root,bend,tip,t)
+        sign=(-1)**j
+        span=sign*rng.uniform(19,45)
+        end=(X+span,Y-rng.uniform(21,36))
+        if j>=3:
+            stalk(draw,(X,Y),(X+span*.75,Y-7),end,1.55,(126,134,73))
+            flower(draw,*end,rng.uniform(5,9))
+        else:
+            leaf(draw,(X,Y),(X+span*.46,Y-2),end,3,(128,142,79))
+            for k in range(1,5):
+                u=k/6
+                lx,ly=quadratic((X,Y),(X+span*.46,Y-2),end,u)
+                leaf(draw,(lx,ly),(lx+span*.15,ly-9),(lx+span*.13,ly-15),1.65,(136,146,81))
+
+
+atlas=Image.new("RGBA",(4*W,H))
+for kind in range(4):
+    cell=Image.new("RGBA",(W*AA,H*AA))
+    draw=ImageDraw.Draw(cell)
+    if kind<2:
+        for x in (92,190,270):
+            fescue(draw,12 if not kind else 8,340 if not kind else 272,True,x)
+        if kind==1:
+            for x,h,lean in [(112,369,-24),(232,403,48)]:
+                barley(draw,x,h,lean)
+            for x,h,lean in [(73,304,-8),(145,420,-34),(187,440,23),(277,335,21)]:
+                wild_oat(draw,x,h,lean)
+    elif kind==2:
+        # A low dry tussock, its long outer leaves doubled over under their weight.
+        for x in (144,220):
+            fescue(draw,19,372,False,x)
+        for _ in range(22):
+            x=rng.uniform(133,233)
+            end=(x+rng.choice((-1,1))*rng.uniform(41,121),H-rng.uniform(49,127))
+            leaf(draw,(x,H+4),((x+end[0])*.5,H-rng.uniform(260,385)),end,rng.uniform(3,5),(159,150,97))
+    else:
+        for x in (151,225):
+            fescue(draw,9,230,False,x)
+        for x,h in [(94,260),(130,325),(181,396),(208,310),(259,365),(294,248)]:
+            flowering_stem(draw,x,h)
+    atlas.paste(cell.resize((W,H),Image.Resampling.LANCZOS),(kind*W,0))
+atlas.save(dest/'meadow-stems.webp',quality=88,method=6,exact=True)
+atlas.thumbnail((384,384),Image.Resampling.LANCZOS)
+atlas.save(dest/'preview/meadow-stems.webp',quality=78,method=6,exact=True)
