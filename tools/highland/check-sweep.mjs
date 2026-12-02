@@ -1,4 +1,4 @@
-// Drive the shipping Warden attack through both camera views and both turn directions.
+// Check the Warden's sweep in both views and the quake press at the damage tick.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ async function exercise(G, g) {
   const boss = g.vault.warden, rig = boss.rig.root;
   await G.until(() => boss.state !== 'spawn');
   const attack = boss.def.attacks.find(a => a.id === 'sweepbeam');
-  const feet = ['legL', 'legR'].map(name => rig.getObjectByName(name));
+  const feet = ['bootL', 'bootR'].map(name => rig.getObjectByName(name));
   const bearing = rig.getObjectByName('bearing');
   const src = g.renderer.gl.domElement, small = document.createElement('canvas');
   small.width = 144; small.height = 80;
@@ -31,7 +31,7 @@ async function exercise(G, g) {
     await G.frames(30);
     if (!boss.forceAttack(attack)) throw Error('Sweep could not start from ' + boss.state);
     await G.until(() => boss.state === 'active', 180);
-    const sole = f => f.localToWorld(p.clone().set(0, -1.15, .13));
+    const sole = f => f.localToWorld(p.clone().set(0, -.17, .13));
     let planted;
     const result = { view, frames: 0, angle: 0, footTravel: 0, covered: 0,
       laneError: 0, nearLens: Infinity, whiteFraction: 0 };
@@ -65,6 +65,47 @@ async function exercise(G, g) {
     runs.push(result);
     await G.frames(80);
   }
+  // Sample the actual damage dispatch. The animation for that tick finishes
+  // later in the same update, so read the four pads after the rendered frame.
+  boss.phase = 1; boss.gcd = 90;
+  g.player.teleport(boss.pos.x,boss.pos.y+.05,boss.pos.z+2.8,Math.PI);
+  await G.frames(20);
+  const hurt = g.combat.hurtPlayer.bind(g.combat);
+  let struck = false;
+  g.combat.hurtPlayer = (...args) => {
+    if (args[3] === boss && boss.atk?.id === 'quake') struck = true;
+    return hurt(...args);
+  };
+  const foot = rig.getObjectByName('hammer');
+  const pads = () => [-.17,.17].flatMap(x => [-.17,.17].map(z =>
+    foot.localToWorld(p.set(x,-.595,z)).y-boss.floor));
+  // Read the ends of the exported pieces in their bind-bone space.
+  const mesh = boss.rig.skinned, geo = mesh.geometry, skeleton = mesh.skeleton;
+  const extent = name => {
+    const index = skeleton.bones.findIndex(b => b.name === name);
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i < geo.attributes.position.count; i++) {
+      if (geo.attributes.skinIndex.getX(i) !== index) continue;
+      p.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(mesh.bindMatrix).applyMatrix4(skeleton.boneInverses[index]);
+      low = Math.min(low,p.y); high = Math.max(high,p.y);
+    }
+    return {low,high};
+  };
+  const barrel = extent('ramElbow'), sleeve = extent('plunger'), rod = extent('fist');
+  const ram = window.ramResult = { lift: 0, impact: [], recovery: 0, sleeveOverlap: Infinity };
+  if (!boss.forceAttack(boss.def.attacks.find(a => a.id === 'quake'))) throw Error('Quake unavailable');
+  await G.until(() => {
+    const sleeveY = rig.getObjectByName('plunger').position.y, rodY = rig.getObjectByName('fist').position.y;
+    ram.sleeveOverlap = Math.min(ram.sleeveOverlap, sleeveY+sleeve.high-barrel.low,
+      rodY+rod.high-sleeveY-sleeve.low);
+    if (boss.state === 'windup') ram.lift = Math.max(ram.lift,Math.min(...pads()));
+    if (!struck) return false;
+    ram.impact = pads();
+    return true;
+  },160);
+  await G.until(() => boss.pose.action === 'recover' && boss.pose.t > .9,240);
+  ram.recovery = Math.min(...pads());
+
 }
 const session = process.env.MEDIA_SESSION || 'warden-sweep';
 const page = await connect(browserUrl(session));
@@ -83,4 +124,12 @@ try {
     assert(r.footTravel<.03 && r.laneError<.002);
     assert(r.nearLens<2.6 && r.whiteFraction<.12);
   }
-} finally { page.close(); execFileSync('agent-browser',['--session',session,'close']); }
+  const ram = await page.eval('ramResult');
+  console.log(JSON.stringify(ram));
+  assert(ram.lift > 2.4 && ram.impact.length === 4);
+  assert(ram.impact.every(y => y >= -.01 && y < .035));
+  assert(ram.recovery > .20 && ram.sleeveOverlap > .02);
+} finally {
+  page.close();
+  if (!process.env.MEDIA_KEEP) execFileSync('agent-browser',['--session',session,'close']);
+}
