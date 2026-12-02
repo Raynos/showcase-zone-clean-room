@@ -10,6 +10,8 @@ To play the current checkout, run `npm ci` and `npm run dev`, open the local URL
 
 ## December 2 playable review
 
+**Playable revision** [`99f6824`](https://github.com/Raynos/showcase-zone-clean-room/commit/99f6824). The release passed 29 checks, including startup on all four quality settings, both interiors, cached startup and missing assets. The medium-quality first launch downloaded 8.61 MB before play. The [media library](../media/README.md) contains 507 JPEGs and 22 videos. The [cast sheet](cast.jpg) includes all 38 residents in their own conversations.
+
 | Stop | What to try | Game captures |
 | --- | --- | --- |
 | Brasswick shops | At Voss’s counter, inspect a weapon and rotate it. At Pim’s workshop, expand a fitting to see how the next tier sits on Rook. Voss has 13 weapons to inspect. The purchase check bought all five armour tiers and all three boot tiers, then reloaded the equipped character. | [Armoury and workshop on a phone viewport](equipment-preview.jpg) |
@@ -188,7 +190,7 @@ A level-20 checkpoint run fought through all three phases, opened the strongbox 
 
 | Review | In the game |
 | --- | --- |
-| [Pim’s forge in motion](film/workshop-drive.mp4) | A masonry firebox opens onto the workbench. Smoke passes into the hood beneath the chimney. |
+| [Pim’s forge in motion](film/workshop-drive.mp4) | Pim works at the hearth beneath a masonry arch. The hood carries smoke up the chimney, and the stone pier leaves a clear opening to the street. |
 | [Talk to Yardmaster Odell](captures/05-dialogue-closeup.jpg) | A fitted coat opens over a linen shirt. The dialogue rig moves his jaw, eyes and lids while offering the first contract. |
 | [Brasswick instrument court](captures/instrument-court.jpg) | A working brass instrument rises out of the fountain. Behind it are timber-framed houses, slate roofs and the gate. |
 | [Fight on the road](captures/loaded-forks.jpg) | The track assemblies, ram cylinders and twin forks move through the ordinary combat state machine. |
