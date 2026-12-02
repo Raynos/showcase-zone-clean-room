@@ -94,5 +94,5 @@ for hem in (7, 36, 982, 1014):
     rgb[hem + 1 : hem + 2] *= 1.06
 image = Image.fromarray(np.uint8(rgb.clip(0, 255)))
 image.save(dest / "freight-standard.webp", quality=90, method=6)
-image.thumbnail((384, 384), Image.Resampling.LANCZOS)
+image.thumbnail((256, 256), Image.Resampling.LANCZOS)
 image.save(dest / "preview" / "freight-standard.webp", quality=78, method=6)
