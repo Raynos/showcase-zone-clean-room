@@ -1,0 +1,42 @@
+PLAYTHROUGH 20261202-205239-fresh-to3
+start: true fresh start (level 1, empty save): every number below was played; competent player (uses its tools)
+outcome: STOPPED - reached level 3 (--until-level)
+  stopped at level 3 in Crate Fields {"x":26.9,"y":2.8,"z":28.4} while: grinding to level 3 for "The Gatecrasher" (level 2)
+time: 6m17s wall, 6m16s in-game; kills 28, deaths 0, stalls 0, page reloads survived 0
+
+level reached at (in-game):
+  L1 0m00s       L2 2m15s       L3 6m01s
+
+band    time      kills  deaths  dmg taken  kits
+  1-3   6m16s     28     0       0          0
+
+per level (in-game): time   kills  dmg taken (x max hp)  kits  deaths  XP from quests/field/contracts/kills/bounties/events/other
+  L1   2m15s    10     0      ( 0.0)       0     0        58%   0%   0%  25%   0%   0%   0%
+  L2   3m46s    15     0      ( 0.0)       0     0        47%   0%  11%  37%   6%   0%   0%
+  L3   0m15s    3      0      ( 0.0)       0     0         0%   0%   0% 100%   0%   0%   0%
+
+XP by source: quest 51%, kill 33%, course 9%, contract 5%, bounty 2%
+
+fights with commons (health lost x max hp; kills a fight): level  fights  median lost  worst  median kills  deaths
+  L1   3       0.00         0.00   4             0
+  L2   4       0.00         0.00   4             0
+
+grind: camps cleared 7, bounties paid 2, best streak 7 kills (peak heat 11), field perks 0, tuning cards 0 (Fit tapped 0)
+  rares: none
+  champions: none
+field quests not taken (steps the bot does not play): b1_holes (scan)
+
+tools used: riding lap 1, break 22, post lit 1, breaker 3, fast travel 2, sweep 2
+perks learned: breakpoint (L2)
+
+quests (accepted -> turned in, in-game):
+  First Day on the Yard    0m15s       -> 2m15s
+  The Grand Tour           0m18s       -> 4m51s
+  Borrowed Hooves          0m29s       -> 1m17s
+  Mind Your Aim            2m19s       -> 3m10s
+  Waste Not                2m21s       -> 2m23s
+
+fast travel: 2 jumps, 302 m of walking saved
+
+trouble noted:
+  2m38s L2 (-47.1, 6.5) field quest Count the Holes not taken: the bot does not play scan

@@ -21,6 +21,12 @@ After a normal page reload, the returning-character card showed level 2 and **Co
 
 The live frames also show where the research still has work to do. The slate terraces and gate establish scale in the field. Odell's rounded pauldrons and face remain visible in the close-up, and the overlapping gold rings fill much of the rare-mite impact. Those are concrete targets for the portrait and combat-effects passes.
 
+## December 2 release check
+
+On playable commit `99f6824`, a fresh normal-XP character walked to Odell, accepted First Day on the Yard and took Wren’s riding job. The rider left the loose box through the open side, cleared the 12-ring lap in 27 seconds and handed the horse back. Odell’s hand-in raised the player to level two at 2:15. The player reached level three at 6:01 with 28 kills by the end of the run, zero deaths, zero stalls and zero damage taken. This scripted player used timed dodges and attacks. A separate starter-blade run took damage and returned to Odell with 84 of 120 HP after five mites. [Fresh-save runner report](expedition/level-1-to-3-release.txt) · [Starter-blade run in four frames](odell-first-day.jpg)
+
+Two separate checkpoint fights used the native combat controls. A level-12 Bandsaw character cleared the Vault Warden in 94 seconds with one kit. A level-20 Rail Rifle character cleared the Titan in 161 seconds with zero kits. Neither character died. The Vault check began at the hall entrance with the chamber doors open. The Titan check began at its portal and verified the strongbox, open exit and return of player control after the collapse. [Titan fight and reward exit](titan-final-clear.jpg)
+
 ## Reproducing the route
 
 Start a fresh game and talk to Odell in Brasswick. For the same optional income, take Wren's riding job and turn it in. Walk out the east gate, kill the mites, collect their drops, light Tallyline Post and return to Odell. Accept the available quests. Hand in six scrap, visit the armory and Pim, and do the north range. For a forge test, keep the Shop Blade in the first slot, take it back to the Crate Fields until the pack holds four scrap, return to Pim and use the normal upgrade interaction. Then fight the same enemy type using the same weapon.
