@@ -16,28 +16,16 @@ Bones (driven by src/entities/robots/sentry.ts):
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import foundry, sentry_coil
 
-TEX = 512
-BUILD = dict(ao_dist=0.4, edge_dist=0.03, edge_w=0.008, scale=1.0)
+TEX = 1024
+BUILD = dict(ao_dist=0.4, edge_dist=0.03, edge_w=0.0035, scale=1.0)
 
 YELLOW = 0xf2b632
 CHROME = 0xd8dde2
 CERAMIC = 'wood'        # insulator sheds: slot wood carries the ceramic
 BRASS = 'woodDark'      # field rings and terminals: slot woodDark carries the brass
 LEG_YAW = (PI, PI / 3, -PI / 3)
-
-
-def ring(m, R, n, tube, seg):
-    m.steel(slot=BRASS, texel=0.9)
-    m.torus(R, tube, seg, 4)
-    for i in range(n):
-        a = (i / n) * PI * 2
-        m.glow(emit=0.95, texel=0.5)
-        m.sphere(0.075, 6, 4, at=(math.cos(a) * R, 0, math.sin(a) * R))
-        m.darkmetal(texel=0.5)
-        b = a + 0.4
-        m.box(0.1, 0.13, 0.14, at=(math.cos(b) * R, 0, math.sin(b) * R), rot=(0, -b, 0), bevel=0.02)
 
 
 def make():
@@ -64,10 +52,7 @@ def make():
         # shin, armour panel, hazard cuff
         m.steel(texel=1.0)
         m.strut(K, (0, -1.34, 0.964), 0.105, 0.06, 6)
-        m.panel('body', texel=1.1)
-        m.box(0.26, 0.66, 0.1, at=(0, -0.12, 0.8), rot=(-0.193, 0, 0), bevel=0.03)
-        m.stripe(YELLOW, texel=0.9)
-        m.box(0.19, 0.15, 0.19, at=(0, -0.95, 0.888), rot=(-0.193, 0, 0), bevel=0.012)
+        sentry_coil.knee(m)
         # ram across the knee
         m.darkmetal(texel=0.4)
         m.strut((0, 0.1, 0.3), (0, 0.045, 0.5), 0.045, 0.045, 6)
@@ -123,27 +108,7 @@ def make():
     m.darkmetal(texel=0.3)
     m.cyl(0.15, 0.15, 0.02, 6, at=(0, -0.565, 0), cap=False)
 
-    # ---- mast: column, four ceramic sheds, collar, the discharge ball in three horns ------------
-    m.steel(texel=0.9)
-    m.cyl(0.11, 0.15, 1.15, 8, at=(0, 0.85, 0), cap=False)
-    for k in range(4):
-        y = 0.5 + k * 0.25
-        rb, rt = 0.29 - k * 0.02, 0.2 - k * 0.012
-        m.mat(slot=CERAMIC, surf='paint', metal=0.05, rough=0.35, emit=0, texel=0.9)
-        m.lathe([(0.12, y - 0.05), (rb, y - 0.045), (rb * 0.97, y - 0.02), (rt * 0.72, y + 0.04), (0.11, y + 0.05)], 10, cap=False)
-    m.darkmetal(texel=0.6)
-    m.cyl(0.2, 0.12, 0.12, 9, at=(0, 1.42, 0))
-    m.fixed(CHROME, surf='metal', metal=1.0, rough=0.22, texel=1.0)
-    m.sphere(0.26, 11, 7, at=(0, 1.66, 0))
-    m.glow(emit=1.0, texel=0.7)
-    m.torus(0.272, 0.024, 12, 3, at=(0, 1.66, 0))
-    for k in range(3):
-        a = k * PI * 2 / 3
-        sx, cz = math.sin(a), math.cos(a)
-        m.steel(slot=BRASS, texel=0.5)
-        m.tube([(sx * 0.17, 1.4, cz * 0.17), (sx * 0.42, 1.5, cz * 0.42), (sx * 0.47, 1.74, cz * 0.47), (sx * 0.37, 1.97, cz * 0.37)], 0.024, seg=4, r_end=0.012)
-        m.glow(slot='glow2', emit=1.1, texel=0.3)
-        m.sphere(0.03, 5, 3, at=(sx * 0.365, 1.985, cz * 0.365))
+    sentry_coil.mast(m)
     # vents in the drum between the legs
     for k in range(3):
         a = k * PI * 2 / 3
@@ -226,14 +191,22 @@ def make():
 
     # ---- charge core under the hub -----------------------------------------------------------
     m.bone('core', 'mast', (0, -0.44, 0))
-    m.glow(slot='glow2', emit=0.9, texel=0.8)
-    m.sphere(0.115, 8, 5)
-
+    # The glass hangs in a sprung inspection cage. The lamp alone swells on charge.
+    foundry.bronze(m)
+    m.lathe([(.049,-.074),(.084,-.063),(.087,-.051)],14)
+    m.lathe([(.103,.039),(.106,.059),(.091,.078),(.065,.092)],14)
+    m.glow(slot='glow2',emit=.48,texel=.9)
+    m.lathe([(.047,-.073),(.082,-.046),(.093,.031),(.084,.049)],14)
+    for i in range(4):
+        a = i*PI/2
+        sn,cs=math.sin(a),math.cos(a)
+        m.darkmetal(texel=.7)
+        m.strut((sn*.084,-.061,cs*.084),(sn*.109,.058,cs*.109),.009,.009,6)
     # ---- field rings --------------------------------------------------------------------------
     m.bone('ringA', 'mast', (0, 0.74, 0))
-    ring(m, 0.62, 3, 0.042, 16)
+    sentry_coil.crown(m, .62, 5)
     m.bone('ringB', 'mast', (0, 1.16, 0))
-    ring(m, 0.44, 2, 0.04, 14)
+    sentry_coil.crown(m, .44, 4)
 
     # ---- eye pod -------------------------------------------------------------------------------
     m.bone('eyeP', 'mast', (0, 0, 0))
@@ -242,8 +215,10 @@ def make():
     m.box(0.4, 0.36, 0.26, bevel=0.07)
     m.steel(texel=0.6)
     m.cyl(0.15, 0.16, 0.04, 10, at=(0, 0, 0.125), rot=(PI / 2, 0, 0))
-    m.glow(emit=1.5, texel=1.3)
-    m.sphere(0.125, 10, 4, at=(0, 0, 0.14), scale=(1, 1, 0.45))
+    foundry.bronze(m)
+    m.torus(.115,.018,20,7,at=(0,0,.157),rot=(PI/2,0,0))
+    m.glow(emit=.67, texel=1.3)
+    m.sphere(.104, 18, 8, at=(0, 0, .151), scale=(1, 1, .38))
     m.fixed(0x071015, surf='flat', rough=0.3, texel=0.4)
     m.sphere(0.045, 6, 3, at=(0.01, 0.012, 0.19), scale=(1, 1, 0.5))
     m.paint('body', texel=0.8)

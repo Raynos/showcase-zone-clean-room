@@ -27,8 +27,7 @@ export function makeSentry(look: RobotLook): RobotRig {
   rig.slump = (k, tm) => {
     body.position.y -= 0.42 * k; body.rotation.z += 0.12 * k;
     mastP.rotation.x += 0.5 * k; mastP.rotation.z = 0.2 * k;
-    ringA.position.y -= 0.4 * k; ringB.position.y -= 0.62 * k;
-    ringA.rotation.x += 0.5 * k; ringB.rotation.z += 0.6 * k;
+    ringA.position.y -= .013*k; ringB.position.y -= .009*k;
     eye.rotation.x += 0.9 * k;
     core.scale.setScalar(core.scale.x * (1 - k) + (0.8 + Math.sin(tm * 31) * 0.12) * k);
   };
@@ -85,8 +84,10 @@ export function makeSentry(look: RobotLook): RobotRig {
     mastP.rotation.x = c.top * 1.32;
     mastP.scale.y = c.sq;
     spinA += c.rsp * dt; spinB -= c.rsp * 1.35 * dt;
-    ringA.position.y = 0.74 + c.ra + Math.sin(tm * 2.1) * 0.03; ringB.position.y = 1.16 + c.rb + Math.cos(tm * 1.7) * 0.03;
-    ringA.rotation.set(c.tiltA, spinA, c.tiltA * 0.6); ringB.rotation.set(c.tiltB, spinB, -c.tiltB * 0.6);
+    // The two collectors travel on exposed lengths of spindle between the porcelain skirts.
+    ringA.position.y = .701 + Math.max(-.064, Math.min(.074, c.ra*.23));
+    ringB.position.y = 1.153 + Math.max(-.048, Math.min(.062, c.rb*.16));
+    ringA.rotation.set(0,spinA,0); ringB.rotation.set(0,spinB,0);
     eyeP.rotation.y = c.ey; eye.rotation.x = c.ep;
     // the capacitor carousel creeps round against ring A; the charge core swells with the charge
     spinC -= c.rsp * 0.22 * dt; collar.rotation.y = spinC;
