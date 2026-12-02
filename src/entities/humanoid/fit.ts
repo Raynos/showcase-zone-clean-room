@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import type { ModelInstance, Palette } from '../../gfx/models';
 import { SK } from './anim';
 import { COVERS_CROWN, COVERS_HEAD, KITS, tierOf } from './kits';
-import type { RibbonSpec } from './ribbon';
+import { ROOK_NECKCLOTH, type RibbonSpec } from './ribbon';
 import type { Face, FaceShape, HumanLook } from './types';
 import { weaponTag } from './weapons';
 
@@ -110,7 +110,7 @@ export function fitLook(look: HumanLook): Fit {
       hide: () => false,
       bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.80,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
-      ribbons: [{ n: 14, segLen: 0.070, w0: 0.092, w1: 0.080, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.50, stiff: 0.20, phase: 0 }],
+      ribbons: [{ ...ROOK_NECKCLOTH, color: accent, stripe: shade(accent,.92) }],
       face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
     };
   }

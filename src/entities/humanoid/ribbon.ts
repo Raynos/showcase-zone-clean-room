@@ -12,6 +12,8 @@ export interface RibbonSpec {
   segLen: number;
   /** half-width at the anchor and at the free end */
   w0: number; w1: number;
+  /** A gathered neckcloth opens out below its knot and ends in an oblique, worn hem. */
+  gathered?: boolean;
   color: number;
   /** colour of the stripes near the free end (0 = none) */
   stripe?: number;
@@ -24,12 +26,37 @@ export interface RibbonSpec {
   phase?: number;
 }
 
+export const ROOK_NECKCLOTH = {
+  n: 14, segLen: .070, w0: .0226, w1: .141, gathered: true,
+  anchor: [.081,.235,-.146], heavy: .50, stiff: .20,
+} satisfies Omit<RibbonSpec, 'color'>;
+
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
 const _pin = new THREE.Vector3(), _hip = new THREE.Vector3(), _chest = new THREE.Vector3();
 const _seg = new THREE.Vector3(), _d = new THREE.Vector3();
+const _inBlade = new THREE.Vector3(), _surface = new THREE.Vector3();
+const _worldToBlade = new THREE.Matrix4(), _bodyToBlade = new THREE.Matrix4(), _bladeToBody = new THREE.Matrix4();
+
+// The stowed sword's local negative X faces away from the coat. Let the
+// gathered cloth drape over that face and fall away at either edge.
+interface CarriedSword { object: THREE.Object3D; base: THREE.Object3D; tip: THREE.Object3D }
+function drapeOverBlade(point: THREE.Vector3, toBlade: THREE.Matrix4, fromBlade: THREE.Matrix4, sword: CarriedSword) {
+  _inBlade.copy(point).applyMatrix4(toBlade);
+  const { x, y, z } = _inBlade, tip = sword.tip.position, base = sword.base.position;
+  if (x <= -.039 || y < .015 || y > tip.y+.07) return;
+  const t = THREE.MathUtils.clamp((y - base.y) / (tip.y - base.y), 0, 1);
+  const offset = Math.abs(z - THREE.MathUtils.lerp(base.z, tip.z, t));
+  const width = y < base.y ? .109 : .080 - .022*t;
+  const across = 1 - THREE.MathUtils.smoothstep(offset, width, width+.092);
+  const length = THREE.MathUtils.smoothstep(y, .015, .065) * (1 - THREE.MathUtils.smoothstep(y, tip.y, tip.y+.07));
+  if (across * length === 0) return;
+  _inBlade.x -= (.039+x)*across*length;
+  point.copy(_inBlade).applyMatrix4(fromBlade);
+}
 
 export class Ribbon {
   mesh: THREE.Mesh;
+  private readonly columns: number;
   private p: THREE.Vector3[] = [];
   private q: THREE.Vector3[] = [];
   private loc: THREE.Vector3[] = [];
@@ -45,26 +72,37 @@ export class Ribbon {
     const n = spec.n, rings = n + 1;
     for (let i = 0; i < rings; i++) { this.p.push(new THREE.Vector3()); this.q.push(new THREE.Vector3()); this.loc.push(new THREE.Vector3()); }
     const g = new THREE.BufferGeometry();
-    const vc = rings * 10;
+    const columns = this.columns = spec.gathered ? 13 : 5, stride = columns * 2;
+    const vc = rings * stride;
     const pos = new Float32Array(vc * 3), nor = new Float32Array(vc * 3), col = new Float32Array(vc * 3), uv = new Float32Array(vc * 2);
     const lay = new Float32Array(vc).fill(T.CANVAS), emi = new Float32Array(vc);
     const c = new THREE.Color(spec.color), cs = new THREE.Color(spec.stripe || spec.color);
+    // Undyed weft shows through the madder-coloured face of the neckcloth.
+    if (spec.gathered) {
+      const weft = new THREE.Color(0xc8a58b);
+      c.lerp(weft, .20);
+      cs.lerp(weft, .26);
+    }
     const idx: number[] = [];
     for (let i = 0; i < rings; i++) {
       const u = i / n;
       // The woven selvedge darkens at the hem.
       const striped = !!spec.stripe && i === n;
       const k = 0.82 + 0.18 * u;
-      for (let j = 0; j < 10; j++) {
-        const o = i * 10 + j, cc = striped ? cs : c, back = j >= 5 ? 0.83 : 1;
-        col[o * 3] = cc.r * k * back; col[o * 3 + 1] = cc.g * k * back; col[o * 3 + 2] = cc.b * k * back;
-        uv[o * 2] = (j % 5) * 0.056; uv[o * 2 + 1] = u * n * spec.segLen * 4;
+      for (let j = 0; j < stride; j++) {
+        const o = i * stride + j, cross = (j % columns) / (columns - 1);
+        const cc = striped ? cs : c, back = j >= columns ? 0.83 : 1;
+        const selvedge = spec.gathered && (cross === 0 || cross === 1) ? .85 : 1;
+        const tone = k * back * selvedge;
+        col[o * 3] = cc.r * tone; col[o * 3 + 1] = cc.g * tone; col[o * 3 + 2] = cc.b * tone;
+        uv[o * 2] = cross * (spec.gathered ? spec.w1 * 8 : .224);
+        uv[o * 2 + 1] = u * n * spec.segLen * 4;
       }
       if (i < n) {
-        for (let j = 0; j < 4; j++) {
-          const a = i * 10 + j, b = a + 10;
+        for (let j = 0; j < columns-1; j++) {
+          const a = i * stride + j, b = a + stride;
           idx.push(a, a + 1, b + 1, a, b + 1, b);
-          idx.push(a + 5, b + 6, a + 6, a + 5, b + 5, b + 6);
+          idx.push(a + columns, b + columns + 1, a + columns + 1, a + columns, b + columns, b + columns + 1);
         }
       }
     }
@@ -85,9 +123,14 @@ export class Ribbon {
    * @param c0,c1  body collision capsule (world), radius r
    * @param inv    world -> mesh-parent matrix
    */
-  update(dt: number, time: number, anchor: THREE.Vector3, side: THREE.Vector3, back: THREE.Vector3, c0: THREE.Vector3, c1: THREE.Vector3, r: number, floorY: number, inv: THREE.Matrix4, scale: number) {
+  update(dt: number, time: number, anchor: THREE.Vector3, side: THREE.Vector3, back: THREE.Vector3, c0: THREE.Vector3, c1: THREE.Vector3, r: number, floorY: number, inv: THREE.Matrix4, scale: number, sword?: CarriedSword) {
     const s = this.spec, n = s.n, L = s.segLen * scale, heavy = s.heavy ?? 0, ph = s.phase ?? 0;
     const p = this.p, q = this.q;
+    if (sword) {
+      _worldToBlade.copy(sword.object.matrixWorld).invert();
+      _bladeToBody.multiplyMatrices(inv,sword.object.matrixWorld);
+      _bodyToBlade.copy(_bladeToBody).invert();
+    }
     if (!this.started || anchor.distanceToSquared(this.lastAnchor) > 9) {
       this.lastAnchor.copy(anchor);
       this.previousStep = 0;
@@ -157,6 +200,7 @@ export class Ribbon {
           _d.copy(p[i]).sub(_c);
           const dd = _d.length();
           if (dd < r && dd > 1e-5) p[i].addScaledVector(_d, (r - dd) / dd);
+          if (sword && i > 1) drapeOverBlade(p[i],_worldToBlade,sword.object.matrixWorld,sword);
           if (p[i].y < floorY + 0.02) p[i].y = floorY + 0.02;
         }
       }
@@ -168,7 +212,7 @@ export class Ribbon {
     for (let i = 0; i <= n; i++) loc[i].copy(p[i]).applyMatrix4(inv);
     _w.copy(side).transformDirection(inv);
     const P = this.pos.array as Float32Array, N = this.nor.array as Float32Array;
-    const is = 1 / scale;
+    const columns = this.columns, stride = columns * 2;
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       _t.copy(loc[Math.min(n, i + 1)]).sub(loc[Math.max(0, i - 1)]).normalize();
@@ -180,22 +224,40 @@ export class Ribbon {
       _n.crossVectors(_b, _t).normalize();
       _b.multiplyScalar(Math.cos(tw)).addScaledVector(_n, Math.sin(tw));
       _n.crossVectors(_b, _t).normalize();
-      const hw = (s.w0 + (s.w1 - s.w0) * Math.sqrt(u)) * scale * is;
+      const unfold = THREE.MathUtils.smoothstep(u,0,.25);
+      const cut = THREE.MathUtils.smoothstep(u,.68,1);
+      const widthProfile = s.gathered ? unfold*(1-.28*cut) : Math.sqrt(u);
+      const hw = s.w0 + (s.w1 - s.w0) * widthProfile;
       // A shallow bias fold runs down the cloth. The hem moves furthest in the breeze.
       const c = loc[i], phase = 0.52 * i + 0.26 * Math.sin(time * 2.1 + u * 3 + ph);
-      for (let j = 0; j < 10; j++) {
-        const v = (j % 5) / 2 - 1, top = j < 5 ? 1 : -1;
+      for (let j = 0; j < stride; j++) {
+        const v = 2*(j % columns)/(columns-1) - 1, top = j < columns ? 1 : -1;
         const angle = 2.7 * v + phase;
-        const depth = hw * 0.23 * Math.sin(angle) + 0.002 * top;
-        const o = (i * 10 + j) * 3;
-        P[o] = c.x + _b.x * hw * v + _n.x * depth;
-        P[o+1] = c.y + _b.y * hw * v + _n.y * depth;
-        P[o+2] = c.z + _b.z * hw * v + _n.z * depth;
-        _a.copy(_n).addScaledVector(_b,-0.621 * Math.cos(angle)).normalize().multiplyScalar(top);
+        // Tight pleats emerge from the binding. Their amplitude falls as the
+        // bias-cut cloth opens, leaving a shallow lengthwise fold in the tail.
+        const pleat = s.gathered ? .16 + .11*(1-unfold) - .055*cut : 0;
+        const foldAngle = 7.4*v + 1.6*Math.sin(u*3.1) + u*.32*Math.sin(time*1.2+ph);
+        const depth = hw*(.23*Math.sin(angle)+pleat*Math.sin(foldAngle))+.0018*top;
+        const nick = Math.max(0,1-Math.abs(v+.33)*6)*.097 + Math.max(0,1-Math.abs(v-.66)*7)*.043;
+        const hem = s.gathered ? -cut*(.043*(v+1)+nick) : 0;
+        const o = (i * stride + j) * 3;
+        P[o] = c.x + _b.x*hw*v + _n.x*depth + _t.x*hem;
+        P[o+1] = c.y + _b.y*hw*v + _n.y*depth + _t.y*hem;
+        P[o+2] = c.z + _b.z*hw*v + _n.z*depth + _t.z*hem;
+        if (sword && i > 0) {
+          _surface.fromArray(P,o);
+          drapeOverBlade(_surface,_bodyToBlade,_bladeToBody,sword);
+          _surface.toArray(P,o);
+        }
+        const slope = .621*Math.cos(angle) + pleat*7.4*Math.cos(foldAngle);
+        _a.copy(_n).addScaledVector(_b,-slope).normalize().multiplyScalar(top);
         N[o] = _a.x; N[o+1] = _a.y; N[o+2] = _a.z;
       }
     }
     this.pos.needsUpdate = true; this.nor.needsUpdate = true;
+    // Where the sheet bears against the stowed iron its surface changes shape
+    // across the width as well as down the spine. Shade that final surface.
+    if (sword) this.mesh.geometry.computeVertexNormals();
   }
   dispose() { this.mesh.geometry.dispose(); }
 }

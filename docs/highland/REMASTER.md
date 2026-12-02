@@ -66,6 +66,8 @@ Six limestone fragments form a low bank beside the wheel ruts on the Brasswick f
 
 The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)
 
+Rook ties the neckcloth on the shoulder opposite the sword grip. The simulated linen opens from a 48 mm binding into a 28 cm folded tail. In 78 sampled idle, jogging and settling poses, the cloth cleared the meshes of all three stowed swords. The upper row shows the previous cut. The lower row shows the new binding, folds and running silhouette. [Rook in the field](neckcloth.jpg) · [Linen surface by colormass and Rico Cilliers](https://polyhaven.com/a/rough_linen)
+
 At the western farms and on the hay carts, two cords press into each bale. Cut stems, sheaths and their surface normals are generated from a fixed seed. The field scarecrows wear a tied work shirt and a slouched straw hat. [Western harvest yard](harvest-yard.jpg) · [Straw material generator](../../tools/tex/baled-straw.py)
 
 The ground along the freight route blends scanned dry loam and stony gravel. The light responds to the stones’ recorded surface normals and roughness. The tracks follow the distance travelled along each road and around its turns. [In-game road surface](captures/quarry-soil.jpg) · [Brown Mud Dry by Rob Tuytel](https://polyhaven.com/a/brown_mud_dry) · [Stony Dirt Path by eye-candy.xyz](https://polyhaven.com/a/stony_dirt_path) · [CC0 licence](https://polyhaven.com/license)

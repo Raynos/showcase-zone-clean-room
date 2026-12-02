@@ -189,9 +189,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const back = new THREE.Object3D(); back.position.set(0, 0.04, -fit.backDepth); chest.add(back);
   const backMount = new THREE.Object3D(); back.add(backMount);
 
-  // cloth is flat, so the fresnel rim would wash it out: it gets its own rim-less material
-  const clothMat = fit.ribbons.length ? new WorldMaterial() : null;
-  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = false; body.add(r.mesh); meshes++; tris += spec.n * 16; return r; });
+  // Cloth shares the figure's bounced light. Keep its grazing edge subdued.
+  const clothMat = fit.ribbons.length ? new WorldMaterial({rim:true}) : null;
+  if (clothMat) clothMat.rim.value.w = .012;
+  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = false; body.add(r.mesh); meshes++; tris += r.mesh.geometry.index!.count / 3; return r; });
 
   // ---- first person: the eye camera skips the head's triangles (moved to the end of a private index) and the cloth
   let fpFn: ((cam: THREE.Camera) => FpDraw) | null = null;
@@ -678,7 +679,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const rad = (0.075 + fit.backDepth * 0.36) * sc;
         for (const r of ribbons) {
           _anchor.set(r.spec.anchor[0], r.spec.anchor[1], r.spec.anchor[2]).applyMatrix4(cw);
-          r.update(dt, time, _anchor, _side, _back, _c0, _c1, rad, floorY, _inv, sc);
+          const stowedSword = r.spec.gathered && weapon?.kind === 'sword' && weapon.object.parent === backMount ? weapon : undefined;
+          r.update(dt, time, _anchor, _side, _back, _c0, _c1, rad, floorY, _inv, sc, stowedSword);
         }
       }
       if (out) { pose.weapon = pw; pose.drawn = pd; }

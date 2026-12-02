@@ -1,12 +1,10 @@
 // Run with npx tsx tools/highland/check-scarf.ts
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Ribbon, type RibbonSpec } from '../../src/entities/humanoid/ribbon';
+import { Ribbon, ROOK_NECKCLOTH } from '../../src/entities/humanoid/ribbon';
+import { HERO_LOOK } from '../../src/entities/humanoid/looks';
 import { GU } from '../../src/gfx/material';
-const scarf: RibbonSpec = {
-  n: 14, segLen: .070, w0: .092, w1: .080, heavy: .50, stiff: .20,
-  color: 0x884c36, anchor: [0,0,0],
-};
+const scarf = { ...ROOK_NECKCLOTH, color: HERO_LOOK.accent! };
 const material = new THREE.MeshBasicMaterial();
 const side = new THREE.Vector3(1,0,0), back = new THREE.Vector3(0,0,-1);
 const anchor = new THREE.Vector3(), hip = new THREE.Vector3(), chest = new THREE.Vector3();
@@ -57,7 +55,14 @@ function settledHem(wind: number) {
   hip.set(0,.77,-.08); chest.set(0,1.15,-.08); inv.identity();
   for (let i=0;i<=600;i++) ribbon.update(i===0 ? 0 : 1/60,i/60,anchor,side,back,hip,chest,.155,0,inv,1);
   const verts = ribbon.mesh.geometry.getAttribute('position');
-  const tip = .5*(verts.getX(scarf.n*10+2)+verts.getX(scarf.n*10+7));
+  const stride = verts.count/(scarf.n+1), columns=stride/2, middle=(columns-1)/2;
+  const tip = .5*(verts.getX(scarf.n*stride+middle)+verts.getX(scarf.n*stride+middle+columns));
+  const point = (i: number) => new THREE.Vector3().fromBufferAttribute(verts,i);
+  // The binding at the back of the authored neck wrap has a 24 mm radius.
+  const binding = point(0).distanceTo(point(columns-1));
+  assert.ok(binding>.044 && binding<.049, 'tail does not fit inside the neck binding');
+  const spread = point(4*stride).distanceTo(point(4*stride+columns-1));
+  assert.ok(spread>.26 && spread<.30, 'gather failed to open out below the knot');
   ribbon.dispose();
   return tip;
 }

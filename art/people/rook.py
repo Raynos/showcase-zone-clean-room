@@ -412,8 +412,8 @@ def scarf(m):
     for i in (0,-1):
         m.tube(rings[i]+[rings[i][0]], .0022, seg=5)
     # The gathered end crosses the mantle at the live cloth's attachment.
-    m.tube([(-.101,.266,-.065),(-.108,.257,-.089),(-.092,.247,-.119),
-            (-.081,.235,-.146)], .024, seg=9)
+    m.tube([(.101,.266,-.065),(.108,.257,-.089),(.092,.247,-.119),
+            (.081,.235,-.146)], .024, seg=9)
 
 
 def make():
