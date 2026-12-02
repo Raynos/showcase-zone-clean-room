@@ -93,7 +93,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/brasswick-square', use: 'golden:town-square-morning', title: 'Brasswick, the town square',
     where: 'Brasswick plaza, hero at (-10, 0) looking west down the main street; 08:12.',
     why: 'The hub every session starts from: warm plaster, slate and brass under a low morning sun (docs/LOOK.md, Light). Built in src/world/town.ts.',
-    what: 'Rook from behind at the brass orrery fountain in the plaza, timber and plaster houses with orange roofs either side, the clock tower behind; Yardmaster Odell\'s waypoint diamond at 26 m and a cyan guide line on the cobbles leading to him. Zone chat line top left.' },
+    what: "The brass orrery fills the middle of the fountain, with Rook facing it from the dark stone paving. Brasswick’s masonry towers and timbered houses rise on either side." },
   { id: 'zone/brasswick-market', use: 'golden:market-street', title: 'Brasswick, the market street',
     where: 'South-west quarter of Brasswick, hero at (-45, -24); 10:30.',
     why: 'Dense, readable props at walking pace: stalls, awnings, crates (docs/LOOK.md, Materials).',
@@ -101,23 +101,23 @@ const MEDIA_SHOTS = [
   { id: 'zone/brasswick-stable', hour: 9.5, title: 'Brasswick, the stable and paddock',
     where: 'West side of town, Stable Hand Wren at (-86, 32); the loaner horse is here.',
     why: 'Mounts start here: the stable hand lends the horse (src/world/west/mounts.ts). The paddock leads out to the riding course.',
-    async setup(G, g) { await MS.vista(G, g, -74, 22, -88, 36, { pitch: 0.08, zoom: 1.3 }); }, what: 'The paddock fence and the stable\'s orange roof, Stable Hand Wren (waypoint at 15 m) and a second townsperson under it, the town wall and grey mountains behind.' },
+    async setup(G, g) { await MS.vista(G, g, -74, 22, -88, 36, { pitch: 0.08, zoom: 1.3 }); }, what: "Rook stands by the timber paddock fence outside Brasswick’s stable. A yard worker, roof pennant and an opening through the stone wall stand against the distant mountain." },
   { id: 'zone/brasswick-trophy-wall', hour: 16, title: 'Brasswick, the trophy wall and contract board',
     where: 'East end of the plaza, trophy wall at (-11, 12), contract board at (-11, -12).',
     why: 'The kill-contract board pays for each enemy kind; the first kill of each hangs a trophy here with a joke title (ZONE-DESCRIPTION.md, Quests and economy; src/world/trophies.ts).',
-    async setup(G, g) { await MS.vista(G, g, -20, 9, -11, 12, { pitch: 0.06, zoom: 1.1, off: 0.2 }); }, what: 'The YARD TROPHIES board with its round plaques under a little roof, hazard-striped walls and cyan lamps; Dobbin Pike walking past with a crate.' },
+    async setup(G, g) { await MS.vista(G, g, -20, 9, -11, 12, { pitch: 0.06, zoom: 1.1, off: 0.2 }); }, what: "The Yard Trophies panel displays round brass plaques under a tiled canopy. A yellow objective marker, passers-by and the signal post frame the working courtyard." },
   { id: 'zone/brasswick-night', use: 'golden:town-night', title: 'Brasswick at night',
     where: 'Main street, hero at (-60, 0) looking east; 22:00.',
     why: 'Night is lit by the town itself: lanterns, windows and a baked lamp map (docs/LOOK.md, Light; AAA-PLAN run 2).',
-    what: 'The east gate arch at 22:00: string lights, cyan lamps along the wet street, the BRASSWICK sign in lights over the arch. Reads well; the street is lit by the town, not the moon.' },
+    what: "Lamps light the BRASSWICK lettering and masonry arch at night. Their warm reflections follow the wet cobbles under the portcullis." },
   { id: 'zone/brasswick-storm', hour: 19.4, weather: 'storm', title: 'Brasswick in a storm',
     where: 'The plaza during Storm Hour (a quest turns the zone to an evening storm until four beacons are lit).',
     why: 'Weather changes the whole zone: rain, wet ground, lightning and a dark grade (src/world/environment.ts, src/gfx/rain.ts).',
-    async setup(G, g) { await MS.vista(G, g, -14, 4, -45, 0, { pitch: 0.05, zoom: 1.3 }); }, what: 'The plaza at 19:24 in the storm: rain streaks, puddle reflections of warm windows and lamps, the clock tower lit. Zone chat shows adventurers reacting to the storm.' },
+    async setup(G, g) { await MS.vista(G, g, -14, 4, -45, 0, { pitch: 0.05, zoom: 1.3 }); }, what: "Rain streaks run across the plaza. The clock tower and orrery fountain frame Rook while warm window and street light catches the wet paving." },
   { id: 'zone/east-gate', use: 'golden:blast-wall-gate', title: 'The Blast Wall gate, looking east',
     where: 'Brasswick east gate, hero at (-1.5, 0); 15:00. The west half is peaceful, the east is combat.',
     why: 'The one way across into the combat half, framed as a threshold with the bands beyond (ZONE-DESCRIPTION.md, Shape).',
-    what: 'Inside the Blast Wall gate looking east: steel portcullis teeth, cyan strips, hazard stripes; through the gate the Crate Fields\' great crate stack and the Slagworks chimneys.' },
+    what: "Rook stands beneath the deep limestone vault of the east gate. The teeth of the raised portcullis frame the Great Stack and paired smelter chimneys across the road." },
   { id: 'zone/skyline-from-town', hour: 17.2, title: 'The skyline from town',
     where: 'Brasswick plaza (-30, 0), camera low and pitched up toward the north-east.',
     why: 'Sky traffic, the freighter lanes and far landmarks make the zone feel part of a bigger world (src/world/vista/, AAA-PLAN phase 7).',
@@ -231,9 +231,9 @@ const MEDIA_SHOTS = [
     where: 'Fourth room of the vault, underground at (200, -54, -60).',
     why: 'Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).', what: 'Inside the vault, the Warden\'s hall: the Vault Warden (phase 1 of 3, level 12) on a reflective floor with red sweep lines and cyan light bars; boss bar at the top.' },
   { id: 'zone/gauntlet', hour: 13, title: 'The gauntlet courts',
-    where: 'South, court A at (62, -203); the start post is at (88, -203).',
+    where: 'Inside Court I, just through the south door. The start console is at (88, -203).',
     why: 'Wave survival in three sealed courts, five waves, an elite in the middle waves (ZONE-DESCRIPTION.md, The east).',
-    async setup(G, g) { await MS.vista(G, g, 88, -203, 62, -203, { pitch: 0.35, zoom: 1.6, level: 18 }); }, what: 'The gauntlet\'s court gate from the start post: the gate with its glowing sill, the wet court floor, the START THE GAUNTLET prompt. Weak: the camera sits high over the hero, who is out of frame, and the courts themselves are behind the wall.' },
+    async setup(G, g) { await MS.vista(G, g, 88, -196.3, 87, -214, { pitch: -0.12, zoom: 1.08, level: 18, y: 0.83 }); }, what: "Rook faces the central floor markings of Court I. The guild’s banners and spectator arcade line the north wall below the quarry face." },
   { id: 'zone/gauntlet-wave', use: 'golden:gauntlet-wave', title: 'The gauntlet, mid-wave',
     where: 'Court A, a wave running; 13:00.',
     why: 'Golden frame 22: crowd combat.', what: 'Court A of the gauntlet, wave 1 of 5: crate mites closing on the hero, red and orange attack rings on the floor, damage numbers.' },
@@ -253,16 +253,20 @@ const MEDIA_SHOTS = [
   // ================================================================ hud
   { id: 'hud/exploring', use: 'hm:town-idle', views: ['p', 'l', 'd'], title: 'Exploring',
     where: 'Brasswick plaza, level 3, first quest tracked, a Talk prompt up.',
-    why: 'Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).', what: 'Walking in Brasswick with nothing to fight: health and energy top left, minimap and place name top right, the tracked quest under the bars, and only the stick, the attack button, dodge, jump and the dash and skill buttons that are unlocked. A guide line on the cobbles leads to the next giver.' },
+    why: 'Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).', what: "In Brasswick, the player’s bars and tracked quest sit opposite the minimap. The brass waypoint remains visible over the plaza while the contextual controls leave room for the town." },
   { id: 'hud/fighting', use: 'hm:fight-target', views: ['p', 'l', 'd'], title: 'Fighting',
     where: 'Crate Fields (40, 6), level 6, a Crate Mite targeted, a skill just used.',
     why: 'In a fight the quest line goes, the target frame with its stagger meter comes, and only the moves a thumb needs are drawn (docs/HUD.md, Layouts).', what: 'A Broken Crate Mite with damage numbers flying, the target frame and its stagger bar at the top, and the action cluster in the corner. Portrait, landscape and desktop share the layout, scaled to the safe area; on desktop the buttons become a key-hinted bar along the bottom.' },
   { id: 'hud/boss-clock', use: 'hm:boss-clock', views: ['p', 'l', 'd'], title: 'A boss on a clock',
-    where: 'Foreman Unit 7 staged in the Crate Fields; its deadline ring running.',
-    why: 'Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).', what: 'Foreman Unit 7 with its DEADLINE timer under the target bar (\'Break it before the whistle\'). The clock is the elite\'s mechanic, so it sits on the target frame, not in a separate widget.' },
+    where: 'Foreman Unit 7 staged in the Crate Fields, with its deadline running.',
+    async setup(G, g) {
+      const foreman = g.mobs.list.find((m) => m.kind === 'foreman');
+      if (foreman) { G.camTrack(foreman, 0.12, 1.02, 0.10); await G.frames(12); }
+    },
+    why: 'Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).', what: "Foreman Unit 7 advances while its Deadline bar counts down. The mechanic’s timer and the instruction to break it before the whistle sit under the boss health bar." },
   { id: 'hud/elite-shield', use: 'hm:elite-shield', title: 'A gate elite in its shell',
     where: 'Gatecrasher staged in the Crate Fields with its larvae out.',
-    why: 'The state chip and a one-line answer sit under the target frame; the elite\'s introduction runs in the notice lane (docs/HUD.md).', what: 'The Gatecrasher shelled behind its cyan shield with three larvae; the target frame names the state (SHELLED, 3 LARVAE) and the hint says what to do (sweep the larvae).' },
+    why: 'The state chip and a one-line answer sit under the target frame; the elite\'s introduction runs in the notice lane (docs/HUD.md).', what: "Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them." },
   { id: 'hud/shooter-hip', use: 'hm:shooter-rifle', views: ['p', 'l', 'd'], title: 'Shooter stance, from the hip',
     where: 'Rifle in hand in the Crate Fields, robots ahead.',
     why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A rifle from the hip at a Pallet Jack: a small crosshair, the aim button (a white reticle) beside the attack button, the same cluster otherwise.' },
@@ -342,7 +346,7 @@ const MEDIA_SHOTS = [
   { id: 'hud/death', use: 'pn:death', title: 'Down',
     where: 'Health to zero.', why: 'The fall and the way back: respawn at the nearest unlocked post.', what: 'Down: the world drains to grey, \'Systems down, returning to safety, nothing is lost\'. A soft failure for a single-player zone.' },
   { id: 'hud/title', use: 'pn:title', views: ['p', 'l', 'd'], title: 'The title screen',
-    where: 'Load the game without ?dev.', why: 'The title sits over the live town scene (golden frame 1).', what: 'The title over a live shot of Brasswick: CRATEFALL, The Proving Yard, a Start button (\'Level 1 in Brasswick to the Crate Titan\'), Settings and the view toggle.' },
+    where: 'Load the game without ?dev.', why: 'The title sits over the live town scene (golden frame 1).', what: "Cratefall: Highland Foundry opens over the live town. Enter Brasswick starts a new game at the east gate with Yardmaster Odell. Settings and the view toggle sit below it." },
   { id: 'hud/overtime-choice', use: 'pn:choice-overtime', title: 'The Overtime choice',
     where: 'The vault or arena door after the first Titan kill.', why: 'After hours: the day\'s rule and the medal row (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault\'s door choice: Start Overtime (today\'s rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.' },
 
@@ -475,10 +479,10 @@ const MEDIA_SHOTS = [
 
   // ================================================================ features
   { id: 'features/opening-shot', use: 'golden:first-frame', dev: false, title: 'The first frame after Start',
-    where: 'Title, Start, on a fresh save.', why: 'The brief asks for a wow from the very first frame (README.md; golden frame 2).', what: 'The first frame after Start: Brasswick\'s plaza, the hero, Oskar\'s line in chat, and the first hint \'A yellow ! means a job. Walk up and tap the prompt\'.' },
+    where: 'Title, Start, on a fresh save.', why: 'The brief asks for a wow from the very first frame (README.md; golden frame 2).', what: "Rook arrives in Brasswick beside the orrery fountain. The clock tower frames the broad street to the east gate, and a brass waypoint marks the next objective." },
   { id: 'features/loading', loading: true, title: 'Install and loading',
     where: 'The first visit, before the zone is built (throttled network here so the stages show).',
-    why: 'Tens of megabytes are acceptable if staged, with an informative, interactive loading screen and PWA caching (AAA-PLAN section 2; src/ui/loading.ts, tools/release/sw.js).', what: 'The loading screen on a slow first visit: CRATEFALL, a stack-the-crates mini game to pass the time, a tip, and the install list (engine, cast and robots, painted surfaces, building the zone) with sizes and a progress bar.' },
+    why: 'Tens of megabytes are acceptable if staged, with an informative, interactive loading screen and PWA caching (AAA-PLAN section 2; src/ui/loading.ts, tools/release/sw.js).', what: "The Highland Foundry loading screen includes a playable crate stack, a rotating tip and progress for the engine, character models, painted surfaces and world construction." },
   { id: 'features/field-scope', hour: 11, title: 'Field quest: scope the nests (first person)',
     where: 'Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14); a nest at (82, -24).',
     why: 'Fifteen field quests, none a kill count; this one is played through the scope in first person (docs/AAA-PLAN.md, Field outposts and quests; src/data/quests-field.ts).',
@@ -572,11 +576,15 @@ const MEDIA_SHOTS = [
     where: 'Anywhere in the bands: a freighter pass drops a crate, marked by a beam over the zone.',
     why: 'The event the game is named for: a fight to open, a short channel, better loot; gold and booby-trapped variants (src/systems/events.ts).',
     async setup(G, g) {
-      G.level(3); G.place(30, 6, MPI / 2); G.cam(-MPI / 2, -0.1, 1.2);
-      g.state.setFlag('left_town'); await G.secs(0.2); g.cratefall?.callPass?.(); await G.until(() => g.living.events?.ev, 2400); await G.secs(4);
-      const ev = g.living.events?.ev; if (ev) { G.place(ev.x - 14, ev.z - 6, Math.atan2(14, 6)); G.camBehind(ev.x, ev.z, -0.08, 1.2); } else G.note('no event');
-      await G.secs(1.5); G.quiet();
-    }, what: 'A cratefall landing: CRATEFALL 0:32, 15 m, landing in the tracker, a Crate Mite targeted nearby. Weak: the crate and its beam are out of frame; the timer is the only sign of the event.' },
+      G.noCamps(); G.clearMobs(); G.level(3); G.place(30,6,MPI/2);
+      g.player.invuln = 120; g.state.setFlag('left_town'); await G.frames(12);
+      g.cratefall.callPass();
+      const landed = await G.until(() => g.living.events.ev?.phase === 'guarded', 3100);
+      if (!landed) throw new Error('The scheduled supply crate did not land');
+      const ev = g.living.events.ev;
+      G.place(ev.x-7,ev.z-4,Math.atan2(7,4)); G.camBehind(ev.x,ev.z,0.09,0.94,0.09);
+      await G.secs(0.75); G.quiet();
+    }, what: "Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event." },
   { id: 'features/horse', use: 'golden:riding-course', title: 'Mounts: the horse',
     where: 'Borrowed from the stable; the riding course (-125, 82).', why: 'A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).', what: "Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run." },
   { id: 'features/hoverboard', hour: 14, title: 'Mounts: the hoverboard',
