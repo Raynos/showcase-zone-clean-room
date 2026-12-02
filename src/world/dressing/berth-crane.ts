@@ -1,19 +1,25 @@
-import type { Geo } from '../../gfx/geo';
+import * as THREE from 'three';
+import type { Game } from '../../game';
+import { worldMat } from '../../gfx/material';
+import { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { freightBox } from './dock-freight';
 
 type Point = [number, number, number];
 const oak = 0x937451, iron = 0x544f48, forged = 0x3b403e, rim = 0x969184, bronze = 0xb58d51;
 
-/** Travelling bridge crane. The four corner locks register with the castings of the railway box below. */
-export function yardCrane(g: Geo, span: number, h: number, cargoColor: number): Point {
-  const half = span / 2, end = 3.68, track = 1.5;
+function hardware(g: Geo) {
   const box = (w: number, height: number, d: number, at: Point, color: number, layer: number = T.METAL) =>
     g.box(w, height, d, {at, color, layer, uvScale: .52, grad: .87, col:'none'});
   const beam = (a: Point, b: Point, w: number, d: number, color: number, layer: number = T.METAL) =>
     g.beam(a, b, w, d, {color, layer, uvScale:.52, col:'none'});
   const axle = (at: Point, radius: number, length: number, alongX: boolean, tone: number) =>
     g.cyl(radius,radius,length,12,{at,rot:alongX?[0,0,Math.PI/2]:[Math.PI/2,0,0],color:tone,layer:T.METAL,col:'none'});
+  return {box,beam,axle};
+}
+
+export function yardCrane(g: Geo, span: number, h: number): Point {
+  const half=span/2, end=3.68, track=1.5, {box,beam,axle}=hardware(g);
   for (const side of [-1, 1]) {
     const x = side * half;
     box(.34,.06,9.35,[x,.03,0],iron);
@@ -67,6 +73,14 @@ export function yardCrane(g: Geo, span: number, h: number, cargoColor: number): 
       for (const dx of [-.145,.145]) box(.025,.20,.034,[x+dx,h-.80,z],forged);
       box(.31,.035,.055,[x,h-.905,z],forged);
     }
+  }
+  return [span*.29,h-.8,track];
+}
+
+function carriage(g: Geo, h: number) {
+  const {box,beam,axle}=hardware(g);
+  for(const sign of [-1,1]){
+    const z=sign*1.5;
     for (const x of [-.76,.76]) {
       axle([x,h+1.31,z],.25,.23,false,iron);
       axle([x,h+1.31,z-sign*.128],.285,.034,false,forged);
@@ -75,29 +89,6 @@ export function yardCrane(g: Geo, span: number, h: number, cargoColor: number): 
     box(2.23,.32,.18,[0,h+1.44,z+sign*.17],forged);
   }
   for (const x of [-.76,.76]) box(.25,.23,3.80,[x,h+1.64,0],iron);
-  // Each paired drum pays out one rope on either side of the lower sheave.
-  const hookY = h*.68, drumY=h+1.92;
-  for (const x of [-.76,.76]) {
-    for (const z of [-.84,.84]) {
-      axle([x,drumY,z],.27,.69,false,bronze);
-      for (const dz of [-.36,.36]) axle([x,drumY,z+dz],.33,.075,false,iron);
-      const landing = Math.sign(z)*1.49;
-      for (const dir of [-1,1]) {
-        const a: Point=[x+dir*.255,drumY,z], b: Point=[x+dir*.17,hookY+.24,landing];
-        g.tube([a,b],.027,5,{color:0x554d40,layer:T.METAL,col:'none'});
-      }
-      axle([x,hookY+.24,landing],.18,.14,false,rim);
-      for (const dz of [-.12,.12]) box(.31,.38,.065,[x,hookY+.17,landing+dz],iron);
-    }
-    box(.24,.21,5.82,[x,hookY,0],iron);
-  }
-  for (const endSign of [-1,1]) {
-    const z=endSign*2.90;
-    box(2.37,.24,.21,[0,hookY,z],bronze);
-    for (const side of [-1,1]) box(.14,.17,.14,[side*1.10,hookY-.18,z],forged);
-  }
-  g.push().translate(0,hookY-.265-2.60,0); freightBox(g,6,cargoColor); g.pop();
-
   // Cantilever the glazed operator's cabin from both trolley crossmembers.
   const cabX=1.72, cabZ=2.31;
   for (const x of [1.12,2.32]) {
@@ -110,5 +101,81 @@ export function yardCrane(g: Geo, span: number, h: number, cargoColor: number): 
   box(1.26,.75,.95,[cabX,h+.30,cabZ],0x485958);
   for (const dx of [-.64,0,.64]) box(.061,.82,.07,[cabX+dx,h+.31,cabZ+.49],bronze);
   box(1.48,.13,1.16,[cabX,h+.77,cabZ],iron);
-  return [span*.29,h-.8,track];
+}
+
+function windingShaft(g: Geo) {
+  const {axle}=hardware(g);
+  axle([0,0,0],.105,2.84,false,rim);
+  for(const z of [-.84,.84]){
+    axle([0,0,z],.27,.69,false,bronze);
+    for(const dz of [-.36,.36]) axle([0,0,z+dz],.33,.075,false,iron);
+    const turns:Point[]=[];
+    for(let i=0;i<=32;i++){
+      const a=i*Math.PI/4;
+      turns.push([Math.sin(a)*.273,Math.cos(a)*.273,z-.31+i*.62/32]);
+    }
+    g.tube(turns,.018,4,{color:0x635744,col:'none'});
+  }
+}
+
+function liftingGear(ropes:Geo, load:Geo, h:number, color:number){
+  const {box,axle}=hardware(load), hookY=h*.68, drumY=h+1.92;
+  for(const x of [-.76,.76]){
+    for(const z of [-.84,.84]){
+      const landing=Math.sign(z)*1.49;
+      for (const side of [-1,1]) {
+        ropes.tube([[x+side*.255,drumY,z],[x+side*.17,hookY+.24,landing]],.027,5,{color:0x554d40,layer:T.METAL,col:'none'});
+      }
+      axle([x,hookY+.24,landing],.18,.14,false,rim);
+      for(const dz of [-.12,.12])box(.31,.38,.065,[x,hookY+.17,landing+dz],iron);
+    }
+    box(.24,.21,5.82,[x,hookY,0],iron);
+  }
+  for(const sign of [-1,1]){
+    box(2.37,.24,.21,[0,hookY,sign*2.90],bronze);
+    for(const side of [-1,1])box(.14,.17,.14,[side*1.10,hookY-.18,sign*2.90],forged);
+  }
+  load.push().translate(0,hookY-.265-2.60,0); freightBox(load,6,color); load.pop();
+}
+
+export function parkedTrolley(g:Geo,h:number,color:number){
+  carriage(g,h); liftingGear(g,g,h,color);
+  for(const side of [-1,1]){
+    g.push().translate(side*.76,h+1.92,0); windingShaft(g); g.pop();
+  }
+}
+
+/** The hoist clears the inner stacks before it traverses, then lowers the castings onto the next box. */
+export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color:number){
+  const frame=new Geo(), cable=new Geo(), freight=new Geo(), drum=new Geo();
+  carriage(frame,h); liftingGear(cable,freight,h,color); windingShaft(drum);
+  const mat=worldMat(), root=new THREE.Group(), cart=frame.mesh(mat), ropes=cable.mesh(mat), load=freight.mesh(mat);
+  const drumY=h+1.92, hookY=h*.68, bottom=hookY-.265-2.60;
+  const drumA=drum.mesh(mat), drumB=drumA.clone();
+  drumA.position.set(-.76,drumY,0); drumB.position.set(.76,drumY,0);
+  cart.add(drumA,drumB,ropes,load);
+  root.name='Pallet Docks travelling hoist'; cart.name='Crane trolley'; load.name='Suspended freight'; ropes.name='Hoist falls';
+  root.position.set(x,y,z); root.add(cart); game.scene.add(root);
+  const body=game.physics.addKinematicBox(x,y+bottom+1.3,z,1.20,1.3,3).body;
+  const raised=5.63, stacked=5.20;
+  // Time, trolley rail coordinate, and height of the load's feet above the berth.
+  const poses=[[0,0,bottom],[4,0,bottom],[9,0,raised],[14,-3.69,raised],[16,-3.69,stacked],
+    [20,-3.69,stacked],[22,-3.69,raised],[31,3.59,raised],[33,3.59,stacked],
+    [37,3.59,stacked],[39,3.59,raised],[44,0,raised],[49,0,bottom]];
+  let time=0;
+  game.addSystem({update(dt){
+    root.visible=!game.interior;
+    if(!root.visible || (game.player.pos.x-x)**2+(game.player.pos.z-z)**2>130**2)return;
+    time=(time+dt)%49;
+    const next=poses.findIndex(p=>p[0]>time), a=poses[next-1], b=poses[next];
+    const t=(time-a[0])/(b[0]-a[0]), ease=t*t*(3-2*t);
+    cart.position.x=a[1]+(b[1]-a[1])*ease;
+    const height=a[2]+(b[2]-a[2])*ease, lift=height-bottom;
+    load.position.y=lift;
+    const span=drumY-hookY-.24;
+    ropes.scale.y=1-lift/span;
+    ropes.position.y=drumY*(1-ropes.scale.y);
+    drumA.rotation.z=lift/.27; drumB.rotation.z=-drumA.rotation.z;
+    body.setNextKinematicTranslation({x:x+cart.position.x,y:y+height+1.30,z});
+  }});
 }

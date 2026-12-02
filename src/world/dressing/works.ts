@@ -6,7 +6,7 @@ import { PAL } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
 import { dockApron } from './dock-apron';
-import { yardCrane } from './berth-crane';
+import { parkedTrolley, runDockHoist, yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
 import { Ctx, container, drum, flatcar, floodlight, rails, rivetPile } from './kit';
@@ -500,9 +500,10 @@ function palletDocks(c: Ctx) {
       for (const sz of [-1, 1]) g.box(w - 0.8, 0.02, 0.16, { at: [0, 0.012, sz * (d / 2 - 0.3)], color: PAL.yellow, col: 'none' });
       g.push().translate(-5.0, 0, 0); containerBlock(g, r, [3, 2]); g.pop();
       g.push().translate(4.9, 0, 0); containerBlock(g, r, [2, 3]); g.pop();
-      top = yardCrane(g, 17.8, 8.5, BOX[1]);
+      top = yardCrane(g, 17.8, 9.45);
     }, { lift: 0.05 });
     c.info.lamps.push({ x: x + top[0], y: deck + top[1], z: z + top[2], color: PAL.amber });
+    runDockHoist(c.game, x, deck, z, 9.45, BOX[1]);
     dockApron(c, deck);
     STORIES.stamp(x, z + 8, 7, { wear: 0.62 }, 21, 0.5);
   }
@@ -526,7 +527,8 @@ function palletDocks(c: Ctx) {
     c.putY(x, mx + 0.05, z, 0, (g) => {
       deck = mx + 0.05;
       for (const sx of [-1, 1]) g.box(1.6, deck - mn + 0.6, 9.4, { at: [sx * span / 2, -(deck - mn + 0.6) / 2, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.22, col: true, grad: 0.7 });
-      top = yardCrane(g, span, 9.8, BOX[3]);
+      top = yardCrane(g, span, 9.8);
+      parkedTrolley(g, 9.8, BOX[3]);
     });
     c.info.lamps.push({ x: x + top[0], y: deck + top[1], z: z + top[2], color: PAL.amber });
   }
