@@ -149,7 +149,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
   buildExit(chunks, terrain, 0, HALF - 7, 0, 1, 'SOUTH ROAD');
 }
 
-/** Stone-and-steel arch with a beaded cyan "zone border" curtain. Local +Z points out of the zone. */
+/** Open toll gates beneath the lettered iron road truss. Local +Z points out of the zone. */
 function buildExit(chunks: Chunks, terrain: Terrain, x: number, z: number, dx: number, dz: number, label: string) {
   const ry = Math.atan2(dx, dz);
   const y0 = terrain.h(x, z);
@@ -161,16 +161,33 @@ function buildExit(chunks: Chunks, terrain: Terrain, x: number, z: number, dx: n
       bbox(g, 3.0, 2.6, 3.2, { at: [s * hw, 0.3, 0], bevel: 0.12, layer: T.BRICK, color: 0x7c828a, uvScale: 0.4, col: true, grad: 0.7 });
       bbox(g, 2.2, H, 2.4, { at: [s * hw, H / 2 - 0.5, 0], bevel: 0.08, layer: T.BRICK, color: 0x9a968c, uvScale: 0.4, col: true });
       bbox(g, 2.5, 0.5, 2.7, { at: [s * hw, H - 0.4, 0], bevel: 0.06, layer: T.METAL, color: PAL.slate, col: 'none' });
-      g.box(2.24, 0.7, 2.44, { at: [s * hw, 2.2, 0], layer: T.STRIPE, color: PAL.orange, uvScale: 0.6, col: 'none' });
-      // emitter column on the inner face
-      g.box(0.5, H - 1.4, 0.7, { at: [s * (hw - 1.15), (H - 1.4) / 2 + 0.2, 0], layer: T.PANEL, color: PAL.slateDark, uvScale: 0.5, col: 'none' });
-      g.box(0.12, H - 1.8, 0.2, { at: [s * (hw - 1.42), (H - 1.4) / 2 + 0.2, 0], color: PAL.cyan, emit: 1.0, col: 'none' });
-      // finial
-      g.cylUp(0.16, 0.3, 1.3, 6, { at: [s * hw, H - 0.15, 0], layer: T.METAL, color: PAL.slate, col: 'none' });
-      g.ico(0.34, 1, { at: [s * hw, H + 1.45, 0], color: PAL.cyan, emit: 1.1, flat: true, col: 'none' });
+      g.box(2.28,.18,2.49,{at:[s*hw,2.12,0],layer:T.FREESTONE,color:0xb7ad96,bevel:.025});
+      g.cylUp(.12,.25,.68,8,{at:[s*hw,H-.15,0],layer:T.BRASS,color:0x9d8961});
+      g.sphere(.22,10,8,{at:[s*hw,H+.57,0],layer:T.BRASS,color:0xb19a6c});
+      // Open leaves swing away from the road and into the verge. Each outer
+      // stile is pinned to three iron straps socketed into the stone reveal.
+      const hinge = s*(hw-1.20), width = hw-1.2;
+      for(const y of [.55,2.28,4.01]){
+        g.box(.32,.18,.24,{at:[hinge+s*.15,y,.13],color:0x5d5950,layer:T.METAL});
+        g.cyl(.096,.096,.31,10,{at:[hinge,y,.13],color:0xb2986d,layer:T.BRASS});
+      }
+      g.at(hinge,0,.13,s*1.39,()=>{
+        const inward=-s, xmid=inward*width/2;
+        for(const y of [.43,1.47,3.78])
+          g.box(width,.114,.15,{at:[xmid,y,0],color:0x706b5c,layer:T.METAL});
+        for(const x of [0,inward*(width-.07)])
+          g.box(.13,3.85,.16,{at:[x,2.15,0],color:0x57564e,layer:T.METAL});
+        for(let i=1;i<16;i++){
+          const t=i/16,x=inward*width*t,h=4.10+.32*Math.cos(t*Math.PI*2);
+          g.cyl(.026,.029,h-.45,6,{at:[x,(h+.45)/2,0],color:0x625f53,layer:T.FLAT});
+          g.cyl(.017,.075,.17,6,{at:[x,h+.07,0],color:0xaa926c,layer:T.BRASS});
+        }
+        g.box(Math.hypot(width,2.30),.09,.12,{at:[xmid,2.62,-.09],rot:[0,0,inward*Math.atan2(2.30,width)],color:0x8d7d60,layer:T.METAL});
+        g.colBox(width,3.65,.15,{at:[xmid,2.08,0]});
+      });
       // lantern looking into the zone
       g.push().translate(s * hw, 3.6, -1.22).rotateY(Math.PI);
-      wallLantern(g, PAL.cyan, 1.3);
+      wallLantern(g, 0xe6bd88, 1.05);
       g.pop();
     }
     // lintel truss
@@ -185,27 +202,17 @@ function buildExit(chunks: Chunks, terrain: Terrain, x: number, z: number, dx: n
     // sign facing into the zone
     g.push().translate(0, H + 0.8, -0.82).rotateY(Math.PI);
     bbox(g, 7.6, 1.5, 0.14, { at: [0, 0, -0.04], bevel: 0.04, layer: T.PANEL, color: PAL.slateDeep, uvScale: 0.4, col: 'none' });
-    g.box(7.8, 0.08, 0.18, { at: [0, -0.8, -0.02], color: PAL.cyan, emit: 0.85, col: 'none' });
+    g.box(7.8, 0.08, 0.18, { at: [0, -0.8, -0.02], color: 0xac946a, layer:T.BRASS, col: 'none' });
     g.translate(0, 0.02, 0.05);
-    pixelText(g, label, 0.17, { color: PAL.amber, emit: 0.9, depth: 0.05 });
+    pixelText(g, label, 0.17, { color: 0xe3d4af, emit: 0.15, depth: 0.05 });
     g.pop();
-    // zone-border curtain: beaded light beams
-    const span = hw * 2 - 3.1;
-    g.box(span + 0.4, 0.14, 0.34, { at: [0, 0.06, 0], layer: T.PLATE, color: PAL.slateDark, uvScale: 0.6, col: 'none' });
-    g.box(span, 0.05, 0.1, { at: [0, 0.15, 0], color: PAL.cyan, emit: 1.1, col: 'none' });
-    const n = 20;
-    for (let i = 0; i <= n; i++) {
-      const bx = -span / 2 + (i / n) * span;
-      g.box(0.035, H - 0.75, 0.035, { at: [bx, (H - 0.75) / 2 + 0.15, 0], color: PAL.cyan, emit: i % 2 ? 0.75 : 1.25, col: 'none' });
-      if (i % 2 === 0) for (let k = 0; k < 3; k++) g.ico(0.09, 0, { at: [bx, 1.2 + k * 2.1 + (i % 4 ? 0.9 : 0), 0], color: 0xbff6ff, emit: 1.35, flat: true, col: 'none' });
-    }
   });
   // banners that catch the wind
   for (const s of [-1, 1]) {
     const lg = chunks.leaf(x, z);
     lg.at(x, y0, z, ry, () => {
       lg.push().translate(s * hw, 6.3, -1.26).rotateY(Math.PI);
-      cloth(lg, 2.8, 1.1, PAL.orange, 'banner', 0.18, PAL.cyan);
+      cloth(lg, 2.8, 1.1, 0x344742, 'banner', 0.12, 0xb39768);
       lg.pop();
     });
   }
