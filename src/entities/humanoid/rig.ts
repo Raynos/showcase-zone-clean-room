@@ -162,6 +162,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const side = <T>(f: (s: 'L' | 'R') => T): [T, T] => [f('L'), f('R')];
   const armU = side((s) => B[`armU_${s}`]), armF = side((s) => B[`armF_${s}`]), hand = side((s) => B[`hand_${s}`]);
   const thigh = side((s) => B[`thigh_${s}`]), shin = side((s) => B[`shin_${s}`]), foot = side((s) => B[`foot_${s}`]);
+  const coatTail = side((s) => B[`coatTail_${s}`]);
   const fingA = side((s) => B[`fingA_${s}`]), fingB = side((s) => B[`fingB_${s}`]), fingC = side((s) => B[`fingC_${s}`]), thumb = side((s) => B[`thumb_${s}`]);
   const eye = side((s) => B[`eye_${s}`]), lid = side((s) => B[`lid_${s}`]), lidLo = side((s) => B[`lidLo_${s}`]), brow = side((s) => B[`brow_${s}`]);
   // Blend the hair normals toward the scalp, keeping the bend in the field crop.
@@ -577,6 +578,18 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         if (stance) _sole.y+=stance.lift[s];
         solve(_a, _sole, P.knee[s], SK.thigh, SK.shin, _q1, _q2);
         thigh[s].quaternion.copy(_q1);
+        const tail = coatTail[s];
+        if (tail) {
+          // Each back pleat releases below the seat. The thigh moving backwards
+          // pushes it immediately. When the knee comes forward the wool trails.
+          const free = pose.locomotion === 'ground' || pose.locomotion === 'air';
+          _a.copy(DOWN).applyQuaternion(_q1);
+          const kneeForward = Math.max(0, Math.atan2(_a.z, -_a.y));
+          const drag = Math.max(0, pose.moveZ) * Math.min(pose.speed * .035, .32);
+          const lift = free ? Math.min(.64, kneeForward * .62 + drag) : 0;
+          tail.rotation.x = THREE.MathUtils.damp(tail.rotation.x, lift, lift > tail.rotation.x ? 14 : 6, dt);
+          tail.rotation.z = THREE.MathUtils.damp(tail.rotation.z, free ? pose.lean * .075 : 0, 7, dt);
+        }
         shin[s].quaternion.copy(_q3.copy(_q1).invert()).multiply(_q2);
         foot[s].quaternion.copy(_q3.copy(_q2).invert());
         if (stance) foot[s].quaternion.multiply(stance.tilt[s]);

@@ -274,6 +274,12 @@ def riding_coat(m):
     """Two cutaway wool skirts, gathered into the belt and split down the back."""
     for side, sign in SIDES:
         thigh = 'thigh_' + side
+        tail = m.bone('coatTail_'+side, thigh, (0,-.035,-.095))
+        def weights(u,y):
+            leg = B.sm(.925,.635,y)
+            loose = leg*B.sm(.82,.57,y)*(1-B.sm(.22,.70,u))
+            return [(bone,w) for bone,w in [('hips',1-leg),(thigh,leg-loose),(tail,loose)] if w>0]
+
         with At(m, 'hips'):
             def station(u, t, inset=0):
                 # The upper pattern wraps the pelvis. The free skirt opens around
@@ -307,7 +313,7 @@ def riding_coat(m):
                 indices = m.mesh(vs, fs, recalc=False)
                 for j, v in enumerate(indices):
                     y = vs[j][1]
-                    m.weights[v] = B.blend('hips', thigh, B.sm(.925, .635, y))
+                    m.weights[v] = weights(us[j % n],y)
 
             widths = [i/32 for i in range(33)]
             levels = [0, .09, .19, .31, .46, .61, .77, .89, .965, 1]
@@ -327,7 +333,7 @@ def riding_coat(m):
                 fs=[(i,i+1,i+3,i+2) for i in range(0,len(pts)-2,2)]
                 ids=m.mesh(pts,fs)
                 for j, v in enumerate(ids):
-                    m.weights[v]=B.blend('hips',thigh,B.sm(.925,.635,pts[j][1]))
+                    m.weights[v]=weights(uv[j//2][0],pts[j][1])
             close_edge([(u,1) for u in widths])
             for u in (0,1):
                 close_edge([(u,t) for t in levels])
