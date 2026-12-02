@@ -71,6 +71,7 @@ const ROOT = import.meta.env.DEV ? '/' : new URL('./', document.baseURI).href;
 export class ModelMaterial extends WorldMaterial {
   private static grain = makeModelGrain();
   palette = { value: new Float32Array(PAL_N * 3).fill(1 / HEADROOM) };
+  forgeFinish = { value: 0 };
   map2 = { value: null as THREE.Texture | null };
   constructor(texture: THREE.Texture, o: WorldMatOpts = {}) {
     super({ rim: true, ...o });
@@ -80,6 +81,7 @@ export class ModelMaterial extends WorldMaterial {
       base.call(this, sh, renderer);
       sh.uniforms.uGrain = { value: ModelMaterial.grain };
       sh.uniforms.uModelMap = this.map2; sh.uniforms.uPal = this.palette;
+      sh.uniforms.uForgeFinish = this.forgeFinish;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', /* glsl */ `#include <common>
 attribute vec3 aMRE; attribute float aSlot; uniform vec3 uPal[${PAL_N}]; varying vec2 vMR; varying float vModelSlot;`)
@@ -88,11 +90,15 @@ vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor
       const f0 = sh.fragmentShader;
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
-uniform sampler2D uModelMap, uGrain; varying vec2 vMR; varying float vModelSlot;`)
+uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vMR; varying float vModelSlot;`)
         .replace(/gTA = texture\(uTexA[^;]*;/, /* glsl */ `vec4 mt = texture2D(uModelMap, vWUv);
   float mPaint = smoothstep(0.02, 0.9, mt.a);
   diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, mPaint);
-  gTA = vec4(mt.rgb, mix(0.42, vMR.y, mPaint));`)
+  // Exposed alloy takes the smith's finish. Recesses retain their patina.
+  float dressed = uForgeFinish*smoothstep(.65,.9,vMR.x)*smoothstep(.045,.37,dot(mt.rgb,vec3(.21,.72,.07)));
+  vec3 alloy = mt.rgb + dressed*(vec3(.13,.14,.14) + mt.rgb*.09);
+  float rough = mix(.42,vMR.y,mPaint);
+  gTA = vec4(alloy, mix(rough,max(.17,rough*.54),dressed));`)
         .replace(/gTN = texture\(uTexN[^;]*;/, /* glsl */ `// Only close surfaces need grain. The material slots keep eyes and skin smooth.
   vec2 relief = vec2(0.0);
   float metal = max(vMR.x,1.0-mPaint);

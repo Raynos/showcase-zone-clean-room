@@ -242,6 +242,7 @@ export interface WeaponModel {
   base: THREE.Object3D;
   /** bows only: call with draw 0..1 to bend limbs and pull the string */
   setDraw?(draw: number): void;
+  setForgeTier?(tier: number): void;
   /**
    * Ranged weapons only, each also findable as `object.getObjectByName(...)`. All face +Z down the line of fire.
    *   muzzle    where the shot leaves (bows: the arrow rest)

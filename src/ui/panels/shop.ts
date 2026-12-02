@@ -1,6 +1,7 @@
 import { ITEMS } from '../../data/items';
 import { OUTPOSTS } from '../../data/outposts';
 import { UPGRADES } from '../../data/upgrades';
+import { forgeMult } from '../../data/balance';
 import { AMMO, WEAPONS, WEAPON_ORDER, type AmmoId } from '../../data/weapons';
 import type { WeaponId, WeaponKind } from '../../entities/humanoid/types';
 import { icon } from '../icons';
@@ -122,7 +123,7 @@ export const tinkerPanel: PanelSpec = {
   make(host) {
     const g = host.game, st = g.state;
     let sig = '';
-    const signature = () => st.d.scrip + '|' + st.d.level + JSON.stringify(st.d.upgrades) + JSON.stringify(st.d.inv);
+    const signature = () => st.d.scrip + '|' + st.d.level + JSON.stringify(st.d.upgrades) + JSON.stringify(st.d.inv) + st.weaponId;
     const render = () => {
       sig = signature();
       let h = '<div class="pn-note top">Upgrades are permanent. Forge tiers improve <b>every</b> weapon you own.</div>';
@@ -135,6 +136,10 @@ export const tinkerPanel: PanelSpec = {
           const parts = (c.parts ?? []).map(([id, n]) => `<span class="part ${st.count(id) >= n ? 'ok' : 'no'}">${itemTile(id, null, { size: 16 })}${ITEMS[id]?.name ?? id} <b>${st.count(id)}/${n}</b></span>`).join('');
           const can = !locked && st.d.scrip >= c.scrip && (c.parts ?? []).every(([id, n]) => st.count(id) >= n);
           body = `<p>${cur > 0 ? `<s>${u.desc(cur)}</s> ` : ''}${u.desc(t)}</p><div class="cost">${parts}</div>`;
+          if (u.id === 'forge') {
+            const power = st.attackPower, after = power * forgeMult(t) / forgeMult(cur);
+            body += `<p>${st.weapon.name} · ${power.toFixed(1)} → <b>${after.toFixed(1)}</b> attack</p>`;
+          }
           right = locked ? `<div class="lockd">${icon('lock', 16)}Level ${lvl}</div>` : btn(scripHtml(c.scrip), 'buy', u.id, 'buy sm' + (can ? '' : ' off'));
         }
         h += `<div class="pn-row bev upg${maxed ? ' maxed' : ''}"><div class="wi sm cy">${UP_ART[u.id] ? art(UP_ART[u.id]) : icon(u.icon, 24)}</div><div class="grow"><b>${u.name}</b><small>${pips(cur, u.max)} Tier ${cur}/${u.max}</small>${body}</div>${right}</div>`;

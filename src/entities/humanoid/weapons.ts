@@ -103,6 +103,10 @@ export function makeWeaponModel(id: WeaponId): WeaponModel & { stats: { meshes: 
   tip.position.set(...shape.tip); base.position.set(...shape.base);
   object.add(tip, base);
   const model: WeaponModel & { stats: { meshes: number; tris: number } } = { id, kind, object, tip, base, stats: { meshes: 1, tris: inst.tris } };
+  model.setForgeTier = tier => {
+    // The first dressing removes the largest machining marks. Later passes polish finer.
+    inst.material.forgeFinish.value = Math.sqrt(Math.max(0, Math.min(6, tier)) / 6);
+  };
   for (const name of ['muzzle', 'sight', 'foregrip'] as const) {
     const at = shape[name];
     if (!at) continue;

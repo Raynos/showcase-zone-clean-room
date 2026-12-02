@@ -55,14 +55,16 @@ export async function startSystems(game: Game) {
     const pl = game.player;
     pl.setRig(human.makeHumanoid(human.HERO_LOOK));
     const cache = new Map<string, any>();
+    const finish = () => pl.weaponModel?.setForgeTier?.(game.state.up('forge'));
     const sync = () => {
       const id = game.state.weaponId;
       let m = cache.get(id);
       if (!m) { m = human.makeWeaponModel(id); cache.set(id, m); }
-      pl.weaponModel = m; pl.rig?.setWeapon(m);
+      pl.weaponModel = m; finish(); pl.rig?.setWeapon(m);
     };
     sync();
     game.state.events.on('equip', sync);
+    game.state.events.on('stateChanged', finish);
   }
   const audio = await opt('./core/audio.ts');
   if (audio?.audio) { game.audio = audio.audio; const set = game.state.d.settings; audio.audio.setVolumes?.({ sfx: set.sfx, music: set.music }); audio.audio.attach?.(game); }

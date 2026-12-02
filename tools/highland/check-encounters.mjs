@@ -86,11 +86,18 @@ async function encounters(G, g) {
   g.panels.tinker();
   await G.frames(2);
   const buy = document.querySelector('[data-a="buy"][data-v="forge"]');
+  const finish = () => {
+    let value;
+    g.player.weaponModel.object.traverse(o => { if (o.isSkinnedMesh) value = o.material.forgeFinish.value; });
+    return value;
+  };
+  results.forgeOffer = { quote: buy.closest('.upg').textContent, from: finish() };
   for (const type of ['pointerdown', 'pointerup']) buy.dispatchEvent(new PointerEvent(type, {
     bubbles: true, pointerId: 1, pointerType: 'touch', clientX: 20, clientY: 20,
   }));
   g.panels.close();
   if (st.up('forge') !== 1) throw Error('Workshop did not complete Forge I');
+  results.forgeOffer.to = finish();
   results.afterForge = await bladeTrial();
   // Start an uninterrupted joust, add a static wall in its committed lane,
   // then let physics, the attack state machine and Sir Nibbles resolve it.
@@ -144,6 +151,9 @@ try {
   assert(r.pack.starts >= 2);
   assert.equal(r.beforeForge.hp, r.afterForge.hp);
   assert(r.beforeForge.damage.length > r.afterForge.damage.length);
+  assert.equal(r.forgeOffer.from, 0);
+  assert(r.forgeOffer.to > 0);
+  assert(r.forgeOffer.quote.includes('12.7 → 14.6 attack'));
   assert(r.joust.protectedInFlight);
   assert.equal(r.joust.state, 'stun');
   assert.equal(r.joust.multiplier, 1.4);
