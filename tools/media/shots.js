@@ -43,12 +43,45 @@ const MS = {
   /** a robot of `kind` posed for a portrait: idle, facing the camera */
   async robot(G, g, kind, o = {}) {
     G.noCamps(); G.clearMobs(); G.level(o.heroLevel ?? 20); g.player.invuln = 600; g.mobs.playerHostile = false;
-    const x = o.x ?? 52, z = o.z ?? -16, yaw = 1.2, d = o.dist ?? 4.5;
+    const positions = {
+      mite: [50, -15, 1.18], pallet: [80, 141, 2.25],
+      drone: [154, 190, 1.87], welder: [146, -3, MPI/2],
+      riveter: [173.6, -143.6, 1.06], sentry: [80.3, -177.7, -0.94]
+    };
+    const [x, z, yaw] = positions[kind], d = o.dist ?? 3.6;
     G.place(x, z, yaw);
-    const m = G.spawn(kind, x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, { level: o.level ?? 3, hpMul: 30, ...(o.opts || {}) });
+    // Put the machine on an open patch of its own yard. The dock approach has
+    // cargo on both sides, and world dressing can move between art revisions.
+    const point = g.player.pos.clone(), down = point.clone().set(0,-1,0);
+    let mx = x + Math.sin(yaw)*d, mz = z + Math.cos(yaw)*d;
+    for (const angle of [0,0.65,-0.65,1.22,-1.22,2.1,-2.1,MPI]) {
+      const px = x + Math.sin(yaw+angle)*d, pz = z + Math.cos(yaw+angle)*d;
+      const ground = g.terrain.h(px,pz);
+      point.set(px,ground+4,pz);
+      const hit = g.physics.raycast(point,down,4.3);
+      if (!hit || hit.point.y < ground+0.28) { mx=px; mz=pz; break; }
+    }
+    const m = G.spawn(kind, mx,mz, { level: o.level ?? 3, hpMul: 30, ...(o.opts || {}) });
     await G.settleMobs();
-    m.yaw = yaw + MPI; m.update = () => {};
-    G.camTrack(m, o.pitch ?? 0.12, o.zoom ?? 0.8, o.off ?? 0.8);
+    const look = m.center(point.clone()), lens = look.clone(), ray = point.clone();
+    const distance = Math.max(4.6,m.radius*10,m.height*2.8);
+    const towardsRook = Math.atan2(x-m.pos.x,z-m.pos.z);
+    for (const angle of [0.36,-0.36,0.85,-0.85,1.55,-1.55,MPI]) {
+      const a = towardsRook+angle;
+      lens.set(look.x+Math.sin(a)*distance,look.y+distance*0.10,look.z+Math.cos(a)*distance);
+      lens.y = Math.max(lens.y,g.terrain.h(lens.x,lens.z)+0.72);
+      ray.subVectors(lens,look);
+      const length = ray.length();
+      if (g.physics.raycast(look,ray.normalize(),length)) continue;
+      const foot = look.clone().setY(m.pos.y+m.lift+m.fly+0.16);
+      ray.subVectors(lens,foot);
+      const footDistance=ray.length();
+      if (!g.physics.raycast(foot,ray.normalize(),footDistance)) break;
+    }
+    m.yaw = towardsRook; m.rig.root.rotation.y = m.yaw; m.update = () => {};
+    const away = lens.clone().sub(look).normalize();
+    G.place(lens.x + away.x*3, lens.z + away.z*3, yaw);
+    g.cameraRig.startCine({pos:()=>lens,look:()=>look,fov:42,letterbox:false},true);
     await G.secs(0.8); G.quiet();
     return m;
   },
@@ -409,23 +442,23 @@ const MEDIA_SHOTS = [
   // the robots
   { id: 'combat/robot-mite', title: 'Crate Mite (band 1, L1-3)', where: 'Crate Fields.',
     why: 'Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).',
-    async setup(G, g) { await MS.robot(G, g, 'mite', { dist: 5, zoom: 0.75, pitch: 0.3, off: 0.45 }); }, what: 'A Crate Mite next to the hero: a crate body on four spider legs with a cyan eye. It comes up to the hero\'s knee.' },
+    async setup(G, g) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: "The Mite stands in the Crate Fields on four jointed legs. A recessed sight and an iron hood sit above its timber cargo box." },
   { id: 'combat/robot-pallet', title: 'Pallet Jack (band 2, L4-6)', where: 'Pallet Docks.',
-    why: 'A forklift brawler with a ram.', async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: 'A Pallet Jack beside the hero: a forklift body with two forks, square headlight eyes and hazard stripes; Pallet Docks containers behind.' },
+    why: 'A forklift brawler with a ram.', async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: "The Pallet Jack stands on its tracked undercarriage in the loading yard. Overlapping armour covers the lifting mechanism between the tracks." },
   { id: 'combat/robot-drone', title: 'Plumb Drone (band 3, L7-9)', where: 'Plumb Heights.',
-    why: 'A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).', async setup(G, g) { await MS.robot(G, g, 'drone', { level: 8, dist: 5, pitch: -0.08, zoom: 0.75 }); }, what: 'A Plumb Drone hovering at head height in front of the hero, its cyan rotor ring and yellow plumb bob. Small in the frame at this distance.' },
+    why: 'A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).', async setup(G, g) { await MS.robot(G, g, 'drone', { level: 8, dist: 3 }); }, what: "The Plumb Drone hovers against the red survey bluffs. A brass wheel projects above its curved housing, with the pointed plumb bob suspended below." },
   { id: 'combat/robot-welder', title: 'Welder Unit (band 4, L10-12)', where: 'Slagworks.',
-    why: 'A torch at close range; burns on slag ground.', async setup(G, g) { await MS.robot(G, g, 'welder', { level: 11, dist: 5.5, zoom: 0.85, off: 0.45 }); }, what: 'A Welder Unit beside the hero: a tall grey walker with a red fuel tank on its back and a torch arm.' },
+    why: 'A torch at close range; burns on slag ground.', async setup(G, g) { await MS.robot(G, g, 'welder', { level: 11, dist: 3.8 }); }, what: "The Welder Unit stands on articulated legs above the wet Slagworks road. A vented chest, torch arm and protective hood face the camera." },
   { id: 'combat/robot-riveter', title: 'Riveter (band 5, L13-15)', where: 'Rivet Row.',
-    why: 'An armoured gunner.', async setup(G, g) { await MS.robot(G, g, 'riveter', { level: 14, dist: 5 }); }, what: 'A Riveter: an armoured orange walker with a rivet gun arm and a chimney, as tall as the hero.' },
+    why: 'An armoured gunner.', async setup(G, g) { await MS.robot(G, g, 'riveter', { level: 14, dist: 3.9 }); }, what: "The Riveter faces the camera on a rail siding. Its rivet gun, optical sight and two compact legs read against the gantries behind." },
   { id: 'combat/robot-sentry', title: 'Arc Sentry (band 6, L16-18)', where: 'Arc Field.',
-    why: 'Storm caster: arcs from range.', async setup(G, g) { await MS.robot(G, g, 'sentry', { level: 17, dist: 5.5 }); }, what: 'An Arc Sentry: a tripod with a stacked cyan coil head and a glowing orb on top.' },
+    why: 'Storm caster: arcs from range.', async setup(G, g) { await MS.robot(G, g, 'sentry', { level: 17, dist: 4.1 }); }, what: "The Arc Sentry stands on three splayed legs beside the cable trench. Its electrode and insulated head echo the yard’s larger porcelain bushings." },
   { id: 'combat/robot-night', hour: 23.5, title: 'A night-shift variant', where: 'Any band after dark.',
     why: 'Night variants of each kind, a little tougher, with their own colours (ZONE-DESCRIPTION.md).',
-    async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, opts: { variant: 'night' } }); }, what: 'A Night-Shift Pallet Jack at 23:30: the same body in dark paint with pink and cyan running lights, its name in pink above it, the starry sky and docks lights behind.' },
+    async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, opts: { variant: 'night' } }); }, what: "The night-shift Pallet Jack waits in the dark loading yard. Its lamps cast coloured reflections across the wet ground." },
   { id: 'combat/robot-rare', title: 'A rare: Pallet Royale', where: 'Rares turn up among the commons.',
     why: 'Named rares carry one trick each (docs/COMBAT.md, Elites and bosses).',
-    async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, dist: 5.5, opts: { variant: 'rare', name: 'Pallet Royale', scale: 1.35 } }); }, what: 'A rare, the Pallet Royale: a Pallet Jack in cream and purple with violet eyes and a purple sceptre lamp, its name in gold.' },
+    async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, dist: 3.8, opts: { variant: 'rare', name: 'Pallet Royale', scale: 1.35 } }); }, what: "The Pallet Royale wears pale painted armour over its tracked chassis. The elite’s optics and lamps pick it out from the ordinary dock machines." },
   { id: 'combat/titan-intro', title: 'The Crate Titan', dev: true, where: 'The arena, after the boss portal.',
     why: 'A 15 m giant of crates (src/world/arena.ts).',
     async setup(G, g) {
@@ -556,13 +589,16 @@ const MEDIA_SHOTS = [
       await G.secs(1.4); G.quiet();
     }, what: 'On the hoverboard in the board park: the hero crouched on the board, cyan guide lines, a cone, the SOUTH ROAD sign, the distance to the next ring.' },
   { id: 'features/first-person-rifle', views: ['p'], hour: 12.5, title: 'First person: a rifle aimed',
-    where: 'Crate Fields; aim with a rifle in hand.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
+    where: 'Pallet Docks, aiming down the Rivet Rifle sights.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
     async setup(G, g) {
       MS.arm(G, g, 10, 'rivet_rifle');
-      await MS.duel(G, g, 'pallet', { dist: 12 });
-      g.view.apply('first', true); g.state.d.settings.view = 'first'; G.camFree(); await G.secs(0.6);
-      g.input.press('aim'); await G.secs(1.0); G.quiet();
-    }, what: 'First person, rifle aimed: the scope circle over the Crate Fields with its reticle, the world outside it dimmed, a hit marker on a board. No robot in the scope.' },
+      const m = await MS.duel(G, g, 'pallet', {dist: 12, x:46, z:184, yaw:MPI});
+      m.update = () => {};
+      g.view.apply('first', true); G.camFree(); g.input.press('aim'); await G.secs(0.45);
+      const aim = m.center(g.player.pos.clone()).sub(g.camera.position);
+      G.cam(Math.atan2(aim.x,aim.z)-MPI, -Math.atan2(aim.y,Math.hypot(aim.x,aim.z)));
+      await G.frames(8); G.quiet();
+    }, what: "The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle." },
   { id: 'features/fast-travel', use: 'pn:map-travel', title: 'Fast travel',
     where: 'A signal post terminal at any outpost, or Map, Travel.', why: 'A post unlocks on approach; travel is refused in combat, indoors or mid-run (docs/AAA-PLAN.md, Fast travel).', what: 'Fast travel from the map: the signal post list (4 of 7 lit) with Travel on Brasswick, Tallyline Post, Berth Nine and Cinder Gate; the unreached posts are locked.' },
   { id: 'features/day-dawn', hour: 6.4, title: 'Day cycle: dawn', where: 'Crate Fields road (30, 6) looking east.',
