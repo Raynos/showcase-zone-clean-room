@@ -2,16 +2,13 @@
 
 These two trailers follow Rook from Brasswick to the Crate Titan. Each has
 a landscape master and a portrait cut filmed with its own camera. All four
-were recorded at the high tier. The crawler sequence uses the counterweight
-and hydraulic model from `5b05ce2`. The Warden sequence uses the rotating
-projector from `f240688`. The other gameplay shots come from `8458072`.
-Each cut retains its original score and sound effects.
+were recorded at the high tier. The December 2 picture master uses the integrated zone at `ed09b08`. Both riding shots were retaken at `99f6824` after the mounted scarf was corrected. Each cut retains its original score and sound effects.
 
 | File                           | Format          | Length | Size    |
 |--------------------------------|-----------------|--------|---------|
-| `cratefall-30s.mp4`            | 1920×1080 16:9  | 30 s   | 13.9 MB |
-| `cratefall-30s-portrait.mp4`   | 1080×1920 9:16  | 30 s   | 13.9 MB |
-| `cratefall-15s.mp4`            | 1920×1080 16:9  | 15 s   | 7.1 MB  |
+| `cratefall-30s.mp4`            | 1920×1080 16:9  | 30 s   | 13.8 MB |
+| `cratefall-30s-portrait.mp4`   | 1080×1920 9:16  | 30 s   | 13.8 MB |
+| `cratefall-15s.mp4`            | 1920×1080 16:9  | 15 s   | 7.0 MB  |
 | `cratefall-15s-portrait.mp4`   | 1080×1920 9:16  | 15 s   | 7.0 MB  |
 
 All are H.264 High, yuv420p, 30 fps, AAC 160 kb/s 48 kHz at -16 LUFS,
@@ -72,8 +69,7 @@ platform logos, dates or prices.
 
 ## Known weak spots
 
-- Vault Warden: the Warden's beam whites out most of the frame for about
-  a frame in the 30 s cut.
+- The Warden’s moving projector reads more clearly against the upper hall in portrait. In the wider landscape take its narrow beam can be hard to pick out against the columns.
 - Not in the edit: the zipline (the camera could not hold the rider and
   the line together), Sir Nibbles at night (muddy) and Whirlwind (too far
   and busy). Their shots are still in `tools/trailer/shots.js`.

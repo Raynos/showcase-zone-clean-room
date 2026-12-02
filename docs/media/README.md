@@ -51,19 +51,17 @@ comparison are in the [remaster review](../highland/REMASTER.md).
 
 ## How it was shot
 
-The zone and golden takes were shot from the production build of commit
-`b0598ee`, served locally, on 1 December 2026, in three views:
-`<name>-p.jpg` portrait 402x874 and `<name>-l.jpg` landscape 874x402
-(both touch, simulated Chromium viewports at device ratio 2, scaled
-down), and `<name>-d.jpg` desktop 1440x900 (mouse and keys), each with
-that layout's own HUD, JPEG quality 80. A section README shows a shot's
+The December 2 gallery contains **507 JPEGs and 22 videos**. Most pictures and footage come from production build `ed09b08`. The integrated riding retakes use `99f6824`. Both were served locally.
+
+Portrait (`<name>-p.jpg`, 402 × 874) and landscape (`<name>-l.jpg`, 874 × 402) use touch controls in emulated Chromium viewports at device ratio 2, then scale down. Desktop (`<name>-d.jpg`, 1440 × 900) uses mouse and keyboard. Each layout has its own HUD. The stills use JPEG quality 80. A section README shows a shot's
 takes side by side in one row, each linked to its full-size file. The
 golden frames keep the HUD on, as the November start frames and the
 Highland concepts they are measured against do. A lens framed for an
 upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
-Most HUD and combat takes were captured on `fa98ef4`. The feature captures use the Pallet Docks berth build `2eaeb04`. The riding and Gatecrasher retakes use `fbb171a` with staging from `c09b6a0`. The travelling adventurer was photographed again on `ed3e99b`. All eighteen gameplay clips were recorded on `8458072`. The four trailers also include the rebuilt crawler and Warden projector. Their shot revisions are listed in [the trailer edit](trailer/README.md). The mechanic sheets were captured on `49dccb9`.
+The later build supplies the stable and course views, mounted HUD, horse and travelling-adventurer features, riding golden frame, riding clip and the horse shot in both trailer orientations. The 13 mechanic sheets use the integrated encounter rigs. The four trailer cuts retain their original stereo mixes. [Trailer edit and shot list](trailer/README.md)
+
 The right-hand side of the quarry comparison is a frame from the game.
 The left-hand side is the approved concept. Some detail views use higher
 resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540.
@@ -164,7 +162,4 @@ prints the page error and the item id; fix the setup in `shots.js` or
 
 The media check validates every required layout against the shot list and the per-view floors.
 
-Sizes: the repo is public and this folder is in git, so keep stills at
-phone resolution (JPEG q80; a desktop take is 1440x900), clips under
-about 3 MB each, and the whole folder under 120 MB. The full gallery is above that target: a desktop take of this zone's busy scenes averages
-about 280 KB, and the clips and trailers alone are about 85 MB.
+The gallery occupies about 146 MB in Git working files. Its 22 videos account for about 74 MB. The average desktop JPEG is 256 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.
