@@ -17,7 +17,9 @@ hairstyle is one function here and one name in the look's type.
 Every piece is built twice where it matters: its near form (brush lod 1) and a far stand-in of a few
 dozen triangles (lod 2), so a distant townsperson stays under two thousand triangles.
 """
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -489,14 +491,41 @@ def kit(m):
     for lod, A, rows in ((1, GOAT, 5), (2, GOAT[::2], 4)):
         face_mass(m, 'goatee', lod, A, chin, under, rows, goat_g, goat_d)
     face_mass(m, 'goatee', 1, TACHE, t_top, t_bot, 3, t_g)
-    opt(m, 'glasses', 'head')
-    m.fixed(0x22262c, surf='dark', metal=0.3, rough=0.4, texel=0.8, lod=1)
-    ez = 0.16
-    for k in (1, -1):
-        m.torus(0.042, 0.005, 12, 4, at=(k * B.EYE[0], B.EYE[1], ez), rot=(PI / 2, 0, 0))
-        m.box(0.007, 0.007, 0.13, at=(k * 0.118, B.EYE[1] + 0.004, ez - 0.07), rot=(0, k * 0.28, 0), bevel=0)
-    m.box(0.04, 0.007, 0.007, at=(0, B.EYE[1] + 0.008, ez), bevel=0)
+    spectacles(m)
     m.mat(lod=0)
+
+
+def spectacles(m):
+    """Rolled bronze eyewires, a saddle following the nose and hooked temple ends."""
+    opt(m, 'glasses', 'head')
+    profile = Path(__file__).resolve().parents[2] / 'src/entities/humanoid/spectacle-fit.json'
+    fit = json.loads(profile.read_text())
+    cx, cy, cz = (fit[key] for key in ('eyeX', 'eyeY', 'eyeZ'))
+    rx, ry = fit['radiusX'], fit['radiusY']
+    rim = lambda side, dx, dy: (side * (cx + dx), cy + dy, cz - fit['wrap']*dx + fit['tilt']*dy)
+    m.fixed(0x846746, surf='metal', metal=0.77, rough=0.31, texel=0.6, lod=1)
+    for side in (1, -1):
+        # The bevelled eyeglass seats inside this wire. Its optical face uses the
+        # same ellipse and rake at runtime, where the eye remains visible behind it.
+        path = [rim(side, rx*math.cos(i*PI/16), ry*math.sin(i*PI/16)) for i in range(33)]
+        m.tube(path, .00205, 6, closed_ends=False)
+        # Riveted hinge, then an arm shaped to the temple and dipped behind the ear.
+        end = rim(side, rx*math.cos(.18), ry*math.sin(.18))
+        points = [(side*x, HC+y, z) for x, y, z in [
+            (.104,-.007,.151),(.112,-.006,.134),(.119,-.004,.094),
+            (.125,-.001,.052),(.129,.006,.015),(.132,.009,-.012),
+            (.132,.008,-.025),(.130,.001,-.036),(.126,-.013,-.042),(.123,-.021,-.043)]]
+        m.tube([end]+points, .00195, 6)
+        m.cyl(.0031,.0031,.007,8,at=points[0])
+        # Leather sleeves soften the end where the wire bears on the ear.
+        m.fixed(0x4b342c, surf='leather', metal=0, rough=.62, texel=.55)
+        m.tube(points[-4:], .0029, 6, r_end=.0023)
+        m.fixed(0x846746, surf='metal', metal=.77, rough=.31, texel=.6)
+    # Each foot is soldered to the inner upper quadrant of its eyewire.
+    dx, dy = -rx*math.cos(.34), ry*math.sin(.34)
+    x, y, z = rim(1,dx,dy)
+    m.tube([(-x,y,z),(-.014,HC+.000,.165),(-.009,HC+.004,.163),
+            (0,HC+.005,.163),(.009,HC+.004,.163),(.014,HC+.000,.165),(x,y,z)],.0021,6)
 
 
 def adventurer(m):

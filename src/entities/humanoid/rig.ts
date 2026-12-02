@@ -24,6 +24,7 @@ import { GunNodes, readNodes, shootPose } from './shootpose';
 import { basisYZ, solve2 as solve } from './ik';
 import { makeWeaponNodes } from './weapons';
 import { Ribbon } from './ribbon';
+import { spectacleLenses } from './spectacles';
 import { GroundedFeet } from './footing';
 import type { FpDraw, HumanLook, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from './types';
 
@@ -138,6 +139,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   body.add(inst.root);
   const B = inst.bones;
   let tris = inst.tris, meshes = 1;
+  const lenses = B.opt_glasses && !fit.hide('opt_glasses') ? spectacleLenses(mat) : null;
+  if (lenses) {
+    B.opt_glasses.add(lenses);
+    tris += lenses.geometry.index!.count / 3;
+    meshes++;
+  }
 
   const hips = B.hips, spine = B.spine, chest = B.chest, head = B.head;
   const side = <T>(f: (s: 'L' | 'R') => T): [T, T] => [f('L'), f('R')];
@@ -407,7 +414,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
     materials: clothMat ? [mat, clothMat, ...fpMats] : [mat, ...fpMats],
     weapon: null,
     setShadow(on) { shadowOn = on; if (!on) inst.mesh.castShadow = false; },
-    setDetail(on) { detailOn = on; },
+    setDetail(on) { detailOn = on; if (lenses) lenses.visible = on; },
     stats: { meshes, tris },
     anim: st,
     eyeRest,
@@ -724,6 +731,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
     },
     dispose() {
       for (const r of ribbons) r.mesh.geometry.dispose();
+      lenses?.material.dispose();
       inst.mesh.skeleton.dispose();
       inst.mesh.customDepthMaterial?.dispose();
       mat.dispose(); clothMat?.dispose();

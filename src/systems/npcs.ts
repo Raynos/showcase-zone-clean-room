@@ -534,7 +534,10 @@ export class Npcs implements System {
         n.lod = n === this.talking ? 0 : d > (was === 2 ? PROXY_IN : PROXY_OUT) ? 2 : d > (was === 0 ? SHADOW_OUT : SHADOW_IN) ? 1 : 0;
         if (was === 2 && n.lod !== 2 && anim && n.path) anim.phase = n.gait;
         const own = n.lod === 0;
-        if (own !== n.ownShadow) { n.ownShadow = own; for (const m of n.meshes) m.castShadow = own; }
+        if (own !== n.ownShadow) {
+          n.ownShadow = own;
+          for (const m of n.meshes) m.castShadow = own && (Array.isArray(m.material) || m.material.depthWrite);
+        }
         const pv = vis && n.lod > 0;
         if (proxy.visible !== pv) proxy.visible = pv;
         if (pv) {
