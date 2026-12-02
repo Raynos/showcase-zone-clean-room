@@ -68,6 +68,8 @@ Oxeye daisies and field scabious grow from the local ground surface in the freig
 
 A fishing seine hangs beside the beached skiff. Its head rope runs through six corks to lashings on the leaning stakes. Seven lead weights hold the lower edge against the slope. Rook walked around the net to the salvage nook on the low phone setting. [The seine in daylight and at night](shore-seine.jpg)
 
+Eight cloud banks are baked from three-dimensional density fields. At runtime, the sun or moon relights each bank from six measurements of light passing through it. The sky draws all the banks together. A 320-pixel atlas arrives first and the installed game loads the full 1,280-pixel atlas offline. [Meadow and range at three times of day](cloudbanks.jpg) · [Cloud generator](../../tools/tex/cumulus.py) · [Guerrilla’s Nubis presentation](https://www.guerrilla-games.com/read/nubis-authoring-real-time-volumetric-cloudscapes-with-the-decima-engine)
+
 Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
 
 The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)

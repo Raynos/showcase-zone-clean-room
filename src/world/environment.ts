@@ -71,7 +71,7 @@ export const GRADE = {
 };
 
 /** Knobs of the sky's look that are not colours of the hour. */
-export const SKYLOOK = { nightCards: 0.92, cirrusDay: 0.55, cirrusNight: 0.5, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.0003 };
+export const SKYLOOK = { cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.0003 };
 
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm';
 interface WeatherParams { cover: number; fogMul: number; sunMul: number; rain: number; wind: number; wet: number; dim: number }
@@ -434,10 +434,9 @@ export class Environment {
       su.uStorm.value = storm;
       su.uDeck.value = smooth(0.55, 0.7, this.w.cover);
       su.uKey.value.copy(useSun ? this.sunDir : this.moonDir);
-      this.sky.cardFade.value = (1 - smooth(0.7, 0.86, this.w.cover)) * (1 - im) * lerp(1, SKYLOOK.nightCards, k.night);
+      this.sky.cardFade.value = (1 - smooth(0.7, 0.86, this.w.cover)) * (1 - im);
       su.uCirrus.value = lerp(SKYLOOK.cirrusDay, SKYLOOK.cirrusNight, k.night) * (1 - Math.min(1, dim * 2.5));
       su.uUnder.value.copy(su.uSunColor.value).multiplyScalar(SKYLOOK.under * k.sunset * (1 - k.night) * (1 - Math.min(1, dim * 2)));
-      this.sky.prepare(renderer.gl);
     }
     this.sky.mesh.visible = this.sky.cards.visible = im < 0.98;
 

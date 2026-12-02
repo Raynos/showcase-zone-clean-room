@@ -1,15 +1,13 @@
 import * as THREE from 'three';
 import { GU } from './material';
+import { PaintLoader } from './paint-stream';
 
 /**
  * Sky dome: gradient atmosphere, sun, moon, stars, cirrus, the overcast deck, painted far ridgelines.
  *
- * Fair-weather cumulus are not on the dome. They are cards (`cards`, one instanced draw straight
- * after the dome): each samples one of four clouds from a small atlas made once at start-up, a
- * heap of spheres stored as surface normal, crease depth and coverage. The card is lit per pixel
- * by the hour's key light and painted with the colour script, so one drawing serves noon, a
- * backlit dusk and moonlight. Overcast, rain and storm draw a deck on the dome instead and the
- * cards fade under it.
+ * Eight cumulus volumes share an atlas of optical coverage and six directional
+ * light responses. The sun or moon relights these samples per pixel on a single
+ * instanced draw. Overcast and storm close the dome's cloud deck over them.
  */
 export class Sky {
   mesh: THREE.Mesh;
@@ -48,78 +46,7 @@ export class Sky {
   cards: THREE.Mesh;
   /** 1 fair weather, 0 under a closed deck */
   cardFade = { value: 1 };
-  private atlasRT: THREE.WebGLRenderTarget;
-  private atlasDone = false;
-  private fsScene = new THREE.Scene();
-  private fsCam = new THREE.Camera();
-
   constructor() {
-    const tri = new THREE.BufferGeometry();
-    tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-
-    this.atlasRT = new THREE.WebGLRenderTarget(1024, 512, {
-      depthBuffer: false, stencilBuffer: false, generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, type: THREE.UnsignedByteType, format: THREE.RGBAFormat,
-    });
-    this.atlasRT.texture.colorSpace = THREE.NoColorSpace;
-    const atlasQuad = new THREE.Mesh(tri, new THREE.ShaderMaterial({
-      uniforms: { uPuff: { value: cumulusPuffs() } }, depthTest: false, depthWrite: false, fog: false, toneMapped: false,
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-      // four cumulus, each a heap of spheres seen square on: the nearest surface's normal, how deep
-      // in a crease it lies, and coverage. Lit later, per pixel, by whatever the hour's key light is.
-      fragmentShader: /* glsl */ `
-        precision highp float;
-        varying vec2 vUv;
-        uniform vec4 uPuff[192];
-        // Erode the soft union at three scales in the atlas bake, once for all views and hours.
-        float hashCloud(vec2 p) {
-          vec3 h = fract(p.xyx * vec3(.1031,.1030,.0973));
-          h += dot(h,h.yzx+33.33);
-          return fract((h.x+h.y)*h.z);
-        }
-        float cloudNoise(vec2 p) {
-          vec2 i=floor(p), f=fract(p);
-          f=f*f*(3.0-2.0*f);
-          return mix(mix(hashCloud(i),hashCloud(i+vec2(1,0)),f.x),
-                     mix(hashCloud(i+vec2(0,1)),hashCloud(i+1.0),f.x),f.y);
-        }
-        float eddies(vec2 p) {
-          return .52*cloudNoise(p)+.32*cloudNoise(2.13*p+15.0)+.16*cloudNoise(4.77*p-21.0);
-        }
-        void main() {
-          vec2 t = vUv * 2.0, cell = floor(t), f = fract(t);
-          int v = int(cell.x + cell.y * 2.0);
-          vec2 p = vec2((f.x - 0.5) * 3.0, f.y * 1.5 - 0.15);
-          vec2 field=p*6.5+float(v)*32.0;
-          vec2 billow=vec2(eddies(field),eddies(field+48.5))-.5;
-          p+=billow*.16;
-          float wsum = 0.0, wmax = 0.0, cover = 0.0; vec3 n = vec3(0.0);
-          for (int i = 0; i < 48; i++) {
-            vec4 sp = uPuff[v * 48 + i];
-            vec2 dl = p - sp.xy; float r = sp.w, d2 = dot(dl, dl);
-            if (r <= 0.0 || d2 >= r * r) continue;
-            float zz = sqrt(r * r - d2);
-            // a soft union: where two puffs meet, their surfaces blend into a crease instead of a cut
-            float w = exp(11.0 * (sp.z + zz));
-            n += vec3(dl, zz) / r * w; wsum += w; wmax = max(wmax, w);
-            cover = max(cover, clamp((r - sqrt(d2)) / 0.014, 0.0, 1.0));
-          }
-          if (wsum <= 0.0) { gl_FragColor = vec4(0.5, 0.5, 0.0, 0.0); return; }
-          vec2 slope=vec2(eddies(field+vec2(.06,0)),eddies(field+vec2(0,.06)))-billow.x-.5;
-          vec3 nn = normalize(normalize(n)+vec3(slope*2.2,0));
-          float ao = 1.0 - (1.0 - wmax / wsum) * 1.1;
-          // the flat base: its underside faces the ground and sits in the cloud's own shade
-          float by = p.y - 0.02 * sin(p.x * 7.0 + float(v) * 2.0) - 0.012 * sin(p.x * 19.0 + float(v));
-          float under = 1.0 - smoothstep(0.02, 0.3, by);
-          nn = normalize(nn + vec3(0.0, -1.7, 0.0) * under);
-          ao *= 0.4 + 0.6 * smoothstep(0.0, 0.62, by);
-          gl_FragColor = vec4(nn.xy * 0.5 + 0.5, clamp(ao, 0.0, 1.0), cover * smoothstep(-.025, .10, by+billow.y*.13));
-        }`,
-    }));
-    atlasQuad.frustumCulled = false;
-    this.fsScene.add(atlasQuad);
     this.cards = this.buildCards();
 
     const geo = new THREE.SphereGeometry(1, 48, 24);
@@ -221,13 +148,13 @@ export class Sky {
             vec2 scroll = vec2(uTime * 0.0032, uTime * 0.0018);
             // --- cirrus: long combed streaks far above the cumulus, the first thing the low sun colours
             if (uCirrus > 0.01) {
-              vec2 cv = d.xz / (hc + 0.5);
+              vec2 cv = d.xz / (hc + 0.21);
               cv = vec2(cv.x * 0.8 + cv.y * 0.6, cv.y * 0.8 - cv.x * 0.6);
               // A broad humidity field carries several gently sheared strands. The
               // individual ice filaments thin to nothing at the edge of the field.
               vec2 patchUV = cv * 0.39 + scroll * 0.4;
               vec2 warp = texture2D(uNoise, patchUV).rg - 0.5;
-              vec2 fil = cv * vec2(0.72, 2.8) + vec2(warp.y * 0.23, warp.x * 0.82) + scroll;
+              vec2 fil = cv * vec2(0.45, 3.7) + vec2(warp.y * 0.23, warp.x * 0.82) + scroll;
               float strands = texture2D(uNoise, fil).g * 0.64 +
                 texture2D(uNoise, fil * vec2(1.8, 2.7) + warp.yx * 0.13).g * 0.36;
               float humidity = texture2D(uNoise, patchUV + vec2(0.56, 0.28)).r;
@@ -334,18 +261,22 @@ export class Sky {
       [6, 0.42, 0.14, 0.5, 0.3, 0.0, 0.0026],
     ];
     for (const [n, el, elVar, w, wVar, haze, speed] of LAYERS) for (let i = 0; i < n; i++) {
-      cloud.push(((i + rnd() * 0.7) / n) * Math.PI * 2, el + elVar * rnd(), w + wVar * rnd(), Math.floor(rnd() * 4));
+      cloud.push(((i + rnd() * 0.7) / n) * Math.PI * 2, el + elVar * rnd(), w + wVar * rnd(), Math.floor(rnd() * 8));
       misc.push(speed * (0.85 + 0.3 * rnd()), haze, rnd() < 0.5 ? -1 : 1);
     }
     g.setAttribute('aCloud', new THREE.InstancedBufferAttribute(new Float32Array(cloud), 4));
     g.setAttribute('aMisc', new THREE.InstancedBufferAttribute(new Float32Array(misc), 3));
     g.instanceCount = cloud.length / 4;
     const u = this.u;
+    const loaded = { value: 0 };
+    const atlas = new PaintLoader().load(new URL('tex/cumulus.webp', document.baseURI).href,
+      () => { loaded.value = 1; });
+    atlas.colorSpace = THREE.NoColorSpace;
     const mat = new THREE.ShaderMaterial({
       uniforms: {
-        uAtlas: { value: this.atlasRT.texture }, uNoise: u.uNoise, uKey: u.uKey, uTime: u.uTime, uSunDir: u.uSunDir, uSunColor: u.uSunColor,
+        uAtlas: { value: atlas }, uLoaded: loaded, uKey: u.uKey, uTime: u.uTime, uSunDir: u.uSunDir, uSunColor: u.uSunColor,
         uCloudLit: u.uCloudLit, uCloudDark: u.uCloudDark, uHorizon: u.uHorizon, uZenith: u.uZenith, uUnder: u.uUnder,
-        uSunGlow: u.uSunGlow, uFlash: u.uFlash, uBoltDir: u.uBoltDir, uCardFade: this.cardFade,
+        uSunGlow: u.uSunGlow, uFlash: u.uFlash, uNight: u.uNight, uBoltDir: u.uBoltDir, uCardFade: this.cardFade,
       } as any,
       // blended, but in the opaque list: drawn straight after the dome and before every transparent effect
       transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -361,39 +292,35 @@ export class Sky {
           vec3 right = vec3(-sin(az), 0.0, cos(az));
           vec3 up = cross(right, dir);
           vWp = dir + right * (position.x * aCloud.z) + up * ((position.y - 0.1) * aCloud.z * 0.5);
-          vec2 tile = vec2(mod(aCloud.w, 2.0), floor(aCloud.w * 0.5));
-          vUv = (vec2(aMisc.z > 0.0 ? position.x + 0.5 : 0.5 - position.x, position.y) + tile) * 0.5;
+          vec2 tile = vec2(mod(aCloud.w, 4.0), floor(aCloud.w * .25));
+          float x = aMisc.z > 0.0 ? position.x + .5 : .5 - position.x;
+          vUv = vec2((tile.x+x)*.25, 1.0-(tile.y+1.0-position.y)*.25);
           vRight = right * aMisc.z; vUp = up; vDir = dir; vHaze = aMisc.y;
           vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(vWp, 1.0);
           gl_Position = p.xyww;
         }`,
       fragmentShader: /* glsl */ `
         precision highp float;
-        uniform sampler2D uAtlas, uNoise;
+        uniform sampler2D uAtlas; uniform float uLoaded;
         uniform vec3 uKey, uSunDir, uSunColor, uCloudLit, uCloudDark, uHorizon, uZenith, uUnder;
-        uniform float uSunGlow, uFlash, uCardFade; uniform vec2 uBoltDir;
+        uniform float uSunGlow, uFlash, uCardFade, uNight; uniform vec2 uBoltDir;
         varying vec2 vUv; varying vec3 vRight, vUp, vDir, vWp; varying float vHaze;
         void main() {
-          // the outline is drawn by hand: a slow wobble, so no puff is a perfect circle
-          vec2 wob = texture2D(uNoise, vWp.xz * 1.7 + vUv * 2.3).ga - 0.5;
-          vec4 t = texture2D(uAtlas, vUv + wob * vec2(0.012, 0.016));
-          float a = t.a * uCardFade;
-          if (a < 0.004) discard;
-          vec2 nxy = t.rg * 2.0 - 1.0;
-          float nz = sqrt(max(0.0, 1.0 - dot(nxy, nxy)));
-          vec3 N = normalize(vRight * nxy.x + vUp * nxy.y - vDir * nz);
+          vec4 positive = texture2D(uAtlas,vUv);
+          float a = positive.a*uCardFade*uLoaded;
+          if (a < .004) discard;
+          vec3 negative = texture2D(uAtlas,vUv-vec2(0.0,.5)).rgb;
+          vec3 key = vec3(dot(uKey,vRight),dot(uKey,vUp),-dot(uKey,vDir));
+          // Each axis stores integrated single and multiple scattering towards
+          // that light. Radiance is premultiplied so thin edges filter into air.
+          vec3 response = mix(negative,positive.rgb,step(vec3(0),key))/max(.006,positive.a);
+          float light = clamp(dot(key*key,response),0.0,1.0);
+          vec3 cc = mix(uCloudDark,uCloudLit,smoothstep(.055,.88,light)*(1.0-.43*uNight));
           vec3 d = normalize(vWp);
-          float sd = max(dot(d, uSunDir), 0.0);
-          float ao = t.b;
-          // a soft terminator, and creases keep out of the light
-          float lit = smoothstep(-0.2, 0.55, dot(N, uKey)) * (0.2 + 0.8 * smoothstep(0.35, 0.9, ao));
-          vec3 shade = mix(uCloudDark, uCloudLit, 0.2 * ao) * (0.82 + 0.18 * ao);
-          vec3 cc = mix(shade, uCloudLit, lit);
-          // a low sun gets under the cloud and warms the base it can see
-          cc += uUnder * smoothstep(0.15, -0.75, N.y) * (0.4 + 0.6 * smoothstep(-0.2, 0.5, dot(N, uSunDir)));
-          // seen against the sun the outline burns
-          float rim = 1.0 - nz;
-          cc += uSunColor * uSunGlow * pow(sd, 6.0) * (rim * rim * 1.3 + 0.08);
+          float sd = max(dot(d, uSunDir),0.0);
+          float thin = 1.0-positive.a;
+          cc += uUnder*(.10+.55*negative.g/max(.006,positive.a));
+          cc += uSunColor*uSunGlow*pow(sd,10.0)*(.06+.85*thin*thin);
           float toward = pow(max(0.0, dot(normalize(d.xz + 1e-4), uBoltDir)), 14.0);
           cc += vec3(0.72, 0.74, 1.0) * uFlash * (0.2 + toward);
           // far and low clouds sink into the colour of the air
@@ -407,51 +334,6 @@ export class Sky {
     return m;
   }
 
-  /** Draw the cumulus atlas, once (it needs the renderer, which the constructor does not have). */
-  prepare(gl: THREE.WebGLRenderer) {
-    if (this.atlasDone) return;
-    this.atlasDone = true;
-    const prev = gl.getRenderTarget();
-    gl.setRenderTarget(this.atlasRT);
-    gl.render(this.fsScene, this.fsCam);
-    gl.setRenderTarget(prev);
-  }
 }
 
 function lcg(seed: number) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
-
-/**
- * Four cumulus as heaps of up to 48 spheres each (x, y, depth toward the viewer, radius), in a box
- * 3 wide and 1.5 tall whose floor is the cloud base: a row of big puffs cut flat by the base, a
- * tower of two or three on top, and small ones budding from the outline and the face of those.
- */
-function cumulusPuffs(): Float32Array {
-  const out = new Float32Array(192 * 4), rnd = lcg(7);
-  for (let v = 0; v < 4; v++) {
-    let k = v * 48;
-    const end = k + 48;
-    const put = (x: number, y: number, z: number, r: number) => { out[k * 4] = x; out[k * 4 + 1] = y; out[k * 4 + 2] = z; out[k * 4 + 3] = r; k++; };
-    const half = 0.66 + 0.2 * rnd(), lean = (rnd() - 0.5) * 0.5;
-    const cores: Array<[number, number, number]> = [];
-    const nCore = 5 + (v & 1);
-    for (let i = 0; i < nCore; i++) {
-      const u = (i / (nCore - 1)) * 2 - 1;
-      const r = (0.2 + 0.2 * (1 - u * u)) * (0.85 + 0.3 * rnd());
-      const x = u * half + (rnd() - 0.5) * 0.1, y = r * (0.3 + 0.3 * rnd());
-      cores.push([x, y, r]); put(x, y, 0, r);
-    }
-    const nTop = 2 + (v >> 1);
-    for (let i = 0; i < nTop; i++) {
-      const r = 0.26 + 0.14 * rnd(), x = lean + (rnd() - 0.5) * 0.7, y = 0.4 + 0.22 * rnd() + i * 0.07;
-      cores.push([x, y, r]); put(x, y, 0.05, r);
-    }
-    for (let guard = 0; k < end && guard < 600; guard++) {
-      const c = cores[Math.floor(rnd() * cores.length)];
-      const a = rnd() * Math.PI * 1.1 - 0.05 * Math.PI, o = 0.5 + 0.45 * rnd(), r = c[2] * (0.2 + 0.3 * rnd());
-      const x = c[0] + Math.cos(a) * c[2] * o, y = c[1] + Math.sin(a) * c[2] * o;
-      if (y < r * 0.6 || y + r > 1.3 || Math.abs(x) + r > 1.45) continue;
-      put(x, y, c[2] * Math.sqrt(1 - o * o) * 0.9, r);
-    }
-  }
-  return out;
-}
