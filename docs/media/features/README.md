@@ -1,6 +1,6 @@
 # Features
 
-One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`.
+One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`. These frames were shot before the library moved to three views and are kept as shot, in portrait (402x874); a re-shoot takes each in portrait, landscape and desktop.
 
 Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -38,7 +38,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The first frame after Start
 
-![The first frame after Start](opening-shot.jpg)
+<a href="opening-shot.jpg"><img src="opening-shot.jpg" height="180" alt="The first frame after Start, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook arrives in Brasswick beside the orrery fountain. The clock tower frames the broad street to the east gate, and a brass waypoint marks the next objective.
 - **Where:** Title, Start, on a fresh save.
@@ -47,7 +49,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Install and loading
 
-![Install and loading](loading.jpg)
+<a href="loading.jpg"><img src="loading.jpg" height="180" alt="Install and loading, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Highland Foundry loading screen includes a playable crate stack, a rotating tip and progress for the engine, character models, painted surfaces and world construction.
 - **Where:** The first visit, before the zone is built (throttled network here so the stages show).
@@ -55,7 +59,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Field quest: scope the nests (first person)
 
-![Field quest: scope the nests (first person)](field-scope.jpg)
+<a href="field-scope.jpg"><img src="field-scope.jpg" height="180" alt="Field quest: scope the nests (first person), portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook sights a mite nest in first person. The Mite Nest timer records a partial survey while the player holds the nest in view.
 - **Where:** Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14); a nest at (82, -24).
@@ -63,7 +69,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Field quest: sabotage a burrow at night
 
-![Field quest: sabotage a burrow at night](field-sabotage.jpg)
+<a href="field-sabotage.jpg"><img src="field-sabotage.jpg" height="180" alt="Field quest: sabotage a burrow at night, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook sets a charge by the water after dark. The charge timer runs above the field while the Lid on It tracker counts sealed burrows.
 - **Where:** Lid on It, band 1: seal three burrows, the first at (92, -30).
@@ -71,7 +79,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Field quest: escort
 
-![Field quest: escort](field-escort.jpg)
+<a href="field-escort.jpg"><img src="field-escort.jpg" height="180" alt="Field quest: escort, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Hob sets off through the loading yard with Rook behind him. His health and Moving status appear above the suspended freight.
 - **Where:** Dead Freight, band 2: walk Hob from (70, 104) up the trail to the north crane.
@@ -79,7 +89,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Field quest: the lamp-order puzzle
 
-![Field quest: the lamp-order puzzle](field-puzzle.jpg)
+<a href="field-puzzle.jpg"><img src="field-puzzle.jpg" height="180" alt="Field quest: the lamp-order puzzle, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook watches the theodolite at Benchmark Camp. The lamp sequence and True North objective appear on the HUD, with survey gear and the striped supply stall against the red bluffs.
 - **Where:** True North, band 3: watch the theodolite lamp at (178, 141), then reset the stakes in its order.
@@ -87,7 +99,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Field quest: a timed foot run
 
-![Field quest: a timed foot run](field-timed.jpg)
+<a href="field-timed.jpg"><img src="field-timed.jpg" height="180" alt="Field quest: a timed foot run, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The ingot timer counts down as the hot freight leaves Cinder Gate. The first pair of striped gateposts marks the route across the cobbles.
 - **Where:** Hot Delivery, band 4: run an ingot from (202, -9) through four gates in 14 s.
@@ -95,7 +109,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Bounties and a crate drop
 
-![Bounties and a crate drop](bounty.jpg)
+<a href="bounty.jpg"><img src="bounty.jpg" height="180" alt="Bounties and a crate drop, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.
 - **Where:** Out in the bands: a bounty line in the tracker column.
@@ -104,7 +120,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The kill-contract board
 
-![The kill-contract board](contracts.jpg)
+<a href="contracts.jpg"><img src="contracts.jpg" height="180" alt="The kill-contract board, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout.
 - **Where:** Brasswick plaza (-11, -12).
@@ -113,7 +131,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The Tally Book
 
-![The Tally Book](tally-book.jpg)
+<a href="tally-book.jpg"><img src="tally-book.jpg" height="180" alt="The Tally Book, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Tally Book: 63 of 155 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.
 - **Where:** Menu tray, Tally.
@@ -122,7 +142,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Old Bram's cog exchange
 
-![Old Bram's cog exchange](cog-exchange.jpg)
+<a href="cog-exchange.jpg"><img src="cog-exchange.jpg" height="180" alt="Old Bram's cog exchange, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Tally Book's trade tab: 9 brass cogs to spend, and what Old Bram has in his drawers (repair kits, scrip, blast bolts, a logic core, a weapon tuning) with prices in cogs.
 - **Where:** Old Bram, Brasswick (-28, 10).
@@ -131,7 +153,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## After hours: Backhaul and records
 
-![After hours: Backhaul and records](after-hours-backhaul.jpg)
+<a href="after-hours-backhaul.jpg"><img src="after-hours-backhaul.jpg" height="180" alt="After hours: Backhaul and records, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Tally Book's shifts tab: the Freight track for this week (Backhaul), and the after-hours records: Training Vault best 7:12 with today's Overtime rule, week paid, the Titan's Arena times.
 - **Where:** Tally Book, After hours; opens with the first Titan kill.
@@ -140,7 +164,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## After hours: Overtime
 
-![After hours: Overtime](after-hours-overtime.jpg)
+<a href="after-hours-overtime.jpg"><img src="after-hours-overtime.jpg" height="180" alt="After hours: Overtime, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Training Vault door: Start Overtime under today's rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.
 - **Where:** The vault door or the arena door after the first Titan kill.
@@ -149,7 +175,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## After hours: the Long Shift
 
-![After hours: the Long Shift](after-hours-long-shift.jpg)
+<a href="after-hours-long-shift.jpg"><img src="after-hours-long-shift.jpg" height="180" alt="After hours: the Long Shift, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Gauntlet's choice: Start the Long Shift ('wave after wave of level 20 robots until you drop or walk out', with 15, 10 and 3 wave medals) or the normal Gauntlet.
 - **Where:** The gauntlet start post (88, -203).
@@ -158,7 +186,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The Long Shift running
 
-![The Long Shift running](long-shift-wave.jpg)
+<a href="long-shift-wave.jpg"><img src="long-shift-wave.jpg" height="180" alt="The Long Shift running, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter.
 - **Where:** Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.
@@ -166,7 +196,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Simulated adventurers
 
-![Simulated adventurers](adventurers.jpg)
+<a href="adventurers.jpg"><img src="adventurers.jpg" height="180" alt="Simulated adventurers, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Dace Morrow, a simulated adventurer in yellow work clothes, carries a polearm outside the open Crate Fields gate. His name and earned title appear above him.
 - **Where:** Follow a named adventurer in the Crate Fields outside Brasswick.
@@ -174,7 +206,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Zone chat
 
-![Zone chat](zone-chat.jpg)
+<a href="zone-chat.jpg"><img src="zone-chat.jpg" height="180" alt="Zone chat, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Zone chat open over the Live Yard gate: tabs (all, zone, trade, group, system), lines from adventurers, and quick replies and emotes ('o/', Thanks!, On my way, Nice one).
 - **Where:** The chat glyph, bottom corner.
@@ -182,7 +216,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## An emote
 
-![An emote](emote.jpg)
+<a href="emote.jpg"><img src="emote.jpg" height="180" alt="An emote, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The hero waving under the LIVE YARD gate; a townsperson by the gate.
 - **Where:** Quick wheel, Emote; or the chat panel.
@@ -190,7 +226,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Zone event: a cratefall
 
-![Zone event: a cratefall](zone-event.jpg)
+<a href="zone-event.jpg"><img src="zone-event.jpg" height="180" alt="Zone event: a cratefall, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event.
 - **Where:** Anywhere in the bands: a freighter pass drops a crate, marked by a beam over the zone.
@@ -198,7 +236,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Mounts: the horse
 
-![Mounts: the horse](horse.jpg)
+<a href="horse.jpg"><img src="horse.jpg" height="180" alt="Mounts: the horse, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run.
 - **Where:** Borrowed from the stable; the riding course (-125, 82).
@@ -207,7 +247,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Mounts: the hoverboard
 
-![Mounts: the hoverboard](hoverboard.jpg)
+<a href="hoverboard.jpg"><img src="hoverboard.jpg" height="180" alt="Mounts: the hoverboard, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** On the hoverboard in the board park: the hero crouched on the board, cyan guide lines, a cone, the SOUTH ROAD sign, the distance to the next ring.
 - **Where:** The board rack at (-40, 159); the hoverboard park (-67, 187).
@@ -215,7 +257,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## First person: a rifle aimed
 
-![First person: a rifle aimed](first-person-rifle.jpg)
+<a href="first-person-rifle.jpg"><img src="first-person-rifle.jpg" height="180" alt="First person: a rifle aimed, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle.
 - **Where:** Pallet Docks, aiming down the Rivet Rifle sights.
@@ -223,7 +267,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Fast travel
 
-![Fast travel](fast-travel.jpg)
+<a href="fast-travel.jpg"><img src="fast-travel.jpg" height="180" alt="Fast travel, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** Fast travel from the map: the signal post list (4 of 7 lit) with Travel on Brasswick, Tallyline Post, Berth Nine and Cinder Gate; the unreached posts are locked.
 - **Where:** A signal post terminal at any outpost, or Map, Travel.
@@ -232,7 +278,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Day cycle: dawn
 
-![Day cycle: dawn](day-dawn.jpg)
+<a href="day-dawn.jpg"><img src="day-dawn.jpg" height="180" alt="Day cycle: dawn, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The Crate Fields at 06:24 from a fixed spot: the sky orange and violet, the Great Stack and the gate in long light.
 - **Where:** Crate Fields road (30, 6) looking east.
@@ -240,7 +288,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Day cycle: noon
 
-![Day cycle: noon](day-noon.jpg)
+<a href="day-noon.jpg"><img src="day-noon.jpg" height="180" alt="Day cycle: noon, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The same spot at 12:30: a blue sky, white clouds, hard short shadows.
 - **Where:** As above.
@@ -248,7 +298,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Day cycle: dusk
 
-![Day cycle: dusk](day-dusk.jpg)
+<a href="day-dusk.jpg"><img src="day-dusk.jpg" height="180" alt="Day cycle: dusk, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The same spot at 18:36: a purple sky, the stack's lamp and the gate's lights coming on.
 - **Where:** As above.
@@ -256,7 +308,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Day cycle: night
 
-![Day cycle: night](day-night.jpg)
+<a href="day-night.jpg"><img src="day-night.jpg" height="180" alt="Day cycle: night, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The same spot at 23:00: a starry sky, the gate and the stack lit, the night-shift notice in chat.
 - **Where:** As above.
@@ -264,7 +318,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Weather: rain
 
-![Weather: rain](weather-rain.jpg)
+<a href="weather-rain.jpg"><img src="weather-rain.jpg" height="180" alt="Weather: rain, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The same spot at 14:00 in rain: grey clouds, rain streaks, a wet sheen on the road.
 - **Where:** As above.
@@ -272,7 +328,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Weather: storm
 
-![Weather: storm](weather-storm.jpg)
+<a href="weather-storm.jpg"><img src="weather-storm.jpg" height="180" alt="Weather: storm, portrait 402x874"></a>
+
+(portrait 402x874. One view, as shot before the library moved to three views)
 
 - **What:** The same spot at 19:24 in the storm: a dark sky, heavy rain, the lamps reflected in the wet road.
 - **Where:** As above, Storm Hour.

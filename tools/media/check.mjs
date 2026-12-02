@@ -20,12 +20,18 @@
 //      item in tools/media/shots.js carries `single: '<reason>'` and
 //      docs/media/README.md lists it under "## Single-view shots" with the
 //      same reason (format below). A file no shot claims, such as an old
-//      one-view <name>.jpg left behind by a re-shoot, fails too;
+//      one-view <name>.jpg left behind by a re-shoot, fails too. A section
+//      whose floors.json entry has "asShot": "<reason>" is kept as it was
+//      shot before the move to three views: each of its shots needs at least
+//      one file (its tagged takes or its one-view <name>.jpg), every file
+//      needs a shot, and it has no per-view floors;
 //   2. the root README has the headings floors.readme.headings names, and
 //      names the commit it was shot from;
 //   3. every image and video link in every Markdown file under docs/media
 //      resolves to a file;
-//   4. every still is a real JPEG at one of the expected sizes;
+//   4. every still is a real JPEG at one of the expected sizes. Folders
+//      floors.json lists under "sheetDirs" (tell sheets, contact sheets) hold
+//      JPEGs of any size and are not shots: only their links and format count;
 //   5. with ffprobe: every clip is H.264 at 30 fps, at most 10 s, with a
 //      poster; every trailer has an expected length and size, an audio track
 //      and a poster; together they cover every length in every size;
@@ -87,6 +93,8 @@ const walk = (d) => {
 const mediaFiles = walk(MEDIA);
 const isImg = (f) => /\.(jpe?g|png|webp|gif)$/i.test(f);
 const isVid = (f) => /\.(mp4|webm|mov)$/i.test(f);
+const SHEET_DIRS = (F.sheetDirs || []).map((d) => join(MEDIA, d) + '/');
+const isSheet = (f) => SHEET_DIRS.some((d) => f.startsWith(d));
 
 /** width and height of a JPEG from its frame header, or null when it is not one */
 function jpegSize(file) {
@@ -154,7 +162,7 @@ const TAKES = S.takes || ['p', 'l', 'd'];
 const sizesOf = (v) => [S.sizes?.[v], S.detail?.[v]].filter(Boolean);
 const viewOf = {};
 for (const v of Object.keys(S.sizes || {})) for (const sz of sizesOf(v)) viewOf[sz] ??= v;
-const counts = {}, takeCounts = {};
+const counts = {}, takeCounts = {}, asShot = {};
 
 // the shot list, for which stills carry `single` (node reads it with a stand-in window, as shoot.mjs does)
 let SHOTS = null;
@@ -244,10 +252,28 @@ function checkTakes(sec, dir, stills) {
   }
   return shots;
 }
+/** the takes check for a section kept as shot (floors.json "asShot"): each shot has some file, each file a shot */
+function checkAsShot(sec, dir, stills) {
+  const here = new Set(stills), claimed = new Set();
+  let shots = 0;
+  for (const s of (SHOTS || []).filter((x) => x && typeof x.id === 'string' && x.id.startsWith(sec + '/'))) {
+    const name = s.id.slice(sec.length + 1);
+    const has = [null, ...TAKES].map((v) => join(dir, (v ? `${name}-${v}` : name) + '.jpg')).filter((f) => here.has(f));
+    has.forEach((f) => claimed.add(f));
+    for (const f of has) {
+      const v = (basename(f, '.jpg').match(suffix) || [])[2];
+      const sz = v && jpegSize(f);
+      if (v && (!sz || !sizesOf(v).includes(sz.join('x')))) fail('takes', `${rel(f)}: ${sz ? sz.join('x') : 'not a JPEG'}, but a ${v} take is ${sizesOf(v).join(' or ')}`);
+    }
+    if (has.length) shots++; else fail('takes', `${sec}/${name}: no file (kept as shot, so any take or ${name}.jpg will do)`);
+  }
+  for (const f of stills) if (!claimed.has(f)) fail('takes', `${rel(f)}: no shot in shots.js claims it`);
+  return shots;
+}
 const floorOf = (key, d) => (key in below ? below[key] : d);
 for (const [sec, spec] of Object.entries(F.sections || {})) {
   const dir = join(MEDIA, sec);
-  const files = mediaFiles.filter((f) => f.startsWith(dir + '/'));
+  const files = mediaFiles.filter((f) => f.startsWith(dir + '/') && !isSheet(f));
   const floor = floorOf(sec, spec.min ?? 0);
   if (!existsSync(dir)) {
     if (floor > 0) fail('floors', `${sec}/: folder missing (0 of ${floor} ${spec.kind})`);
@@ -258,7 +284,9 @@ for (const [sec, spec] of Object.entries(F.sections || {})) {
   let n = 0;
   if (spec.kind === 'stills') {
     const stills = files.filter((f) => isImg(f) && !files.includes(f.replace(/\.[^.]+$/, '.mp4')));
-    n = checkTakes(sec, dir, stills.filter((f) => /\.jpe?g$/i.test(f)));
+    if (spec.asShot !== undefined && !(typeof spec.asShot === 'string' && spec.asShot.trim())) fail('floors', `${sec}: "asShot" needs a reason`);
+    n = (spec.asShot ? checkAsShot : checkTakes)(sec, dir, stills.filter((f) => /\.jpe?g$/i.test(f)));
+    if (spec.asShot) asShot[sec] = spec.asShot;
     takeCounts[sec] = stills.length;
     for (const [v, want] of Object.entries(spec.views || {})) {
       const got = stills.filter((f) => { const s = /\.jpe?g$/i.test(f) && jpegSize(f); return s && viewOf[s.join('x')] === v; }).length;
@@ -296,7 +324,7 @@ for (const f of mediaFiles.filter(isImg)) {
   if (!/\.jpe?g$/i.test(f)) { fail('stills', `${rel(f)}: not a .jpg (stills are JPEG)`); continue; }
   const s = jpegSize(f);
   if (!s) { fail('stills', `${rel(f)}: not a JPEG inside`); continue; }
-  if (inTrailer(f)) continue; // a poster is checked against its trailer
+  if (inTrailer(f) || isSheet(f)) continue; // a poster is checked against its trailer; a sheet has its own size
   if (stillSizes.size && !stillSizes.has(s.join('x'))) fail('stills', `${rel(f)}: ${s.join('x')} is not an expected size (${[...stillSizes].join(', ')})`);
 }
 
@@ -372,7 +400,8 @@ if (!NO_GIT) {
 const groups = Object.keys(problems);
 if (!groups.length) {
   if (!QUIET) {
-    console.log('media check passed: ' + Object.entries(counts).map(([k, v]) => `${k} ${v}${k in takeCounts ? ` (${takeCounts[k]} takes)` : ''}`).join(', '));
+    console.log('media check passed: ' + Object.entries(counts).map(([k, v]) => `${k} ${v}${k in takeCounts ? ` (${takeCounts[k]} ${k in asShot ? 'files, as shot' : 'takes'})` : ''}`).join(', '));
+    if (Object.keys(asShot).length) { const by = {}; for (const [k, v] of Object.entries(asShot)) (by[v] ||= []).push(k); console.log('kept as shot: ' + Object.entries(by).map(([v, ks]) => `${ks.join(', ')}: ${v}`).join('; ')); }
     const one = Object.keys(singleList);
     if (one.length) console.log('single-view shots: ' + one.join(', '));
     const low = Object.entries(below).map(([k, v]) => `${k} ${v}`);

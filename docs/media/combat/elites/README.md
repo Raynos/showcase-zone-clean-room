@@ -8,7 +8,7 @@ Capture the same states with `MECH_URL=<build-url> tools/vfx/mech.sh <out-dir> -
 
 ## Gatecrasher (band 1 gate, L3)
 
-![Gatecrasher (band 1 gate, L3)](gatecrasher.jpg)
+<a href="gatecrasher.jpg"><img src="gatecrasher.jpg" height="180" alt="Gatecrasher (band 1 gate, L3), tell sheet"></a>
 
 Shelled (x0.2 damage) while two or more of its larvae live. Tell: it unpacks, rings rise, larvae come down columns of light. Answer: a sweep that clears the larvae.
 
@@ -16,19 +16,19 @@ Related views include [hud/elite-shield](../../hud/elite-shield.jpg), [clip](../
 
 ## Big Pallet (band 2 gate, L6)
 
-![Big Pallet (band 2 gate, L6)](big-pallet.jpg)
+<a href="big-pallet.jpg"><img src="big-pallet.jpg" height="180" alt="Big Pallet (band 2 gate, L6), tell sheet"></a>
 
 A ram that hardly staggers (x0.25). Tell: the ram wind-up and the brackets on the hero. Answer: roll in and counter within 2.2 s of the ram: it breaks on the spot.
 
 ## Plumb Line Prime (band 3 gate, L9)
 
-![Plumb Line Prime (band 3 gate, L9)](plumb-prime.jpg)
+<a href="plumb-prime.jpg"><img src="plumb-prime.jpg" height="180" alt="Plumb Line Prime (band 3 gate, L9), tell sheet"></a>
 
 A tracking laser with a 1.3 s lock. Tell: a line that fattens from the emitter, brackets closing on the hero. Answer: break line of sight, or cut the line with a heavy, a full-draw shot or a shot to the lens (stun 2.4 s).
 
 ## Shift Boss Slag (band 4 gate, L12)
 
-![Shift Boss Slag (band 4 gate, L12)](slag-plate.jpg)
+<a href="slag-plate.jpg"><img src="slag-plate.jpg" height="180" alt="Shift Boss Slag (band 4 gate, L12), tell sheet"></a>
 
 Plated: x0.2 damage and no stagger. Answer: a breaker or a full-draw arrow, bolt or rifle round cracks the plate for 9 s.
 
@@ -36,13 +36,13 @@ Related views include [combat/broken](../broken.jpg), [clip](../../clips/sword-s
 
 ## Old Reliable (band 5 gate, L15)
 
-![Old Reliable (band 5 gate, L15)](old-reliable.jpg)
+<a href="old-reliable.jpg"><img src="old-reliable.jpg" height="180" alt="Old Reliable (band 5 gate, L15), tell sheet"></a>
 
 A bulwark: x0.25 from the front, x1.25 from behind, slow to turn. Answer: get behind it.
 
 ## Foreman Unit 7 (band 6 gate, L18)
 
-![Foreman Unit 7 (band 6 gate, L18)](foreman-deadline.jpg)
+<a href="foreman-deadline.jpg"><img src="foreman-deadline.jpg" height="180" alt="Foreman Unit 7 (band 6 gate, L18), tell sheet"></a>
 
 An amber deadline ring fills over it. Answer: break it before the ring closes, or it goes into overtime.
 
@@ -50,31 +50,31 @@ Related views include [hud/boss-clock](../../hud/boss-clock-p.jpg).
 
 ## Sir Nibbles (night elite, band 2)
 
-![Sir Nibbles (night elite, band 2)](sir-nibbles.jpg)
+<a href="sir-nibbles.jpg"><img src="sir-nibbles.jpg" height="180" alt="Sir Nibbles (night elite, band 2), tell sheet"></a>
 
 Shell plus a lance charge. Answer: dodge, and it overruns into the scenery, UNHORSED.
 
 ## Hot Mess (night elite, band 4)
 
-![Hot Mess (night elite, band 4)](hot-mess.jpg)
+<a href="hot-mess.jpg"><img src="hot-mess.jpg" height="180" alt="Hot Mess (night elite, band 4), tell sheet"></a>
 
 Plate and a heat glow that builds to a vent. Answer: back off while it vents, then hit the open vent.
 
 ## Riveting Rita (night elite, band 6)
 
-![Riveting Rita (night elite, band 6)](riveting-rita.jpg)
+<a href="riveting-rita.jpg"><img src="riveting-rita.jpg" height="180" alt="Riveting Rita (night elite, band 6), tell sheet"></a>
 
 Her front is riveted and a ring is driven round her. Answer: get inside the ring, where her front opens.
 
 ## Lucky Lid (rare mite)
 
-![Lucky Lid (rare mite)](lucky-lid.jpg)
+<a href="lucky-lid.jpg"><img src="lucky-lid.jpg" height="180" alt="Lucky Lid (rare mite), tell sheet"></a>
 
 Plays dead with a gold glint. Answer: hit it while it lies there.
 
 ## Pallet Royale (rare pallet jack)
 
-![Pallet Royale (rare pallet jack)](pallet-royale.jpg)
+<a href="pallet-royale.jpg"><img src="pallet-royale.jpg" height="180" alt="Pallet Royale (rare pallet jack), tell sheet"></a>
 
 A fork lunge that pins and throws. Answer: a perfect roll through the forks opens a finisher whatever its health.
 
@@ -82,16 +82,16 @@ Related views include [combat/robot-rare](../robot-rare.jpg).
 
 ## Vault Warden, phase 3: Exam: Final
 
-![Vault Warden, phase 3: Exam: Final](warden-exam.jpg)
+<a href="warden-exam.jpg"><img src="warden-exam.jpg" height="180" alt="Vault Warden, phase 3: Exam: Final, tell sheet"></a>
 
 Three of eight pillar lamps light in order, each with its note; strike them in that order within 14 s to break it. Between questions, five red bars cross the hall. Near and far rows.
 
-Related views include [zone/vault-warden-hall](../../zone/vault-warden-hall.jpg), [clip](../../clips/warden-exam.mp4).
+Related views include [zone/vault-warden-hall](../../zone/vault-warden-hall-p.jpg), [clip](../../clips/warden-exam.mp4).
 
 ## Crate Titan, phase 1: the planted fist
 
-![Crate Titan, phase 1: the planted fist](titan-fist.jpg)
+<a href="titan-fist.jpg"><img src="titan-fist.jpg" height="180" alt="Crate Titan, phase 1: the planted fist, tell sheet"></a>
 
 A slam leaves the fist planted for 2.6 s, glowing amber; it takes x1.3 damage and x3 stagger, so a full punish topples the Titan. Near and far rows.
 
-Related views include [combat/titan-intro](../titan-intro.jpg), [zone/titan-arena](../../zone/titan-arena.jpg), [clip](../../clips/titan-fist.mp4).
+Related views include [combat/titan-intro](../titan-intro.jpg), [zone/titan-arena](../../zone/titan-arena-p.jpg), [clip](../../clips/titan-fist.mp4).
