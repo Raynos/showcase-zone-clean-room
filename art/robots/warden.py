@@ -18,7 +18,7 @@ Bones (driven by src/entities/robots/warden.ts):
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import warden_hardware as hardware
 
 TEX = 1024
 BUILD = dict(ao_dist=0.55, edge_dist=0.05, edge_w=0.010, scale=2.5, chip=0.7, grime=0.85)
@@ -186,10 +186,7 @@ def make():
     m.cyl(0.45, 0.45, 0.24, 20, at=(0, 0.98, FZ - 0.1), rot=(PI / 2, 0, 0), bevel=0.035)
     m.darkmetal(texel=1.0)
     m.torus(0.375, 0.062, 20, 6, at=(0, 0.98, FZ + 0.02), rot=(PI / 2, 0, 0))
-    m.fixed(INK, surf='dark', rough=0.9, texel=0.5)
-    m.cyl(0.33, 0.33, 0.03, 16, at=(0, 0.98, FZ + 0.015), rot=(PI / 2, 0, 0))
-    m.glow(emit=.80, texel=1.5)
-    m.sphere(0.265, 16, 6, at=(0, 0.98, FZ + 0.02), scale=(1, 1, 0.24))
+    hardware.lock_surround(m,FZ)
     brass(m)
     for (x, y) in ring_pts(10, 0.415, 0.3):
         m.bolt((x, 0.98 + y, FZ + 0.02), r=0.03)
@@ -202,14 +199,14 @@ def make():
     for s in (-1, 1):
         m.darkmetal(texel=0.6)
         m.box(0.4, 0.34, 0.6, at=(s * 0.93, 1.42, 0), bevel=0.06)
-        m.push(at=(s*.93,1.56,-.01),rot=(0,0,-s*.2))
-        m.panel('body',texel=1.32)
-        foundry.oval_housing(m,[(-.50,.25,.14,.02),(-.36,.36,.24,.04),(-.03,.41,.27,.05),
-                                (.29,.37,.22,.04),(.47,.30,.13,.01),(.55,.20,.07,-.03)])
-        for z in (-.23,.19):
-            m.paint('body2',texel=.86)
-            m.tube([(-.31,.15,z),(-.18,.27,z),(0,.31,z),(.18,.27,z),(.31,.16,z)],.033,6)
-        m.pop()
+        hardware.shoulder(m,s)
+    # Tie the segmented lock surround into the two shoulder pedestals.
+    for s in (-1,1):
+        hullp(m,1.3)
+        m.prism([(s*x,y) for x,y in [(.44,1.22),(.72,1.32),(.90,1.49),
+                                      (.69,1.60),(.34,1.50)]],.245,at=(0,0,.405),bevel=.028)
+        hardware.casting(m)
+        m.strut((s*.56,1.24,.43),(s*.91,1.48,.18),.075,.105,8)
     # collar and neck
     m.darkmetal(texel=0.6)
     m.cyl(0.21, 0.24, 0.2, 12, at=(0, 1.72, 0.1))
@@ -258,35 +255,26 @@ def make():
 
     # ======================================================================================
     m.bone('dial', 'torso', (0, 0.98, FZ - 0.04))
-    brass(m, 0.9)
-    m.torus(0.3, 0.028, 20, 6, at=(0, 0, 0.075), rot=(PI / 2, 0, 0))
-    for i, (x, y) in enumerate(ring_pts(5, 1.0, PI / 2)):
-        m.strut((x * 0.06, y * 0.06, 0.13), (x * 0.29, y * 0.29, 0.09), 0.016, 0.02, 5)
-        a = PI / 2 + i / 5 * 2 * PI
-        m.box(0.06, 0.07, 0.055, at=(x * 0.335, y * 0.335, 0.075), rot=(0, 0, a - PI / 2), bevel=0.012)
-    m.darkmetal(texel=0.7)
-    m.cyl(0.06, 0.075, 0.07, 10, at=(0, 0, 0.12), rot=(PI / 2, 0, 0))
-    m.glow(emit=1.6, texel=0.5)
-    m.cyl(0.032, 0.032, 0.02, 8, at=(0, 0, 0.16), rot=(PI / 2, 0, 0))
+    hardware.sight_glass(m)
 
-    # ======================================================================================
     m.bone('head', 'torso', (0, 1.84, 0.12))
     m.darkmetal(texel=0.9)
     m.cyl(0.2, 0.2, 0.1, 12, at=(0, -0.01, 0))
-    # a dark helmet: a drum with a domed crown, the face a slot across the front
-    m.cyl(0.29, 0.31, 0.24, 14, at=(0, 0.15, 0), bevel=0.03)
-    m.sphere(0.29, 14, 6, at=(0, 0.25, 0), scale=(1, 0.55, 1))
-    hullp(m, 0.9, HULL2)
-    m.box(0.4, 0.1, 0.1, at=(0, 0.07, 0.25), rot=(0.12, 0, 0), bevel=0.025)
-    m.fixed(INK, surf='glass', rough=0.25, metal=0.3, texel=0.8)
-    m.box(0.4, 0.1, 0.06, at=(0, 0.2, 0.265), bevel=0.015)
-    m.glow(emit=1.25, texel=1.0)
-    m.box(0.33, 0.05, 0.03, at=(0, 0.2, 0.29), bevel=0)
-    # yellow crest plate and brow
-    m.panel('body', texel=1.1)
-    m.box(0.34, 0.1, 0.5, at=(0, 0.4, -0.02), rot=(0.1, 0, 0), bevel=0.035)
-    m.paint('body', texel=0.8)
-    m.box(0.46, 0.05, 0.12, at=(0, 0.29, 0.27), rot=(0.34, 0, 0), bevel=0.015)
+    # The split viewing slit sits under an offset, folded steel brow.
+    hardware.casting(m)
+    m.push(at=(0,.211,0))
+    hardware.casting(m)
+    m.loft([hardware.section(.246,.154,.060,-.285),hardware.section(.35,.201,.067,-.12),
+            hardware.section(.348,.191,.056,.18),hardware.section(.301,.14,.047,.305)],smooth=False)
+    m.paint('body',texel=1.3)
+    m.prism([(-.344,.057),(-.306,.174),(.228,.205),(.353,.120),(.332,.052)],.53,
+            at=(0,0,.004),bevel=.021)
+    m.fixed(INK,surf='glass',metal=.24,rough=.19)
+    m.box(.536,.112,.069,at=(0,.012,.30),bevel=.014)
+    for side in (-1,1):
+        m.fixed(0xf0b764,surf='glass',metal=.16,rough=.18,emit=.60)
+        m.box(.184,.046,.022,at=(side*.118,.021,.341),bevel=.007)
+    m.pop()
     brass(m)
     for s in (-1, 1):
         m.cyl(0.085, 0.085, 0.07, 10, at=(s * 0.31, 0.17, 0.0), rot=(0, 0, PI / 2), bevel=0.012)
@@ -334,50 +322,8 @@ def make():
     m.darkmetal(texel=0.5)
     for dy in (-0.25, 0.2):
         m.strut((0.0, SY + dy + 0.05, 0.3), (SX, SY + dy, SZ - 0.06), 0.06, 0.06, 6)
-    # A section of the strongroom's original leaf. Chamfered lower cheeks
-    # clear the ground and the double arch echoes the locking frame on the chest.
-    m.steel(texel=1.12)
-    arch=[(-.50,.37),(-.40,.57),(-.24,.68),(0,.77),(.24,.68),(.40,.57),(.50,.37),
-          (.49,-.36),(.34,-.61),(0,-.80),(-.34,-.61),(-.49,-.36)]
-    m.prism(arch,.16,at=(SX,SY,SZ),bevel=.035)
-    # Beneath the replaceable facing are ribs and a dial spindle anchored
-    # directly to the door leaf. They become visible when the facing sheds.
-    m.darkmetal(texel=.95)
-    for side in (-1, 1):
-        for dy in (-.40,.39):
-            m.strut((SX+side*.33,SY+dy,SZ+.088),(SX+side*.10,SY+.12,SZ+.088),.032,.044,6)
-    # The split facing and perimeter trim have their own pivot inside the leaf.
-    m.bone('shieldFace','armL',(SX,SY,SZ))
-    m.apart = ['shieldFace']
-    m.push(at=(-SX,-SY,-SZ))
-    m.paint('body2',texel=1.32)
-    for side in (-1,1):
-        cheek=[(.012,-.70),(.28,-.52),(.43,-.31),(.44,.31),(.33,.49),(.19,.59),(.012,.665)]
-        m.prism([(side*x,y) for x,y in cheek],.065,at=(SX,SY,SZ+.105),bevel=.016)
-    for side in (-1,1):
-        brass(m)
-        m.tube([(SX+side*.39,SY-.29,SZ+.15),(SX+side*.39,SY+.31,SZ+.15),
-                (SX+side*.31,SY+.48,SZ+.15),(SX+side*.19,SY+.57,SZ+.15),(SX,SY+.65,SZ+.15)],.022,6)
-        m.strut((SX+side*.39,SY-.29,SZ+.15),(SX,SY-.66,SZ+.15),.025,.036,6)
-    m.pop()
-    m.on('armL')
-    m.steel(texel=1.2)
-    m.cyl(.20,.22,.066,14,at=(SX,SY+.12,SZ+.105),rot=(PI/2,0,0),bevel=.008)
-    m.darkmetal(texel=0.8)
-    m.cyl(0.24, 0.24, 0.08, 14, at=(SX, SY + 0.12, SZ + 0.16), rot=(PI / 2, 0, 0), bevel=0.02)
-    brass(m)
-    m.torus(0.15, 0.025, 12, 5, at=(SX, SY + 0.12, SZ + 0.2), rot=(PI / 2, 0, 0))
-    m.glow(emit=0.8, texel=0.5)
-    m.cyl(0.07, 0.07, 0.03, 10, at=(SX, SY + 0.12, SZ + 0.21), rot=(PI / 2, 0, 0))
-    brass(m)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            x,y=SX+sx*.34,SY+.1+sy*.4
-            m.steel(texel=1)
-            m.cyl(.027,.030,.068,8,at=(x,y,SZ+.111),rot=(PI/2,0,0))
-            brass(m)
-            m.bolt((x,y,SZ+.148),r=.035)
-    # ======================================================================================
+    hardware.shield(m,'armL',(SX,SY,SZ))
+
     # piston arm: the forearm is a ram housing, the fist is its head
     m.bone('armR', 'torso', (-1.3, 1.5, 0))
     m.darkmetal(texel=0.8)
@@ -432,6 +378,5 @@ def make():
     m.socket('muzzle', 'fist', (0, -1.05, 0))
     m.socket('shield', 'armL', (-0.1, -1.0, 0.9))
     m.mat(lod=0)
-    foundry.warden(m)
     m.thin_far(0.3)
     return m
