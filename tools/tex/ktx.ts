@@ -15,6 +15,7 @@
 // node_modules/.cache/basis-encoder.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { packMipFrames } from './pack-mips.mjs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,7 +97,7 @@ async function main() {
     let Nn = N, s = S;
     while (s > NS) { Nn = half(Nn, s); s /= 2; }
     for (const [name, data, size, srgb] of [['albedo', A, S, true], ['normal', Nn, NS, false]] as Array<[string, Uint8Array, number, boolean]>) {
-      const out = encode(M, data, size, srgb);
+      const out = packMipFrames(encode(M, data, size, srgb));
       // albedo and normal files are paired by the albedo size
       writeFileSync(join(OUT, `${name}-${S}.ktx2`), out);
       console.log(`${name}-${S}.ktx2  ${size}x${size}x${LAYER_COUNT}  ${(out.length / 1048576).toFixed(2)} MB`);
