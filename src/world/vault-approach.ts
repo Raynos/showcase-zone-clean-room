@@ -8,8 +8,7 @@ const COURSES = [0xc5bca9, 0xb0a795, 0xbcb3a0, 0xa7a08f, 0xb3ae9f];
 const BASALT = 0x716e65, BRONZE = 0x9c8053, IRON = 0x3d3a33;
 const N = { col: 'none' } as const;
 
-export function vaultApproachPortal(g: Geo, reveal: number, label: string) {
-  const w = 5, h = 5;
+export function vaultApproachPortal(g: Geo, reveal: number, label: string, w = 5, h = 5) {
   const a = w / 2, spring = h - 1.0, rise = h - spring;
   const R = (a * a + rise * rise) / (2 * rise), cy = h - R, t0 = Math.atan2(spring - cy, a), ring = 0.72, proud = 0.5;
   const on = (ang: number, r: number): [number, number] => [Math.cos(ang) * r, cy + Math.sin(ang) * r];

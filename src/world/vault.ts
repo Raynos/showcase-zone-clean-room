@@ -1,4 +1,5 @@
 import { chestBody, chestHinge, chestLid } from './strongbox';
+import { examinerColumn, examinersLoft } from './exam-portal';
 import { vaultApproachPortal } from './vault-approach';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
@@ -182,7 +183,7 @@ export function build(game: Game) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
     g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 3: the ascent shaft --------
-    room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP }]);
+    room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP, sharedArch:true }]);
     const ledge = (x0: number, x1: number, z0: number, z1: number, h: number, sup = true) => {
       const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       g.box(w, 0.5, d, { at: [cx, h - 0.25, cz], color: PAL.slate, layer: T.PLATE, col: true, uvScale: 0.35, bevel: 0.05 });
@@ -213,14 +214,18 @@ export function build(game: Game) {
     liftRack(g, -1, -35.6, 9);
     g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
     for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: 0xeac493, emit: 0.68 });
-    g.push().translate(0, UP + 6.6, -41.1); pixelText(g, 'EXAMINATION', 0.14, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    g.at(0,UP,-40.4,0,()=>vaultApproachPortal(g,1.6,'EXAMINATION',6,5.5));
     // -------- chamber 4: examination hall (upper level) --------
-    room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5 }], { floor: 0x87847c });
+    room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5, sharedArch:true }], { floor: 0x87847c });
+    g.at(0,UP,-43.60,Math.PI,()=>{
+      vaultApproachPortal(g,1.6,'EXAMINERS GALLERY',6,5.5);
+      examinersLoft(g);
+    });
     g.torus(13, 0.14, 4, 48, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xa47a4c, layer: T.METAL });
     g.torus(6, 0.1, 4, 36, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xad9270, layer: T.METAL });
-    for (const { x: px, z, yaw, lampX, lampZ } of EXAM_PILLARS) {
+    for (const { i, x: px, z, yaw, lampX, lampZ } of EXAM_PILLARS) {
       const pz = z - 65;
-      g.cyl(0.9, 1.2, 14, 8, { at: [px, UP + 7, pz], color: LIMESTONE, layer:T.BRICK, uvScale:0.33,col: true, grad: 0.5 });
+      g.at(px,UP,pz,0,()=>examinerColumn(g,i));
       g.lathe([[1.24,0.02],[1.37,0.12],[1.37,0.40],[1.20,0.52],[1.14,0.74]],12,
         {at:[px,UP,pz],color:0xa99e87,layer:T.CONCRETE});
       g.lathe([[0.95,0],[1.06,0.15],[1.07,0.57],[1.23,0.72],[1.28,0.88]],12,
