@@ -8,6 +8,89 @@ from lib.kit import SLOTS
 import numpy as np
 
 TEX=1024
+SLEEVE_SPREAD=math.radians(32)
+
+
+def coat_shell(m, rows):
+    # Cut the two armscyes out of the coat panels. The sleeves start at these exact
+    # edge vertices, so the underarm, front and shoulder remain sewn as the arm lifts.
+    count=len(rows[0])
+    vertices=[p for row in rows for p in row]
+    faces=[]
+    weights={}
+    for r in range(len(rows)-1):
+        for j in range(count-1):
+            if 3 <= r < 6 and (3 <= j < 12 or 20 <= j < 29):
+                continue
+            a=r*count+j
+            faces.append((a,a+1,a+1+count,a+count))
+    faces=B.oriented(vertices,faces,(0,0,0))
+    edge=[(6,j) for j in range(3,13)]+[(r,12) for r in (5,4,3)]
+    edge+=[(3,j) for j in range(11,2,-1)]+[(r,3) for r in (4,5)]
+    for side,k in B.SIDES:
+        upper,fore='coatU_'+side,'coatF_'+side
+        clavicle='coatCl_'+side
+        # The clavicle carries the outer chest and the sleeve crest when an arm lifts.
+        for i,(x,y,z) in enumerate(vertices[:count*len(rows)]):
+            side_share=B.sm(.075,.198,k*x)*B.sm(-.10,.13,y)
+            if side_share>0:
+                weights[i]=B.blend('chest',clavicle,side_share)
+        rim=[r*count+(j if k>0 else count-1-j) for r,j in edge]
+        angles=[math.atan2((vertices[i][2]-.007)/.125,(vertices[i][1]-.11)/.108) for i in rim]
+        for i,angle in zip(rim,angles):
+            arm_share=.31+.07*math.cos(angle)
+            chest_share=.58*(1-math.cos(angle))/2
+            weights[i]=[('chest',chest_share), (clavicle,1-arm_share-chest_share), (upper,arm_share)]
+        last=rim
+        # Offset the crown and the underarm independently. The high outer sleeve
+        # rounds over the deltoid before dropping into the steeper upper-arm cut.
+        # height, half height, axis x, lateral radius, depth, upper/forearm weights
+        stations=[
+            (.110,.105,.211,.030,.125,.54,0),
+            (.092,.104,.223,.052,.119,.78,0),
+            (.065,.088,.232,.060,.107,.92,0),
+            (.026,.060,.230,.065,.096,1,0),
+            (-.024,.029,.218,.071,.087,1,0),
+            (-.056,.013,.208,.070,.082,.90,.10),
+            (-.091,.006,.203,.070,.082,.51,.49),
+            (-.124,.001,.201,.068,.080,.10,.90),
+            (-.161,0,.201,.067,.077,0,1),
+            (-.224,0,.200,.061,.069,0,1),
+            (-.306,0,.200,.053,.055,0,1),
+            (-.356,0,.200,.047,.048,0,1),
+            (-.363,0,.200,.046,.046,0,1),
+            (-.362,0,.200,.040,.040,0,1)]
+        for height,lift,axis,rx,rz,uw,fw in stations:
+            current=[]
+            for a in angles:
+                cs,sn=math.cos(a),math.sin(a)
+                # The elbow has eased cloth on its outside and a pair of shallow
+                # diagonal compression folds in front. Keep these out of the shoulder.
+                folds=math.exp(-((height+.094)/.077)**2)
+                relief=folds*(.003+.003*sn)*math.cos(105*height+2.1*cs)
+                current.append(len(vertices))
+                vertices.append((k*(axis+(rx+relief)*cs),height+lift*cs,(rz+relief)*sn))
+                idx=current[-1]
+                weights[idx]=[(n,w) for n,w in [(clavicle,1-uw-fw),(upper,uw),(fore,fw)] if w>0.0001]
+            for j,i in enumerate(last):
+                jj=(j+1)%len(last)
+                f=(i,last[jj],current[jj],current[j])
+                faces.append(f if k<0 else tuple(reversed(f)))
+            last=current
+    # Bake the coat in a relaxed A-pose so the hanging bind arm does not paint a
+    # black impression of the torso into its inner sleeve. The lining joints hold
+    # this spread in the inverse bind; the animated hand and elbow retain their reach.
+    for i,ws in weights.items():
+        x,y,z=vertices[i]
+        k=1 if x>0 else -1
+        dx,dy=x-k*B.SK['shX'],y-B.SK['shY']
+        angle=k*SLEEVE_SPREAD*sum(w for name,w in ws if name.startswith(('coatU_','coatF_')))
+        c,s=math.cos(angle),math.sin(angle)
+        vertices[i]=(k*B.SK['shX']+c*dx-s*dy,B.SK['shY']+s*dx+c*dy,z)
+    # A single smooth surface carries cloth normals across both seams.
+    result=m.mesh(vertices,faces,recalc=False)
+    for i,ws in weights.items():
+        m.weights[result.start+i]=ws
 
 
 def yard_coat(m):
@@ -26,7 +109,7 @@ def yard_coat(m):
             fold=(.0035+.004*max(0,-4*y))*math.sin(9*angle+.8*y)
             row.append(((rx+fold)*math.sin(angle),y,(rz+fold)*math.cos(angle)+.008))
         rows.append(row)
-    B.grid(m,rows,(0,0,0))
+    coat_shell(m,rows)
     # The shirt front is a set-in panel behind the lapel opening. It shares both edge curves.
     B.cloth(m,'cloth2',1.8)
     bib=[]
@@ -87,7 +170,11 @@ def make():
     B.skeleton(m)
     B.pelvis(m);B.legs(m);B.belt(m)
     B.neck(m)
-    B.arms(m,sleeve='top',fore='top',seg=16,cuff=False,texel=1.8)
+    for side,k in B.SIDES:
+        length=B.SK['upper']
+        m.bone('coatCl_'+side,'chest',(k*.076,.219,0))
+        m.bone('coatU_'+side,'armU_'+side,(0,0,0))
+        m.bone('coatF_'+side,'armF_'+side,(k*length*math.sin(SLEEVE_SPREAD),length*(1-math.cos(SLEEVE_SPREAD)),0))
     B.hands(m,'skin',seg=7)
     B.boots(m,'boots',cuff=('leather',),strap=True)
     B.head(m);B.eyes(m)
@@ -119,12 +206,23 @@ def post(rgba,gb,cover):
     side=np.sign(xx)
     # Stay on the coat side of the lapel and carry the same nap around the back.
     v=np.clip((1.437-yy)/.594,.045,.96)
-    u=np.clip(.50+xx*1.22,.13,.87)
+    u=np.clip(.50+xx*1.22,.19,.81)
     opening=np.interp(v,[0,.10,.19,.31,.60,1],[.09,.075,.05,.015,.007,.004])
     u=.50+side*np.maximum(np.abs(u-.50),opening+.015)
     u=np.where(zz<.0,.25+.065*np.sin(xx*12+zz*15),u)
     u=np.where(linen,.50+xx*.58,u); v=np.where(linen,np.clip((1.435-yy)*.72+.045,.045,.29),v)
+    # Register the wool inside the photographed sleeve rather than projecting
+    # its outside edge, or the light background becomes a stripe on the deltoid.
+    arm_depth=(yy-B.Y_SHOULDER)*math.cos(SLEEVE_SPREAD)-(np.abs(xx)-B.SK['shX'])*math.sin(SLEEVE_SPREAD)
+    sleeve_v=np.clip(.18-arm_depth*1.36,.17,.96)
+    sleeve_u=np.interp(sleeve_v,[.17,.30,.52,.82,.96],[.805,.828,.849,.856,.854])
+    sleeve_u+=.020*np.sin(np.arctan2(zz,np.abs(xx)-(.20-arm_depth*math.sin(SLEEVE_SPREAD))))
+    sleeve_u=np.where(xx>0,sleeve_u,1-sleeve_u)
+    sleeve_mix=np.clip((np.abs(xx)-.152)/.077,0,1)
+    sleeve_mix=sleeve_mix**2*(3-2*sleeve_mix)*~linen
     sample=tile[(v*(hp-1)).astype(int),(u*(w//2-1)).astype(int)]
+    sleeve=tile[(sleeve_v*(hp-1)).astype(int),(sleeve_u*(w//2-1)).astype(int)]
+    sample=sample*(1-sleeve_mix[:,None])+sleeve*sleeve_mix[:,None]
     # Normalize against fabric from this same decoded study. The bake is already sRGB.
     jac=tile[int(.49*hp):int(.61*hp),int(.63*w/2):int(.74*w/2)]
     shirt=tile[int(.13*hp):int(.17*hp),int(.486*w/2):int(.511*w/2)]

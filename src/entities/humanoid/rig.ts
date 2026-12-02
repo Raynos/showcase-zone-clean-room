@@ -87,6 +87,7 @@ function eyeCull(mesh: THREE.Mesh, keep: (cam: THREE.Camera, geo: THREE.BufferGe
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const DOWN = new THREE.Vector3(0, -1, 0);
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _inv = new THREE.Matrix4();
 const _side = new THREE.Vector3(), _back = new THREE.Vector3(), _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _anchor = new THREE.Vector3(), _ws = new THREE.Vector3();
@@ -364,6 +365,14 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   let weapon: WeaponModel | null = null;
   let time = 0;
   const shoulder = [new THREE.Vector3(shX, SK.shY, 0), new THREE.Vector3(-shX, SK.shY, 0)];
+  const sleeves = fit.model === 'odell' ? side((sideName) => {
+    const upper = B['coatU_' + sideName], fore = B['coatF_' + sideName];
+    const clavicle = B['coatCl_' + sideName];
+    if (!upper || !fore || !clavicle) return null;
+    const angle = Math.atan2(fore.position.x, SK.upper - fore.position.y);
+    fore.position.set(0, 0, 0);
+    return { upper, fore, clavicle, rest: new THREE.Quaternion().setFromAxisAngle(_a.set(0, 0, 1), -angle) };
+  }) : null;
   const shRest = [armU[L].position.clone(), armU[R].position.clone()], _sh = new THREE.Vector3(), _eye = new THREE.Vector3();
   const nodes = new GunNodes();
   let steadyK = 0;
@@ -497,6 +506,18 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         armU[s].quaternion.copy(_q1);
         armF[s].quaternion.copy(_q3.copy(_q1).invert()).multiply(_q2);
         hand[s].quaternion.copy(_q3.copy(_q2).invert()).multiply(arms.handQ[s]);
+        const sleeve = sleeves?.[s];
+        if (sleeve) {
+          // The cuff can turn around the wrist. Carry the sewn armhole by the swing
+          // to the elbow, then bend the forearm from that frame without twisting the wool.
+          _a.set(0, -1, 0).applyQuaternion(_q1);
+          _b.set(0, -1, 0).applyQuaternion(_q2);
+          sleeve.clavicle.rotation.z = (s === L ? 1 : -1) * Math.max(0, _a.y + 0.8) * 0.49;
+          _q0.setFromUnitVectors(DOWN, _a);
+          sleeve.upper.quaternion.copy(_q1).invert().multiply(_q0).multiply(sleeve.rest);
+          _q3.setFromUnitVectors(_a, _b).multiply(_q0);
+          sleeve.fore.quaternion.copy(_q2).invert().multiply(_q3).multiply(sleeve.rest);
+        }
         // leg, in root space
         _a.set((s === L ? 1 : -1) * hipX, -SK.hipDrop, 0).applyQuaternion(P.hipsQ).add(P.hipsPos);
         thigh[s].position.copy(_a);
