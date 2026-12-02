@@ -19,16 +19,16 @@ import { BLAST_WALL, PAL } from '../layout';
  * into the ridges, wing walls on the service gate in the wall's own vocabulary, and a rockfall
  * on the saddle. All of it goes through the static chunks, colliders included.
  */
-const CONC = 0xbab5a9, BASE = 0x74777d;
+const CONC = 0xb2a891, BASE = 0x958a76;
 
-/** A blast-wall-style block from (x0..x1) x (z0..z1), `h` tall above `y`; a hazard band, a cap, a cyan strip. */
+/** A blast-wall-style block from (x0..x1) x (z0..z1), `h` tall above `y`; an exposed foundation, coping and a projecting stone course. */
 function slab(g: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, lit = true) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-  g.box(w + 0.8, 2.6, d + 0.8, { at: [cx, y + 0.2, cz], color: BASE, layer: T.CONCRETE, uvScale: 0.3, col: 'none', grad: 0.75 });
-  g.box(w, h + 2, d, { at: [cx, y + h / 2 - 1, cz], color: CONC, layer: T.CONCRETE, uvScale: 0.2, col: true, grad: 0.86 });
+  g.box(w + 0.8, 2.6, d + 0.8, { at: [cx, y + 0.2, cz], color: BASE, layer: T.BRICK, uvScale: 0.44, col: 'none', grad: 0.75 });
+  g.box(w, h + 2, d, { at: [cx, y + h / 2 - 1, cz], color: CONC, layer: T.BRICK, uvScale: 0.38, col: true, grad: 0.86 });
   g.box(w + 0.5, 0.55, d + 0.5, { at: [cx, y + h - 0.3, cz], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
-  g.box(w + 0.12, 1.1, d + 0.12, { at: [cx, y + 1.95, cz], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
-  if (lit) g.box(w + 0.2, 0.13, d + 0.2, { at: [cx, y + h - 3.1, cz], color: PAL.cyan, emit: 0.9, col: 'none' });
+  g.box(w + 0.12, 1.1, d + 0.12, { at: [cx, y + 1.95, cz], color: 0xb0a68f, layer: T.PAVER, uvScale: 0.5, col: 'none' });
+  if (lit) g.box(w + 0.2, 0.13, d + 0.2, { at: [cx, y + h - 3.1, cz], color: 0xc5b8a3, layer: T.PAVER, col: 'none' });
 }
 
 export function buildSeals(game: Game) {
@@ -42,7 +42,7 @@ export function buildSeals(game: Game) {
     // a buttress fin and lamp on each long face, like the wall's own
     for (const f of [-1, 1]) {
       g.box(2.2, 6.5, 1.7, { at: [x0 + 4.5, 2.75, z + f * 5.6], color: 0x5f6772, layer: T.METAL, uvScale: 0.4, col: true, grad: 0.8 });
-      g.box(2.24, 0.5, 1.74, { at: [x0 + 4.5, 5.6, z + f * 5.6], color: PAL.orange, layer: T.STRIPE, uvScale: 0.6, col: 'none' });
+      g.box(2.24, 0.5, 1.74, { at: [x0 + 4.5, 5.6, z + f * 5.6], color: 0xb0a68f, layer: T.PAVER, uvScale: 0.6, col: 'none' });
       g.box(0.5, 0.26, 0.5, { at: [x0 + 4.5, 6.2, z + f * 6.5], color: PAL.amber, emit: 1.4, col: 'none' });
     }
   }
@@ -52,7 +52,7 @@ export function buildSeals(game: Game) {
     const zin = 8.4 * s, zout = 19 * s;
     slab(g, 118.2, 121.8, Math.min(zin, zout), Math.max(zin, zout), y, 10.5);
     // a pier at the far end where the wall meets the rock
-    g.box(4.6, 12, 3, { at: [120, y + 6, 18 * s], color: CONC, layer: T.CONCRETE, uvScale: 0.2, col: true, grad: 0.84 });
+    g.box(4.6, 12, 3, { at: [120, y + 6, 18 * s], color: CONC, layer: T.BRICK, uvScale: 0.38, col: true, grad: 0.84 });
     g.box(5, 0.55, 3.4, { at: [120, y + 12, 18 * s], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
     for (const f of [-1, 1]) g.box(0.5, 0.26, 0.5, { at: [120 + f * 2.05, y + 7.5, 12 * s], color: PAL.amber, emit: 1.4, col: 'none' });
   }

@@ -444,54 +444,49 @@ function walls(c: Ctx) {
 // =============================================================================================
 const BW_GAP: [number, number] = [-26.0, -23.7]; // west parapet opening for the service stair
 function blastWall(c: Ctx) {
-  const cx = (BLAST_WALL.x0 + BLAST_WALL.x1) / 2, H = BLAST_WALL.h, SEG = 12.5, CONC = 0xbab5a9;
+  const cx = (BLAST_WALL.x0 + BLAST_WALL.x1) / 2, H = BLAST_WALL.h, SEG = 12.5, CONC = 0xb5aa94;
   for (let i = 0; i < Math.round((HALF * 2) / SEG); i++) {
     let z0 = -HALF + i * SEG, z1 = z0 + SEG;
     if (z0 < 11 && z1 > -11) { if (z0 < -11) z1 = -11; else if (z1 > 11) z0 = 11; else continue; }
     const zc = (z0 + z1) / 2, L = z1 - z0, full = L > 6;
     const g = c.chunks.solid(cx, zc);
     g.push().translate(cx, 0, zc);
-    g.box(7.3, 3.4, L, { at: [0, -0.5, 0], color: 0x74777d, layer: T.CONCRETE, uvScale: 0.3, col: 'none', grad: 0.75 });
-    g.box(6, H + 2, L, { at: [0, H / 2 - 1, 0], color: CONC, layer: T.CONCRETE, uvScale: 0.2, col: true, grad: 0.86 });
-    g.box(6.5, 0.55, L, { at: [0, H - 0.3, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
-    g.box(4.9, 0.05, L, { at: [0, H + 0.03, 0], color: 0x4a4f58, layer: T.GRATE, uvScale: 0.8, col: 'none' });
+    g.box(7.3, 3.4, L, { at: [0, -0.5, 0], color: 0x938b78, layer: T.BRICK, uvScale: 0.36, col: 'none', grad: 0.75 });
+    g.box(6, H + 2, L, { at: [0, H / 2 - 1, 0], color: CONC, layer: T.BRICK, uvScale: 0.38, col: true, grad: 0.86 });
+    g.box(6.5, 0.55, L, { at: [0, H - 0.3, 0], color: STONE_L, layer: T.PAVER, uvScale: 0.4, col: 'none' });
+    g.box(4.9, 0.05, L, { at: [0, H + 0.03, 0], color: STONE, layer: T.PAVER, uvScale: 0.8, col: 'none' });
     // parapets (the west one opens for the service stair)
-    g.box(0.5, 1.1, L, { at: [2.75, H + 0.55, 0], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
+    g.box(0.5, 1.1, L, { at: [2.75, H + 0.55, 0], color: CONC, layer: T.BRICK, uvScale: 0.3, col: true });
     const pieces: Array<[number, number]> = [];
     if (BW_GAP[1] <= z0 || BW_GAP[0] >= z1) pieces.push([z0, z1]);
     else { if (BW_GAP[0] > z0) pieces.push([z0, BW_GAP[0]]); if (BW_GAP[1] < z1) pieces.push([BW_GAP[1], z1]); }
-    for (const [a, b] of pieces) g.box(0.5, 1.1, b - a, { at: [-2.75, H + 0.55, (a + b) / 2 - zc], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
-    for (const s of [-1, 1]) {
-      g.box(0.06, 1.1, L, { at: [s * 3.02, 1.95, 0], color: PAL.orange, layer: T.STRIPE, uvScale: 0.5, col: 'none' });
-      g.box(0.05, 0.28, L, { at: [s * 3.02, 10.9, 0], color: PAL.orangeDeep, layer: T.FLAT, col: 'none' });
-      g.box(0.2, 0.42, L, { at: [s * 3.06, 9.85, 0], color: PAL.slateDark, layer: T.METAL, uvScale: 0.4, col: 'none' });
-      g.box(0.1, 0.13, L, { at: [s * 3.18, 9.85, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-      if (!full) continue;
-      for (const pz of [-1, 1]) g.box(0.12, 5.4, L / 2 - 1.5, { at: [s * 3.04, 6.1, pz * (L / 4 + 0.15)], color: 0x9aa3ad, layer: T.PANEL, uv: 'fit', col: 'none' });
-      // buttress fin (none where the service stair climbs the town face)
-      const finZ = zc - L / 2;
-      if (s < 0 && finZ > TOWN.z0 - 1 && finZ < BW_GAP[1] + 1) continue;
-      g.box(s > 0 ? 2.2 : 1.5, s > 0 ? 6.5 : 5.2, 1.7, { at: [s * (s > 0 ? 3.9 : 3.6), s > 0 ? 2.75 : 2.1, -L / 2 + 0.05], color: 0x5f6772, layer: T.METAL, uvScale: 0.4, col: true, grad: 0.8 });
-      g.box(s > 0 ? 1.3 : 0.9, 5.2, 1.3, { at: [s * (s > 0 ? 3.5 : 3.35), s > 0 ? 8.4 : 7.2, -L / 2 + 0.05], color: 0x6b737e, layer: T.METAL, uvScale: 0.4, col: 'none' });
-      g.box(s > 0 ? 2.24 : 1.54, 0.5, 1.74, { at: [s * (s > 0 ? 3.9 : 3.6), s > 0 ? 5.6 : 4.3, -L / 2 + 0.05], color: PAL.orange, layer: T.STRIPE, uvScale: 0.6, col: 'none' });
-      if (s > 0) g.box(0.5, 0.26, 0.5, { at: [4.3, 6.2, -L / 2 + 0.05], color: PAL.amber, emit: 1.4, col: 'none' });
-    }
-    if (full) {
-      // toothed blast plates on the yard side
-      for (let k = 0; k < 4; k++) g.box(0.3, 0.7, 1.7, { at: [2.86, H + 1.4, -L / 2 + (k + 0.5) * (L / 4)], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
-      // shield-emitter pylon every 25 m
-      if (i % 2 === 0) {
-        g.push().translate(2.1, H, 0);
-        bbox(g, 1.5, 0.7, 1.5, { at: [0, 0.35, 0], bevel: 0.1, color: PAL.slateDark, layer: T.PANEL, uvScale: 0.6, col: true });
-        g.cylUp(0.3, 0.5, 3.6, 8, { at: [0, 0.7, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.5, col: 'none' });
-        for (const yy of [1.5, 2.5, 3.5]) g.torus(0.52 - yy * 0.04, 0.09, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-        for (let k = 0; k < 3; k++) {
-          const a = (k / 3) * PI * 2;
-          g.box(0.12, 1.3, 0.2, { at: [Math.sin(a) * 0.62, 4.75, Math.cos(a) * 0.62], rot: [0.3, a, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
+    for (const [a, b] of pieces) g.box(0.5, 1.1, b - a, { at: [-2.75, H + 0.55, (a + b) / 2 - zc], color: CONC, layer: T.BRICK, uvScale: 0.3, col: true });
+    for (const side of [-1,1]) {
+      g.box(.36,.31,L,{at:[side*3.03,1.26,0],color:0xa39a87,layer:T.PAVER,uvScale:.55,col:'none'});
+      if(!full) continue;
+      const finZ=zc-L/2;
+      if(side<0 && finZ>TOWN.z0-1 && finZ<BW_GAP[1]+1) continue;
+      const foot=side>0?5.08:4.32;
+      const profile:P3[]=[[side*2.95,-.38,-L/2-.84],[side*foot,-.38,-L/2-.84],
+        [side*(foot-.18),3.7,-L/2-.84],[side*(foot-.75),4.15,-L/2-.84],
+        [side*(foot-.89),7.25,-L/2-.84],[side*3.09,8.36,-L/2-.84],[side*2.95,8.36,-L/2-.84]];
+      if(side>0)profile.reverse();
+      slab(g,profile,[0,0,1.68],{color:0xada18b,layer:T.BRICK,uvScale:.42},{color:0xa99c85,layer:T.BRICK});
+      g.colBox(foot-3,6.2,1.66,{at:[side*(3+foot)/2,2.66,-L/2]});
+      if(i%3===0) {
+        // The last courses project to throw rain clear of the masonry.
+        g.box(.74,.28,2.72,{at:[side*3.02,H-.62,L*.25],color:STONE_L,layer:T.PAVER,col:'none'});
+        for (const offset of [-.83,.83]) {
+          const corbel:P3[]=[[side*2.98,H-.66,L*.25+offset-.19],[side*3.34,H-.66,L*.25+offset-.19],[side*2.98,H-1.28,L*.25+offset-.19]];
+          if(side>0)corbel.reverse();
+          slab(g,corbel,[0,0,.38],{color:STONE,layer:T.PAVER},{color:STONE,layer:T.PAVER});
         }
-        g.ico(0.48, 1, { at: [0, 4.95, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-        g.pop();
       }
+    }
+    if(full) for(let k=0;k<3;k++){
+      const z=-L/2+(k+.5)*L/3;
+      g.box(.52,.78,1.88,{at:[2.75,H+1.47,z],color:CONC,layer:T.BRICK,uvScale:.46,col:'none'});
+      g.box(.62,.14,1.99,{at:[2.75,H+1.92,z],color:0xc5bba5,layer:T.PAVER,col:'none'});
     }
     g.pop();
   }
@@ -559,9 +554,6 @@ function eastGate(c: Ctx) {
       g.cylUp(0.28, 0.24, 0.12, 8, { at: [bx, 1.15, s * 5.7], color: PAL.slateDark, layer: T.METAL, col: 'none' });
       g.cylUp(0.1, 0.1, 0.1, 6, { at: [bx, 1.27, s * 5.7], color: PAL.amber, emit: 1.0, col: 'none' });
     }
-    // banners on the town face
-    lg.push().translate(-5.62, 12.2, tz).rotateY(-PI / 2);
-    lg.pop();
   }
   // A barrel vault carries the parapet across the passage. Its soffit follows the arch
   // all the way through, so the exterior stone courses turn into the tunnel overhead.
