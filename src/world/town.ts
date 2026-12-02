@@ -536,13 +536,11 @@ function eastGate(c: Ctx) {
     g.box(11.5, 0.6, 6.5, { at: [0, H - 0.3, tz], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) g.box(0.8, H - 4.6, 0.8, { at: [sx * 5.2, 4.6 + (H - 4.6) / 2 - 0.3, tz + sz * 2.7], color: 0x5f6772, layer: T.METAL, uvScale: 0.4, col: 'none' });
-      // light slots + armour panel on the outer faces
-      g.box(0.12, 6.4, 2.6, { at: [sx * 5.55, 8.3, tz + s * 0.2], color: 0x9aa3ad, layer: T.PANEL, uv: 'fit', col: 'none' });
-      for (const o of [-1, 1]) g.box(0.1, 5.4, 0.22, { at: [sx * 5.64, 8.3, tz + s * 0.2 + o * 0.7], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-      // warning beacon by the opening
-      g.box(0.5, 0.2, 0.5, { at: [sx * 5.75, 7.0, s * 5.9], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-      g.cylUp(0.2, 0.2, 0.36, 8, { at: [sx * 5.75, 7.1, s * 5.9], color: PAL.amber, emit: 1.3, col: 'none' });
-      g.cylUp(0.24, 0.24, 0.08, 8, { at: [sx * 5.75, 7.46, s * 5.9], color: PAL.slateDark, layer: T.METAL, col: 'none' });
+      // Staggered limestone quoins stitch the watchtower corners into the gate masonry.
+      for (const sign of [-1,1]) for (let row=0;row<12;row++) {
+        g.box(row%2?0.49:0.73,0.85,row%2?0.81:0.53,{at:[sx*5.47,1.55+row*0.91,tz+sign*2.89],
+          color:row%3?0xb6ad98:0xc2b8a2,layer:T.PAVER,uvScale:0.64,col:'none'});
+      }
       // deck parapets and the corner piers of the watch post
       g.box(0.5, 1.1, 3.4, { at: [sx * 5.25, H + 0.55, tz], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
       g.box(1.25, 1.1, 0.5, { at: [sx * 3.6, H + 0.55, tz + s * 2.75], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
@@ -552,24 +550,9 @@ function eastGate(c: Ctx) {
     g.box(12.04, 0.22, 7.04, { at: [0, H + 3.62, tz], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     g.push().translate(0, H + 4.1, tz);
     hipRoof(g, 11.4, 6.4, 2.7, { color: 0x5a5c58, ridge: 5.4, ov: 0.5 });
-    // shield emitter mast
-    g.cylUp(0.26, 0.5, 3.6, 8, { at: [0, 2.4, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    for (const yy of [3.4, 4.3, 5.2]) g.torus(0.6 - (yy - 3.4) * 0.08, 0.1, 5, 12, { at: [0, yy, 0], rot: [PI / 2, 0, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * PI * 2 + PI / 4;
-      g.box(0.14, 1.7, 0.26, { at: [Math.sin(a) * 0.85, 6.5, Math.cos(a) * 0.85], rot: [0.35, a, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-    }
-    g.ico(0.75, 2, { at: [0, 6.8, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
     g.pop();
-    lg.push().translate(-3.6, H + 4.1 + 2.7 + 0.1, tz);
-    lg.pop();
-    // passage wall dressing: chevrons, emitter column, portcullis guide
-    g.box(11, 1.3, 0.08, { at: [0, 0.95, s * 4.97], color: 0x7d7566, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    g.box(0.5, LB, 0.4, { at: [-3.3, LB / 2, s * 4.85], color: PAL.slateDark, layer: T.METAL, uvScale: 0.4, col: 'none' });
-    g.box(1.0, 7.4, 0.5, { at: [3.2, 4.3, s * 4.8], color: PAL.slateDark, layer: T.PANEL, uvScale: 0.5, col: 'none' });
-    for (let k = 0; k < 6; k++) g.box(1.16, 0.26, 0.62, { at: [3.2, 1.5 + k * 1.15, s * 4.78], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-    for (const yy of [0.75, 8.0]) g.box(0.24, 0.24, 1.5, { at: [3.2, yy, s * 4.1], rot: [yy > 4 ? s * 0.5 : s * -0.5, 0, 0], color: PAL.slate, layer: T.METAL, col: 'none' });
-    for (const yy of [0.5, 8.25]) g.ico(0.2, 0, { at: [3.2, yy, s * 3.4], color: 0xb0965d, layer: T.BRASS, flat: true, col: 'none' });
+    // Vertical guides leave the raised grille clear of the loaded wagons below.
+    g.box(0.43,LB,0.26,{at:[-3.3,LB/2,s*4.91],color:IRON,layer:T.METAL,col:'none'});
     // bollards
     for (const bx of [-7.4, 7.4]) {
       g.cylUp(0.24, 0.28, 1.15, 8, { at: [bx, 0, s * 5.7], color: 0x7d7566, layer: T.METAL, uvScale: 1.2, col: true });
@@ -580,46 +563,35 @@ function eastGate(c: Ctx) {
     lg.push().translate(-5.62, 12.2, tz).rotateY(-PI / 2);
     lg.pop();
   }
-  // lintel
-  g.box(11, H - LB, 10, { at: [0, (H + LB) / 2, 0], color: CONC, layer: T.BRICK, uvScale: 0.42, col: true });
-  g.box(11.5, 0.6, 10, { at: [0, H - 0.3, 0], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: 'none' });
-  g.box(4.9, 0.05, 22, { at: [0, H + 0.03, 0], color: 0x4a4f58, layer: T.GRATE, uvScale: 0.8, col: 'none' });
-  for (const sx of [-1, 1]) {
-    g.box(0.5, 1.1, 10, { at: [sx * 5.25, H + 0.55, 0], color: 0x8f959c, layer: T.CONCRETE, uvScale: 0.3, col: true });
-    g.box(0.1, 0.9, 10, { at: [sx * 5.53, LB + 0.5, 0], color: 0x7d7566, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    // sign: LIVE YARD toward town, BRASSWICK toward the yard
-    g.push().translate(sx * 5.52, 11.25, 0).rotateY(sx * PI / 2);
-    bbox(g, 8.8, 2.1, 0.2, { at: [0, 0, 0.02], bevel: 0.05, color: PAL.slateDeep, layer: T.PANEL, uvScale: 0.3, col: 'none' });
-    g.box(9.0, 0.1, 0.24, { at: [0, 1.1, 0.02], color: BRASS, layer: T.BRASS, col: 'none' });
-    g.box(9.0, 0.1, 0.24, { at: [0, -1.1, 0.02], color: BRASS, layer: T.BRASS, col: 'none' });
-    g.translate(0, 0.02, 0.13);
-    pixelText(g, sx < 0 ? 'LIVE YARD' : 'BRASSWICK', sx < 0 ? 0.23 : 0.2, { color: PAL.amber, emit: 0.8, depth: 0.06 });
-    g.pop();
-    for (const o of [-1, 1]) {
-      g.push().translate(sx * 5.56, 11.25, o * 4.55).rotateY(sx * PI / 2);
-      pixelIcon(g, 'bang', 0.13, { color: PAL.amber, emit: 0.85, depth: 0.05 });
-      g.pop();
+  // A barrel vault carries the parapet across the passage. Its soffit follows the arch
+  // all the way through, so the exterior stone courses turn into the tunnel overhead.
+  g.colBox(11,H-LB,10,{at:[0,(H+LB)/2,0]});
+  for (let sector=0;sector<21;sector++) {
+    const a=PI*sector/21,b=PI*(sector+1)/21;
+    const z1=5.01*Math.cos(a),z2=5.01*Math.cos(b);
+    const y1=5.65+3.14*Math.sin(a),y2=5.65+3.14*Math.sin(b);
+    const front:P3[]=[[5.50,y1,z1],[5.50,y2,z2],[5.50,H,z2],[5.50,H,z1]];
+    slab(g,front,[-11,0,0],{color:CONC,layer:T.BRICK,uvScale:0.50},{color:0xa79d8a,layer:T.BRICK});
+    // Raised iron ribs are bolted where they meet the tie at each springing point.
+    for(const x of [-5.66,0,5.66]) {
+      const r1=4.99,r2=5.23;
+      const arc:P3[]=[[x,5.65+3.11*Math.sin(a),r1*Math.cos(a)],
+        [x,5.65+3.11*Math.sin(b),r1*Math.cos(b)],
+        [x,5.65+3.44*Math.sin(b),r2*Math.cos(b)],
+        [x,5.65+3.44*Math.sin(a),r2*Math.cos(a)]];
+      slab(g,arc,[x>0?-0.22:0.22,0,0],{color:0x605a50,layer:T.METAL},{color:IRON,layer:T.METAL});
+    }
+    for(const side of [-1,1]){
+      const stone=(angle:number,outer:boolean):P3=>[side*5.64,5.65+Math.sin(angle)*(outer?4.15:3.48),Math.cos(angle)*(outer?5.98:5.28)];
+      const wedge=[stone(a+0.002,false),stone(b-0.002,false),stone(b-0.002,true),stone(a+0.002,true)];
+      if(side<0)wedge.reverse();
+      slab(g,wedge,[-side*0.42,0,0],{color:[0xc0b5a0,0xcac1b1,0xbbad96][sector%3],layer:T.PAVER},{color:STONE_D,layer:T.BRICK});
     }
   }
-  for (const lz of [-3, 0, 3]) g.box(7, 0.08, 0.3, { at: [0.6, LB - 0.04, lz], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-  // Dressed arch stones face the road on both sides of the older industrial lintel.
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 19; i++) {
-      const point = (angle: number, outer: boolean): P3 => [
-        side * 5.79, 5.65 + Math.sin(angle) * (outer ? 3.85 : 3.10),
-        Math.cos(angle) * (outer ? 5.62 : 4.92),
-      ];
-      const a = PI * (i + 0.018) / 19, b = PI * (i + 0.982) / 19;
-      const block = [point(a, false), point(b, false), point(b, true), point(a, true)];
-      if (side < 0) block.reverse();
-      slab(g, block, [-side * 0.75, 0, 0], { color: [0xc0b5a0,0xcac1b1,0xbbad96][i % 3], layer: T.PAVER },
-        { color: STONE_D, layer: T.BRICK });
-    }
-    for (const jamb of [-1, 1]) {
-      for (let i = 0; i < 7; i++) {
-        g.box(0.78, 0.79, i % 2 ? 0.64 : 0.82, { at: [side*5.44, (i+0.5)*0.81, jamb*5.31],
-          color: i % 2 ? STONE_L : STONE, layer: T.PAVER, uvScale: 0.5, col: 'none' });
-      }
+  for(const side of [-1,1]){
+    g.box(0.48,1.05,10.2,{at:[side*5.25,H+0.52,0],color:STONE_L,layer:T.BRICK,col:true});
+    for(const jamb of [-1,1])for(let row=0;row<7;row++){
+      g.box(0.78,0.79,row%2?0.76:1.0,{at:[side*5.43,(row+0.5)*0.81,jamb*5.62],color:row%2?STONE_L:STONE,layer:T.PAVER,uvScale:0.5,col:'none'});
     }
   }
   // raised portcullis

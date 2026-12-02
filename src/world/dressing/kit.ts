@@ -440,11 +440,11 @@ export function gantry(g: Geo, span = 14, h = 9, o: { load?: 'container' | 'plat
 export function dockCrane(g: Geo, h = 22): [number, number, number] {
   const lat = (x0: number, x1: number, y0: number, y1: number, z: number, t = 0.16) => {
     const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
-    g.box(len, t, t, { at: [(x0 + x1) / 2, (y0 + y1) / 2, z], rot: [0, 0, Math.atan2(dy, dx)], color: PAL.orange, layer: T.METAL, col: 'none' });
+    g.box(len, t, t, { at: [(x0 + x1) / 2, (y0 + y1) / 2, z], rot: [0, 0, Math.atan2(dy, dx)], color: 0x615d51, layer: T.METAL, col: 'none' });
   };
   // four legs + bracing
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    g.box(0.55, h, 0.55, { at: [sx * 2.4, h / 2, sz * 2.4], color: PAL.orange, layer: T.METAL, uvScale: 0.4, col: 'none', grad: 0.65 });
+    g.box(0.55, h, 0.55, { at: [sx * 2.4, h / 2, sz * 2.4], color: 0x615d51, layer: T.METAL, uvScale: 0.4, col: 'none', grad: 0.65 });
     g.box(1.4, 0.8, 1.4, { at: [sx * 2.4, 0.4, sz * 2.4], color: PAL.concrete, layer: T.CONCRETE, col: true });
   }
   const seg = 5;
@@ -453,28 +453,36 @@ export function dockCrane(g: Geo, h = 22): [number, number, number] {
     for (const sz of [-1, 1]) { lat(-2.4, 2.4, y0, y1, sz * 2.4); lat(-2.4, 2.4, y1, y1, sz * 2.4, 0.2); }
     for (const sx of [-1, 1]) {
       const len = Math.hypot(4.8, y1 - y0);
-      g.box(0.16, 0.16, len, { at: [sx * 2.4, (y0 + y1) / 2, 0], rot: [(i % 2 ? 1 : -1) * Math.atan2(y1 - y0, 4.8), 0, 0], color: PAL.orange, layer: T.METAL, col: 'none' });
-      g.box(0.2, 0.2, 4.8, { at: [sx * 2.4, y1, 0], color: PAL.orange, layer: T.METAL, col: 'none' });
+      g.box(0.16, 0.16, len, { at: [sx * 2.4, (y0 + y1) / 2, 0], rot: [(i % 2 ? 1 : -1) * Math.atan2(y1 - y0, 4.8), 0, 0], color: 0x615d51, layer: T.METAL, col: 'none' });
+      g.box(0.2, 0.2, 4.8, { at: [sx * 2.4, y1, 0], color: 0x615d51, layer: T.METAL, col: 'none' });
     }
   }
   // slewing ring + house
   g.cyl(3.2, 3.2, 0.6, 12, { at: [0, h + 0.3, 0], color: DARK, layer: T.METAL, col: 'none' });
   g.box(5, 3, 4, { at: [-1.2, h + 2.1, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.3, col: 'none', grad: 0.75 });
   g.box(5.3, 0.3, 4.3, { at: [-1.2, h + 3.7, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.box(1.6, 1.0, 0.08, { at: [0.2, h + 2.4, 2.03], color: PAL.cyan, emit: 1.3, col: 'none' });
-  g.box(2.4, 0.5, 4.1, { at: [-1.2, h + 1.0, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
+  g.box(1.6, 1.0, 0.08, { at: [0.2, h + 2.4, 2.03], color: 0x4e6567, emit: -0.42, col: 'none' });
+  g.box(2.4, 0.5, 4.1, { at: [-1.2, h + 1.0, 0], color: 0x615d51, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
   // counterweight
   g.box(2.2, 1.8, 3.4, { at: [-4.6, h + 1.6, 0], color: PAL.slateDeep, layer: T.CONCRETE, col: 'none' });
-  // A-frame + jib (toward +X, raised)
-  const jl = 20, ja = 0.42, jx = Math.cos(ja) * jl, jy = Math.sin(ja) * jl;
-  for (const sz of [-0.8, 0.8]) {
-    g.box(jl, 0.3, 0.3, { at: [1.4 + jx / 2, h + 1.4 + jy / 2, sz], rot: [0, 0, ja], color: PAL.orange, layer: T.METAL, col: 'none' });
-    g.box(0.25, 6.5, 0.25, { at: [-0.4, h + 6.6, sz], rot: [0, 0, 0.14], color: PAL.orange, layer: T.METAL, col: 'none' });
+  // Twin tapered lattice cheeks carry the hook back to the trunnions. Each panel
+  // is triangulated between curved chords and gets narrower toward the head sheave.
+  const tx=20.1, ty=h+9.55, px=-1.25, py=h+6.3;
+  for(const side of [-1,1]) {
+    const chord=(t:number,upper:boolean):[number,number,number]=>[
+      1.2+(tx-1.2)*t,
+      h+1.45+8.10*t+(upper?2.80:0.10)*Math.sin(t*Math.PI)+(upper?1.0:0)*(1-t),
+      side*(0.98-0.59*t)];
+    for(let n=0;n<9;n++){
+      const u=n/9,v=(n+1)/9,base=chord(u,false),tip=chord(v,false),upper=chord(u,true),next=chord(v,true);
+      for(const [from,to,radius] of [[base,tip,.16],[upper,next,.13],[n%2?base:upper,n%2?next:tip,.088]] as const)
+        g.tube([from,to],radius*(1-u*.4),7,{curve:false,color:0x595b53,layer:T.METAL,col:'none'});
+      if(n%2===0)g.tube([upper,[upper[0],upper[1],-upper[2]]],.11,6,{curve:false,color:DARK,layer:T.METAL,col:'none'});
+    }
+    g.tube([[-3.7,h+3.3,side], [px,py,side], [1.25,h+1.7,side]],.19,7,{curve:false,color:DARK,layer:T.METAL,col:'none'});
+    g.tube([[px,py,side],[tx,ty,side*.39]],.046,6,{curve:false,color:0x393c38,col:'none'});
   }
-  for (let i = 1; i < 8; i++) { const t = i / 8; g.box(0.14, 0.14, 1.7, { at: [1.4 + jx * t, h + 1.4 + jy * t, 0], color: PAL.orange, layer: T.METAL, col: 'none' }); }
-  // stays from the A-frame peak to the jib tip
-  const px = -0.85, py = h + 9.8, tx = 1.4 + jx, ty = h + 1.4 + jy;
-  for (const sz of [-0.6, 0.6]) { const len = Math.hypot(tx - px, ty - py); g.box(len, 0.06, 0.06, { at: [(px + tx) / 2, (py + ty) / 2, sz], rot: [0, 0, Math.atan2(ty - py, tx - px)], color: 0x1a1c20, col: 'none' }); }
+  g.cyl(.53,.53,1.06,16,{at:[tx-.10,ty,0],rot:[Math.PI/2,0,0],color:DARK,layer:T.METAL,col:'none'});
   // hoist cable + spreader + hanging container
   const drop = ty - 8.5;
   g.box(0.07, drop, 0.07, { at: [tx - 0.5, ty - drop / 2, 0], color: 0x1a1c20, col: 'none' });
