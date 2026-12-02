@@ -603,7 +603,7 @@ const MEDIA_SHOTS = [
       const eye=g.camera.position;
       G.cam(Math.atan2(eye.x-nearest.x,eye.z-nearest.z),Math.atan2(eye.y-nearest.y-1.10,Math.hypot(eye.x-nearest.x,eye.z-nearest.z)));
       G.note('adventurer '+nearest.def.name); await G.frames(8); G.quiet();
-    }, what: "Dace Morrow, a simulated adventurer in yellow work clothes, carries a polearm outside the open Crate Fields gate. His name and earned title appear above him." },
+    }, what: "Dace Morrow braces his polearm against a Crate Mite on the road outside Brasswick. His blue quilted jack, ochre armband and borrowed shoulder plate distinguish him from the other travellers." },
   { id: 'features/zone-chat', hour: 11, title: 'Zone chat',
     where: 'The chat glyph, bottom corner.',
     why: 'The player cannot type: quick replies and emotes, and the zone\'s adventurers answer (src/ui/chat.ts, src/systems/chat/).',

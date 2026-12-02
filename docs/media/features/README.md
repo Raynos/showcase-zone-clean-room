@@ -200,7 +200,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Dace Morrow, a simulated adventurer in yellow work clothes, carries a polearm outside the open Crate Fields gate. His name and earned title appear above him.
+- **What:** Dace Morrow braces his polearm against a Crate Mite on the road outside Brasswick. His blue quilted jack, ochre armband and borrowed shoulder plate distinguish him from the other travellers.
 - **Where:** Follow a named adventurer in the Crate Fields outside Brasswick.
 - **Why:** Other adventurers fight, travel and chat in the open world as ambient life; they never join the player's party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).
 
