@@ -30,8 +30,6 @@ export const grassU = {
    * tramples it (the robots near the hero) tramples a wider ring.
    */
   uEyeK: { value: 0 },
-  uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-  uSunCol: { value: new THREE.Color(1, 0.9, 0.7) },
 };
 
 /**
@@ -157,7 +155,6 @@ class Layer {
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uCam = grassU.uCam; sh.uniforms.uPush = grassU.uPush; sh.uniforms.uPushN = grassU.uPushN; sh.uniforms.uEyeK = grassU.uEyeK;
       sh.uniforms.uTrackBend = grassU.uTrackBend; sh.uniforms.uTrackWindow = grassU.uTrackWindow;
-      sh.uniforms.uSunDir = grassU.uSunDir; sh.uniforms.uSunCol = grassU.uSunCol;
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
       sh.uniforms.uColorMap = { value: terrain.colorMap }; sh.uniforms.uCellH = { value: cellHeights(terrain) };
       sh.uniforms.uTuft = { value: tuftAtlas() };
@@ -169,7 +166,7 @@ uniform vec3 uCam; uniform vec4 uPush[${MAXPUSH}]; uniform int uPushN; uniform f
 uniform sampler2D uTrackBend; uniform vec4 uTrackWindow;
 uniform sampler2D uColorMap; uniform sampler2D uCellH; uniform sampler2D uNoise;
 uniform highp sampler2DArray uYardLamp[1]; uniform vec4 uYard[6]; varying vec3 vLamp;
-varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRipe; varying vec2 vTuft; varying float vFar;
+varying vec3 vGCol; varying float vTip; varying float vRipe; varying vec2 vTuft; varying float vFar;
 float terrH(vec2 p) {
   vec2 f = clamp((p + ${HALF.toFixed(1)}) / ${TCELL.toFixed(1)}, 0.0, ${(TN - 0.001).toFixed(3)});
   vec4 h = texelFetch(uCellH, ivec2(floor(f)), 0); vec2 t = fract(f); // h00 h10 h01 h11
@@ -183,7 +180,11 @@ vec2 toCam = normalize(uCam.xz - wxz + 1e-4);
 float yaw = (rnd.z - 0.5) * 1.9;
 vec2 fwd = ${fadeIn === 0 ? 'vec2(cos(rnd.z*6.28318), sin(rnd.z*6.28318))' :
   'vec2(toCam.x*cos(yaw)-toCam.y*sin(yaw), toCam.x*sin(yaw)+toCam.y*cos(yaw))'};
-vec3 objectNormal = normalize(vec3(fwd.x * 0.3, 1.0, fwd.y * 0.3));`)
+// The two halves of a folded blade catch the key at slightly different angles.
+// Keep the bearing in world space even on the distant, camera-facing cards.
+float bladeAngle = rnd.z * 6.28318 + position.x * .82 + position.y * (rnd.y - .5);
+vec2 bladeNormal = vec2(cos(bladeAngle), sin(bladeAngle));
+vec3 objectNormal = normalize(vec3(bladeNormal.x, .68 + .48 * position.y, bladeNormal.y));`)
         .replace('#include <begin_vertex>', /* glsl */ `
 const float S = ${size.toFixed(1)};
 vec2 muv = (wxz + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)};
@@ -256,14 +257,14 @@ if (aTileRnd.x < 0.0) {
   }
 }
 vec3 transformed = vec3(wxz.x, terrH(wxz) - 0.03, wxz.y) + p;
-vGCol = cm.rgb; vTip = y; vWave = gust; vGW = transformed; vRipe = ripe; vFar = dist;
+vGCol = cm.rgb; vTip = y; vRipe = ripe; vFar = dist;
 { vec4 lc = textureLod(uYardLamp[0], vec3(wxz * ${(1 / 500).toFixed(6)} + 0.5, 0.0), 0.0); vLamp = lc.rgb * lc.rgb * (${LAMP_MAX.toFixed(1)} * 0.3 * uYard[2].x); }`);
       // lighting: the ground contact map darkens grass against walls; lamps come per vertex, not per fragment
       sh.fragmentShader = '#define YARD_GAO\n#define YARD_NO_LAMP\n' + sh.fragmentShader;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
-varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRipe; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
+varying vec3 vGCol; varying float vTip; varying float vRipe; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
+uniform sampler2D uTuft;`)
         .replace('#include <map_fragment>', /* glsl */ `
 
 // far cards keep their body as the cut-out thins in the small mips
@@ -278,22 +279,36 @@ vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),
 float dry = vRipe;
 // Pale ray petals retain their ivory tips beside the darker green stems.
 float flowerTip = step(3.0, floor(vTuft.x*4.0)) * smoothstep(.46,.64,tuft.b);
-vec3 wash = mix(vec3(.79,.89,.73),vec3(1.07,.92,.69),dry);
-vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.32) * mix(wash,vec3(1.0),flowerTip);
+// Chlorophyll recedes from the upper blade as it ripens. Keep the veins and
+// individual seed shapes from the scan while changing the underlying pigment.
+float straw = dry * mix(.48, 1., tip) * (1.-flowerTip);
+float value = dot(tuft.rgb, vec3(.24,.64,.12));
+vec3 strawColor = pow(vec3(max(.001,value)),vec3(.73)) * vec3(1.36,1.07,.54);
+vec3 gc = mix(tuft.rgb,strawColor,straw) * mix(vec3(1.),soilTint,.22);
 float seed = step(1.0,floor(vTuft.x*4.0)) * (1.-step(2.0,floor(vTuft.x*4.0)));
 float awn = seed * smoothstep(.50,.85,tip) * dry;
-gc = mix(gc, dot(gc,vec3(.26,.59,.15))*vec3(1.42,1.19,.86),awn*.65);
-gc *= mix(.60,.99,pow(tip,.68)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
+gc *= mix(.60,1.02,pow(tip,.68)) * (1. + .17*awn);
 diffuseColor.rgb = gc;`)
-        .replace('#include <emissivemap_fragment>', /* glsl */ `
-// lamp light, sampled per vertex (gfx/lighting.ts)
-totalEmissiveRadiance += vLamp * diffuseColor.rgb;
-{
-  vec3 vd = normalize(vGW - cameraPosition);
-  float back = pow(max(dot(vd, uSunDir), 0.0), 3.0);
-  float tp = clamp(vTip, 0.0, 1.0);
-  totalEmissiveRadiance += uSunCol * diffuseColor.rgb * back * tp * tp * 0.18;
-}`);
+        .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+// The normal represents the whole tuft. A card turning its back to the
+// lens still faces the same sky and must receive the same direct light.
+normal *= faceDirection;`)
+        .replace('#include <lights_lambert_pars_fragment>', /* glsl */ `#include <lights_lambert_pars_fragment>
+void meadowDirect(const in IncidentLight light, const in vec3 point, const in vec3 n,
+    const in vec3 eye, const in vec3 coatNormal, const in LambertMaterial material,
+    inout ReflectedLight total) {
+  RE_Direct_Lambert(light,point,n,eye,coatNormal,material,total);
+  // Thin laminae also transmit light. Use the actual incident light after
+  // clouds, cast shadows and weather have attenuated it.
+  float back = saturate(-dot(n,light.direction));
+  float forward = pow(saturate(-dot(light.direction,eye)),3.);
+  float thickness = mix(.12,.62,vTip);
+  vec3 transmitted = material.diffuseColor * mix(vec3(.73,1.,.52),vec3(1.,.86,.55),vRipe);
+  total.directDiffuse += light.color * transmitted * (RECIPROCAL_PI * thickness * (.29 + .46*back + .62*forward));
+}
+#undef RE_Direct
+#define RE_Direct meadowDirect`)
+        .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vLamp * diffuseColor.rgb;`);
     };
     mat.customProgramCacheKey = () => `grass${size}|${T.toFixed(5)}|${bladeW}|${bladeH}|${fadeIn}|${flowers}`;
     const mesh = this.mesh = new THREE.Mesh(g, mat);
@@ -376,10 +391,8 @@ export class Grass {
     for (const l of this.layers) this.group.add(l.mesh);
   }
   /** Call once per frame before pushes are added. */
-  begin(cam: THREE.Vector3, playerPos: THREE.Vector3, sunDir: THREE.Vector3, sunCol: THREE.Color, sunAmt: number) {
+  begin(cam: THREE.Vector3, playerPos: THREE.Vector3) {
     grassU.uCam.value.copy(cam);
-    grassU.uSunDir.value.copy(sunDir);
-    grassU.uSunCol.value.copy(sunCol).multiplyScalar(sunAmt);
     const P = grassU.uPush.value;
     P[0].set(playerPos.x, playerPos.y, playerPos.z, 0.80);
     for (let i = 1; i < MAXPUSH; i++) P[i].w = 0;

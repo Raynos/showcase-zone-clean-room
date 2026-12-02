@@ -1,3 +1,5 @@
+import { CAMPS } from '../data/enemies';
+import { OUTPOSTS } from '../data/outposts';
 import { clamp01, fbm, ridged, smooth, vnoise, lerp } from '../core/util';
 
 /** The zone is a 500 m cube: x east(+)/west(-), z south(+)/north(-), y up, road level y=0. */
@@ -283,6 +285,20 @@ function eastShape(x: number, z: number, base: number): number {
   return h;
 }
 
+// Only camps near a dividing ridge can touch the new relief. Leave their
+// whole encounter radius and a terrain cell of apron at the original height.
+const ridgeClearings = [...CAMPS, ...OUTPOSTS.map(p => ({x:p.x, z:p.z, r:p.safe}))]
+  .filter(p => Math.min(Math.abs(p.x - 120), Math.abs(Math.abs(p.z) - 80)) < p.r + 25);
+function clearingWeight(x: number, z: number) {
+  let weight = 1;
+  for (const p of ridgeClearings) {
+    const margin = p.r + 3;
+    if (Math.abs(x-p.x) > margin+5 || Math.abs(z-p.z) > margin+5) continue;
+    weight = Math.min(weight, smooth(margin, margin+5, Math.hypot(x-p.x, z-p.z)));
+  }
+  return weight;
+}
+
 /** Raw analytic terrain height. */
 export function heightRaw(x: number, z: number): number {
   const n = fbm(x * 0.011, z * 0.011, 4, 11);
@@ -315,7 +331,22 @@ export function heightRaw(x: number, z: number): number {
     if (w > 0) h = lerp(h, p.y, w);
   }
   h += rockAt(x, z);
-  h += ridgeAt(x, z);
+  const ridge = ridgeAt(x, z);
+  h += ridge;
+  if (ridge > 2 && rd > 5) {
+    // Massive limestone ribs stand above thinner beds that break back into
+    // shelves. Use the strike of the outcrop so each buttress continues up
+    // the whole face. The pass floor, ridge toe and road shoulders keep their grade.
+    const northSouth = Math.abs(x - 120) < Math.abs(Math.abs(z) - 80);
+    const along = northSouth ? z : x, across = northSouth ? x - 120 : z - Math.sign(z) * 80;
+    const joints = vnoise(along * .033, .32 + across * .011, 621);
+    const rib = smooth(.28, .72, joints);
+    const band = ridge + .035 * along + 1.2 * Math.sin(along * .08);
+    const course = band / 5.3, fraction = course - Math.floor(course);
+    const bench = (smooth(.25, .69, fraction) - fraction) * 4.1;
+    const crest = smooth(7, 16, ridge) * (7.2 * rib - 1.4);
+    h += smooth(2, 8, ridge) * smooth(5, 12, rd) * clearingWeight(x, z) * (bench + crest);
+  }
   h += rimAt(x, z);
   return h;
 }
@@ -388,15 +419,19 @@ export function groundAt(x: number, z: number, slope: number, h: number): Ground
     const w = rectMask(x, z, p.x0, p.x1, p.z0, p.z1, 2.5);
     if (w > 0) { mixRGB(o, 0x8f8a80, w * 0.9); o.gravel = Math.max(o.gravel, w); o.grass *= 1 - w; }
   }
-  // rock on slopes and ridge crests
-  const rk = Math.max(smooth(0.2, 0.42, slope), smooth(1.5, 5, ridgeAt(x, z)), smooth(4, 12, HALF - Math.max(Math.abs(x), Math.abs(z)) < 34 ? h : 0));
+  // Soil collects on level benches even on a high rim. Exposed faces retain
+  // their bedrock up to the break in slope instead of painting the entire crest.
+  const ridge = smooth(1.5, 5, ridgeAt(x, z));
+  const rim = smooth(4, 12, h) * smooth(34, 24, HALF - Math.max(Math.abs(x), Math.abs(z)));
+  const drainage = smooth(.025, .27, slope + .09 * (n2 - .5));
+  const rk = Math.max(smooth(.17, .39, slope), Math.max(ridge, rim) * (.15 + .85 * drainage));
   if (rk > 0) {
     const east = b ? b.id : 0;
-    const rockCol = east === 3 ? 0x9b7868 : east === 4 ? 0x3e3d42 : east === 6 ? 0x74889a : 0x7b828c;
+    const rockCol = east === 3 ? 0x9d8a72 : east === 4 ? 0x4b4943 : east === 6 ? 0x818483 : 0xb1aa96;
     mixRGB(o, rockCol, rk);
     o.rock = rk; o.grass *= 1 - smooth(0.0, 0.6, rk);
   }
   // rim + the Rock summit get a dusting of pale stone
-  if (h > 20) mixRGB(o, 0x9aa1aa, smooth(20, 40, h) * 0.5);
+  if (h > 20) mixRGB(o, 0xb7af9c, smooth(20, 40, h) * rk * 0.32);
   return o;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/util';
+import { obscuranceShader, resolveObscurance } from './obscurance';
 
 export interface Quality {
   name: string;
@@ -42,6 +43,7 @@ export class PostState {
   bloom = 0.32;
   /** share of each wider bloom octave that reaches the next sharper one: 1 is a wide veil, lower hugs the source */
   bloomSpread = 0.49;
+  obscurance = .86;
   saturation = 1.12;
   contrast = 1.06;
   vignette = 0.42;
@@ -82,6 +84,11 @@ export class Renderer {
   resScale = 1;
   private rtMain!: THREE.WebGLRenderTarget;
   private rtBloom: THREE.WebGLRenderTarget[] = [];
+  private rtObscurance?: THREE.WebGLRenderTarget;
+  private mObscurance = fsMat(obscuranceShader, {
+    tDepth: { value: null }, uClip: { value: new THREE.Vector2() },
+    uPixel: { value: new THREE.Vector2() }, uHalfFrustum: { value: new THREE.Vector2() }
+  });
   private rtRays!: THREE.WebGLRenderTarget;
   private rtRays2!: THREE.WebGLRenderTarget;
   private fsScene = new THREE.Scene();
@@ -170,6 +177,7 @@ export class Renderer {
       uniform float uExposure, uBloom, uSat, uContrast, uVig, uHurt, uHurtEdge, uDesat, uSpeed, uFade, uLetter, uChroma, uRays, uTime, uAspect, uSharp;
       uniform vec2 uTexel;
       uniform vec4 uFlash; uniform vec4 uLift; uniform float uVib; uniform vec3 uTint, uShadowTint, uHighTint, uSunCol; uniform vec3 uSun;
+      ${resolveObscurance}
       vec3 aces(vec3 x) {
         // ACES fitted (Narkowicz), slightly lifted toe for a stylised look
         const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
@@ -206,6 +214,8 @@ export class Renderer {
           vec2 o = cc * uChroma * dot(cc, cc) * 4.0;
           col = vec3(texture2D(tMap, uv + o).r, texture2D(tMap, uv).g, texture2D(tMap, uv - o).b);
         } else { col = texture2D(tMap, uv).rgb; if (uSharp > 0.0) col = sharpen(col); }
+        float radiance = max(col.r,max(col.g,col.b));
+        col *= 1.-readObscurance(uv)*(1.-smoothstep(.55,2.5,radiance));
         vec3 bloom = texture2D(tBloom, uv).rgb;
         col += bloom * uBloom;
         col += texture2D(tRays, uv).rgb * uSunCol * uRays;
@@ -251,6 +261,7 @@ export class Renderer {
         col *= lb * (1.0 - uFade);
         gl_FragColor = vec4(col, 1.0);
       }`, {
+      tObscurance: { value: null }, uObscurance: { value: 0 }, uFar: { value: 1000 },
       tMap: { value: null }, tBloom: { value: null }, tRays: { value: null }, tDepth: { value: null }, uNear: { value: 0.1 },
       uExposure: { value: 1 }, uBloom: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 }, uVig: { value: 0.4 },
       uHurt: { value: 0 }, uHurtEdge: { value: 0 }, uDesat: { value: 0 }, uSpeed: { value: 0 }, uFade: { value: 0 }, uLetter: { value: 0 }, uChroma: { value: 0 },
@@ -281,6 +292,11 @@ export class Renderer {
     for (const rt of this.rtBloom) rt.dispose();
     this.rtBloom = [];
     let bw = Math.floor(pw / 2), bh = Math.floor(ph / 2);
+    this.rtObscurance?.dispose();
+    this.rtObscurance = this.quality.name === 'low' ? undefined : new THREE.WebGLRenderTarget(bw, bh, {
+      type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false,
+      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter
+    });
     for (let i = 0; i < 6 && bw > 4 && bh > 4; i++) {
       this.rtBloom.push(new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
       bw = Math.floor(bw / 2); bh = Math.floor(bh / 2);
@@ -306,6 +322,15 @@ export class Renderer {
     gl.render(scene, camera);
     const saveShadow = gl.shadowMap.autoUpdate;
     gl.shadowMap.autoUpdate = false;
+
+    if (this.rtObscurance && p.obscurance > 0) {
+      const u = this.mObscurance.uniforms;
+      u.tDepth.value = this.rtMain.depthTexture;
+      u.uClip.value.set(camera.near, camera.far);
+      u.uPixel.value.set(1/this.rtMain.width, 1/this.rtMain.height);
+      u.uHalfFrustum.value.set(1/camera.projectionMatrix.elements[0], 1/camera.projectionMatrix.elements[5]);
+      this.pass(this.mObscurance, this.rtObscurance);
+    }
 
     // bloom
     const B = this.rtBloom;
@@ -354,6 +379,9 @@ export class Renderer {
       this.mFinal.uniforms.tRays.value = src.texture;
     }
     const u = this.mFinal.uniforms;
+    u.tObscurance.value = this.rtObscurance?.texture ?? null;
+    u.uObscurance.value = this.rtObscurance ? p.obscurance : 0;
+    u.uFar.value = camera.far;
     u.tMap.value = this.rtMain.texture;
     u.tDepth.value = this.rtMain.depthTexture; u.uNear.value = camera.near;
     u.tBloom.value = B.length ? B[0].texture : null;

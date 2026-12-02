@@ -118,7 +118,12 @@ function vantageFor(g: Game, nest: THREE.Vector3, band: number, range: number): 
  */
 export function scan(c: StepCtx, s: S<'scan'>): Ctl {
   const g = c.g, done = c.points(), P = s.pts.map(([x, z]) => new THREE.Vector3(x, ground(g, x, z) + 0.9, z));
-  const V = P.map((p) => vantageFor(g, p, c.q.band, s.range));
+  const V = P.map((p,i) => {
+    const lookout = s.lookouts?.[i];
+    if (!lookout) return vantageFor(g,p,c.q.band,s.range);
+    const [x,z] = lookout;
+    return new THREE.Vector3(x,ground(g,x,z),z);
+  });
   let hold = 0, cur = -1, cool = 0, hint = 0;
   const spotted = (p: THREE.Vector3) => g.mobs.list.some((m) => m.alive && m.aggro && flat(m.pos.x, m.pos.z, p.x, p.z) < 18);
   // the first time the job is live: what it asks, said once at the start

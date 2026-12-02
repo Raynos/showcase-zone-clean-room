@@ -14,7 +14,8 @@ WHORL /= np.linalg.norm(WHORL)
 def hairline(angle):
     a = (angle+math.pi) % (2*math.pi)-math.pi
     # The nape narrows into the neck. Leave the ear free at both temples.
-    return B.hairline(a, fringe=.52, nape=-.39, burn=-.08, ear=.27) + .075*math.sin(2*a-.4)
+    sweep = math.exp(-((a-.34)/.62)**2)
+    return B.hairline(a, fringe=.49, nape=-.53, burn=-.11, ear=.27) + .065*math.sin(2*a-.4) - .205*sweep
 
 
 def guide(azimuth, start, end, lift, curl, phase, tip):
@@ -77,7 +78,7 @@ def sheet(m, points, normals, width, seed, flyaway):
 def build(m):
     m.on('head')
     B.hair(m,1.7).mat(rough=.74)
-    B.cap(m,lambda a: hairline(a)+.065+.026*math.sin(7*a),grow=lambda t,a: .0015+.008*math.sin(t*math.pi*.76),
+    B.cap(m,lambda a: hairline(a)+.10+.031*math.sin(7*a),grow=lambda t,a: .0015+.008*math.sin(t*math.pi*.76),
           A=[j*math.pi/35 for j in range(36)])
     rng = np.random.default_rng(318)
     # Broad underlocks carry the shape at distance. Finer overlapping locks follow the same
@@ -93,7 +94,7 @@ def build(m):
             start = rng.uniform(*[(.54,.72),(.075,.29),(.19,.42),(.40,.68)][layer])
             length = rng.uniform(*[(-.055,.040),(.03,.21),(.13,.40),(-.01,.27)][layer])
             end = hairline(a) + length + .115*back*min(1,layer)
-            end -= .12*fringe*max(0,math.sin(a+.55))
+            end -= .19*fringe*max(0,math.sin(a+.55))
             end = np.clip(end,-.72,.83)
             height = rng.uniform(*[(.004,.009),(.009,.016),(.012,.021),(.010,.018)][layer])
             lift = height + (.002 if layer==0 else .007)*fringe
@@ -102,6 +103,26 @@ def build(m):
             points,normals = guide(a,start,end,lift,curl,rng.uniform(0,6.28),tip)
             width = rng.uniform(*[(.005,.010),(.008,.015),(.005,.010),(.0025,.006)][layer])
             sheet(m,points,normals,width,j+layer*73,layer in (0,3))
+    # A part just behind the temple feeds a few long forelocks across the
+    # hairline. Their roots overlap the main groom; the tips turn close to
+    # the forehead, with a little space between neighbouring locks.
+    for i in range(13):
+        fraction = i/12
+        angle0 = .81 + .26*fraction
+        angle1 = -.88 + 1.26*fraction
+        high = .72 + .12*math.sin(math.pi*fraction)
+        low = .09 + .21*fraction + .043*math.sin(2.4*i)
+        points, normals = [], []
+        for t in np.linspace(0,1,12):
+            a = angle0 + (angle1-angle0)*t + .095*math.sin(math.pi*t)
+            y = high + (low-high)*t**1.42
+            radius = math.sqrt(1-y*y)
+            n = np.array([radius*math.sin(a),y,radius*math.cos(a)])
+            stand = .002 + (.019+.004*math.sin(i*3.3))*math.sin(math.pi*t) + .004*t
+            points.append(B.on_skull(*n,out=stand))
+            normals.append(n)
+        m.mat(lod=0 if i%3 == 0 else 1,texel=2.7)
+        sheet(m,points,normals,.010+.004*math.sin(math.pi*fraction),260+i,False)
     m.mat(lod=0)
 
 

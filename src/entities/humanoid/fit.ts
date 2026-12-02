@@ -13,7 +13,7 @@ import type { ModelInstance, Palette } from '../../gfx/models';
 import { SK } from './anim';
 import { COVERS_CROWN, COVERS_HEAD, KITS, tierOf } from './kits';
 import { ROOK_NECKCLOTH, type RibbonSpec } from './ribbon';
-import type { Face, FaceShape, HumanLook } from './types';
+import { CAST_SKINS, type Face, type FaceShape, type HumanLook } from './types';
 import { weaponTag } from './weapons';
 
 const _c = new THREE.Color();
@@ -27,6 +27,7 @@ const EYES = [0x5a3a22, 0x6b4a2a, 0x3f6a4a, 0x3a5f86, 0x4a3324, 0x6f7a3a, 0x5a6e
 export interface Fit {
   model: 'rook' | 'folk' | 'odell' | 'adv';
   palette: Palette;
+  skinRow?: number;
   /** adventurers: the bone their built-in weapon rides, and the chains of bones their capes swing on */
   weaponBone?: string; sway?: string[][];
   /** beyond this many metres the model drops to its far level (default: by its size, gfx/models.ts) */
@@ -91,6 +92,12 @@ function fitFace(look: HumanLook, r: (n: number) => number, build: number): { fa
   return { face: { ...f, ...look.face }, age };
 }
 
+function castSkinRow(look: HumanLook, age: string, seed: number) {
+  const study = look.skinStudy ?? (age === 'elder' ? (seed % 2 ? 'deepLines' : 'fineLines')
+    : age === 'young' || seed % 3 === 0 ? 'clear' : 'weathered');
+  return CAST_SKINS.indexOf(study);
+}
+
 export function fitLook(look: HumanLook): Fit {
   const hero = look.kind === 'hero';
   const skin = look.skin ?? 0xe2a57c, hair = look.hair ?? 0x3b2a20;
@@ -98,7 +105,9 @@ export function fitLook(look: HumanLook): Fit {
   const b = look.build ?? 1, bz = 1 + (b - 1) * 0.7;
   const ex = new Set(look.extra ?? []);
   if (ex.has('beard') || ex.has('goatee')) ex.add('moustache');
-  const seed = hash(JSON.stringify(look));
+  // Pigment selection must not change the resident's inherited facial shape.
+  const { skinStudy: _skinStudy, ...identity } = look;
+  const seed = hash(JSON.stringify(identity));
   const r = (n: number) => ((Math.imul(seed ^ Math.imul(n + 1, 0x9e3779b1), 0x85ebca6b) >>> 8) & 0xffff) / 0xffff;
   const { face, age } = fitFace(look, r, b);
   if (hero) {
@@ -109,10 +118,10 @@ export function fitLook(look: HumanLook): Fit {
         leather: LEATHER, steel: STEEL, dark: DARK, glow: 0x647374, glow2: 0x9d784a,
       },
       hide: () => false,
-      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.80,
+      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.71,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
       ribbons: [{ ...ROOK_NECKCLOTH, color: accent, stripe: shade(accent,.92) }],
-      face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
+      face: { jawW: 1.05, jawL: 1.035, chin: 1.045, cheek: .98, nose: 1.02, noseL: 1, ear: 1, earOut: 0, eye: 1, eyeTilt: .025, lidDrop: .092, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1.075, smile: .12, ...look.face },
     };
   }
   if (look.kind === 'adventurer') return fitAdventurer(look, { skin, hair, top, bottom, accent, boots, b, bz, face, age, seed });
@@ -138,6 +147,7 @@ export function fitLook(look: HumanLook): Fit {
   if (look.sleeves === 'long') wears.add('sleeves');
   return {
     model: look.character === 'odell' ? 'odell' : 'folk',
+    skinRow: look.character === 'odell' ? undefined : castSkinRow(look, age, seed),
     palette: {
       skin, hair, top, top2: look.top2 ?? shade(top, 0.72), bottom, cloth2: look.cloth2 ?? shade(bottom, 1.25, 0.02), accent, boots, glove: skin,
       iris: look.eyes ?? EYES[seed % EYES.length], leather: LEATHER, steel: STEEL, dark: DARK, glow: accent, glow2: CYAN,
@@ -178,6 +188,7 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
   if (wears.has('cloak')) sway.push(['opt_cloak_1', 'opt_cloak_2']);
   return {
     model: 'adv',
+    skinRow: castSkinRow(look, o.age, o.seed),
     palette: {
       skin: o.skin, hair: o.hair, top: o.top, top2: look.top2 ?? shade(o.top, 0.72), bottom: o.bottom, cloth2: look.cloth2 ?? shade(o.accent, 0.55), accent: o.accent, boots: o.boots,
       glove: shade(LEATHER, 0.62), iris: look.eyes ?? EYES[o.seed % EYES.length], leather: LEATHER, steel: STEEL, dark: DARK,
@@ -226,6 +237,7 @@ export function applyFit(inst: ModelInstance, f: Fit) {
   });
   const b = inst.bones;
   b.armU_L.position.x = f.shoulderX; b.armU_R.position.x = -f.shoulderX;
+  if (f.model === 'rook') b.head.position.y += .030;
   if (f.headScale !== 1) b.head.scale.setScalar(f.headScale);
   // ears have nothing hanging off them: size and set are plain bone transforms
   b.ear_L.scale.setScalar(F.ear); b.ear_R.scale.setScalar(F.ear);

@@ -222,7 +222,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Mite stands in the Crate Fields on four jointed legs. A recessed sight and an iron hood sit above its timber cargo box.
+- **What:** The Mite stands in the Crate Fields on six jointed legs. Its sight glass sits beneath a strapped timber lid.
 - **Where:** Crate Fields.
 - **Why:** Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).
 

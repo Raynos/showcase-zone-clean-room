@@ -7,19 +7,20 @@ with a navy yoke, collar, side panels and arm bands, slate shoulder plates, a ru
 trousers with a thigh pouch and knee guards, and cuffed steel-toed boots. Gloves with
 leather bracers and a wrist computer are what first person looks at.
 
-Bones: see people/base.py. No optional pieces: the hero wears all of it.
+The base skeleton comes from people/base.py. The workshop fits the optional armour and boots.
 """
 import math
 
 import numpy as np
 
 from lib.kit import Model, PI, SLOTS
-from people import base as B, rook_hair
+from people import base as B, plate_lining, rook_hair, servo_boots, skin_atlas
 from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, Y_THIGH
 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.45, grime=0.35, ao_min=0.42, edge_other=0.25, quality=80)
 
+IRIS_RADIUS = .0117
 PLATE = 0x586363
 
 
@@ -73,9 +74,12 @@ def shoulder_plates(m):
             ridge = max(0,1-abs(t+.12)*4.8)
             # The raised median and fuller outer edge catch separate strips of daylight.
             spread = radius*(1+.063*ridge)
+            # The centre is drawn down over the deltoid. Both cutbacks
+            # rise clear of the arm when Rook reaches across his chest.
+            outer = max(0,math.cos(a))
             return (-k*math.cos(a)*spread,
-                    height+.031*t*t+.009*front+.012*ridge,
-                    radius*(1.20 if front>0 else 1.12)*front)
+                    height+.036*t*t+.006*front-.012*outer+.009*ridge,
+                    radius*(1.05 if front>0 else 1.10)*front)
 
         across = [j/12 for j in range(-12,13)]
         def course(profile, coverage):
@@ -83,22 +87,22 @@ def shoulder_plates(m):
         def edge(row, radius):
             m.tube(row,radius,seg=5)
 
-        lining = course([(.058,.055),(.123,.003),(.127,-.088),(.108,-.157)],2.13)
+        lining = course([(.058,.044),(.111,-.001),(.119,-.085),(.095,-.196)],2.13)
         B.leather(m,'leather',1.4)
         B.grid(m,lining,(0,-.08,0))
         edge(lining[-1],.003)
         for i,(crown,lip,base,radius,span) in enumerate([
-            (-.083,-.143,-.152,.112,1.90),(-.037,-.089,-.099,.125,2.01),
-            (.071,-.035,-.045,.136,2.12)]):
-            profile = [(.016,crown),(.072,crown-.005),(.111,crown-.025),
-                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==2 else [
+            (-.129,-.185,-.190,.100,1.64),(-.084,-.137,-.143,.110,1.78),
+            (-.037,-.088,-.096,.118,1.92),(.057,-.038,-.046,.122,2.05)]):
+            profile = [(.016,crown),(.058,crown-.004),(.095,crown-.020),
+                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==3 else [
                        (radius-.015,crown+.016),(radius,crown),(radius+.003,lip),(radius-.004,base)]
             rows = course(profile,span)
-            m.fixed((0x4c5555,0x626a68,0x727874)[i],surf='metal',metal=.74,rough=.45+i*.035,texel=1.9)
+            m.fixed((0x444b4c,0x50595a,0x5a6162,0x666c6d)[i],surf='metal',metal=.74,rough=.50+i*.024,texel=1.9)
             B.grid(m,rows,(0,-.11,0))
             # The plate rolls under at its lip. The inner tabs carry the slide pins.
             m.fixed(0x86775c,surf='metal',metal=.67,rough=.57,texel=1.2)
-            edge(rows[-1],.0026)
+            edge(rows[-1],.0022)
             for t in (-.78,.71):
                 x,y,z = surface(t,radius+.003,lip+.012,span)
                 n=(-k*math.cos(t*span),.05,math.sin(t*span))
@@ -267,45 +271,70 @@ def toolbelt(m, bone='hips', lod=0):
 
 
 def riding_coat(m):
-    """Split, lined skirts allow a full stride. Each panel rides its own thigh."""
+    """Two cutaway wool skirts, gathered into the belt and split down the back."""
     for side, sign in SIDES:
-        m.on('thigh_' + side)
-        rings = []
-        for y, spread, depth in [(0.095, 0.86, 0.135), (0.015, 1.0, 0.15),
-                                 (-0.13, 1.12, 0.157), (-0.30, 1.26, 0.172)]:
-            # Consecutive stations go from the back vent around the outside to the front cutaway.
-            run = [(-0.085, -0.94), (-0.028, -1.09), (0.035, -1.05),
-                   (0.099, -0.76), (0.130, -0.15), (0.121, 0.64), (0.072, 0.84)]
-            edge = []
-            for j, (x, z) in enumerate(run):
-                hem = (0.055 * abs(j-2) + 0.016*(j%2)) if y < -0.2 else 0
-                edge.append((sign*x*spread, y+hem, z*depth))
-            inside = [(x*0.97, yy+0.004, zz*0.97) for x, yy, zz in reversed(edge)]
-            rings.append(edge+inside)
-        B.cloth(m, 'top', 1.6)
-        m.loft(rings)
-        # A bound hem and the seam near the vent catch the light from behind.
-        B.leather(m, 'leather', 0.9)
-        m.tube(rings[-1][:7], 0.005, seg=5)
-        B.cloth(m, 'cloth2', 1.1)
-        m.tube([row[2] for row in rings], 0.005, seg=5)
+        thigh = 'thigh_' + side
+        with At(m, 'hips'):
+            def station(u, t, inset=0):
+                # The upper pattern wraps the pelvis. The free skirt opens around
+                # each leg, with more cloth at the seat than above the front pocket.
+                angle = -.5*PI + 2.91*u
+                c, s = math.cos(angle), math.sin(angle)
+                front = B.sm(.38, .96, u)
+                hem = .49 + .197*front + .048*(1 - B.sm(0, .16, u))
+                hem += .013*math.cos(2*PI*u) + .007*math.sin(3*angle + sign)
+                y = .97 + (hem - .97)*t
+                ease = B.sm(.06, .94, t)
+                hip = .009 + (.099 - .009)*ease
+                # Three folds radiate from the waist. Each has a broad face
+                # and a narrow shaded return, deepest at the free back hem.
+                pleat = (math.sin(6*angle + .5*ease) + .30*math.sin(12*angle + ease))
+                fold = (.002 + .015*ease)*(1-.60*front)*pleat
+                rx = .167 + (.142 - .167)*ease + fold - inset
+                rz = .13 + (.174 - .13)*ease + fold - inset
+                return (sign*(hip + rx*c), y, rz*s - .019*ease)
+
+            def panel(us, ts, inset=0, inward=False):
+                rows = [[station(u, t, inset) for u in us] for t in ts]
+                n = len(us)
+                vs = [v for row in rows for v in row]
+                fs = []
+                for j in range(len(ts)-1):
+                    for i in range(n-1):
+                        a = j*n+i
+                        f = (a, a+1, a+n+1, a+n)
+                        fs.append(f if (sign>0) != inward else f[::-1])
+                indices = m.mesh(vs, fs, recalc=False)
+                for j, v in enumerate(indices):
+                    y = vs[j][1]
+                    m.weights[v] = B.blend('hips', thigh, B.sm(.925, .635, y))
+
+            widths = [i/32 for i in range(33)]
+            levels = [0, .09, .19, .31, .46, .61, .77, .89, .965, 1]
+            B.cloth(m, 'top', 1.65)
+            panel(widths, levels)
+            # A separate wool facing turns in at the vent. The hem has a
+            # doubled band and an enclosed edge, even viewed from horseback.
+            B.cloth(m, 'cloth2', 1.2)
+            panel(widths, levels, .0042, inward=True)
+            panel(widths, [.957, .967, 1], -.0016)
+            for u in (0, 1):
+                panel([u, u + (.017 if u==0 else -.017)], levels, -.0012)
+            def close_edge(uv):
+                pts=[]
+                for u,t in uv:
+                    pts.extend((station(u,t,-.0016),station(u,t,.0042)))
+                fs=[(i,i+1,i+3,i+2) for i in range(0,len(pts)-2,2)]
+                ids=m.mesh(pts,fs)
+                for j, v in enumerate(ids):
+                    m.weights[v]=B.blend('hips',thigh,B.sm(.925,.635,pts[j][1]))
+            close_edge([(u,1) for u in widths])
+            for u in (0,1):
+                close_edge([(u,t) for t in levels])
 
 
 def leg_gear(m):
     for s, k in SIDES:
-        m.on('thigh_' + s)
-        if s == 'R':
-            # a pouch strapped to the outside of the right thigh
-            B.leather(m, 'leather', 0.9)
-            m.box(0.046, 0.12, 0.104, at=(k * 0.112, -0.2, 0.0), bevel=0.014)
-            m.box(0.05, 0.036, 0.108, at=(k * 0.113, -0.152, 0.0), bevel=0.009)
-            m.cyl(0.115, 0.113, 0.026, 10, at=(k * 0.004, -0.165, 0.002), cap=False)
-            m.steel(texel=0.7)
-            m.box(0.012, 0.02, 0.026, at=(k * 0.139, -0.168, 0.0), bevel=0.003)
-        else:
-            B.cloth(m, 'cloth2', 0.9)
-            m.box(0.04, 0.12, 0.108, at=(k * 0.104, -0.2, 0.0), bevel=0.012)
-            m.box(0.044, 0.034, 0.112, at=(k * 0.104, -0.15, 0.0), bevel=0.008)
         m.on('shin_' + s)
         # A dished poleyn above a pointed half-greave. A strap passes behind the
         # knee; the turned sides leave room to flex against the leather boot cuff.
@@ -374,9 +403,9 @@ def scarf(m):
             fold = (.009*math.cos(4.1*PI*t + .88*math.sin(a-.4))
                     + .004*math.sin(2*a + 6*t))
             bulge = .014*math.sin(PI*t) + fold
-            rad_x = .128 - .022*t + bulge
-            rad_z = .119 - .014*t + bulge
-            y = .224 + .083*t + .016*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
+            rad_x = .119 - .031*t + bulge
+            rad_z = .112 - .027*t + bulge
+            y = .220 + .064*t + .015*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
             row.append((rad_x*math.cos(a), y, rad_z*math.sin(a) - .003))
         rings.append(row)
     lip = [(x*.73,y-.004,z*.74) for x,y,z in rings[-1]]
@@ -384,18 +413,19 @@ def scarf(m):
     for i in (0,-1):
         m.tube(rings[i]+[rings[i][0]], .0022, seg=5)
     # The gathered end crosses the mantle at the live cloth's attachment.
-    m.tube([(.101,.266,-.065),(.108,.257,-.089),(.092,.247,-.119),
+    m.tube([(.091,.252,-.059),(.102,.250,-.083),(.092,.247,-.119),
             (.081,.235,-.146)], .024, seg=9)
 
 
 def make():
     m = Model('rook')
+    m.skin_study = 'rook'
+    m.finish_atlas = skin_atlas.finish_atlas
     B.skeleton(m)
     B.pelvis(m, 'bottom')
     B.legs(m, 'bottom')
     B.torso(m, 'top', 'cloth2', collar='cloth2', side='cloth2')
     B.belt(m, glow=False)
-    B.neck(m)
     B.arms(m, sleeve='top', fore='top', cuff=False, texel=1.5, cap='cloth2')
     gauntlets(m)
     B.hands(m, 'glove', texel=2.6, seg=8)
@@ -406,8 +436,10 @@ def make():
     toolbelt(m)
     leg_gear(m)
     riding_coat(m)
+    plate_lining.build(m)
+    servo_boots.fit(m)
     B.head(m)
-    B.eyes(m)
+    B.eyes(m, iris_radius=IRIS_RADIUS)
     rook_hair.build(m)
     scarf(m)
     return B.remember(m)
@@ -417,7 +449,7 @@ from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    out = B.face_post(B.people_post(rgba, gb, cover), gb, cover)
+    out = B.face_post(B.people_post(rgba, gb, cover), gb, cover, iris_radius=IRIS_RADIUS)
     # jacket: a zip down the front, and the seams of its panels down the back, each with its row of stitches
     P = gb['pos'].astype(np.float64)
     slot = np.rint(gb['ids'][..., 1]).astype(np.int32)

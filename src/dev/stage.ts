@@ -94,7 +94,7 @@ export class Stage {
       s.camera.lookAt(t);
       s.camera.updateMatrixWorld();
       s.env.update(dt, s.camera, t, s.renderer);
-      s.grass?.begin(s.camera.position, t, s.env.sunDir, s.env.sky.u.uSunColor.value, s.env.sky.u.uSunGlow.value);
+      s.grass?.begin(s.camera.position, t);
       s.renderer.render(s.scene, s.camera, dt);
     };
     requestAnimationFrame(frame);

@@ -1,7 +1,8 @@
+import { palletFooting } from './pallet-footing';
 import { ramHoses } from './ramhoses';
 import { Vector3 } from 'three';
 import type { RobotLook, RobotRig } from './types';
-import { Rig, bounceOut, bump, easeOutBack, recoil, rotAbout, ss, strike } from './common';
+import { Rig, bounceOut, bump, easeOutBack, recoil, ss } from './common';
 
 const K = 1.18;
 const trackRadius = 0.224, axleSpacing = 0.45;
@@ -36,12 +37,13 @@ export function makePallet(look: RobotLook): RobotRig {
   // Each clevis is in truck space. Recompute the two ends after the carriage
   // raises or tips so the polished rods stay seated in both cylinder barrels.
   const ramUp = new Vector3(0, 1, 0), mount = new Vector3(), direction = new Vector3();
+  const footing = palletFooting(rig, b, K, look.groundAt);
   const cylinders = [
-    { side: 1, barrel: armL, rod: b.rodL, flex: ramHoses(b, armL, 1) },
-    { side: -1, barrel: armR, rod: b.rodR, flex: ramHoses(b, armR, -1) },
+    { side: 1, barrel: armL, rod: b.rodL, guide: b.guideL, slide: b.slideL, flex: ramHoses(b, armL, 1) },
+    { side: -1, barrel: armR, rod: b.rodR, guide: b.guideR, slide: b.slideR, flex: ramHoses(b, armR, -1) },
   ];
   function poseRams() {
-    for (const { side, barrel, rod, flex } of cylinders) {
+    for (const { side, barrel, rod, guide, slide, flex } of cylinders) {
       mount.set(side * 0.40, 0.189, 0.30).applyQuaternion(forks.quaternion).add(forks.position);
       direction.subVectors(mount, barrel.position);
       const reach = direction.length();
@@ -51,13 +53,18 @@ export function makePallet(look: RobotLook): RobotRig {
       rod.quaternion.setFromUnitVectors(ramUp, direction.negate());
       rod.scale.y = Math.max(0.04, reach - 0.26);
       flex();
+      mount.set(side*.245, .140, .27).applyQuaternion(forks.quaternion).add(forks.position);
+      direction.subVectors(mount, guide.position);
+      const span = direction.length();
+      direction.normalize();
+      guide.quaternion.setFromUnitVectors(ramUp, direction);
+      slide.position.copy(mount);
+      slide.quaternion.setFromUnitVectors(ramUp, direction.negate());
+      slide.scale.y = Math.max(.04, span-.29);
     }
   }
-  // the model is authored at the old 1.3 m truck's pivots and worn a size up: it is a bruiser
-  truck.scale.setScalar(K);
-
-  rig.socket('trackL',truck,.71,.002,-.515);
-  rig.socket('trackR',truck,-.71,.002,-.515);
+  rig.socket('trackL', b.bogieL, .71, .002, -.515);
+  rig.socket('trackR', b.bogieR, -.71, .002, -.515);
   rig.socket('core', truck, 0, 0.5, -0.4);
   rig.socket('head', eye, 0, 0.2, 0);
   rig.socket('muzzle', forks, 0, 0, 1.3);
@@ -69,6 +76,7 @@ export function makePallet(look: RobotLook): RobotRig {
     eye.rotation.x += 0.75 * k; eye.rotation.z += 0.35 * k;
     tiller.rotation.x += 0.16 * k; tiller.rotation.z += 0.09 * k;
     flap.rotation.x = flap.rotation.x * (1 - k) - (1.25 + Math.sin(tm * 2.7) * 0.06) * k;
+    footing.clearForks();
     poseRams();
   };
   const point = new Vector3();
@@ -114,20 +122,38 @@ export function makePallet(look: RobotLook): RobotRig {
     rollTracks();
     const tg = {
       y: 0, x: 0, pitch: 0, roll: 0, lift: 0.035 + Math.sin(tm * 1.4) * 0.012, tilt: -0.04, eyeYaw: pose.aimYaw * 0.9 + Math.sin(tm * 0.6) * 0.25, eyePitch: -pose.aimPitch + Math.sin(tm * 0.9) * 0.05,
-      eyeRoll: 0, til: -0.25 + Math.sin(tm * 1.1) * 0.12, tilZ: Math.sin(tm * 0.8) * 0.2, shake: 0.004, sink: 0, forkRoll: 0,
+      eyeRoll: 0, til: -0.25 + Math.sin(tm * 1.1) * 0.12, tilZ: Math.sin(tm * 0.8) * 0.2, shake: 0.004, sink: 0, forkRoll: 0, reach: 0,
     };
     if (a === 'move') {
       tg.pitch = 0.025; tg.lift = 0.16; tg.til = -0.5 - Math.min(0.4, pose.speed * 0.04); tg.tilZ = Math.sin(tm * 6) * 0.08; tg.eyeYaw = pose.aimYaw * 0.9; tg.shake = 0.006;
     } else if (a === 'windup') {
-      tg.pitch = 0.06 + ss(0, 0.65, t) * 0.10; tg.lift = 0.0; tg.tilt = -0.08; tg.shake = 0.004 + t * 0.004; tg.til = 0.25; tg.tilZ = Math.sin(tm * 30) * 0.06; tg.eyePitch = 0.25; tg.eyeYaw = 0;
+      const load = ss(0, .58, t);
+      tg.lift = .12 * (1 - load); tg.tilt = -.025; tg.pitch = .038 * load;
+      tg.til = .25; tg.eyeYaw = 0; tg.eyePitch = .10; tg.shake = .006;
+      // The jab hurts on the last windup tick. Start the hydraulic stroke
+      // before that boundary so the tines actually arrive with the hit.
+      if (pose.cue === 'melee') {
+        const release = ss(.72, .98, t);
+        tg.reach = -.045 * load + .69 * release;
+        tg.lift += .46 * release; tg.tilt -= .19 * release;
+        tg.pitch -= .085 * release; tg.eyePitch -= .24 * release;
+      }
     } else if (a === 'attack2') {
-      tg.pitch = 0.06 + bump(t, 0.85, 0.95, 1) * 0.12; tg.lift = 0.02; tg.tilt = 0.0; tg.shake = 0.014; tg.til = -0.85; tg.eyePitch = 0.2; tg.eyeYaw = 0;
+      tg.reach = .25; tg.lift = .015; tg.tilt = -.025;
+      tg.pitch = .045; tg.til = -.85; tg.eyeYaw = 0; tg.eyePitch = .12;
     } else if (a === 'attack') {
-      const s = strike(t, 0.22, 0.42, 1);
-      tg.lift = s > 0 ? 0.08 + s * 0.85 : 0.08 + s * 0.08; tg.tilt = s > 0 ? -s * 0.55 : -s * 0.1; tg.pitch = -Math.max(0, s) * 0.16 + Math.max(0, -s) * 0.05;
-      tg.til = -0.25 + s * 0.5; tg.eyePitch = -Math.max(0, s) * 0.4; tg.eyeYaw = 0;
+      const carry = 1 - .35 * ss(.34, 1, t);
+      tg.reach = .66 * carry; tg.lift = .46 + .18 * bump(t, 0, .47, 1);
+      tg.tilt = -.19 - .08 * bump(t, 0, .47, 1); tg.pitch = -.055 * carry;
+      tg.til = .33; tg.eyePitch = -.15; tg.eyeYaw = 0;
     } else if (a === 'recover') {
-      tg.lift = 0; tg.tilt = 0.05; tg.sink = 0.02; tg.eyePitch = 0.5; tg.eyeYaw = Math.sin(tm * 1.5) * 0.1; tg.til = -1.0; tg.tilZ = 0.25; tg.shake = 0.002;
+      const retract = ss(.13, .80, t);
+      const jab = pose.cue === 'melee';
+      tg.reach = (jab ? .43 : .25) * (1 - retract);
+      tg.lift = jab ? .46 * (1 - ss(.09, .90, t)) : .13 * bump(t, 0, .3, .8);
+      tg.tilt = jab ? -.19 * (1 - retract) : -.035;
+      tg.pitch = .055 * bump(t, 0, .21, .78); tg.eyePitch = .29 * (1 - retract);
+      tg.eyeYaw = 0; tg.til = -.78 * (1 - retract); tg.shake = .002;
     } else if (a === 'stagger') {
       const r = recoil(t, 3);
       tg.pitch = -0.42 * r; tg.lift = 0.3 * (1 - t); tg.tilt = -0.4 * Math.abs(r); tg.eyePitch = -0.5 * r; tg.til = 0.6 * r; tg.eyeYaw = 0;
@@ -143,13 +169,12 @@ export function makePallet(look: RobotLook): RobotRig {
     } else if (a === 'roar') {
       tg.pitch = -0.4 - Math.sin(tm * 9) * 0.03; tg.lift = 0.75 + Math.sin(tm * 14) * 0.06; tg.tilt = -0.3; tg.shake = 0.018; tg.eyePitch = -0.35; tg.eyeYaw = 0; tg.til = 0.5;
     }
-    const c = rig.blend(tg, dt, a === 'attack2' ? 30 : 18);
+    const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' || a === 'windup' ? 30 : 18);
     const sh = c.shake;
-    truck.rotation.set(c.pitch, 0, c.roll);
-    // pitch pivots on the rear axle (wheelies), roll on the left wheels (tipping over)
-    rotAbout(truck, c.roll > 0.05 ? -0.72 * K : 0, 0.0, (c.pitch < 0 ? -0.74 : 0.9) * K, c.x, c.y - c.sink, 0);
-    forks.position.y = 0.07 + Math.max(0, c.lift);
+    footing.support(c.pitch, c.roll, c.y - c.sink, a === 'death' || a === 'spawn');
+    forks.position.set(0, .07 + Math.max(0, c.lift), -.03 + c.reach);
     forks.rotation.set(c.tilt, 0, c.forkRoll);
+    if (a !== 'death' && a !== 'spawn') footing.clearForks();
     eye.rotation.set(c.eyePitch, c.eyeYaw, c.eyeRoll);
     tiller.rotation.set(c.til * 0.12, 0, c.tilZ * 0.08);
     poseRams();

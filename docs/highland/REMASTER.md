@@ -8,6 +8,14 @@ The approved quarry scene is the visual target. The game images below come from 
 
 To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
 
+## From the first contract to the workshop
+
+At Brasswick, the player can walk past the pattern loft to Odell, take **First Day on the Yard**, hunt five Crate Mites beyond the east gate and return for level two. In a fresh-save run the player took damage in the field and returned with 94 HP. Each Mite carries a strapped timber lid on six jointed legs. Its front sight glass marks the MAW weak point. [The forge on the route from spawn](forge-walk.jpg) · [R1, concept and current Crate Mite](crate-mite.jpg)
+
+Pim’s five armour upgrades progressively fit plate to Rook’s coat. The three Servo Boots upgrades add a sprung heel counter, a calf brace, then a moving damper. A level-15 test save with materials supplied bought all eight fittings for 6,920 scrip. Maximum HP rose from 512 to 768. After a run, jump, dodge, sword swing and save reload, all purchased pieces were still equipped. [In-game fittings and workshop panel](workshop-fittings.jpg) · [Reproduce the purchase check](../../tools/highland/check-workshop-armor.mjs)
+
+On the eastern ridges, limestone ribs break through grass benches and catch the changing light. The terrain pass moved 3,884 terrain vertices outside the protected road, camp, gate and outpost areas. In a storm, rain hits the workshop roof, beads off the paving and makes small rings on the lake. The five-camera storm check found a roof 6.4 m above the hearth, 34 lake impacts at water level and zero water rings in the four land views. The shelter map samples solid overhead surfaces about once per metre. [Morning, midday and evening](quarry-daylight.jpg) · [Rain in town and at the lake](foundry-storms.jpg)
+
 ## Regional coverage
 
 These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The Vault chamber comparison below covers all four rooms. Many routes between the original R1 viewpoints still need a player-height inspection.
@@ -44,6 +52,10 @@ The scramble rises over fractured quarry ledges to three timber sills bearing th
 
 The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A 245.77 m round-trip walk on the combined build left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. The player was grounded at all 944 sampled positions. The route test used scripted stick input with enemies cleared. [Four matched views along the cartway](climb-cartway.jpg)
 
+### Grapple course
+
+The last landing tops out under a timber wire station. From the north trail, the desktop and phone-sized runs took all five aimed hooks, released and landed in sequence, then rode the trolley into Brasswick. On the combined build the phone-sized run finished in 12.93 seconds. Both sheave grooves met the cable at the three measured positions along the descent. [The landing, cable and arrival in town](grapple-return.jpg)
+
 ### Lakeside riding circuit
 
 A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
@@ -59,6 +71,10 @@ The latest park capture uses the same entrance camera as the earlier western com
 The approach now has fitted limestone paving, a lettered timber sign and two caged lamps. Five masonry arches carry the coolant return pipe between the far tanks. Sliders carry oak decks on steel rollers, a telescoping ram raises the lift, and the two rotating decks meet the arms of the turntable through vertical bearings. The finish bell swings when the fourth checkpoint and final landing register. [R1, previous build, current game and concept](movers-run.jpg) · [Full crossing in play, silent](film/movers-run.mp4)
 
 The filmed run starts at the foot of the stairs. The player crosses the counterflow belt, falls into the vat after checkpoint one, returns there at full health and finishes in **26.07 seconds** on touch inputs. All five arches were also walked through at ground level on the low and medium presets. Medium reflects the machinery in a 256-pixel render target. Low uses the daylight and night sky. The medium reflection also loaded after a cold offline launch and rendered in mobile-sized WebKit. The course walls and distant cliff still show repeated stone at phone size.
+
+### Tallyline
+
+Brock keeps the tally under a roofed counter. Each of the three dunnage nests has a numbered sight bar on the approach. A level-two character leaving East Gate reached Brock, took his offer and scoped the nests from 22.0, 25.7 and 26.5 m. All three counts registered on the first hold. The player fought a patrol on the way back and handed in the count at 125 HP. [Counting counter, field scope and reward](count-the-holes.jpg)
 
 ### Pallet Docks
 
@@ -175,6 +191,8 @@ Pallet and Big Pallet carry fork rollers inside the tines and tracked running ge
 A stack of removable iron counterweights sits over the crawler’s rear frame rails. Its battery hatch stays accessible beneath the carrier. Each lift ram has two hose couplings and a rigid return pipe. Across 960 sampled poses the flexible lines kept their cut lengths within 0.03 mm and cleared one another by at least 21 mm. [Rear assembly and raised forks](machines/pallet-service.jpg) · [Track and hose check](../../tools/highland/check-tracks.mjs)
 
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
+
+The sun lights both sides of each tuft. Blade tips transmit more light than their thick bases, and ripe seed heads catch warmer light across the west meadow and the Crate Fields. Cast shadows from trees and robots attenuate that light. [Same cameras at midday, afternoon and dusk](sunlit-meadow.jpg)
 
 An outdoor Pallet Jack presses its track shoes into soft ground and lays the grass along its path. Both tracks follow the posed undercarriage, including when the robot turns. In a staged 11.2 m charge, the running surface carried 33 four-shoe strips averaging 0.338 m wide. The vegetation rises as the prints fade over 48 seconds. The two close views hold the simulation still and toggle the soil and grass response. [The charge, the ground and the approved target](crawler-wake.jpg)
 

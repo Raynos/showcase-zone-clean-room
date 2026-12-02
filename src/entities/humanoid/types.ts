@@ -168,7 +168,10 @@ export interface Face {
 /** An adventurer's kit: armour, headgear, pack and cloth built from shared parts (kits.ts, art/people/adv.py). */
 export type KitId = 'recruit' | 'scout' | 'duelist' | 'tinker' | 'warden' | 'marksman' | 'lancer' | 'bulwark' | 'champion' | 'nightblade';
 
+export const CAST_SKINS = ['clear', 'weathered', 'fineLines', 'deepLines'] as const;
+export type CastSkin = typeof CAST_SKINS[number];
 export interface HumanLook {
+  skinStudy?: CastSkin;
   character?: 'odell';
   /** preset body: the hero, a townsperson archetype, or another adventurer (a kit over the adventurers' model) */
   kind: 'hero' | 'townsfolk' | 'adventurer';
@@ -208,6 +211,8 @@ export interface HumanoidRig {
   materials: WorldMaterial[];
   /** Parent a weapon model into the right place for its kind (in hand when pose.drawn, on the back otherwise). */
   setWeapon(model: WeaponModel | null): void;
+  /** Wear the plate courses and spring boots fitted at the tinker. */
+  setWorkshopArmor?(plates: number, boots: number): void;
   /** The weapon that is part of this body's own model, already set (adventurers), or null. */
   weapon?: WeaponModel | null;
   /** Whether the body throws a sun shadow (default on). A crowd lets only its nearest. */

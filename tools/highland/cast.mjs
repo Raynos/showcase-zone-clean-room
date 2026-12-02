@@ -8,6 +8,7 @@ const [base, output] = process.argv.slice(2);
 if (!base || !output) throw new Error('Usage: node tools/highland/cast.mjs <build-url> <output-dir>');
 const only = process.argv.slice(4).filter(id=>!id.startsWith('--'));
 const session = process.env.MEDIA_SESSION || 'highland-cast';
+process.env.AGENT_BROWSER_IDLE_TIMEOUT_MS ??= '0';
 const p = await connect(browserUrl(session));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const library = readFileSync(new URL('../golden/lib.js',import.meta.url),'utf8');
