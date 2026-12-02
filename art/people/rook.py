@@ -1,10 +1,10 @@
 """
 Rook, the hero: a test-yard technician-adventurer, seen from behind in every frame of the game.
 
-From the back, top to bottom: tousled chestnut hair in overlapping locks, goggles' strap, a red
+From the back, top to bottom: a swept chestnut crop, a red
 scarf wound round the neck (its knot is here; its tail is simulated cloth), an indigo travel coat
 with a navy yoke, collar, side panels and arm bands, slate shoulder plates, a russet mantle and a leather dispatch bag, a tool belt, navy
-trousers with a thigh pouch and knee guards, cuffed steel-toed boots with a heel light. Gloves with
+trousers with a thigh pouch and knee guards, and cuffed steel-toed boots. Gloves with
 leather bracers and a wrist computer are what first person looks at.
 
 Bones: see people/base.py. No optional pieces: the hero wears all of it.
@@ -303,32 +303,88 @@ def goggles(m, bone='head', lod=0):
 
 
 def hairdo(m):
-    """Tousled: a whorl of thick locks from the crown, their tips lifted; shorter ones to the nape; tufts pushed up by the goggles."""
+    """A sideways crown whorl lies over the shorter hair of the temples and nape."""
     m.on('head')
-    B.scalp(m, fringe=0.4)
-    B.hair(m, 1.0)
-    crown = (0.06, 0.9, -0.36)
-    clear = lambda d: not (d[2] > 0.42 and d[1] < 0.86)          # nothing through the goggles
-    B.whorl(m, crown, [(6, 0.08, 0.74, 0.06, 0.024, 0.032, 0.2)], seed=11, sweep=0.55)
-    B.whorl(m, crown, [(12, 0.5, 1.36, 0.06, 0.02, 0.03, 0.1)], seed=12, sweep=0.42, keep=clear)
-    B.whorl(m, crown, [(11, 0.95, 1.68, 0.054, 0.014, 0.018, 0.35)], seed=13, sweep=0.25, keep=lambda d: d[2] < 0.3, n=4)
-    # the fringe stands up over the goggles' strap, falling to his left
-    for x, lean, h in ((-0.42, -0.02, 0.05), (-0.14, 0.03, 0.062), (0.16, 0.06, 0.058), (0.44, 0.07, 0.046)):
-        B.lock(m, (x, 0.84, 0.36), (x + 0.1, 0.72, 0.66), 0.054, out=(0.004, 0.034), arch=0.016, tip=(lean, h, 0.035), n=5)
-    # in front of each ear
-    for k in (1, -1):
-        B.lock(m, (k * 0.9, 0.42, 0.2), (k * 0.93, -0.12, 0.22), 0.034, arch=0.004, out=(0.002, 0.006))
+    B.hair(m, 1.55)
+    def undercut(a):
+        return (B.hairline(a, fringe=.48, nape=-.45, burn=-.04)
+                + .035*math.sin(5*a+.3) + .021*math.sin(13*a))
+    B.cap(m, undercut, grow=lambda u,a: .003 + .013*math.sin(u*PI*.84)**.8,
+          A=[j*PI/33 for j in range(34)])
+    B.hair(m, 1.8)
+    rng = np.random.default_rng(103)
+    # Each wavy lock follows the scanned skull. The two courses overlap at the
+    # parietal ridge. Short, split tips soften the outline behind the ears.
+    for layer, count in enumerate((33, 21, 17)):
+        for j in range(count):
+            a = (j + rng.uniform(-.35,.35)) * 2*PI/count + [.0,.18,.31][layer]
+            az = (a + PI) % (2*PI) - PI
+            edge = B.hairline(az, fringe=.39, nape=-.69, burn=-.13) + .076*math.sin(a*4+.34)
+            start = [.68,.98,.74][layer] + rng.uniform(-.025,.012)
+            end = [edge, .27+.19*math.cos(a), edge+.12][layer] + rng.uniform(-.06,.06)
+            sweep = [.60,1.08,.62][layer] + .21*math.sin(a) + rng.uniform(-.12,.10)
+            wave, spread = rng.uniform(.045,.11), rng.uniform(.82,1.17)
+            pts, normals = [], []
+            for i in range(7):
+                t = i/6
+                angle = a - (1-t)*sweep + wave*math.sin(PI*2*t)
+                lat = math.asin(min(.999,start))*(1-t) + math.asin(end)*t
+                direction = np.array((math.sin(angle)*math.cos(lat), math.sin(lat), math.cos(angle)*math.cos(lat)))
+                lift = [.011,.016,.018][layer] + (.010+.010*(.5+.5*math.cos(a+.8)))*math.sin(PI*t)
+                if layer == 2:
+                    lift += .014*t*t
+                point = B.on_skull(*direction, out=lift)
+                point[1] -= [.006,.004,.017][layer]*t*t
+                pts.append(point)
+                normals.append(direction)
+            width = [.025,.030,.0065][layer]*spread
+            B.lockp(m, pts, normals, width, t=width*.20, prof=(.4,.94,1,.72,.30,.025))
+    # Paired wisps curl away from the whorl; the denser locks underneath stay
+    # close to the scalp. At the nape, the last few centimetres fall under gravity.
+    for j in range(21):
+        a = .9 + j*.225 + rng.uniform(-.09,.09)
+        low = B.hairline((a+PI)%(2*PI)-PI, fringe=.38, nape=-.71)
+        start = rng.uniform(.28,.51)
+        end = low + rng.uniform(-.08,.06)
+        for fork in (0,1):
+            pts, normals = [], []
+            for i in range(6):
+                t = i/5
+                az = a - .51*(1-t) + .08*math.sin(4*t) + fork*.05*t
+                h = start + (end-start)*t
+                d = np.array((math.sqrt(1-h*h)*math.sin(az),h,math.sqrt(1-h*h)*math.cos(az)))
+                p = B.on_skull(*d,out=.013+.012*math.sin(PI*t)+.009*t)
+                p[1] -= (.011 + .008*math.cos(4*a))*t*t
+                pts.append(p); normals.append(d)
+            B.lockp(m,pts,normals,.005 if fork else .0085,t=.0015,prof=(.35,.9,1,.56,.18,.015))
 
 
 def scarf(m):
-    """Wound twice round the neck, bunched high at the back, knotted behind the right shoulder where the tail leaves."""
+    """Bias-cut neck wrap: a full central fold, turned lips and a gathered tail."""
     m.on('chest')
-    B.knit(m, 'accent', 1.0); B.region(m, 'soft')
-    m.torus(0.1, 0.048, 12, 6, at=(0, 0.245, 0.004), rot=(0.2, 0, 0.04), scale=(1.1, 0.9, 1.05))
-    m.torus(0.088, 0.036, 9, 4, at=(0.004, 0.288, -0.008), rot=(-0.04, 0.5, -0.1), scale=(1.08, 0.82, 1.02))
-    m.sphere(0.052, 6, 4, at=(-0.07, 0.25, -0.108), scale=(1, 0.84, 1))
-    m.box(0.06, 0.1, 0.02, at=(-0.03, 0.2, -0.128), rot=(0.25, 0, 0.5), bevel=0.007)
-    B.region(m, 'none')
+    B.cloth(m, 'accent', 1.55)
+    rings = []
+    for t in (0,.045,.16,.28,.43,.58,.73,.88,.96,1):
+        row = []
+        for i in range(40):
+            a = i*2*PI/40
+            # The diagonal pleats gather on the side of the knot. They flatten
+            # where the neck bears against the wrap and overlap at the front.
+            fold = (.009*math.cos(4.1*PI*t + .88*math.sin(a-.4))
+                    + .004*math.sin(2*a + 6*t))
+            bulge = .014*math.sin(PI*t) + fold
+            rad_x = .128 - .022*t + bulge
+            rad_z = .119 - .014*t + bulge
+            y = .224 + .083*t + .016*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
+            row.append((rad_x*math.cos(a), y, rad_z*math.sin(a) - .003))
+        rings.append(row)
+    lip = [(x*.73,y-.004,z*.74) for x,y,z in rings[-1]]
+    m.loft([*rings,lip], close_start=False, close_end=False)
+    for i in (0,-1):
+        m.tube(rings[i]+[rings[i][0]], .0022, seg=5)
+    # The gathered end crosses the mantle at the live cloth's attachment.
+    m.tube([(-.101,.266,-.065),(-.108,.257,-.089),(-.092,.247,-.119),
+            (-.081,.235,-.146)], .024, seg=9)
 
 
 def make():

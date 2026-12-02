@@ -3,8 +3,8 @@ import type { HumanLook } from './types';
 /** The player: test-yard technician-adventurer. */
 export const HERO_LOOK: HumanLook = {
   kind: 'hero',
-  skin: 0xe9b48e, hair: 0x483223, hairStyle: 'short',
-  top: 0x424f60, bottom: 0x443f39, accent: 0xa3492e, boots: 0x544235,
+  skin: 0xe9b48e, hair: 0x483223, hairStyle: 'short', eyes: 0x594333,
+  top: 0x424f60, bottom: 0x443f39, accent: 0x894c39, boots: 0x544235,
   hat: 'none',
   extra: ['scarf', 'toolbelt'],
   height: 1, build: 1,
