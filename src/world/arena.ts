@@ -5,6 +5,7 @@ import { TAU, angleDiff, clamp, clamp01, lerp, rand, smooth } from '../core/util
 import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { overloadSwitch, switchSignal, SWITCH_LIVE, SWITCH_REST } from './titan-switch';
+import { receivingPassage, roofPrincipal, suspendedStock, testGate } from './titan-hall';
 import { furnaceFloor } from './titan-floor';
 import { TransferLift } from './transferlift';
 import { barrierMat } from '../gfx/energy';
@@ -101,23 +102,8 @@ export function build(game: Game) {
       g.at(Math.sin(a) * WR, 0, Math.cos(a) * WR, a, () => {
         // local frame: +z points out of the arena, the inner face is z = 0
         if (i === 0) {
-          // the entry: lintel over an 11 m door, alcove behind it
-          g.box(W, H - 8.6, 4, { at: [0, 8.6 + (H - 8.6) / 2, 2], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.8, uvScale: 0.12 });
-          for (const sx of [-1, 1]) g.box(0.9, 8.6, 2.6, { at: [sx * 5.75, 4.3, 0.6], color: PAL.slateLight, layer: T.METAL, col: true, grad: 0.6 });
-          for (const sx of [-1, 1]) g.box(0.18, 6.6, 0.18, { at: [sx * 5.2, 4.0, -0.75], color: PAL.amber, emit: 2 });
-          g.box(W, 1.3, 2.9, { at: [0, 9.2, 0.4], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.4 });
-          g.push().translate(0, 12.2, -0.25).rotateY(Math.PI); pixelText(g, 'TEST HALL 0', 0.32, { color: PAL.amber, emit: 1.8 }); g.pop();
-          // alcove: floor, walls, ceiling, portal dais
-          g.box(13, 2, 18, { at: [0, -1, 9], color: 0x727982, layer: T.CONCRETE, col: true, uv: 'world', uvScale: 0.12 });
-          g.box(4, 0.06, 15, { at: [0, 0.03, 8.5], color: PAL.slate, layer: T.PLATE, uv: 'world', uvScale: 0.3 });
-          for (const sx of [-1, 1]) {
-            g.box(1.5, 8.6, 16.5, { at: [sx * 6.4, 4.3, 8.4], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.75, uvScale: 0.2 });
-            g.box(0.2, 0.7, 15, { at: [sx * 5.6, 1.5, 8.4], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-            for (const pz of [3.5, 8.5, 13.5]) g.box(0.14, 5.4, 0.3, { at: [sx * 5.6, 4.8, pz], color: 0xbb9865, layer:T.METAL });
-          }
-          g.box(14.4, 8.6, 1.5, { at: [0, 4.3, 17.4], color: 0xb0a48d, layer: T.BRICK, col: true, grad: 0.75, uvScale: 0.2 });
-          roof.box(14.4, 1, 18, { at: [X, Y + 9.1, Z + WR + 8.6], color: PAL.slate, layer: T.PANEL, uvScale: 0.2 });
-          for (const pz of [4, 9, 14]) roof.box(5, 0.12, 0.6, { at: [X, Y + 8.55, Z + WR + pz], color: 0xbfefff, emit: 2.4 });
+          receivingPassage(g,W,H);
+          roof.box(14.4,1,18,{at:[X,Y+9.1,Z+WR+8.6],color:0x6e675a,layer:T.BRICK});
           g.cyl(3.4, 3.8, 0.3, 20, { at: [0, 0.15, 14], color: PAL.concrete, layer: T.CONCRETE, col: true });
           for (const [cx, cz, n] of [[-4.4, 3, 2], [4.3, 6, 3], [-4.3, 11.5, 1], [4.4, 12.5, 2]] as const) for (let j = 0; j < n; j++)
             crate(g, 1.4, { x: cx, y: j * 1.4, z: cz, ry: cx + j * 0.5, color: j % 2 ? 0xb98548 : PAL.crate, alt: j % 2 === 1, col: j === 0 });
@@ -177,12 +163,12 @@ export function build(game: Game) {
   // ---------------- roof, trusses, oculus, crane, hanging stock ----------------
   roof.push().translate(X, Y, Z);
   roof.cyl(66, 66, 2, 48, { at: [0, H + 1, 0], color: 0x4a525c, layer: T.PANEL, uv: 'world', uvScale: 0.06 });
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; roof.box(1.3, 1.8, 50, { at: [Math.sin(a) * 34, H - 1, Math.cos(a) * 34], rot: [0, a, 0], color: PAL.slate, layer: T.METAL }); }
-  ringLine(roof, 22, 1.2, H - 0.8, 1.4, { color: PAL.slateDark, layer: T.METAL }, 32);
-  ringLine(roof, 44, 1.2, H - 0.8, 1.4, { color: PAL.slateDark, layer: T.METAL }, 48);
-  roof.cyl(8.6, 8.6, 0.3, 28, { at: [0, H - 0.25, 0], color: 0xcfeeff, emit: 2.4 });
-  ringLine(roof, 9.3, 1.4, H - 0.4, 1.2, { color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.4 }, 28);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.39; roof.box(6, 0.2, 2.2, { at: [Math.sin(a) * 33, H - 0.2, Math.cos(a) * 33], rot: [0, a, 0], color: 0xdff4ff, emit: 2.2 }); }
+  for (let i = 0; i < 16; i++) roofPrincipal(roof,i*TAU/16,H);
+  ringLine(roof,9.12,.84,H-1.05,1.32,{color:0x655b4d,layer:T.METAL},32);
+  ringLine(roof,29,.61,H-3.68,.68,{color:0x796447,layer:T.TIMBER},48);
+  roof.cyl(8.76,8.76,.20,32,{at:[0,H-.45,0],color:0xb4c3c8,emit:.66});
+  for(let i=0;i<8;i++)roof.box(.21,.25,17.48,{at:[0,H-.71,0],rot:[0,i*Math.PI/8,0],color:0x56594e,layer:T.METAL});
+  ringLine(roof,4.4,.18,H-.70,.22,{color:0x56594e,layer:T.METAL},32);
   // gantry crane across the hall
   for (const sx of [-1, 1]) roof.box(1.6, 2.2, 112, { at: [sx * 14, 43, 0], color: PAL.orange, layer: T.METAL });
   roof.box(31, 1.8, 3.2, { at: [0, 43.4, -22], color: PAL.orangeDeep, layer: T.STRIPE, uv: 'world', uvScale: 0.3 });
@@ -192,13 +178,8 @@ export function build(game: Game) {
   // static hanging stock near the rim
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TAU + 1.1, r = 49, hx = Math.sin(a) * r, hz = Math.cos(a) * r, top = 30 + (i % 3) * 3;
-    roof.box(0.16, H - top, 0.16, { at: [hx, top + (H - top) / 2, hz], color: PAL.slateDeep, layer: T.METAL });
-    roof.box(4.2, 0.3, 4.2, { at: [hx, top - 0.15, hz], rot: [0, a, 0], color: PAL.woodDark, layer: T.PLANKS });
-    for (let c = 0; c < 3; c++) {
-      const cx = hx + (c - 1) * 1.0 * (c === 2 ? 0 : 1), cy = top - 1.25 - (c === 2 ? 1.9 : 0), cz = hz + (c === 1 ? 1.0 : -0.9) * (c === 2 ? 0 : 1);
-      if (!crateBox(roof, 1.9, 1.9, 1.9, { at: [cx, cy - 0.95, cz], ry: a + c, color: c % 2 ? 0xb98548 : PAL.crate, alt: c % 2 === 1 }))
-        roof.box(1.9, 1.9, 1.9, { at: [cx, cy, cz], rot: [0, a + c, 0], color: c % 2 ? 0xb98548 : PAL.crate, layer: c % 2 ? T.CRATE2 : T.CRATE, uv: 'fit', bevel: 0.07 });
-    }
+    roof.at(hx,0,hz,a,()=>suspendedStock(roof,top-3,H));
+
   }
   roof.pop();
 }
@@ -270,7 +251,7 @@ export class Arena implements System {
   private timers: Timer[] = [];
   private t = 0;
   // doors / portals
-  private door!: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean };
+  private door!: { mesh: THREE.Mesh; col: RAPIER.Collider | null; open: number; want: boolean };
   private exitGate = new THREE.Group(); private exitLift: TransferLift; private entryLift: TransferLift; private exitRise = 0;
   // look
   private look: Look = { ...LOOKS[1], lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
@@ -307,11 +288,10 @@ export class Arena implements System {
 
     // ---- entry door + return portal ----
     {
-      const mat = barrierMat(0xff3c1a, [11, 8.6]);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(11, 8.6), mat);
-      mesh.position.set(X, Y + 4.3, DOOR_Z); mesh.renderOrder = 6; this.group.add(mesh);
-      this.door = { mesh, mat, col: null, open: 1, want: true };
-      mat.uniforms.uOpen.value = 1; mesh.visible = false;
+      const mesh = testGate();
+      mesh.position.set(X,Y+8.70,DOOR_Z);
+      this.group.add(mesh);
+      this.door = { mesh, col: null, open: 1, want: true };
       this.entryLift = new TransferLift(g, this.group, X, Y + .30, Z + WR + 13.7, Math.PI, 1.20, 'Titan Works', 'SURFACE LANDING  ·  UP SERVICE', true, 1);
       g.interact.add({ id: 'arena_leave', pos: new THREE.Vector3(X, Y + 1, Z + WR + 14), radius: 3.2, icon: 'star', label: 'Leave the arena',
         enabled: () => g.interior === 'arena' && (this.stage === 'wait' || this.stage === 'done'), onUse: () => this.leave() });
@@ -451,9 +431,17 @@ export class Arena implements System {
     const d = this.door, g = this.game;
     if (d.want !== open && !snap) g.sfx(open ? 'gate_open' : 'gate_close', { pos: d.mesh.position });
     d.want = open;
-    if (!open && !d.col) d.col = g.physics.addBox(X, Y + 5, DOOR_Z, 6, 6, 0.6);
-    else if (open && d.col) { g.physics.remove(d.col); d.col = null; }
-    if (snap) { d.open = open ? 1 : 0; d.mat.uniforms.uOpen.value = d.open; d.mesh.visible = !open; }
+    if (snap) d.open = open ? 1 : 0;
+    this.placeDoor();
+  }
+  private placeDoor() {
+    const d=this.door, physics=this.game.physics, rise=8.70*d.open;
+    d.mesh.position.y=Y+rise;
+    d.mesh.visible=d.open<1;
+    if(d.open<1){
+      if(!d.col)d.col=physics.addBox(X,Y+rise+4.28,DOOR_Z,5.37,4.28,.18);
+      else d.col.setTranslation({x:X,y:Y+rise+4.28,z:DOOR_Z});
+    }else if(d.col){physics.remove(d.col);d.col=null;}
   }
   private setLook(p: number) { this.lookPhase = p; }
   private clampBounds(pos: THREE.Vector3, r: number) {
@@ -1082,10 +1070,8 @@ export class Arena implements System {
     {
       const d = this.door, target = d.want ? 1 : 0;
       if (d.open !== target) {
-        d.mesh.visible = true;
         d.open = target > d.open ? Math.min(1, d.open + rdt / 0.9) : Math.max(0, d.open - rdt / 0.4);
-        d.mat.uniforms.uOpen.value = d.open;
-        if (d.open >= 1) d.mesh.visible = false;
+        this.placeDoor();
       }
     }
     // the hall's mood follows the phase
