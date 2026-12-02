@@ -510,6 +510,21 @@ export class CameraRig {
       cam.position.addScaledVector(_v, room === null ? Math.abs(this.shoulder) : Math.max(0, room - 0.02));
     }
 
+    // The elevated or offset pivot can see past a stall post while the post still
+    // cuts across the player's body. Clip the proposed lens from the torso as well.
+    if (this.fpK < 1 && !this.cine) {
+      _v.subVectors(cam.position, focus);
+      const distance = _v.length();
+      if (distance > 0.10) {
+        _v.multiplyScalar(1 / distance);
+        const clearance = this.room(focus, _v, distance, 0.10);
+        if (clearance !== null && clearance < distance) {
+          cam.position.copy(focus).addScaledVector(_v, Math.max(0.04, clearance - 0.04));
+          this.distCur = Math.min(this.distCur, cam.position.distanceTo(pivot));
+        }
+      }
+    }
+
     // look
     _v.copy(pivot);
     cam.lookAt(_v);
