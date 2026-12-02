@@ -1,3 +1,4 @@
+import { chestBody, chestHinge, chestLid } from './strongbox';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
@@ -349,15 +350,14 @@ export class Vault implements System {
     // ---- boss hall: chest + exit portal ----
     this.chest = new THREE.Group();
     {
-      const cg = new Geo();
-      cg.box(1.7, 0.8, 1.1, { at: [0, 0.4, 0], color: PAL.orangeDeep, layer: T.CRATE, uv: 'fit', bevel: 0.06 });
-      cg.box(1.8, 0.14, 1.2, { at: [0, 0.14, 0], color: PAL.slateDeep, layer: T.METAL }); cg.box(1.8, 0.1, 1.2, { at: [0, 0.74, 0], color: PAL.slateDeep, layer: T.METAL });
-      cg.box(0.3, 0.34, 0.1, { at: [0, 0.62, 0.58], color: PAL.cyan, emit: 2.5 });
+      const cg = new Geo(), lg = new Geo();
+      const sx = 1.7 / 1.3, sy = 0.8 / chestHinge.y, sz = 1.1 / 0.86;
+      cg.scale(sx, sy, sz); chestBody(cg, true);
+      lg.scale(sx, sy, sz); chestLid(lg, true);
       this.chest.add(cg.mesh(worldMat()));
-      const lg = new Geo();
-      lg.box(1.7, 0.36, 1.1, { at: [0, 0.18, 0.55], color: PAL.orange, layer: T.CRATE2, uv: 'fit', bevel: 0.1 });
-      lg.box(1.8, 0.1, 1.2, { at: [0, 0.06, 0.55], color: PAL.slateDeep, layer: T.METAL });
-      this.chestLid = lg.mesh(worldMat()); this.chestLid.position.set(0, 0.8, -0.55); this.chest.add(this.chestLid);
+      this.chestLid = lg.mesh(worldMat());
+      this.chestLid.position.set(0, sy * chestHinge.y, sz * chestHinge.z);
+      this.chest.add(this.chestLid);
     }
     this.chest.position.set(X, Y + UP + 1.0, -78.5); this.chest.visible = false; this.group.add(this.chest);
     g.interact.add({ id: 'vault_chest', pos: new THREE.Vector3(X, Y + UP + 1, -77.2), radius: 2.8, icon: 'bag', priority: 2, label: "Open the examiner's chest",

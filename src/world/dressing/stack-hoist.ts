@@ -51,10 +51,14 @@ function upperTower(g: Geo) {
     for (let side = 0; side < 4; side++) {
       g.push().rotateY(side * Math.PI / 2);
       // One leg per face, shared by the next bent. It leans in both horizontal axes.
-      g.beam([-lo, bottom, lo], [-hi, top, hi], 0.30, 0.30, timber);
+      g.beam([-lo, bottom, lo], [-hi, top, hi], 0.30, 0.30, { ...timber, col: stage === 0 });
       g.box(2 * hi + 0.24, 0.29, 0.28, { ...timber, at: [0, top - 0.14, hi] });
       const dir = (stage + side) % 2 === 0 ? 1 : -1;
-      g.beam([-dir * lo, bottom + 0.17, lo], [dir * hi, top - 0.16, hi], 0.18, 0.20, timber);
+      if (stage === 0 && side === 1) {
+        // The chest is served through the eastern bay. Knee braces leave headroom at the landing.
+        for (const end of [-1, 1]) g.beam([end * (hi + 0.09), top - 1.48, hi + 0.09],
+          [end * (hi - 1.00), top - 0.16, hi], 0.18, 0.20, timber);
+      } else g.beam([-dir * lo, bottom + 0.17, lo], [dir * hi, top - 0.16, hi], 0.18, 0.20, timber);
       // Bolted straps lap each scarf joint.
       g.box(0.31, 0.50, 0.045, { ...iron, at: [-hi, top - 0.03, hi + 0.15] });
       for (const y of [-0.17, 0.12]) g.cyl(0.035, 0.035, 0.052, 6, { ...iron, at: [-hi, top + y, hi + 0.184], rot: [Math.PI / 2, 0, 0], color: BRASS });

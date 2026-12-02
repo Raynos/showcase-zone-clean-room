@@ -1,3 +1,4 @@
+import { chestBody, chestHinge, chestLid } from '../strongbox';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import { SP } from '../../gfx/fx';
@@ -7,7 +8,7 @@ import { T } from '../../gfx/textures';
 import type { Hittable, HitInfo } from '../../systems/combat';
 import { BANDS, LAKE, PAL } from '../layout';
 import { gear } from '../props';
-import { Ctx, chestBody, chestLid, tripod, type DressInfo, type Nook } from './kit';
+import { Ctx, tripod, type DressInfo, type Nook } from './kit';
 
 export interface ChestPlan { id: string; x: number; y: number; z: number; yaw: number; band: number; rare: boolean; secret?: string }
 export interface CogPlan { id: string; x: number; y: number; z: number; band: number }
@@ -60,7 +61,13 @@ export function planFinds(c: Ctx): FindPlan {
   // secret caches
   if (A.sluice_cache) plan.chests.push({ id: 'secret_sluice', x: A.sluice_cache.x, y: A.sluice_cache.y, z: A.sluice_cache.z, yaw: A.sluice_cache.yaw, band: 4, rare: true, secret: 'Behind the slag fall' });
   if (A.hollow) plan.chests.push({ id: 'secret_hollow', x: A.hollow.x, y: A.hollow.y, z: A.hollow.z, yaw: A.hollow.yaw, band: 2, rare: true, secret: 'The open container' });
-  for (const ch of plan.chests) c.putY(ch.x, ch.y, ch.z, ch.yaw, (g) => { chestBody(g, ch.rare); g.colBox(1.3, 0.9, 0.86, { at: [0, 0.45, 0] }); });
+  for (const ch of plan.chests) {
+    if (Math.abs(ch.y - c.game.terrain.h(ch.x, ch.z)) < 0.75) c.paint(ch.x, ch.z, 2.35, { grass: 0 });
+    c.putY(ch.x, ch.y, ch.z, ch.yaw, (g) => {
+      chestBody(g, ch.rare);
+      g.colBox(1.3, 0.9, 0.86, { at: [0, 0.45, 0] });
+    });
+  }
   // vista markers: a brass theodolite on a little dais
   for (const [id, name, band, look] of VISTAS) {
     const a = A[id]; if (!a) continue;
@@ -96,7 +103,7 @@ export function startFinds(game: Game, info: DressInfo, plan: FindPlan) {
     const lid = new THREE.Mesh(lidGeo[p.rare ? 1 : 0].geometry, worldMat());
     lid.castShadow = true;
     lid.rotation.order = 'YXZ'; lid.rotation.y = p.yaw;
-    lid.position.set(p.x - Math.sin(p.yaw) * 0.43, p.y + 0.68, p.z - Math.cos(p.yaw) * 0.43);
+    lid.position.set(p.x + Math.sin(p.yaw) * chestHinge.z, p.y + chestHinge.y, p.z + Math.cos(p.yaw) * chestHinge.z);
     game.scene.add(lid);
     const rec: ChestRec = { p, lid, open: st.found(p.id) ? 1 : 0, want: st.found(p.id) };
     lid.rotation.x = -rec.open * 1.9;
@@ -113,8 +120,7 @@ export function startFinds(game: Game, info: DressInfo, plan: FindPlan) {
           game.loot.item(at, b >= 5 ? 'cell' : b >= 3 ? 'lens' : b >= 2 ? 'servo' : 'wire', p.rare ? 2 : 1, 1.3);
           if (b === 0 || p.rare) game.loot.item(at, 'kit', 1, 1.2);
           if (p.rare) { game.loot.item(at, b >= 4 ? 'core' : 'servo', 1, 1.6); game.loot.item(at, b >= 5 ? 'bolt_pierce' : b >= 3 ? 'bolt_blast' : 'bolt_shock', 6, 1.4); }
-          game.fx.emit(at, { count: 22, speed: [2, 6], up: 3, life: [0.4, 0.9], size: [0.05, 0.12], color: p.rare ? 0x7ff0ff : 0xffc04a, color2: 0xffffff, glow: 4, drag: 2, gravity: 6, sprite: SP.STAR });
-          game.fx.ring(at, 2.4, p.rare ? 0x7ff0ff : 0xffc04a, 0.45, 2);
+          game.fx.dust(at, 4, 0.35, 0xa8967d);
           st.addXp((p.rare ? 40 : 20) + lv * 8);
           if (p.secret) { game.sfx('secret'); game.hud.toast('Secret found', 'secret', p.secret); }
           else game.hud.toast(p.rare ? 'Strongbox opened' : 'Chest opened', 'good', `${plan.chests.filter((q) => !q.secret && st.found(q.id)).length} / ${plan.chests.filter((q) => !q.secret).length} found`);
@@ -247,8 +253,7 @@ export function startFinds(game: Game, info: DressInfo, plan: FindPlan) {
         c.lid.visible = near;
         if (!near) continue;
         if (c.want && c.open < 1) { c.open = Math.min(1, c.open + rdt * 3.2); c.lid.rotation.x = -1.9 * (1 - Math.pow(1 - c.open, 3)); }
-        if (!c.want && Math.random() < rdt * 1.6 && Math.abs(c.p.x - p.x) < 34 && Math.abs(c.p.z - p.z) < 34)
-          game.fx.emit({ x: c.p.x, y: c.p.y + 0.8, z: c.p.z }, { count: 1, speed: [0.2, 0.7], up: 0.8, life: [0.6, 1.2], size: [0.04, 0.09], color: c.p.rare ? 0x7ff0ff : 0xffd36a, glow: 3, gravity: -0.6, sprite: SP.STAR, radius: 0.6 });
+
       }
       if (inside) return;
       for (let i = 0; i < plan.cogs.length; i++) {

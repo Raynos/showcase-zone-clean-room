@@ -1,3 +1,4 @@
+import { chestBody, chestHinge, chestLid } from '../strongbox';
 import * as THREE from 'three';
 import { TAU, damp, easeOutBack } from '../../core/util';
 import type { Game } from '../../game';
@@ -201,21 +202,10 @@ export class Kit {
    */
   chest(id: string, x: number, y: number, z: number, yaw: number, loot: { scrip?: number; items?: Array<[string, number]>; xp?: number }, o: { label?: string; secret?: string } = {}) {
     const g = this.game;
-    const base = dynMesh((b) => {
-      b.box(1.3, 0.62, 0.86, { at: [0, 0.31, 0], color: 0x9a6a3c, layer: T.PLANKS, bevel: 0.05, uvScale: 1.1, grad: 0.75 });
-      for (const s of [-1, 0, 1]) b.box(0.12, 0.66, 0.9, { at: [s * 0.5, 0.32, 0], color: PAL.slateDark, layer: T.METAL });
-      b.box(1.36, 0.08, 0.92, { at: [0, 0.04, 0], color: PAL.slateDark, layer: T.METAL });
-      b.box(1.1, 0.04, 0.66, { at: [0, 0.6, 0], color: PAL.cyan, emit: 1.4 });
-    });
-    const lid = dynMesh((b) => {
-      // hinge at local origin (back edge), lid extends toward +Z
-      b.box(1.34, 0.2, 0.9, { at: [0, 0.1, 0.45], color: PAL.orange, layer: T.METAL, bevel: 0.06 });
-      b.box(1.2, 0.14, 0.76, { at: [0, 0.26, 0.45], color: PAL.orangeDeep, layer: T.METAL, bevel: 0.05 });
-      for (const s of [-1, 0, 1]) b.box(0.13, 0.36, 0.94, { at: [s * 0.5, 0.17, 0.45], color: PAL.slateDark, layer: T.METAL });
-      b.box(0.24, 0.26, 0.08, { at: [0, 0.06, 0.92], color: 0xffc04a, layer: T.METAL, emit: 0.6 });
-    });
+    const base = dynMesh(b => chestBody(b, !!o.secret));
+    const lid = dynMesh(b => chestLid(b, !!o.secret));
     base.position.set(x, y, z); base.rotation.y = yaw;
-    lid.position.set(0, 0.62, -0.43); base.add(lid);
+    lid.position.set(0, chestHinge.y, chestHinge.z); base.add(lid);
     g.scene.add(base);
     g.physics.addBox(x, y + 0.4, z, 0.66, 0.4, 0.44, yaw);
     const rec: ChestRec = { id, lid, open: g.state.found(id) ? 1 : 0, want: g.state.found(id) };
@@ -234,8 +224,7 @@ export class Kit {
           if (loot.scrip) g.loot.scrip(p, loot.scrip, 1.5);
           for (const [it, n] of loot.items ?? []) g.loot.item(p, it, n, 1.4);
           if (loot.xp) g.state.addXp(loot.xp);
-          g.fx.emit(p, { count: 26, speed: [2, 7], spread: 0.9, dir: new THREE.Vector3(0, 1, 0), life: [0.5, 1.1], size: [0.06, 0.14], color: 0xffd36a, color2: 0xffffff, glow: 4, gravity: 9, drag: 1, sprite: SP.STAR });
-          g.fx.flash(p, 0xffc04a, 3, 6, 0.4);
+          g.fx.dust(p, 4, 0.35, 0xa8967d);
           g.hud.toast(o.secret ?? 'Cache opened', o.secret ? 'secret' : 'loot', o.secret ? 'Secret found' : '');
           if (o.secret) g.sfx('secret');
           g.state.save();

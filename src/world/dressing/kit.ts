@@ -812,22 +812,6 @@ export function substation(g: Geo, r: Rng) {
   g.box(0.9, 0.6, 0.05, { at: [0, 1.5, 2.75], color: PAL.yellow, layer: T.STRIPE, uv: 'fit', col: 'none' });
   g.colBox(7.4, 2.4, 5.4, { at: [0, 1.2, 0] });
 }
-/** Treasure chest body (lid drawn separately so it can open). */
-export function chestBody(g: Geo, rare = false) {
-  const c = rare ? 0x2f6f86 : PAL.orangeDeep;
-  g.box(1.3, 0.62, 0.86, { at: [0, 0.37, 0], color: c, layer: T.CRATE, uv: 'fit', col: 'none', grad: 0.8 });
-  g.box(1.38, 0.1, 0.94, { at: [0, 0.07, 0], color: DARK, layer: T.METAL, col: 'none' });
-  for (const sx of [-0.52, 0.52]) g.box(0.12, 0.64, 0.9, { at: [sx, 0.38, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
-  g.box(0.22, 0.26, 0.08, { at: [0, 0.6, 0.45], color: rare ? 0xffd23a : PAL.cyan, emit: 2.2, col: 'none' });
-}
-export function chestLid(g: Geo, rare = false) {
-  const c = rare ? 0x3b8aa6 : PAL.orange;
-  // hinge at the origin (back edge), lid extends toward +Z
-  g.box(1.3, 0.3, 0.86, { at: [0, 0.15, 0.43], color: c, layer: T.CRATE2, uv: 'fit', col: 'none' });
-  g.box(1.36, 0.1, 0.9, { at: [0, 0.33, 0.43], color: c, layer: T.PLANKS, col: 'none' });
-  for (const sx of [-0.52, 0.52]) g.box(0.12, 0.42, 0.9, { at: [sx, 0.2, 0.43], color: 0xc9973a, layer: T.METAL, col: 'none' });
-}
-
 /** Container with one end open and the doors swung wide: you can walk inside. Open end toward +Z. */
 export function openContainer(g: Geo, len = 6, color: number = PAL.slate) {
   const w = 2.4, h = 2.6, t = 0.1;
