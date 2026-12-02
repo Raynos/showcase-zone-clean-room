@@ -7,6 +7,7 @@ import { addLamp, bakeLamps, GroundOcc, lampLayer } from '../gfx/lighting';
 import { WorldMaterial } from '../gfx/material';
 import { MIRROR_LAYER } from '../gfx/mirror';
 import { HALF } from './layout';
+import type { RainCover } from '../gfx/rain-cover';
 
 /** Builder handles: callers ask for "the builder near x,z" and get one of 8x8 staging Geos. */
 const N = 8, SIZE = (HALF * 2) / N;
@@ -280,7 +281,7 @@ export class Chunks {
   /** how much farther off a far square becomes one mesh when the phone is held upright */
   farTall = 1.6;
   /** `ground(x, z)` is the terrain height; with it, slabs lying on the ground are kept out of the shadow pass. */
-  constructor(private ground: ((x: number, z: number) => number) | null = null) {
+  constructor(private ground: ((x: number, z: number) => number) | null = null, private rainCover?: RainCover) {
     for (let i = 0; i < N * N; i++) { this.solidG.push(this.staging()); this.leafG.push(this.staging()); }
   }
   private staging() { const g = new Geo(); g.prims = []; return g; }
@@ -635,6 +636,7 @@ export class Chunks {
           if (!leafP) {
             const ny = (P[bb + 2] - P[a + 2]) * (P[c] - P[a]) - (P[bb] - P[a]) * (P[c + 2] - P[a + 2]);
             if (ny <= 0 || Math.max(P[a + 1], P[bb + 1], P[c + 1]) - g!(P[a], P[a + 2]) < FAR_TOP) continue;
+            this.rainCover?.triangle(P, a, bb, c);
           }
           occ.tri(P[a], P[a + 2], P[bb], P[bb + 2], P[c], P[c + 2], leafP ? 235 : 255, occ.tall);
         }
@@ -655,6 +657,7 @@ export class Chunks {
       }
     }
     occ?.finish();
+    if (this.rainCover) this.rainCover.texture.needsUpdate = true;
     this.collectCamOcc();
     this.pBox = []; this.pSt = []; this.pRef = []; this.pFlag = [];
   }

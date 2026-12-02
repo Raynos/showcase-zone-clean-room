@@ -35,7 +35,7 @@ import { Environment } from './world/environment';
 import { FLORA_KEEPOUT, scatterFlora } from './world/flora';
 import { Rain } from './gfx/rain';
 import { Grass } from './world/grass';
-import { BANDS, PADS, ROCK, SPAWN, TOWN, bandAt, inTown } from './world/layout';
+import { BANDS, LAKE, PADS, ROCK, SPAWN, TOWN, bandAt, inTown } from './world/layout';
 import { Terrain } from './world/terrain';
 
 export interface System { update(dt: number, rdt: number): void }
@@ -132,7 +132,7 @@ export class Game {
     this.scene.add(this.terrain.group);
     const tm = this.terrain.trimesh();
     this.physics.addTrimesh(tm.vertices, tm.indices);
-    this.chunks = new Chunks((x, z) => this.terrain.h(x, z));
+    this.chunks = new Chunks((x, z) => this.terrain.h(x, z), this.rain.cover);
     progress(0.4, 'PLANTING');
     await tick();
     this.env = new Environment(this.scene);
@@ -541,12 +541,20 @@ export class Game {
       const amt = this.interior ? 0 : this.env.w.rain;
       this.rain.update(rdt, this.camera.position, amt, this.env.w.wind, this.env.nightAmt);
       if (amt > 0.05) {
-        this.splashT -= rdt * amt * 46;
+        this.splashT -= rdt * amt * 24;
         while (this.splashT < 0) {
           this.splashT += 1;
           const a = Math.random() * 6.283, r = 1.5 + Math.random() * 13, x = pl.pos.x + Math.cos(a) * r, z = pl.pos.z + Math.sin(a) * r;
-          _v.set(x, this.groundY(x, z, pl.pos.y) + 0.04, z);
-          this.fx.emit(_v, { count: 1, speed: [0, 0], life: [0.22, 0.34], size: [0.1, 0.16], grow: 3.2, color: 0xbfe0ff, glow: 0.7, sprite: SP.RING, flat: true });
+          const ground = Math.max(this.groundY(x,z,pl.pos.y), this.rain.cover.heightAt(x,z));
+          const water = ground < LAKE.level && Math.hypot(x-LAKE.x,z-LAKE.z) < LAKE.r+30;
+          _v.set(x, (water ? LAKE.level : ground) + .017, z);
+          if (water) {
+            this.fx.emit(_v, { count:1, speed:[0,0], life:[.19,.29], size:[.035,.06], grow:3.1,
+              color:0xabbcc0, additive:false, alpha:.48, sprite:SP.RING, flat:true });
+          } else if (ground > this.terrain.h(x,z)+.08 || this.terrain.grassAt(x,z)<.44) {
+            this.fx.emit(_v, { count:2, dir:UP, spread:.88, speed:[.38,.78], gravity:7, life:[.07,.16],
+              size:[.01,.026], grow:.28, color:0xa5b4b8, additive:false, alpha:.64, sprite:SP.DOT });
+          }
         }
       }
     }
@@ -636,6 +644,7 @@ export class Game {
   /** extra knobs content modules can drive */
   fovExtra = 0; camDist = 1; speedFx = 0; hideHud = false;
 }
+const UP = new THREE.Vector3(0,1,0);
 const BLACK = new THREE.Color(0, 0, 0);
 /** Gameplay sound names -> names in the synth bank. */
 const SFX_ALIAS: Record<string, string> = {
