@@ -1,3 +1,5 @@
 The head and upper neck in head.obj are cropped from the MakeHuman Community base mesh. The MakeHuman Team and contributors released that mesh under CC0 1.0 Universal. This project fits it to its own skeleton and supplies its own skin studies, clothing and animations.
 
 [Original base mesh](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj) · [MakeHuman asset license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md)
+
+The jaw weights combine the default skeleton’s jaw and its descendants for the 4,274 vertices in the cropped head. Dentition uses the forward eight teeth of each arch in `teeth_base`, registered with the asset’s binding to the same head. The iris painter samples a cropped disc from `brownlight_eye.png`. MakeHuman credits Data Collection AB, Joel Palmius and Jonas Hauquier for these CC0 assets. [Default weights](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/rigs/default_weights.mhw) · [System asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)

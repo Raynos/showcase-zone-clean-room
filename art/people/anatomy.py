@@ -5,6 +5,7 @@ from functools import lru_cache
 from mathutils.bvhtree import BVHTree
 import numpy as np
 import bpy
+from lib.kit import SLOTS, hex_rgb
 from people import head as H
 
 # Shared registration points in the artist's source mesh and the game's head-centred bind frame.
@@ -16,12 +17,16 @@ EYE_RADIUS=0.0262
 IRIS_RADIUS=0.0134
 
 
+def register(points):
+    return np.stack((points[:,0]*.175, np.interp(points[:,1],HEIGHTS,BIND), (points[:,2]-.56)*.170),axis=1)
+
+
 @lru_cache(maxsize=1)
 def skin_surface():
     lines=(Path(__file__).parent/'mesh/head.obj').read_text().splitlines()
     points=np.array([tuple(map(float,line.split()[1:])) for line in lines if line.startswith('v ')])
     faces=[tuple(int(i)-1 for i in line.split()[1:]) for line in lines if line.startswith('f ')]
-    verts=np.stack((points[:,0]*.175,np.interp(points[:,1],HEIGHTS,BIND),(points[:,2]-.56)*.170),axis=1)
+    verts=register(points)
     return verts, faces, BVHTree.FromPolygons(verts,faces)
 
 
@@ -37,6 +42,14 @@ def face_point(angle,y):
 
 
 @lru_cache(maxsize=1)
+def jaw_weights():
+    # One value per vertex of the registered head. The upper lip and lower lip
+    # overlap in height near the centre and part cleanly only if their weights follow topology.
+    data = (Path(__file__).parent/'mesh/jaw-weights.txt').read_text()
+    return np.fromstring(data,sep=' ')/1000
+
+
+@lru_cache(maxsize=1)
 def distant_head():
     # Decimation preserves the same outline, eye sockets and jaw at the crowd transition.
     verts,faces,_=skin_surface()
@@ -44,20 +57,27 @@ def distant_head():
     mesh.from_pydata(verts.tolist(),[],faces)
     obj=bpy.data.objects.new('crowd head',mesh)
     bpy.context.collection.objects.link(obj)
+    group = obj.vertex_groups.new(name='jaw')
+    for i,weight in enumerate(jaw_weights()):
+        if weight: group.add([i],weight,'REPLACE')
     try:
         mod=obj.modifiers.new('crowd budget','DECIMATE')
         mod.ratio=.115
         graph=bpy.context.evaluated_depsgraph_get()
         reduced=obj.evaluated_get(graph).data
-        return np.asarray([tuple(v.co) for v in reduced.vertices]),[tuple(f.vertices) for f in reduced.polygons]
+        weights = [sum(g.weight for g in v.groups if g.group==group.index) for v in reduced.vertices]
+        return np.asarray([tuple(v.co) for v in reduced.vertices]),[tuple(f.vertices) for f in reduced.polygons],weights
     finally:
         bpy.data.objects.remove(obj,do_unlink=True)
         bpy.data.meshes.remove(mesh)
 
 
 def build(m, base, texel, lod):
-    if lod == 2: verts,faces=distant_head()
-    else: verts,faces,_=skin_surface()
+    if lod == 2: verts,faces,jaw=distant_head()
+    else:
+        verts,faces,_=skin_surface()
+        jaw=jaw_weights()
+    assert len(verts)==len(jaw)
     if m.name=='odell':
         # The fixed cap covers the scalp above its band.
         band_y=np.interp(7.755,HEIGHTS,BIND)
@@ -66,11 +86,14 @@ def build(m, base, texel, lod):
     base.skin(m,texel*2.3).mat(lod=lod)
     ids=m.mesh(base.lift(verts),faces,recalc=False)
     if m.weights is None:m.weights={}
-    for idx,(x,y,z) in zip(ids,verts):
+    for idx,(x,y,z),jaw_weight in zip(ids,verts,jaw):
         side='L' if x>0 else 'R'
         dx,dy=abs(x)-EYE_X,y-H.EYE[1]
         ca=z/max(.01,math.hypot(x,z))
-        weights=H.weights(x,y,z,ca,y<H.Y_MOUTH and z>.12)
+        rest=[(n,w) for n,w in H.weights(x,y,z,ca,False) if n!='jaw']
+        total=sum(w for _,w in rest)
+        weights=[(n,(1-jaw_weight)*w/total) for n,w in rest] if total else [('head',1-jaw_weight)]
+        if jaw_weight: weights.append(('jaw',jaw_weight))
         if abs(dx)<.032 and -.021<dy<.027 and z>EYE_Z+.007:
             # The top ring rolls over the globe during a blink. Falloff anchors the two canthi.
             lid=math.exp(-(dx/.024)**4)*math.exp(-((dy-(.007 if dy>=0 else -.007))/.010)**2)
@@ -83,17 +106,84 @@ def build(m, base, texel, lod):
     m.mat(lod=0)
 
 
-def eyes(m,base,texel,lod):
-    r=EYE_RADIUS
-    for s,k in base.SIDES:
-        m.on('eye_'+s)
-        m.mat(lod=lod)
-        # The skin surface contains the eye aperture and lids. Only the globe belongs to the gaze bone.
-        m.fixed(0xd1c6ba,surf='eye',rough=.35,texel=1.2,lod=lod)
-        m.sphere(r,18,12,scale=(1.02,0.94,1.04))
-        for surface,radial,depth in [('iris',IRIS_RADIUS,1.042),('pupil',.0051,1.075)]:
-            if surface=='iris':m.mat(slot='iris',surf='eye',metal=0,rough=.22,emit=0,texel=texel*2.4)
-            else:m.fixed(0x181615,surf='eye',rough=.22,texel=texel*1.5)
-            rings=[(radial*t,r*depth-(radial*t)**2/(2*r)) for t in (1,.74,.4,0)]
-            m.lathe(rings,16,rot=(math.pi/2,0,0),cap=False)
+def teeth(m, base):
+    """The eight forward teeth in each arch are visible through an open speaking mouth."""
+    points = []
+    arches = {}
+    for line in (Path(__file__).parent/'mesh/dentition.obj').read_text().splitlines():
+        fields = line.split()
+        if fields[0]=='g':
+            arch = []
+            arches[fields[1]] = arch
+        elif fields[0]=='v': points.append(tuple(map(float,fields[1:])))
+        elif fields[0]=='f': arch.append([int(v)-1 for v in fields[1:]])
+    points = register(np.asarray(points))
+    m.on('head')
+    m.fixed(0xc2b294,surf='skin',rough=.36,texel=.75,lod=1)
+    for name,faces in arches.items():
+        used = sorted({v for f in faces for v in f})
+        local = {v:i for i,v in enumerate(used)}
+        ids = m.mesh(base.lift(points[used]),[[local[v] for v in f] for f in faces],recalc=False)
+        if name=='lower': m.weights.update((i,[('jaw',1.)]) for i in ids)
+    m.mat(lod=0)
+
+
+def iris_paint(x,y):
+    """Pigment follows the rotating iris. Its hue still comes from the actor's eye colour."""
+    image = bpy.data.images.load(str(Path(__file__).parent/'paint/iris.webp'))
+    try:
+        w,h = image.size
+        values = np.empty(w*h*4,dtype=np.float32)
+        image.pixels.foreach_get(values)
+        tile = values.reshape(h,w,4)[::-1,:,:3] @ np.array([.26,.64,.10])
+    finally: bpy.data.images.remove(image)
+    # Both axes are calibrated to the boundary of the limbus on the source disc.
+    u = np.clip(np.rint(.49*w+.447*w*x/IRIS_RADIUS),0,w-1).astype(int)
+    v = np.clip(np.rint(.502*h-.461*h*y/IRIS_RADIUS),0,h-1).astype(int)
+    return np.clip(.28+1.18*np.sqrt(tile[v,u]),.25,1.0)
+
+
+def eyes(m, base, texel, lod):
+    """A single gaze-bound surface carries the sclera, limbus, iris and pupil."""
+    radius = EYE_RADIUS
+    pupil = .0049
+    # Rings are shared at the colour boundaries. This keeps the tear-film highlight
+    # continuous over the iris and prevents a dark disc cutting through the white at oblique angles.
+    front = [.48*pupil, pupil, .55*IRIS_RADIUS, .76*IRIS_RADIUS, IRIS_RADIUS]
+    angles = [math.asin(r/radius) for r in front] + [.69,.91,1.18,math.pi/2,1.97,2.39,2.79]
+    sectors = 16 if lod==2 else 28
+    bulge = .00085
+    verts = [(0,0,radius*1.04+bulge)]
+    faces = []
+    for row,angle in enumerate(angles):
+        r = radius*math.sin(angle)
+        blend = np.clip((r-IRIS_RADIUS)/(radius-IRIS_RADIUS),0,1)
+        z = radius*1.04*math.cos(angle)
+        if angle < math.pi/2:
+            z += bulge*max(0,1-(r/IRIS_RADIUS)**2)**2
+        start = 1+row*sectors
+        for j in range(sectors):
+            a = 2*math.pi*j/sectors
+            verts.append((r*math.cos(a)*(1+.02*blend),r*math.sin(a)*(1-.06*blend),z))
+            i, k = start+j, start+(j+1)%sectors
+            faces.append((0,i,k) if row==0 else (i-sectors,i,k,k-sectors))
+    end = len(verts)
+    verts.append((0,0,-radius*1.04))
+    for j in range(sectors):
+        faces.append((end-sectors+j,end,end-sectors+(j+1)%sectors))
+
+    for side,_ in base.SIDES:
+        m.on('eye_'+side)
+        m.fixed(0xc8c4be,surf='eye',rough=.21,texel=1.6,lod=lod)
+        first_face = len(m.F)
+        ids = m.mesh(verts,faces,recalc=False)
+        for i in range(first_face,len(m.F)):
+            ring = (max(m.F[i])-ids.start-1)//sectors
+            if ring < len(front):
+                m.f_rough[i] = .14
+                if ring < 2:
+                    m.f_col[i] = hex_rgb(0x141419)
+                else:
+                    m.f_slot[i] = SLOTS.index('iris')
+                    m.f_texel[i] = texel*2.4
         m.mat(lod=0)

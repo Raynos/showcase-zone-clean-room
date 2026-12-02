@@ -145,10 +145,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const thigh = side((s) => B[`thigh_${s}`]), shin = side((s) => B[`shin_${s}`]), foot = side((s) => B[`foot_${s}`]);
   const fingA = side((s) => B[`fingA_${s}`]), fingB = side((s) => B[`fingB_${s}`]), fingC = side((s) => B[`fingC_${s}`]), thumb = side((s) => B[`thumb_${s}`]);
   const eye = side((s) => B[`eye_${s}`]), lid = side((s) => B[`lid_${s}`]), lidLo = side((s) => B[`lidLo_${s}`]), brow = side((s) => B[`brow_${s}`]);
-  // Two surfaces catch the rim light where the face they belong to does not. The lids are shells laid over the
-  // eye, and their own normals light up as a pale box round each eye (it shows most on dark skin); the tufts of
-  // hair have sides that face away from every lens, and the rim draws each one a white edge. Both take normals
-  // out from the middle of the head (the lids wholly, the hair most of the way), so the head is lit as one form.
+  // Blend the hair normals toward the scalp, keeping the bend in the field crop.
+  // The lids share geometry with the orbit and use its authored normals throughout a blink.
   {
     const geo = inst.mesh.geometry, nor = geo.getAttribute('normal') as THREE.BufferAttribute & { headDone?: boolean };
     const sk = inst.mesh.skeleton, slot = geo.getAttribute('aSlot');
@@ -157,19 +155,16 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const pos = geo.getAttribute('position'), si = geo.getAttribute('skinIndex');
       const at = (b: THREE.Bone) => new THREE.Vector3().setFromMatrixPosition(_m4.copy(sk.boneInverses[sk.bones.indexOf(b)]).invert());
       const head = at(B.head), ey = at(lid[0]), c = new THREE.Vector3(head.x, ey.y - 0.012, head.z + (ey.z - head.z) * 0.1);
-      const lids = new Set([lid[0], lid[1], lidLo[0], lidLo[1]].map((b) => sk.bones.indexOf(b)));
       const brows = new Set([brow[0], brow[1]].map((b) => sk.bones.indexOf(b)));
-      const SKIN = SLOTS.indexOf('skin'), HAIR = SLOTS.indexOf('hair');
+      const HAIR = SLOTS.indexOf('hair');
       // The field crop's cards already follow the scalp. Keep the highlights
       // on their individual bends as the head turns in sunlight.
       const hairBlend = fit.model === 'rook' ? .12 : .72;
       for (let v = 0; v < pos.count; v++) {
         const sl = Math.floor((slot.getX(v) + 0.5) % 32), b = si.getX(v);
-        // (the lash line on the upper lid is its own dark surface and keeps its normals; so do the brows)
-        const k = lids.has(b) && sl === SKIN ? 1 : sl === HAIR && !brows.has(b) && pos.getY(v) > c.y - 0.2 ? hairBlend : 0;
-        if (!k) continue;
+        if (sl !== HAIR || brows.has(b) || pos.getY(v) <= c.y - 0.2) continue;
         _nv.set(pos.getX(v) - c.x, pos.getY(v) - c.y, pos.getZ(v) - c.z).normalize();
-        _nv.multiplyScalar(k).add(_nw.set(nor.getX(v), nor.getY(v), nor.getZ(v)).multiplyScalar(1 - k)).normalize();
+        _nv.multiplyScalar(hairBlend).add(_nw.set(nor.getX(v), nor.getY(v), nor.getZ(v)).multiplyScalar(1 - hairBlend)).normalize();
         nor.setXYZ(v, _nv.x, _nv.y, _nv.z);
       }
       nor.needsUpdate = true;

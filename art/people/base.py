@@ -605,7 +605,8 @@ def head(m, texel=2.4, ears=True, lod=0):
     # A dark oral cavity sits behind the weighted lips during speech.
     m.on('head')
     m.fixed(0x372523,surf='flat',rough=0.96,texel=0.8,lod=lod)
-    m.sphere(0.032,12,8,at=(0,HC+H.Y_MOUTH-0.007,0.145),scale=(1.3,0.46,0.39))
+    m.sphere(0.032,12,8,at=(0,HC+H.Y_MOUTH-0.007,0.128),scale=(1.3,0.46,0.39))
+    if lod!=2: anatomy.teeth(m,sys.modules[__name__])
     m.on('head')
     m.mat(lod=0)
 
@@ -1253,12 +1254,7 @@ def face_post(rgba, gb, cover):
     x = np.abs(qx) - anatomy.EYE_X
     y = qy - H.EYE[1]
     radius = np.hypot(x, y) / anatomy.IRIS_RADIUS
-    angle = np.arctan2(y, x)
-    fibre = .045*np.cos(29*angle + 2.5*radius) + .035*np.sin(47*angle - 4*radius)
-    pigment = .68 + .16*np.exp(-((radius-.63)/.24)**2) + fibre
-    pigment *= 1 - .38*smooth(.83, .99, radius)
-    pigment *= .88 + .12*np.clip(.5-y/anatomy.IRIS_RADIUS, 0, 1)
-    out[..., :3][iris] = np.clip(pigment[iris,None], 0, 1)
+    out[..., :3][iris] = anatomy.iris_paint(x[iris],y[iris])[:,None]
     sclera = cover & eye_surface & (slot == SLOTS.index('fixed')) & (radius > 1)
     lid_shade = .96 - .19*np.clip(y/anatomy.EYE_RADIUS, 0, 1)
     out[..., :3][sclera] *= lid_shade[sclera,None]
