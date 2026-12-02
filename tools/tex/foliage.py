@@ -2,7 +2,8 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Turns the painted foliage sheet into the cut-out atlas the trees are built from.
+"""Imports a painted four-cell foliage sheet. The shipped botanical atlas is baked
+with `uv run art/world/foliage.py`.
 
     uv run tools/tex/foliage.py [--src shots/texsrc/foliage.png]
 

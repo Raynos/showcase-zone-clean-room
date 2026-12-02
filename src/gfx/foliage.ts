@@ -3,14 +3,12 @@ import { loadstats } from '../core/loadstats';
 
 /**
  * Foliage cards: tree crowns, conifer boughs and shrubs are built from flat quads that carry a
- * painted clump of leaves, cut out by its alpha. A card is flagged by its texture layer id
+ * spray of leaves or needles, cut out by its alpha. A card is flagged by its texture layer id
  * (`LEAF_CARD`, far above any real layer) and its UVs address the atlas below directly.
  *
- * The atlas is public/tex/foliage.webp (prompt in public/tex/prompts/foliage.txt, keyed and
- * packed by tools/tex/foliage.py): four clumps in a 2×2 grid. Like the painted surface tiles it
- * is stored relative to each clump's mean colour, so vertex colour gives a tree its hue and the
- * painting gives it leaves, light and shade. Until the image has loaded a clump drawn in code
- * stands in for it.
+ * art/world/foliage.py bakes public/tex/foliage.webp from aspen spurs, compound rowan
+ * leaves, pine sprays and shrub twigs. The cutouts carry light and shade, with the trees'
+ * vertex colours providing their seasonal pigments. A small canvas atlas covers first load.
  */
 export const LEAF_CARD = 100;
 /** atlas cells */
@@ -39,28 +37,23 @@ function neutralise(d: Uint8ClampedArray, size: number) {
   const half = size >> 1;
   for (let cell = 0; cell < 4; cell++) {
     const x0 = (cell % 2) * half, y0 = (cell >> 1) * half;
-    let mr = 0, mg = 0, mb = 0, n = 0;
+    let sum = 0, count = 0;
     for (let y = y0; y < y0 + half; y++) for (let x = x0; x < x0 + half; x++) {
       const o = (y * size + x) * 4;
-      if (d[o + 3] > 127) { mr += d[o]; mg += d[o + 1]; mb += d[o + 2]; n++; }
+      if (d[o + 3] >= 128) { sum += d[o]; count++; }
     }
-    if (!n) continue;
-    mr /= n; mg /= n; mb /= n;
-    const ml = 0.3 * mr + 0.55 * mg + 0.15 * mb;
-    // highlights roll off instead of clipping
-    const knee = (v: number) => (v < 0.8 ? v : 0.8 + 0.2 * (1 - Math.exp(-(v - 0.8) / 0.2)));
+    const mean = sum / Math.max(count,1) || 180;
     for (let y = y0; y < y0 + half; y++) for (let x = x0; x < x0 + half; x++) {
       const o = (y * size + x) * 4;
-      const l = (0.3 * d[o] + 0.55 * d[o + 1] + 0.15 * d[o + 2]) / ml;
-      // light and dark in full, hue shifts at two thirds: a gold tree stays gold in its shadows
-      d[o] = knee((l + (d[o] / mr - l) * 0.66) * 0.84) * 255;
-      d[o + 1] = knee((l + (d[o + 1] / mg - l) * 0.66) * 0.84) * 255;
-      d[o + 2] = knee((l + (d[o + 2] / mb - l) * 0.66) * 0.84) * 255;
+      // Unpremultiplied transparent canvas texels decode as black. Fill them before
+      // mip generation so a distant spray keeps its pigment along the cut edge.
+      const tone = d[o+3] < 8 ? 192 : Math.min(250, 208 + (d[o]-mean)*0.94);
+      d[o]=tone; d[o+1]=tone; d[o+2]=tone;
     }
   }
 }
 
-/** Clumps drawn in code, in the atlas layout: what the trees wear until the painting arrives. */
+/** Clumps drawn in code, in the atlas layout: used until the baked atlas arrives. */
 function drawn(size: number): Uint8ClampedArray {
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
@@ -95,14 +88,14 @@ function drawn(size: number): Uint8ClampedArray {
       }
       continue;
     }
-    const n = cell === CELL.shrub ? 22 : 34;
+    const n = cell === CELL.shrub ? 96 : 145;
     const leaves: Array<[number, number, number]> = [];
     for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * R * (cell === CELL.leafB ? 1.05 : 0.9); leaves.push([ox + Math.cos(a) * d, oy + Math.sin(a) * d * 0.9, rnd()]); }
     // lowest first, so the lit upper leaves overlap the shaded ones
     leaves.sort((a, b) => b[1] - a[1]);
     for (const [x, y, k] of leaves) {
       const up = 1 - (y - (oy - R)) / (2 * R);
-      leaf(x, y, R * (0.34 + k * 0.14), R * (0.2 + k * 0.06), Math.atan2(x - ox, -(y - oy)) + (k - 0.5) * 1.2, 0.5 + up * 0.42 + k * 0.1, up);
+      leaf(x, y, R * (0.11 + k * 0.09), R * (0.05 + k * 0.025), Math.atan2(x - ox, -(y - oy)) + (k - 0.5) * 1.2, 0.5 + up * 0.42 + k * 0.1, up);
     }
   }
   const d = c.getImageData(0, 0, size, size).data;
@@ -112,7 +105,7 @@ function drawn(size: number): Uint8ClampedArray {
 }
 
 let started = false;
-/** Builds the stand-in atlas and starts loading the painted one. Safe to call more than once. */
+/** Builds the stand-in atlas and starts loading the baked one. Safe to call more than once. */
 export function ensureFoliage() {
   if (started) return;
   started = true;
