@@ -12,6 +12,7 @@ import {
 } from './props';
 import { buildGuildCourt } from './guildcourt';
 import { forgePorch } from './forge-porch';
+import { marketLanding } from './market-landing';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -993,34 +994,8 @@ function stable(c: Ctx) {
 function zipline(c: Ctx) {
   const x = -34, z = -16, Y = 3.0, g = c.chunks.solid(x, z), lg = c.chunks.leaf(x, z), wood = 0xa9753f;
   g.push().translate(x, 0, z); lg.push().translate(x, 0, z);
-  g.box(4.3, 0.2, 4.3, { at: [0, Y - 0.1, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.6, col: true });
-  g.box(4.5, 0.26, 0.2, { at: [0, Y - 0.2, 2.1], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  g.box(4.5, 0.26, 0.2, { at: [0, Y - 0.2, -2.1], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    g.box(0.32, Y, 0.32, { at: [sx * 1.9, Y / 2, sz * 1.9], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: true });
-    g.box(0.5, 0.5, 0.5, { at: [sx * 1.9, 0.25, sz * 1.9], color: STONE, layer: T.BRICK, uvScale: 0.6, col: 'none' });
-  }
-  // cross bracing on three sides (the west side carries the stair)
-  for (const [bx, bz, ry] of [[0, 1.9, 0], [0, -1.9, 0], [1.9, 0, PI / 2]] as Array<[number, number, number]>) for (const s of [-1, 1])
-    g.box(4.6, 0.14, 0.1, { at: [bx, Y / 2 - 0.1, bz], rot: [0, ry, s * 0.62], color: wood, layer: T.PLANKS, uvScale: 0.5, col: 'none' });
-  g.box(4.3, 0.5, 0.06, { at: [0, Y - 0.5, 1.94], color: PAL.orange, layer: T.STRIPE, uvScale: 0.6, col: 'none' });
-  g.box(4.3, 0.5, 0.06, { at: [0, Y - 0.5, -1.94], color: PAL.orange, layer: T.STRIPE, uvScale: 0.6, col: 'none' });
-  // rails: east and south (arrivals come in from the north)
-  g.box(0.1, 0.1, 4.2, { at: [2.05, Y + 1.05, 0], color: wood, layer: T.PLANKS, col: 'none' });
-  for (let i = 0; i <= 3; i++) g.box(0.1, 1.05, 0.1, { at: [2.05, Y + 0.52, -2.05 + i * 1.366], color: wood, layer: T.PLANKS, col: 'none' });
-  g.colBox(0.12, 1.1, 4.2, { at: [2.05, Y + 0.55, 0] });
-  // padded catch wall + arrival gantry on the south edge
-  bbox(g, 3.5, 1.7, 0.34, { at: [0, Y + 0.95, 2.0], bevel: 0.1, color: PAL.orange, layer: T.CANVAS, uvScale: 0.8, col: true });
-  for (const sx of [-1, 1]) g.box(0.24, 4.4, 0.24, { at: [sx * 1.95, Y + 2.2, 2.0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  g.box(4.5, 0.26, 0.26, { at: [0, Y + 4.3, 2.0], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  for (const sx of [-1, 1]) g.box(0.14, 1.3, 0.14, { at: [sx * 1.5, Y + 3.9, 2.0], rot: [0, 0, sx * 0.8], color: TIMBER, layer: T.PLANKS, col: 'none' });
-  g.cyl(0.3, 0.3, 0.14, 10, { at: [0, Y + 3.95, 2.0], rot: [0, 0, PI / 2], color: BRASS, layer: T.BRASS, col: 'none' });
-  g.box(0.5, 0.1, 0.1, { at: [0, Y + 3.95, 2.0], color: IRON, layer: T.METAL, col: 'none' });
-  g.ico(0.14, 0, { at: [1.95, Y + 4.55, 2.0], color: 0xc9ad72, layer: T.BRASS, flat: true, col: 'none' });
-  g.ico(0.14, 0, { at: [-1.95, Y + 4.55, 2.0], color: 0xc9ad72, layer: T.BRASS, flat: true, col: 'none' });
-  addLantern(c, g, 0, Y + 4.5, 2.0);
-  lg.push().translate(1.95, Y + 5.7, 2.0); cloth(lg, 1.5, 0.8, PAL.orange, 'flag', 0.5, 0xb7ab88); lg.pop();
-  g.cylUp(0.04, 0.05, 1.3, 5, { at: [1.95, Y + 4.5, 2.0], color: IRON, layer: T.METAL, col: 'none' });
+  const lantern = marketLanding(g, lg, Y);
+  addLantern(c, g, ...lantern);
   // stair down the west side
   const n = 15, run = 4.6, rise = Y / n, tread = run / n, th = Math.atan2(Y, run), len = Math.hypot(Y, run), sw = 1.7;
   for (let i = 0; i < n; i++) g.box(tread + 0.06, 0.07, sw, { at: [-2.15 - (i + 0.5) * tread, Y - i * rise - 0.035, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.6, col: i === 0 });
