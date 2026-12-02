@@ -5,7 +5,7 @@ import type { Game } from '../game';
 import { WorldMaterial } from '../gfx/material';
 import { salvageGeometry } from '../entities/salvage';
 
-interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number; settled: boolean }
+interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number; settled: boolean; marker?: 'strongbox' }
 const MAX = 96;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
@@ -30,14 +30,14 @@ export class Loot {
     }
     return mesh;
   }
-  private push(pos: { x: number; y: number; z: number }, kind: 'scrip' | 'item', id: string, n: number, color: number, power: number) {
+  private push(pos: { x: number; y: number; z: number }, kind: 'scrip' | 'item', id: string, n: number, color: number, power: number, marker?: 'strongbox') {
     if (this.orbs.length >= MAX) {
       // too many on the ground: just bank it
       if (kind === 'scrip') this.game.state.addScrip(n); else this.game.state.addItem(id, n);
       return;
     }
     const a = Math.random() * TAU, sp = rand(1.5, 4) * power;
-    this.orbs.push({ x: pos.x, y: pos.y + 0.5, z: pos.z, vx: Math.cos(a) * sp, vy: rand(5, 9) * Math.sqrt(power), vz: Math.sin(a) * sp, t: 0, kind, id, n, color, spin: rand(0, TAU), settled: false });
+    this.orbs.push({ x: pos.x, y: pos.y + 0.5, z: pos.z, vx: Math.cos(a) * sp, vy: rand(5, 9) * Math.sqrt(power), vz: Math.sin(a) * sp, t: 0, kind, id, n, color, spin: rand(0, TAU), settled: false, marker });
   }
   /** Scatter scrip as several coins. */
   scrip(pos: { x: number; y: number; z: number }, amount: number, power = 1) {
@@ -50,10 +50,10 @@ export class Loot {
       if (n > 0) this.push(pos, 'scrip', '', n, 0xffc83a, power);
     }
   }
-  item(pos: { x: number; y: number; z: number }, id: string, n = 1, power = 1) {
+  item(pos: { x: number; y: number; z: number }, id: string, n = 1, power = 1, marker?: 'strongbox') {
     const def = ITEMS[id];
     if (!def) return;
-    this.push(pos, 'item', id, n, parseInt(RARITY_COLOR[def.rarity].slice(1), 16), power);
+    this.push(pos, 'item', id, n, parseInt(RARITY_COLOR[def.rarity].slice(1), 16), power, marker);
   }
   update(dt: number) {
     const g = this.game, p = g.player.pos;
@@ -90,7 +90,20 @@ export class Loot {
       if (o.t > 90) { if (o.kind === 'scrip') g.state.addScrip(o.n); continue; }
       if (o.kind === 'item') {
         if (magnet) g.fx.tail(o, o, o.color, 'loot');
-        else if (o.settled) g.fx.lootBeam(o.x, o.y, o.z, o.color, RANK.indexOf(ITEMS[o.id].rarity), o.t - 0.6);
+        else if (o.settled) {
+          const rank = RANK.indexOf(ITEMS[o.id].rarity);
+          const close = o.marker === 'strongbox' && g.camera.position.distanceToSquared(_p.set(o.x, o.y, o.z)) < 14 * 14;
+          if (!close) g.fx.lootBeam(o.x, o.y, o.z, o.color, rank, o.t - .6);
+          else if (rank > 0) {
+            // Under inspection the salvage model carries the read, with one short glint in its rarity colour.
+            // Offset by position so separate pieces catch the light at different moments.
+            const phase = o.t + Math.abs(o.x + o.z) * .47;
+            if (Math.floor(phase / 2.2) !== Math.floor((phase - dt) / 2.2)) {
+              _p.y += .15;
+              g.fx.play('loot.mote', _p, undefined, o.color, .22);
+            }
+          }
+        }
       }
       if (!o.settled) o.spin += dt * 4;
       const roll = o.settled ? 0 : o.spin;

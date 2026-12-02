@@ -399,17 +399,55 @@ export class Arena implements System {
     }
     // ---- victory chest + exit gate ----
     {
-      const cg = new Geo();
-      cg.box(2.6, 1.2, 1.7, { at: [0, 0.6, 0], color: PAL.orangeDeep, layer: T.CRATE, uv: 'fit', bevel: 0.08 });
-      cg.box(2.75, 0.18, 1.85, { at: [0, 0.2, 0], color: PAL.slateDeep, layer: T.METAL }); cg.box(2.75, 0.14, 1.85, { at: [0, 1.12, 0], color: PAL.slateDeep, layer: T.METAL });
-      cg.box(0.45, 0.5, 0.14, { at: [0, 0.92, 0.9], color: PAL.cyan, emit: 2.6 });
-      for (const sx of [-1, 1]) cg.box(0.16, 1.24, 1.9, { at: [sx * 0.9, 0.62, 0], color: PAL.yellow, layer: T.METAL });
+      const cg = new Geo(), lg = new Geo();
+      const iron = 0x383b37, brass = 0x997a48, oak = 0x785f43, lining = 0x47453a;
+      // An open riveted salvage bin. The rim, recessed floor and inside face of the lid
+      // remain visible when its contents have scattered or have been picked up.
+      cg.box(2.74,.16,1.83,{at:[0,.14,0],color:iron,layer:T.METAL,bevel:.045});
+      for (let i=0;i<7;i++) {
+        cg.box(.34,.14,1.49,{at:[(i-3)*.348,.31,0],color:lining,layer:T.PLANKS,uvScale:.6});
+      }
+      for (const side of [-1,1]) {
+        const z = side*.81;
+        for (let row=0;row<3;row++) {
+          const y = .39 + row*.286;
+          cg.box(2.54,.277,.13,{at:[0,y,z],color:oak,layer:T.PLANKS,uvScale:.58,bevel:.016});
+          cg.box(.14,.277,1.50,{at:[side*1.23,y,0],color:oak,layer:T.PLANKS,uvScale:.52,bevel:.013});
+        }
+        cg.box(2.7,.12,.16,{at:[0,1.13,z],color:iron,layer:T.METAL,bevel:.026});
+        cg.box(.16,.12,1.68,{at:[side*1.27,1.13,0],color:iron,layer:T.METAL,bevel:.026});
+        for (const x of [-1.18,-.79,.79,1.18]) {
+          cg.box(.10,.97,.052,{at:[x,.65,z+side*.087],color:iron,layer:T.METAL,bevel:.014});
+          for (const y of [.25,.66,1.04]) cg.cyl(.033,.033,.036,8,{at:[x,y,z+side*.123],rot:[Math.PI/2,0,0],color:brass,layer:T.METAL});
+        }
+        cg.tube([[side*1.32,.83,-.24],[side*1.42,.78,-.22],[side*1.42,.62,-.18],
+          [side*1.42,.62,.18],[side*1.42,.78,.22],[side*1.32,.83,.24]],.042,8,{color:iron,layer:T.METAL});
+      }
+      // A valve-wheel hasp and two hinge barrels belong to the chest frame.
+      cg.box(.41,.52,.055,{at:[0,.89,.90],color:iron,layer:T.METAL,bevel:.04});
+      cg.torus(.134,.030,8,20,{at:[0,.88,.955],color:brass,layer:T.METAL});
+      for (let i=0;i<3;i++) cg.box(.23,.032,.034,{at:[0,.88,.956],rot:[0,0,i*Math.PI/3],color:brass,layer:T.METAL});
+      for (const x of [-.84,.84]) cg.cyl(.102,.102,.36,10,{at:[x,1.20,-.85],rot:[0,0,Math.PI/2],color:brass,layer:T.METAL});
       this.chest.add(cg.mesh(worldMat()));
-      const lg = new Geo();
-      lg.box(2.6, 0.55, 1.7, { at: [0, 0.28, 0.85], color: PAL.orange, layer: T.CRATE2, uv: 'fit', bevel: 0.14 });
-      lg.box(2.75, 0.14, 1.85, { at: [0, 0.08, 0.85], color: PAL.slateDeep, layer: T.METAL });
-      for (const sx of [-1, 1]) lg.box(0.16, 0.6, 1.9, { at: [sx * 0.9, 0.3, 0.85], color: PAL.yellow, layer: T.METAL });
-      this.chestLid = lg.mesh(worldMat()); this.chestLid.position.set(0, 1.2, -0.85); this.chest.add(this.chestLid);
+
+      lg.box(2.62,.14,1.71,{at:[0,.08,.85],color:iron,layer:T.METAL,bevel:.04});
+      for (let i=0;i<5;i++) {
+        const z=.17+i*.34, y=.18+.10*Math.sin((i+.5)*Math.PI/5);
+        lg.box(2.48,.13,.345,{at:[0,y,z],color:oak,layer:T.PLANKS,uvScale:.55,bevel:.02});
+      }
+      for (const x of [-.84,.84]) {
+        lg.tube([[x,.12,0],[x,.27,.17],[x,.36,.72],[x,.36,1.0],[x,.27,1.54],[x,.12,1.7]],.045,8,{color:brass,layer:T.METAL});
+        lg.box(.083,.046,1.52,{at:[x,-.004,.85],color:brass,layer:T.METAL});
+      }
+      for (let i=0;i<5;i++) {
+        lg.box(.295,.027,1.47,{at:[(i-2)*.30,-.009,.85],color:lining,layer:T.PLANKS,uvScale:.50});
+      }
+      lg.box(1.34,.055,.48,{at:[0,-.038,.82],color:brass,layer:T.METAL,bevel:.024});
+      lg.box(1.27,.020,.41,{at:[0,-.069,.82],color:0x363d39,layer:T.FLAT,bevel:.010});
+      lg.push().translate(0,-.087,.82).rotateX(Math.PI/2);
+      pixelText(lg,'TITAN',.039,{color:0xe0c987,depth:.009});
+      lg.pop();
+      this.chestLid = lg.mesh(worldMat()); this.chestLid.position.set(0,1.2,-.85); this.chest.add(this.chestLid);
       this.chest.position.set(X, Y, Z + 5); this.chest.visible = false; this.group.add(this.chest);
       g.interact.add({ id: 'arena_chest', pos: this.chestUse, radius: 3.6, icon: 'bag', priority: 2, label: "Open the Titan's strongbox",
         enabled: () => g.interior === 'arena' && this.stage === 'done' && !this.looted && this.chest.visible, onUse: () => this.loot() });
@@ -961,7 +999,7 @@ export class Arena implements System {
     pl.invuln = Math.max(pl.invuln, 14); pl.controllable = false; g.combat.cancel();
     g.bossSub = null; g.musicOverride = 'none';
     g.slowMo(0.18, 2.4); g.hitStop(0.18); g.cameraRig.shake(1.0); g.haptic(200);
-    g.renderer.post.flash.set(1, 0.9, 0.7, 0.5);
+    g.renderer.post.flash.set(.75,.55,.38,.13);
     g.sfx('titan_death', { pos: m.pos });
     const P = new THREE.Vector3(), L = new THREE.Vector3(), cx = m.pos.x, cz = m.pos.z;
     const a0 = Math.atan2(pl.pos.x - cx, pl.pos.z - cz);
@@ -978,21 +1016,41 @@ export class Arena implements System {
     const beat = (at: number, fn: () => void) => { if (before < at && t >= at) fn(); };
     if (m && this.holdDead) {
       this.poseOv = { action: 'death', t: clamp01(t / 7.2) };
-      const boom = (sock: string, scale: number) => {
-        const s = m.rig.sockets[sock]; if (s) s.getWorldPosition(_v); else m.center(_v);
-        fx.explosion(_v, scale, 0xffa53a); fx.chunks(_v, 14, [PAL.crate, 0xb98548, 0x8a6a40], 10, 0.4, T.CRATE, undefined, 0.3); fx.flash(_v, 0xffa53a, 160, 40, 0.5);
-        g.sfx('explosion_big', { pos: _v }); g.cameraRig.shake(0.7); g.haptic(60);
+      const shakeLoose = (socket: string, size: number) => {
+        const joint = m.rig.sockets[socket];
+        if (joint) joint.getWorldPosition(_v); else m.center(_v);
+        fx.chunks(_v, 4, [0x565950,0x816b4e,0x393b36], 2.9, size*.12, T.METAL, 'plate');
+        fx.smoke(_v, 2, size*.48, 0x81786c, .34);
+        if (socket === 'core') {
+          m.rig.sockets.muzzle?.getWorldPosition(_v);
+          fx.emit(_v,{count:9,additive:false,speed:[.35,1.2],up:-1.3,gravity:15,life:[.4,.85],
+            size:[.035,.09],color:0x625345,color2:0x342e28,glow:0,sprite:SP.EMBER});
+          fx.emit(_v, {count:8, speed:[1,3.2], up:.6, gravity:12, life:[.24,.55],
+            size:[.04,.09], color:0xda8649, color2:0x95512f, glow:1, sprite:SP.EMBER});
+          fx.flash(_v,0xd78b4e,22,9,.20);
+        }
+        g.sfx('crate_bump', {pos:_v,pitch:1.10-size*.14,vol:.8});
+        g.cameraRig.shake(.7); g.haptic(60);
       };
-      beat(0.9, () => boom('handL', 2.4)); beat(1.7, () => boom('handR', 2.4)); beat(2.6, () => boom('head', 3)); beat(3.5, () => boom('core', 3.4));
-      beat(4.4, () => boom('footL', 2.2)); beat(5.0, () => boom('footR', 2.2)); beat(5.8, () => boom('core', 3.8));
-      if (Math.random() < rdt * 10) { m.center(_v); _v.x += rand(-5, 5); _v.y += rand(-3, 7); _v.z += rand(-5, 5); fx.smoke(_v, 2, 3); fx.emit(_v, { count: 3, speed: [2, 9], life: [0.3, 0.8], size: [0.1, 0.3], color: 0xffa53a, glow: 4, sprite: SP.EMBER, gravity: 9 }); }
+      beat(.9, () => shakeLoose('handL',2.4)); beat(1.7, () => shakeLoose('handR',2.4));
+      beat(2.6, () => shakeLoose('head',3)); beat(3.5, () => shakeLoose('core',3.4));
+      beat(4.4, () => shakeLoose('footL',2.2)); beat(5.0, () => shakeLoose('footR',2.2)); beat(5.8, () => shakeLoose('core',3.8));
+      if (Math.random() < rdt*4) {
+        this.core(_v); _v.x += rand(-1.7,1.7); _v.y += rand(-.8,.8);
+        fx.smoke(_v,1,1.35,0x655f55,.27);
+      }
       if (t >= 7.2) {
-        // let the mob system finish it: final blast and removal
+        // The chassis bottoms out. Its last fittings hit the same deck as the loot.
         this.holdDead = false; m.stT = 1;
         m.center(_v); _v.y = Y + 4;
-        fx.explosion(_v, 6, 0xffa53a); fx.ring(_v.set(m.pos.x, Y + 0.3, m.pos.z), 44, 0xffa53a, 1.2, 3.5); fx.chunks(_v, 40, [PAL.crate, 0xb98548, 0x8a6a40], 16, 0.5, T.CRATE, undefined, 0.3);
-        g.sfx('explosion_big', { pos: _v }); g.sfx('kill_big', { pos: _v }); g.cameraRig.shake(1.0); g.cameraRig.punch(7); g.haptic(200);
-        g.renderer.post.flash.set(1, 0.9, 0.7, 0.6);
+        fx.chunks(_v,12,[0x454941,0x755f49,0x9b8060],5,.38,T.METAL,'plate');
+        for (let i=0;i<6;i++) {
+          const a = i*TAU/6;
+          _v.set(m.pos.x+Math.cos(a)*4,Y+.18,m.pos.z+Math.sin(a)*4);
+          fx.dust(_v,5,1.9,0x837967);
+        }
+        g.sfx('boss_slam', { pos: _v, pitch: .78 }); g.sfx('kill_big', { pos: _v }); g.cameraRig.shake(1.0); g.cameraRig.punch(7); g.haptic(200);
+        g.renderer.post.flash.set(.71,.52,.35,.12);
         this.setLook(1);
       }
     }
@@ -1003,15 +1061,14 @@ export class Arena implements System {
       this.chest.position.set(D.x, Y, D.z); if (Math.hypot(D.x - X, D.z - EXIT_Z) < 10) this.chest.position.z -= 12;
       this.chest.rotation.y = Math.atan2(g.player.pos.x - this.chest.position.x, g.player.pos.z - this.chest.position.z);
       this.chestUse.copy(this.chest.position).setY(Y + 1);
-      this.chest.visible = true; fx.levelUp(this.chest.position);
+      this.chest.visible = true; fx.dust(this.chest.position,5,.65,0x887762);
     });
-    // loot fountain
+    // Six payouts arrive on the original beats; the loose salvage is its own cue.
     for (let i = 0; i < 6; i++) beat(8.3 + i * 0.35, () => {
       _v.set(this.deathPos.x + rand(-3, 3), Y + 2.5, this.deathPos.z + rand(-3, 3));
       g.loot.scrip(_v, this.firstKill ? 260 : 90, 2.2);
-      if (i % 2 === 0) g.loot.item(_v, 'core', 1, 2); else g.loot.item(_v, 'cell', 2, 2);
-      fx.emit(_v, { count: 18, speed: [3, 9], up: 7, life: [0.5, 1.1], size: [0.15, 0.4], color: 0xffd23a, color2: 0x3fe3ff, glow: 3, gravity: 8, sprite: SP.STAR });
-      g.sfx('coin');
+      if (i % 2 === 0) g.loot.item(_v, 'core', 1, 2, 'strongbox'); else g.loot.item(_v, 'cell', 2, 2, 'strongbox');
+      if (i === 0) g.sfx('coin', {vol:.55,pitch:.82});
     });
     beat(10.8, () => {
       g.cameraRig.endCine(); g.cameraRig.snap(0, 0.05);
@@ -1025,15 +1082,17 @@ export class Arena implements System {
     });
   }
   private loot() {
-    const g = this.game, pos = this.chest.position.clone().add(new THREE.Vector3(0, 1.4, 0));
+    const g = this.game;
+    if (this.looted || this.stage !== 'done' || g.interior !== 'arena' || !this.chest.visible) return;
+    // Release the fittings over the near lip of the open bin.
+    const pos = this.chest.localToWorld(new THREE.Vector3(0, 1.10, .99));
     this.looted = true; g.sfx('chest_open'); g.haptic(40);
     const first = !g.state.flag('titan_chest');
     g.state.setFlag('titan_chest');
-    g.loot.scrip(pos, first ? 2500 : 500, 2); g.loot.item(pos, 'core', first ? 4 : 1, 1.6); g.loot.item(pos, 'cell', first ? 5 : 2, 1.6);
-    g.loot.item(pos, 'lens', first ? 5 : 2, 1.6); g.loot.item(pos, 'kit', first ? 4 : 2, 1.6);
-    if (first) g.loot.item(pos, 'cog', 1, 1.6);
-    g.fx.emit(pos, { count: 40, speed: [3, 9], up: 7, life: [0.6, 1.3], size: [0.2, 0.5], color: 0xffd23a, color2: 0x3fe3ff, glow: 3.5, gravity: 7, sprite: SP.STAR });
-    g.fx.levelUp(pos);
+    g.loot.scrip(pos, first ? 2500 : 500, .78); g.loot.item(pos, 'core', first ? 4 : 1, .70, 'strongbox'); g.loot.item(pos, 'cell', first ? 5 : 2, .70, 'strongbox');
+    g.loot.item(pos, 'lens', first ? 5 : 2, .70, 'strongbox'); g.loot.item(pos, 'kit', first ? 4 : 2, .70, 'strongbox');
+    if (first) g.loot.item(pos, 'cog', 1, .70, 'strongbox');
+    g.fx.smoke(pos,3,.38,0x9c8e76,.25);
   }
 
   // ------------------------------------------------------------------ frame
