@@ -558,7 +558,16 @@ export class Arena implements System {
     this.titan = m; this.holdSpawn = true; this.poseOv = { action: 'spawn', t: 0 };
     // let the encounter override the pose the AI wrote this frame (assembly, roars, the long death)
     const rig = m.rig, orig = rig.update.bind(rig);
-    rig.update = (dt, pose) => { const o = this.titan === m ? this.poseOv : null; if (o) { pose.action = o.action; if (o.t !== undefined) pose.t = o.t; } orig(dt, pose); };
+    rig.update = (dt, pose) => {
+      const active = this.titan === m;
+      const override = active ? this.poseOv : null;
+      if (override) {
+        pose.action = override.action;
+        if (override.t !== undefined) pose.t = override.t;
+      }
+      pose.plantedFist = active && this.plantT > 0;
+      orig(dt, pose);
+    };
     m.onPhase = (p) => this.transition(p);
     m.onDeath = () => this.onTitanDeath();
     // phase 3: the open furnace is a weak point. Hits landed from the Titan's front arc do 30% more.

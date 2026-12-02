@@ -288,6 +288,22 @@ def fore(m, s):
     band(m, 1.72, 0.24, 1.72, (0, -1.5, 0), hazard=True)
     m.darkmetal(texel=0.6)
     m.cyl(0.72, 0.8, 0.34, 12, at=(0, -1.82, 0), bevel=0.05)
+    if s < 0:
+        # The signal hammer has a captured telescopic plunger and a rocking
+        # shoe. Keep these bones under the freight arm as it joins the heap.
+        m.bone('slideR', 'foreR', (0, -1.91, 0))
+        m.fixed(0x79664e, surf='metal', metal=.78, rough=.42, texel=.9)
+        m.lathe([(.51, -.03), (.62, .02), (.62, .18), (.53, .23),
+                 (.53, 1.89), (.46, 1.94)], 16)
+        m.fixed(0x352e28, surf='rubber', rough=.8)
+        m.torus(.53, .06, 16, 6, at=(0, .04, 0))
+        m.bone('pistonR', 'foreR', (0, -2.22, 0))
+        m.fixed(0xa7a397, surf='metal', metal=.85, rough=.31, texel=.8)
+        m.lathe([(.43, -.11), (.44, .27), (.38, .32), (.38, 1.98)], 14)
+        foundry.casting(m)
+        m.cyl(.39, .39, 1.43, 12, rot=(0, 0, PI/2))
+        m.bone('shoeR', 'pistonR')
+        m.push(at=(0, 2.22, 0))
     # A drop-forged pile hammer on the wrist pin. The steel wear shoe spreads
     # to full width at the ground face and the hydraulic neck tapers upwards.
     m.paint('body2',texel=1.4)
@@ -303,6 +319,31 @@ def fore(m, s):
                 at=(x,-3.2,z),rot=(.065,a,0),bevel=.055)
         foundry.bronze(m)
         m.bolt((x*1.14,-3.17,z*1.14),.10,(math.sin(a),0,math.cos(a)))
+    if s < 0:
+        m.pop()
+        # Each side of the shoe carries an armoured oil sight with an amber
+        # pilot behind it. The sight remains readable around the whole drum.
+        for i in range(6):
+            a = (i + .5) * PI/3
+            m.push(at=(1.38*math.sin(a), -1.07, 1.38*math.cos(a)), rot=(0, a, 0))
+            foundry.casting(m)
+            m.prism([(-.44, -.34), (.44, -.34), (.54, -.18), (.54, .20),
+                     (.39, .36), (-.39, .36), (-.54, .20), (-.54, -.18)], .22, bevel=.045)
+            foundry.bronze(m)
+            m.box(.79, .51, .11, at=(0, 0, .13), bevel=.074)
+            m.fixed(0x724025, surf='glass', rough=.24, metal=.27, emit=.035)
+            m.box(.65, .35, .10, at=(0, 0, .18), bevel=.055)
+            m.pop()
+        m.bone('plantGlass', 'shoeR')
+        for i in range(6):
+            a = (i + .5) * PI/3
+            m.push(at=(1.38*math.sin(a), -1.07, 1.38*math.cos(a)), rot=(0, a, 0))
+            m.fixed(0xd9943d, surf='glass', rough=.2, metal=.22, emit=.66)
+            m.box(.65, .35, .10, at=(0, 0, .195), bevel=.057)
+            m.fixed(0xffce78, surf='glass', rough=.17, metal=.19, emit=.95)
+            for x in (-.19, 0, .19):
+                m.box(.105, .21, .038, at=(x, 0, .245), bevel=.024)
+            m.pop()
 
 
 def make():

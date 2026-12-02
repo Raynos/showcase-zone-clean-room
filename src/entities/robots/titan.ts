@@ -27,6 +27,7 @@ export function makeTitan(look: RobotLook): RobotRig {
 
   // ---- the model: one skinned mesh, a flat bone per rigid piece ---------------------------------
   const b = rig.useModel('titan');
+  b.plantGlass.scale.setScalar(1e-4);
   // pieces are thrown well clear of the rest pose (assembly, shed armour, the death heap)
   rig.inner.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (sm.isSkinnedMesh) sm.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 7, 0), 26); });
   const links: Link[] = [];
@@ -73,7 +74,7 @@ export function makeTitan(look: RobotLook): RobotRig {
     armLB.rotation.x = armLB.rotation.x * (1 - k) + 0.25 * k; armRB.rotation.x = armRB.rotation.x * (1 - k) + 0.2 * k;
     foreLB.rotation.x = foreLB.rotation.x * (1 - k) - 0.1 * k; foreRB.rotation.x = foreRB.rotation.x * (1 - k) - 0.1 * k;
   };
-  rig.socket('handL', handL, 0, -3.2, 0); rig.socket('handR', handR, 0, -3.2, 0);
+  rig.socket('handL', handL, 0, -3.2, 0); rig.socket('handR', b.shoeR, 0, -.98, 0);
   rig.socket('footL', footL, 0, -3.6, 0.4); rig.socket('footR', footR, 0, -3.6, 0.4);
 
   // ---- animation -----------------------------------------------------------------------------
@@ -87,6 +88,32 @@ export function makeTitan(look: RobotLook): RobotRig {
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _q2 = new THREE.Quaternion(), _f = new THREE.Vector3();
   let shedA = -1, shedB = -1, furn = 0, rimK = 0;
 
+  // The forearm barrel carries two overlapping slides. Its strike shoe rocks
+  // about the wrist pin so the full wear face meets the arena slab.
+  const up = new THREE.Vector3(0, 1, 0), floorNormal = new THREE.Vector3();
+  const sole = new THREE.Vector3(), level = new THREE.Quaternion();
+  function strokeHammer(contact: number) {
+    const shoe = b.shoeR, ram = b.pistonR;
+    let stroke = 0;
+    shoe.quaternion.identity();
+    if (contact > .0001) {
+      handR.updateWorldMatrix(true, false);
+      const matrix = handR.matrixWorld, e = matrix.elements;
+      // The AI can squash and pitch the entire rig on the impact tick. Map
+      // the floor plane normal back through that full (non-uniform) transform.
+      floorNormal.set(e[1], e[5], e[9]).normalize();
+      level.setFromUnitVectors(up, floorNormal);
+      shoe.quaternion.slerp(level, contact);
+      sole.set(0, -2.04, 0).applyQuaternion(shoe.quaternion);
+      sole.y -= 2.22;
+      sole.applyMatrix4(matrix);
+      const drop = sole.y - rig.root.position.y - .008;
+      if (e[5] > .45) stroke = Math.min(3.08, Math.max(0, drop / e[5])) * contact;
+    }
+    b.slideR.position.y = -1.91 - stroke * .5;
+    ram.position.y = -2.22 - stroke;
+  }
+
   rig.animate = (dt, pose) => {
     const t = pose.t, tm = pose.time, a = pose.action, ph = pose.phase ?? 1;
     if (a === 'move') rig.gait += Math.min(3.2, 0.9 + pose.speed * 0.45) * dt;
@@ -96,13 +123,33 @@ export function makeTitan(look: RobotLook): RobotRig {
     const tg = {
       hy: 0, hz: 0, roll: 0, cr: 0.06 + br * 0.012 + rag * 0.1, lean: 0.04 + br * 0.014 + rag * 0.12, twist: pose.aimYaw * 0.3,
       hp: -pose.aimPitch * 0.4 + 0.08, hyw: pose.aimYaw * 0.5 + Math.sin(tm * 0.31) * 0.28, jaw: 0.02 + rag * 0.12,
-      thL: 0, knL: 0, thR: 0, knR: 0, aL: 0.04 + br * 0.02, sL: 0.14 + rag * 0.1, eL: -0.28 - br * 0.03, aR: 0.04 - br * 0.02, sR: 0.14 + rag * 0.1, eR: -0.28 + br * 0.03, shake: rag * 0.004,
+      contact: 0, thL: 0, knL: 0, thR: 0, knR: 0, aL: 0.04 + br * 0.02, sL: 0.14 + rag * 0.1, eL: -0.28 - br * 0.03, aR: 0.04 - br * 0.02, sR: 0.14 + rag * 0.1, eR: -0.28 + br * 0.03, shake: rag * 0.004,
     };
+    const fist = pose.cue === 'slam' || pose.plantedFist === true;
+    const drive = fist && a === 'windup' ? ss(.56, .94, t) : fist && a === 'attack' ? 1 : 0;
+    // The elbow arrives first. Leave the last part of the plunger travel
+    // for the damage tick at the end of the windup.
+    const contact = fist && a === 'windup' ? THREE.MathUtils.clamp((t - .64) / .36, 0, 1) ** 2 : drive;
     let col = 0, colUp = false;
     if (a === 'move') {
       const s = Math.sin(g), c = Math.cos(g);
       tg.thL = s * 0.34 - Math.max(0, c) * 0.3; tg.knL = Math.max(0, c) * 0.8; tg.thR = -s * 0.34 - Math.max(0, -c) * 0.3; tg.knR = Math.max(0, -c) * 0.8;
       tg.roll = -c * 0.035; tg.twist = s * 0.1; tg.lean = 0.1 + Math.abs(s) * 0.02; tg.aL = s * 0.3; tg.aR = -s * 0.3; tg.eL = -0.35; tg.eR = -0.35; tg.hyw = pose.aimYaw * 0.5; tg.cr = 0.08;
+    } else if (fist && (a === 'windup' || a === 'attack')) {
+      // Haul the signal hammer up over one shoulder, then drive from the
+      // knees. Hold the opposite arm clear so only one shoe offers a punish.
+      const lift = a === 'windup' ? ss(0, .46, t) : 1;
+      const high = lift * (1 - drive);
+      tg.aR = -2.64 * high - 1.26 * drive;
+      tg.eR = -.62 * high + .66 * drive;
+      tg.sR = .17 + .15 * high - .13 * drive;
+      tg.aL = -.42 * high + .28 * drive;
+      tg.eL = -.35 - .62 * drive; tg.sL = .19 + .34 * drive;
+      tg.lean = -.22 * high + .60 * drive;
+      tg.twist = .19 * high - .07 * drive;
+      tg.cr = .12 + .18 * high + 1.05 * drive; tg.hz = .64 * drive;
+      tg.hp = .18 * high + .11 * drive; tg.hyw = 0;
+      tg.jaw = .10 + .24 * lift; tg.contact = contact;
     } else if (a === 'windup' && pose.cue === 'spin') {
       // winding up a sweeping beam: torso wrung right round to one side, arms flung wide to balance, jaw opening on the light
       tg.twist = -1.0 * (0.4 + 0.6 * t); tg.lean = 0.16; tg.cr = 0.2; tg.aL = -0.5; tg.aR = 0.3; tg.sL = 1.0; tg.sR = 0.85; tg.eL = -0.25; tg.eR = -0.5;
@@ -135,7 +182,7 @@ export function makeTitan(look: RobotLook): RobotRig {
     } else if (a === 'roar') {
       tg.lean = -0.26; tg.cr = 0.45; tg.aL = tg.aR = 0.3; tg.sL = tg.sR = 0.8; tg.eL = tg.eR = -1.0; tg.hp = -0.5; tg.hyw = 0; tg.jaw = 0.8 + Math.sin(tm * 30) * 0.08; tg.shake = 0.014;
     }
-    const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' || a === 'attack3' ? 16 : 7);
+    const c = rig.blend(tg, dt, fist && (a === 'windup' || a === 'attack') ? 30 : a === 'attack' || a === 'attack2' || a === 'attack3' ? 16 : 7);
     const sh = c.shake, n1 = Math.sin(tm * 47) * sh, n2 = Math.sin(tm * 61 + 1) * sh;
 
     // legs: squat keeps the feet flat; the longer (supporting) leg sets hip height
@@ -192,6 +239,9 @@ export function makeTitan(look: RobotLook): RobotRig {
       L.m.position.copy(_p); L.m.quaternion.copy(_q);
       L.m.scale.setScalar(Math.max(1e-4, scale));
     }
+
+    strokeHammer(a === 'spawn' || a === 'death' ? 0 : Math.max(c.contact, contact));
+    b.plantGlass.scale.setScalar(pose.plantedFist ? 1 : 1e-4);
 
     // glow + rim
     const ignite = a === 'spawn' ? ss(0.8, 0.95, t) * (1 + (1 - ss(0.95, 1, t)) * 1.5) : 1;
