@@ -6,6 +6,7 @@ import { PAL, roadDist } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
 import { crossingSetts, finishingBay, plateWagon, pressRoof, runwayColumn } from './rivet-works';
+import { feederBed } from './arc-switchyard';
 import { dockApron } from './dock-apron';
 import { parkedTrolley, runDockHoist, yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
@@ -585,9 +586,10 @@ function palletDocks(c: Ctx) {
  */
 function arcField(c: Ctx) {
   const r = new Rng(606), L = c.info.anchors.L6, cx = L?.x ?? 56, cz = L?.z ?? -160;
+  const skin = { vertices: [] as number[], indices: [] as number[] };
   for (const [ex, ez, bow] of [[92.5, -184.5, 0.1], [78, -186, -1.8], [38, -176, 2.4], [70, -140, 2]] as Array<[number, number, number]>) {
     // (the cables may cross a camp, since they stop nothing; a cabinet may not stand in one, and there the feeder ends in a floor box)
-    const cab = c.free(ex, ez, 1.4), len = Math.hypot(ex - cx, ez - cz), ux = (ex - cx) / len, uz = (ez - cz) / len, yaw = Math.atan2(-uz, ux);
+    const cab = c.free(ex, ez, 1.4), len = Math.hypot(ex - cx, ez - cz), ux = (ex - cx) / len, uz = (ez - cz) / len;
     // the switch cabinet the feeder ends at, its back to the coil
     if (cab) c.reserve(ex, ez, 1.6);
     c.put(ex, ez, Math.atan2(ex - cx, ez - cz), (g) => {
@@ -606,30 +608,35 @@ function arcField(c: Ctx) {
       g.push().translate(1.7, 0, 0.5); fulgurite(g, r, r.int(3, 5), 0.9); g.pop();
     });
     // three cables side by side from the coil's plinth to the cabinet
-    const n = Math.ceil((len - 7.5) / 1.7), k = r.range(0, 6);
+    const n = Math.ceil((len - 4.2) / 1.7), k = r.range(0, 6);
     for (let a = 0; a < n; a += 7) {
       const at = (i: number, off: number): V3 => {
-        const t = i / n, d = 6.2 + (len - 6.8) * t, lat = (Math.sin(t * Math.PI) * bow + Math.sin(t * 8 + k) * 0.3) * Math.sin(t * Math.PI) + off * (0.4 + 0.6 * Math.sin(t * Math.PI));
+        const t = i / n, d = 3.46 + (len - 3.76) * t, lat = (Math.sin(t * Math.PI) * bow + Math.sin(t * 8 + k) * 0.3) * Math.sin(t * Math.PI) + off * (0.82 + 0.18 * Math.sin(t * Math.PI));
         const x = cx + ux * d - uz * lat, z = cz + uz * d + ux * lat;
-        return [x, c.h(x, z) + 0.13, z];
+        const ground = c.h(x,z) + 0.147;
+        const deck = L?.y ?? c.h(cx,cz);
+        const lift = Math.min(1,Math.max(0,(6.9-d)/1.2));
+        return [x,ground + Math.max(0,deck+0.27-ground)*lift,z];
       };
       const i1 = Math.min(n, a + 7), [x0, , z0] = at((a + i1) >> 1, 0);
       c.putY(x0, 0, z0, 0, (g) => {
         for (const off of [-0.42, 0, 0.42]) {
           const run: V3[] = [];
           for (let i = a; i <= i1; i++) { const p = at(i, off); run.push([p[0] - x0, p[1], p[2] - z0]); }
-          g.tube(run, 0.15, 6, { color: off ? 0x1d2026 : 0x2a3038, layer: T.RUBBER, col: 'none' });
+          g.tube(run, 0.132, 8, { curve:false, div:run.length-1, color: off ? 0x1d2026 : 0x2a3038, layer: T.RUBBER, col: 'none' });
         }
         for (let i = a; i < i1; i++) {
-          const [x, y, z] = at(i, 0);
-          if (!freeGround(x, z, 0.4)) g.box(1.8, 0.3, 2.2, { at: [x - x0, y - 0.02, z - z0], rot: [0, yaw, 0], color: PAL.yellow, layer: T.STRIPE, uv: 'world', uvScale: 0.7, col: 'none' });
-          else if (i % 4 === 2) { g.box(0.3, 0.36, 1.5, { at: [x - x0, y + 0.02, z - z0], rot: [0, yaw, 0], color: 0x3b424c, layer: T.METAL, col: 'none' }); g.box(0.14, 0.06, 0.14, { at: [x - x0, y + 0.22, z - z0], color: PAL.cyan, emit: 1.6, col: 'none' }); }
+          const p=at(i,0), q=at(i+1,0);
+          if(i<2)continue; // the first length climbs out through the switching chamber wall
+          feederBed(g,[p[0]-x0,p[1],p[2]-z0],[q[0]-x0,q[1],q[2]-z0],(x,z)=>c.h(x+x0,z+z0),
+            ex===92.5,roadDist((p[0]+q[0])/2,(p[2]+q[2])/2)<0.5,i,skin,x0,z0);
         }
       });
     }
     const m = c.spot(cx + ux * len * 0.55 - uz * (bow + 2.4), cz + uz * len * 0.55 + ux * (bow + 2.4), 1.2, 3, 1);
     if (m) c.put(m[0], m[1], r.range(0, 6.28), (g) => fulgurite(g, r, r.int(3, 6), r.range(0.7, 1.1)));
   }
+  if(skin.indices.length)c.game.physics.addTrimesh(new Float32Array(skin.vertices),new Uint32Array(skin.indices));
 }
 
 const rect = (c: Ctx, x: number, z: number, yaw: number, w: number, d: number, pad = 0.6) => c.keep(x, z, w / 2 + pad, d / 2 + pad, yaw);

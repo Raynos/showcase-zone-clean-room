@@ -620,7 +620,18 @@ function scorch(c: Ctx, x: number, z: number, r: number) {
   c.paint(x, z, r * 0.45, { color: 0x5fb8c9, k: 0.4 });
 }
 export function fulgurite(g: Geo, r: Rng, n = 5, s = 1) {
-  for (let i = 0; i < n; i++) { const a = r.range(0, TAU), d = r.range(0, 0.8) * s, h = r.range(0.4, 1.3) * s; g.cone(0.14 * s, h, 4, { at: [Math.cos(a) * d, h / 2 - 0.05, Math.sin(a) * d], rot: [r.range(-0.4, 0.4), r.range(0, 3), r.range(-0.4, 0.4)], color: r.chance(0.5) ? 0x9ff3ff : PAL.cyan, emit: r.range(0.7, 1.5), col: 'none' }); }
+  for (let i = 0; i < n; i++) {
+    const a = r.range(0, TAU), d = r.range(0, 0.8)*s, h = r.range(0.4, 1.3)*s;
+    const lean = r.range(-0.4, 0.4), yaw = r.range(0, 3), twist = r.range(-0.4, 0.4);
+    const pale = r.chance(0.5), glint = r.range(0.7, 1.5);
+    g.at(Math.cos(a)*d,0,Math.sin(a)*d,yaw,()=>{
+      const elbow:V3=[lean*h,h*.39,twist*h*.22], tip:V3=[lean*h*.64,h*.72,twist*h];
+      const crust={color:pale?0x73776c:0x545854,layer:T.ROCK,col:'none'} as const;
+      g.tube([[0,-.04,0],elbow,tip],.071*s,5,{...crust,curve:false,div:2});
+      g.tube([elbow,[lean*h-.18*s,h*.53,twist*h+.10*s]],.042*s,5,{...crust,curve:false,div:1});
+      g.ico(.069*s,0,{at:tip,color:0x93b5b3,emit:glint*.17,col:'none'});
+    });
+  }
 }
 function pylonAt(c: Ctx, x: number, z: number, h: number, s = 1) {
   c.put(x, z, 0, (g) => { const t = teslaPylon(g, h, s); c.info.pylons.push({ x, y: c.h(x, z) + t[1], z }); });
@@ -637,6 +648,7 @@ const V6: Vig[] = [
   { r: 5.4, w: 2, f: (c, x, z, yaw, r, b) => { // humming substation
     c.paint(x, z, 6, { grass: 0, color: 0x8f8a80, k: 0.6, gravel: 0.8 });
     at(c, x, z, yaw, 0, 0, 0, (g) => substation(g, r));
+    at(c, x, z, yaw, -1.9, 3.35, 0.12, (g) => spareBushing(g));
     const [px, pz] = rel(x, z, yaw, 5.2, -2.2); pylonAt(c, px, pz, 7, 0.8);
     at(c, x, z, yaw, -4.8, 1.6, 0, (g) => fulgurite(g, r, 4, 0.8));
     at(c, x, z, yaw, 0, 3.6, 0, (g) => lampPost(g, 3.2, PAL.cyan));
@@ -675,7 +687,13 @@ const V6: Vig[] = [
 const L6 = (g: Geo, r: Rng) => {
   const k = r.int(0, 3);
   if (k === 0) fulgurite(g, r, r.int(2, 5), r.range(0.6, 1));
-  else if (k === 1) g.at(0, 0, 0, r.range(0, 3), () => spareBushing(g));
+  else if (k === 1) { // broken porcelain is left in the field; intact spares are racked at the substation
+    const yaw = r.range(0,3);
+    g.at(0,0,0,yaw,()=>{
+      for(const [x,z,s] of [[-.42,.10,.19],[.12,-.13,.14],[.37,.16,.09]])
+        g.ico(s,0,{at:[x,s*.18,z],scale:[1.33,.48,.78],color:CHALK,layer:T.FREESTONE,col:'none'});
+    });
+  }
   else if (k === 2) { g.cyl(0.7, 0.7, 0.5, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x8a623a, layer: T.PLANKS, col: 'none' }); g.cyl(0.45, 0.45, 0.52, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x22262c, col: 'none' }); }
   else { g.box(0.8, 1.2, 0.6, { at: [0, 0.6, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.7, col: true }); g.box(0.4, 0.26, 0.04, { at: [0, 0.85, 0.31], color: r.chance(0.5) ? PAL.cyan : PAL.amber, emit: 1.5, col: 'none' }); }
 };
@@ -696,7 +714,7 @@ function greatCoil(c: Ctx) {
     const a = (i / 6) * TAU + 0.2, px = x + Math.cos(a) * 11.5, pz = z + Math.sin(a) * 11.5;
     if (!c.free(px, pz, 1.2, false)) continue;
     pylonAt(c, px, pz, 8.5, 0.9);
-    cable(c, [px, c.h(px, pz) + 8.4, pz], [x, deck + 24, z], 2.2, 0x2a3440, 0.06);
+    cable(c, [px, c.h(px, pz) + 8.95, pz], [x + Math.cos(a)*3.48, deck + 23.51, z + Math.sin(a)*3.48], 2.2, 0x2a3440, 0.06);
     c.put(x + Math.cos(a + 0.5) * 8, z + Math.sin(a + 0.5) * 8, 0, (g) => fulgurite(g, r, 5, 1.2));
   }
   c.anchor('L6', x, deck, z);
