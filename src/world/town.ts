@@ -15,6 +15,7 @@ import { forgePorch } from './forge-porch';
 import { marketLanding } from './market-landing';
 import { civicRoof } from './civic-roof';
 import { civicPorch } from './civic-porch';
+import { clockHouse, CLOCK_EAVES } from './clock-house';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -808,7 +809,7 @@ function clockTower(c: Ctx) {
   // shaft
   const S1 = BH, S2 = 14.4;
   g.box(7, S2 - S1, 7, { at: [0, (S1 + S2) / 2, 0], color: 0xb4afa3, layer: T.BRICK, uvScale: 0.4, col: 'none' });
-  g.colBox(7, 17.8, 7, { at: [0, S1 + 8.9, 0] });
+  g.colBox(7, S2 + .6 - S1, 7, { at: [0, (S1 + S2 + .6) / 2, 0] });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.75, S2 - S1, 0.75, { at: [sx * 3.2, (S1 + S2) / 2, sz * 3.2], color: STONE_L, layer: T.BRICK, uvScale: 0.6, col: 'none' });
   for (let i = 0; i < 4; i++) {
     g.push().rotateY(i * PI / 2).translate(0, 11.6, 3.5);
@@ -817,49 +818,11 @@ function clockTower(c: Ctx) {
   }
   bbox(g, 8.0, 0.6, 8.0, { at: [0, S2 + 0.3, 0], bevel: 0.1, color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
   for (let i = 0; i < 4; i++) for (const k of [-2.6, -0.9, 0.9, 2.6]) g.box(0.4, 0.5, 0.45, { at: [Math.sin(i * PI / 2) * 3.62 + Math.cos(i * PI / 2) * k, S2 - 0.2, Math.cos(i * PI / 2) * 3.62 - Math.sin(i * PI / 2) * k], rot: [0, i * PI / 2, 0], color: STONE_D, layer: T.BRICK, col: 'none' });
-  // clock stage
-  const C1 = S2 + 0.6, C2 = C1 + 5.8, CM = (C1 + C2) / 2;
-  g.box(6.7, C2 - C1, 6.7, { at: [0, CM, 0], color: 0xf0e4cc, layer: T.PLASTER, uvScale: 0.4, col: 'none' });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.4, C2 - C1, 0.4, { at: [sx * 3.25, CM, sz * 3.25], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-  for (let i = 0; i < 4; i++) {
-    g.push().rotateY(i * PI / 2).translate(0, CM, 3.36);
-    g.box(6.5, 0.3, 0.12, { at: [0, (C2 - C1) / 2 - 0.15, 0.02], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-    g.box(6.5, 0.3, 0.12, { at: [0, -(C2 - C1) / 2 + 0.15, 0.02], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
-    g.push().translate(0, 0, 0.1); gear(g, 2.55, 24, 0.3, BRASS, { ring: true }); g.pop();
-    // the authored clock: a cast case, a brass bezel, an enamel dial that glows a little after dark
-    if (piece(g, 'clock-face', { at: [0, 0, 0.12], scale: 1.75, emit: { dial: 0.2 } })) { g.pop(); continue; }
-    g.cyl(2.25, 2.25, 0.14, 32, { at: [0, 0, 0.06], rot: [PI / 2, 0, 0], color: 0xfff3d6, emit: 0.2, col: 'none' });
-    g.cyl(1.1, 1.1, 0.03, 20, { at: [0, 0, 0.14], rot: [PI / 2, 0, 0], color: 0xd0c9ae, emit: 0.04, col: 'none' });
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * PI * 2;
-      g.box(k % 3 ? 0.1 : 0.17, k % 3 ? 0.34 : 0.5, 0.05, { at: [Math.sin(a) * 1.85, Math.cos(a) * 1.85, 0.15], rot: [0, 0, -a], color: 0x3a2e22, col: 'none' });
-    }
-    const ha = (7.25 / 12) * PI * 2, ma = PI / 2;
-    g.box(0.18, 1.2, 0.05, { at: [Math.sin(ha) * 0.5, Math.cos(ha) * 0.5, 0.19], rot: [0, 0, -ha], color: 0x2a2420, col: 'none' });
-    g.box(0.12, 1.8, 0.05, { at: [Math.sin(ma) * 0.8, Math.cos(ma) * 0.8, 0.23], rot: [0, 0, -ma], color: 0x2a2420, col: 'none' });
-    g.cyl(0.2, 0.2, 0.3, 10, { at: [0, 0, 0.16], rot: [PI / 2, 0, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-    g.pop();
-  }
-  bbox(g, 7.8, 0.6, 7.8, { at: [0, C2 + 0.3, 0], bevel: 0.1, color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-  // belfry
-  const B1 = C2 + 0.6, B2 = B1 + 3.6;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(1.0, B2 - B1, 1.0, { at: [sx * 2.85, (B1 + B2) / 2, sz * 2.85], color: 0xb4afa3, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-  for (let i = 0; i < 4; i++) {
-    g.push().rotateY(i * PI / 2);
-    g.box(4.7, 0.7, 1.0, { at: [0, B2 - 0.35, 2.85], color: 0xb4afa3, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    g.box(4.7, 0.9, 0.3, { at: [0, B1 + 0.45, 3.1], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    for (const s of [-1, 1]) g.box(0.9, 0.4, 1.0, { at: [s * 1.95, B2 - 0.85, 2.85], rot: [0, 0, s * 0.78], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    g.pop();
-  }
-  g.box(0.3, 0.3, 5.0, { at: [0, B2 - 0.5, 0], color: TIMBER, layer: T.PLANKS, col: 'none' });
-  g.cylUp(0.55, 1.25, 1.5, 12, { at: [0, B1 + 1.2, 0], color: 0xd9a441, layer: T.METAL, uvScale: 0.6, col: 'none' });
-  g.sphere(0.56, 10, 6, { at: [0, B1 + 2.65, 0], scale: [1, 0.7, 1], color: 0xd9a441, layer: T.METAL, col: 'none' });
-  g.torus(1.25, 0.09, 5, 14, { at: [0, B1 + 1.22, 0], rot: [PI / 2, 0, 0], color: 0xf0c66a, layer: T.METAL, col: 'none' });
-  g.ico(0.42, 1, { at: [0, B1 + 0.75, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-  addLantern(c, g, 0, B1 + 0.75, 0);
-  bbox(g, 8.0, 0.5, 8.0, { at: [0, B2 + 0.25, 0], bevel: 0.1, color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
+  clockHouse(g);
+  for (const side of [-1, 1]) addLantern(c, g, side * 1.58, 25.00, side * 1.32, 0xffc591);
+  bbox(g, 8.0, 0.5, 8.0, { at: [0, CLOCK_EAVES + .25, 0], bevel: .10, color: STONE_L, layer: T.FREESTONE, uvScale: .74, col: true });
   // spire
-  const R0 = B2 + 0.5, RH = 7.4;
+  const R0 = CLOCK_EAVES + .5, RH = 7.4;
   g.push().translate(0, R0, 0);
   // Eight bays of folded copper over a deep eave. The concave spire and its
   // corner pinnacles give the clock a distinct outline from every street.
