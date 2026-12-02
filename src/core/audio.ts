@@ -14,7 +14,7 @@
 import { Graph, type Place } from './audio/graph';
 import { Kit, RNG, hashStr, seeded } from './audio/kit';
 import { LOOP_BUILDERS, TELL_LOOPS, type LoopInst, type LoopName } from './audio/loops';
-import { Music, type MusicState } from './audio/music';
+import type { Music, MusicState } from './audio/music';
 import { LOOP_NORM, MUSIC_NORM, SFX_NORM } from './audio/norm';
 import { SFX, catOf, type Cat, type Cls, type SfxDef, type SfxName } from './audio/sfx';
 import { NODES } from './audio/nodes';
@@ -190,6 +190,7 @@ export class Engine implements AudioApi {
   g: Graph | null = null;
   private kit: Kit | null = null;
   private mus: Music | null = null;
+  private loadingScore = false;
   private vol = { master: 0.9, sfx: 0.9, music: 0.5, ambience: 0.6, voice: 1 };
   private muted = false;
   /** listener: position, right vector, forward; eye 0..1 (first person) */
@@ -233,6 +234,7 @@ export class Engine implements AudioApi {
     try {
       if (!this.ctx) this.create();
       const c = this.ctx;
+      if (c && this.g) this.loadScore(c, this.g);
       // 'interrupted' (iOS: a call, Siri, another app's audio) and 'suspended' both need a resume from a gesture
       if (c && c.state !== 'running' && !this.hidden) void c.resume().catch(() => { /* needs a gesture */ });
     } catch { this.failed = !this.ctx; }
@@ -250,10 +252,6 @@ export class Engine implements AudioApi {
     for (let i = 0; i < CAT.tell.lim + 3; i++) this.tellPool.push(makeChain(g, g.tell));
     for (let i = 0; i < CAT.dialog.lim + 2; i++) this.voicePool.push(makeChain(g, g.voice));
     this.kit = new Kit(ctx, g.sfx);
-    const mus = new Music(ctx, g.music, g.revIn, MUSIC_NORM);
-    mus.track = (s) => { this.sources++; s.addEventListener('ended', () => { this.sources--; }, { once: true }); };
-    mus.onVictoryEnd = () => { if (this.wantMusic === 'victory') this.music('town'); };
-    this.mus = mus;
     this.applyVolumes(true);
     ctx.onstatechange = () => {
       this.sync();
@@ -273,6 +271,22 @@ export class Engine implements AudioApi {
     window.addEventListener('pageshow', () => { if (!document.hidden) void this.ctx?.resume().catch(() => { /* */ }); });
     if (this.pendingGame) this.director = makeDirector(this, this.pendingGame);
     this.sync();
+  }
+
+  private loadScore(ctx: AudioContext, g: Graph) {
+    if (this.mus || this.loadingScore) return;
+    this.loadingScore = true;
+    void import('./audio/music').then(({ Music }) => {
+      const mus = new Music(ctx, g.music, g.revIn, MUSIC_NORM);
+      mus.track = (source) => {
+        this.sources++;
+        source.addEventListener('ended', () => { this.sources--; }, { once: true });
+      };
+      mus.onVictoryEnd = () => { if (this.wantMusic === 'victory') this.music('town'); };
+      this.mus = mus;
+      this.sync();
+    }).catch(() => { /* a later gesture retries a failed download */ })
+      .finally(() => { this.loadingScore = false; });
   }
 
   private sync() {
@@ -625,6 +639,6 @@ export const audioEngine = engine;
 
 // Browsers only start audio from a user gesture: hook every gesture (cheap) so an interrupted context comes back too.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-  const kick = () => { if (!engine.ready) engine.unlock(); };
+  const kick = () => engine.unlock();
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as const) window.addEventListener(ev, kick, { capture: true, passive: true });
 }
