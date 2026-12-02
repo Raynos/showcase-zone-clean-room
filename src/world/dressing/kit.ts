@@ -296,25 +296,64 @@ export function tarpPile(g: Geo, r: Rng, s = 1, color?: number) {
   g.torus(0.9 * s, 0.03 * s, 3, 8, { at: [-0.3 * s, 0.5 * s, 0], rot: [0, 0, Math.PI / 2 + 0.08], scale: [1, 1, 0.92], color: 0xd9c8a2, layer: T.FLAT, col: 'none' });
   g.colBox(2.1 * s, 0.9 * s, 1.6 * s, { at: [0, 0.45 * s, 0] });
 }
-/** Scarecrow-style test dummy: post, crossbar, crate head with a painted face, dented bucket hat. */
+/** A work shirt hung on an ash crosspiece, with gathered ticking and a straw hat. */
 export function scareDummy(g: Geo, r: Rng) {
-  const lean = r.range(-0.08, 0.08);
+  const lean = r.range(-0.08, 0.08), tilt = r.range(-0.1, 0.1), headYaw = r.range(-0.4, 0.4);
   g.push().rotateZ(lean);
-  g.box(0.12, 1.9, 0.12, { at: [0, 0.95, 0], color: 0x7a5632, layer: T.PLANKS, col: 'none', grad: 0.7 });
-  g.box(1.5, 0.1, 0.1, { at: [0, 1.38, 0], rot: [0, 0, r.range(-0.1, 0.1)], color: 0x7a5632, layer: T.PLANKS, col: 'none' });
-  // sackcloth body + hazard vest
-  g.box(0.62, 0.74, 0.34, { at: [0, 1.1, 0], color: 0xd2bd92, layer: T.CANVAS, uvScale: 1.6, col: 'none', grad: 0.8 });
-  g.box(0.66, 0.22, 0.37, { at: [0, 1.15, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit', col: 'none' });
-  // crate head with LED eyes
-  g.box(0.46, 0.46, 0.46, { at: [0, 1.9, 0], rot: [0, r.range(-0.4, 0.4), 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', col: 'none' });
-  g.box(0.08, 0.08, 0.02, { at: [-0.1, 1.95, 0.235], color: PAL.cyan, emit: 1.6, col: 'none' });
-  g.box(0.08, 0.08, 0.02, { at: [0.1, 1.95, 0.235], color: PAL.cyan, emit: 1.6, col: 'none' });
-  g.box(0.2, 0.03, 0.02, { at: [0, 1.8, 0.235], color: DARK, col: 'none' });
-  g.cyl(0.2, 0.27, 0.22, 8, { at: [0, 2.22, 0], rot: [0.12, 0, 0.1], color: PAL.slate, layer: T.METAL, col: 'none' });
-  // glove hands
-  g.box(0.14, 0.2, 0.1, { at: [-0.72, 1.3, 0], color: PAL.orangeDeep, col: 'none' });
-  g.box(0.14, 0.2, 0.1, { at: [0.72, 1.3, 0], color: PAL.orangeDeep, col: 'none' });
+  g.cyl(0.054, 0.082, 1.95, 9, { at: [0,0.97,0], color: 0x76634a, layer: T.TIMBER, col: 'none' });
+  g.push().translate(0,1.43,0).rotateZ(tilt);
+  g.beam([-0.82,0.03,0],[0.81,-0.025,0],0.079,0.077, { color: OAK, layer: T.TIMBER, col: 'none' });
+  const dye = headYaw > 0 ? 0x8c7866 : 0x757e76;
+  const shirt = new Raw(g).mat(dye, T.CANVAS);
+  const hem = [[-0.72,0.32,0.19],[-0.55,0.33,0.18],[-0.29,0.25,0.15],[-0.02,0.31,0.17],[0.05,0.27,0.15],[0.12,0.12,0.105]];
+  const count = 24;
+  g.group(() => {
+    const cloth = hem.map(([y,w,d], row) => Array.from({length:count+1},(_,i) => {
+      const a = TAU * i / count;
+      const fold = Math.cos(7*a-0.6*row)*0.07 + Math.sin(5*a+row*0.3)*0.05;
+      const edge = row === 0 ? -0.12 * (0.5 + 0.5 * Math.sin(3*a+0.3)) - 0.055 * Math.cos(7*a) : 0;
+      return shirt.v(Math.cos(a)*w*(1+fold), y+edge, Math.sin(a)*d*(1+fold), Math.cos(a),0.04,Math.sin(a),i/count*2,y,0.90+fold*0.5);
+    }));
+    for (let j=1;j<cloth.length;j++) for (let i=0;i<count;i++)
+      shirt.quad(cloth[j-1][i],cloth[j][i],cloth[j][i+1],cloth[j-1][i+1]);
+  });
+  // A length of binder holds the smock tight to the upright at the waist.
+  const waist: Array<[number, number, number]> = [];
+  for (let i=0;i<count;i++) {
+    const a = TAU*i/count, fold = 0.07*Math.cos(7*a-1.2)+0.05*Math.sin(5*a+0.6);
+    waist.push([0.254*(1+fold)*Math.cos(a),-0.29+0.009*Math.sin(a),0.154*(1+fold)*Math.sin(a)]);
+  }
+  g.tube(waist,0.012,5,{closed:true,div:32,color:0x5e5548,layer:T.CANVAS,col:'none'});
+  g.tube([[0.015,-0.29,0.156],[0.031,-0.36,0.172],[0.087,-0.45,0.194],[0.071,-0.54,0.205]],
+    0.011,5,{div:10,color:0x75664f,layer:T.CANVAS,col:'none'});
+  for (const side of [-1,1]) {
+    g.push().translate(side*0.12,0.006,0).rotateZ(-side*1.65);
+    g.lathe([[0.074,0],[0.119,0.08],[0.132,0.17],[0.106,0.30],[0.096,0.39],[0.101,0.43],[0.073,0.54],[0.069,0.59]],12,
+      {color:dye,layer:T.CANVAS,scale:[1,1,0.84],uvScale:1.0,col:'none'});
+    g.cyl(0.077,0.075,0.033,12, {at:[0,0.565,0],color:0x80765d,layer:T.CANVAS,col:'none'});
+    for(let k=0;k<7;k++) {
+      const a=k*2.4;
+      g.beam([0.043*Math.cos(a),0.575,0.038*Math.sin(a)],[0.073*Math.cos(a),0.67+0.045*Math.sin(k),0.058*Math.sin(a)],0.009,0.006,
+        {color:0xb59d71,layer:T.STRAW,col:'none'});
+    }
+    g.pop();
+  }
   g.pop();
+  g.push().translate(0,1.53,0).rotateY(headYaw);
+  g.lathe([[0.085,0],[0.102,0.045],[0.088,0.09],[0.15,0.12],[0.207,0.21],[0.215,0.32],[0.184,0.42],[0.108,0.48],[0.012,0.49]],16,
+    {color:0xb5a58b,layer:T.CANVAS,scale:[0.92,1,0.84],uvScale:1.22,col:'none'});
+  const hemCord: Array<[number,number,number]> = [[0.056,0.104,0.076],[0.092,0.143,0.112],[0.125,0.22,0.137],
+    [0.135,0.31,0.141],[0.125,0.37,0.127],[0.104,0.414,0.113]];
+  g.tube(hemCord,0.006,4,{color:0x94836d,layer:T.CANVAS,div:12,col:'none'});
+  for (const y of [0.080,0.099]) g.torus(0.089,0.009,5,14,{at:[0,y,0],rot:[Math.PI/2,0,0],scale:[0.98,0.84,1],color:0x75644b,layer:T.CANVAS,col:'none'});
+  g.tube([[0.058,0.083,0.051],[0.099,0.018,0.085],[0.11,-0.060,0.074]],0.008,4,{color:0x867455,layer:T.CANVAS,col:'none'});
+  // A slouched crown and a thin turned brim overlap the stuffed head.
+  g.push().translate(-0.006,0.399,0.003).rotateZ(0.12).rotateX(-0.08);
+  g.lathe([[0.151,0.008],[0.238,-0.024],[0.309,-0.033],[0.330,-0.022],[0.316,-0.007],[0.236,0.008],
+    [0.193,0.022],[0.179,0.073],[0.157,0.176],[0.104,0.196],[0.035,0.174],[0,0.173]],22,
+    {color:0xb6a27d,layer:T.STRAW,scale:[1,1,0.90],uvScale:1.3,col:'none'});
+  g.cyl(0.190,0.200,0.043,22,{at:[0,0.045,0],scale:[1,1,0.9],color:0x695746,layer:T.CANVAS,col:'none'});
+  g.pop(); g.pop(); g.pop();
   g.colCyl(0.3, 2, { at: [0, 1, 0] });
 }
 /** Mite burrow: churned earth mound with a dark mouth and gnawed planks. */

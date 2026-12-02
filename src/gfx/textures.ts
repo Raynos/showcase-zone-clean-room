@@ -8,9 +8,9 @@ export const T = {
   FLAT: 0, METAL: 1, PLANKS: 2, CRATE: 3, CONCRETE: 4, COBBLE: 5, BRICK: 6, ROOF: 7,
   STRIPE: 8, CANVAS: 9, ROCK: 10, GRASS: 11, DIRT: 12, PLATE: 13, GRATE: 14, BARK: 15,
   GRAVEL: 16, TILE: 17, RUBBER: 18, LEAF: 19, PAVER: 20, PLASTER: 21, CRATE2: 22, PANEL: 23,
-  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29,
+  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29, STRAW: 30,
 } as const;
-export const LAYER_COUNT = T.FREESTONE + 1;
+export const LAYER_COUNT = T.STRAW + 1;
 
 const S = 256; // texel size of each layer
 
@@ -406,6 +406,12 @@ def(T.FREESTONE, 1.1, (u,v,o) => {
   o.r = .82 + .12*grain;
 });
 
+// Dry stalks in the low-resolution material used before the packed surfaces arrive.
+def(T.STRAW, 0.9, (u, v, o) => {
+  const fibre = tnoise(u * 8, v * 112, 8, 632);
+  o.h = fibre * 0.22; o.a = 0.70 + 0.23 * fibre; o.r = 0.86;
+});
+
 export interface TexArrays { albedo: THREE.DataArrayTexture; normal: THREE.DataArrayTexture; size: number }
 
 /** Builds the albedo(+roughness) and normal(+metal) texture arrays. */
@@ -488,6 +494,7 @@ interface Paint {
   over?: (u: number, v: number) => number;
 }
 const PAINT: Record<number, Paint> = {
+  [T.STRAW]: { file: 'baled-straw', surface: 'baled-straw-surface', bump: 1, rough: 0.86, hue: 0.65, contrast: 1.08 },
   [T.COBBLE]: { file: 'cobble', bump: 1.5, rough: 0.78, roughK: 0.3, contrast: 1.35 },
   [T.PAVER]: { file: 'paver', bump: 1.5, rough: 0.76, roughK: 0.3, contrast: 1.05, hue: 0.5 },
   [T.BRICK]: { file: 'foundry-masonry', surface: 'foundry-masonry-surface', bump: 1.2, rough: 0.86, contrast: 1.10, hue: 0.72 },

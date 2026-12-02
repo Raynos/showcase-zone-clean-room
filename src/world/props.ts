@@ -374,8 +374,67 @@ export function sack(g: Geo, s = 1, o: { x?: number; z?: number; y?: number; col
   g.tube([[.148,.487,.024],[.185,.47,.035],[.19,.405,.06]],.011,5,{color:0x73634a,layer:T.TIMBER,col:'none'});
   g.pop();
 }
-export function hayBale(g: Geo, o: { x?: number; z?: number; y?: number; ry?: number } = {}) {
-  bbox(g, 1.3, 0.75, 0.8, { at: [o.x ?? 0, (o.y ?? 0) + 0.375, o.z ?? 0], rot: [0, o.ry ?? 0, 0], bevel: 0.1, layer: T.CANVAS, color: 0xe9c25c, uvScale: 2.2, col: true, grad: 0.8 });
+let baleIndex = 0;
+const baleRim = [
+  [-0.90,-0.93], [-1,-0.63], [-1,0.63], [-0.89,0.94], [-0.61,1], [0.61,1],
+  [0.89,0.93], [1,0.61], [0.99,-0.66], [0.88,-0.94], [0.61,-1], [-0.61,-1],
+];
+type BalePoint = [number, number, number];
+
+/** A pressed straw bale with a waist under each length of binder twine. */
+export function hayBale(g: Geo, o: { x?: number; z?: number; y?: number; ry?: number; col?: boolean } = {}) {
+  const r = new Rng(94395 + 89 * baleIndex++);
+  g.push().translate(o.x ?? 0, o.y ?? 0, o.z ?? 0).rotateY(o.ry ?? 0);
+  const body = new Raw(g).mat(r.pick([0xc2ae82,0xc1aa78,0xb5a282,0xc2ab81]), T.STRAW);
+  const point = (x: number, k: number, swell: number, twist: number): BalePoint => {
+    const [uy, uz] = baleRim[k];
+    return [x, 0.375 + uy * 0.375 * swell + uz * twist, uz * 0.40 * swell + uy * twist];
+  };
+  const courses = [[-0.65,0.91],[-0.59,0.99],[-0.41,1],[-0.35,0.934],[-0.29,0.997],
+    [0,1],[0.29,0.997],[0.35,0.934],[0.41,1],[0.59,0.99],[0.65,0.91]];
+  const rings = courses.map(([x, swell]) => {
+    const twist = Math.abs(Math.abs(x) - 0.35) < 0.001 ? 0 : r.range(-0.009, 0.009);
+    return baleRim.map((_, k) => point(x, k, swell, twist));
+  });
+  g.group(() => {
+    for (let i = 0; i < rings.length - 1; i++) {
+      for (let k = 0; k < baleRim.length; k++) {
+        const j = (k + 1) % baleRim.length;
+        body.flatQuad(rings[i][k], rings[i+1][k], rings[i+1][j], rings[i][j], 1.40);
+      }
+    }
+    for (const end of [-1, 1]) {
+      const rim = end < 0 ? rings[0] : rings[rings.length - 1];
+      for (let k = 0; k < rim.length; k++) {
+        const j = (k + 1) % rim.length;
+        body.flatTri([0.66 * end,0.375,0], rim[end > 0 ? j : k], rim[end > 0 ? k : j], 2.0);
+      }
+    }
+  });
+  const trim = g.trim, lod = g.lodK;
+  g.trim = true; g.lodK *= 0.46;
+  for (const x of [-0.35, 0.35]) {
+    const cord = baleRim.map((_,k) => point(x,k,0.950,0));
+    g.tube(cord, 0.009, 5, { color: 0x74674f, layer: T.CANVAS, closed: true, div: 38, col: 'none' });
+    const knot = point(x,7,0.953,0);
+    g.tube([knot,[x + 0.026,knot[1] + 0.013,knot[2] + 0.013],[x + 0.07,knot[1] + 0.021,knot[2] + 0.046]],
+      0.008, 4, { color: 0x978566, layer: T.CANVAS, div: 4, col: 'none' });
+  }
+  // The chopped ends break the silhouette at hand distance. All fibres share the yard chunk.
+  g.lodK = lod * 0.16;
+  g.group(() => {
+    for (let i = 0; i < 76; i++) {
+      const end = i % 2 ? 1 : -1, y = r.range(0.085,0.68), z = r.range(-0.33,0.33);
+      const len = r.range(0.012,0.073), dy = r.range(-0.036,0.032), dz = r.range(-0.020,0.020);
+      const base: BalePoint = [0.646 * end,y,z];
+      body.mat(r.pick([0xc9b889,0xa69063,0xcbb797]),T.STRAW);
+      body.flatQuad([base[0],y-0.0025,z],[(0.65 + len) * end,y+dy-0.001,z+dz],
+        [(0.65 + len) * end,y+dy+0.001,z+dz],[base[0],y+0.0025,z],1.4);
+    }
+  });
+  g.trim = trim; g.lodK = lod;
+  if (o.col !== false) g.colBox(1.3, 0.75, 0.8, { at: [0,0.375,0] });
+  g.pop();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -444,7 +503,10 @@ export function cart(g: Geo, r: Rng, o: { load?: 'crates' | 'sacks' | 'hay' | 'n
   const load = o.load ?? r.pick(['crates', 'sacks', 'hay'] as const);
   if (load === 'crates') { crate(g, 0.7, { y: 0.67, x: -0.2, z: -0.4, col: false, ry: 0.2 }); crate(g, 0.6, { y: 0.67, x: 0.25, z: 0.35, col: false, alt: true }); crate(g, 0.5, { y: 1.37, x: -0.15, z: -0.35, col: false, ry: -0.3 }); }
   else if (load === 'sacks') { sack(g, 1, { y: 0.67, x: -0.2, z: -0.4 }); sack(g, 0.9, { y: 0.67, x: 0.2, z: 0.3, color: 0xcdb58a }); sack(g, 0.8, { y: 0.95, x: 0, z: -0.1 }); }
-  else if (load === 'hay') { bbox(g, 1.15, 0.6, 1.7, { at: [0, 0.97, 0], bevel: 0.12, layer: T.CANVAS, color: 0xe9c25c, uvScale: 2.2, col: 'none' }); }
+  else if (load === 'hay') {
+    g.push().translate(0, 0.67, 0).rotateY(Math.PI / 2).scale(1.30,0.80,1.44);
+    hayBale(g, { col: false }); g.pop();
+  }
   g.colBox(1.5, 1.2, 2.1, { at: [0, 0.6, 0] });
 }
 /** Market stall: counter, posts, striped awning, goods. Customer side is +Z. ~3 x 2 m. */
