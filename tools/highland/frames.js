@@ -41,5 +41,23 @@ window.GOLDEN.scenes = [
     await G.secs(.42);
     G.quiet();
     document.querySelectorAll('#hud, #dev').forEach(el=>el.style.visibility='hidden');
+  }},
+  { id: 'hf4', n: 84, name: 'freight-salvage', hour: 14.4, async setup(G,g) {
+    G.noCamps(); G.clearMobs(); G.place(65, 20, 0);
+    const center = g.player.pos.clone().set(47.9, 0, 18.5);
+    center.y = G.ground(center.x, center.z);
+    const drops = [['wire', -.6, -.16], ['scrap', -.13, -.3], ['lens', .45, -.21],
+      ['scrip', -.38, .26], ['servo', .25, .24]];
+    for (const [id, dx, dz] of drops) {
+      const p = center.clone();
+      p.x += dx; p.z += dz; p.y = G.ground(p.x, p.z);
+      if (id === 'scrip') g.loot.scrip(p, 1, .001);
+      else g.loot.item(p, id, 1, .001);
+    }
+    const lens = center.clone(); lens.x += .28; lens.z += 1.5; lens.y += 1.53;
+    center.y += .075;
+    g.cameraRig.startCine({pos:()=>lens,look:()=>center,fov:44,letterbox:false}, true);
+    await G.secs(2.2); G.quiet();
+    document.querySelectorAll('#hud, #dev').forEach(el=>el.style.visibility='hidden');
   }}
 ];

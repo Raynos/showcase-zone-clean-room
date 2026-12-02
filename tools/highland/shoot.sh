@@ -9,7 +9,7 @@ mkdir -p "$dest"
 trap 'agent-browser close >/dev/null 2>&1 || true' EXIT
 agent-browser open about:blank >/dev/null
 agent-browser set viewport 1440 900 1 >/dev/null
-shots=(instrument-court loaded-forks foundry-approach)
+shots=(instrument-court loaded-forks foundry-approach freight-salvage)
 if (( $# > 1 )); then shots=("${@:2}"); fi
 for shot in "${shots[@]}"; do
   agent-browser open "$base_url/?golden&dev&q=high&s=$shot" >/dev/null
