@@ -64,7 +64,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Bow: full draw](bow-draw.jpg)
 
-- **What:** The Trainer Bow at full draw over the hero's shoulder: the gold aim ring on a Pallet Jack, the shooter cluster with the aim button, the hint 'Hold to draw, drag to aim, release to fire'.
+- **What:** Rook holds the Trainer Bow at full draw. The aim reticle hangs over the field as a Pallet Jack closes from the right.
 - **Where:** As above, Trainer Bow, robot at 10 m.
 - **Why:** Charged shots and weak points; a full draw staggers a common robot (docs/COMBAT.md).
 
