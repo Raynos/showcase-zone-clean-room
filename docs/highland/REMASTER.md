@@ -18,6 +18,14 @@ The Slagworks Welder carries paired bottles on a frame behind its face shield. I
 
 A fallen robot can leave a servo with a visible output gear, a two-terminal cell, a hexagonal logic core or a ceramic fuse. These sit at the angle of the surface. At range, a small marker shows where valuable drops landed. Entering pickup range collects them. In the inventory test a full stack left the surplus on the ground until space opened. [Components and night markers](field-salvage.jpg)
 
+At Berth Nine, Hob’s escort turns past a riveted cargo lighter propped on a repair cradle. Rook can board by the gangway, descend into the hold and cross to the bow. A level-five character escorted Hob through both ambushes, visited the berth and handed in Dead Freight with 21 field kills and zero deaths in a phone viewport. [View from the quest road](berth-nine-slipway.jpg) · [Walking the deck and hold](berth-nine-boarding.jpg)
+
+At Hoverboard Park, taking the middle board leaves an empty charging cradle. The timing drum tracks the 60-second ride. Returning the board seats it on the rack. The desktop run scored 7,840 with a Flat Bar grind, and the emulated phone run scored 8,680 with a halfpipe pass. [Board issue stand](park-boardshop.jpg) · [Mounted sessions](park-session.jpg)
+
+Four folded larvae ride in the elite Crate Mite’s lifting rack. Each empty shoe corresponds to a larva that has entered the fight. On the gate route, a level-three sword user defeated Gatecrasher and opened the passage. Arrows, crossbow quarrels, javelins and robot rounds also have distinct shapes in flight. [Gatecrasher unpacking](brood-cradle.jpg) · [Projectiles in the game camera](combat-in-flight.jpg)
+
+Rook’s coat pleats trail the stride and settle against the saddle. The guild’s waistcoats and work aprons fit the shirt across the shoulder and under the arms. [Rook running and riding](riding-coat.jpg) · [Guild workwear at conversation distance](guild-workwear.jpg)
+
 ## Readable fights and the North Road
 
 The Riveter's rotating feed drum and recessed sight give Calibration two distinct targets. A staged level-13 arrival followed the normal quest road, landed DRUM then EYE on two full-health camp Riveters and finished with 72 HP and 2/2 credit. The Plumb Drone carries a tilting survey telescope between two standards. Its three-bladed rotors spin in counter-rotating pairs. Five variants completed their dive with 1.30 m of vertical travel. [Riveter, Sentry and Drone comparisons](yard-machines.jpg) · [Calibration in the field](calibration.jpg)
