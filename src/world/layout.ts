@@ -70,8 +70,11 @@ const RIDGES: Array<[number, number, number, number]> = [
 export const VAULT_PORTAL = { x: 214, z: 8 };
 /** Gauntlet: three 22 m courts in a row (A east, B middle, C west) with a plaza along the south side. */
 export const GAUNTLET = { x: 62, z: -203, courts: [{ x: 88, z: -203 }, { x: 62, z: -203 }, { x: 36, z: -203 }], size: 22, y: 0.5 };
-/** Flattened building lots in the east (not courses, so they keep their band's zone name). */
+// Level bed and loading apron for the north-road wagon repair hall.
+export const WAGON_HALL: Rect = { x0: -15, x1: 2, z0: -82, z1: -51, y: .24, name: 'wagonHall' };
+/** Level building lots retain the name of their surrounding zone. */
 export const FLATS: Rect[] = [
+  WAGON_HALL,
   { x0: 22, x1: 102, z0: -216, z1: -184, y: 0.5, name: 'gauntlet' },
   { x0: 205, x1: 223, z0: -1, z1: 17, y: 0.4, name: 'vaultPortal' },
   { x0: 14, x1: 34, z0: -128, z1: -108, y: 0.5, name: 'titanGate' },

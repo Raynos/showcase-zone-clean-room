@@ -2,6 +2,7 @@ import { Rng, vnoise } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
+import { buildWagonHall } from './wagonhall';
 import { bush, emberTree, poplar } from './flora';
 import { BLAST_WALL, GATE, HALF, PAL, TOWN } from './layout';
 import {
@@ -1271,6 +1272,7 @@ export function buildTown(chunks: Chunks, terrain: Terrain): TownInfo {
   eastGate(c);
   buildings(c);
   buildGuildCourt(chunks);
+  buildWagonHall(chunks);
   zipline(c);
   board(c);
   trophyWall(c);

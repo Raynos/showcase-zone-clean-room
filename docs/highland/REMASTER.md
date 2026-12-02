@@ -48,6 +48,8 @@ In the Vault, the Warden plants its feet and turns its upper body on a thrust be
 
 The seven eastern gates have oak and iron leaves that rise between guide rails. Their colliders move with the leaves. Tests at 0.9, 2.1 and 4 metres cleared in that order at all seven crossings. Look up from either approach to see the cables pay off the drums. [Day](captures/road-gate.jpg) · [Night](captures/road-gate-night.jpg) · [Gate checks](../../tools/highland/check-freight-gates.mjs)
 
+The barrel roof visible above the Blast Wall belongs to the wagon works on the north road. Inside, an overhead lifting bridge runs between the stone piers and a spoked wheelset rests on chocks. On both low and medium, Rook walked from town through the side loading arch and out through both end portals. The follow camera kept a clear sightline in all 960 samples. [The approach and repair aisle](wagon-works.jpg)
+
 Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)
 
 A stack of removable iron counterweights sits over the crawler’s rear frame rails. Its battery hatch stays accessible beneath the carrier. Each lift ram has two hose couplings and a rigid return pipe. Across 960 sampled poses the flexible lines kept their cut lengths within 0.03 mm and cleared one another by at least 21 mm. [Rear assembly and raised forks](machines/pallet-service.jpg) · [Track and hose check](../../tools/highland/check-tracks.mjs)
