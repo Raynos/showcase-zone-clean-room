@@ -17,8 +17,8 @@ import math
 
 from lib.kit import Model, PI
 
-CYAN = 0x3fe3ff; ORANGE = 0xf28a2e; HOT = 0xffa53a; STEEL = 0xb4bcc5; DARK = 0x2a2e35; GUN = 0x3a4048
-RUBBER = 0x1e2024; CREAM = 0xf3e3c8; WOOD = 0xb07a45; COPPER = 0xc9773a; YELLOW = 0xffcf3a; SLATE = 0x4b535e
+CYAN = 0x88aaa6; ORANGE = 0x916044; HOT = 0xd3a05e; STEEL = 0x9b9d9b; DARK = 0x2a2e35; GUN = 0x3a4048
+RUBBER = 0x1e2024; CREAM = 0xf3e3c8; WOOD = 0x866748; COPPER = 0xa97853; YELLOW = 0xbfa16a; SLATE = 0x4b535e
 IRON = 0x59626e; GREY = 0x8b939d; BRIGHT = 0xd4dae0; INK = 0x23272e
 
 BUILD = dict(ao_dist=0.07, edge_dist=0.008, edge_w=0.0028, scale=0.42, chip=0.9, grime=0.8, ao_min=0.38, edge_gain=0.36, edge_other=0.8, quality=84)
@@ -34,7 +34,7 @@ def wrap(m, c=ORANGE, texel=1.0): return m.fixed(c, surf='knit', metal=0.0, roug
 def leather(m, c=0x6b4a32, texel=1.0): return m.fixed(c, surf='leather', metal=0.0, rough=0.6, texel=texel)
 def wood(m, c=WOOD, texel=1.0): return m.fixed(c, surf='wood', metal=0.0, rough=0.8, texel=texel)
 def flat(m, c, texel=1.0): return m.fixed(c, surf='flat', metal=0.0, rough=0.8, texel=texel)
-def glow(m, c=CYAN, emit=1.2, texel=1.0): return m.fixed(c, surf='glow', metal=0.0, rough=0.4, emit=emit, texel=texel)
+def glow(m, c=CYAN, emit=1.2, texel=1.0): return m.fixed(c, surf='glass', metal=0.18, rough=0.36, emit=emit*0.38, texel=texel)
 def vent(m, c=DARK, texel=1.0): return m.fixed(c, surf='vent', metal=0.5, rough=0.6, texel=texel)
 def stripe(m, texel=1.0): return m.stripe(YELLOW, texel=texel)
 
@@ -142,24 +142,19 @@ def string_and_arrow(m, wid, y, z, kind, r=0.0035):
 
 # ============================================================================== swords
 def shop_blade(m, wid):
-    """A machine-shop cleaver: ground bar stock with a painted spine and a heat-blued marker."""
-    grip(m, ORANGE)
-    metal(m, STEEL, NEAR)
-    m.box(0.04, 0.03, 0.16, at=(0, 0.088, 0.012), bevel=0.01)
-    m.bolt((0.02, 0.088, 0.06), 0.008, (1, 0, 0)); m.bolt((-0.02, 0.088, 0.06), 0.008, (-1, 0, 0))
-    metal(m, 0xc3cad2, 1.2, rough=0.32)
-    blade(m, [(0.1, -0.034, 0.042, 0.016), (0.5, -0.036, 0.06, 0.015), (0.8, -0.034, 0.072, 0.012), (0.9, -0.012, 0.06, 0.009), (0.955, 0.03, 0.04, 0.003)])
-    paint(m, ORANGE, 1.2)
-    m.box(0.019, 0.3, 0.012, at=(0, 0.3, -0.036), bevel=0.003)
-    glow(m, HOT, 0.7)
-    m.box(0.02, 0.05, 0.013, at=(0, 0.5, -0.037), bevel=0.003)
-    metal(m, DARK)
-    for y, z in ((0.2, 0.0), (0.3, 0.004)):
-        xcyl(m, 0.012, 0.021, 8, 0, y, z, bevel=0.003)
-    # lightening holes drilled through the flat
-    flat(m, 0x0c0e11)
-    for y in (0.42, 0.52, 0.62):
-        xcyl(m, 0.008, 0.0162, 8, 0, y, 0.012)
+    """Brasswick's issue blade: worn walnut scales, a swept guard and bright ground bevels."""
+    wood(m,0x664b38,NEAR)
+    m.lathe([(0.015,-.141),(.024,-.123),(.021,-.092),(.024,-.047),(.021,.024),(.025,.069)],16,scale=(.78,1,1.15))
+    for yy in (-.10,-.047,.012):
+        metal(m,0x88765b,NEAR,rough=.55)
+        xcyl(m,.0045,.039,8,0,yy,.002)
+    metal(m,0x676967,NEAR,rough=.50)
+    m.lathe([(.009,-.169),(.025,-.16),(.031,-.145),(.024,-.131),(.018,-.127)],12,scale=(.81,1,1.26))
+    guard=[(-.096,.103,.007),(-.071,.095,.012),(0,.077,.018),(.061,.072,.012),(.089,.052,.007)]
+    m.loft([[(-w,y-.006,z),(-w,y+.006,z),(w,y+.006,z),(w,y-.006,z)] for z,y,w in guard])
+    metal(m,0xa6a7a1,1.3,rough=.42)
+    blade(m,[(.081,-.026,.031,.013),(.176,-.025,.029,.013),(.51,-.019,.024,.010),
+             (.78,-.012,.022,.007),(.90,.001,.017,.004),(.955,.012,.013,.001)],ridge=.38,grind=.49)
 
 
 def bandsaw(m, wid):
@@ -180,7 +175,7 @@ def bandsaw(m, wid):
     for y, z, R in ((0.16, 0.0, 0.046), (0.9, -0.05, 0.03)):
         metal(m, SLATE)
         xcyl(m, R, 0.024 if R > 0.04 else 0.022, 12, 0, y, z, bevel=0.004)
-        glow(m, HOT, 0.9)
+        metal(m, COPPER, rough=.56)
         xcyl(m, R * 0.4, 0.03, 8, 0, y, z)
         metal(m, DARK)
         for k in range(5):
@@ -329,7 +324,7 @@ def trainer_bow(m, wid):
     for k in (-1, 1):
         flat(m, CREAM, 1.2)
         m.cyl(0.02, 0.02, 0.05, 8, at=(0, k * 0.665, -0.13), rot=(k * 0.7, 0, 0), scale=(1.3, 1, 0.9), bevel=0.003)
-        glow(m, HOT, 0.9)
+        wrap(m, 0x9b815c, 1.3)
         m.cyl(0.021, 0.021, 0.03, 8, at=(0, k * 0.3, -0.06), rot=(k * -0.33, 0, 0), scale=(1.35, 1, 0.9))
     string_and_arrow(m, wid, 0.645, -0.14, 'wood')
 

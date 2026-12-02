@@ -187,7 +187,7 @@ export interface WorldMatOpts {
  */
 export class WorldMaterial extends THREE.MeshStandardMaterial {
   flash = { value: new THREE.Vector4(1, 1, 1, 0) };
-  rim = { value: new THREE.Vector4(0.6, 0.85, 1, 0) };
+  rim = { value: new THREE.Vector4(0.69, 0.67, 0.61, 0) };
   emitMul = { value: 1 };
   private key: string;
   constructor(o: WorldMatOpts = {}) {
@@ -202,7 +202,7 @@ export class WorldMaterial extends THREE.MeshStandardMaterial {
       flatShading: o.flatShading ?? false,
       envMapIntensity: o.envIntensity ?? 1,
     });
-    if (o.rim) this.rim.value.w = 1;
+    if (o.rim) this.rim.value.w = 0.075;
     this.key = `world|${o.wind ? 'w' : ''}${o.rim ? 'r' : ''}`;
     const wind = !!o.wind, rim = !!o.rim;
     this.onBeforeCompile = (sh) => {

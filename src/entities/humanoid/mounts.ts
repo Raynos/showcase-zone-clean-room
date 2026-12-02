@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { clamp, clamp01, damp, lerp, smooth } from '../../core/util';
-import { Geo } from '../../gfx/geo';
+import { Geo, type PrimOpts } from '../../gfx/geo';
 import { WorldMaterial } from '../../gfx/material';
 import { instantiate } from '../../gfx/models';
 import { rigidSkin, type RigidPart } from './rigid';
@@ -21,7 +21,7 @@ import { cbox } from './shapes';
 import type { HorsePose, HorseRig, HoverboardRig } from './types';
 
 const PI = Math.PI, TAU = PI * 2;
-const BAY = 0x8f4d28, BAY_D = 0x6e3a1f, POINT = 0x2f231d, CREAM = 0xf0dfc0, ORANGE = 0xf28a2e, LEATHER = 0x5e3d28, CYAN = 0x3fe3ff;
+const BAY = 0x80533d, BAY_D = 0x654434, POINT = 0x372d29, CREAM = 0xcab99a, MANE = 0x41332d, SADDLE_CLOTH = 0x765143, LEATHER = 0x503b2d;
 const frac = (v: number) => v - Math.floor(v);
 
 /** Partial surface of revolution about +Z (saddle blanket, straps). */
@@ -29,6 +29,30 @@ function shell(g: Geo, profile: Array<[number, number]>, halfArc: number, o: Rec
   const lg = new THREE.LatheGeometry(profile.map((p) => new THREE.Vector2(p[0], p[1])), 10, PI - halfArc, halfArc * 2);
   g.add(lg, { rot: [PI / 2, 0, 0], ...o });
   lg.dispose();
+}
+
+/** Sections through the barrel or skull, running from rump to chest or poll to muzzle. */
+function horseSurface(g: Geo, sections: Array<[z: number, width: number, bottom: number, top: number]>, opts: PrimOpts) {
+  const points: number[] = [], indices: number[] = [];
+  const around = 24;
+  for (const [z, width, bottom, top] of sections) {
+    for (let i = 0; i < around; i++) {
+      const a = TAU * i / around;
+      points.push(width * Math.cos(a), (top + bottom) * .5 + (top - bottom) * .5 * Math.sin(a), z);
+    }
+  }
+  for (let k = 0; k + 1 < sections.length; k++) for (let i = 0; i < around; i++) {
+    const a = k * around + i, b = k * around + (i + 1) % around;
+    indices.push(a,b,a+around,b,b+around,a+around);
+  }
+  const last = (sections.length - 1) * around;
+  for (let i = 1; i < around - 1; i++) indices.push(0,i+1,i,last,last+i,last+i+1);
+  const surface = new THREE.BufferGeometry();
+  surface.setAttribute('position', new THREE.Float32BufferAttribute(points,3));
+  surface.setIndex(indices);
+  surface.computeVertexNormals();
+  g.add(surface,opts);
+  surface.dispose();
 }
 
 const _a = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
@@ -50,12 +74,12 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   const body = new THREE.Group(); body.position.set(0, BY, 0); root.add(body);
   const bg = G();
   bg.mat(BAY, T.FLAT);
-  bg.capsule(0.36, 0.72, 10, { rot: [PI / 2, 0, 0], scale: [0.9, 1, 1], grad: 0.72 });
-  bg.sphere(0.37, 10, 6, { at: [0, -0.01, 0.46], scale: [0.86, 1.06, 0.95], grad: 0.8 });
-  bg.sphere(0.4, 10, 6, { at: [0, 0.03, -0.46], scale: [0.92, 1.0, 1.0], grad: 0.8 });
-  bg.sphere(0.2, 7, 4, { at: [0, 0.26, 0.42], scale: [0.6, 0.8, 1.4] });
+  horseSurface(bg,[[-.85,.045,.04,.21],[-.8,.19,-.14,.33],[-.66,.31,-.25,.41],
+    [-.50,.354,-.27,.433],[-.34,.341,-.235,.382],[-.15,.326,-.297,.345],
+    [.07,.341,-.357,.35],[.26,.336,-.36,.393],[.44,.306,-.345,.469],
+    [.57,.257,-.30,.417],[.68,.17,-.21,.309],[.72,.065,-.108,.19]],{grad:.75});
   // blanket, girth, saddle
-  shell(bg, [[0.378, -0.33], [0.384, 0], [0.378, 0.33]], 1.75, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: ORANGE, layer: T.CANVAS, uvScale: 3 });
+  shell(bg, [[0.378, -0.33], [0.384, 0], [0.378, 0.33]], 1.75, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: SADDLE_CLOTH, layer: T.CANVAS, uvScale: 3 });
   shell(bg, [[0.384, -0.36], [0.386, -0.31]], 1.78, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: CREAM, layer: T.CANVAS });
   shell(bg, [[0.386, 0.31], [0.384, 0.36]], 1.78, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: CREAM, layer: T.CANVAS });
   bg.cyl(0.371, 0.371, 0.07, 12, { at: [0, 0, 0.14], rot: [PI / 2, 0, 0], scale: [0.9, 1, 1], color: LEATHER, layer: T.FLAT });
@@ -64,16 +88,20 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   bg.sphere(0.15, 6, 4, { at: [0, 0.41, -0.27], scale: [1.25, 0.6, 0.45], color: shadeC(LEATHER, 1.25), layer: T.FLAT });
   // stirrup leathers
   for (const k of [-1, 1]) bg.box(0.02, 0.4, 0.06, { at: [k * 0.345, 0.12, 0.06], rot: [0, 0, k * -0.12], color: LEATHER, layer: T.FLAT });
-  // hazard-stripe saddle bags and a bedroll
+  // Soft panniers and a rolled wool blanket secured behind the cantle.
   for (const k of [-1, 1]) {
-    cbox(bg, 0.12, 0.27, 0.32, 0.03, { at: [k * 0.375, 0.07, -0.4], rot: [0, 0, k * -0.14], color: 0xffcf3a, layer: T.STRIPE, uvScale: 5 });
+    cbox(bg, 0.12, 0.27, 0.32, 0.03, { at: [k * 0.375, 0.07, -0.4], rot: [0, 0, k * -0.14], color: 0x75634c, layer: T.CANVAS, uvScale: .9 });
     cbox(bg, 0.13, 0.09, 0.33, 0.025, { at: [k * 0.37, 0.19, -0.4], rot: [0, 0, k * -0.14], color: LEATHER, layer: T.FLAT });
-    bg.box(0.02, 0.05, 0.05, { at: [k * 0.44, 0.13, -0.4], color: 0xc9ced4, layer: T.METAL });
+    bg.box(0.02, 0.05, 0.05, { at: [k * 0.44, 0.13, -0.4], color: 0xa08762, layer: T.METAL });
   }
-  bg.cyl(0.085, 0.085, 0.56, 8, { at: [0, 0.41, -0.44], rot: [0, 0, PI / 2], color: 0x2f8795 });
+  bg.cyl(0.085, 0.085, 0.56, 8, { at: [0, 0.41, -0.44], rot: [0, 0, PI / 2], color: 0x686c5e, layer: T.CANVAS });
   bg.cyl(0.089, 0.089, 0.03, 8, { at: [0.14, 0.41, -0.44], rot: [0, 0, PI / 2], color: LEATHER, layer: T.FLAT });
   bg.cyl(0.089, 0.089, 0.03, 8, { at: [-0.14, 0.41, -0.44], rot: [0, 0, PI / 2], color: LEATHER, layer: T.FLAT });
-  bg.box(0.05, 0.03, 0.04, { at: [0, 0.3, 0.33], color: CYAN, emit: 1.6 });
+  for (const side of [-1,1]) {
+    const x=side*.365;
+    bg.tube([[x,-.060,.06],[x,-.073,.024],[x,-.15,-.008],[x,-.165,.009],
+      [x,-.165,.112],[x,-.15,.127],[x,-.075,.095],[x,-.06,.06]],.008,6,{color:0x766e5e,layer:T.METAL});
+  }
   add(bg, body);
 
   const saddle = new THREE.Object3D(); saddle.position.set(0, 0.425, -0.03); body.add(saddle);
@@ -86,49 +114,49 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   add(ng, neck);
   const mane = new THREE.Group(); mane.position.set(0, 0.36, -0.2); neck.add(mane);
   const mg = G();
-  mg.mat(CREAM, T.FLAT);
-  // overlapping soft locks falling to the left, a long one over the withers
-  for (let i = 0; i < 7; i++) {
-    const u = i / 6, y = -0.36 + u * 0.74, z = 0.035 + u * 0.03;
-    mg.sphere(0.1, 6, 4, { at: [0.035 + (i % 2) * 0.02, y, z - 0.02], rot: [-0.35, 0, 0.5 + (i % 3) * 0.12], scale: [0.5, 1.25 + (i % 2) * 0.25, 0.85], color: i % 2 ? CREAM : shadeC(CREAM, 0.88) });
+  for (let i=0; i<20; i++) {
+    const u=i/19, y=-.35+u*.73;
+    const drop=.105+.04*Math.sin(i*2.35);
+    const z=.012+.070*u;
+    // Locks lie down the crest and fall over the near side of the neck.
+    mg.tube([[.005,y,z],[.041,y-.022,z-.012],[.084,y-.060,z+.002],
+      [.098+.016*Math.sin(i),y-drop,z+.032]],.016,5,{color:shadeC(MANE,.79+.19*(i%3)),div:6});
   }
-  mg.sphere(0.08, 6, 4, { at: [0, -0.06, 0.02], scale: [0.55, 4.6, 0.7], color: shadeC(CREAM, 0.94) });
   add(mg, mane);
   const head = new THREE.Group(); head.position.set(0, 0.74, 0.03); neck.add(head);
   const hg = G();
   hg.mat(BAY, T.FLAT);
-  hg.sphere(0.155, 10, 7, { at: [0, 0.0, 0.05], scale: [0.86, 1, 1.12] });
-  hg.sphere(0.125, 7, 4, { at: [0, -0.09, 0.1], scale: [0.72, 1, 1.05], color: BAY_D });
-  hg.cyl(0.098, 0.135, 0.36, 9, { at: [0, -0.035, 0.29], rot: [PI / 2, 0, 0], scale: [0.8, 1, 1] });
-  hg.sphere(0.103, 7, 4, { at: [0, -0.04, 0.475], scale: [0.84, 0.92, 0.85], color: 0x3b2a22 });
-  hg.sphere(0.05, 6, 4, { at: [0, 0.075, 0.27], scale: [0.62, 0.5, 3.3], color: CREAM });
+  horseSurface(hg,[[-.09,.055,-.007,.106],[-.057,.109,-.075,.141],[.018,.142,-.124,.146],
+    [.094,.139,-.146,.126],[.16,.114,-.121,.112],[.262,.093,-.103,.086],
+    [.37,.079,-.100,.041],[.438,.086,-.119,.031],[.494,.077,-.120,.013],
+    [.531,.054,-.099,-.017]],{grad:.82});
   for (const k of [-1, 1]) {
     hg.cone(0.045, 0.15, 5, { at: [k * 0.075, 0.165, -0.03], rot: [-0.25, 0, k * -0.3], scale: [1, 1, 0.6] });
     hg.cone(0.028, 0.1, 4, { at: [k * 0.075, 0.155, -0.018], rot: [-0.25, 0, k * -0.3], scale: [1, 1, 0.5], color: 0xe0a890 });
-    hg.sphere(0.03, 5, 3, { at: [k * 0.112, 0.025, 0.15], scale: [0.6, 1.1, 1], color: 0x17120f });
-    hg.sphere(0.008, 4, 3, { at: [k * 0.126, 0.036, 0.158], color: 0xffffff, emit: 0.5 });
-    hg.sphere(0.016, 5, 3, { at: [k * 0.045, -0.02, 0.555], scale: [1, 1.2, 0.6], color: 0x17120f });
+    hg.sphere(0.03, 5, 3, { at: [k * 0.122, 0.046, 0.132], scale: [0.6, 1.1, 1], color: 0x17120f });
+    hg.sphere(0.008, 4, 3, { at: [k * 0.135, 0.054, 0.138], color: 0xc4b8a6 });
+    hg.sphere(0.016, 5, 3, { at: [k * 0.063, -0.040, 0.506], scale: [1, 1.2, 0.6], color: 0x17120f });
     // bridle cheek strap
-    hg.box(0.012, 0.03, 0.26, { at: [k * 0.122, -0.03, 0.2], rot: [0.12, k * -0.12, 0], color: ORANGE, layer: T.FLAT });
+    hg.box(0.012, 0.03, 0.26, { at: [k * 0.122, -0.03, 0.2], rot: [0.12, k * -0.12, 0], color: LEATHER, layer: T.FLAT });
   }
-  hg.torus(0.108, 0.014, 4, 10, { at: [0, -0.037, 0.375], scale: [0.82, 1, 1], color: ORANGE, layer: T.FLAT });
-  hg.torus(0.158, 0.014, 4, 10, { at: [0, -0.02, 0.06], rot: [0.5, 0, 0], scale: [0.86, 1.05, 1], color: ORANGE, layer: T.FLAT });
+  hg.torus(0.108, 0.014, 4, 10, { at: [0, -0.037, 0.375], scale: [0.82, 1, 1], color: LEATHER, layer: T.FLAT });
+  hg.torus(0.158, 0.014, 4, 10, { at: [0, -0.02, 0.06], rot: [0.5, 0, 0], scale: [0.86, 1.05, 1], color: LEATHER, layer: T.FLAT });
   // forelock
-  hg.cone(0.06, 0.2, 5, { at: [0, 0.15, 0.1], rot: [1.9, 0, 0], scale: [1, 1, 0.6], color: CREAM });
-  hg.cone(0.05, 0.16, 5, { at: [0.04, 0.16, 0.04], rot: [1.5, 0.5, 0], scale: [1, 1, 0.6], color: shadeC(CREAM, 0.9) });
+  hg.cone(0.06, 0.2, 5, { at: [0, 0.15, 0.1], rot: [1.9, 0, 0], scale: [1, 1, 0.6], color: MANE });
+  hg.cone(0.05, 0.16, 5, { at: [0.04, 0.16, 0.04], rot: [1.5, 0.5, 0], scale: [1, 1, 0.6], color: shadeC(MANE, 0.9) });
   add(hg, head);
 
   // ---- tail
   const tail1 = new THREE.Group(); tail1.position.set(0, 0.2, -0.8); body.add(tail1);
-  const tg1 = G(); tg1.mat(CREAM, T.FLAT);
+  const tg1 = G(); tg1.mat(MANE, T.FLAT);
   tg1.sphere(0.075, 6, 4, { color: BAY });
   tg1.sphere(0.1, 7, 4, { at: [0, -0.2, 0], scale: [0.8, 2.3, 0.75] });
-  tg1.sphere(0.08, 6, 4, { at: [0.03, -0.24, 0.02], scale: [0.8, 2.2, 0.7], color: shadeC(CREAM, 0.88) });
+  tg1.sphere(0.08, 6, 4, { at: [0.03, -0.24, 0.02], scale: [0.8, 2.2, 0.7], color: shadeC(MANE, 0.88) });
   add(tg1, tail1);
   const tail2 = new THREE.Group(); tail2.position.set(0, -0.4, 0); tail1.add(tail2);
-  const tg2 = G(); tg2.mat(shadeC(CREAM, 0.95), T.FLAT);
+  const tg2 = G(); tg2.mat(shadeC(MANE, 0.95), T.FLAT);
   tg2.sphere(0.105, 7, 4, { at: [0, -0.2, 0], scale: [0.85, 2.7, 0.75] });
-  tg2.sphere(0.075, 6, 4, { at: [-0.03, -0.3, 0.01], scale: [0.8, 2.6, 0.7], color: shadeC(CREAM, 0.86) });
+  tg2.sphere(0.075, 6, 4, { at: [-0.03, -0.3, 0.01], scale: [0.8, 2.6, 0.7], color: shadeC(MANE, 0.86) });
   add(tg2, tail2);
 
   // ---- legs (IK in root space)
@@ -149,7 +177,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
     const lg = G(); lg.mat(POINT, T.FLAT);
     lg.sphere(0.075, 6, 3, { scale: [0.9, 1.1, 1] });
     lg.cyl(0.052, 0.064, 0.34, 6, { at: [0, -0.19, 0] });
-    lg.cyl(0.088, 0.058, 0.13, 8, { at: [0, -0.385, 0], color: CREAM });
+    lg.cyl(0.088, 0.058, 0.13, 8, { at: [0, -0.385, 0], color: front && side > 0 ? CREAM : BAY_D });
     lg.cyl(0.098, 0.082, 0.085, 8, { at: [0, -0.478, 0.008], color: 0x26221f, layer: T.RUBBER });
     add(lg, lower);
     const joint = front ? new THREE.Vector3(side * 0.2, -0.2, 0.47) : new THREE.Vector3(side * 0.215, -0.16, -0.5);
@@ -266,7 +294,7 @@ function shadeC(c: number, k: number): number {
 
 export function makeHoverboard(): HoverboardRig & { stats: { meshes: number; tris: number } } {
   // art/mounts/board.py: one mesh. The lift pods are slot `glow`, the tail light `glow2`.
-  const inst = instantiate('board', { steel: 0xb4bcc5, dark: 0x2a2e35, rubber: 0x1e2024, glow: CYAN, glow2: 0xe5432e }, undefined, 1.6);
+  const inst = instantiate('board', { steel: 0xb4bcc5, dark: 0x2a2e35, rubber: 0x1e2024, glow: 0x88a8a4, glow2: 0xb67b58 }, undefined, 1.6);
   const root = new THREE.Group();
   root.add(inst.root);
   const mat = inst.material;

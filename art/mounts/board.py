@@ -7,7 +7,7 @@ import math
 
 from lib.kit import Model, PI
 
-ORANGE = 0xf28a2e; YELLOW = 0xffcf3a; INK = 0x23272e; SLATE = 0x4b535e; GREY = 0x8b939d; GUN = 0x343b46; CREAM = 0xf3e3c8
+ORANGE = 0x87533b; YELLOW = 0xb99b61; INK = 0x23272e; SLATE = 0x4b535e; GREY = 0x8b939d; GUN = 0x343b46; CREAM = 0xf3e3c8
 
 TEX = 512
 BUILD = dict(ao_dist=0.12, edge_dist=0.01, edge_w=0.004, scale=0.42, chip=1.0, grime=0.9, ao_min=0.36, edge_gain=0.36, edge_other=0.8, quality=84)
@@ -47,7 +47,7 @@ def make():
     m.box(0.15, 0.028, 0.03, at=(0, 0.07, 0.655), rot=(-0.5, 0, 0), bevel=0.01)
     m.box(0.16, 0.028, 0.03, at=(0, 0.062, -0.625), rot=(0.45, 0, 0), bevel=0.01)
     # tail light
-    m.glow(slot='glow2', emit=1.5, texel=1.0)
+    m.glow(slot='glow2', emit=.48, texel=1.0)
     m.box(0.12, 0.02, 0.016, at=(0, 0.03, -0.612), rot=(0.45, 0, 0), bevel=0.004)
 
     # ---- under the deck: a spine, truck plates, side rails ------------------------------------
@@ -69,7 +69,7 @@ def make():
     m.capsule(0.032, 0.11, 8, at=(0, -0.112, 0), rot=(PI / 2, 0, 0))
     m.steel(texel=0.9)
     m.cyl(0.035, 0.035, 0.02, 8, at=(0, -0.112, 0), rot=(PI / 2, 0, 0))
-    m.glow(emit=1.2, texel=0.8)
+    m.glow(emit=.46, texel=0.8)
     m.box(0.012, 0.012, 0.05, at=(0, -0.145, 0.04), bevel=0)
 
     # ---- lift pods ----------------------------------------------------------------------------
