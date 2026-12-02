@@ -1,3 +1,5 @@
+import { HallExhaust, exhaustCase } from './titan-exhaust';
+import { hallGlazing, windowWall } from './titan-windows';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
@@ -55,15 +57,8 @@ const PHASE_SUB = ['', 'Phase 1 · Stacked', 'Phase 2 · Unpacked', 'Phase 3 · 
 // Static shell
 // ------------------------------------------------------------------------------------------------
 /** Arched furnace-hall glazing. Recess, pale ribbed glass, and projecting sill have separate depths. */
-function clerestory(g: Geo, bay: number) {
-  const outline=(r:number,base:number,head:number):Array<[number,number]>=>{
-    const pts:Array<[number,number]>=[[-r,base],[r,base]];
-    for(let i=0;i<=12;i++){const a=i*Math.PI/12;pts.push([r*Math.cos(a),head+r*Math.sin(a)]);}
-    return pts;
-  };
+function clerestory(g: Geo) {
   const {halfWidth:r, spring:head, sill:foot}=HALL_GLAZING;
-  g.extrude(outline(r+0.45,foot-0.34,head),0.5,{at:[0,0,-0.29],color:0x514b40,layer:T.METAL});
-  g.extrude(outline(r,foot,head),0.12,{at:[0,0,-0.57],color:bay%8<4?0xacb8ba:0x81959d,emit:0.38,grad:0.61});
   for(const frac of [-0.5,0,0.5]){
     const x=r*frac, top=head+Math.sqrt(r*r-x*x);
     g.box(0.16,top-foot,0.22,{at:[x,(top+foot)/2,-0.73],color:0x47453e,layer:T.METAL});
@@ -110,8 +105,8 @@ export function build(game: Game) {
             crate(g, 1.4, { x: cx, y: j * 1.4, z: cz, ry: cx + j * 0.5, color: j % 2 ? 0xb98548 : PAL.crate, alt: j % 2 === 1, col: j === 0 });
           return;
         }
-        g.box(W, H, 4, { at: [0, H / 2, 2], color: 0xb4a997, layer: T.BRICK, col: true, grad: 0.65, uvScale: 0.20 });
-        clerestory(g,i);
+        windowWall(g,W,k === 2);
+        clerestory(g);
         // seam rib + light strip
         g.box(1.4, H - 2, 1.7, { at: [W / 2 - 0.25, (H - 2) / 2, -0.6], color: PAL.slateLight, layer: T.METAL, grad: 0.5 });
         g.cyl(0.22,0.22,28,8,{at:[W/2-0.25,29,-1.52],color:0x82735c,layer:T.METAL});
@@ -149,17 +144,7 @@ export function build(game: Game) {
           g.box(W, 0.8, 1.9, { at: [0, 5.3, -0.9], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.35 });
         }
         if (k === 2) {
-          // giant extraction fan
-          g.cyl(5.4, 5.4, 0.7, 20, { at: [0, 28, -0.25], rot: [Math.PI / 2, 0, 0], color: PAL.slateDeep, layer: T.METAL });
-          // (a dark throat with a lit rim and a guard over the blades: a flat lit disc behind them read as a sticker on the wall)
-          g.cyl(4.5, 4.5, 0.1, 20, { at: [0, 28, -0.64], rot: [Math.PI / 2, 0, 0], color: 0x123842, emit: 0.3 });
-          g.torus(4.3, 0.16, 6, 28, { at: [0, 28, -0.72], color: 0x9a8162, layer: T.METAL });
-          for (const rr of [1.9, 3.3]) g.torus(rr, 0.07, 5, 24, { at: [0, 28, -1.16], color: PAL.slateDark, layer: T.METAL });
-          for (let b = 0; b < 4; b++) g.box(9.6, 0.12, 0.12, { at: [0, 28, -1.16], rot: [0, 0, (b / 4) * Math.PI + 0.2], color: PAL.slateDark, layer: T.METAL });
-          g.torus(5.1, 0.5, 8, 28, { at: [0, 28, -0.7], color: 0x796c58, layer: T.METAL });
-          for (let b = 0; b < 6; b++) { const ba = (b / 6) * TAU + i; g.box(1.1, 4.3, 0.16, { at: [-Math.sin(ba) * 2.4, 28 + Math.cos(ba) * 2.4, -0.85], rot: [0, 0.35, ba], color: PAL.slateDark, layer: T.METAL }); }
-          g.cyl(0.9, 0.9, 0.5, 10, { at: [0, 28, -0.95], rot: [Math.PI / 2, 0, 0], color: PAL.orangeDeep, layer: T.METAL });
-          for (const sx of [-1, 1]) g.box(0.5, 20, 0.5, { at: [sx * 3.6, 8 + 10, -0.3], color: PAL.orangeDeep, layer: T.METAL });
+          exhaustCase(g);
         } else if (k === 1 || k === 3) {
           // floodlight bank housing (the lenses are a dynamic mesh so they can change colour)
           g.box(5.2, 0.5, 1.9, { at: [0, 25.1, -0.95], color: PAL.slateDeep, layer: T.METAL });
@@ -258,6 +243,8 @@ export class Arena implements System {
   rescues = 0;
   titan: Mob | null = null;
   private group = new THREE.Group();
+  private glazing?: THREE.InstancedMesh;
+  private exhaust = new HallExhaust();
   private timers: Timer[] = [];
   private t = 0;
   // doors / portals
@@ -293,6 +280,7 @@ export class Arena implements System {
 
   constructor(private game: Game) {
     const g = game;
+    this.group.add(this.exhaust.mesh);
     g.scene.add(this.group); this.group.visible = false;
     for (const n of ['arena', 'arena_roof']) { const m = g.chunks.namedMeshes.get(n); if (m) m.castShadow = false; }
     g.floors.push(() => (g.interior === 'arena' ? Y : null));
@@ -496,6 +484,7 @@ export class Arena implements System {
   enter() {
     const g = this.game;
     void g.travel({ x: X, y: Y, z: SPAWN_Z, yaw: Math.PI, interior: 'arena', look: this.look, onArrive: () => {
+      if (!this.glazing) { this.glazing = hallGlazing(); this.group.add(this.glazing); }
       this.group.visible = true;
       this.retry = false;
       this.reset();
@@ -1119,6 +1108,7 @@ export class Arena implements System {
     this.entryLift.setOpen(this.entryLift.open + Math.max(-rdt, Math.min(rdt, entryReady - this.entryLift.open)));
     if (g.interior !== 'arena') { if (!g.travelling) this.shutdown(); return; }   // left by some other road (fast travel, dev teleport)
     this.t += rdt;
+    this.exhaust.update(dt, this.vents.some(v => v.fire));
     const pl = g.player, m = this.titan;
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); q.fn(); } }
     // door
