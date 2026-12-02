@@ -165,13 +165,13 @@ function limestoneSpur(g:Geo,r:Rng,size:number) {
   }
 }
 
-/** Glowing cyan sparkbloom + pale daisies: small accents in the gold. */
+/** Blue field scabious grows on wiry stems among the white meadow flowers. */
 export function sparkbloom(g: Geo, r: Rng) {
   const n = r.int(2, 5);
   for (let i = 0; i < n; i++) {
     const x = r.range(-0.6, 0.6), z = r.range(-0.6, 0.6), h = r.range(0.35, 0.65);
     g.box(0.025, h, 0.025, { at: [x, h / 2, z], color: 0x6a8a6a, layer: T.FLAT, sway: 0.25, col: 'none' });
-    g.ico(0.06, 0, { at: [x, h + 0.04, z], color: PAL.cyan, emit: 0.9, layer: T.FLAT, sway: 0.3, flat: true, col: 'none' });
+    g.ico(0.06, 0, { at: [x, h + 0.04, z], color: r.pick([0x8075a3,0x9992be,0x8b84af]), layer: T.FLAT, sway: 0.3, flat: true, col: 'none' });
   }
   g.sway(0);
 }

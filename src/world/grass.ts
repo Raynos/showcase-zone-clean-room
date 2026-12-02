@@ -234,13 +234,19 @@ uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
         .replace('#include <map_fragment>', /* glsl */ `
 vec4 tuft = texture2D(uTuft, vTuft);
 // far cards keep their body as the cut-out thins in the small mips
-diffuseColor.a = tuft.a * (1.0 + min(vFar * 0.012, 0.32));
+vec2 patchUV = vec2(fract(vTuft.x * 4.0), vTuft.y);
+float edge = smoothstep(.025,.12,min(patchUV.x,1.0-patchUV.x));
+float variety = floor(vTuft.x * 4.0);
+// Keep overhanging oat seed heads out of the neighboring tussock's sample.
+if (variety == 2.0) edge *= 1.0 - smoothstep(.54,.68,patchUV.y);
+if (variety == 1.0) edge *= smoothstep(.04,.21,1.0-patchUV.x + patchUV.y*.18);
+diffuseColor.a = tuft.a * edge * (1.0 + min(vFar * 0.012, 0.32));
 float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
 // Pigment comes from each blade and flower. Ground cover sets the local soil and moisture tint.
 vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),vec3(1.20));
 float dry = smoothstep(.32,.91,vRnd);
-vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.36) * mix(vec3(.92,.98,.92),vec3(1.12,1.02,.87),dry);
+vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.36) * mix(vec3(.81,.86,.64),vec3(.98,.77,.48),dry);
 gc *= mix(.46,.89,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
@@ -250,7 +256,7 @@ totalEmissiveRadiance += vLamp * diffuseColor.rgb;
   vec3 vd = normalize(vGW - cameraPosition);
   float back = pow(max(dot(vd, uSunDir), 0.0), 3.0);
   float tp = clamp(vTip, 0.0, 1.0);
-  totalEmissiveRadiance += uSunCol * vGCol * back * tp * tp * 0.3;
+  totalEmissiveRadiance += uSunCol * diffuseColor.rgb * back * tp * tp * 0.18;
 }`);
     };
     mat.customProgramCacheKey = () => `grass${size}|${T.toFixed(5)}|${bladeW}|${bladeH}|${fadeIn}|${flowers}`;

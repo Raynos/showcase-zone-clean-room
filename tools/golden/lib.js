@@ -70,7 +70,7 @@
       g.player.teleport(x, (y === null ? g.groundY(x, z, 1e3) : y) + 0.1, z, yaw);
     },
     /** face the hero toward a point */
-    face(x, z) { const p = G.game.player; p.yaw = Math.atan2(x - p.pos.x, z - p.pos.z); if (p.rig?.root) p.rig.root.rotation.y = p.yaw; },
+    face(x, z) { const p = G.game.player; p.yaw = Math.atan2(x - p.pos.x, z - p.pos.z); p.root.rotation.y = p.yaw; },
     yawTo(x, z) { const p = G.game.player.pos; return Math.atan2(x - p.x, z - p.z); },
 
     // ---- camera ----

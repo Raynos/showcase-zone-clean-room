@@ -110,7 +110,7 @@ export function fitLook(look: HumanLook): Fit {
       hide: () => false,
       bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.80,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
-      ribbons: [{ n: 10, segLen: 0.113, w0: 0.171, w1: 0.108, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.68, stiff: 0.22, phase: 0 }],
+      ribbons: [{ n: 12, segLen: 0.071, w0: 0.111, w1: 0.067, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.83, stiff: 0.10, phase: 0 }],
       face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
     };
   }

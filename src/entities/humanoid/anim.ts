@@ -201,7 +201,7 @@ function carry(P: Pose, hp: HumanPose, mv: number, swR: number, swL: number) {
   const br = Math.sin(hp.time * 1.7) * 0.006;
   if (w === 'sword') {
     handC(P, R, -0.3, lerp(-0.25, -0.27, mv) + br, lerp(0.1, -0.03 + 0.05 * swR, mv),
-      lerp(-0.12, -0.3, mv), lerp(-0.4, -0.1, mv), lerp(0.9, -0.95, mv), 0, -1, lerp(-0.4, 0.1, mv));
+      lerp(-0.50, -0.3, mv), lerp(-0.39, -0.1, mv), lerp(0.78, -0.95, mv), 0, -1, lerp(-0.4, 0.1, mv));
     P.elbow[R].set(-0.6, -0.2, -1);
   } else if (w === 'spear') {
     handC(P, R, -0.31, lerp(-0.1, -0.22, mv) + br, lerp(0.12, 0.02 + 0.04 * swR, mv),
@@ -230,7 +230,7 @@ function idle(P: Pose, hp: HumanPose, st: AnimState) {
   const br = Math.sin(t * 1.7), shift = noise1(t * 0.31), look = noise1(t * 0.17 + 5);
   const armed = hp.drawn && hp.weapon !== 'none';
   P.hipsPos.x = shift * 0.018;
-  P.hipsPos.y = SK.hipY - 0.006 - br * 0.004 - (armed ? 0.035 : 0);
+  P.hipsPos.y = SK.hipY - 0.006 - br * 0.004 - (armed ? 0.076 : 0);
   qe(P.hipsQ, 0.01, armed ? -0.28 : 0, shift * 0.025);
   qe(P.spineQ, 0.015 + br * 0.008, armed ? 0.1 : 0, -shift * 0.02);
   qe(P.chestQ, -0.02 - br * 0.014, armed ? 0.1 : 0, -shift * 0.012);
@@ -240,8 +240,8 @@ function idle(P: Pose, hp: HumanPose, st: AnimState) {
     hand(P, s, k * (0.275 + br * 0.004), -0.33 + br * 0.006, 0.05 + noise1(t * 0.4 + s * 3) * 0.012);
   }
   if (armed) {
-    foot(P, L, 0.13, SK.ankle, 0.13, 0, 0.1);
-    foot(P, R, -0.16, SK.ankle, -0.15, 0, -0.45);
+    foot(P, L, 0.215, SK.ankle, 0.15, 0, 0.10);
+    foot(P, R, -0.245, SK.ankle, -0.19, 0, -0.29);
     P.knee[R].set(-0.5, 0, 1);
   }
   carry(P, hp, 0, 0, 0);
