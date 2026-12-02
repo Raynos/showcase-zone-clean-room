@@ -162,6 +162,7 @@ export class Mob implements Hittable {
     this.flank = (this.id % 2 ? 1 : -1) * rand(0.5, 1.1);
     this.mech = makeMech(this, o);
     this.attacks = this.mech?.extra.length ? [...this.def.attacks, ...this.mech.extra] : this.def.attacks;
+    if (this.mech?.kind === 'brood') this.pose.broodPacked = this.attacks.find(a => a.id === 'unpack')?.count;
   }
   private get brk() { return this.isBoss ? BREAK.boss : this.cls === 'elite' ? BREAK.elite : BREAK.common; }
   /** stagger damage that breaks this robot */
@@ -690,6 +691,7 @@ export class Mob implements Hittable {
   private beginAttack(a: AttackDef) {
     const g = this.mobs.game;
     this.atk = a; this.locked = false; this.laneL = 0;
+    if (this.mech?.kind === 'brood' && a.id === 'unpack') this.pose.broodPacked = a.count;
     this.cds.set(a.id, a.cd * rand(0.9, 1.2));
     this.mobs.claim(this);
     this.setState('windup');
@@ -893,6 +895,7 @@ export class Mob implements Hittable {
             const brood = this.mech?.kind === 'brood';
             const m = this.mobs.spawn(a.summon!, { level: Math.max(1, this.level - (brood ? 1 : 2)), x, z, floor: this.floor ?? undefined, aggro: true, noLoot: true, xpMul: brood ? 0.1 : 0.25, leash: brood ? 60 : 400, hpMul: brood ? 0.4 : 1, scale: brood ? 0.62 : undefined, name: brood ? 'Mite Larva' : undefined });
             m.summoner = this;
+            if (brood && this.pose.broodPacked !== undefined) this.pose.broodPacked = Math.max(0, this.pose.broodPacked - 1);
             fx.ring(m.pos, 3, 0x7ff0ff, 0.5, 2);
           });
         }

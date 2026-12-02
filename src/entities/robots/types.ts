@@ -51,6 +51,8 @@ export interface RobotPose {
   /** Progress of Unit 7’s shift clock and the position of its overtime flag. */
   deadline?: number;
   overtime?: boolean;
+  /** Larvae still seated in a named brood carrier's loading tray. */
+  broodPacked?: number;
   /**
    * What kind of attack a 'windup' is building to, when the rig has a pose of its own for it:
    * 'channel' (a held beam: the Plumb Drone locks on and hangs dead still) or 'spin' (a sweeping

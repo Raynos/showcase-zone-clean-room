@@ -11,7 +11,7 @@ Bones (driven by src/entities/robots/mite.ts):
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import foundry, mite_brood
 
 TEX = 512
 BUILD = dict(ao_dist=0.22, edge_dist=0.02, edge_w=0.008, scale=1.0)
@@ -243,5 +243,7 @@ def make():
         m.box(.084, .044, .112, at=(side*.075, -.45, 0), bevel=.009)
     m.mat(lod=0)
     foundry.mite(m)
+    for variant in ('elite', 'nightElite'):
+        mite_brood.rack(m, variant)
     m.thin_far(0.13)
     return m

@@ -8,6 +8,9 @@ export function makeMite(look: RobotLook): RobotRig {
   const p = rig.paint;
   const b = rig.useModel('mite', { glow2: p.glow2 === p.glow ? 0xff6a3a : p.glow2 });
   const { chassis, lid, jawL, jawR } = b;
+  const rack = b['opt_' + look.variant + '_rack'];
+  const pods = rack ? Array.from({ length: 4 }, (_, i) => b['opt_' + look.variant + '_pod' + i]) : [];
+  let lastPacked: number | undefined, releasedAt = 0;
   const legs = Array.from({ length: 6 }, (_, i) => {
     const side = i < 3 ? 1 : -1;
     const fan = (1 - i % 3) * 0.55;
@@ -126,11 +129,44 @@ export function makeMite(look: RobotLook): RobotRig {
     } else if (a === 'roar') {
       tg.pitch = -0.4; tg.lid = 1.2 + Math.sin(tm * 50) * 0.06; tg.y = 0.03; tg.z = Math.sin(tm * 60) * 0.01; tg.spread = 1.15; tg.yaw = 0;
     }
+    if (pose.broodPacked !== undefined) {
+      if (pose.cue === 'summon' && a === 'windup') {
+        const open = ss(.06, .72, t);
+        tg.lid = .43 + 1.25 * open; tg.pitch = -.05 * open;
+        tg.jaws = .14 + .43 * open; tg.spread = 1 + .42 * open;
+      } else if (pose.cue === 'summon' && (a === 'attack2' || a === 'recover')) {
+        const close = a === 'recover' ? ss(.42, 1, t) : 0;
+        tg.lid = 1.68 - .94 * close;
+      } else if (a === 'idle' || a === 'move') {
+        tg.lid += pose.broodPacked ? .31 : .48;
+      }
+    }
     const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' ? 30 : 20);
     chassis.position.set(0, 0.42 + c.y + c.jump, c.z);
     chassis.rotation.set(c.pitch, c.yaw, c.roll + c.flip * Math.PI);
     chassis.scale.set(1 + (1 - c.sq) * 0.5, c.sq, 1 + (1 - c.sq) * 0.5);
     lid.rotation.x = -c.lid;
+    if (rack) {
+      // Cam followers lift the rear first. With the lid down, the entire load
+      // nests below the planks. The open centre leaves the power cell exposed.
+      const lift = ss(.54, 1.47, c.lid);
+      rack.scale.setScalar(pose.broodPacked === undefined ? .0001 : 1);
+      rack.position.y = -.058 + .328 * lift;
+      rack.rotation.x = .46 * lift;
+      const packed = pose.broodPacked;
+      if (packed !== lastPacked) { lastPacked = packed; releasedAt = tm; }
+      const firstPacked = pods.length - (packed ?? 0);
+      // A spring lifts the next capsule out of its shoe before the transfer
+      // flash. Its successor starts to rise on the preceding larva's birth.
+      const eject = a === 'windup' && pose.cue === 'summon' ? ss(.80, 1, t)
+        : firstPacked > 0 ? ss(0, .15, tm - releasedAt) : 0;
+      for (let i = 0; i < pods.length; i++) {
+        const stroke = i === firstPacked ? eject : 0;
+        pods[i].position.y = .047 + .103 * stroke;
+        pods[i].rotation.x = -.14 * stroke;
+        pods[i].scale.setScalar(i < firstPacked ? .0001 : 1);
+      }
+    }
     jawL.rotation.y = -c.jaws; jawR.rotation.y = c.jaws;
     if (c.flip < .03 && a !== 'spawn') {
       placeFeet(c.amp, c.spread, c.tuck, c.jump);
