@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ASHLAR, BRASS, IRON, OXIDE, stoneArch } from './millwork';
+import { distancePost, firingGallery, proofButts, proofTarget, targetBed } from './proof-range';
+import { ASHLAR, BRASS, IRON, OAK } from './millwork';
 import { Rng, TAU, clamp, easeOutBack, rand } from '../../core/util';
 import { enemyHp } from '../../data/balance';
 import type { Game } from '../../game';
@@ -39,99 +40,44 @@ export function build(game: Game) {
 
   // ---- firing shed ----
   g = chunks.solid(-42, -108);
-  g.at(-41.6, Y, -108.5, 0, () => {
-    const L = 18.6, D = 5;
-    g.box(D, 0.16, L, { at: [0, 0.03, 0], color: 0xb98548, layer: T.PLANKS, uvScale: 0.6, col: true });
-    // posts + roof
-    for (const sx of [-1, 1]) for (let i = 0; i <= 4; i++) {
-      const z = -L / 2 + 0.2 + (i / 4) * (L - 0.4);
-      g.box(0.2, 3.3, 0.2, { at: [sx * (D / 2 - 0.15), 1.65, z], color: PAL.woodDark, layer: T.PLANKS, col: sx > 0 || i % 2 === 0, grad: 0.75 });
-      g.box(0.14, 0.14, 0.9, { at: [sx * (D / 2 - 0.15), 2.85, z], rot: [0, 0, 0], color: PAL.woodDark, layer: T.PLANKS });
-    }
-    g.box(D + 1.4, 0.16, L + 0.8, { at: [-0.2, 3.5, 0], rot: [0, 0, 0.12], color: PAL.orangeDeep, layer: T.ROOF, uvScale: 0.5, col: true });
-    g.box(D + 1.5, 0.1, 0.24, { at: [-0.2, 3.44, -L / 2 - 0.35], rot: [0, 0, 0.12], color: PAL.slateDark, layer: T.METAL });
-    g.box(D + 1.5, 0.1, 0.24, { at: [-0.2, 3.44, L / 2 + 0.35], rot: [0, 0, 0.12], color: PAL.slateDark, layer: T.METAL });
-    g.box(0.1, 0.5, L + 0.8, { at: [-D / 2 - 0.75, 3.12, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-    // counter along the firing line with lane dividers
-    g.box(0.7, 0.12, L - 0.4, { at: [-D / 2 + 0.1, 1.02, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.9 });
-    g.box(0.5, 0.94, L - 0.6, { at: [-D / 2 + 0.1, 0.5, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.5, col: true });
-    for (let i = 0; i <= 4; i++) {
-      const z = -L / 2 + 0.3 + i * 4.5;
-      g.box(1.5, 2.3, 0.12, { at: [-D / 2 + 0.6, 1.15, z], color: PAL.slateDark, layer: T.PANEL, col: true });
-      g.box(1.52, 0.2, 0.14, { at: [-D / 2 + 0.6, 2.2, z], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
-    }
-    // lane numbers hanging from the eave, readable from inside the shed
-    for (let i = 0; i < 4; i++) {
-      const z = LANES[i] + 108.5;
-      g.box(1.0, 0.7, 0.08, { at: [-D / 2 - 0.3, 2.75, z], rot: [0, Math.PI / 2, 0], color: PAL.slateDeep, layer: T.PANEL });
-      g.push().translate(-D / 2 - 0.25, 2.75, z).rotateY(Math.PI / 2); pixelText(g, String(i + 1), 0.09, { color: PAL.cyan, emit: 2 }); g.pop();
-      // ammo crates and quivers on the counter
-      if (i % 2 === 0) g.cyl(0.14, 0.12, 0.4, 8, { at: [-D / 2 + 0.2, 1.28, z + 1.3], color: 0x7a5a3c, layer: T.PLANKS });
-      else crate(g, 0.4, { x: -D / 2 + 0.15, y: 1.08, z: z - 1.2, col: false, alt: true });
-      for (let k = 0; k < 4 && i % 2 === 0; k++) g.box(0.02, 0.5, 0.02, { at: [-D / 2 + 0.2 + (k - 1.5) * 0.04, 1.6, z + 1.3 + (k % 2) * 0.05], rot: [0.1 * (k - 1.5), 0, 0.08 * (k - 1.5)], color: k % 2 ? PAL.cyan : PAL.cream, emit: k % 2 ? 1.2 : 0 });
-    }
-    // back wall: weapon racks and benches
-    g.box(0.14, 2.2, L - 1.2, { at: [D / 2 - 0.05, 1.3, 0], color: 0xa9753f, layer: T.PLANKS, uvScale: 0.7, col: true });
-    for (let i = 0; i < 5; i++) {
-      const z = -L / 2 + 2 + i * 3.6;
-      rack(g, D / 2 - 0.3, 0.1, z, -Math.PI / 2, i);
-    }
-    stringLights(g, [-D / 2 + 0.2, 3.1, -L / 2 + 0.2], [-D / 2 + 0.2, 3.1, 0], 9, 0.35);
-    stringLights(g, [-D / 2 + 0.2, 3.1, 0], [-D / 2 + 0.2, 3.1, L / 2 - 0.2], 9, 0.35);
-    g.at(0.9, 0.1, L / 2 - 1.4, Math.PI, () => workbench(g, 2.2));
-    g.at(1.2, 0.1, -L / 2 + 1.2, 0, () => { barrel(g, 0.9); crate(g, 0.8, { x: -1.1, z: 0.2, ry: 0.3 }); });
-  });
+  g.at(-41.6, Y, -108.5, 0, () => firingGallery(g));
 
-  // ---- lanes: gravel floor, dividers, distance marks ----
   g = chunks.solid(-70, -108);
-  const laneLen = FIRE_X - BACK_X;
   g.at(0, Y, 0, 0, () => {
-    for (let i = 0; i <= 4; i++) {
-      const z = -99.5 - i * 4.5;
-      // low divider kerb, broken up so the lanes can be crossed
-      for (let s = 0; s < 6; s++) g.box(laneLen / 6 - 2.2, 0.22, 0.24, { at: [FIRE_X - 3 - (s + 0.5) * ((laneLen - 4) / 6), 0.08, z], color: i === 0 || i === 4 ? PAL.concrete : PAL.slate, layer: T.CONCRETE, uvScale: 0.6 });
+    for (const z of [-99.5, -104, -108.5, -113, -117.5]) {
+      // Low courses of dressed stone mark the lane edges, with breaks at each distance.
+      for (let section = 0; section < MARKS.length; section++) {
+        const end = MARKS[section], start = section ? MARKS[section - 1] : 0;
+        const span = end - start - 1.8;
+        g.box(span, 0.14, 0.24, { at: [FIRE_X - (end + start) / 2, 0.035, z], color: ASHLAR, layer: T.FREESTONE, uvScale: 0.65 });
+      }
     }
     for (const m of MARKS) {
       const x = FIRE_X - m;
-      g.box(0.3, 0.05, 18, { at: [x, 0.02, -108.5], color: PAL.cream, layer: T.FLAT });
-      for (const z of [-99.1, -117.9]) {
-        g.box(0.16, 2.2, 0.16, { at: [x, 1.1, z], color: PAL.slateDark, layer: T.METAL, col: true });
-        g.box(0.12, 0.7, 1.5, { at: [x, 2.3, z], color: PAL.slateDeep, layer: T.PANEL });
-        g.push().translate(x + 0.08, 2.3, z).rotateY(Math.PI / 2); pixelText(g, m + 'M', 0.085, { color: m >= 40 ? PAL.red : PAL.amber, emit: 1.2 }); g.pop();
-        g.sphere(0.11, 6, 5, { at: [x, 2.78, z], color: PAL.cyan, emit: 2.2 });
-      }
+      for (const z of [-99.1, -117.9]) g.at(x, 0, z, 0, () => distancePost(g, m));
     }
   });
-  // ---- backstop berm ----
-  g = chunks.solid(-98, -108);
-  g.at(BACK_X, Y, -108.5, 0, () => {
-    g.box(1.3, 4.2, 19.5, { at: [0, 2.1, 0], color: ASHLAR, layer: T.BRICK, uvScale: 0.32, col: true, grad: 0.7 });
-    g.box(1.5, 0.3, 19.7, { at: [0, 4.3, 0], color: PAL.slateDark, layer: T.METAL });
-    for (let i = 0; i < 5; i++) {
-      const z=-9.4+i*4.7;
-      g.box(0.78,4.4,0.58,{at:[0.50,2.2,z],color:ASHLAR,layer:T.BRICK,uvScale:0.45,col:'none'});
-      g.box(0.94,0.25,0.76,{at:[0.5,4.4,z],color:BRASS,layer:T.ROCK,col:'none'});
-      if(i<4)g.at(0.84,0,z+2.35,Math.PI/2,()=>stoneArch(g,2.03,1.28,2.62,0.28,0.44));
-    }
-    // big painted bullseye
-    for (const [r, c] of [[1.86, PAL.cream], [1.37, OXIDE], [0.84, PAL.cream], [0.41, IRON]] as const)
-      g.cyl(r, r, 0.065 + (2 - r) * 0.035, 24, { at: [0.97, 2.3, 0], rot: [0, 0, Math.PI / 2], color: c, layer: T.TIMBER });
-    g.at(0.95, 0, 0, Math.PI / 2, () => sandbags(g, 18.5, 3));
-    // crate steps up to the top (south end), where a cog waits
-    crate(g, 1.1, { x: 2.3, z: 11.6 }); crate(g, 1.1, { x: 1.15, z: 11.6, alt: true }); crate(g, 1.1, { x: 1.15, y: 1.1, z: 11.6 });
-    crate(g, 1.1, { x: 0, z: 11.6 }); crate(g, 1.1, { x: 0, y: 1.1, z: 11.6, alt: true }); crate(g, 1.1, { x: 0, y: 2.2, z: 11.6 });
-    crate(g, 1.0, { x: 0, y: 3.3, z: 10.4, ry: 0.2 });
-  });
-  // hay backstops + hinge bases for every lane target
-  g = chunks.solid(-70, -108);
+  // The front of the coping clears the full downstroke of the 52 m silhouettes.
+  g = chunks.solid(BACK_X, -108.5);
+  g.at(BACK_X - 1.05, Y, -108.5, Math.PI / 2, () => proofButts(g));
+
   for (const t of LANE_TARGETS) {
-    g.at(t.x - 1.3, Y, t.z, 0, () => { if (!t.move) { hayBale(g, { ry: Math.PI / 2 }); hayBale(g, { ry: Math.PI / 2, y: 0.75 }); } });
-    if (t.move) g.at(t.x, Y, (t.z + t.move) / 2, 0, () => {
-      g.box(0.5, 0.16, Math.abs(t.move! - t.z) + 1.6, { at: [0, 0.08, 0], color: PAL.slateDark, layer: T.METAL, col: true });
-      g.box(0.14, 0.06, Math.abs(t.move! - t.z) + 1.2, { at: [0, 0.19, 0], color: PAL.cyan, emit: 1.4 });
-      for (const s of [-1, 1]) g.box(0.7, 0.5, 0.3, { at: [0, 0.25, s * (Math.abs(t.move! - t.z) / 2 + 0.8)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
+    g = chunks.solid(t.x, t.z);
+    if (t.move === undefined) {
+      g.at(t.x, Y, t.z, Math.PI / 2, () => targetBed(g));
+      continue;
+    }
+    const travel = Math.abs(t.move - t.z);
+    g.at(t.x, Y, (t.z + t.move) / 2, 0, () => {
+      const ties = Math.ceil(travel / 0.85);
+      for (let i = 0; i <= ties; i++) {
+        g.box(2.25, 0.10, 0.26, { at: [-0.80, -0.055, (i / ties - 0.5) * (travel + 1.5)], color: OAK, layer: T.TIMBER });
+      }
+      for (const x of [0, -1.6]) {
+        g.box(0.12, 0.08, travel + 1.85, { at: [x, 0.035, 0], color: IRON, layer: T.METAL });
+        for (const side of [-1, 1]) g.box(0.25, 0.30, 0.18, { at: [x, 0.17, side * (travel / 2 + 0.87)], color: BRASS, layer: T.BRASS });
+      }
     });
-    else g.at(t.x, Y, t.z, 0, () => g.box(0.5, 0.2, 0.9, { at: [0, 0.1, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.03 }));
   }
 
   // ---- dummy ring ----
@@ -192,7 +138,7 @@ export function build(game: Game) {
       const a = (i / 3) * TAU + 0.35 + TAU / 18;
       g.at(Math.sin(a) * (RUSH.r + 2.6), 0, Math.cos(a) * (RUSH.r + 2.6), a, () => { if (i === 1) crateStack(g, rng, 5, { stripe: true }); else { barrel(g, 1, { x: -0.6 }); barrel(g, 0.9, { x: 0.5, z: 0.3 }); hayBale(g, { x: 0, z: -1.1, ry: 0.4 }); } });
     }
-    for (const t of RUSH_TARGETS) g.box(0.5, 0.2, 0.9, { at: [t.x - RUSH.x, 0.1, t.z - RUSH.z], rot: [0, t.yaw, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.03 });
+    for (const t of RUSH_TARGETS) g.at(t.x - RUSH.x, 0, t.z - RUSH.z, t.yaw, () => targetBed(g));
   });
   g.at(RUSH.x + RUSH.r + 3.2, Y - 0.05, RUSH.z + 1.0, Math.PI / 2, () => courseBoard(g, 'TARGET RUSH', ['TIMED - 10 TARGETS', 'ANY WEAPON'], { w: 5 }));
   // flags
@@ -248,38 +194,17 @@ const DUMMIES: Array<{ x: number; z: number; tier: 0 | 1 | 2 | 3 }> = [
   { x: RING.x + 3.6, z: RING.z + 4.5, tier: 1 }, { x: RING.x + 5.6, z: RING.z + 2.2, tier: 2 },
 ];
 
-function targetMesh(bot: boolean): THREE.Mesh {
-  return dynMesh((g) => {
-    g.box(0.12, 1.0, 0.09, { at: [0, 0.5, -0.04], color: PAL.slateDark, layer: T.METAL });
-    g.box(0.5, 0.1, 0.12, { at: [0, 0.06, -0.04], color: PAL.orange, layer: T.METAL });
-    if (bot) {
-      // plywood robot cut-out
-      g.box(0.95, 0.8, 0.07, { at: [0, 1.35, 0], color: PAL.orange, layer: T.PLANKS, uvScale: 1, bevel: 0.03 });
-      g.box(0.55, 0.42, 0.07, { at: [0, 1.96, 0], color: 0xd6a66a, layer: T.PLANKS, bevel: 0.03 });
-      for (const s of [-1, 1]) { g.box(0.16, 0.5, 0.06, { at: [s * 0.3, 0.85, 0], color: PAL.slate, layer: T.PLANKS }); g.box(0.18, 0.62, 0.06, { at: [s * 0.6, 1.36, 0], rot: [0, 0, s * 0.3], color: PAL.slate, layer: T.PLANKS }); }
-      g.box(0.36, 0.1, 0.03, { at: [0, 1.98, 0.045], color: PAL.cyan, emit: 1.3 });
-      g.cyl(0.22, 0.22, 0.03, 14, { at: [0, 1.35, 0.045], rot: [Math.PI / 2, 0, 0], color: PAL.cream });
-      g.cyl(0.1, 0.1, 0.035, 12, { at: [0, 1.35, 0.05], rot: [Math.PI / 2, 0, 0], color: PAL.red, emit: 1.4 });
-    } else {
-      g.cyl(0.62, 0.62, 0.07, 22, { at: [0, 1.5, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cream, layer: T.PLANKS, uvScale: 1.2 });
-      g.torus(0.6, 0.045, 4, 22, { at: [0, 1.5, 0], color: PAL.slateDark, layer: T.METAL });
-      g.cyl(0.46, 0.46, 0.08, 20, { at: [0, 1.5, 0.004], rot: [Math.PI / 2, 0, 0], color: PAL.orange });
-      g.cyl(0.3, 0.3, 0.09, 18, { at: [0, 1.5, 0.008], rot: [Math.PI / 2, 0, 0], color: PAL.cream });
-      g.cyl(0.14, 0.14, 0.1, 14, { at: [0, 1.5, 0.012], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.1 });
-    }
-  });
-}
-
 class PopTarget implements Hittable {
   pos = new THREE.Vector3(); radius = 0.62; height = 2.0; alive = false; targetable = false;
   name = 'Range Target'; cls = 'normal'; hpFrac = 1;
   mesh: THREE.Mesh; up = 0; want = false; auto = -1; autoDelay = 1.5;
+  carriage?: THREE.Mesh;
   /** lane mover: slide between z0 and z1 */
   z0 = 0; z1 = 0; moveT = 0;
   onHit: ((h: HitInfo, t: PopTarget) => void) | null = null;
   constructor(private game: Game, x: number, y: number, z: number, public yaw: number, public bot: boolean, public dist = 0) {
     this.pos.set(x, y, z); this.z0 = this.z1 = z;
-    this.mesh = targetMesh(bot);
+    this.mesh = dynMesh(g => proofTarget(g, bot));
     this.mesh.rotation.order = 'YXZ'; this.mesh.rotation.y = yaw; this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.position.copy(this.pos);
     game.scene.add(this.mesh);
@@ -304,6 +229,7 @@ class PopTarget implements Hittable {
       this.moveT += dt;
       this.pos.z = this.z0 + (this.z1 - this.z0) * (0.5 - 0.5 * Math.cos(this.moveT * 0.9));
       this.mesh.position.z = this.pos.z;
+      if (this.carriage) this.carriage.position.z = this.pos.z;
     }
     if (this.auto > 0 && !this.want) { this.auto -= dt; if (this.auto <= 0) this.raise(); }
     const target = this.want ? 1 : 0;
@@ -460,7 +386,19 @@ export function start(game: Game) {
   const lanes = LANE_TARGETS.map((t) => {
     const p = new PopTarget(game, t.x, Y + 0.12, t.z, Math.PI / 2, !!t.bot, t.m);
     p.name = `${t.m} m Target`;
-    if (t.move !== undefined) { p.z0 = t.z; p.z1 = t.move; p.name = 'Moving Target'; }
+    if (t.move !== undefined) {
+      p.z1 = t.move;
+      p.name = 'Moving Target';
+      p.carriage = dynMesh(g => {
+        targetBed(g);
+        for (const x of [-0.43, 0.43]) for (const z of [0, -1.6]) {
+          g.cyl(0.105, 0.105, 0.16, 12, { at: [x, 0.18, z], rot: [Math.PI / 2, 0, 0], color: BRASS, layer: T.BRASS });
+        }
+      });
+      p.carriage.rotation.y = p.yaw;
+      p.carriage.position.set(t.x, Y, t.z);
+      game.scene.add(p.carriage);
+    }
     p.auto = 0.2 + Math.random();
     p.onHit = (h, tt) => {
       onDmg(Math.round(h.dmg), h.crit);
