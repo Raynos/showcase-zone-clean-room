@@ -43,125 +43,55 @@ function mixHex(a: number, b: number, t: number): number {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
-const slabCache = new Map<string, THREE.BufferGeometry>();
-/**
- * One bed of rock: a faceted ring of `seg` sides, unit radius at the foot and `taper` at the
- * top, one unit tall, with a top face and no underside (beds only ever step inward, so the
- * underside is never seen).
- */
-function slabGeo(seg: number, taper: number): THREE.BufferGeometry {
-  const key = `${seg}|${taper}`;
-  let g = slabCache.get(key);
-  if (g) return g;
-  const pos: number[] = [];
-  const ring = (i: number, top: boolean): [number, number, number] => {
-    // corners sit at uneven angles and distances so no two faces match
-    const a = ((i % seg) / seg) * TAU + Math.sin(i * 12.9898 + seg) * 0.22, rr = (top ? taper : 1) * (0.86 + 0.14 * Math.abs(Math.sin(i * 78.233 + seg * 3.1)));
-    return [Math.cos(a) * rr, top ? 0.5 : -0.5, Math.sin(a) * rr];
-  };
-  for (let i = 0; i < seg; i++) {
-    const a = ring(i, false), b = ring(i + 1, false), c = ring(i + 1, true), d = ring(i, true);
-    pos.push(...a, ...d, ...c, ...a, ...c, ...b);
-    pos.push(0, 0.5, 0, ...c, ...d);
+// A bed breaks along two sets of joints. Its crown is a sloping weathered
+// surface and its lower face runs below grade. Neighbouring blocks share a dip.
+const jointBlocks: THREE.BufferGeometry[] = [];
+function jointBlock(variant: number) {
+  if (jointBlocks[variant]) return jointBlocks[variant];
+  const rng = new Rng(8913 + 31 * variant);
+  const w = rng.range(.61,.90), nose = rng.range(.21,.48), dip = rng.range(-.25,.22);
+  const ends = [[-1,-w+.22],[-.81,-w],[.40,-w-.06],[.86,-w+.10],[1,-.18],
+    [.91,.40],[.57,w],[-.36,w+.07],[-.89,w-.12],[-1,.17]];
+  const outline = ends.map(([x,z])=>[x+rng.range(-.075,.075),z+rng.range(-.085,.085)]);
+  const positions: number[] = [], indices: number[] = [], count = outline.length;
+  const crown = outline.map(([x,z])=>.79 + .21*x + dip*z + rng.range(-.10,.10));
+  for (const [level,width] of [[0,1.07],[.44,1.0],[.72,.97],[1,.82]]) {
+    outline.forEach(([x,z],i)=>{
+      const fractured = Math.max(0,x*.63+z-.25);
+      const joint = level > .5 ? fractured * nose : 0;
+      positions.push(x*width - joint + level*.12,level*crown[i],z*width-joint*.46);
+    });
   }
-  g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  slabCache.set(key, g);
-  return g;
-}
-
-/**
- * Stratified rock for the rim and ridges: a few thick faceted beds of very uneven thickness,
- * dipping together at one angle and stepping inward as they rise to a leaning peak, with lower
- * buttresses against the main mass. Every bed throws a ledge of light and a line of shadow;
- * the tone shifts bed to bed and now and then there is a warm seam.
- */
-export function crag(g: Geo, r: Rng, s = 1, color: number = 0x8a9099) {
-  g.mat(color, T.ROCK).uvScale(0.16).sway(0);
-  const n = r.int(2, 3);
-  // the whole outcrop shares one dip, as tilted strata do
-  const dipX = r.range(-0.16, 0.16), dipZ = r.range(-0.16, 0.16);
-  for (let i = 0; i < n; i++) {
-    const a = r.range(0, TAU), d = i === 0 ? 0 : r.range(0.75, 1.2) * s;
-    const br = (i === 0 ? 1 : r.range(0.55, 0.85)) * s;
-    const tall = br * r.range(1.5, 2.4) * (i === 0 ? 1 : 0.6);
-    const beds = i === 0 ? r.int(3, 4) : r.int(2, 3);
-    const w: number[] = [];
-    let wsum = 0;
-    for (let b = 0; b < beds; b++) { const k = r.range(0.45, 2.1); w.push(k); wsum += k; }
-    const yaw = r.range(0, TAU), squash = r.range(0.6, 0.95), seg = r.int(5, 7);
-    const peak = i === 0 || r.chance(0.5);
-    const bodyH = tall * (peak ? 0.62 : 1);
-    g.push().translate(Math.cos(a) * d, -br * 0.3, Math.sin(a) * d).rotateX(dipX).rotateZ(dipZ);
-    let y = 0, ox = 0, oz = 0, rad = br * r.range(0.95, 1.1);
-    const driftA = r.range(0, TAU);
-    const tint = () => {
-      const tone = r.range(-0.16, 0.12);
-      const c = tone < 0 ? mixHex(color, 0x23272e, -tone) : mixHex(color, 0xffffff, tone * 0.8);
-      return r.chance(0.16) ? mixHex(c, 0xb8683a, 0.3) : c;
-    };
-    for (let b = 0; b < beds; b++) {
-      const th = (bodyH * w[b]) / wsum;
-      const taper = r.pick([0.84, 0.9, 0.96]);
-      g.add(slabGeo(seg, taper), { at: [ox, y + th / 2, oz], rot: [0, yaw + r.range(-0.4, 0.4), 0], color: tint(), grad: 0.7 }, new THREE.Vector3(rad, th, rad * squash));
-      y += th * 0.97;
-      // the next bed sits back from this one's top edge: a ledge, sometimes a deep one
-      const next = rad * taper * (r.chance(0.35) ? r.range(0.68, 0.82) : r.range(0.88, 0.97));
-      const slack = (rad * taper - next) * 0.7;
-      ox += Math.cos(driftA) * slack * r.range(0.3, 1); oz += Math.sin(driftA) * slack * r.range(0.3, 1) * squash;
-      rad = next;
-    }
-    if (peak) {
-      // a leaning shard for the summit instead of a table top
-      const th = tall - bodyH;
-      g.add(slabGeo(seg, 0.34), { at: [ox, y + th / 2, oz], rot: [r.range(-0.12, 0.12), yaw + r.range(-0.4, 0.4), r.range(-0.12, 0.12)], color: tint(), grad: 0.75 }, new THREE.Vector3(rad, th, rad * squash));
-    }
-    g.pop();
-  }
-}
-
-// Jointed limestone breaks along a shared dip. The crown of each buttress
-// is a tilted slab with two fracture planes rather than a regular cone.
-const limestoneFaces: THREE.BufferGeometry[] = [];
-function jointedRock(variant: number) {
-  if (limestoneFaces[variant]) return limestoneFaces[variant];
-  const rng = new Rng(1009 + variant);
-  const sides = 9, positions: number[] = [], indices: number[] = [];
-  const outline = Array.from({length: sides}, (_, i) => {
-    const a = (i + rng.range(-0.20,0.20)) * TAU / sides;
-    return [Math.cos(a)*rng.range(0.84,1.09), Math.sin(a)*rng.range(0.78,1.06)];
-  });
-  for (const [h, width, shear] of [[0,1.08,0],[0.31,1,0.11],[0.69,0.87,0.25],[1,0.72,0.33]]) {
-    for (const [x,z] of outline) {
-      const uneven = h * (0.15*x - 0.22*z + rng.range(-0.09,0.09));
-      positions.push(x*width+shear, h+uneven, z*width);
-    }
-  }
-  for (let row=0;row<3;row++) for (let j=0;j<sides;j++) {
-    const a=row*sides+j,b=row*sides+(j+1)%sides;
-    indices.push(a,a+sides,b, b,a+sides,b+sides);
+  for(let row=0;row<3;row++)for(let i=0;i<count;i++){
+    const a=row*count+i,b=row*count+(i+1)%count;
+    indices.push(a,a+count,b,b,a+count,b+count);
   }
   const top=positions.length/3;
-  positions.push(0.45,1.06,-0.08);
-  for(let j=0;j<sides;j++) indices.push(top,3*sides+(j+1)%sides,3*sides+j);
-  const mesh=new THREE.BufferGeometry();
-  mesh.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  mesh.setIndex(indices);
-  const facets=mesh.toNonIndexed();
-  mesh.dispose();
-  facets.computeVertexNormals();
-  return limestoneFaces[variant]=facets;
+  positions.push(.17,.93,-.05);
+  for(let i=0;i<count;i++) indices.push(top,3*count+(i+1)%count,3*count+i);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setIndex(indices);
+  const flat=geo.toNonIndexed();
+  flat.computeVertexNormals(); geo.dispose();
+  return jointBlocks[variant]=flat;
 }
 
-function limestoneSpur(g:Geo,r:Rng,size:number) {
-  g.mat(0x98938a,T.ROCK).uvScale(0.20);
-  const dip=r.range(-0.22,0.04);
-  for(let i=0;i<3;i++) {
-    const h=size*(i===1?1.18:r.range(0.50,0.82));
-    g.add(jointedRock(r.int(0,8)), {at:[size*(i-1)*0.68, -size*0.06, r.range(-0.18,0.18)*size],
-      rot:[dip,r.range(-0.24,0.24),-0.15],color:r.pick([0x918f83,0xa39b89,0x858880]),grad:0.77,col:'none'},
-      new THREE.Vector3(size*r.range(0.63,0.92),h*1.38,size*r.range(0.54,0.77)));
+export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
+  g.mat(color,T.ROCK).uvScale(.22).sway(0);
+  const dip=r.range(-.15,.13), yaw=r.range(-.20,.20);
+  const n=r.int(2,4);
+  for(let i=0;i<n;i++){
+    // The long block lies on strike. Its apron is a fan of shorter pieces
+    // down the face. Their feet overlap beneath the bedding plane.
+    const main=i===0, offset=main?0:(i%2?1:-1)*r.range(.65,1.32);
+    const length=s*(main?r.range(1.07,1.38):r.range(.42,.82));
+    const height=s*(main?r.range(1.05,1.48):r.range(.49,.82));
+    const depth=s*(main?r.range(.81,1.10):r.range(.56,.89));
+    const tone=mixHex(color,i%2?0x82796d:0xabab99,r.range(.13,.32));
+    g.add(jointBlock(r.int(0,15)),{at:[offset*s,-s*.13,main?0:s*r.range(.10,.75)],
+      rot:[dip+r.range(-.1,.1),yaw+r.range(-.36,.36),r.range(-.11,.11)],
+      color:tone,grad:.78,col:'none'},new THREE.Vector3(length,height,depth));
   }
 }
 
@@ -245,7 +175,7 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
         const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : roll < 0.2 ? 0x8a9099 : 0x7d858f;
         if (edge < 30 || onRidge) { const big = edge < 30 ? rng.range(4.5, 8.5) : rng.range(2.6, 4.6); if (onRidge && px < 132 && Math.abs(pz) < 95) {
           const strike = Math.abs(px-120)<10 ? Math.PI/2 : 0;
-          g.at(px,h-big*0.34,pz,strike+0.22*Math.sin(px*0.13+pz*0.08),()=>limestoneSpur(g,r,big));
+          g.at(px,h-big*0.34,pz,strike+0.22*Math.sin(px*0.13+pz*0.08),()=>crag(g,r,big,0xa29d8e));
         } else g.at(px, h - big * 0.35, pz, yaw, () => crag(g, r, big, col)); }
         else { const big = rng.range(0.8, 1.8); g.at(px, h - 0.2 * big, pz, yaw, () => boulders(g, r, big, col, slope < 0.5)); }
       } else if (roll > 0.86 && slope < 0.35 && !band && Math.hypot(px - ROCK.x, pz - ROCK.z) < ROCK.r) {

@@ -197,6 +197,16 @@ ${STORY_GLSL}`)
   vec4 rA = mix(texture(uTexA, vec3(uvZ, ${T.ROCK}.0)), texture(uTexA, vec3(uvX, ${T.ROCK}.0)), bx);
   vec4 rN = mix(texture(uTexN, vec3(uvZ, ${T.ROCK}.0)), texture(uTexN, vec3(uvX, ${T.ROCK}.0)), bx);
   float rw = clamp((rockW - 0.5 + (rA.r - 0.5) * 0.6) * 3.0 + 0.5, 0.0, 1.0) * step(0.01, rockW);
+  #ifdef HIGHLAND_EXPOSURE
+    // Use the native stone at the perimeter. The photographed joint pattern
+    // and surface normals follow the measured exposure farther inside.
+    vec3 scan = texture2D(uExposureColor,vExposureUv).rgb;
+    float grain = dot(scan,vec3(.26,.59,.15));
+    float exposed = smoothstep(.05,.72,vExposureEdge) * (.88 + .12 * macro);
+    vec3 mineral = mix(vec3(1.0),scan / max(.018,grain),.17);
+    rA.rgb = mix(rA.rgb, rA.rgb * (0.50 + 1.69*sqrt(grain)) * mineral, exposed);
+    vec2 cuts = texture2D(uExposureNormal,vExposureUv).rg - .5;
+  #endif
   // painted beds: broad bands of lighter, darker and warmer stone that follow height, gently folded
   float fold = (macro2 - 0.5) * 5.0 + (macro - 0.5) * 9.0;
   vec2 bed = texture2D(uNoise, vec2((vWPos.y + fold) * 0.021, 0.37)).rg;
@@ -257,6 +267,13 @@ ${STORY_GLSL}`)
   vec3 facet = normalize(cross(dFdx(vWPos), dFdy(vWPos))); facet *= sign(dot(facet, wn));
   hard = normalize(mix(hard, facet + (hard - wn) * 0.5, 0.75 * (1.0 - smoothstep(40.0, 90.0, length(vWPos - cameraPosition)))));
   gTerrN = normalize(mix(soft, hard, rw) + vec3(stTilt.x, 0.0, stTilt.y));
+  #ifdef HIGHLAND_EXPOSURE
+    vec3 across = cross(dFdy(vWPos), wn), along = cross(wn, dFdx(vWPos));
+    vec2 dx = dFdx(vExposureUv), dy = dFdy(vExposureUv);
+    vec3 tangent = across*dx.x + along*dy.x, bitangent = across*dx.y + along*dy.y;
+    float basis = inversesqrt(max(max(dot(tangent,tangent),dot(bitangent,bitangent)),1e-12));
+    gTerrN = normalize(gTerrN + (tangent*cuts.x + bitangent*cuts.y)*basis*exposed*.45);
+  #endif
 }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gTerrR;')
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gTerrN, 0.0)).xyz);');

@@ -3,6 +3,7 @@ import { startCamFade } from './systems/camfade';
 import { Coach } from './systems/coach';
 import { Guide } from './systems/guide';
 import { loadFieldstone } from './world/fieldstone';
+import { loadCliffs, placeEscarpments } from './world/escarpment';
 import { loadPieces } from './world/pieces';
 
 // Optional modules are discovered with glob imports so the game still boots while a module is absent.
@@ -19,6 +20,7 @@ export function preload() {
   // the authored world pieces (crates, gates, the beacon towers) are stacked into the chunks as the world is built
   void loadPieces();
   void loadFieldstone();
+  void loadCliffs();
 }
 async function opt<T = any>(path: string): Promise<T | null> {
   const f = mods[path];
@@ -49,6 +51,7 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
 
 /** Dynamic systems that need the finished world. */
 export async function startSystems(game: Game) {
+  await placeEscarpments(game);
   const robots = await opt('./entities/robots/index.ts');
   if (robots?.makeRobot) game.robotFactory = robots.makeRobot;
   const human = await opt('./entities/humanoid/index.ts');
