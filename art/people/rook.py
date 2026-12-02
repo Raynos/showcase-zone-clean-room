@@ -119,22 +119,40 @@ def jacket_extras(m):
     m.box(0.092, 0.024, 0.018, at=(-0.098, -0.02, B.chest_z(Y_CHEST - 0.02, 0.098) + 0.006), rot=(-0.08, -0.45, 0), bevel=0.006)
 
 
+def mantle_hem(angle):
+    left = (1 - math.cos(angle)) / 2
+    back = max(0, -math.sin(angle))
+    return .265 - (.085 + .125*left + .19*back + .012*math.sin(5*angle))
+
+
+def mantle_radius(y, angle):
+    """Radius of the jacket section at the pattern station, plus wool and fold ease."""
+    height = np.clip(Y_CHEST+y,B.TORSO[0][0],B.YOKE[-1][0])
+    sections = B.TORSO + B.YOKE[1:]
+    for lo,hi in zip(sections,sections[1:]):
+        if height <= hi[0]:
+            break
+    t = (height-lo[0])/(hi[0]-lo[0])
+    _,rx,front,back,center,p = [a+t*(b-a) for a,b in zip(lo,hi)]
+    c,s = math.cos(angle), math.sin(angle)
+    rz = front if s>0 else back
+    radius = ((abs(c)/rx)**p + (abs(s)/rz)**p)**(-1/p)
+    u = np.clip((.265-y)/(.265-mantle_hem(angle)),0,1)
+    ease = .013 + u*(.008+.008*math.cos(7*angle+2*u)) + .005*math.sin(PI*u)
+    return radius + ease, center
+
+
 def field_kit(m):
-    """A soft shoulder mantle and a leather dispatch bag slung low across the back."""
+    """Cut the mantle around the actual jacket profile from neck to free hem."""
     m.on('chest')
-    # The bias-cut cloth falls farther on the left. Alternating depths form broad folds.
     rings = []
-    for t in (0,.1,.18,.28,.41,.55,.7,.85,.96,1):
+    for t in (0,.06,.14,.23,.33,.44,.55,.66,.77,.88,.97,1):
         ring = []
-        for j in range(36):
-            a = 2 * math.pi * j / 36
-            left = (1 - math.cos(a)) / 2
-            back = max(0, -math.sin(a))
-            width = 0.098 + t * (0.125 + 0.045 * left)
-            depth = 0.097 + t * (0.073 + 0.027*back + 0.024 * math.sin(7*a+2*t))
-            width += t*.018*math.cos(6*a+1.8*t)
-            y = 0.265 - t * (0.095 + 0.14 * left + 0.19*back + 0.018 * math.sin(5 * a))
-            ring.append((width * math.cos(a), y, depth * math.sin(a) - 0.012))
+        for j in range(48):
+            a = 2*PI*j/48
+            y = .265 + (mantle_hem(a)-.265)*t
+            r,cz = mantle_radius(y,a)
+            ring.append((r*math.cos(a),y,cz + r*math.sin(a)))
         rings.append(ring)
     B.cloth(m, 'accent', 1.6)
     m.loft(rings, close_start=False, close_end=False)
@@ -182,6 +200,17 @@ def dispatch_bag(m):
           (.003,.040,.184),(-.060,-.028,.175),(-.117,-.084,.146),
           (-.158,-.127,.086),(-.183,-.144,.018),(-.185,-.158,-.055),
           (-.176,-.163,-.094)]
+    # Where the sling crosses the wool, seat the leather on the outside of
+    # the same pattern. Ease the lift across the hem and over the shoulder.
+    dressed=[]
+    for x,y,z in path:
+        a=math.atan2(z,x)
+        r,cz=mantle_radius(y,a)
+        weight=B.sm(mantle_hem(a)-.027,mantle_hem(a),y)*B.sm(.275,.250,y)
+        radius=math.hypot(x,z-cz)
+        extend=weight*max(0,r+.004-radius)/max(.001,radius)
+        dressed.append((x*(1+extend),y,z+(z-cz)*extend))
+    path=dressed
     sections=[]
     for i,point in enumerate(path):
         p=np.asarray(point)
