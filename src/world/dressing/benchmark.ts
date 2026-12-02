@@ -11,6 +11,28 @@ const brass = { color: BRASS, layer: T.BRASS, col: 'none' } as const;
 const iron = { color: IRON, layer: T.METAL, col: 'none' } as const;
 const rock = { color: 0xb09a7e, layer: T.FREESTONE, uvScale: .72, col: 'none' } as const;
 
+/** A surveyor's permanent mark. The horizontal cut and the arrow below it identify the datum. */
+export function datumStone(c:Ctx,x:number,z:number,yaw:number,tall:boolean) {
+  c.plinth(x,z,yaw,tall?1.34:.88,tall?1.13:.76,g=>{
+    const h=tall?1.35:.72, w=tall?1.10:.68,d=tall?.92:.60;
+    g.box(w,.19,d,{at:[0,.095,0],bevel:.04,...rock,col:true});
+    g.box(w*.85,h,d*.84,{at:[0,.19+h/2,0],bevel:.052,color:0x967e67,layer:T.FREESTONE,uvScale:.56,col:true});
+    g.box(w*.98,.13,d*.95,{at:[0,h+.255,0],bevel:.028,...rock,col:true});
+    const face=d*.423,y=h*.55+.15;
+    for(const side of [-1,1])g.at(0,0,0,side<0?Math.PI:0,()=>{
+      g.box(w*.57,.031,.023,{at:[0,y+.22,face],...brass});
+      g.box(.033,.21,.026,{at:[0,y+.105,face],...brass});
+      for(const k of [-1,1])g.beam([k*.15,y-.02,face],[0,y+.16,face],.032,.030,brass);
+    });
+    g.cylUp(.128,.15,.042,14,{at:[0,h+.32,0],...brass});
+    if(tall){
+      g.box(.07,.44,.08,{at:[0,h+.58,0],...iron});
+      g.cyl(.205,.205,.075,16,{at:[0,h+.88,0],rot:[Math.PI/2,0,0],...brass});
+      for(const side of [-1,1])g.box(.047,.34,.009,{at:[0,h+.88,side*.042],...iron});
+    }
+  },{color:0x93836d,layer:T.FREESTONE,lift:.035});
+}
+
 /** The baseline passes through the centre of the instrument house. Each pier bears on its own rock. */
 export function benchmarkGate(c: Ctx, x: number, z: number, yaw: number) {
   const dx=Math.cos(yaw), dz=-Math.sin(yaw);
@@ -99,6 +121,9 @@ export function levellingStaff(g:Geo,color:number) {
 export function benchmarkWalk(c: Ctx) {
   const path=[[157.8,147.4],[161.3,142.6],[164,138.6],[166.65,133],[169.4,131.8]];
   const r=new Rng(33021);
+  // The pair brackets the approach from the three stakes. The tall mark sights the lamp.
+  datumStone(c,158.9,141.3,Math.atan2(178-158.9,141-141.3),true);
+  datumStone(c,165.6,144.1,Math.atan2(178-165.6,141-144.1),false);
   for(let j=1;j<path.length;j++){
     const [x0,z0]=path[j-1],[x1,z1]=path[j],dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
     const nx=-dz/len,nz=dx/len;

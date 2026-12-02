@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
-import { benchmarkGate, benchmarkWalk, fieldTransit, levellingStaff } from './dressing/benchmark';
+import { benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -348,7 +348,10 @@ export function build(game: Game) {
       benchmarkGate(ctx,gx,gz,o.yaw);
       benchmarkWalk(ctx);
     } else put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
-    put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
+    if (o.band === 3) {
+      const [sx,sz]=wp(o,-7.7,-2.9);
+      datumStone(ctx,sx,sz,o.yaw,false);
+    } else put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
     put(8.4, -0.6, -Math.PI / 2 + 0.2, (g) => sandbags(g, r, 3.5, 2));
     put(-7.0, -5.0, 0.7, (g) => yardLight(g, 5.4));
     put(-1.9, -4.5, 0.2, (g) => flavour(g, o.band, r));
