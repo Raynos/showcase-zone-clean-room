@@ -652,15 +652,83 @@ export function anvil(g: Geo) {
 }
 /** Workbench with tools; front toward +Z. */
 export function workbench(g: Geo, w = 2.2) {
-  const wood = 0x9a6a3c;
-  g.box(w, 0.1, 0.8, { at: [0, 0.9, 0], layer: T.PLANKS, color: 0xb98548, uvScale: 1, col: 'none' });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.1, 0.86, 0.1, { at: [sx * (w / 2 - 0.1), 0.43, sz * 0.3], layer: T.PLANKS, color: wood, col: 'none' });
-  g.box(w - 0.2, 0.06, 0.6, { at: [0, 0.3, 0], layer: T.PLANKS, color: wood, col: 'none' });
-  bbox(g, 0.5, 0.22, 0.3, { at: [-w / 2 + 0.45, 1.06, -0.1], color: PAL.orange, layer: T.METAL, col: 'none', bevel: 0.03 });
-  g.cyl(0.14, 0.14, 0.05, 8, { at: [0.1, 0.98, 0.1], color: 0xc9973a, layer: T.METAL, col: 'none' });
-  g.box(0.5, 0.05, 0.08, { at: [w / 2 - 0.5, 0.98, 0.15], rot: [0, 0.4, 0], color: PAL.steel, layer: T.METAL, col: 'none' });
-  g.box(0.12, 0.12, 0.12, { at: [w / 2 - 0.3, 1.01, -0.15], color: PAL.cyan, emit: 1.0, col: 'none' });
-  crate(g, 0.45, { x: 0.3, y: 0.33, z: 0, col: false });
+  // A joiner's bench in oak: a three-board top on aproned legs, through-tenoned stretchers carrying a
+  // shelf, and a bolted cast-iron vise at the operator's left. The operator stands on the +Z side.
+  const OAK = 0xa57c4a, OAK_D = 0x86633c, PEG = 0x5e452b, IRON = 0x3d4248, IRON_L = 0x565c63, STEEL = 0xaab0b4, BRASS = 0xc19a4c;
+  const N = { col: 'none' } as const, HX = w / 2 - 0.15, HZ = 0.29, LEG = 0.11, TOP = 0.95;
+  const xAxis: [number, number, number] = [0, 0, Math.PI / 2], zAxis: [number, number, number] = [Math.PI / 2, 0, 0];
+  // top: three boards, the middle one a shade lighter, and a clamped end cap at each end
+  for (let i = 0; i < 3; i++) g.box(w - 0.12, 0.08, 0.262, { at: [0, TOP - 0.04, (i - 1) * 0.266], layer: T.PLANKS, color: i === 1 ? 0xb58a52 : OAK, uvScale: 1, bevel: 0.006, ...N });
+  for (const s of [-1, 1]) {
+    g.box(0.07, 0.085, 0.8, { at: [s * (w / 2 - 0.035), TOP - 0.0425, 0], layer: T.TIMBER, color: OAK_D, uvScale: 0.9, bevel: 0.006, ...N });
+    for (const z of [-0.266, 0, 0.266]) g.cyl(0.011, 0.011, 0.004, 6, { at: [s * (w / 2 - 0.035), TOP + 0.001, z], color: PEG, layer: T.ENDGRAIN, ...N });
+  }
+  // legs, with the aprons let in under the top
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(LEG, TOP - 0.08, LEG, { at: [sx * HX, (TOP - 0.08) / 2, sz * HZ], layer: T.TIMBER, color: OAK_D, uvScale: 0.8, bevel: 0.008, ...N });
+  for (const sz of [-1, 1]) g.box(2 * HX - LEG, 0.13, 0.035, { at: [0, TOP - 0.145, sz * (HZ + 0.02)], layer: T.TIMBER, color: OAK, uvScale: 0.8, ...N });
+  for (const sx of [-1, 1]) g.box(0.035, 0.13, 2 * HZ - LEG, { at: [sx * (HX + 0.02), TOP - 0.145, 0], layer: T.TIMBER, color: OAK, uvScale: 0.8, ...N });
+  // stretchers: each tenon runs through its leg, stands proud of the far face and is pinned with an oak peg
+  const LOW = 0.26;
+  for (const sz of [-1, 1]) {
+    g.box(2 * HX - LEG, 0.09, 0.05, { at: [0, LOW, sz * HZ], layer: T.TIMBER, color: OAK, uvScale: 0.8, ...N });
+    for (const sx of [-1, 1]) {
+      g.box(LEG + 0.05, 0.062, 0.03, { at: [sx * (HX + 0.012), LOW, sz * HZ], layer: T.ENDGRAIN, color: 0xb9925c, uvScale: 0.5, ...N });
+      g.cyl(0.009, 0.009, LEG + 0.012, 6, { at: [sx * HX, LOW, sz * HZ], rot: zAxis, color: PEG, layer: T.ENDGRAIN, ...N });
+    }
+  }
+  for (const sx of [-1, 1]) {
+    g.box(0.05, 0.09, 2 * HZ - LEG, { at: [sx * HX, LOW + 0.1, 0], layer: T.TIMBER, color: OAK, uvScale: 0.8, ...N });
+    for (const sz of [-1, 1]) {
+      g.box(0.03, 0.062, LEG + 0.05, { at: [sx * HX, LOW + 0.1, sz * (HZ + 0.012)], layer: T.ENDGRAIN, color: 0xb9925c, uvScale: 0.5, ...N });
+      g.cyl(0.009, 0.009, LEG + 0.012, 6, { at: [sx * HX, LOW + 0.1, sz * HZ], rot: xAxis, color: PEG, layer: T.ENDGRAIN, ...N });
+    }
+  }
+  // shelf: four boards across the long stretchers, a tool tray and a turned mallet on it
+  const SH = LOW + 0.045 + 0.012, SL = 2 * HX - LEG - 0.02;
+  for (let i = 0; i < 4; i++) g.box(SL, 0.024, 0.128, { at: [0, SH, (i - 1.5) * 0.132], layer: T.PLANKS, color: i % 2 ? 0x96703f : OAK_D, uvScale: 1, ...N });
+  crate(g, 0.36, { x: w / 2 - 0.62, y: SH + 0.012, z: -0.03, col: false });
+  g.push().translate(-w / 2 + 0.62, SH + 0.012, 0.02).rotateY(0.5);
+  g.cyl(0.062, 0.062, 0.15, 10, { at: [0, 0.062, 0], rot: xAxis, layer: T.ENDGRAIN, color: 0xa98352, uvScale: 0.5, ...N });
+  g.cyl(0.017, 0.02, 0.27, 7, { at: [0, 0.062, 0.2], rot: zAxis, layer: T.TIMBER, color: OAK_D, ...N });
+  g.pop();
+  // the vise: a cast base bolted through the top, a fixed jaw and anvil, a jaw sliding on its bar toward the
+  // operator, the screw and its tommy bar. Jaws 0.24 wide, open 0.07 on a brass bar being filed.
+  g.push().translate(-w / 2 + 0.46, TOP, 0.02).scale(1.5);
+  g.box(0.21, 0.022, 0.24, { at: [0, 0.011, 0], color: IRON, layer: T.METAL, bevel: 0.005, ...N });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    g.cyl(0.017, 0.017, 0.004, 8, { at: [sx * 0.078, 0.024, sz * 0.09], color: IRON_L, layer: T.METAL, ...N });
+    g.cyl(0.012, 0.012, 0.014, 6, { at: [sx * 0.078, 0.031, sz * 0.09], color: STEEL, layer: T.METAL, ...N });
+  }
+  g.cyl(0.07, 0.085, 0.045, 10, { at: [0, 0.044, -0.01], color: IRON, layer: T.METAL, ...N });
+  g.box(0.12, 0.09, 0.19, { at: [0, 0.11, -0.01], color: IRON, layer: T.METAL, bevel: 0.012, ...N });
+  g.box(0.1, 0.012, 0.085, { at: [0, 0.161, -0.058], color: IRON_L, layer: T.METAL, bevel: 0.003, ...N });       // anvil face
+  g.box(0.16, 0.085, 0.04, { at: [0, 0.2, 0.065], color: IRON, layer: T.METAL, bevel: 0.008, ...N });             // fixed jaw
+  g.box(0.058, 0.042, 0.3, { at: [0, 0.105, 0.14], color: IRON_L, layer: T.METAL, bevel: 0.004, ...N });          // slide bar
+  g.box(0.16, 0.085, 0.04, { at: [0, 0.2, 0.155], color: IRON, layer: T.METAL, bevel: 0.008, ...N });             // moving jaw
+  g.box(0.1, 0.1, 0.06, { at: [0, 0.125, 0.165], color: IRON, layer: T.METAL, bevel: 0.01, ...N });
+  for (const z of [0.088, 0.132]) g.box(0.16, 0.03, 0.006, { at: [0, 0.226, z], color: STEEL, layer: T.METAL, ...N }); // jaw plates
+  g.cyl(0.013, 0.013, 0.13, 8, { at: [0, 0.105, 0.25], rot: zAxis, color: STEEL, layer: T.METAL, ...N });         // screw
+  g.cyl(0.027, 0.027, 0.04, 10, { at: [0, 0.105, 0.31], rot: zAxis, color: IRON, layer: T.METAL, ...N });
+  g.push().translate(0, 0.105, 0.312).rotateZ(0.5);
+  g.cyl(0.0075, 0.0075, 0.24, 6, { at: [0, 0.035, 0], color: STEEL, layer: T.METAL, ...N });
+  for (const y of [-0.085, 0.155]) g.sphere(0.014, 7, 5, { at: [0, y, 0], color: STEEL, layer: T.METAL, ...N });
+  g.pop();
+  g.box(0.36, 0.046, 0.05, { at: [0.035, 0.226, 0.11], color: BRASS, layer: T.METAL, bevel: 0.004, ...N });       // the held bar
+  g.pop();
+  // on the top: a ball-peen hammer laid down by the right hand, and a flat file with a turned handle
+  g.push().translate(w / 2 - 0.62, TOP, 0.14).rotateY(-0.38).scale(1.3);
+  g.cyl(0.013, 0.016, 0.3, 7, { at: [0, 0.034, 0], rot: xAxis, layer: T.TIMBER, color: 0x9a7242, ...N });
+  g.cyl(0.021, 0.021, 0.095, 8, { at: [-0.13, 0.034, 0], rot: zAxis, color: IRON_L, layer: T.METAL, ...N });
+  g.sphere(0.021, 8, 6, { at: [-0.13, 0.034, -0.05], color: IRON_L, layer: T.METAL, ...N });
+  g.pop();
+  g.push().translate(0.12, TOP, 0.2).rotateY(0.22).scale(1.3);
+  g.box(0.26, 0.007, 0.026, { at: [0.07, 0.0045, 0], color: 0x7c8388, layer: T.METAL, ...N });
+  g.cyl(0.014, 0.017, 0.1, 7, { at: [-0.11, 0.017, 0], rot: xAxis, layer: T.TIMBER, color: 0x8c5a34, ...N });
+  g.cyl(0.0155, 0.0155, 0.014, 7, { at: [-0.062, 0.017, 0], rot: xAxis, color: BRASS, layer: T.METAL, ...N });
+  g.pop();
+  // filings swept to the back, and a small oil can
+  g.cyl(0.036, 0.042, 0.06, 9, { at: [-0.2, TOP + 0.03, -0.24], color: 0x8f6a3a, layer: T.METAL, ...N });
+  g.cyl(0.004, 0.012, 0.07, 6, { at: [-0.2, TOP + 0.092, -0.24], rot: [0, 0, -0.5], color: BRASS, layer: T.METAL, ...N });
   g.colBox(w, 0.95, 0.8, { at: [0, 0.475, 0] });
 }
 /** Stone well with a little roof. */
