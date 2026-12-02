@@ -20,6 +20,9 @@ export const grassU = {
   uPush: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4()) }, // xyz pos, w radius
   /** how many of uPush are live this frame */
   uPushN: { value: 1 },
+  uTrackBend: { value: null as THREE.DataTexture | null },
+  // World origin, reciprocal extent and whether any tracks are still fresh.
+  uTrackWindow: { value: new THREE.Vector4() },
   /**
    * 0..1 while the picture is taken from the hero's own eyes (systems/view.ts sets it). The eyes are a man's
    * height over the field and look along it, so tall grass between them and a small robot hid the robot whole:
@@ -121,7 +124,7 @@ class Layer {
     const m = Math.max(4, Math.round(size / 16 / cell));
     const T = this.T = m * cell, NT = this.NT = Math.ceil((HALF * 2) / T);
     this.reach = size * 0.49;
-    this.bladeMax = bladeH * (0.5 + 0.7 + 0.6) * 1.2;
+    this.bladeMax = bladeH * (0.5 + 0.7 + 0.6) * 1.2 * 1.09 * 1.12;
 
     // per-tile ground range and whether any blade can grow there
     this.hmin = new Float32Array(NT * NT); this.hmax = new Float32Array(NT * NT); this.live = new Uint8Array(NT * NT);
@@ -153,6 +156,7 @@ class Layer {
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.36, alphaToCoverage: true });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uCam = grassU.uCam; sh.uniforms.uPush = grassU.uPush; sh.uniforms.uPushN = grassU.uPushN; sh.uniforms.uEyeK = grassU.uEyeK;
+      sh.uniforms.uTrackBend = grassU.uTrackBend; sh.uniforms.uTrackWindow = grassU.uTrackWindow;
       sh.uniforms.uSunDir = grassU.uSunDir; sh.uniforms.uSunCol = grassU.uSunCol;
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
       sh.uniforms.uColorMap = { value: terrain.colorMap }; sh.uniforms.uCellH = { value: cellHeights(terrain) };
@@ -162,9 +166,10 @@ class Layer {
 attribute vec2 aOff; attribute vec4 aRnd;
 attribute vec4 aTile; attribute vec4 aTileRnd; // origin.xz, pattern shift.xz | random re-roll (sign of x: trampled)
 uniform vec3 uCam; uniform vec4 uPush[${MAXPUSH}]; uniform int uPushN; uniform float uTime; uniform vec4 uWind; uniform float uEyeK;
+uniform sampler2D uTrackBend; uniform vec4 uTrackWindow;
 uniform sampler2D uColorMap; uniform sampler2D uCellH; uniform sampler2D uNoise;
 uniform highp sampler2DArray uYardLamp[1]; uniform vec4 uYard[6]; varying vec3 vLamp;
-varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRnd; varying vec2 vTuft; varying float vFar;
+varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRipe; varying vec2 vTuft; varying float vFar;
 float terrH(vec2 p) {
   vec2 f = clamp((p + ${HALF.toFixed(1)}) / ${TCELL.toFixed(1)}, 0.0, ${(TN - 0.001).toFixed(3)});
   vec4 h = texelFetch(uCellH, ivec2(floor(f)), 0); vec2 t = fract(f); // h00 h10 h01 h11
@@ -186,7 +191,11 @@ vec4 cm = texture2D(uColorMap, muv);
 float dist = length(wxz - uCam.xz);
 float fade = (1.0 - smoothstep(S * 0.36, S * 0.49, dist)) * smoothstep(${(fadeIn * 0.6).toFixed(1)}, ${Math.max(fadeIn, 0.01).toFixed(2)}, dist + ${fadeIn > 0 ? '0.0' : '1.0'});
 float alive = smoothstep(rnd.x * 0.92, rnd.x * 0.92 + 0.08, cm.a) * fade * step(abs(wxz.x), ${(HALF - 1).toFixed(1)}) * step(abs(wxz.y), ${(HALF - 1).toFixed(1)});
-float clump = texture2D(uNoise, wxz * 0.045).g;
+vec4 field = texture2D(uNoise, wxz * .045);
+float clump = field.g;
+// Dry stands ripen together. Separate the taller awns from cropped, greener
+// hollows over several metres, with individual blades between the two.
+float ripe = smoothstep(.40,.66, .72*field.r + .28*clump + .14*(rnd.w-.5));
 float bh = ${bladeH.toFixed(3)} * (0.5 + 0.7 * rnd.y + 0.6 * clump) * alive * (0.7 + 0.5 * cm.a);
 // Keep grass under the third-person camera full height until it actually reaches the lens.
 bh *= mix(smoothstep(.20,.92,dist),smoothstep(.45,2.2,dist),uEyeK);
@@ -197,7 +206,7 @@ float bw = ${bladeW.toFixed(3)} * (0.75 + 0.5 * rnd.w) * step(1e-4, bh) * mix(0.
 // which painted tuft: mostly plain and short, seed heads in drifts, flowers now and then
 float pick = fract(rnd.w * 7.31 + rnd.x * 3.7);
 float seedy = smoothstep(0.42, 0.62, clump);
-float cellI = pick < ${(0.036 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.045 + 0.22 * seedy ? 1.0 : pick < 0.20 + 0.22 * seedy ? 2.0 : 0.0;
+float cellI = pick < ${(0.036 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.045 + 0.22 * seedy + .15*ripe ? 1.0 : pick < 0.20 + 0.22 * seedy + .15*ripe ? 2.0 : 0.0;
 float profile = step(.50,fract(rnd.z*5.13+rnd.x*2.77));
 // In thin cover a low rosette grows out from a single crown. Tall awns and
 // flowers rise above it in the thicker meadow. A worn edge grades down to soil.
@@ -208,6 +217,7 @@ if (cellI == 0.0 || cellI == 2.0) {
 } else {
   bh *= mix(.44,.93,verge);
 }
+bh *= mix(.82,1.09,clump) * (cellI == 1.0 ? 1.12 : 1.0);
 float flip = rnd.x > 0.5 ? 1.0 : -1.0;
 vTuft = vec2((cellI + 0.5 + position.x * flip * 0.96) / ${CELLS}.0, (profile + .003 + .994*position.y)*.5);
 float y = position.y;
@@ -222,6 +232,14 @@ p.xz -= fwd * y*y * bh * (0.12 + 0.22 * rnd.y);
 float bend = y * y;
 p.xz += wdir * lean * bend * bh * 0.9;
 p.y -= abs(lean) * bend * bh * 0.28;
+// After a crawler has passed, keep the culms lying in the direction its shoes rolled.
+vec2 wakeUV = (wxz - uTrackWindow.xy) * uTrackWindow.z;
+if (uTrackWindow.w > .5 && all(greaterThan(wakeUV,vec2(0.))) && all(lessThan(wakeUV,vec2(1.)))) {
+  vec2 lay = (texture2D(uTrackBend,wakeUV).rg * 255. - 128.) / 127.;
+  float pressed = min(1.,length(lay));
+  p.xz += lay * y * bh * .84;
+  p.y *= 1. - .95 * pressed;
+}
 // trample: only tiles a pusher overlaps pay for the loop
 if (aTileRnd.x < 0.0) {
   for (int i = 0; i < ${MAXPUSH}; i++) {
@@ -238,13 +256,13 @@ if (aTileRnd.x < 0.0) {
   }
 }
 vec3 transformed = vec3(wxz.x, terrH(wxz) - 0.03, wxz.y) + p;
-vGCol = cm.rgb; vTip = y; vWave = gust; vGW = transformed; vRnd = rnd.w; vFar = dist;
+vGCol = cm.rgb; vTip = y; vWave = gust; vGW = transformed; vRipe = ripe; vFar = dist;
 { vec4 lc = textureLod(uYardLamp[0], vec3(wxz * ${(1 / 500).toFixed(6)} + 0.5, 0.0), 0.0); vLamp = lc.rgb * lc.rgb * (${LAMP_MAX.toFixed(1)} * 0.3 * uYard[2].x); }`);
       // lighting: the ground contact map darkens grass against walls; lamps come per vertex, not per fragment
       sh.fragmentShader = '#define YARD_GAO\n#define YARD_NO_LAMP\n' + sh.fragmentShader;
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
-varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRnd; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
+varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRipe; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
 uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
         .replace('#include <map_fragment>', /* glsl */ `
 
@@ -257,12 +275,15 @@ float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
 // Pigment comes from each blade and flower. Ground cover sets the local soil and moisture tint.
 vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),vec3(1.20));
-float dry = smoothstep(.32,.91,vRnd);
+float dry = vRipe;
 // Pale ray petals retain their ivory tips beside the darker green stems.
 float flowerTip = step(3.0, floor(vTuft.x*4.0)) * smoothstep(.46,.64,tuft.b);
-vec3 wash = mix(vec3(.84,.89,.69),vec3(.99,.82,.55),dry);
+vec3 wash = mix(vec3(.79,.89,.73),vec3(1.07,.92,.69),dry);
 vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.32) * mix(wash,vec3(1.0),flowerTip);
-gc *= mix(.66,.98,pow(tip,.68)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
+float seed = step(1.0,floor(vTuft.x*4.0)) * (1.-step(2.0,floor(vTuft.x*4.0)));
+float awn = seed * smoothstep(.50,.85,tip) * dry;
+gc = mix(gc, dot(gc,vec3(.26,.59,.15))*vec3(1.42,1.19,.86),awn*.65);
+gc *= mix(.60,.99,pow(tip,.68)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
 // lamp light, sampled per vertex (gfx/lighting.ts)
@@ -313,7 +334,10 @@ totalEmissiveRadiance += vLamp * diffuseColor.rgb;
           if (qx * qx + qz * qz < w2) { pushed = true; break; }
         }
       }
-      const e = pushed ? mg + pushMg : mg;
+      const wake = grassU.uTrackWindow.value;
+      const nearTracks = wake.w > .5 && x1 >= wake.x && z1 >= wake.y &&
+        x0 <= wake.x+1/wake.z && z0 <= wake.y+1/wake.z;
+      const e = mg + (pushed ? pushMg : 0) + (nearTracks ? .84*this.bladeMax : 0);
       _box.min.set(x0 - e, this.hmin[k] - sag, z0 - e); _box.max.set(x1 + e, this.hmax[k] + top, z1 + e);
       if (!frustum.intersectsBox(_box)) continue;
       if (n >= this.cap) break;

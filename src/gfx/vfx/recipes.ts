@@ -185,38 +185,40 @@ export const RECIPES: Record<string, Recipe> = {
     fx.emit(c.p, { count: 1, speed: [0, 0], life: [0.13, 0.17], size: [1.5 * c.s, 1.9 * c.s], aspect: 0.55, grow: 1.25, color: c.tint, glow: 2.2, sprite: SP.SLASH, core: 0.9 });
     fx.emit(c.p, { count: 1, speed: [0, 0], life: [0.15, 0.18], size: [0.45 * c.s, 0.45 * c.s], grow: 3.2, color: c.tint, glow: 1.4, sprite: SP.RING2, erode: 0.9 });
   },
-  /** a blade landing: k is the floor under the robot */
+  /** Steel skips across the shell, stripping paint and throwing filings sideways. */
   'hit.blade': (fx, c) => {
-    const p = c.p, d = c.d, pw = c.s, big = pw > 1.3;
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.1], size: [0.5 + 0.25 * pw, 0.6 + 0.3 * pw], grow: 1.6, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
-    // the cut itself: a crescent laid across the blow
-    right(d).multiplyScalar(Math.random() < 0.5 ? 1 : -1); _r.y = rnd(-0.55, 0.55); _r.normalize();
-    fx.emit(p, { count: 1, dir: _r, align: true, speed: [0, 0], life: [0.14, 0.18], size: [0.80 * pw, 1.04 * pw], aspect: 0.55, grow: 1.22, color: c.tint, glow: 1.2, sprite: SP.SLASH, core: 0.9 });
-    sparks(fx, p, d, 0xe4c198, 4 * pw, 11 * pw, 0.85);
-    fx.emit(p, { count: big ? 3 : 1, dir: d, spread: 0.5, speed: [18, 27], life: [0.08, 0.15], size: [0.05, 0.08], color: HOT, glow: 2.0, drag: 2, sprite: SP.STREAK, stretch: 0.1, core: 1 });
-    if (c.paint) fx.emit(p, { additive: false, count: Math.round(2 + 2.5 * pw), dir: d, spread: 1.1, speed: [2, 6.5], up: 2.6, life: [0.5, 0.9], size: [0.07, 0.15], grow: 1, colors: c.paint, gravity: 15, drag: 0.6, spin: 14, sprite: SP.CHIP });
-    // the ground under the robot takes it too
-    const gx = p.x - d.x * 0.5, gz = p.z - d.z * 0.5, gy = c.k;
-    scuff(fx, gx, gy, gz, 1.5 * pw);
-    dustRing(fx, { x: gx, y: gy, z: gz }, gy, 0.3, 2 + 2 * pw, 0.75 * pw, 2.2);
-    if (big) {
-      if (c.paint) fx.chunks(p, 2, c.paint, 5, 0.09, T.FLAT, 'plate');
-      fx.flash(p, c.tint, 22 * pw, 7, 0.14);
+    const { p, d, s: power } = c;
+    right(d).multiplyScalar(Math.random() < 0.5 ? 1 : -1);
+    _r.addScaledVector(d, 0.45);
+    _r.y = rnd(0.08, 0.52);
+    _r.normalize();
+    fx.emit(p, { count: 1, speed: [0, 0], life: [0.045, 0.07], size: [0.12 * power, 0.22 * power],
+      grow: 0.4, color: HOT, glow: 1.5, sprite: SP.FLASH, core: 0.5 });
+    fx.emit(p, { count: Math.round(5 * power), dir: _r, spread: 0.65, speed: [3.8, 9.5],
+      life: [0.09, 0.26], size: [0.021, 0.044], grow: 0.35, color: HOT, color2: EMBER,
+      glow: 1.8, gravity: 13, drag: 1.7, sprite: SP.STREAK, stretch: 0.036 });
+    fx.emit(p, { additive: false, count: Math.round(3 * power), dir: d, spread: 1.0,
+      speed: [1.5, 4.1], up: 1.2, life: [0.26, 0.56], size: [0.022, 0.064],
+      colors: c.paint ?? STEEL, gravity: 12, drag: 0.6, spin: 12, sprite: SP.CHIP });
+    if (power > 1.3) {
+      fx.chunks(p, 1, c.paint ?? STEEL, 3.2, 0.055, T.FLAT, 'plate');
+      fx.flash(p, 0xeab989, 2.2, 1.4, 0.065);
     }
+    if (p.y - c.k < 0.65) dustRing(fx, p, c.k, 0.12, 2, 0.32, 0.8);
   },
-  /** a spear's point going in: a line through the robot and sparks out of its back */
+  /** The spear point bites and throws filings back out of the entry. */
   'hit.thrust': (fx, c) => {
-    const p = c.p, d = c.d, pw = c.s;
-    flat(d).negate();
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.1], size: [0.4 + 0.2 * pw, 0.5 + 0.25 * pw], grow: 1.5, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
-    fx.emit(p, { count: 1, dir: _n, align: true, speed: [0, 0], life: [0.12, 0.16], size: [1.22 * pw, 1.6 * pw], aspect: 0.17, grow: 1.15, color: c.tint, color2: WHITE, glow: 3, sprite: SP.SPARKLE, core: 1 });
-    // out of the back in a tight cone, and a few back at the hero
-    fx.emit(p, { count: Math.round(8 * pw), dir: _n, spread: 0.3, speed: [10, 26], life: [0.12, 0.3], size: [0.05, 0.09], color: c.tint, color2: WHITE, glow: 4, gravity: 12, drag: 1.5, sprite: SP.STREAK, stretch: 0.09, core: 1 });
-    sparks(fx, p, d, c.tint, 4 * pw, 12, 0.7);
-    if (c.paint) fx.emit(p, { additive: false, count: Math.round(2 + 2 * pw), dir: _n, spread: 0.7, speed: [3, 8], up: 2, life: [0.5, 0.9], size: [0.07, 0.14], grow: 1, colors: c.paint, gravity: 15, drag: 0.6, spin: 14, sprite: SP.CHIP });
-    const surf = fx.surface(p.x, p.z);
-    if (surf !== 'metal') fx.emit({ x: p.x - d.x * 0.4, y: c.k + 0.05, z: p.z - d.z * 0.4 }, { additive: false, count: 1, speed: [0, 0], life: [0.5, 0.6], size: [2.2 * pw, 2.6 * pw], aspect: 0.5, grow: 1.2, color: DUST[surf], alpha: 0.8, sprite: SP.SCUFF, flat: true, rot: yawOf(_n) });
-    if (pw > 1.3) fx.flash(p, c.tint, 20 * pw, 7, 0.14);
+    const { p, d, s: power } = c;
+    fx.emit(p, { count: 1, dir: d, align: true, speed: [0, 0], life: [0.05, 0.08],
+      size: [0.16 * power, 0.31 * power], aspect: 0.28, grow: 0.45, color: HOT,
+      glow: 1.6, sprite: SP.SPARKLE, core: 0.6 });
+    fx.emit(p, { count: Math.round(5 * power), dir: d, spread: 0.36, speed: [4.5, 11],
+      up: 0.9, life: [0.1, 0.24], size: [0.018, 0.036], grow: 0.4, color: HOT,
+      color2: EMBER, glow: 1.8, gravity: 12, drag: 1.5, sprite: SP.STREAK, stretch: 0.044 });
+    fx.emit(p, { additive: false, count: Math.round(2 * power), dir: d, spread: 0.72,
+      speed: [1.8, 4.6], up: 0.8, life: [0.28, 0.54], size: [0.022, 0.065],
+      colors: c.paint ?? STEEL, gravity: 14, spin: 13, sprite: SP.CHIP });
+    if (power > 1.3) fx.flash(p, 0xeab989, 1.8, 1.2, 0.06);
   },
 
   // ================================================================== shots landing

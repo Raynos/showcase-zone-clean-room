@@ -5,6 +5,7 @@ import { T } from '../../gfx/textures';
 import { BAND_GATES, BANDS, PAL, ROADS, ROAD_SAMPLES, bandAt, ridgeAt } from '../layout';
 import { STORIES } from '../stories';
 import { FLORA_KEEPOUT } from '../flora';
+import { wildflower } from '../wildflowers';
 import { Raw } from '../props';
 import { pallet, type Ctx } from './kit';
 
@@ -26,7 +27,7 @@ export function buildGround(c: Ctx) {
   // The apron unloads toward the southern crate beds. Two worn track runs leave
   // a narrow, intermittently grassy crown between them across the meadow.
   const freightRun = smoothLine([[18,9],[26,10],[37,12],[46,16],[50,22],[56,29],[64,31]],.9);
-  S.line(freightRun,.52);
+  S.line(freightRun,.78);
   const verge = new Rng(7429);
   for(let j=1;j<freightRun.length;j++) {
     const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
@@ -35,7 +36,8 @@ export function buildGround(c: Ctx) {
     // its shoulders with meadow plants and the exposed limestone bed.
     FLORA_KEEPOUT.push([x,z,1.25]);
     for(const side of [-1,1]) {
-      S.stamp(x+side*.85*dz/length,z-side*.85*dx/length,.78,{wear:.95},187+side);
+      const trackX = x + side*.85*dz/length, trackZ = z - side*.85*dx/length;
+      S.stamp(trackX,trackZ,.66,{wear:.94},187+side);
       // Flat fragments shed by the loads collect off the running surface.
       if (!verge.chance(.42)) continue;
       const off=side*verge.range(2.1,4.1);
@@ -60,6 +62,25 @@ export function buildGround(c: Ctx) {
         },false,0);
       }
     }
+  }
+  // Low chalk-loving flowers cluster in the soil pockets alongside the haul
+  // road. Leave the open wheel beds bare between each pair of shoulders.
+  const flowers = new Rng(61297);
+  for (let j=3;j<freightRun.length-2;j+=2) {
+    const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
+    const dx=x-px,dz=z-pz, length=Math.hypot(dx,dz);
+    if(length<.01)continue;
+    const offset=flowers.range(1.8,3.5)*(flowers.chance(.5)?-1:1);
+    const cx=x+offset*dz/length,cz=z-offset*dx/length;
+    if (!c.free(cx,cz,.28,false))continue;
+    const purple=flowers.chance(.34);
+    c.putY(cx,c.h(cx,cz),cz,0,g=>{
+      for(let k=flowers.int(4,11);k>0;k--) {
+        const sx=flowers.range(-.52,.52),sz=flowers.range(-.41,.41);
+        wildflower(g,purple?'scabious':'daisy',sx,sz,flowers.range(.29,.55),
+          flowers.range(0,TAU),purple?0x9686ac:0xece3c9,c.game.terrain);
+      }
+    },false,0);
   }
   // The surveyors carry the level from the portable tripod to the Great
   // Plumb. Their footway follows the saddle and enters beside the dial.

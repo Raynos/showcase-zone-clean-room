@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { refineScan } from '../gfx/paint-stream';
+import { GU } from '../gfx/material';
 import { loadstats } from '../core/loadstats';
 import { fbm, Rng } from '../core/util';
 import { CAMPS, ELITES } from '../data/enemies';
@@ -49,7 +50,30 @@ export function placeFieldstone(game: Game) {
   const near = surface.geometry, far = footing.geometry;
   const rock = surface.material;
   if (rock.map) rock.map.anisotropy = 4;
-  rock.color.setRGB(1.26,1.28,1.30);
+  rock.color.setRGB(1.22,1.25,1.27);
+  // Lime bleaches the fractured faces. Map lichen in metres across the tilted
+  // bedding so neither the colonies nor their size repeat with the UV atlas.
+  rock.onBeforeCompile = shader => {
+    shader.uniforms.uStoneNoise = GU.uNoise;
+    const varyings = 'varying vec3 vBedPosition; varying float vBedTop;\n';
+    shader.vertexShader = varyings + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vBedPosition = (modelMatrix * instanceMatrix * vec4(transformed,1.)).xyz;
+      vBedTop = inverseTransformDirection(transformedNormal,viewMatrix).y;`);
+    shader.fragmentShader = varyings + 'uniform sampler2D uStoneNoise;\n' + shader.fragmentShader;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 stone = diffuseColor.rgb;
+      float value = dot(stone,vec3(.23,.62,.15));
+      vec2 plane = vBedPosition.xz + vec2(.47,-.31)*vBedPosition.y;
+      vec4 colonies = texture2D(uStoneNoise,plane*.63);
+      vec4 grain = texture2D(uStoneNoise,plane*2.7);
+      float exposed = smoothstep(.06,.76,vBedTop);
+      float crust = smoothstep(.67,.76,colonies.g+.25*(grain.r-.5)+.12*exposed);
+      float chalk = mix(1.04,1.33,exposed);
+      vec3 limestone = mix(vec3(value),stone,.23)*vec3(1.03,1.045,1.06)*chalk;
+      vec3 lichen = mix(vec3(.27,.235,.112),vec3(.40,.277,.095),grain.g)*(.56+2.0*value);
+      diffuseColor.rgb = mix(limestone,lichen,crust*(.20+.65*exposed));`);
+  };
   const beds = new THREE.Group();
   beds.name = 'Highland fieldstone';
   const cells = new Map<number, THREE.Matrix4[]>();
@@ -82,7 +106,8 @@ export function placeFieldstone(game: Game) {
   // A shallow bed emerges on the east bank of the worn freight trace.
   // Lower fragments run out toward the road and keep the fork approach open.
   for (const [x,z,size] of [[51.20,14.90,1.52],[52.20,14.58,1.04],[53.33,14.35,.59],
-    [53.70,14.07,.32],[51.43,16.03,.44],[52.42,15.65,.26]]) {
+    [53.70,14.07,.32],[51.43,16.03,.44],[52.42,15.65,.26],[51.08,16.54,.66],[51.56,16.66,.37],
+    [51.15,17.06,.25],[51.52,17.02,.19],[51.82,16.72,.18]]) {
     place(x,z,size,.87);
   }
   // Render and collide the same registered shapes. Each occupied cell has one broad-phase

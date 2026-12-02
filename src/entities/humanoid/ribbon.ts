@@ -32,6 +32,7 @@ export const ROOK_NECKCLOTH = {
 } satisfies Omit<RibbonSpec, 'color'>;
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
+const _frameSide = new THREE.Vector3(), _frameTangent = new THREE.Vector3(), _turn = new THREE.Quaternion();
 const _pin = new THREE.Vector3(), _hip = new THREE.Vector3(), _chest = new THREE.Vector3();
 const _seg = new THREE.Vector3(), _d = new THREE.Vector3();
 const _inBlade = new THREE.Vector3(), _surface = new THREE.Vector3();
@@ -80,9 +81,10 @@ export class Ribbon {
     // Undyed weft shows through the madder-coloured face of the neckcloth.
     if (spec.gathered) {
       const weft = new THREE.Color(0xc8a58b);
-      c.lerp(weft, .20);
-      cs.lerp(weft, .26);
+      c.lerp(weft, .11);
+      cs.lerp(weft, .14);
     }
+    const cutPattern = spec.gathered ? new Float32Array(vc * 2) : null;
     const idx: number[] = [];
     for (let i = 0; i < rings; i++) {
       const u = i / n;
@@ -95,6 +97,7 @@ export class Ribbon {
         const selvedge = spec.gathered && (cross === 0 || cross === 1) ? .85 : 1;
         const tone = k * back * selvedge;
         col[o * 3] = cc.r * tone; col[o * 3 + 1] = cc.g * tone; col[o * 3 + 2] = cc.b * tone;
+        if (cutPattern) { cutPattern[o*2] = cross; cutPattern[o*2+1] = 1-u; }
         uv[o * 2] = cross * (spec.gathered ? spec.w1 * 8 : .224);
         uv[o * 2 + 1] = u * n * spec.segLen * 4;
       }
@@ -111,6 +114,7 @@ export class Ribbon {
     g.setAttribute('position', this.pos); g.setAttribute('normal', this.nor);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setAttribute('aLayer', new THREE.BufferAttribute(lay, 1)); g.setAttribute('aEmit', new THREE.BufferAttribute(emi, 1));
+    if (cutPattern) g.setAttribute('uv1', new THREE.BufferAttribute(cutPattern, 2));
     g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, mat);
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true;
@@ -216,11 +220,23 @@ export class Ribbon {
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       _t.copy(loc[Math.min(n, i + 1)]).sub(loc[Math.max(0, i - 1)]).normalize();
-      _b.copy(_w).addScaledVector(_t, -_w.dot(_t));
-      if (_b.lengthSq() < 1e-4) _b.set(1, 0, 0);
-      _b.normalize();
-      // a little twist toward the tail so it catches light
-      const tw = Math.sin(time * 4.2 + i * 0.8 + ph) * 0.55 * u * (1 - .75 * heavy);
+      // Transport one material frame from the binding to the hem. Continually
+      // projecting the shoulder axis folds the sheet inside out in a crosswind.
+      if (s.gathered && i > 0) {
+        _turn.setFromUnitVectors(_frameTangent,_t);
+        _b.copy(_frameSide).applyQuaternion(_turn).normalize();
+      } else {
+        _b.copy(_w).addScaledVector(_t,-_w.dot(_t));
+        if (_b.lengthSq() < 1e-4) {
+          _b.set(0,0,1);
+          if (Math.abs(_t.z) > .9) _b.set(0,1,0);
+          _b.addScaledVector(_t,-_b.dot(_t));
+        }
+        _b.normalize();
+      }
+      _frameSide.copy(_b); _frameTangent.copy(_t);
+      const tw = s.gathered ? .24*u*Math.sin(time*2.4 + 3*u + ph)
+        : Math.sin(time * 4.2 + i * .8 + ph) * .55 * u * (1 - .75 * heavy);
       _n.crossVectors(_b, _t).normalize();
       _b.multiplyScalar(Math.cos(tw)).addScaledVector(_n, Math.sin(tw));
       _n.crossVectors(_b, _t).normalize();
@@ -238,7 +254,7 @@ export class Ribbon {
         const pleat = s.gathered ? .16 + .11*(1-unfold) - .055*cut : 0;
         const foldAngle = 7.4*v + 1.6*Math.sin(u*3.1) + u*.32*Math.sin(time*1.2+ph);
         const depth = hw*(.23*Math.sin(angle)+pleat*Math.sin(foldAngle))+.0018*top;
-        const nick = Math.max(0,1-Math.abs(v+.33)*6)*.097 + Math.max(0,1-Math.abs(v-.66)*7)*.043;
+        const nick = Math.max(0,1-Math.abs(v+.33)*6)*.041 + Math.max(0,1-Math.abs(v-.66)*7)*.019;
         const hem = s.gathered ? -cut*(.043*(v+1)+nick) : 0;
         const o = (i * stride + j) * 3;
         P[o] = c.x + _b.x*hw*v + _n.x*depth + _t.x*hem;
@@ -257,7 +273,7 @@ export class Ribbon {
     this.pos.needsUpdate = true; this.nor.needsUpdate = true;
     // Where the sheet bears against the stowed iron its surface changes shape
     // across the width as well as down the spine. Shade that final surface.
-    if (sword) this.mesh.geometry.computeVertexNormals();
+    if (s.gathered) this.mesh.geometry.computeVertexNormals();
   }
   dispose() { this.mesh.geometry.dispose(); }
 }

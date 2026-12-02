@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import type { Physics } from '../core/physics';
 import { Rng, vnoise } from '../core/util';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
 import { HALF, PAL, ROADS, ROAD_SAMPLES, bandAt, inTown } from './layout';
 import { Raw, bbox, cloth, pixelText, wallLantern } from './props';
 import type { Terrain } from './terrain';
+import { slagRoad, type HaulSurface } from './dressing/slag-road';
 
 const _n = new THREE.Vector3();
 
@@ -30,8 +32,9 @@ function centreline(S: Array<[number, number]>, step: number): Pt[] {
  * Drapes ribbon meshes over the terrain for every road, trail and the riding track, then raises
  * the four zone-edge arches where the main roads leave the cube.
  */
-export function buildRoads(chunks: Chunks, terrain: Terrain): void {
+export function buildRoads(chunks: Chunks, terrain: Terrain, physics?: Physics): void {
   const rng = new Rng(9091);
+  const haulSurface: HaulSurface = { vertices: [], indices: [] };
   for (let ri = 0; ri < ROADS.length; ri++) {
     const road = ROADS[ri];
     const P = centreline(ROAD_SAMPLES[ri], 1.45);
@@ -49,7 +52,8 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
       const g = chunks.solid(mx, mz);
       // a trail takes the colour of the ground it crosses: dark trodden cinder through the Slagworks and Rivet Row
       const band = paved || track ? 0 : bandAt(mx, mz)?.id ?? 0;
-      const r = new Raw(g, false).mat(band === 4 || band === 5 ? 0x6f655c : band === 6 ? 0x8e8c86 : colHex, layer);
+      const haul = ri === 1 && mx >= 125 && mx < 222;
+      const r = new Raw(g, false).mat(haul ? 0x51483d : band === 4 || band === 5 ? 0x6f655c : band === 6 ? 0x8e8c86 : colHex, haul ? T.GRAVEL : layer);
       const row: number[][] = [[], []];
       for (let e = 0; e < 2; e++) {
         const p = e === 0 ? a : b;
@@ -60,7 +64,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
           const wob = paved ? 0 : (vnoise(p.d * 0.21, j * 7.3, 31 + ri) - 0.5) * (edge ? 1.1 : 0.25);
           const off = t * hw + (edge ? wob * Math.sign(t) : wob * 0.3);
           const x = p.x + p.nx * off, z = p.z + p.nz * off;
-          const y = terrain.h(x, z) + (edge && !paved ? -0.05 : lift);
+          const y = terrain.h(x, z) + (haul ? 0.007 : edge && !paved ? -0.05 : lift);
           terrain.normal(x, z, _n);
           const wear = 0.9 + 0.16 * vnoise(x * 0.35, z * 0.35, 77) - (paved ? 0.1 * Math.abs(t) * Math.abs(t) : 0.12 * Math.abs(t))
             + (track ? -0.07 * (Math.abs(Math.abs(t) - 0.45) < 0.18 ? 1 : 0) : 0);
@@ -68,6 +72,8 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
         }
       }
       for (let j = 0; j < strips; j++) r.quad(row[0][j], row[1][j], row[1][j + 1], row[0][j + 1]);
+
+      if (haul) slagRoad(g, terrain, a, b, hw, i, haulSurface);
 
       if (paved) {
         // kerbs: a raised dressed-stone lip both sides
@@ -147,6 +153,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
   buildExit(chunks, terrain, HALF - 7, 0, 1, 0, 'EAST ROAD');
   buildExit(chunks, terrain, 0, -HALF + 7, 0, -1, 'NORTH ROAD');
   buildExit(chunks, terrain, 0, HALF - 7, 0, 1, 'SOUTH ROAD');
+  physics?.addTrimesh(new Float32Array(haulSurface.vertices), new Uint32Array(haulSurface.indices));
 }
 
 /** Open toll gates beneath the lettered iron road truss. Local +Z points out of the zone. */

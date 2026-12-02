@@ -2,7 +2,10 @@
 // Static server that behaves like GitHub Pages for release checks: the built site mounted under a
 // base path, gzip for text and wasm, and Pages' own `Cache-Control: max-age=600`.
 //
-//   node tools/release/serve.mjs --dir <built site> [--port 5193] [--base /showcase-zone-clean-room/]
+//   node tools/release/serve.mjs --dir <built site> [--port 5193] [--base /showcase-zone-clean-room/] [--redirect-index]
+//
+// --redirect-index answers <dir>/index.html with a 307 to <dir>/, as showcase.wildshard.io (Cloudflare
+// static assets) does; the service worker must survive that host too.
 //
 // `vite preview` serves files uncompressed, which overstates what a phone downloads; this does not.
 import { createServer } from 'node:http';
@@ -28,6 +31,7 @@ createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   let p = decodeURIComponent(url.pathname);
   if (p === base.slice(0, -1)) { res.writeHead(301, { Location: base }); return res.end(); }
+  if (args.includes('--redirect-index') && p.endsWith('/index.html')) { res.writeHead(307, { Location: p.slice(0, -'index.html'.length) + url.search }); return res.end(); }
   if (!p.startsWith(base)) { console.log('404 ' + url.pathname + ' (outside the base path)'); res.writeHead(404); return res.end('outside base ' + base); }
   p = normalize(p.slice(base.length)).replace(/^(\.\.[/\\])+/, '');
   let file = join(dir, p);

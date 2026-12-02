@@ -20,10 +20,10 @@ const TP = new Float32Array(((TN - 1) * SUB + 2) * 7);
 /** `edge` is the width in metres of the bright line the point itself draws, which faces the camera so a level swing seen from behind is still an arc. */
 export interface TrailLook { row: number; life: number; glow: number; core: number; reach: number; taper: number; tile: number; edge: number }
 export const TRAIL_LOOKS: Record<string, TrailLook> = {
-  sword: { row: RB.SWORD, life: 0.17, glow: 1.0, core: 0.4, reach: 0.3, taper: 0.55, tile: 0.9, edge: 0.55 },
-  swordHeavy: { row: RB.HEAVY, life: 0.22, glow: 1.0, core: 0.4, reach: 0.12, taper: 0.4, tile: 0.8, edge: 0.8 },
-  spear: { row: RB.SPEAR, life: 0.15, glow: 1.2, core: 0.7, reach: 0.62, taper: 0.7, tile: 0.6, edge: 0.34 },
-  spearHeavy: { row: RB.SPEAR, life: 0.24, glow: 1.5, core: 0.8, reach: 0.45, taper: 0.5, tile: 0.5, edge: 0.55 },
+  sword: { row: RB.SWORD, life: 0.095, glow: 0.38, core: 0.16, reach: 0.84, taper: 0.92, tile: 0.9, edge: 0.035 },
+  swordHeavy: { row: RB.HEAVY, life: 0.115, glow: 0.29, core: 0.16, reach: 0.80, taper: 0.86, tile: 0.8, edge: 0.064 },
+  spear: { row: RB.SPEAR, life: 0.09, glow: 0.38, core: 0.19, reach: 0.91, taper: 0.9, tile: 0.6, edge: 0.032 },
+  spearHeavy: { row: RB.SPEAR, life: 0.14, glow: 0.52, core: 0.25, reach: 0.84, taper: 0.86, tile: 0.5, edge: 0.055 },
   skill: { row: RB.WAVE, life: 0.3, glow: 1.05, core: 0.45, reach: 0.15, taper: 0.45, tile: 1.1, edge: 0.8 },
   whirl: { row: RB.SWORD, life: 0.3, glow: 0.52, core: 0.16, reach: 0.05, taper: 0.3, tile: 1.4, edge: 0.7 },
   ult: { row: RB.WAVE, life: 0.4, glow: 1.2, core: 0.5, reach: 0.05, taper: 0.35, tile: 1.3, edge: 1.0 },

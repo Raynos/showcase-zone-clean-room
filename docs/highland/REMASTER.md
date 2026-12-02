@@ -32,6 +32,24 @@ The grid samples **100 locations**, one at the centre of each 50 × 50 m square 
 | [Northeast](survey-east-north.jpg) | 25 / 25 | The northern courts, signal yard and approach to the Slagworks have new masonry, cliffs and instruments. Rivet Row still has broad empty yards. |
 | [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. This survey predates the Pallet Docks berth rebuild shown below. Large patches of the Slagworks still look uniformly wet. |
 
+### Western proof range
+
+The firing gallery has slate roofing, timber firing bays and a stone stair up to the wall walk. At the butts, a weighted signal shows a registered hit. The moving target runs on two rails. The gallery, bench and butts are shown from matched player-height cameras, alongside the earlier R1 overview and concept. [Proof range comparison](proof-range.jpg)
+
+In Chromium at desktop and phone viewport sizes, rifle shots registered on all nine targets, including the moving carriage. Both runs awarded the long-shot credit, raised and reset both signals and registered ten hits in Target Rush in 14.75 seconds. The runs used staged starting positions and aim. Both stair routes reached their collectible cogs. The standard phone overview still crops the firing gallery. [Phone overview](../media/zone/west-range-p.jpg) · [Desktop overview](../media/zone/west-range-d.jpg)
+
+### Summit Climb
+
+The scramble rises over fractured quarry ledges to three timber sills bearing the deck. From the crown the player can cross the bridge, sound the bell and descend the nest ladder. The fresh-save runs on desktop and an emulated phone each cleared both checkpoints in **18.73 seconds**, collected both cogs and opened the summit cache. Nine probes on the eastern climbing face fell within 18 cm of the grab plane. [R1, target and matched climbing views](summit-climb.jpg)
+
+The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A 245.77 m round-trip walk on the combined build left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. The player was grounded at all 944 sampled positions. The route test used scripted stick input with enemies cleared. [Four matched views along the cartway](climb-cartway.jpg)
+
+### Lakeside riding circuit
+
+A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
+
+The rider walked the approach through ten waypoints, mounted through the interaction prompt, cleared all twelve checkpoints and four jumps, and finished the 395 m lap in 27.92 seconds. The run used scripted steering. Dismounting after a deliberate miss cancelled the timer. [Mounted play view](../media/golden/now/19-riding-course-p.jpg)
+
 ### Hoverboard Park
 
 The latest park capture uses the same entrance camera as the earlier western comparison. Each concrete pour has its own chipped edges, aggregate and joint. The five grind rails follow the paths used by the board, with wear along their crowns. The reflectors pivot in iron yokes above the fence. In a phone-viewport trick session, the rider traveled 38.8 m, held a Flat Bar grind for 1.8 seconds and banked 1,430 points. The western cliff still fills much of the background. [Play view](../media/zone/west-hover-park-p.jpg) · [Target painting](targets/zone--west-hover-park.webp) · [Concrete scan by Rob Tuytel](https://polyhaven.com/a/concrete_floor_damaged_01)
@@ -56,7 +74,35 @@ Red shale and pale sandstone run through the eastern rim. Gullies between the ne
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
 
+Benchmark Camp has a survey gateway, a projecting sight board on a timber gallery, a stone walk and an optical transit on three adjustable feet. A level-eight player walked to Ilse, accepted True North, reset the three coloured stakes and struck a camp Pallet Jack’s eye. The Pallet Jack dropped from 209 HP to zero. The player returned 16.28 m to Ilse with 172/316 HP, collected the reward and the saved quest read complete. [Camp approach, instrument and reward](benchmark-transit.jpg)
+
+### Slagworks and Cinder Gate
+
+The cast house overlooks a pitched haul road of 858 freestone flags. Six grated inlets drain the verges. In clear weather the crown dries while water remains at the sumps and quench outlet. The collision surface follows the camber across the mortar and grates. On a level-11 run the player walked from Okoro through all four Hot Delivery checkpoints and finished with 400 of 400 HP. Of 3,432 stone samples, the middle 90% fell within 6 mm of the collision surface. The sunset still casts a pronounced violet tint over the district. [Daylight, dusk and delivery](slagworks-road.jpg)
+
+### Rivet Row
+
+Rook crosses the plate-wagon spur on setts laid between the rails. Three frames sit in assembly jigs beneath a hoist runway. A finishing press occupies the last bay. The approach walk from Pell crossed the rails and reached the camp over 67.8 m. A level-14 character struck a camp Riveter’s drum and then its eye. Calibration advanced from zero to one of two at the second hit. The character finished at 347 of 484 HP. Repeating the drum hit and finishing with a body shot gave no additional credit. The foreground crossing and press have changed considerably. The cliffs and broad yard still lack the depth of the target. [R1, current yard, target and both hits](rivet-works.jpg)
+
+A subsequent level-14 run took on two naturally spawned level-13 Riveters in separate camps. Landing a drum shot followed by an eye shot on each brought Calibration to **2/2, ready to turn in**. The player survived the second fight with 14 of 484 HP. [The two targets and final quest progress](rivet-calibration.jpg)
+
+### Arc Field and Last Light
+
+Eight wound copper sections rise from the Great Coil’s stone switching chamber. The feeder cables sit in a race with covers at the crossings. Last Light’s signal room and relay desk face the rider’s approach. A mounted Charge Run crossed all four gates in **11.42 seconds** with 568/568 HP. A storm fight ended at 277/568 HP after a lens hit and two follow-up shots. A later fight on the narrowed approach landed a coil hit and ended in player death. The brightest lamps still wash out some ground detail in the storm frame. [Switchyard, Last Light and storm fight](arc-switchyard.jpg)
+
+### Gauntlet, Court III
+
+Through the arch from Court II, a recessed fanlight and iron doors face the player across the final court. The shift bell hangs above the north wall. Its clapper sounds a positional toll when it strikes the moving bell. The fifth wave and victory both start a ringing sequence. The camera stays on the fight, so the player hears the bell and can look up to see it. During a 27-second night test at the stage and entrance, all ten final-wave enemies moved and stayed clear of the stage. The run used scripted clears of earlier waves and an invulnerable player to hold the camera position. Court I is the closest R1 camera. The Court III comparison uses matched player positions at the entrance and west wall. [Court III approach, bell and night fight](court-three.jpg)
+
+The approach was also tested from inside Court II at both gateposts during waves three and four. The closest enemy centre stayed 3.60 m from a pier. With movement held west after wave four, the gate opened at 0.3 seconds and the player crossed into the fifth wave at 3.8 seconds. Six follow-camera views kept the targets visible. Court II’s existing movement boundary still leaves a strip near the gate where melee enemies cannot follow the player.
+
+### Melee contact
+
+On a successful melee hit, the game tests the blade against the posed robot mesh to place the metal filings. When a wide swing scores beside the blade, it looks from the guard toward the target for the surface facing the player. On a staged Pallet Jack fight, the six sampled contacts from a three-hit sword string, charged sword blow and two spear thrusts landed 6–18 mm from the rendered triangles. [Sword combination](../media/combat/sword-string-d.jpg) · [Charged sword hit](../media/combat/sword-heavy-p.jpg) · [Spear thrust](../media/combat/spear-poke-p.jpg) · [Rivet Row finisher in motion](../media/clips/sword-string-finisher.mp4)
+
 ### Training Vault
+
+Two freestone arch faces line the shared passage from the receiving hall to Chamber I. The dark bronze name boards face into their respective rooms. On desktop and an emulated phone the player walked through in both directions, passed along both jambs and stopped against the right pier when walking directly at it. [Receiving hall before and after, and the return view](vault-receiving-hall.jpg)
 
 All four chamber pairs use the same lens and player position across builds. The sequence regulator displays one color per drum. Each matching pressure tread has an engraved count and travels 53 mm underfoot. Dry flagstones replace the mirror finish downstairs. In the shaft, bogies run on parallel rails and pinions on the two vertical lifts engage wall racks. The examination hall keeps a polished floor beneath the timber gallery. The slender supports and repeating wall courses still give the rooms less depth and architectural variety than the art target. [Four chamber comparisons](vault-chambers.jpg) · [Warden in play](../media/zone/vault-warden-hall-d.jpg)
 
@@ -65,6 +111,10 @@ A level-12 character entered with the issued keycard, cleared three combat waves
 ### Titan Works
 
 The receiving passage has a rising iron grille, stone arches and hanging lamps. In the test hall, daylight passes through the high windows and falls across the Titan, the gallery and the eight grated furnace ducts. Cases hang from bridles attached to their skids. In phase two a retaining pin withdraws before each suspended test weight falls. [R1, current fight, art target and five matched views](titan-works.jpg) · [Phase two on a phone](../media/zone/titan-arena-p.jpg) · [Planted-fist sequence, staged](../media/clips/titan-fist.mp4)
+
+The Titan carries a brick-lined firebox behind its chest door. Three bent iron bars retain a fractured bed of clinker. When the outer armor comes away, heat is visible between the pieces. The lower body has bolted shin guards and a pinned drawbar. In the final phase the marked sector warms before its two banks of floor louvres discharge. A three-phase checkpoint fight with the revised vent emissions ended with the strongbox open, the player back on the surface and zero deaths. [Five matched game views](machines/titan-firebox.jpg) · [Three armor phases in daylight](machines/titan-phases.jpg)
+
+The floor test exercised two, three and four sectors at once. In each pattern the player took damage while standing inside an active sector, took zero additional hits after stepping into its safe neighbour, and ended the attack with every duct lining dark. The test also checked 1,411 emission positions against the openings between the slats. [Repeat the gate, overload and furnace tests](../../tools/highland/check-titan-switch.mjs)
 
 When the Titan raises its shield, one of four oil switches raises a striped arm and lights its lantern. All four proximity prompts opened a 6.5-second window at 1.5× damage in the phone-viewport test. From 49 m the small lit lens and tether are easier to pick out than the arm. Window light gives the floor relief, but the repeated fan bays and the broad, clean stonework still stand out against the art target. [Repeat the switch, gate and release-pin checks](../../tools/highland/check-titan-switch.mjs)
 
@@ -92,6 +142,8 @@ At the contract board a pay signal rises above the roof when a reward is ready. 
 All 38 residents of Brasswick and the field posts were photographed through their normal conversation interaction. The gallery includes travelers, workers, quest givers and quartermasters. [Conversation portraits](cast.jpg)
 
 The outer wall exposes separate dressed and split stones. Broken corners and all four bevels catch light as you walk along it. The forge and gate passage share a scanned masonry material. [Matched wall and forge views](masonry.jpg) · [White Sandstone Blocks 02 by Rob Tuytel](https://polyhaven.com/a/white_sandstone_blocks_02) · [Sandstone Cracks by Rob Tuytel](https://polyhaven.com/a/sandstone_cracks)
+
+The East Gate’s oak leaves hang from three pairs of masonry lugs. Forged fans meet at the crown when the doors are drawn shut in plan. Inside the passage, the stone courses break joint across the arch and stop on either side of the portcullis slot. A phone-sized traversal crossed the gate both ways and took the service stair to the 13 m wall walk. [The field approach and stone soffit at player height](freight-gate-ironwork.jpg)
 
 The cargo derrick stands on the verge beside the freight apron. Two working lights pick out its mast and winch at night. Seven walks around the base cleared the 2.35 m collider. The closest measured approach of the player centre was 2.74 m. A charging mite now stops at the same obstruction. Its centre stayed 2.82 m from the drum, and its open-ground control landed within 3 cm of the target. [Day](derrick/day.jpg) · [Night](derrick/night.jpg)
 
@@ -124,6 +176,8 @@ A stack of removable iron counterweights sits over the crawler’s rear frame ra
 
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
 
+An outdoor Pallet Jack presses its track shoes into soft ground and lays the grass along its path. Both tracks follow the posed undercarriage, including when the robot turns. In a staged 11.2 m charge, the running surface carried 33 four-shoe strips averaging 0.338 m wide. The vegetation rises as the prints fade over 48 seconds. The two close views hold the simulation still and toggle the soil and grass response. [The charge, the ground and the approved target](crawler-wake.jpg)
+
 Grass survives between the paired crawler ruts and between the paths through each robot camp. Wear follows the tracks and resting places. At the Crate Fields approach, both the ground-level view and the overhead view show the two runs through the meadow. [Crate Fields before and after](field-runs.jpg)
 
 The close meadow draws individual leaf shapes from four photographed grasses alongside barley, wild oats and meadow flowers. Each plant keeps its orientation in the ground as Rook walks past. The field loads a small atlas for first control, then resolves the leaf texture in the full atlas. The game reuses these cutouts across the zone. [Grass Medium 01 by Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/grass_medium_01) · [Source bake](../../tools/tex/grass_impostors.py)
@@ -136,7 +190,7 @@ Eight cloud banks are baked from three-dimensional density fields. At runtime, t
 
 Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
 
-The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)
+The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 45 cm from the anchor’s centre line in the open and under 1 cm in shelter. The simulated storm reached 86 cm. [Cloth check](../../tools/highland/check-scarf.ts)
 
 In the wagon works, both vise handles face the central aisle. At Pim’s shop the same vise faces the open apron. Four bolts secure the casting to the bench and the jaws hold a brass bar. The comparison shows the wagon works on the left and Pim’s on the right. [The two workstations in the game](workbenches.jpg)
 
@@ -145,6 +199,8 @@ Pim, Ines and the other spectacle wearers have oval bronze frames. Their temple 
 Pim wears a raised welding shield on two pivots attached to a leather headband. Ines ties her hair at the nape to clear her straw brim, and Wren wears her braid beneath the same hat. Each pair of views was captured from the running game. [Workshop and yard headwear](shop-headwear.jpg)
 
 Rook ties the neckcloth on the shoulder opposite the sword grip. The simulated linen opens from a 48 mm binding into a 28 cm folded tail. In 78 sampled idle, jogging and settling poses, the cloth cleared the meshes of all three stowed swords. The upper row shows the previous cut. The lower row shows the new binding, folds and running silhouette. [Rook in the field](neckcloth.jpg) · [Linen surface by colormass and Rico Cilliers](https://polyhaven.com/a/rough_linen)
+
+Three overlapping steel plates sit on a leather shoulder foundation. Curved poleyns cover the knees and taper into half-greaves. The neckcloth carries a woven border and darned hem through its folds as the player moves. An ordinary swing picks up the colour of the scene light along the blade tip. The top row shows the previous armour, the middle row the new set, and the bottom pair the same attack frame. [Rook’s field armour and sword swing](field-armour.jpg)
 
 Rook’s field crop follows an off-centre crown. Four layers turn above the ears and finish at different heights at the nape. The same strand cutouts shape the visible ends and the shadow. The upper row shows the previous hair. The lower row shows the field crop from the same three cameras. [In-game hair comparison](rook-hair.jpg) · [Epic’s guide to hair cards](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine)
 

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { relayHouse, signalRoom } from './dressing/arc-switchyard';
+import { benchmarkGallery, benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
+import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
 import { FIELD_QUESTS } from '../data/quests-field';
@@ -51,7 +54,13 @@ function rod(g: Geo, a: P3, b: P3, r: number, color: number, layer: number = T.M
 function signalMast(g: Geo, H: number, color: number, band = 0): number {
   const dyed = new THREE.Color(color).lerp(new THREE.Color(OAK), 0.52).getHex();
   const foot = 3.1, head = H - 2.3;
-  for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
+  if (band === 3) benchmarkGallery(g,foot,head);
+  if (band === 6) {
+    g.push().scale(.72,1,.90);
+    signalRoom(g);
+    g.pop();
+  }
+  else for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
     g.cylUp(crown,base,height,8,{at:[0,y,0],color:ASHLAR,layer:T.BRICK,uvScale:0.66,col:'none'});
   }
   for(let i=0;i<4;i++){
@@ -267,15 +276,6 @@ function feature(g: Geo, band: number, color: number) {
       g.colCyl(0.4, 1.1, { at: [0, 0.55, 0] });
     });
     for (let i = 0; i < 5; i++) g.box(0.09, 0.56, 0.03, { at: [-0.9, 0.28 + i * 0.56, 0.1 - i * 0.06], rot: [-0.1, 0, 0], color: i % 2 ? PAL.red : PAL.white, col: 'none' });
-  } else if (band === 4) {
-    // heat shields: three copper screens stood between the yard and the works, a quench trough behind them
-    for (let i = 0; i < 3; i++) g.at((i - 1) * 1.75, 0, Math.abs(i - 1) * -0.35, (i - 1) * -0.3, () => {
-      g.box(1.6, 2.3, 0.07, { at: [0, 1.2, 0], rot: [-0.1, 0, 0], color: 0xb5652e, layer: T.PLATE, uvScale: 0.5, col: 'none', grad: 0.5 });
-      g.box(1.4, 1.9, 0.02, { at: [0, 1.25, 0.05], rot: [-0.1, 0, 0], color: 0xe89a4c, layer: T.METAL, uvScale: 0.3, emit: 0.1, col: 'none', grad: 0.55 });
-      for (const sx of [-0.6, 0.6]) rod(g, [sx, 1.9, -0.2], [sx, 0, -1.0], 0.035, PAL.slate);
-      g.colBox(1.6, 2.3, 0.3, { at: [0, 1.15, -0.1] });
-    });
-    g.at(0.4, 0, 1.3, 0.2, () => { g.box(1.5, 0.4, 0.6, { at: [0, 0.2, 0], color: 0x4a3a34, layer: T.METAL, col: true }); g.box(1.36, 0.02, 0.46, { at: [0, 0.39, 0], color: 0x8fd6ea, emit: 0.15, col: 'none' }); rod(g, [-0.5, 0.4, 0], [0.5, 0.75, 0.3], 0.02, PAL.slateLight); });
   } else if (band === 5) {
     // plate and rivets: two hull plates racked for the line, an anvil, a keg of rivets with a hot one on top
     for (const k of [0, 1]) g.at(k * 0.5 - 0.3, 0, k * -0.45, 0, () => {
@@ -344,17 +344,33 @@ export function build(game: Game) {
     put(-4.0, 2.7, 0.15, (g) => bench(g, 2));
     for (const [lx, lz] of [[-2.2, 4.6], [2.6, 4.6]] as const) put(lx, lz, 0, (g) => campLamp(g, 0xeac489));
     // sandbag walls round the back and sides, a floodlight over the yard, the band's own clutter
-    put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
-    put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
+    if (o.band === 3) {
+      const [gx,gz] = wp(o,0,-5.2);
+      benchmarkGate(ctx,gx,gz,o.yaw);
+      benchmarkWalk(ctx);
+    } else put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
+    if (o.band === 3) {
+      const [sx,sz]=wp(o,-7.7,-2.9);
+      datumStone(ctx,sx,sz,o.yaw,false);
+    } else put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
     put(8.4, -0.6, -Math.PI / 2 + 0.2, (g) => sandbags(g, r, 3.5, 2));
     put(-7.0, -5.0, 0.7, (g) => yardLight(g, 5.4));
     put(-1.9, -4.5, 0.2, (g) => flavour(g, o.band, r));
     // people live here: a fire with seats pulled up, bedrolls under a tarp, water, a crate for a table by the bench
     put(0.8, -2.3, 0, (g) => { brazier(g); g.at(-1.15, 0, -0.5, 0.4, () => crate(g, 0.5)); g.at(1.0, 0, -0.75, -0.3, () => g.cyl(0.24, 0.26, 0.44, 8, { at: [0, 0.22, 0], color: PAL.wood, layer: T.BARK, uvScale: 1, col: true })); });
-    put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
+    if (o.band === 3) {
+      const [bx,bz]=wp(o,5.8,-6.2);
+      ctx.plinth(bx,bz,o.yaw,3.56,2.32,g=>leanTo(g,o.color),{color:0x978575,layer:T.FREESTONE,lift:.035});
+    } else put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
     put(7.1, -3.9, 0.3, (g) => waterButt(g));
     put(-2.4, 2.9, 0.25, (g) => crateTable(g, o.color));
-    put(8.0, 3.9, -0.5, (g) => feature(g, o.band, o.color));
+    if (o.band === 4) {
+      const [qx, qz] = wp(o, 8, 3.9);
+      ctx.plinth(qx, qz, o.yaw - 0.5, 4.35, 4.33, quenchTank, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
+    } else if (o.band === 6) {
+      const [rx, rz] = wp(o, 8, 3.9);
+      ctx.plinth(rx, rz, o.yaw - Math.PI / 2, 3.55, 2.78, relayHouse, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
+    } else put(8.0, 3.9, -0.5, (g) => feature(g, o.band, o.color));
     // the camp's name on a sign at the way in
     put(-6.4, 5.6, 0.4, (g) => {
       g.cylUp(0.08, 0.1, 2.6, 6, { at: [-1.5, 0, 0], color: PAL.woodDark, layer: T.PLANKS, col: 'none' });
@@ -407,8 +423,9 @@ function buildQuestProps(ctx: Ctx) {
       });
     } else if (s.t === 'sequence') {
       const [lx, lz] = s.lamp;
-      ctx.put(lx, lz, 0, (g) => tripod(g, 0x333333));
-      s.stakes.forEach(([x, z], i) => ctx.put(x, z, r.range(0, TAU), (g) => { rangePole(g, 2.6, s.colors[i]); g.box(0.5, 0.06, 0.5, { at: [0, 0.03, 0], color: s.colors[i], emit: 0.5, col: 'none' }); }));
+      const base=ctx.h(lx,lz);
+      ctx.put(lx,lz,0,g=>fieldTransit(g,(x,z)=>ctx.h(lx+x,lz+z)-base));
+      s.stakes.forEach(([x,z],i)=>ctx.put(x,z,r.range(0,TAU),g=>levellingStaff(g,s.colors[i])));
     } else if (s.t === 'signs') {
       const [a, b, c] = s.pts;
       ctx.put(a[0], a[1], 0, (g) => { for (let i = 0; i < 9; i++) g.prism(0.12 + r.range(0, 0.1), 0.05, 0.2, { at: [r.range(-0.8, 0.8), 0.03, r.range(-0.8, 0.8)], rot: [0, r.range(0, TAU), 0], color: 0x9ff0ff, emit: 0.9, col: 'none' }); });

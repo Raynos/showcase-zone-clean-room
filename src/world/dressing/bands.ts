@@ -1,4 +1,7 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
+import { benchShelter, proofShield, rivetPress, rivetStock, spliceSample } from './rivet-works';
+import { greatInductionCoil, spareBushing } from './arc-switchyard';
+import { chargingSkip, tapFront } from './slag-cast-house';
 import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
@@ -453,8 +456,8 @@ function smelter(c: Ctx) {
     // furnace hall between the stacks with a sawtooth roof
     g.box(6.4, 6, 5.5, { at: [-1, 3, -4.6], color: 0x8a5040, layer: T.REDBRICK, uvScale: 0.3, col: true, grad: 0.6 });
     for (let i = 0; i < 3; i++) g.prism(2.14, 1.4, 5.7, { at: [-3.14 + i * 2.14, 6.7, -4.6], color: PAL.slateDark, layer: T.ROOF, uvScale: 0.5, col: 'none' });
-    g.box(2.2, 3, 0.2, { at: [-1, 1.6, -1.8], color: 0xff6a14, emit: 2.2, col: 'none' });
-    for (let i = 0; i < 5; i++) g.box(0.12, 3.1, 0.26, { at: [-1.9 + i * 0.45, 1.6, -1.74], color: 0x18191c, col: 'none' });
+    tapFront(g);
+    chargingSkip(g);
     for (const sx of [-3.4, 1.4]) g.box(1.2, 0.8, 0.08, { at: [sx, 4.4, -1.82], color: 0xffa040, emit: 1.6, col: 'none' });
     // channel from the hall to the basin
     g.push().translate(-1, 0, 1.6).rotateY(Math.PI / 2); slagChannel(g, 6.4); g.pop();
@@ -463,6 +466,7 @@ function smelter(c: Ctx) {
     g.push().translate(8.4, 0, 1.0); ladleCar(g, r); g.pop();
     g.push().translate(-9.6, 0, 5.6).rotateY(0.3); ingots(g, r, 4); g.pop();
     g.push().translate(-11, 0, 0.5).rotateY(Math.PI / 2); scaffold(g, r, 4.4, 2); g.pop();
+    for (const x of [-3.6, 1.6]) g.box(0.14, 1.88, 0.19, { at: [x, 7.0, -1.78], color: IRON, layer: T.METAL, col: 'none' });
     g.push().translate(-1, 7.8, -1.7); g.box(7, 1.2, 0.14, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.09); pixelText(g, 'SMELTER NO.4', 0.085, { color: 0xffa040, emit: 1.8 }); g.pop();
   }, { color: 0x4a4a4e });
   c.anchor('L4', x, deck, z, yaw);
@@ -510,7 +514,8 @@ const V5: Vig[] = [
   { r: 5, w: 3, f: (c, x, z, yaw, r, b) => { // firing position
     dirt(c, b, x, z, 5.6, 0.5);
     at(c, x, z, yaw, 0, 1.2, 0, (g) => sandbags(g, r, 4.4, 3));
-    at(c, x, z, yaw, 0, -2.6, 0, (g) => rivetWall(g, r, 6.5, 3));
+    const [sx, sz] = rel(x, z, yaw, 0, -2.6);
+    c.plinth(sx, sz, yaw, 6.55, 2.2, (g) => proofShield(g, r, 6.5, 3), { lift: 0.035, color: ASHLAR, layer: T.FREESTONE });
     at(c, x, z, yaw, -3.4, 0.4, 0.5, (g) => rivetPile(g, r, 1));
     at(c, x, z, yaw, 3.0, -0.6, 0.3, (g) => { crate(g, 0.8, { color: 0x5f6b50 }); crate(g, 0.7, { x: 0.85, color: 0x5f6b50, alt: true }); crate(g, 0.7, { x: 0.3, y: 0.8, color: 0x6e7781 }); });
     c.nook(b, x, z, yaw, 0, -0.6);
@@ -534,11 +539,12 @@ const V5: Vig[] = [
   } },
   { r: 3.8, w: 2.4, f: (c, x, z, yaw, r, b) => { // riveter's workshop
     dirt(c, b, x, z, 4.4, 0.5);
-    at(c, x, z, yaw, 0, 0, 0, (g) => workbench(g, 2.4));
-    at(c, x, z, yaw, 2.2, 0.4, 0.4, (g) => anvil(g));
-    at(c, x, z, yaw, -2.4, 0.2, 0, (g) => plateStack(g, r, r.int(3, 7)));
+    c.plinth(x, z, yaw, 5.7, 3.5, (g) => {
+      g.at(1.42, 0, -0.55, 0, () => rivetPress(g));
+      g.at(-1.37, 0, -0.82, 0, () => rivetStock(g));
+      g.at(-1.32, 0, 0.81, 0, () => plateStack(g, r, r.int(3, 7)));
+    }, { lift: 0.045, color: ASHLAR, layer: T.FREESTONE });
     at(c, x, z, yaw, 1.0, -2.0, 1, (g) => rivetPile(g, r, 1.1));
-    at(c, x, z, yaw, -1.6, -2.0, 0, (g) => lampPost(g, 3.2, PAL.amber));
     c.nook(b, x, z, yaw, 0.2, 2.2);
   } },
   { r: 8, w: 1.4, f: (c, x, z, yaw, r, b) => { // yard gantry lifting plate
@@ -554,7 +560,7 @@ const L5 = (g: Geo, r: Rng) => {
   const k = r.int(0, 4);
   if (k === 0) rivetPile(g, r, r.range(0.5, 0.9));
   else if (k === 1) plateStack(g, r, r.int(2, 5));
-  else if (k === 2) { g.box(2.4, 0.9, 0.5, { at: [0, 0.45, 0], color: 0x6e7781, layer: T.PLATE, uvScale: 0.5, col: true, grad: 0.75 }); g.box(2.4, 0.16, 0.52, { at: [0, 0.82, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' }); }
+  else if (k === 2) spliceSample(g);
   else if (k === 3) crate(g, r.range(0.7, 1), { color: 0x5f6b50, ry: r.range(0, 3) });
   else barrel(g, 1, { color: r.pick([0x55606c, PAL.orangeDeep]) });
 };
@@ -593,16 +599,15 @@ function shipyard(c: Ctx) {
   if (w) {
     const [x, z] = w, yaw = face(x, z, 183, -118);
     dirt(c, 5, x, z, 4.4, 0.6);
-    c.put(x, z, yaw, (g) => {
+    const deck = c.plinth(x, z, yaw, 5.9, 2.42, (g) => {
       workbench(g, 2.6);
-      g.box(0.5, 0.02, 0.36, { at: [0.3, 0.94, 0.05], rot: [0, 0.3, 0], color: PAL.cream, emit: 0.25, col: 'none' });
-      g.box(0.1, 0.1, 0.1, { at: [0.52, 0.99, 0.12], color: 0xc9973a, layer: T.METAL, col: 'none' });
-      for (const sx of [-1.5, 1.5]) g.box(0.1, 2.5, 0.1, { at: [sx, 1.25, -0.7], color: 0x7a5632, layer: T.PLANKS, col: 'none' });
-      g.box(3.4, 0.06, 2.2, { at: [0, 2.5, 0.1], rot: [0.25, 0, 0], color: PAL.orangeDeep, layer: T.FLAT, col: 'none' });
-      g.push().translate(2.2, 0, 0.2); anvil(g); g.pop();
-      g.push().translate(-2.3, 0, 0.2); rivetPile(g, r, 0.8); g.pop();
-    });
-    c.anchor('note', x + Math.sin(yaw) * 0.9, c.h(x, z), z + Math.cos(yaw) * 0.9, yaw);
+      g.box(0.5, 0.015, 0.36, { at: [0.3, 0.958, 0.05], rot: [0, 0.3, 0], color: PAL.cream, col: 'none' });
+      g.cyl(0.055, 0.072, 0.085, 8, { at: [0.49, 1.008, 0.12], color: BRASS, layer: T.BRASS, col: 'none' });
+      benchShelter(g);
+      g.at(2.29, 0, 0.14, 0, () => anvil(g));
+      g.at(-2.23, 0, 0.05, Math.PI / 2, () => rivetStock(g));
+    }, { lift: 0.04, color: ASHLAR, layer: T.FREESTONE });
+    c.anchor('note', x + Math.sin(yaw) * 0.9, deck, z + Math.cos(yaw) * 0.9, yaw);
   }
 }
 
@@ -615,7 +620,18 @@ function scorch(c: Ctx, x: number, z: number, r: number) {
   c.paint(x, z, r * 0.45, { color: 0x5fb8c9, k: 0.4 });
 }
 export function fulgurite(g: Geo, r: Rng, n = 5, s = 1) {
-  for (let i = 0; i < n; i++) { const a = r.range(0, TAU), d = r.range(0, 0.8) * s, h = r.range(0.4, 1.3) * s; g.cone(0.14 * s, h, 4, { at: [Math.cos(a) * d, h / 2 - 0.05, Math.sin(a) * d], rot: [r.range(-0.4, 0.4), r.range(0, 3), r.range(-0.4, 0.4)], color: r.chance(0.5) ? 0x9ff3ff : PAL.cyan, emit: r.range(0.7, 1.5), col: 'none' }); }
+  for (let i = 0; i < n; i++) {
+    const a = r.range(0, TAU), d = r.range(0, 0.8)*s, h = r.range(0.4, 1.3)*s;
+    const lean = r.range(-0.4, 0.4), yaw = r.range(0, 3), twist = r.range(-0.4, 0.4);
+    const pale = r.chance(0.5), glint = r.range(0.7, 1.5);
+    g.at(Math.cos(a)*d,0,Math.sin(a)*d,yaw,()=>{
+      const elbow:V3=[lean*h,h*.39,twist*h*.22], tip:V3=[lean*h*.64,h*.72,twist*h];
+      const crust={color:pale?0x73776c:0x545854,layer:T.ROCK,col:'none'} as const;
+      g.tube([[0,-.04,0],elbow,tip],.071*s,5,{...crust,curve:false,div:2});
+      g.tube([elbow,[lean*h-.18*s,h*.53,twist*h+.10*s]],.042*s,5,{...crust,curve:false,div:1});
+      g.ico(.069*s,0,{at:tip,color:0x93b5b3,emit:glint*.17,col:'none'});
+    });
+  }
 }
 function pylonAt(c: Ctx, x: number, z: number, h: number, s = 1) {
   c.put(x, z, 0, (g) => { const t = teslaPylon(g, h, s); c.info.pylons.push({ x, y: c.h(x, z) + t[1], z }); });
@@ -632,6 +648,7 @@ const V6: Vig[] = [
   { r: 5.4, w: 2, f: (c, x, z, yaw, r, b) => { // humming substation
     c.paint(x, z, 6, { grass: 0, color: 0x8f8a80, k: 0.6, gravel: 0.8 });
     at(c, x, z, yaw, 0, 0, 0, (g) => substation(g, r));
+    at(c, x, z, yaw, -1.9, 3.35, 0.12, (g) => spareBushing(g));
     const [px, pz] = rel(x, z, yaw, 5.2, -2.2); pylonAt(c, px, pz, 7, 0.8);
     at(c, x, z, yaw, -4.8, 1.6, 0, (g) => fulgurite(g, r, 4, 0.8));
     at(c, x, z, yaw, 0, 3.6, 0, (g) => lampPost(g, 3.2, PAL.cyan));
@@ -670,7 +687,13 @@ const V6: Vig[] = [
 const L6 = (g: Geo, r: Rng) => {
   const k = r.int(0, 3);
   if (k === 0) fulgurite(g, r, r.int(2, 5), r.range(0.6, 1));
-  else if (k === 1) { g.cyl(0.46, 0.46, 1.5, 10, { at: [0, 0.48, 0], rot: [0, r.range(0, 3), Math.PI / 2], color: 0x5f7389, layer: T.METAL, col: 'none' }); g.cyl(0.47, 0.47, 0.14, 10, { at: [0, 0.48, 0], rot: [0, 0, Math.PI / 2], color: PAL.cyan, emit: 1.2, col: 'none' }); }
+  else if (k === 1) { // broken porcelain is left in the field; intact spares are racked at the substation
+    const yaw = r.range(0,3);
+    g.at(0,0,0,yaw,()=>{
+      for(const [x,z,s] of [[-.42,.10,.19],[.12,-.13,.14],[.37,.16,.09]])
+        g.ico(s,0,{at:[x,s*.18,z],scale:[1.33,.48,.78],color:CHALK,layer:T.FREESTONE,col:'none'});
+    });
+  }
   else if (k === 2) { g.cyl(0.7, 0.7, 0.5, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x8a623a, layer: T.PLANKS, col: 'none' }); g.cyl(0.45, 0.45, 0.52, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x22262c, col: 'none' }); }
   else { g.box(0.8, 1.2, 0.6, { at: [0, 0.6, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.7, col: true }); g.box(0.4, 0.26, 0.04, { at: [0, 0.85, 0.31], color: r.chance(0.5) ? PAL.cyan : PAL.amber, emit: 1.5, col: 'none' }); }
 };
@@ -682,20 +705,16 @@ function greatCoil(c: Ctx) {
   let deck = 0;
   c.plinth(x, z, 0, 9, 9, (g, y) => {
     deck = y;
-    const t = teslaPylon(g, 44, 2.7);
-    c.info.pylons.push({ x, y: y + t[1], z });
-    c.info.lamps.push({ x, y: y + t[1] + 0.6, z, color: PAL.cyan });
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + TAU / 8; beam(g, [Math.cos(a) * 4.2, 0, Math.sin(a) * 4.2], [Math.cos(a) * 1.2, 11, Math.sin(a) * 1.2], 0.16, PAL.slateDark); }
-    g.torus(4.3, 0.12, 5, 24, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: VERDIGRIS, layer:T.METAL, col: 'none' });
-    g.push().translate(0, 1.9, 4.7); g.box(5.2, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT COIL', 0.075, { color: CHALK, emit: 0.2 }); g.pop();
-    for (const sx of [-2.4, 2.4]) g.box(0.12, 1.9, 0.12, { at: [sx, 0.95, 4.7], color: PAL.slateDark, col: 'none' });
-  }, { color: 0x6f8496 });
+    const terminal = greatInductionCoil(g);
+    c.info.pylons.push({ x, y: y + terminal, z });
+    c.info.lamps.push({ x, y: y + terminal, z, color: PAL.cyan });
+  }, { color: ASHLAR, layer: T.FREESTONE, lift: 0.06 });
   const r = new Rng(66);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU + 0.2, px = x + Math.cos(a) * 11.5, pz = z + Math.sin(a) * 11.5;
     if (!c.free(px, pz, 1.2, false)) continue;
     pylonAt(c, px, pz, 8.5, 0.9);
-    cable(c, [px, c.h(px, pz) + 8.4, pz], [x, deck + 24, z], 2.2, 0x2a3440, 0.06);
+    cable(c, [px, c.h(px, pz) + 8.95, pz], [x + Math.cos(a)*3.48, deck + 23.51, z + Math.sin(a)*3.48], 2.2, 0x2a3440, 0.06);
     c.put(x + Math.cos(a + 0.5) * 8, z + Math.sin(a + 0.5) * 8, 0, (g) => fulgurite(g, r, 5, 1.2));
   }
   c.anchor('L6', x, deck, z);
@@ -772,6 +791,7 @@ function camps(c: Ctx) {
         else c.put(x, z, yaw + Math.PI / 2, (g) => slagChannel(g, 4.5));
       } else if (cp.kind === 'riveter') {
         if (first) c.put(x, z, yaw + Math.PI, (g) => { sandbags(g, r, 4.2, 3); g.push().translate(2.6, 0, 0.6); rivetPile(g, r, 0.8); g.pop(); });
+        else if (i % 2 && b === 5) c.plinth(x, z, yaw, 5.56, 2.2, (g) => proofShield(g, r, 5.5, 3), { lift: 0.035, color: ASHLAR, layer: T.FREESTONE });
         else if (i % 2) c.put(x, z, yaw, (g) => rivetWall(g, r, 5.5, 3));
         else c.put(x, z, yaw, (g) => { rivetPile(g, r, 1.1); g.push().translate(-1.8, 0, 0); crate(g, 0.8, { color: 0x5f6b50 }); g.pop(); });
       } else {
@@ -877,7 +897,7 @@ function roadside(c: Ctx) {
           else if (k === 1) { g.cyl(0.3, 0.3, 2.6, 8, { at: [0, 1.3, 0], color: 0x6a727c, layer: T.METAL, col: 'none' }); g.cyl(0.3, 0.3, 1.4, 8, { at: [0.55, 2.5, 0], rot: [0, 0, Math.PI / 2], color: 0x6a727c, layer: T.METAL, col: 'none' }); g.cyl(0.36, 0.36, 0.14, 8, { at: [0, 1.2, 0], color: PAL.orangeDeep, col: 'none' }); g.box(0.2, 0.2, 0.2, { at: [1.3, 2.5, 0], color: 0xff7a1a, emit: 2, col: 'none' }); g.colCyl(0.35, 2.6, { at: [0, 1.3, 0] }); }
           else slagHeap(g, r, r.range(0.6, 1));
         } else if (b === 5) {
-          if (k === 0) { g.box(2.6, 1.0, 0.3, { at: [0, 0.5, 0], color: 0x6e7781, layer: T.PLATE, uvScale: 0.5, col: true, grad: 0.75 }); g.box(2.6, 0.16, 0.32, { at: [0, 0.92, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' }); }
+          if (k === 0) spliceSample(g);
           else if (k === 1) { g.box(0.12, 3.4, 0.12, { at: [0, 1.7, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' }); g.box(0.9, 0.1, 0.1, { at: [0.4, 3.3, 0], color: PAL.slateDark, col: 'none' }); g.box(0.3, 0.2, 0.3, { at: [0.8, 3.15, 0], color: PAL.amber, emit: 2.2, col: 'none' }); }
           else { rivetPile(g, r, 0.8); g.push().translate(1.3, 0, 0.2); plateStack(g, r, 3); g.pop(); }
         } else {

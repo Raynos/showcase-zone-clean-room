@@ -2,14 +2,16 @@ import { Rng } from '../../core/util';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { freeGround } from '../flora';
-import { PAL } from '../layout';
+import { PAL, roadDist } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
+import { crossingSetts, finishingBay, plateWagon, pressRoof, runwayColumn } from './rivet-works';
+import { feederBed } from './arc-switchyard';
 import { dockApron } from './dock-apron';
 import { parkedTrolley, runDockHoist, yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
-import { Ctx, container, drum, flatcar, floodlight, rails, rivetPile } from './kit';
+import { Ctx, container, drum, floodlight, rails, rivetPile } from './kit';
 
 /**
  * The works of the bands that had the least to say for themselves.
@@ -209,29 +211,28 @@ function staging(g: Geo, w: number, levels: number, d = 1.5) {
 }
 
 /**
- * The assembly line, along X on a slab 24.6 x 8.4: four frames on jigs, one stage further at each toward
+ * The assembly line, along X on a slab 24.6 x 8.4: three frames on jigs and a finishing press toward
  * +X, on a track under a hoist runway; welding arms at the two in the middle; a wall of riveted plate
  * behind (-Z). Returns the torches, in the slab's own coordinates.
  */
 function assemblyLine(g: Geo, r: Rng): V3[] {
   const weld: V3[] = [], H = 8.3, S = 1.55, P = 5.9, xs = [-1.5 * P, -0.5 * P, 0.5 * P, 1.5 * P];
-  track(g, 24);
+  g.at(-3.0, 0, 0, 0, () => track(g, 18));
   stripeRun(g, r, 23.6, 3.85); stripeRun(g, r, 23.6, 2.2);
-  xs.forEach((x, i) => {
+  xs.slice(0, 3).forEach((x, i) => {
     g.push().translate(x, 0.2, 0);
     // (the jig rides the track on a bogie)
     g.box(3.2, 0.2, 2.2, { at: [0, 0.1, 0], color: 0x3a3f47, layer: T.METAL, col: 'none' });
     g.translate(0, 0.2, 0);
     jig(g, S);
     g.translate(0, 0.24 * S, 0);
-    robotFrame(g, i + 1, S, { paint: i === 3 ? PAL.orange : PRIMER, head: i > 0, lit: i >= 2 });
+    robotFrame(g, i + 1, S, { paint: PRIMER, head: i > 0, lit: i >= 2 });
     g.pop();
   });
   // the runway: posts between the jigs, two beams the length of the line, a bridge and a hoist over each jig still being built
   for (let k = 0; k < 5; k++) for (const sz of [-1, 1]) {
     const x = (k - 2) * P;
-    g.box(0.36, H, 0.36, { at: [x, H / 2, sz * 3.0], color: PAL.orangeDeep, layer: T.METAL, uvScale: 0.5, col: true, grad: 0.68 });
-    g.box(0.8, 0.3, 0.8, { at: [x, 0.15, sz * 3.0], color: DARK, layer: T.METAL, col: 'none' });
+    g.at(x, 0, sz * 3, 0, () => runwayColumn(g, H));
     for (const dx of [-1, 1]) if (Math.abs(x + dx * 0.6) < 2 * P) g.box(0.12, 1.7, 0.12, { at: [x + dx * 0.62, H - 0.66, sz * 3.0], rot: [0, 0, dx * 0.75], color: PAL.orangeDeep, layer: T.METAL, col: 'none' });
   }
   for (const sz of [-1, 1]) {
@@ -247,8 +248,10 @@ function assemblyLine(g: Geo, r: Rng): V3[] {
   }
   // work lamps under the beams
   for (const x of [-P, 0, P]) for (const sz of [-1, 1]) {
-    g.box(0.06, 0.5, 0.06, { at: [x, H - 0.3, sz * 2.6], color: CHAIN, col: 'none' });
-    g.box(0.6, 0.14, 0.34, { at: [x, H - 0.6, sz * 2.6], color: 0xffe2a8, emit: 2.4, col: 'none' });
+    g.box(0.12, 0.10, 0.48, { at: [x, H - 0.09, sz * 2.81], color: DARK, layer: T.METAL, col: 'none' });
+    g.box(0.06, 0.5, 0.06, { at: [x, H - 0.34, sz * 2.6], color: CHAIN, col: 'none' });
+    g.cyl(0.12, 0.38, 0.24, 10, { at: [x, H - 0.66, sz * 2.6], color: 0x687467, layer: T.METAL, col: 'none' });
+    g.sphere(0.22, 8, 6, { at: [x, H - 0.78, sz * 2.6], scale: [1, 0.72, 1], color: 0xffe2a8, emit: 1.25, col: 'none' });
   }
   // welding arms at the two middle jigs, reaching in from the front
   for (const x of [xs[1], xs[2]]) {
@@ -260,6 +263,8 @@ function assemblyLine(g: Geo, r: Rng): V3[] {
     const c = Math.cos(ry), s = Math.sin(ry);
     weld.push([ax + (t[0] * c + t[2] * s) * k, t[1] * k, az + (-t[0] * s + t[2] * c) * k]);
   }
+  for (const end of [-1, 1]) g.at(end * 1.5 * P, 0, 0, 0, () => pressRoof(g, P, end > 0));
+  finishingBay(g);
   // the board over the line
   g.box(7.2, 1.1, 0.14, { at: [0, H + 1.7, 3.0], color: PAL.slateDeep, col: 'none' });
   for (const sx of [-3, 3]) g.box(0.1, 0.7, 0.1, { at: [sx, H + 0.9, 3.0], color: DARK, col: 'none' });
@@ -268,8 +273,7 @@ function assemblyLine(g: Geo, r: Rng): V3[] {
   for (const sx of [-1, 1]) { g.push().translate(sx * 6.7, 0, -3.8); plateWall(g, 10.6, 5.4, false); g.pop(); }
   // what the line is fed with
   g.push().translate(-11.2, 0, 2.6).rotateY(0.3); rivetPile(g, r, 0.9); g.pop();
-  drum(g, 0x55606c, { x: 11.3, z: 3.2 }); drum(g, PAL.orangeDeep, { x: 10.5, z: 3.5 });
-  g.push().translate(0.2, 0, 3.3).rotateY(0.1);
+  g.push().translate(-2.25, 0, 3.3).rotateY(0.1);
   g.box(1.5, 0.9, 0.7, { at: [0, 0.45, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.6, col: true, grad: 0.75 });
   g.box(0.9, 0.3, 0.04, { at: [0, 0.6, 0.36], color: PAL.cyan, emit: 1.1, col: 'none' });
   g.pop();
@@ -343,20 +347,46 @@ function rivetRow(c: Ctx) {
     const [fx, fz] = rel(x, z, yaw, -4.4, 2.9);
     c.put(fx, fz, yaw + Math.PI - 0.5, (g) => floodlight(g, 6.5));
   }
-  // the spur, laid in short lengths so it follows the ground; let into the road where it crosses, a flatcar of plate on it
+  // The loaded end has a single grade between both wheelsets. Beyond it the railheads
+  // follow the verge into a flush crossing. Adjacent lengths share their exact endpoints.
   {
-    const [x0, z0, x1, z1] = SPUR, L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, yaw = Math.atan2(-uz, ux), n = Math.ceil(L / 2.4), seg = L / n;
-    const road = (x: number, z: number) => !freeGround(x, z, 0.3);
-    for (let i = 0; i < n; i++) {
-      const x = x0 + ux * (i + 0.5) * seg, z = z0 + uz * (i + 0.5) * seg, on = road(x, z);
-      c.put(x, z, yaw, (g) => {
-        track(g, seg + 0.04, on);
-        if (on) for (const sz of [-1.9, 1.9]) if (r.chance(0.8)) g.box(seg * r.range(0.5, 0.95), 0.02, 0.5, { at: [r.range(-0.2, 0.2), 0.014, sz], color: PAL.yellow, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' });
-      });
-    }
-    c.paintRect((x0 + x1) / 2, (z0 + z1) / 2, L / 2, 1.3, yaw, { grass: 0, color: 0x4f545b, k: 0.6, gravel: 1 });
-    c.put(x0 + ux * 3.6, z0 + uz * 3.6, yaw, (g) => flatcar(g, r));
-    c.put(x1 + ux * 0.4, z1 + uz * 0.4, yaw, (g) => { g.box(0.5, 1.0, 2.2, { at: [0, 0.5, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: true }); g.box(0.3, 0.3, 0.3, { at: [-0.4, 0.75, 0.72], color: DARK, col: 'none' }); g.box(0.3, 0.3, 0.3, { at: [-0.4, 0.75, -0.72], color: DARK, col: 'none' }); });
+    const [x0, z0, x1, z1] = SPUR, length = Math.hypot(x1 - x0, z1 - z0);
+    const ux = (x1 - x0) / length, uz = (z1 - z0) / length, yaw = Math.atan2(-uz, ux);
+    const ground = (t: number, side = 0) => c.h(x0 + t * ux - side * uz, z0 + t * uz + side * ux);
+    const head = (t: number) => Math.max(ground(t, -0.72), ground(t, 0.72))
+      + 0.10 + 0.13 * Math.min(1, Math.max(0, roadDist(x0 + t * ux, z0 + t * uz) / 2));
+    const yardEnd = 7.4, h0 = head(0), grade = (head(yardEnd) - h0) / yardEnd;
+    const top = (t: number) => t <= yardEnd ? h0 + t * grade : head(t);
+    c.putY(x0, 0, z0, yaw, (g) => {
+      for (let i = 0; i < 20; i++) {
+        const a = length * i / 20, b = length * (i + 1) / 20, t = (a + b) / 2;
+        const ya = top(a), yb = top(b), onRoad = !freeGround(x0 + t * ux, z0 + t * uz, 0.3);
+        for (const z of [-0.72, 0.72]) {
+          g.beam([a, ya - 0.045, z], [b, yb - 0.045, z], 0.11, 0.09, { color: STEEL, layer: T.METAL, col: 'none' });
+          g.beam([a, ya - 0.11, z], [b, yb - 0.11, z], 0.065, 0.08, { color: DARK, layer: T.METAL, col: 'none' });
+        }
+        if (onRoad) continue;
+        const bed = Math.min(ground(t, -1.05), ground(t, 1.05)) - 0.05;
+        const seat = (ya + yb) / 2 - 0.145;
+        if (seat > bed) g.box(0.22, seat - bed, 2.10, { at: [t, (seat + bed) / 2, 0], color: 0x725b47, layer: T.TIMBER, col: 'none' });
+      }
+      crossingSetts(g, ground, top);
+      g.push().translate(3.56, top(3.56), 0).rotateZ(Math.atan(grade));
+      plateWagon(g);
+      g.pop();
+    });
+    c.paintRect((x0 + x1) / 2, (z0 + z1) / 2, length / 2, 1.3, yaw, { grass: 0, color: 0x4f545b, k: 0.6, gravel: 1 });
+    c.put(x1, z1, yaw, (g) => {
+      for (const z of [-0.72, 0.72]) {
+        g.beam([-0.95, -0.10, z], [0.20, 0.86, z], 0.23, 0.24, { color: DARK, layer: T.METAL, col: 'none' });
+        g.box(0.22, 1.17, 0.22, { at: [0.24, 0.405, z], color: DARK, layer: T.METAL, col: 'none' });
+      }
+      g.box(0.32, 0.39, 2.19, { at: [0.02, 0.83, 0], color: 0xa98154, layer: T.TIMBER, col: true });
+      for (const z of [-0.72, 0.72]) {
+        g.box(0.045, 0.33, 0.24, { at: [-0.16, 0.83, z], color: DARK, layer: T.METAL, col: 'none' });
+        g.cyl(0.065, 0.065, 0.08, 6, { at: [-0.20, 0.83, z], rot: [0, 0, Math.PI / 2], color: BRASS, layer: T.BRASS, col: 'none' });
+      }
+    });
   }
   // coil and plate yards, steam vents, lengths of wall: wherever the yard between gate and slipway is still bare
   for (const [wx, wz] of [[190, -144], [201, -143.5], [198, -98], [170, -118], [204, -150], [160, -140]] as Array<[number, number]>) {
@@ -550,15 +580,15 @@ function palletDocks(c: Ctx) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The feeders: heavy cables that leave the Great Coil across the fused glass to switch cabinets out
- * on the apron, which was a bare sheet from the band's south-east side. They lie on the ground and
- * follow it, take a ramp where a road crosses them, and stop nothing: no colliders.
+ * Four cable races leave the Great Coil for switch cabinets on the apron. Stone service walks,
+ * exposed bundles and road covers follow the ground and share a continuous walking surface.
  */
 function arcField(c: Ctx) {
   const r = new Rng(606), L = c.info.anchors.L6, cx = L?.x ?? 56, cz = L?.z ?? -160;
+  const skin = { vertices: [] as number[], indices: [] as number[] };
   for (const [ex, ez, bow] of [[92.5, -184.5, 0.1], [78, -186, -1.8], [38, -176, 2.4], [70, -140, 2]] as Array<[number, number, number]>) {
-    // (the cables may cross a camp, since they stop nothing; a cabinet may not stand in one, and there the feeder ends in a floor box)
-    const cab = c.free(ex, ez, 1.4), len = Math.hypot(ex - cx, ez - cz), ux = (ex - cx) / len, uz = (ez - cz) / len, yaw = Math.atan2(-uz, ux);
+    // A race may pass through a camp. End it in a floor box when a cabinet would obstruct it.
+    const cab = c.free(ex, ez, 1.4), len = Math.hypot(ex - cx, ez - cz), ux = (ex - cx) / len, uz = (ez - cz) / len;
     // the switch cabinet the feeder ends at, its back to the coil
     if (cab) c.reserve(ex, ez, 1.6);
     c.put(ex, ez, Math.atan2(ex - cx, ez - cz), (g) => {
@@ -576,31 +606,43 @@ function arcField(c: Ctx) {
       for (const sx of [-0.4, 0, 0.4]) g.cyl(0.09, 0.12, 0.5, 6, { at: [sx, 2.25, -0.1], color: 0xd8dde2, col: 'none' });
       g.push().translate(1.7, 0, 0.5); fulgurite(g, r, r.int(3, 5), 0.9); g.pop();
     });
-    // three cables side by side from the coil's plinth to the cabinet
-    const n = Math.ceil((len - 7.5) / 1.7), k = r.range(0, 6);
+    // Seat the three cables in a gland plate at the edge of the cast base.
+    const deck = L?.y ?? c.h(cx,cz);
+    c.putY(cx+ux*4.08,deck,cz+uz*4.08,Math.atan2(ux,uz),(g)=>{
+      g.box(1.24,.44,.56,{at:[0,.22,0],color:0x454440,layer:T.METAL,col:'none'});
+      for(const side of [-1,0,1]){
+        g.cyl(.181,.195,.22,8,{at:[side*.346,.27,.30],rot:[Math.PI/2,0,0],color:0x916a49,layer:T.BRASS,col:'none'});
+      }
+    });
+    // Three cables side by side from the coil's plinth to the cabinet.
+    const n = Math.ceil((len - 4.2) / 1.7), k = r.range(0, 6);
     for (let a = 0; a < n; a += 7) {
       const at = (i: number, off: number): V3 => {
-        const t = i / n, d = 6.2 + (len - 6.8) * t, lat = (Math.sin(t * Math.PI) * bow + Math.sin(t * 8 + k) * 0.3) * Math.sin(t * Math.PI) + off * (0.4 + 0.6 * Math.sin(t * Math.PI));
+        const t = i / n, d = 3.46 + (len - 3.76) * t, lat = (Math.sin(t * Math.PI) * bow + Math.sin(t * 8 + k) * 0.3) * Math.sin(t * Math.PI) + off * (0.82 + 0.18 * Math.sin(t * Math.PI));
         const x = cx + ux * d - uz * lat, z = cz + uz * d + ux * lat;
-        return [x, c.h(x, z) + 0.13, z];
+        const ground = c.h(x,z) + 0.147;
+        const lift = Math.min(1,Math.max(0,(6.9-d)/1.2));
+        return [x,ground + Math.max(0,deck+0.27-ground)*lift,z];
       };
       const i1 = Math.min(n, a + 7), [x0, , z0] = at((a + i1) >> 1, 0);
       c.putY(x0, 0, z0, 0, (g) => {
         for (const off of [-0.42, 0, 0.42]) {
           const run: V3[] = [];
           for (let i = a; i <= i1; i++) { const p = at(i, off); run.push([p[0] - x0, p[1], p[2] - z0]); }
-          g.tube(run, 0.15, 6, { color: off ? 0x1d2026 : 0x2a3038, layer: T.RUBBER, col: 'none' });
+          g.tube(run, 0.132, 8, { curve:false, div:run.length-1, color: off ? 0x1d2026 : 0x2a3038, layer: T.RUBBER, col: 'none' });
         }
         for (let i = a; i < i1; i++) {
-          const [x, y, z] = at(i, 0);
-          if (!freeGround(x, z, 0.4)) g.box(1.8, 0.3, 2.2, { at: [x - x0, y - 0.02, z - z0], rot: [0, yaw, 0], color: PAL.yellow, layer: T.STRIPE, uv: 'world', uvScale: 0.7, col: 'none' });
-          else if (i % 4 === 2) { g.box(0.3, 0.36, 1.5, { at: [x - x0, y + 0.02, z - z0], rot: [0, yaw, 0], color: 0x3b424c, layer: T.METAL, col: 'none' }); g.box(0.14, 0.06, 0.14, { at: [x - x0, y + 0.22, z - z0], color: PAL.cyan, emit: 1.6, col: 'none' }); }
+          const p=at(i,0), q=at(i+1,0);
+          if(i<2)continue; // the first length climbs out through the switching chamber wall
+          feederBed(g,[p[0]-x0,p[1],p[2]-z0],[q[0]-x0,q[1],q[2]-z0],(x,z)=>c.h(x+x0,z+z0),
+            ex===92.5,roadDist((p[0]+q[0])/2,(p[2]+q[2])/2)<0.5,i,skin,x0,z0);
         }
       });
     }
     const m = c.spot(cx + ux * len * 0.55 - uz * (bow + 2.4), cz + uz * len * 0.55 + ux * (bow + 2.4), 1.2, 3, 1);
     if (m) c.put(m[0], m[1], r.range(0, 6.28), (g) => fulgurite(g, r, r.int(3, 6), r.range(0.7, 1.1)));
   }
+  if(skin.indices.length)c.game.physics.addTrimesh(new Float32Array(skin.vertices),new Uint32Array(skin.indices));
 }
 
 const rect = (c: Ctx, x: number, z: number, yaw: number, w: number, d: number, pad = 0.6) => c.keep(x, z, w / 2 + pad, d / 2 + pad, yaw);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ARENA, HALL_GLAZING } from '../world/layout';
+import { SLAG_SUMPS } from '../world/slag-runoff';
 
 /**
  * Zone lighting that three's lights do not give: baked lamp light, baked occlusion, cloud shadows
@@ -218,6 +219,28 @@ if ( uYard[4].x > 0.0 ) {
   #endif
   if ( yGl > 0.0 ) {
     float yPud = 0.0;
+    // The same six low gutter seats cut into the cambered haul road. The water
+    // line breaks on the grain at their rims; rain can damp a crown without pooling on it.
+    float slagFloor = 0.0, slagPool = 0.0;
+    if ( gYardW.y > ${VAULT_TOP.toFixed(1)} && gYardW.x > 120.0 && gYardW.x <= 250.0 && abs( gYardW.z ) < 80.0 ) {
+      vec2 p = gYardW.xz;
+      slagFloor = smoothstep( 120.0, 125.0, p.x ) * ( 1.0 - smoothstep( 74.0, 80.0, abs( p.y ) ) );
+      #ifdef YARD_VAO
+        slagFloor *= 1.0 - smoothstep( 0.15, 0.48, vYardAO.x );
+      #endif
+      float basin = length( ( p - vec2( 205.0, -12.0 ) ) / vec2( 2.8, 1.5 ) );
+      ${SLAG_SUMPS.map(s => `{
+        vec2 delta = p - vec2(${s.x.toFixed(3)}, ${s.z.toFixed(3)});
+        vec2 dir = vec2(${s.tx.toFixed(5)}, ${s.tz.toFixed(5)});
+        basin = min(basin, length(vec2(dot(delta, dir) / ${s.length.toFixed(2)}, dot(delta, vec2(-dir.y,dir.x)) / 0.98)));
+      }`).join('\n      ')}
+      if ( basin < 1.4 ) {
+        float grit = texture2D( uYardMap[1], p * 0.55 ).g;
+        slagPool = 1.0 - smoothstep( 0.58, 0.94, basin + ( grit - 0.5 ) * 0.31 - uYardW[0].x * 0.25 );
+      }
+      yGl = mix( yGl, mix( 0.10 * uYardW[0].x, 0.49, slagPool ), slagFloor );
+      material.roughness = mix( material.roughness, max( 0.90, material.roughness ), slagFloor * ( 1.0 - slagPool ) );
+    }
     #ifndef FLAT_SHADED
     if ( uYardW[0].y > 0.0 ) {
       float yLevel = smoothstep( 0.955, 0.992, normalize( inverseTransformDirection( vNormal, viewMatrix ) ).y );
@@ -227,6 +250,7 @@ if ( uYard[4].x > 0.0 ) {
       float yN = texture2D( uYardMap[1], gYardW.xz * 0.043 ).r * 0.62 + texture2D( uYardMap[1], gYardW.xz * 0.131 + 0.31 ).g * 0.38;
       float yThr = mix( 0.74, 0.46, uYardW[0].y );
       yPud = smoothstep( yThr, yThr + 0.028, yN ) * yLevel * step( 0.5, yGl + uYardW[0].y );
+      yPud = mix( yPud, 0.73 * slagPool * yLevel, slagFloor );
     }
     #endif
     material.roughness = mix( max( material.roughness * mix( 1.0, 0.42, yGl ), 0.08 ), uYardW[0].w, yPud );

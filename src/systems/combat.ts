@@ -21,7 +21,7 @@ import { applyStatus } from './status';
 import { TELE_RED } from '../data/enemies';
 import { Shooter } from './shooter';
 import { WeakPoints, type WeakZone } from './weakpoints';
-import { cast } from './ballistics';
+import { bladeContact, cast } from './ballistics';
 import { setStance, stanceFor, type Stance } from './stance';
 
 export interface HitInfo {
@@ -353,6 +353,11 @@ export class Combat {
     } else {
     // impact point on the near side
     _v.set(_c.x - dx * h.radius * 0.7, _c.y + rand(-0.2, 0.3), _c.z - dz * h.radius * 0.7);
+    if (o.source === 'melee' && mob.rig && pl.weaponModel) {
+      pl.weaponModel.base.getWorldPosition(_v2);
+      pl.weaponModel.tip.getWorldPosition(_d);
+      bladeContact(h as Mob, _v2, _d, _v);
+    }
     _d.set(-dx, 0.35, -dz).normalize();
     if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
@@ -784,7 +789,7 @@ export class Combat {
       pl.action = s.anim; pl.actionT = Math.min(1, this.swingT);
       pl.actionSlow = light ? 0.25 : 0.1;
       // the trail marks the cut itself, not the wind-up or the recovery
-      if (!this.trailOn && this.swingT >= s.hitAt - 0.16 && this.swingT < s.hitAt + 0.1) { this.trailOn = true; this.startTrail(this.kind === 'spear' ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword'); }
+      if (!this.trailOn && this.swingT >= s.hitAt - 0.16 && this.swingT < s.hitAt + 0.1) { this.trailOn = true; this.startTrail(this.kind === 'spear' ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword', true); }
       else if (this.trailOn && this.swingT > s.hitAt + 0.2) { this.trailOn = false; this.trail?.stop(); }
       // a press at any point of a swing chains the next one
       if (press) { this.queued = true; this.buf = null; this.pressLive = held; this.ownPress = false; }
@@ -850,8 +855,15 @@ export class Combat {
     if (lv === 2) g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.05);
   }
   /** The blade's ribbon, painted for the move (gfx/vfx/ribbons.ts TRAIL_LOOKS). */
-  private startTrail(look: string) {
-    (this.trail = this.game.fx.trail()).start(this.game.state.weapon.color, TRAIL_LOOKS[look]);
+  private startTrail(look: string, steel = false) {
+    const g = this.game;
+    this.trail = g.fx.trail();
+    this.trail.start(g.state.weapon.color, TRAIL_LOOKS[look]);
+    if (steel) {
+      // The moving grind catches the scene's key and sky light.
+      this.trail.color.copy(g.env.sun.color).multiplyScalar(Math.min(2, g.env.sun.intensity) * 0.4)
+        .add(_col.copy(g.env.hemi.color).multiplyScalar(Math.min(2, g.env.hemi.intensity) * 0.15));
+    }
   }
   private meleeHit(s: Swing) {
     const g = this.game, pl = g.player, col = g.state.weapon.color, lv = this.swingLv;

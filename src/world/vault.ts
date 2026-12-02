@@ -1,4 +1,5 @@
 import { chestBody, chestHinge, chestLid } from './strongbox';
+import { vaultApproachPortal } from './vault-approach';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
@@ -29,7 +30,7 @@ const LOOK: InteriorLook = { floorFinish: z => .10 + .72*clamp((-40-z)/6,0,1), f
 const PLATE_COL = [0x3fe3ff, 0xff8a2e, 0xffd23a, 0xb07cff];
 const PLATE_POS: Array<[number, number]> = [[-6.5, 51.5], [6.5, 51.5], [-6.5, 38.5], [6.5, 38.5]];
 
-interface RoomDoor { side: 'n' | 's'; w: number; h: number; y?: number }
+interface RoomDoor { side: 'n' | 's'; w: number; h: number; y?: number; sharedArch?: boolean }
 const LIMESTONE = 0xb2aa99, BASALT = 0x716e65, CAST_IRON = 0x544f43, BRONZE = 0x9c8053;
 const STONE_COURSES = [0xc5bca9, 0xb0a795, 0xbcb3a0, 0xa7a08f, 0xb3ae9f];
 
@@ -86,6 +87,7 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
     wall(cx-door.w/2-sw/2,pz,sw,th);wall(cx+door.w/2+sw/2,pz,sw,th);
     if(dy>0.01)wall(cx,pz,door.w,th,y,dy);
     if(h-dy-door.h>0.01)wall(cx,pz,door.w,th,y+dy+door.h,h-dy-door.h);
+    if (door.sharedArch) continue;
     const trimZ=pz+face*(th/2+0.15);
     for(const s of [-1,1]){
       const x=cx+s*(door.w/2+0.42);
@@ -133,13 +135,16 @@ export function build(game: Game) {
   g.at(X, Y, 0, 0, () => {
     roof.push().translate(X, Y, 0);
     // -------- entry hall --------
-    room(g, roof, -6, 6, 60, 78, 0, 7, [{ side: 'n', w: 5, h: 5 }]);
+    room(g, roof, -6, 6, 60, 78, 0, 7, [{ side: 'n', w: 5, h: 5, sharedArch: true }]);
     g.cyl(3.2, 3.5, 0.3, 20, { at: [0, 0.15, 74], color: PAL.concrete, layer: T.CONCRETE, col: true });
     for (const [cx, cz, n] of [[-4.6, 64, 2], [4.5, 66.5, 3], [-4.4, 70.5, 1]] as const) for (let i = 0; i < n; i++)
       crate(g, 1.3, { x: cx, y: i * 1.3, z: cz, ry: cx + i * 0.6, color: i % 2 ? 0xb98548 : PAL.crate, alt: i % 2 === 0, col: i === 0 });
-    g.push().translate(0, 6.0, 60.9); pixelText(g, 'CHAMBER 1  LOGIC', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    // These adjoining end walls form one deep passage. Each order of the arch
+    // faces into its room and lines half the reveal to the shared centreline.
+    g.at(0,0,61.6,0,()=>vaultApproachPortal(g,1.6,'CHAMBER 1  LOGIC'));
+    g.at(0,0,58.4,Math.PI,()=>vaultApproachPortal(g,1.6,'RECEIVING HALL'));
     // -------- chamber 1: logic plates --------
-    room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }]);
+    room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5, sharedArch: true }, { side: 'n', w: 5, h: 5 }]);
     // central pylon
     regulator(g,45);
     // Differential regulator. The four rods meet their respective indicator on the central shaft.

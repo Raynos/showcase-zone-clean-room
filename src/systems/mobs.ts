@@ -263,7 +263,8 @@ export class Mob implements Hittable {
     else if (this.state === 'return') dmg = Math.max(1, Math.round(dmg * 0.2));
     this.hurtT = 0; this.mending = false;
     this.hp -= dmg;
-    this.flash = this.isBoss ? 0.4 : this.variant === 'elite' || this.variant === 'nightElite' ? 0.7 : 1; // a screen-filling boss must not white out
+    // A brief edge response leaves the livery and the moving joints readable.
+    this.flash = this.isBoss ? 0.18 : this.variant === 'elite' || this.variant === 'nightElite' ? 0.28 : 0.38;
     if (!this.aggro) { this.aggro = true; this.mobs.alertNear(this); }
     this.farT = 0; this.blindT = 0;   // being shot at keeps a mob interested however far off the shooter stands
     if (this.state === 'idle' && this.holdT <= 0) this.setState('chase');

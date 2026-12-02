@@ -39,7 +39,7 @@ Video: [opening-shot.mp4](opening-shot.mp4), 7 s, portrait 402x874, 2890 KB.
 
 [![Sword string into a finisher](sword-string-finisher.jpg)](sword-string-finisher.mp4)
 
-Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 7 s, portrait 402x874, 1953 KB.
+Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 7 s, portrait 402x874, 1771 KB.
 
 - **What:** A three-hit saber string opens Shift Boss Slag. The Finish prompt calls the close camera for the final blow, then control returns beside the Rivet Row gate.
 - **Where:** Shift Boss Slag outside the Rivet Row gate (185, -68), with a Shop Blade at level 14.

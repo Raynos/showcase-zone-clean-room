@@ -72,7 +72,8 @@ try {
 } catch (e) { check('every file the service worker caches exists', false, e.message); }
 
 // ---- 3. serve like Pages and load every tier ----------------------------------------------------
-server = spawn(process.execPath, [join(ROOT, 'tools', 'release', 'serve.mjs'), '--dir', OUT, '--port', String(PORT), '--base', BASE], { stdio: ['ignore', 'pipe', 'pipe'] });
+// --redirect-index: showcase.wildshard.io answers index.html with a 307, and the returning-visit check below needs it
+server = spawn(process.execPath, [join(ROOT, 'tools', 'release', 'serve.mjs'), '--dir', OUT, '--port', String(PORT), '--base', BASE, '--redirect-index'], { stdio: ['ignore', 'pipe', 'pipe'] });
 const notFound = [];
 let serverUp = false;
 server.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { if (l.startsWith('serving')) serverUp = true; if (l.startsWith('404 ')) notFound.push(l.slice(4)); } });
@@ -153,6 +154,23 @@ try {
       check(`${name}: entered, drawn, no errors`, inside && frame.lum > 15 && frame.pink < 0.02 && probs.length === 0, `${JSON.stringify(frame)} ${probs.slice(0, 2).join(' | ')}`);
     }
   } else check('vault and arena', false, 'game did not boot');
+  // a returning player launches through the service worker (every visit above passed ?nosw): once
+  // its install finishes, a second launch must come from it and boot. A redirected index.html in its
+  // cache made that launch fail with ERR_FAILED on showcase.wildshard.io.
+  {
+    const sw = `http://localhost:${PORT}${BASE}?dev&q=${q}`;
+    let active = false, served = false, up = false, why = '';
+    try {
+      ab(['open', sw]);
+      ev('navigator.serviceWorker.ready.then(() => { window.__swReady = true; }); 1');
+      for (let i = 0; i < 120 && !active; i++) { await sleep(1000); active = ev('!!window.__swReady') === true; }
+      ab(['open', 'about:blank']);
+      ab(['open', sw]);
+      for (let i = 0; i < 600 && !up; i++) { await sleep(200); up = ev('!!(window.game && window.game.started)') === true; }
+      served = ev('!!navigator.serviceWorker.controller') === true;
+    } catch (e) { why = String(e.message).split('\n')[0]; }
+    check('returning visit: launches through the service worker', active && served && up, why || `worker ready ${active}, controlled ${served}, started ${up}`);
+  }
 } catch (e) { check('browser run', false, String(e.message).split('\n')[0]); }
 try { ab(['close']); } catch { /* already closed */ }
 server.kill();

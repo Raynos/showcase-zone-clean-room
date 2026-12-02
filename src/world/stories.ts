@@ -165,7 +165,7 @@ void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 t
     float d = trackDistance(track.r);
     if (d < ${(TRACK_R - 0.3).toFixed(2)}) {
       float e = abs(d - ${GAUGE.toFixed(2)});
-      float tPatch = smoothstep(0.22, 0.45, texture2D(uNoise, wp.xz * 0.045 + 0.13).r + (nz.b - 0.5) * 0.3);
+      float tPatch = mix(.38, 1.0, smoothstep(.24, .62, texture2D(uNoise, wp.xz * .045 + .13).r + (nz.b - .5) * .3));
       float fw = fwidth(d);
       float vis = ruts * tPatch * (1.0 - smoothstep(0.16, 0.45, fw)) * (1.0 - smoothstep(45.0, 70.0, camD));
       if (vis > 0.0) {
@@ -182,17 +182,23 @@ void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 t
         float groove = cos(6.28318 * (pitch + e*.88 + (nz2.g-.5)*.15));
         // Suppress subpixel edges near the horizon without disturbing long ruts.
         float detail = vis * (1.0 - smoothstep(12.0, 32.0, camD));
-        float shoe = smoothstep(-.12,.62,groove) * detail;
-        alb *= 1.0 - rut*(vis*.26 + .19*shoe);
-        alb = mix(alb, alb*1.13 + .013, lip*vis*.8);
+        float shoe = smoothstep(-.16,.54,groove) * detail;
+        // Compression breaks the dry surface crust and brings up darker mineral soil.
+        // The cut and its spoil inherit the underlying grain and wetness.
+        vec3 crust = alb;
+        float loam = dot(crust,vec3(.27,.56,.17));
+        alb = mix(crust, loam * vec3(.49,.32,.21), rut * vis);
+        alb *= 1.0 - .39 * shoe * rut;
+        float spoil = lip * vis * smoothstep(.16,.72,nz2.g + .24*(nz.r-.5));
+        alb = mix(alb, crust * vec3(1.16,.98,.75), spoil);
         rough = mix(rough, max(.47,rough-.14),rut*vis);
         float wall = smoothstep(.06,.17,e)*(1.0-smoothstep(.17,.24,e));
-        tilt = across * sign(d - ${GAUGE.toFixed(2)}) * (lip*.25 - wall*.47) * vis;
+        tilt = across * sign(d - ${GAUGE.toFixed(2)}) * (spoil*.37 - wall*.65) * vis;
         // Raised soil at each shoe's trailing edge catches low sunlight.
         vec2 tangent = vec2(-across.y,across.x);
         vec2 ahead = trackSample(wp.xz + tangent*.22).gb*2.0-1.0;
         float handed = sign(phase.x*ahead.y - phase.y*ahead.x);
-        tilt += tangent*handed*sin(6.28318*(pitch+e*.88+(nz2.g-.5)*.15))*.22*rut*detail;
+        tilt += tangent*handed*sin(6.28318*(pitch+e*.88+(nz2.g-.5)*.15))*.46*rut*detail;
       }
     }
   }

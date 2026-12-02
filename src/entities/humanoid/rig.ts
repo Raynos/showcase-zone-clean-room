@@ -28,6 +28,17 @@ import { spectacleLenses } from './spectacles';
 import { GroundedFeet } from './footing';
 import type { FpDraw, HumanLook, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from './types';
 
+let neckclothPaint: THREE.Texture | undefined;
+function neckclothPattern() {
+  if (!neckclothPaint) {
+    neckclothPaint = new THREE.TextureLoader().load('tex/rook-neckcloth.webp');
+    neckclothPaint.colorSpace = THREE.SRGBColorSpace;
+    neckclothPaint.channel = 1;
+    neckclothPaint.anisotropy = 4;
+  }
+  return neckclothPaint;
+}
+
 /**
  * First person draws this body from inside its own head. The bones whose skin the eye camera
  * skips while it sits there: the head and everything on it (face, eyes, hair, goggles). Cloth
@@ -199,7 +210,11 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   // Cloth shares the figure's bounced light. Keep its grazing edge subdued.
   const clothMat = fit.ribbons.length ? new WorldMaterial({rim:true}) : null;
   if (clothMat) clothMat.rim.value.w = .012;
-  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = false; body.add(r.mesh); meshes++; tris += r.mesh.geometry.index!.count / 3; return r; });
+  if (clothMat && fit.ribbons.some(r => r.gathered)) {
+    clothMat.map = neckclothPattern();
+    clothMat.alphaTest = .48;
+  }
+  const ribbons = fit.ribbons.map((spec) => { const r = new Ribbon(spec, clothMat!); r.mesh.castShadow = !!spec.gathered; body.add(r.mesh); meshes++; tris += r.mesh.geometry.index!.count / 3; return r; });
 
   // ---- first person: the eye camera skips the head's triangles (moved to the end of a private index) and the cloth
   let fpFn: ((cam: THREE.Camera) => FpDraw) | null = null;

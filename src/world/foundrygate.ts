@@ -1,7 +1,7 @@
 import { Rng } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
-import { bbox, gableRoof, Raw, slab } from './props';
+import { bbox, face, gableRoof, Raw, slab } from './props';
 
 type Point = [number, number, number];
 const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
@@ -95,51 +95,144 @@ function archPoint(x: number, angle: number, width: number, height: number): Poi
   return [x, spring + height * Math.sin(angle), width * Math.cos(angle)];
 }
 
-/** The open leaf describes half of the carriage arch. Its gooseneck hinge
- * lets it fold against the outside of the tower, clear of the vaulted passage. */
-function openLeaf(g: Geo, side: number) {
-  const width = 4.81;
-  const hingeZ = side * 5.08;
-  g.push().translate(6.62, 0, hingeZ).rotateY(side * Math.PI * 0.544);
-  const topAt = (u: number) => spring - 0.32 + (rise - 0.22) * Math.sqrt(1 - (1 - u / width) ** 2);
-  const metal = { color: iron, layer: T.METAL, col: 'none' } as const;
-  // Oak lower panels take the wagon wear. The wrought openwork above them lets
-  // the guards see through a closed leaf.
-  for (let i = 0; i < 12; i++) {
-    const u = width * (i + 0.5) / 12;
-    g.box(width / 12 - 0.018, 2.15, 0.18, { at: [-u, 1.27, 0],
-      color: i % 4 === 1 ? 0x665540 : 0x60503c, layer: T.TIMBER, uvScale: 0.58, col: 'none' });
+type LeafPoint = [number, number];
+const wrought = { color: 0x65615a, layer: T.METAL, col: 'none' } as const;
+
+// The strip has flat faces like rolled iron. Sweep its two edges as a continuous
+// outline so curved crowns have neither gaps nor overlapping segment caps.
+function gateStrip(g: Geo, points: LeafPoint[], breadth: number, depth: number, z = 0, color: number = wrought.color) {
+  const left: LeafPoint[] = [], right: LeafPoint[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const [u, y] = points[i];
+    const prev = points[Math.max(i - 1, 0)], next = points[Math.min(i + 1, points.length - 1)];
+    const du = next[0] - prev[0], dy = next[1] - prev[1];
+    const half = breadth / (2 * Math.hypot(du, dy));
+    left.push([-u - dy * half, y - du * half]);
+    right.push([-u + dy * half, y + du * half]);
   }
-  for (const y of [0.44, 2.23, 4.36, 6.0]) {
-    g.box(width, y < 4 ? 0.28 : 0.19, 0.29, { at: [-width / 2, y, 0], ...metal });
-  }
-  // The diagonal transfers the weight of the free stile to the lower hinge.
-  const braceRise = 4.36 - 0.44;
-  g.box(Math.hypot(width, braceRise), 0.22, 0.32, { at: [-width / 2, 0.44 + braceRise / 2, 0],
-    rot: [0, 0, -Math.atan2(braceRise, width)], ...metal });
-  const n = 9;
-  for (let i = 0; i <= n; i++) {
-    const u = width * i / n, h = topAt(u);
-    g.box(i === 0 || i === n ? 0.22 : 0.105, h - 0.17, 0.24, { at: [-u, (h + 0.17) / 2, 0], ...metal });
-    if (!i) continue;
-    const last = width * (i - 1) / n, prev = topAt(last);
-    g.box(Math.hypot(u - last, h - prev), 0.22, 0.30, { at: [-(u + last) / 2, (h + prev) / 2, 0],
-      rot: [0, 0, -Math.atan2(h - prev, u - last)], ...metal });
-    g.box(Math.hypot(u - last, h - prev), 0.11, 0.22, { at: [-(u + last) / 2, (h + prev) / 2 - 0.68, 0],
-      rot: [0, 0, -Math.atan2(h - prev, u - last)], ...metal });
-  }
-  g.colBox(width, 2.32, 0.23, { at: [-width / 2, 1.23, 0] });
-  g.pop();
-  for (const y of [0.44, 2.23, 6.0]) {
-    g.box(0.88, 0.34, 0.55, { at: [6.26, y, side * 5.24], ...metal });
-    g.cyl(0.15, 0.15, 0.58, 10, { at: [6.62, y, hingeZ], ...metal });
-  }
+  g.extrude(left.concat(right.reverse()), depth, { at: [0, 0, z], ...wrought, color });
 }
 
+function openLeaf(g: Geo, side: number) {
+  const width = 4.81, heel = .24, heelTop = spring - .32;
+  const hingeZ = side * 5.08;
+  g.push().translate(6.62, 0, hingeZ).rotateY(side * Math.PI * .544);
+  const rivet = (u: number, y: number, z: number, r: number) =>
+    g.cyl(r, r * .87, .038, 8, { at: [-u, y, z], rot: [Math.PI / 2, 0, 0], ...wrought, color: 0x9d917a });
+  const bottom = .17, sill = .38, waist = 1.97;
+  for (let i = 0; i < 10; i++) {
+    const pitch = (width - heel) / 10;
+    bbox(g, pitch - .009, waist - bottom, .165, { at: [-heel - (i + .5) * pitch, (waist + bottom) / 2, 0],
+      bevel: .015, color: [0x897057, 0x796550, 0x816a51, 0x74614b][i % 4], layer: T.TIMBER, uvScale: .55, col: 'none' });
+  }
+  const rail = (y: number, h: number) => g.box(width - heel, h, .245,
+    { at: [-(width + heel) / 2, y, 0], ...wrought });
+  rail(sill, .21);
+  rail(waist, .22);
+  rail(heelTop, .26);
+  // The two closed leaves form a single semicircular fan. The curved bars run
+  // into the hanging stile and the meeting stile at the same level on both leaves.
+  const fan = (angle: number, scale: number): LeafPoint =>
+    [width - (width - heel) * Math.cos(angle) * scale, heelTop + (rise - .22) * Math.sin(angle) * scale];
+  const crown = (scale: number) => Array.from({ length: 23 }, (_, i) => fan(i / 22 * Math.PI / 2, scale));
+  gateStrip(g, crown(1), .235, .28);
+  gateStrip(g, crown(.87), .095, .19, 0, 0x81745e);
+  gateStrip(g, crown(.37), .14, .20);
+  for (let i = 1; i < 6; i++) {
+    const angle = i * Math.PI / 12;
+    gateStrip(g, [fan(angle, .37), fan(angle, 1)], .108, .15);
+    const [u, y] = fan(angle, .87);
+    for (const face of [-1, 1]) rivet(u, y, face * .103, .072);
+  }
+  // Paired cusps rise out of each spoke and meet on the outer band.
+  for (let i = 0; i < 6; i++) {
+    for (const flank of [-1, 1]) {
+      const curve: LeafPoint[] = [];
+      for (let j = 0; j <= 8; j++) {
+        const t = j / 8;
+        curve.push(fan((i + .5 + flank * .5 * (1 - t * t)) * Math.PI / 12, .55 + .32 * t));
+      }
+      gateStrip(g, curve, .067, .105, 0, 0x827766);
+    }
+  }
+  // The waist arcade stiffens the open middle of the door. Paired branches
+  // seat into the posts and meet the underside of the transom.
+  const bays = 3, pitch = (width - heel) / bays;
+  for (let i = 0; i <= bays; i++) {
+    const u = heel + i * pitch, outer = i === 0 || i === bays;
+    const h = i === bays ? heelTop + rise - .22 : heelTop;
+    const foot = outer ? bottom : waist;
+    g.box(outer ? .21 : .13, h - foot, outer ? .26 : .17,
+      { at: [-u, (h + foot) / 2, 0], ...wrought });
+    if (i === bays) break;
+    for (const flank of [-1, 1]) {
+      const curve: LeafPoint[] = [];
+      for (let j = 0; j <= 9; j++) {
+        const t = j / 9;
+        curve.push([u + pitch * (.5 + flank * .5 * (1 - t * t)), 3.82 + t * (heelTop - 3.82)]);
+      }
+      gateStrip(g, curve, .125, .16);
+    }
+    const middle = u + pitch / 2;
+    gateStrip(g, [[middle, waist], [middle, 4.55]], .095, .14);
+    const lance: LeafPoint[] = [[-middle, 4.88], [-middle - .109, 4.56], [-middle, 4.42], [-middle + .109, 4.56]];
+    g.extrude(lance, .15, { ...wrought, color: 0x8b8170 });
+  }
+  // Three strap hinges turn on one plumb pin line. Only the middle knuckle
+  // travels with the door. Its paired straps rivet through the timber and rails.
+  for (const y of [sill, waist, heelTop]) {
+    g.cyl(.175, .175, .27, 12, { at: [0, y, 0], ...wrought });
+    for (const face of [-1, 1]) {
+      const strap: LeafPoint[] = [[.045, y-.12], [-.41, y-.13], [-1.43, y-.08], [-1.65,y],
+        [-1.43,y+.08], [-.41,y+.13], [.045,y+.12]];
+      g.extrude(strap, .045, { at: [0, 0, face * .143], ...wrought, color: 0x817763 });
+      for (const u of [.29, .88, 1.37]) rivet(u, y, face * .177, .055);
+    }
+  }
+  g.colBox(width - heel, waist - bottom, .245, { at: [-(width + heel) / 2, (waist + bottom) / 2, 0] });
+  g.pop();
+  for (const y of [sill, waist, heelTop]) {
+    g.box(.17, .82, .55, { at: [6.305, y, side * 5.26], ...wrought });
+    for (const end of [-1, 1]) {
+      const yy = y + end * .225;
+      g.box(.36, .145, .24, { at: [6.47, yy, hingeZ], ...wrought });
+      g.cyl(.183, .183, .15, 12, { at: [6.62, yy, hingeZ], ...wrought });
+    }
+    g.cyl(.10, .10, .71, 12, { at: [6.62, y, hingeZ], ...wrought, color: 0x968973 });
+  }
+}
 // The portcullis passes between two independent barrel vaults. All dimensions
 // are in gate-local space. The wall walk runs north/south on the field side.
 const gateX = -3.30, slotHalf = .29;
 const barrelRuns = [[-5.5, gateX-slotHalf], [gateX+slotHalf, 5.5]];
+
+// Each transverse course terminates at the portcullis slot. Adjacent courses
+// break joint by half a stone. The existing vault core beds the backs of the stones.
+function layVaultSoffit(g: Geo, lo: number, hi: number, seed: number) {
+  const mason = new Rng(seed), mesh = new Raw(g);
+  const courses = Math.round((hi - lo) / .86), pitch = Math.PI / 17;
+  for (let row = 0; row < courses; row++) {
+    const x0 = lo + row * (hi - lo) / courses + .009;
+    const x1 = lo + (row + 1) * (hi - lo) / courses - .009;
+    for (let j = 0; j < 17 + (row % 2); j++) {
+      const start = (j - (row % 2) * .5) * pitch;
+      const a = Math.max(0, start) + .0018, b = Math.min(Math.PI, start + pitch) - .0018;
+      const depth = mason.range(.048, .085), bevel = mason.range(.014, .032);
+      const corners = (x: number, y: number, angle0: number, angle1: number, inset: number) => [
+        archPoint(x, angle0, radius - inset, rise - inset), archPoint(x, angle1, radius - inset, rise - inset),
+        archPoint(y, angle1, radius - inset, rise - inset), archPoint(y, angle0, radius - inset, rise - inset),
+      ];
+      const front = corners(x0 + bevel, x1 - bevel, a + bevel / rise, b - bevel / rise, depth);
+      const bed = corners(x0, x1, a, b, -.016);
+      mesh.mat(mason.pick(limestone), T.FREESTONE);
+      face(mesh, front, .43, 1, mason.next(), mason.next());
+      for (let k = 0; k < 4; k++) {
+        const n = (k + 1) % 4;
+        mesh.flatQuad(bed[k], bed[n], front[n], front[k], .45, .84);
+      }
+    }
+  }
+}
 
 function raisedGrille(g: Geo, deck: number) {
   const steel = { color: 0x514f48, layer: T.METAL, col: 'none' } as const;
@@ -264,6 +357,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
       g.colBox(hi-lo, wallHeight-head, span, { at: [(hi+lo)/2, (wallHeight+head)/2, z] });
     }
   }
+  for (const [lo, hi] of barrelRuns) layVaultSoffit(g, lo, hi, Math.round(1219 + hi * 10));
   const sectors = 23;
   const stoneEdge = { color: 0xafa38c, layer: T.ROCK };
   for (let i = 0; i < sectors; i++) {
@@ -271,7 +365,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
     for (const [lo, hi] of barrelRuns) {
       const innerA = archPoint(hi, a, radius, rise), innerB = archPoint(hi, b, radius, rise);
       slab(g, [innerA, innerB, [hi, wallHeight, innerB[2]], [hi, wallHeight, innerA[2]]], [lo-hi, 0, 0],
-        { color: 0xb6ac96, layer: T.BRICK, uvScale: 0.36 }, { color: 0xa99f8e, layer: T.BRICK });
+        { color: 0xa39984, layer: T.FREESTONE, uvScale: .41 }, { color: 0x887f70, layer: T.FREESTONE });
     }
     for (const x of [gateX-slotHalf-.025,gateX+slotHalf+.21,2.73]) {
       const rib = [archPoint(x, a, radius - 0.13, rise - 0.15), archPoint(x, b, radius - 0.13, rise - 0.15),

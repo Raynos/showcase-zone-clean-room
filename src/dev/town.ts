@@ -17,7 +17,7 @@ const stage = await Stage.create({
   world: true, flora: q.get('flora') !== '0', hour: 7.3,
   buildWorld: (s) => {
     const a = count(s);
-    buildRoads(s.chunks!, s.terrain!);
+    buildRoads(s.chunks!, s.terrain!, s.physics);
     const b = count(s);
     info = buildTown(s.chunks!, s.terrain!);
     const d = count(s);

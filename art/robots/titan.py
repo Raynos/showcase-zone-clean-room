@@ -1,7 +1,7 @@
 """
 Crate Titan: fifteen metres of freight strapped onto a dark steel skeleton. Real plank crates
 for limbs, hydraulic rams and red cables at the joints, a teal-grey head with eye slits and a
-toothed mouth, a white-hot core in a bolted ring, a hazard plate at the waist.
+toothed mouth, a brick-lined firebox and a pinned drawbar at the waist.
 
 Bones (driven by src/entities/robots/titan.ts). The game keeps its own detached skeleton and
 writes every bone's transform in rig space each frame, so the bones are flat children of
@@ -32,9 +32,6 @@ TEAL = 0x555e57
 TEAL2 = 0x3d4744
 RED = 0x784832
 INK = 0x0d0b0a
-HOT = 0xefaa68
-FURNACE = 0xff6414
-EMBER = 0xff9226
 TOOTH = 0xe8e2d0
 
 _rnd = random.Random(11)
@@ -127,6 +124,95 @@ def bolts(m, pts, r, axis):
     for p in pts: m.bolt(p, r=r, axis=axis)
 
 
+def firebox(m):
+    """Firebrick throat, a bank of incandescent clinker and replaceable grate bars."""
+    cy = CORE[1]
+    # The back of the chamber shows through the joints between the fuel pieces.
+    m.fixed(0x8f492d, surf='metal', rough=.91, emit=.33, texel=1.1)
+    m.cyl(1.08, 1.08, .11, 28, at=(0, cy, .18), rot=(PI/2, 0, 0))
+    brick = (0xb77d53, 0xa76e4b, 0xbd8b60, 0x946745)
+    for i in range(15):
+        a, b = (i+.027)*2*PI/15, (i+.973)*2*PI/15
+        corners = [(r*math.cos(t), cy+r*math.sin(t)) for r,t in
+                   ((.83,a),(1.09,a),(1.09,b),(.83,b))]
+        m.fixed(brick[i%4], surf='metal', rough=.95, emit=.16, texel=1.25)
+        m.prism(corners, .32, at=(0,0,.49), bevel=.016)
+
+    # A fractured fuel bed slopes forward toward the bottom of the grate. Split
+    # the circular surface between irregular seed points so neighbouring pieces
+    # share a fissure. The bright split faces show beneath the oxidized top.
+    rng = random.Random(843)
+    seeds = []
+    while len(seeds) < 34:
+        x, y = rng.uniform(-.89, .89), rng.uniform(-.89, .89)
+        if x*x+y*y < .89**2 and all(math.hypot(x-i, y-j) > .118 for i, j in seeds):
+            seeds.append((x, y))
+    rim = [(.91*math.cos(i*PI/16), .91*math.sin(i*PI/16)) for i in range(32)]
+    for x, y in seeds:
+        face = rim
+        for nx, ny in seeds:
+            if (nx, ny) == (x, y):
+                continue
+            # Clip at the perpendicular bisector between the two pieces.
+            dx, dy = nx-x, ny-y
+            limit = (nx*nx + ny*ny - x*x - y*y) / 2
+            clipped = []
+            prev = face[-1]
+            d0 = prev[0]*dx + prev[1]*dy - limit
+            for cur in face:
+                d1 = cur[0]*dx + cur[1]*dy - limit
+                if (d0 < 0) != (d1 < 0):
+                    t = d0/(d0-d1)
+                    clipped.append((prev[0]+t*(cur[0]-prev[0]), prev[1]+t*(cur[1]-prev[1])))
+                if d1 <= 0:
+                    clipped.append(cur)
+                prev, d0 = cur, d1
+            face = clipped
+        hill = .51 - y*.15 + rng.uniform(-.055,.065)
+        slope = rng.uniform(-.20,.20)
+        def layer(scale, z):
+            return [(x+(u-x)*scale, cy+y+(v-y)*scale, z+(u-x)*slope) for u,v in face]
+        lower = layer(.98,hill-.115)
+        shoulder = layer(.78,hill+.016)
+        hot = rng.choice((0xffb951,0xffce78,0xffa440,0xf88d32))
+        m.fixed(hot,surf='glow',rough=.86,emit=rng.uniform(.88,1.5),texel=.98)
+        m.loft([lower,shoulder],close_end=False,smooth=False)
+        cap = layer(rng.uniform(.41,.65),hill+.062)
+        m.fixed(rng.choice((0xbe642e,0xfc973c,0xdb7332,0x914d35)),
+                surf='metal',rough=.89,emit=rng.uniform(.40,.85),texel=1.2)
+        m.loft([shoulder,cap],close_start=False,close_end=False,smooth=False)
+        m.fixed(rng.choice((0x875342,0xb76538,0x714a37,0xd28347)),
+                surf='dark',rough=.96,emit=.25,texel=1)
+        m.mesh(cap,[tuple(range(len(cap)))],smooth=False)
+
+    for y in (-.52,0,.52):
+        end = math.sqrt(1.14**2-y*y)
+        m.fixed(0x6a5142,surf='metal',metal=.58,rough=.73,texel=1.15)
+        m.tube([(-end,cy+y,.80),(-end*.55,cy+y,.96),(0,cy+y,1.01),
+                (end*.55,cy+y,.96),(end,cy+y,.80)],.076,8)
+
+
+def axle_guard(m, width, height, y, z):
+    """A pressed shield with bent returns, mounted on spacers ahead of the timber."""
+    for side in (-1,1):
+        m.darkmetal(texel=.8)
+        m.strut((side*width*.36,y+height*.17,z-.25),
+                (side*width*.36,y+height*.17,z-.025),.13,.14,8)
+    m.fixed(0x68675b,surf='paint',metal=.52,rough=.65,texel=1.28)
+    sections = [(.53,.72,.04),(.40,.98,.14),(-.18,1,.18),(-.48,.64,.07)]
+    rings=[]
+    for h,w,camber in sections:
+        half=width*w/2
+        rings.append([(-half,y+h*height,z-.06),(-half*.80,y+h*height,z+camber),
+                      (0,y+h*height,z+camber+.055),(half*.80,y+h*height,z+camber),
+                      (half,y+h*height,z-.06),(half*.84,y+h*height,z-.16),
+                      (-half*.84,y+h*height,z-.16)])
+    m.loft(rings,smooth=False)
+    for side in (-1,1):
+        foundry.bronze(m)
+        m.bolt((side*width*.36,y+height*.17,z+.18),.075,(0,0,1))
+
+
 # ---- limbs -------------------------------------------------------------------------------------
 def thigh(m, s):
     m.darkmetal(texel=0.8)
@@ -152,7 +238,8 @@ def shin(m, s):
     m.box(0.75, 2.5, 0.75, at=(0, -1.45, 0), bevel=0.1)
     crate(m, 1.9, 1.4, 1.9, at=(0, -0.98, 0), rot=jit(0.06), texel=1.0)
     crate(m, 2.3, 1.25, 2.3, at=(0, -2.1, 0.05), rot=jit(0.05), tone=1, texel=1.0, braces='fs')
-    band(m, 2.5, 0.22, 2.5, (0, -2.1, 0.05), hazard=True)
+    band(m, 2.5, 0.18, 2.5, (0, -2.1, 0.05))
+    axle_guard(m, 2.14, 1.8, -1.45, 1.28)
     ram(m, (0, -0.5, -1.05), (0, -3.05, -1.55), 0.17)
     # ankle and foot: toe and heel crates on a steel chassis with rollers
     m.darkmetal(texel=0.6)
@@ -240,12 +327,21 @@ def make():
         crate(m, 1.5, 1.55, 1.3, at=(x, 0.5, -0.72), rot=jit(0.05), tone=(i + 1) % 2, hero=False)
     band(m, 5.0, 0.3, 3.0, (0, 0.5, 0))
     crate(m, 1.3, 1.1, 0.9, at=(0, -0.78, 0.1), rot=jit(0.04), tone=1, texel=0.8, braces='f')
-    # the hazard plate
-    m.steel(texel=0.8)
-    m.box(1.74, 1.4, 0.12, at=(0, 0.38, 1.5), bevel=0.04)
-    m.stripe(texel=1.3)
-    m.box(1.5, 1.18, 0.2, at=(0, 0.38, 1.56), bevel=0.04)
-    bolts(m, [(sx * 0.8, 0.38 + sy * 0.63, 1.57) for sx in (-1, 1) for sy in (-1, 1)], 0.06, (0, 0, 1))
+    # Drawbar clevis: the pin runs through both forged ears. A keeper
+    # drops through the far end so the pin cannot shake out of the bolster.
+    foundry.casting(m)
+    m.prism([(-1.17,.48),(-.88,.73),(.88,.73),(1.17,.48),(1.04,-.43),(-1.04,-.43)],
+            .23,at=(0,.34,1.46),bevel=.055)
+    for side in (-1,1):
+        m.paint('body2',texel=1.2)
+        m.prism([(-.43,-.25),(-.12,-.39),(.38,-.22),(.45,.14),(.18,.29),(-.43,.31)],
+                .24,at=(side*.59,.37,1.78),rot=(0,-PI/2,0),bevel=.043)
+    m.steel(texel=.9)
+    m.strut((-.91,.39,1.97),(.91,.39,1.97),.15,.15,12)
+    foundry.bronze(m)
+    m.strut((-.86,.39,1.97),(-.78,.39,1.97),.22,.22,10)
+    m.strut((.81,.14,1.97),(.81,.60,1.97),.042,.042,6)
+    bolts(m, [(sx*.93,.34+sy*.40,1.59) for sx in (-1,1) for sy in (-1,1)],.075,(0,0,1))
     # waist: bellows over the spine, cables up into the chest
     m.rubber(texel=0.6)
     prof = [(0.74, 0.95)]
@@ -283,17 +379,7 @@ def make():
         crate(m, 0.92, 1.42, 1.3, at=(s * 2.02, 1.62, 0.18), rot=jit(0.04), tone=0, texel=1.1, braces='f')
         crate(m, 0.92, 1.42, 1.3, at=(s * 2.02, 3.1, 0.18), rot=jit(0.04), tone=1, texel=1.1, braces='f')
         crate(m, 1.6, 0.85, 2.0, at=(s * 0.84, 0.33, 0.0), rot=jit(0.05), tone=(s + 1) // 2, texel=1.0, braces='f')
-    # ---- the core: white-hot, in a bolted steel ring held by four clamps ---------------------
-    # The pressure door exposes banked fuel behind three heavy firebars. The
-    # opening remains luminous at a distance while the iron bars read up close.
-    m.fixed(HOT, surf='glow', rough=0.54, emit=.58, texel=1.2)
-    m.sphere(1.0, 20, 10, at=CORE,scale=(1,1,.74))
-    for y in (-.52,0,.52):
-        extent=math.sqrt(1.0-y*y)
-        z=CORE[2]+.61+(1-abs(y))*.18
-        foundry.casting(m)
-        m.tube([(-extent,CORE[1]+y,z-.21),(-extent*.53,CORE[1]+y,z-.035),
-                (0,CORE[1]+y,z),(extent*.53,CORE[1]+y,z-.035),(extent,CORE[1]+y,z-.21)],.092,8)
+    firebox(m)
     m.steel(texel=1.4)
     m.lathe([(1.08, 0.0), (1.08, 0.5), (1.2, 0.64), (1.42, 0.64), (1.5, 0.52), (1.5, 0.0)], 24,
             at=(CORE[0], CORE[1], CORE[2] - 0.08), rot=(PI / 2, 0, 0), cap=False)
@@ -364,16 +450,16 @@ def make():
     crate(m, 1.3, 1.0, 0.9, at=(0.4, 2.3, -2.1), rot=jit(0.12), tone=1, texel=0.8, braces='b')
 
     m.bone('seams', 'root', (40, CHY, 0))
-    m.fixed(FURNACE, surf='glow', rough=0.4, emit=1.5, texel=0.5)
-    m.torus(1.0, 0.07, 24, 4, at=(CORE[0], CORE[1], CORE[2] + 0.6), rot=(PI / 2, 0, 0))
-    for i in range(7):
-        a, l = i * 0.9 + 0.35, 0.7 + (i % 3) * 0.35
-        m.strut((math.cos(a) * 1.52, CORE[1] + math.sin(a) * 1.52, 0.9), (math.cos(a + 0.12) * (1.52 + l), CORE[1] + math.sin(a + 0.12) * (1.52 + l), 0.98), 0.06, 0.03, 4)
-    for s in (-1, 1):
-        m.box(0.08, 3.0, 0.05, at=(s * 2.35, 2.35, 1.23), bevel=0)
-        m.box(0.05, 0.08, 1.6, at=(s * 2.58, 2.35, -0.1), bevel=0)
-    for y in (0.8, 3.95):
-        m.box(4.3, 0.08, 0.05, at=(0, y, 1.23), bevel=0)
+    # The opened door exposes two refractory joints and six hot retaining tabs.
+    # The heat belongs to the throat; the carrier frame stays dark under load.
+    for side in (-1,1):
+        m.fixed(0xb96d38,surf='metal',rough=.74,emit=.38,texel=1)
+        m.tube([(side*.93,CORE[1]-.58,.79),(side*1.045,CORE[1]-.22,.82),
+                (side*1.035,CORE[1]+.24,.82),(side*.94,CORE[1]+.55,.79)],.045,7)
+    for i in range(6):
+        a=(i+.5)*PI/3
+        m.fixed(0x97684b,surf='metal',metal=.43,rough=.68,emit=.12,texel=1)
+        m.box(.18,.35,.13,at=(1.18*math.cos(a),CORE[1]+1.18*math.sin(a),.94),rot=(0,0,a-PI/2),bevel=.035)
 
     m.bone('furnace', 'root', (-40, CHY, 0))
     # The last stage exposes the hot iron around the gaping fire mouth
@@ -382,8 +468,9 @@ def make():
     m.fixed(0xb34f28,surf='metal',rough=.77,metal=.37,emit=.19,texel=1.1)
     m.lathe([(.96,-.06),(1.13,.02),(1.18,.17),(1.11,.30),(.90,.34),(.85,.27),(.89,.04)],
             24,at=(0,CORE[1],.98),rot=(PI/2,0,0),cap=False)
-    m.fixed(0xdb8c43,surf='glow',rough=.38,emit=.63,texel=.7)
-    m.sphere(.88,18,10,at=(0,CORE[1],1.01),scale=(1,1,.26))
+    # The breach still looks into the same fuel bed. Only the inner lip is at red heat.
+    m.fixed(0xc67841,surf='metal',rough=.65,emit=.49,texel=1)
+    m.torus(.876,.044,24,6,at=(0,CORE[1],1.23),rot=(PI/2,0,0))
     for i in range(8):
         a = i * PI / 4 + .12
         x, y = math.cos(a), math.sin(a)

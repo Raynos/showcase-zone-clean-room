@@ -21,7 +21,6 @@ TEX = 2048   # first person looks straight at his hands, forearms and whatever t
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.45, grime=0.35, ao_min=0.42, edge_other=0.25, quality=80)
 
 PLATE = 0x586363
-GREY = 0x8b939d
 
 
 def gauntlets(m):
@@ -62,44 +61,48 @@ def gauntlets(m):
 
 
 def shoulder_plates(m):
-    """Hammered shoulder cops with overlapping lames. The inner rim clears the collarbone."""
+    """A raised shoulder cop over two sliding lames, borne on a leather foundation."""
     for s, k in SIDES:
         m.on('armU_' + s)
-        # The sword-side cop is cut shorter for an overhead stroke.
-        scale = 0.93 if s == 'R' else 1.0
-        m.push(at=(-k*.022,-.004,0), rot=(0,0,k*.28), scale=scale)
-        def ring(radius, height, cut):
-            out=[]
-            for i in range(29):
-                a=(PI if k>0 else 0)+(i/28-.5)*PI*1.45
-                outside=(1-k*math.cos(a))*.5
-                lip=math.sin(a)**2
-                # A raised median ridge and swept edges break up the hemispherical highlight.
-                y=height + (cut+.045)*(1-outside)**2 - .014*outside**3 + .005*lip
-                out.append((radius*math.cos(a),y,1.12*radius*math.sin(a)))
-            return out
+        # In animation the upper arm turns half a revolution about its axis.
+        # Negative k is the outer side in this space.
+        m.push(at=(-k*.019,-.004,0),rot=(0,0,k*.21),scale=.95 if s == 'R' else 1)
+        def surface(t, radius, height, coverage):
+            a = t*coverage
+            front = math.sin(a)
+            ridge = max(0,1-abs(t+.12)*4.8)
+            # The raised median and fuller outer edge catch separate strips of daylight.
+            spread = radius*(1+.063*ridge)
+            return (-k*math.cos(a)*spread,
+                    height+.031*t*t+.009*front+.012*ridge,
+                    radius*(1.20 if front>0 else 1.12)*front)
 
-        for tier in (2,1,0):
-            h=-.041*tier
-            r=.121-.004*tier
-            m.fixed(0x616365 if tier%2==0 else 0x585b5c,surf='metal',metal=.78,rough=.58,texel=1.55)
-            if tier:
-                rings=[ring(r-.004,h+.020,.034),ring(r+.002,h+.003,.035),
-                       ring(r,h-.016,.043),ring(r-.004,h-.020,.043)]
-            else:
-                rings=[ring(.009,.074,0),ring(.052,.066,0),ring(.090,.045,.006),
-                       ring(.113,.017,.014),ring(.122,-.010,.032),ring(.119,-.020,.037)]
-            verts=[v for row in rings for v in row]
-            faces=[(j*29+i,j*29+i+1,(j+1)*29+i+1,(j+1)*29+i)
-                   for j in range(len(rings)-1) for i in range(28)]
-            m.mesh(verts,B.oriented(verts,faces,(0,-.05,0)),recalc=False)
-            if tier==0:
-                m.fixed(0x77684f,surf='metal',metal=.66,rough=.56,texel=1.4)
-                m.tube(rings[-1],.0019,seg=5)
-            m.fixed(0x938575,surf='metal',metal=.78,rough=.49,texel=1.1)
-            for sign in (-1,1):
-                a=sign*PI*.30+(PI if k>0 else 0)
-                m.sphere(.0045,7,4,at=(r*math.cos(a),h,1.12*r*math.sin(a)))
+        across = [j/12 for j in range(-12,13)]
+        def course(profile, coverage):
+            return [[surface(t,r,h,coverage) for t in across] for r,h in profile]
+        def edge(row, radius):
+            m.tube(row,radius,seg=5)
+
+        lining = course([(.058,.055),(.123,.003),(.127,-.088),(.108,-.157)],2.13)
+        B.leather(m,'leather',1.4)
+        B.grid(m,lining,(0,-.08,0))
+        edge(lining[-1],.003)
+        for i,(crown,lip,base,radius,span) in enumerate([
+            (-.083,-.143,-.152,.112,1.90),(-.037,-.089,-.099,.125,2.01),
+            (.071,-.035,-.045,.136,2.12)]):
+            profile = [(.016,crown),(.072,crown-.005),(.111,crown-.025),
+                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==2 else [
+                       (radius-.015,crown+.016),(radius,crown),(radius+.003,lip),(radius-.004,base)]
+            rows = course(profile,span)
+            m.fixed((0x4c5555,0x626a68,0x727874)[i],surf='metal',metal=.74,rough=.45+i*.035,texel=1.9)
+            B.grid(m,rows,(0,-.11,0))
+            # The plate rolls under at its lip. The inner tabs carry the slide pins.
+            m.fixed(0x86775c,surf='metal',metal=.67,rough=.57,texel=1.2)
+            edge(rows[-1],.0026)
+            for t in (-.78,.71):
+                x,y,z = surface(t,radius+.003,lip+.012,span)
+                n=(-k*math.cos(t*span),.05,math.sin(t*span))
+                m.bolt((x,y,z),.0052,n)
         m.pop()
         # a navy band stitched round the upper sleeve
         with At(m, 'armU_' + s):
@@ -304,12 +307,38 @@ def leg_gear(m):
             m.box(0.04, 0.12, 0.108, at=(k * 0.104, -0.2, 0.0), bevel=0.012)
             m.box(0.044, 0.034, 0.112, at=(k * 0.104, -0.15, 0.0), bevel=0.008)
         m.on('shin_' + s)
-        m.fixed(GREY, surf='paint', metal=0.3, rough=0.55, texel=1.1)
-        m.box(0.118, 0.13, 0.06, at=(0, -0.008, 0.07), rot=(0.06, 0, 0), bevel=0.02, seg=2)
-        B.cloth(m, 'accent', 0.8)
-        m.box(0.122, 0.022, 0.054, at=(0, -0.034, 0.076), rot=(0.06, 0, 0), bevel=0.006)
-        B.leather(m, 'leather', 0.6)
-        m.cyl(0.092, 0.092, 0.022, 8, at=(0, -0.01, 0.004), cap=False)
+        # A dished poleyn above a pointed half-greave. A strap passes behind the
+        # knee; the turned sides leave room to flex against the leather boot cuff.
+        B.leather(m,'leather',1.1)
+        m.loft([B.ell(y,.091,.094,cz=.002,seg=18) for y in (-.028,-.009)],
+               close_start=False,close_end=False)
+        def knee_row(y, width, reach, angle, dip):
+            row=[]
+            for j in range(-10,11):
+                t=j/10; a=t*angle
+                keel=max(0,1-abs(t)*3)
+                row.append((width*math.sin(a),y-dip*(1-t*t),
+                            .007+math.cos(a)*reach+.008*keel))
+            return row
+        greave=[knee_row(y,w,r,a,d) for y,w,r,a,d in [
+            (-.044,.092,.091,1.52,0),(-.076,.100,.100,1.55,0),
+            (-.125,.097,.104,1.48,.009),(-.190,.089,.107,1.35,.021),
+            (-.235,.080,.104,.94,.038)]]
+        m.fixed(0x56605e,surf='metal',metal=.72,rough=.59,texel=1.4)
+        B.grid(m,greave,(0,-.15,0))
+        m.fixed(0x8b7659,surf='metal',metal=.66,rough=.58,texel=1.1)
+        m.tube(greave[-1],.0025,seg=5)
+        cop=[knee_row(y,w,r,a,d) for y,w,r,a,d in [
+            (.058,.072,.069,1.38,-.011),(.041,.089,.092,1.66,-.003),
+            (.012,.101,.118,1.76,0),(-.027,.105,.121,1.72,.004),
+            (-.046,.094,.107,1.51,.018)]]
+        m.fixed(0x707673,surf='metal',metal=.72,rough=.51,texel=1.6)
+        B.grid(m,cop,(0,0,0))
+        m.fixed(0x99835f,surf='metal',metal=.72,rough=.51,texel=1.1)
+        m.tube(cop[-1],.0028,seg=5)
+        for x in [-.103,.103]:
+            m.bolt((x,-.019,.021),.007,(math.copysign(1,x),0,0))
+
 
 
 def goggles(m, bone='head', lod=0):
