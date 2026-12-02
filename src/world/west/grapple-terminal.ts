@@ -81,11 +81,21 @@ export function cableHouse(g: Geo, hs: number, cableYaw: number) {
     g.beam([px, 3.17, z - .10], [x + s * .99, 3.99, z - .10], .16, .20, wood);
     g.cyl(.092, .092, .40, 8, { at: [px, 3.98, z - .10], rot: [halfPi, 0, 0], ...brass });
   }
-  for (const dz of [-.10, -1.06]) g.box(3.99, .29, .29, { at: [x, 4.12, z + dz], ...wood });
+  for (const dz of [-.10, -1.06]) g.box(3.99, .29, .29, { at: [x, 4.12, z + dz], ...wood, col: true });
   for (const s of [-1, 1]) g.box(.23, .23, 1.42, { at: [x + s * 1.70, 4.18, z - .57], ...wood });
-  g.at(x, 4.30, z - .57, halfPi, () => gableRoof(g, 1.50, 4.08, .68, { color: SLATE, trim: OAK, ov: .16, ovG: .16, tiles: true }));
+  for (const side of [-1, 1]) for (const dz of [-.10, -1.06]) {
+    g.box(.25, .48, .26, { at: [x + side * 1.70, 4.43, z + dz], ...wood });
+    g.box(.29, .11, .30, { at: [x + side * 1.70, 4.36, z + dz], ...iron });
+  }
+  g.at(x, 4.68, z - .57, halfPi, () => {
+    gableRoof(g, 1.50, 4.08, .68, { color: SLATE, trim: OAK, ov: .16, ovG: .16, tiles: true });
+    for (const s of [-1, 1]) {
+      g.box(4.16, .17, .17, { at: [s * .52, -.019, 0], rot: [0, halfPi, 0], ...wood });
+      g.colBox(1.23, .15, 4.39, { at: [s * .455, .196, 0], rot: [0, 0, -s * .736] });
+    }
+  });
   g.at(x, 0, z, cableYaw, () => {
-    const rad = .45, hub = 3.50 - rad;
+    const rad = .45, tailRadius = rad + .029, hub = 3.50 - tailRadius;
     g.box(.55, .14, .78, { at: [0, 4.01, -.08], ...iron });
     for (const side of [-1, 1]) {
       const cheek = side * .16;
@@ -93,13 +103,14 @@ export function cableHouse(g: Geo, hs: number, cableYaw: number) {
       g.beam([cheek, hub, .01], [cheek, 3.98, .19], .075, .10, iron);
     }
     g.at(0, hub, 0, halfPi, () => sheave(g, rad));
+    g.colCyl(.44, .16, { at: [0, hub, 0], rot: [0, 0, halfPi] });
     g.cyl(.094, .094, .46, 12, { at: [0, hub, 0], rot: [0, 0, halfPi], ...brass });
     // Tension is taken above head height. The tail wraps the drum and ends
     // in its bolted clamp, leaving the incoming player the full landing width.
     const rope: Point[] = [];
     for (let i = 0; i <= 10; i++) {
       const a = (i / 10) * Math.PI;
-      rope.push([0, hub + rad * Math.cos(a), -rad * Math.sin(a)]);
+      rope.push([0, hub + tailRadius * Math.cos(a), -tailRadius * Math.sin(a)]);
     }
     rope.push([.36, 2.80, -.46], [.86, 3.00, -.85], [1.13, 3.10, -1.02]);
     g.tube(rope, .037, 7, { ...iron, div: 24, curve: false });
@@ -112,9 +123,9 @@ export function cableHouse(g: Geo, hs: number, cableYaw: number) {
     g.cyl(.077, .077, .96, 8, { at: [1.13, 3.12, -1.04], rot: [0, 0, halfPi], ...brass });
   });
   // Both sign faces are fastened directly under the weather hood.
-  for (const s of [-1, 1]) g.at(x, 4.12, z - .57 + s * .77, s < 0 ? Math.PI : 0, () => {
-    for (const dx of [-1.60, 1.60]) g.box(.14, .27, .63, { at: [dx, .12, -.25], ...wood });
-    g.box(3.55, .52, .12, { color: VERDIGRIS, layer: T.TIMBER });
+  for (const s of [-1, 1]) g.at(x, 4.15, z - .57 + s * 1.02, s < 0 ? Math.PI : 0, () => {
+    for (const dx of [-1.60, 1.60]) g.box(.14, .48, .76, { at: [dx, .22, -.31], ...wood });
+    g.box(3.55, .52, .12, { color: VERDIGRIS, layer: T.TIMBER, col: true });
     g.at(0, 0, .07, 0, () => pixelText(g, s > 0 ? 'BRASSWICK WIRE' : 'HOLD ON', s > 0 ? .057 : .077, { color: CHALK, emit: .19 }));
     for (const dx of [-1.60, 1.60]) g.cyl(.045, .045, .083, 7, { at: [dx, 0, .051], rot: [halfPi, 0, 0], ...brass });
   });
@@ -132,9 +143,9 @@ export function cableHouse(g: Geo, hs: number, cableYaw: number) {
 export function cableTrolley() {
   const frame = dynMesh(g => {
     for (const side of [-1, 1]) {
-      g.box(.034, .095, .62, { at: [side * .101, .11, 0], ...iron });
-      g.beam([side * .101, .13, -.215], [side * .101, -.12, .035], .039, .038, iron);
-      g.beam([side * .101, .13, .215], [side * .101, -.12, .035], .039, .038, iron);
+      g.box(.034, .095, .62, { at: [side * .101, .157, 0], ...iron });
+      g.beam([side * .101, .177, -.215], [side * .101, -.12, .035], .039, .038, iron);
+      g.beam([side * .101, .177, .215], [side * .101, -.12, .035], .039, .038, iron);
       g.box(.034, .15, .04, { at: [side * .115, -.18, .035], ...brass });
     }
     g.cyl(.036, .036, .36, 9, { at: [-.025, -.255, .035], rot: [0, 0, halfPi], color: 0x88745c, layer: T.TIMBER });
@@ -144,6 +155,6 @@ export function cableTrolley() {
     g.cyl(.035, .035, .225, 8, { rot: [0, 0, halfPi], ...brass });
   });
   const rear = wheel.clone(); frame.add(wheel, rear);
-  wheel.position.set(0, .142, -.21); rear.position.set(0, .142, .21);
+  wheel.position.set(0, .177, -.21); rear.position.set(0, .177, .21);
   return { frame, turn(distance: number) { wheel.rotation.x = rear.rotation.x = distance / .142; } };
 }
