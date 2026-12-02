@@ -249,17 +249,6 @@ function cargoDerrick(g: Geo) {
 export function buildGuildCourt(chunks:Chunks) {
   const derrick=chunks.solid(15.6,15.6);
   derrick.at(15.6,0,15.6,1.671,()=>cargoDerrick(derrick));
-  const g=chunks.solid(-62,-12);
-  g.at(-62.6,10.55,-12.2,0,()=>{
-    g.box(12.36,5.7,6.36,{at:[0,2.7,0],color:STONE,layer:T.BRICK,uvScale:0.44,col:'none'});
-    for(const x of [-6.2,-3.1,0,3.1,6.2]){
-      g.box(0.32,5.7,0.42,{at:[x,2.7,3.25],color:STONE,layer:T.PAVER,uvScale:0.5,col:'none'});
-      g.cylUp(0.05,0.27,1.35,6,{at:[x,5.55,3.25],color:0x978d7a,layer:T.BRICK,col:'none'});
-    }
-    g.push().translate(0,5.55,0).rotateY(Math.PI/2);
-    gableRoof(g,6.85,12.75,4.8,{color:SLATE,trim:OAK,tiles:true,ov:0.26});
-    g.pop();
-  });
   const south=chunks.solid(-48,11);
   south.at(-48,9.36,11.4,0,()=>{
     south.box(8.4,4.0,5.54,{at:[0,1.99,0],color:STONE,layer:T.BRICK,uvScale:0.42,col:'none'});

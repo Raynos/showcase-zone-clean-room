@@ -13,6 +13,7 @@ import {
 import { buildGuildCourt } from './guildcourt';
 import { forgePorch } from './forge-porch';
 import { marketLanding } from './market-landing';
+import { civicRoof } from './civic-roof';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -786,22 +787,7 @@ function questHall(c: Ctx) {
   g.box(W + 0.5, 0.8, 2.5, { at: [0, top - 0.35, -0.95], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
   g.box(W + 0.8, 0.16, 11.3, { at: [0, top + 0.08, -5.2], color: STONE, layer: T.BRICK, uvScale: 0.5, col: 'none' });
   g.push().translate(0, top - 0.37, 0.33); pixelText(g, 'QUEST HALL', 0.1, { color: 0x5a4424, depth: 0.03 }); g.pop();
-  g.push().translate(0, top + 0.16, -5.2);
-  gableRoof(g, W + 0.4, 11.2, 3.7, { color: 0xd9641a, gable: { color: wallCol, layer: T.PLASTER }, ov: 0.5, ovG: 0.4 });
-  // pediment emblem
-  g.push().translate(0, 1.45, 5.62);
-  gear(g, 1.3, 14, 0.2, BRASS);
-  g.cyl(0.8, 0.8, 0.14, 16, { at: [0, 0, 0.1], rot: [PI / 2, 0, 0], color: PAL.slateDeep, col: 'none' });
-  g.translate(0, 0, 0.17); pixelIcon(g, 'bang', 0.14, { color: PAL.amber, emit: 0.9, depth: 0.05 });
-  g.pop();
-  // cupola
-  g.box(1.9, 1.7, 1.9, { at: [0, 3.9, 0], color: wallCol, layer: T.PLASTER, uvScale: 0.4, col: 'none' });
-  for (let i = 0; i < 4; i++) g.box(1.0, 0.9, 0.08, { at: [Math.sin(i * PI / 2) * 0.96, 4.1, Math.cos(i * PI / 2) * 0.96], rot: [0, i * PI / 2, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-  g.push().translate(0, 4.75, 0); hipRoof(g, 2.1, 2.1, 1.7, { color: 0xb84a20, ov: 0.3 }); g.pop();
-  g.cylUp(0.05, 0.08, 1.1, 5, { at: [0, 6.3, 0], color: IRON, layer: T.METAL, col: 'none' });
-  g.ico(0.2, 1, { at: [0, 7.5, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-  addLantern(c, g, 0, 4.1, 0);
-  g.pop();
+  civicRoof(g);
   // doors and windows
   g.push().translate(0, Y0, -2.0); doorUnit(g, 2.5, 3.6, { color: 0x2b7f8c, double: true, arch: true, step: false }); g.pop();
   for (const wx of [-3.6, 3.6]) { g.push().translate(wx, Y0 + 2.7, -2.0); windowUnit(g, 1.15, 3.1, { lit: true }); g.pop(); c.info.windows++; }
