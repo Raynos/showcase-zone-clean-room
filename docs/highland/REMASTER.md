@@ -46,6 +46,10 @@ Pallet and Big Pallet carry fork rollers inside the tines and tracked running ge
 
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
 
+The close meadow draws individual leaf shapes from four photographed grasses alongside barley, wild oats and meadow flowers. Each plant keeps its orientation in the ground as Rook walks past. The field loads a small atlas for first control, then resolves the leaf texture in the full atlas. The game reuses these cutouts across the zone. [Grass Medium 01 by Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/grass_medium_01) · [Source bake](../../tools/tex/grass_impostors.py)
+
+The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)
+
 At the western farms and on the hay carts, two cords press into each bale. Cut stems, sheaths and their surface normals are generated from a fixed seed. The field scarecrows wear a tied work shirt and a slouched straw hat. [Western harvest yard](harvest-yard.jpg) · [Straw material generator](../../tools/tex/baled-straw.py)
 
 The ground along the freight route blends scanned dry loam and stony gravel. The light responds to the stones’ recorded surface normals and roughness. The tracks follow the distance travelled along each road and around its turns. [In-game road surface](captures/quarry-soil.jpg) · [Brown Mud Dry by Rob Tuytel](https://polyhaven.com/a/brown_mud_dry) · [Stony Dirt Path by eye-candy.xyz](https://polyhaven.com/a/stony_dirt_path) · [CC0 licence](https://polyhaven.com/license)

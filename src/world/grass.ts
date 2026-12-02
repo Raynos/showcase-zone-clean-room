@@ -50,7 +50,7 @@ function cellHeights(terrain: Terrain): THREE.DataTexture {
   return t;
 }
 
-const CELLS = 4;
+const CELLS = 4; // columns, with two plant profiles per column
 let tuftTex: THREE.Texture | null = null;
 function tuftAtlas(): THREE.Texture {
   if (!tuftTex) {
@@ -198,9 +198,18 @@ float bw = ${bladeW.toFixed(3)} * (0.75 + 0.5 * rnd.w) * step(1e-4, bh) * mix(0.
 float pick = fract(rnd.w * 7.31 + rnd.x * 3.7);
 float seedy = smoothstep(0.42, 0.62, clump);
 float cellI = pick < ${(0.036 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.045 + 0.22 * seedy ? 1.0 : pick < 0.20 + 0.22 * seedy ? 2.0 : 0.0;
-if (cellI == 2.0) { bh *= 0.75; bw *= 1.12; }
+float profile = step(.50,fract(rnd.z*5.13+rnd.x*2.77));
+// In thin cover a low rosette grows out from a single crown. Tall awns and
+// flowers rise above it in the thicker meadow. A worn edge grades down to soil.
+float verge = smoothstep(.19,.75,cm.a);
+if (cellI == 0.0 || cellI == 2.0) {
+  bh *= mix(.39,.85,verge) * (cellI == 2.0 ? .81 : 1.0);
+  bw *= mix(.73,1.15,verge) * sqrt(alive);
+} else {
+  bh *= mix(.44,.93,verge);
+}
 float flip = rnd.x > 0.5 ? 1.0 : -1.0;
-vTuft = vec2((cellI + 0.5 + position.x * flip * 0.96) / ${CELLS}.0, position.y);
+vTuft = vec2((cellI + 0.5 + position.x * flip * 0.96) / ${CELLS}.0, (profile + .003 + .994*position.y)*.5);
 float y = position.y;
 // wind
 vec2 wdir = uWind.xy;
@@ -253,7 +262,7 @@ float dry = smoothstep(.32,.91,vRnd);
 float flowerTip = step(3.0, floor(vTuft.x*4.0)) * smoothstep(.46,.64,tuft.b);
 vec3 wash = mix(vec3(.84,.89,.69),vec3(.99,.82,.55),dry);
 vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.32) * mix(wash,vec3(1.0),flowerTip);
-gc *= mix(.46,.89,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
+gc *= mix(.66,.98,pow(tip,.68)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
 // lamp light, sampled per vertex (gfx/lighting.ts)

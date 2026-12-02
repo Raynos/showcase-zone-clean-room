@@ -1,6 +1,8 @@
-"""Draw four highland meadow plants at their in-game scale. Run with uv run --with pillow."""
+"""Draw four highland meadow plants at their in-game scale. Run with uv run --with pillow --with numpy."""
 import math
 import random
+import os
+from grass_impostors import GrassStudy
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -124,32 +126,31 @@ def flowering_stem(draw,x,height):
                 leaf(draw,(lx,ly),(lx+span*.15,ly-9),(lx+span*.13,ly-15),1.65,(136,146,81))
 
 
-atlas=Image.new("RGBA",(4*W,H))
-for kind in range(4):
-    cell=Image.new("RGBA",(W*AA,H*AA))
-    draw=ImageDraw.Draw(cell)
-    if kind<2:
-        for x in (92,190,270):
-            fescue(draw,12 if not kind else 8,340 if not kind else 272,True,x)
+atlas=Image.new("RGBA",(4*W,2*H))
+study=GrassStudy(os.environ.get("HIGHLAND_GRASS_CACHE",Path.home()/".cache"/"highland-grass"))
+# Each column keeps its ecological role in both rows. Half the clumps take the
+# other profile rather than repeating a single cutout all along the roadside.
+for column, variants in [(0,[("mid_c",.72,.88),("large_c",2.46,.93)]),
+                         (2,[("small_a",1.90,.55),("large_a",-.61,.68)])]:
+    for row,(model,yaw,dryness) in enumerate(variants):
+        atlas.paste(study.paint(model,yaw,dryness,(W,H)),(column*W,row*H))
+
+for row in range(2):
+    for kind in (1,3):
+        rng.seed(81903+73*row+37*kind)
+        cell=Image.new("RGBA",(W*AA,H*AA))
+        draw=ImageDraw.Draw(cell)
+        for x in (112,211,270):
+            fescue(draw,6,238,kind==1,x)
         if kind==1:
             for x,h,lean in [(112,369,-24),(232,403,48)]:
                 barley(draw,x,h,lean)
             for x,h,lean in [(73,304,-8),(145,420,-34),(187,440,23),(277,335,21)]:
                 wild_oat(draw,x,h,lean)
-    elif kind==2:
-        # A low dry tussock, its long outer leaves doubled over under their weight.
-        for x in (144,220):
-            fescue(draw,19,372,False,x)
-        for _ in range(22):
-            x=rng.uniform(133,233)
-            end=(x+rng.choice((-1,1))*rng.uniform(41,121),H-rng.uniform(49,127))
-            leaf(draw,(x,H+4),((x+end[0])*.5,H-rng.uniform(260,385)),end,rng.uniform(3,5),(159,150,97))
-    else:
-        for x in (151,225):
-            fescue(draw,9,230,False,x)
-        for x,h in [(94,260),(130,325),(181,396),(208,310),(259,365),(294,248)]:
-            flowering_stem(draw,x,h)
-    atlas.paste(cell.resize((W,H),Image.Resampling.LANCZOS),(kind*W,0))
+        else:
+            for x,h in [(94,260),(130,325),(181,396),(208,310),(259,365),(294,248)]:
+                flowering_stem(draw,x,h)
+        atlas.paste(cell.resize((W,H),Image.Resampling.LANCZOS),(kind*W,row*H))
 atlas.save(dest/'meadow-stems.webp',quality=88,method=6,exact=True)
-atlas.thumbnail((384,384),Image.Resampling.LANCZOS)
+atlas.thumbnail((512,512),Image.Resampling.LANCZOS)
 atlas.save(dest/'preview/meadow-stems.webp',quality=78,method=6,exact=True)
