@@ -95,12 +95,12 @@ const SECTIONS = {
 
 // combat/elites: the tell sheets from tools/vfx/mech.sh
 const MECH = [
-  ['gatecrasher', 'Gatecrasher (band 1 gate, L3)', 'Shelled (x0.2 damage) while two or more of its larvae live. Tell: it unpacks, rings rise, larvae come down columns of light. Answer: a sweep that clears the larvae.', '[hud/elite-shield](../../hud/elite-shield-p.jpg), [clip](../../clips/elite-gatecrasher.mp4)'],
+  ['gatecrasher', 'Gatecrasher (band 1 gate, L3)', 'The lid rises and four packed larvae emerge from the cradle. While two or more live, the gatekeeper takes one fifth of normal damage. A sweep clears the brood and drops the shield.', '[hud/elite-shield](../../hud/elite-shield-p.jpg), [clip](../../clips/elite-gatecrasher.mp4)'],
   ['big-pallet', 'Big Pallet (band 2 gate, L6)', 'A ram that hardly staggers (x0.25). Tell: the ram wind-up and the brackets on the hero. Answer: roll in and counter within 2.2 s of the ram: it breaks on the spot.'],
   ['plumb-prime', 'Plumb Line Prime (band 3 gate, L9)', 'A tracking laser with a 1.3 s lock. Tell: a line that fattens from the emitter, brackets closing on the hero. Answer: break line of sight, or cut the line with a heavy, a full-draw shot or a shot to the lens (stun 2.4 s).'],
   ['slag-plate', 'Shift Boss Slag (band 4 gate, L12)', 'Plated: x0.2 damage and no stagger. Answer: a breaker or a full-draw arrow, bolt or rifle round cracks the plate for 9 s.', '[combat/broken](../broken-p.jpg), [clip](../../clips/sword-string-finisher.mp4)'],
   ['old-reliable', 'Old Reliable (band 5 gate, L15)', 'A bulwark: x0.25 from the front, x1.25 from behind, slow to turn. Answer: get behind it.'],
-  ['foreman-deadline', 'Foreman Unit 7 (band 6 gate, L18)', 'An amber deadline ring fills over it. Answer: break it before the ring closes, or it goes into overtime.', '[hud/boss-clock](../../hud/boss-clock-p.jpg)'],
+  ['foreman-deadline', 'Foreman Unit 7 (band 6 gate, L18)', 'The chest clock and overhead ring show the deadline. A whistle hit sets the clock back. Breaking the foreman before the deadline resets it. When time runs out, the overtime flag rises.', '[hud/boss-clock](../../hud/boss-clock-p.jpg)'],
   ['sir-nibbles', 'Sir Nibbles (night elite, band 2)', 'Shell plus a lance charge. Answer: dodge, and it overruns into the scenery, UNHORSED.'],
   ['hot-mess', 'Hot Mess (night elite, band 4)', 'Plate and a heat glow that builds to a vent. Answer: back off while it vents, then hit the open vent.'],
   ['riveting-rita', 'Riveting Rita (night elite, band 6)', 'Her front is riveted and a ring is driven round her. Answer: get inside the ring, where her front opens.'],

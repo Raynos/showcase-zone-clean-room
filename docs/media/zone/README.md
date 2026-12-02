@@ -202,7 +202,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The wet haul road catches the furnace light. Black slag heaps and pipework line the right verge, with the crags and a signal lantern ahead.
+- **What:** Rook follows the dark haul lane beside the furnace. The curb separates the wheel tracks from the pale loading apron, and the quarry face rises beyond the signal lantern.
 - **Where:** Inside the service gate, hero at (140, 8) looking east over the slag floor.
 - **Why:** Heat and industry: Welder Units on slag ground where Burn is stronger (docs/COMBAT.md, statuses).
 
@@ -212,7 +212,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Slagworks at dusk: warm red rock, a glowing furnace doorway, wet reflective plates, and the Training Vault portal's cyan ring on the left.
+- **What:** The late sun picks out the joints in the freight-road flags. Water collects along the verge beside the furnace platform. The lift entrance is visible beyond the bend.
 - **Where:** Hero at (146, -3) looking east; 18:18.
 - **Why:** Golden frame 12: emissive slag, furnace glow and heat haze against the evening.
 - **Staged by:** `golden:slagworks-dusk` in `tools/media/shots.js`.
@@ -390,7 +390,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Separate steel plates follow the curved ramp beneath the brass grind rail. Saw-cut concrete slabs lead to two-headed floodlights and a kiln banner at the far fence.
+- **What:** A black iron rail runs across the pale apron. Beyond the curved ramps stand the open drying shop and the kiln chimney.
 - **Where:** (-67, 187), south-west of town; the board rack is at (-40, 159).
 - **Why:** Kickers, a halfpipe, rails and a bowl for the hoverboard (src/world/west/hover.ts).
 
@@ -420,7 +420,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook draws a cut across the Vault Warden. The examination ring is set into polished flagstones. Timber braces meet the columns above the exam lamps.
+- **What:** Rook faces the Warden inside the brass examination ring. Round columns flank the gallery doors, with amber lights under the timber roof.
 - **Where:** Fourth room of the vault, underground at (200, -54, -60).
 - **Why:** Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).
 - **Staged by:** `golden:vault-warden` in `tools/media/shots.js`.
@@ -462,7 +462,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Unpacked Titan faces Rook across the grated furnace floor. Its exposed firebox glows between the chest shutters, below the phase-two boss bar.
+- **What:** The Unpacked Titan faces Rook across the iron runway. High windows light the hall behind it, and a red attack warning covers the floor between them.
 - **Where:** The arena interior at (80, -179, -120), phase 2 of the fight.
 - **Why:** Phase two strips the chest shutters from the Titan and exposes the working firebox.
 - **Staged by:** `golden:crate-titan-phase2` in `tools/media/shots.js`.

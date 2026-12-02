@@ -10,7 +10,7 @@ Capture the same states with `MECH_URL=<build-url> tools/vfx/mech.sh <out-dir> -
 
 <a href="gatecrasher.jpg"><img src="gatecrasher.jpg" height="180" alt="Gatecrasher (band 1 gate, L3), tell sheet"></a>
 
-Shelled (x0.2 damage) while two or more of its larvae live. Tell: it unpacks, rings rise, larvae come down columns of light. Answer: a sweep that clears the larvae.
+The lid rises and four packed larvae emerge from the cradle. While two or more live, the gatekeeper takes one fifth of normal damage. A sweep clears the brood and drops the shield.
 
 Related views include [hud/elite-shield](../../hud/elite-shield-p.jpg), [clip](../../clips/elite-gatecrasher.mp4).
 
@@ -44,7 +44,7 @@ A bulwark: x0.25 from the front, x1.25 from behind, slow to turn. Answer: get be
 
 <a href="foreman-deadline.jpg"><img src="foreman-deadline.jpg" height="180" alt="Foreman Unit 7 (band 6 gate, L18), tell sheet"></a>
 
-An amber deadline ring fills over it. Answer: break it before the ring closes, or it goes into overtime.
+The chest clock and overhead ring show the deadline. A whistle hit sets the clock back. Breaking the foreman before the deadline resets it. When time runs out, the overtime flag rises.
 
 Related views include [hud/boss-clock](../../hud/boss-clock-p.jpg).
 
