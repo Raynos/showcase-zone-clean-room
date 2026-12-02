@@ -1,5 +1,5 @@
 from pathlib import Path
-import json, markdown, shutil, re, html, posixpath, hashlib
+import json, markdown, shutil, re, html, posixpath, hashlib, io, subprocess
 from PIL import Image
 root=Path(__file__).resolve().parents[2]
 site=root/'sites/cratefall-lookbook/dist'
@@ -7,6 +7,10 @@ out=site/'foundry'
 for name in ['sources','targets','revisions','captures']:
  (out/name).mkdir(parents=True,exist_ok=True)
 rows=json.loads((root/'docs/highland/frames.json').read_text())
+def media(path):
+ # the one-view media stills became -p/-l/-d takes after 8aab767; read the originals from there
+ if (root/path).is_file():return (root/path).read_bytes()
+ return subprocess.run(['git','-C',str(root),'show','8aab767:'+path],check=True,capture_output=True).stdout
 for row in rows:
  key=row['key']
  target=root/f'docs/highland/targets/{key}.webp'
@@ -17,7 +21,7 @@ for row in rows:
  if revision.is_file():shutil.copy2(revision,out/'revisions'/revision.name)
  dest=out/'sources'/(key+'.webp')
  if not dest.exists():
-  with Image.open(root/row['source']) as im:
+  with Image.open(io.BytesIO(media(row['source']))) as im:
    im.thumbnail((900,900));im.save(dest,quality=78)
 version=re.search(r'const VERSION = "([^"]+)"',(site/'play/sw.js').read_text())[1]
 def pin_play(shell):
@@ -26,10 +30,10 @@ home=site/'index.html'
 home.write_text(pin_play(home.read_text()))
 game_entry=(site/'play/index.html').read_text()
 (site/'play.html').write_text(game_entry.replace('<head>', '<head><base href="./play/">', 1))
-shutil.copy2(root/'docs/media/golden/now/03-town-square-morning.jpg',out/'captures/town-before.jpg')
+(out/'captures/town-before.jpg').write_bytes(media('docs/media/golden/now/03-town-square-morning.jpg'))
 for baseline in sorted((root/'docs/highland/previous').glob('*.jpg')):
  shutil.copy2(baseline,out/'captures'/('previous-'+baseline.name))
-shutil.copy2(root/'docs/media/golden/now/05-dialogue-closeup.jpg',out/'captures/odell-original.jpg')
+(out/'captures/odell-original.jpg').write_bytes(media('docs/media/golden/now/05-dialogue-closeup.jpg'))
 for clip in (root/'docs/highland/film').glob('workshop-drive.*'):
  shutil.copy2(clip,out/'captures'/clip.name)
 shutil.copy2(root/'docs/highland/expedition.jpg',out/'captures/expedition.jpg')
