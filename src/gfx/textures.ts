@@ -493,7 +493,7 @@ const PAINT: Record<number, Paint> = {
   [T.BRICK]: { file: 'foundry-masonry', surface: 'foundry-masonry-surface', bump: 1.2, rough: 0.86, contrast: 1.10, hue: 0.72 },
   [T.FREESTONE]: { file: 'foundry-freestone', surface: 'foundry-freestone-surface', bump: 0.9, rough: 0.89, contrast: 1.15, hue: 0.42 },
   [T.ROOF]: { file: 'roof', bump: 1.6, rough: 0.72, roughK: 0.3, contrast: 1.3 },
-  [T.PLANKS]: { file: 'planks', bump: 1.2, rough: 0.8, roughK: 0.2, contrast: 1.3 },
+  [T.PLANKS]: { file: 'yard-planks', surface: 'yard-planks-surface', bump: 1.0, rough: 0.83, hue: 0.62, contrast: 1.06 },
   [T.CRATE]: { file: 'crate', bump: 1.4, rough: 0.8, roughK: 0.2, contrast: 1.35 },
   [T.CRATE2]: { file: 'crate2', bump: 1.4, rough: 0.8, roughK: 0.2, contrast: 1.35 },
   [T.PLASTER]: { file: 'plaster', bump: 0.7, rough: 0.9, roughK: 0.1, contrast: 1.4 },

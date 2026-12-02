@@ -194,43 +194,106 @@ export function pixelIcon(g: Geo, name: string, cell: number, o: { color: number
 // ---------------------------------------------------------------------------------------------
 // Containers
 // ---------------------------------------------------------------------------------------------
-/** Tones a crate's boards come in, and the paint on its tally plate. */
-const CRATE_WOOD = [PAL.crate, 0xb98548, 0xd6a66a, 0xc08a52], CRATE_PLATE = [PAL.orangeDeep, PAL.teal, 0xc9973a, PAL.rust, 0x5b6470];
+/** Yard cases are drawn in metres. The boards keep their grain when the case turns. */
+const CRATE_WOOD = [0xb7a38c, 0x968675, 0xad9880, 0xb4a699];
+const CRATE_INK = [0x453f37, 0x465454, 0x665445, 0x705346];
 let crateN = 0;
-/**
- * A haul crate filling the box w x h x d whose base centre is at `at`. Every copy differs a
- * little: the boards take `color`, the frame and edging darker cuts of it, the tally plate one of
- * a few paints; some have lost the plate, some the corner irons, each is weathered to its own tone
- * and turned a different way round. `lod` scales how far off its trim is still drawn (a crate the
- * size of a house wants its boards seen from across the field). Draws nothing and returns false
- * when the world kit is not loaded.
- */
+type GrainAxis = 'x' | 'y' | 'z';
+const caseFaceAxes: ReadonlyArray<readonly [GrainAxis, GrainAxis]> = [['z', 'y'], ['x', 'z'], ['x', 'y']];
+const caseTint = new THREE.Color();
+
+/** Cut from the same 1.8 m scan as the sides. A batten takes a narrow strip
+ * along the grain, including when it is fastened vertically to the case. */
+function caseBoard(g: Geo, w: number, h: number, d: number, at: [number, number, number],
+  color: number, grain: GrainAxis | 'boards', u0: number, v0: number) {
+  const start = g.uv.length;
+  g.box(w, h, d, { at, color, layer: T.PLANKS, uv: 'fit', col: 'none' });
+  // BoxGeometry has two X, two Y and two Z faces, each with a private UV quad.
+  const length = { x: w, y: h, z: d };
+  for (let face = 0; face < 6; face++) {
+    const [across, up] = caseFaceAxes[face >> 1];
+    const turn = grain === up;
+    for (let vertex = 0; vertex < 4; vertex++) {
+      const i = start + face * 8 + vertex * 2;
+      const u = g.uv[i] * length[across] / 1.8, v = g.uv[i + 1] * length[up] / 1.8;
+      g.uv[i] = u0 + (turn ? v : u);
+      g.uv[i + 1] = v0 + (turn ? -u : v);
+    }
+  }
+}
+
+/** A closed freight case on two skids, with a removable battened lid. The
+ * regular case is native geometry. Only the gilded reward needs the world kit. */
 export function crateBox(g: Geo, w: number, h: number, d: number, o: { at?: [number, number, number]; ry?: number; color?: number; alt?: boolean; lod?: number; gold?: boolean } = {}): boolean {
-  // a fixed sequence, so the yard is the same yard on every load
-  const n = crateN++, r = (k: number) => { const v = Math.sin((n + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const n = crateN++;
+  const sample = (k: number) => {
+    const v = Math.sin((n + 1) * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
   if (o.gold) return piece(g, 'crate-gold', { at: o.at, rot: [0, o.ry ?? 0, 0], scale: [w, h, d], lod: o.lod });
-  const wood = o.color ?? CRATE_WOOD[Math.floor(r(1) * CRATE_WOOD.length)];
-  const frame = _c.setHex(wood).multiplyScalar(o.alt ? 0.8 : 0.96).getHex(), edge = _c.setHex(wood).multiplyScalar(o.alt ? 0.55 : 0.68).getHex();
-  // (most have lost something: the plate, the corner irons, the dark edging)
-  const bare = r(2) < 0.22, plain = r(3) < 0.4, worn = r(7) < 0.5;
-  // the plate is on one side: a square crate may show any of its four
-  const turn = Math.abs(w - d) < 0.02 * (w + d) ? Math.floor(r(4) * 4) * (Math.PI / 2) : Math.floor(r(4) * 2) * Math.PI;
-  const tone = 0.88 + r(5) * 0.24, at = o.at ?? [0, 0, 0], rot: [number, number, number] = [0, (o.ry ?? 0) + turn, 0];
-  // The boards, braces, irons and plate are trim that goes with distance. What they stand on is the body: a
-  // box painted as a crate (the kit's own boarded core is left out), which is all a far crate is, and
-  // all that throws a shadow.
-  if (!piece(g, 'crate-haul', {
-    at, rot, scale: [w, h, d], tone, lod: o.lod,
-    colors: { frame, edge, label: CRATE_PLATE[Math.floor(r(6) * CRATE_PLATE.length)] },
-    skip: (name) => name === 'wood' || (bare && (name === 'label' || name === 'mark')) || (plain && name === 'bracket') || (worn && name === 'edge'),
-  })) return false;
-  g.box(w * 0.912, h * 0.915, d * 0.912, { at: [at[0], at[1] + h * 0.5275, at[2]], rot, color: _c.setHex(wood).multiplyScalar(tone).getHex(), layer: o.alt ? T.CRATE2 : T.CRATE, uv: 'fit', col: 'none', grad: 0.82 });
+  const stock = CRATE_WOOD[Math.floor(sample(1) * CRATE_WOOD.length)];
+  const wood = o.color === undefined ? stock : _c.setHex(stock).lerp(caseTint.setHex(o.color), 0.21).getHex();
+  const rail = _c.setHex(wood).multiplyScalar(o.alt ? 0.74 : 0.91).getHex();
+  const skid = _c.setHex(rail).multiplyScalar(0.7).getHex();
+  const at = o.at ?? [0, 0, 0];
+  const turns = Math.abs(w - d) < 0.0001 ? 4 : 2;
+  const turn = Math.floor(sample(4) * turns) * TAU / turns;
+  const trim = g.trim, lod = g.lodK;
+  const short = Math.min(w, h, d);
+  const cleat = Math.min(0.145, short * 0.13), proud = cleat * 0.32;
+  const foot = Math.min(0.13, h * 0.10), lid = Math.min(0.07, h * 0.045);
+  const bodyH = h - foot - lid;
+  const coreW = w - 2 * proud, coreD = d - 2 * proud;
+  const u = sample(5), v = sample(6);
+  g.push().translate(...at).rotateY((o.ry ?? 0) + turn);
+  g.lodK = lod * (o.lod ?? 1);
+  // The sole and lid rails transmit a second case's weight down the two ends.
+  caseBoard(g, coreW, bodyH, coreD, [0, foot + bodyH / 2, 0], wood, 'boards', u, v);
+  g.group(() => {
+    for (const end of [-1, 1]) {
+      const x = end * (coreW / 2 - cleat * 0.65);
+      caseBoard(g, cleat * 1.3, foot, coreD, [x, foot / 2, 0], skid, 'z', v, 0.27);
+      caseBoard(g, cleat * 1.3, lid, coreD, [x, h - lid / 2, 0], rail, 'z', u, 0.58);
+    }
+  });
+  g.trim = true;
+  g.lodK *= 0.52;
+  g.group(() => {
+    for (const sign of [-1, 1]) {
+      const z = sign * (coreD + proud) / 2;
+      // On each long face the cleats are directly over the sole rails.
+      for (const end of [-1, 1]) {
+        const x = end * (coreW / 2 - cleat * 0.65);
+        caseBoard(g, cleat, bodyH, proud, [x, foot + bodyH / 2, z], rail, 'y', v, 0.36);
+      }
+      const x = sign * (coreW + proud) / 2;
+      for (const y of [foot + cleat / 2, h - lid - cleat / 2]) {
+        caseBoard(g, proud, cleat, coreD, [x, y, 0], rail, 'z', u, 0.73);
+      }
+    }
+  });
+  if (sample(2) > 0.38) {
+    // Stencilled pair of handling arrows printed directly on the timber.
+    const ink = new Raw(g).mat(CRATE_INK[Math.floor(sample(3) * CRATE_INK.length)], T.FLAT);
+    const size = Math.min(w * 0.11, h * 0.125, 0.235);
+    const z = coreD / 2 + 0.0012, y = foot + bodyH * 0.47;
+    g.group(() => {
+      for (const dx of [-0.29, 0.29]) {
+        const x = w * 0.12 + dx * size;
+        const point = (i: number, j: number) => ink.v(x + i * size, y + j * size, z, 0, 0, 1, 0, 0);
+        const base = point(-0.073, -0.44), right = point(0.073, -0.44);
+        ink.quad(base, right, point(0.073, 0.18), point(-0.073, 0.18));
+        ink.tri(point(-0.23, 0.17), point(0.23, 0.17), point(0, 0.50));
+      }
+    });
+  }
+  g.trim = trim; g.lodK = lod;
+  g.pop();
   return true;
 }
 /**
  * A block of crates s x h x s (base centre at the origin of the current transform) laid as courses
- * of `n` a side: only the outer ring is built, the middle is never seen. Returns false when the
- * world kit is not loaded.
+ * of `n` a side: only the visible outer ring needs boards and cleats.
  */
 export function crateTier(g: Geo, s: number, h: number, n: number, rows: number, o: { color?: number; lod?: number } = {}): boolean {
   const cell = s / n, ch = h / rows;
@@ -240,7 +303,7 @@ export function crateTier(g: Geo, s: number, h: number, n: number, rows: number,
   }
   return true;
 }
-/** A loose crate of side 1 centred on the origin, as its own geometry (things that fall, fly or are pushed), or null without the kit. */
+/** A loose crate of side 1 centred on the origin, as its own geometry (things that fall, fly or are pushed), or null if the gilded kit piece is unavailable. */
 export function crateGeometry(o: { gold?: boolean; color?: number } = {}): THREE.BufferGeometry | null {
   const g = new Geo();
   return crateBox(g, 1, 1, 1, { at: [0, -0.5, 0], gold: o.gold, color: o.color ?? PAL.crate }) ? g.build() : null;

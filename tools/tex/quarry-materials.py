@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow"]
 # ///
-"""Prepare the CC0 quarry and masonry materials from their original 1K Poly Haven downloads.
+"""Prepare the CC0 quarry, masonry and yard materials from their original 1K Poly Haven downloads.
 
 Run uv run tools/tex/quarry-materials.py /path/to/downloads [asset IDs], then npx tsx tools/tex/ktx.ts.
 The input directory may contain extracted Poly Haven archives, or asset-role.png files.
@@ -10,6 +10,7 @@ Brown Mud Dry (Rob Tuytel): https://polyhaven.com/a/brown_mud_dry
 Stony Dirt Path (eye-candy.xyz): https://polyhaven.com/a/stony_dirt_path
 White Sandstone Blocks 02 (Rob Tuytel): https://polyhaven.com/a/white_sandstone_blocks_02
 Sandstone Cracks (Rob Tuytel): https://polyhaven.com/a/sandstone_cracks
+Weathered Brown Planks (Dimitrios Savva, Rico Cilliers): https://polyhaven.com/a/weathered_brown_planks
 """
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ materials = {
     "stony_dirt_path": "quarry-trackbed",
     "white_sandstone_blocks_02": "foundry-masonry",
     "sandstone_cracks": "foundry-freestone",
+    "weathered_brown_planks": "yard-planks",
 }
 for asset in sys.argv[2:] or materials:
     name = materials[asset]
