@@ -205,7 +205,7 @@ export function buildWagonHall(chunks: Chunks) {
       for(let i=0;i<bays;i++) g.at(side*halfWidth,0,-halfLength+(i+.5)*bay,side*Math.PI/2,
         ()=>wallBay(g,side<0 && i===2));
       g.at(0,0,side*halfLength,side>0?0:Math.PI,()=>endWall(g));
-      g.at(side*(halfWidth-1.38),.10,6.4,side*Math.PI/2,()=>workbench(g,2.85));
+      g.at(side*(halfWidth-1.38),.10,6.4,-side*Math.PI/2,()=>workbench(g,2.85));
       g.at(side*(halfWidth-.47),3.65,bay*1.5,-side*Math.PI/2,()=>wallLantern(g,0xd6b67e,.95));
     }
     crate(g,1.02,{x:-4.5,y:.10,z:9.7,col:true});
