@@ -51,7 +51,8 @@ export class DailyBoards {
     for (const j of this.jobs(band)) {
       if (j.def.on !== on || j.paid || j.prog >= j.n) continue;
       d.prog[j.key] = j.prog + 1; this.game.state.touch();
-      if (j.prog + 1 >= j.n) this.game.hud.toast(j.text, 'quest', `Ready at ${OUTPOSTS[band - 1].name}'s board`, 'check');
+      // A hunt can pay for the same kill. Give the daily its own feed title so its board directions survive.
+      if (j.prog + 1 >= j.n) this.game.hud.toast(`Daily job: ${j.text}`, 'quest', `Ready at ${OUTPOSTS[band - 1].name}'s board`, 'check');
     }
   }
   claim(key: string): boolean {
