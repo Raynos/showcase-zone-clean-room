@@ -19,7 +19,7 @@ These 24 pairs put the original R1 portrait beside a fresh capture of the same n
 | [Six eastern outposts](coverage-outposts.jpg) | Tallyline through Last Light use physical signal lamps, with working lanterns after dark. | Similar tower silhouettes dominate multiple outposts. The purpose of each settlement needs to read from its layout and buildings. |
 | [Vault, Titan, Gauntlet and Brasswick](coverage-encounters.jpg) | The Warden's hall uses masonry, the Titan stands in a glazed foundry, and the town square has a working armillary. | Broad uniform wall and floor surfaces remain conspicuous in the Vault and Gauntlet. |
 
-No whole region has yet reached the approved quarry artwork’s level of finish. The approved art and current field view are paired at the top of this page.
+No whole region has yet reached the approved quarry artwork’s level of finish. The western half shows changes at **50 of 50** surface sample locations, the eastern half at **50 of 50**, and both underground interiors have received a native art pass. The outdoor Gauntlet counts toward the eastern half. The project has a concept image for each of the 204 entries in its [R1 frame list](frames.json). The survey records visible changes at those cameras. It does not measure the percentage of land finished to the art target.
 
 ### Overworld survey
 
@@ -61,6 +61,14 @@ A 69.8 m walk from the portable instrument reached the vista marker, crossed ben
 All four chamber pairs use the same lens and player position across builds. The sequence regulator displays one color per drum. Each matching pressure tread has an engraved count and travels 53 mm underfoot. Dry flagstones replace the mirror finish downstairs. In the shaft, bogies run on parallel rails and pinions on the two vertical lifts engage wall racks. The examination hall keeps a polished floor beneath the timber gallery. The slender supports and repeating wall courses still give the rooms less depth and architectural variety than the art target. [Four chamber comparisons](vault-chambers.jpg) · [Warden in play](../media/zone/vault-warden-hall-d.jpg)
 
 A level-12 character entered with the issued keycard, cleared three combat waves, rode the climb, defeated the Warden, opened the chest and returned to the surface in 3:57 with zero deaths. The playthrough bot steered through the normal controls and read the puzzle order from game state. A separate instrument check read the three sequences from the rendered material intensities, triggered the wrong-plate feedback and opened the combat door. In the examination hall a round struck glass, a round against bare stone left the sequence unchanged, and a sword blow answered the next pillar. [Pressure-tread check](../../tools/highland/check-regulator.mjs) · [Exam check](../../tools/highland/check-exam.mjs)
+
+### Titan Works
+
+The receiving passage has a rising iron grille, stone arches and hanging lamps. In the test hall, daylight passes through the high windows and falls across the Titan, the gallery and the eight grated furnace ducts. Cases hang from bridles attached to their skids. In phase two a retaining pin withdraws before each suspended test weight falls. [R1, current fight, art target and five matched views](titan-works.jpg) · [Phase two on a phone](../media/zone/titan-arena-p.jpg) · [Planted-fist sequence, staged](../media/clips/titan-fist.mp4)
+
+When the Titan raises its shield, one of four oil switches raises a striped arm and lights its lantern. All four proximity prompts opened a 6.5-second window at 1.5× damage in the phone-viewport test. From 49 m the small lit lens and tether are easier to pick out than the arm. Window light gives the floor relief, but the repeated fan bays and the broad, clean stonework still stand out against the art target. [Repeat the switch, gate and release-pin checks](../../tools/highland/check-titan-switch.mjs)
+
+A level-20 checkpoint run fought through all three phases, opened the strongbox and returned to the surface. The Titan fight lasted 3:54 in game time. The character used one kit and survived with zero deaths. The bot entered from the surface interaction and used movement, attacks and interactions inside the hall.
 
 ## Brasswick
 
