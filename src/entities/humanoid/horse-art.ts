@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { Geo } from '../../gfx/geo';
+import { WorldMaterial } from '../../gfx/material';
+import { Rng } from '../../core/util';
 import { T } from '../../gfx/textures';
 
 const TAU = Math.PI * 2;
-export const BAY = 0x915739;
-const chestnut = new THREE.Color(BAY), flank = new THREE.Color(0xa66842);
+export const BAY = 0x86492f;
+const chestnut = new THREE.Color(BAY), flank = new THREE.Color(0xa26540);
 const underside = new THREE.Color(0x674432), seal = new THREE.Color(0x3f302a);
 const ink = new THREE.Color();
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -16,11 +18,13 @@ const BODY = 40, NECK = 50, LEG = 60, FACE = 70, HAIR = 80, HORN = 90;
 class Surface {
   pos: number[] = [];
   color: number[] = [];
+  uv: number[] = [];
   index: number[] = [];
 
-  point(x: number, y: number, z: number, color: THREE.Color) {
+  point(x: number, y: number, z: number, color: THREE.Color, u = 0, v = 0) {
     this.pos.push(x, y, z);
     this.color.push(color.r, color.g, color.b);
+    this.uv.push(u,v);
     return this.pos.length / 3 - 1;
   }
   bridge(a: number[], b: number[]) {
@@ -34,20 +38,22 @@ class Surface {
       this.index.push(ring[0], ring[reverse ? i + 1 : i], ring[reverse ? i : i + 1]);
     }
   }
-  addTo(g: Geo, tag: number) {
+  addTo(g: Geo, tag: number | null, layer = T.FLAT as number) {
     const b = new THREE.BufferGeometry();
     b.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     b.setIndex(this.index);
     b.computeVertexNormals();
     const first = g.vertexCount;
-    g.add(b, { color: 0xffffff, layer: T.FLAT, grad: 1 });
+    g.add(b, { color: 0xffffff, layer, grad: 1 });
     for (let i = 0; i < this.color.length / 3; i++) {
       const v = first + i;
       g.col[v * 3] = this.color[i * 3];
       g.col[v * 3 + 1] = this.color[i * 3 + 1];
       g.col[v * 3 + 2] = this.color[i * 3 + 2];
-      g.uv[v * 2] = tag;
-      g.uv[v * 2 + 1] = 0;
+      if (tag !== null) {
+        g.uv[v * 2] = tag + this.uv[i * 2];
+        g.uv[v * 2 + 1] = this.uv[i * 2 + 1];
+      }
     }
     b.dispose();
   }
@@ -73,7 +79,7 @@ function coat(x: number, y: number, z: number) {
 
 /** The upper limbs grow out of four openings in the barrel. The ring around each opening
  * is shared by both surfaces, with common normals and progressively more influence from the IK. */
-export function addHorseBody(g: Geo): LimbSkin[] {
+export function addHorseBody(g: Geo) {
   const surface = new Surface(), sides = 32, base = g.vertexCount;
   const rings = barrel.map(([z, w, bottom, top]) => Array.from({ length: sides }, (_, i) => {
     const a = i * TAU / sides, x = w * Math.cos(a);
@@ -86,6 +92,7 @@ export function addHorseBody(g: Geo): LimbSkin[] {
       a0: side > 0 ? 25 : 14, a1: side > 0 ? 34 : 23 });
   }
   for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < sides; i++) {
+    if (k >= 10 && i >= 2 && i < 14) continue; // opening from withers to brisket
     if (sockets.some(s => k >= s.lo && k < s.hi && (i < s.a0 ? i + sides : i) < s.a1)) continue;
     const j = (i + 1) % sides;
     surface.index.push(rings[k][i],rings[k][j],rings[k+1][i],rings[k][j],rings[k+1][j],rings[k+1][i]);
@@ -137,26 +144,68 @@ export function addHorseBody(g: Geo): LimbSkin[] {
     surface.cap(previous,false);
     skin.push({front,side,rows});
   }
+  // Turn the dorsal opening up into the arch of the neck. Its lowest points share
+  // the shoulder and breast vertices, including the edge that moves during a gathered jump.
+  const border: [number, number][] = [];
+  const last = barrel.length - 1;
+  for (let a = 2; a < 14; a++) border.push([10,a]);
+  for (let k = 10; k < last; k++) border.push([k,14]);
+  for (let a = 14; a > 2; a--) border.push([last,a]);
+  for (let k = last; k > 10; k--) border.push([k,2]);
+  const collar = border.map(([k,a]) => rings[k][a]);
+  const neckRows: WeightBand[] = [];
+  let previous = collar;
+  const xyz = new THREE.Vector3();
+  for (const [y,w,rear,throat,edge,weight] of [
+    [.18,.212,-.239,.205,.54,.16],[.282,.193,-.237,.178,.16,.47],
+    [.377,.175,-.222,.146,0,.75],[.47,.16,-.206,.122,0,.95],
+    [.563,.144,-.181,.11,0,1],[.64,.127,-.15,.115,0,1],
+    [.711,.108,-.112,.126,0,1],[.767,.084,-.067,.105,0,1],
+  ]) {
+    const first = surface.pos.length / 3;
+    const ring = border.map(([k,a],i) => {
+      const angle = Math.atan2(2*(barrel[k][0]-barrel[10][0])/(barrel[last][0]-barrel[10][0])-1, 1-(a-2)/6);
+      xyz.set(w*Math.cos(angle),y,(rear+throat+(throat-rear)*Math.sin(angle))*.5).applyMatrix4(neckRest);
+      const v = collar[i] * 3;
+      const x = mix(xyz.x,surface.pos[v],edge), by = mix(xyz.y,surface.pos[v+1],edge), z = mix(xyz.z,surface.pos[v+2],edge);
+      const tone = coat(x,by,z).lerp(underside,clamp(.35*Math.sin(angle))*.4);
+      return surface.point(x,by,z,tone);
+    });
+    surface.bridge(previous,ring);
+    neckRows.push({first:base+first,count:ring.length,weight});
+    previous = ring;
+  }
+  surface.cap(previous,false);
   surface.addTo(g, BODY);
-  return skin;
+  return { legs: skin, neck: neckRows };
 }
 
-/** The trunk and haunches were sculpted in barrel space. Express the IK bones' bind
- * transforms in that same space; solve2 faces the hind bones' local +Z toward the hock. */
-export function bindHorseLegs(mesh: THREE.SkinnedMesh, body: THREE.Object3D, legs: LegJoint[], skin: LimbSkin[]) {
+const neckRest = new THREE.Matrix4().makeRotationX(.72).setPosition(0,.17,.56);
+
+/** Register an articulated surface sculpted in the space of its parent bone. Each row
+ * bends between that parent and the animated joint, while the shared seam stays fixed. */
+function bindRows(mesh: THREE.SkinnedMesh, parent: THREE.Object3D, bone: THREE.Bone, rest: THREE.Matrix4, rows: WeightBand[]) {
   const { bones, boneInverses } = mesh.skeleton;
-  const bodyIndex = bones.findIndex(bone => bone === body);
+  const parentIndex = bones.findIndex(b => b === parent), jointIndex = bones.length;
+  bones.push(bone);
+  boneInverses.push(rest.clone().invert());
   const idx = mesh.geometry.getAttribute('skinIndex'), weights = mesh.geometry.getAttribute('skinWeight');
-  for (const {front,side,rows} of skin) {
-    const leg = legs.find(l => l.front === front && l.side === side)!;
-    const joint = bones.length;
-    bones.push(leg.upper);
-    boneInverses.push(new THREE.Matrix4().makeRotationY(front ? 0 : Math.PI).setPosition(leg.joint).invert());
-    for (const {first,count,weight} of rows) for (let i = first; i < first + count; i++) {
-      idx.setXY(i, bodyIndex, joint);
-      weights.setXY(i, 1 - weight, weight);
-    }
+  for (const {first,count,weight} of rows) for (let i = first; i < first + count; i++) {
+    idx.setXY(i,parentIndex,jointIndex);
+    weights.setXY(i,1-weight,weight);
   }
+}
+
+export function bindHorseSkin(mesh: THREE.SkinnedMesh, body: THREE.Object3D, legs: LegJoint[], neck: THREE.Bone,
+  skin: ReturnType<typeof addHorseBody>, tail: THREE.Object3D, switchBone: THREE.Bone, tailRows: WeightBand[]) {
+  for (const {front,side,rows} of skin.legs) {
+    const leg = legs.find(l => l.front === front && l.side === side)!;
+    // solve2 faces the hind bones' local +Z toward the hock.
+    const rest = new THREE.Matrix4().makeRotationY(front ? 0 : Math.PI).setPosition(leg.joint);
+    bindRows(mesh,body,leg.upper,rest,rows);
+  }
+  bindRows(mesh,body,neck,neckRest,skin.neck);
+  bindRows(mesh,tail,switchBone,new THREE.Matrix4().makeTranslation(0,-.4,0),tailRows);
   mesh.skeleton.init();
 }
 
@@ -179,15 +228,6 @@ function vertical(g: Geo, rows: Section[], tag: number, forward = 1, sides = 18)
   surface.addTo(g,tag);
 }
 
-export function addHorseNeck(g: Geo) {
-  vertical(g,[
-    [.762,.085,-.079,.11,0x74442f],[.69,.109,-.13,.132,0x865135],
-    [.57,.131,-.171,.117,0x8d5335],[.44,.15,-.202,.128,0x915638],
-    [.28,.177,-.229,.162,0x92583a],[.11,.196,-.252,.206,0x8d5436],
-    [-.04,.224,-.278,.24,0x845035],[-.19,.212,-.238,.196,0x754932],
-  ],NECK,1,24);
-}
-
 export function addHorseLowerLeg(g: Geo, front: boolean, side: number) {
   const f = front ? 1 : -1, sock = front && side > 0;
   vertical(g,[
@@ -204,4 +244,327 @@ export function addHorseLowerLeg(g: Geo, front: boolean, side: number) {
     [-.445,.063,-.042,.087,sock?0x94816b:0x51463a],[-.474,.071,-.052,.105,sock?0x897662:0x51463e],
     [-.509,.077,-.060,.123,sock?0x796857:0x473d36],[-.52,.075,-.058,.124,0x332f2a],
   ],HORN,f,18);
+}
+
+// A lock has a lenticular section, a dark underside and a ridge facing the light.
+// Sections turn with the sweep of the hair so side-on strands retain their thickness.
+type Knot = [x: number, y: number, z: number, width: number, depth: number];
+const hairColors = [0x29241f,0x332b25,0x302820,0x3c3027,0x44362c,0x352b25];
+function lock(surface: Surface, knots: Knot[], tone: number, widthAxis: THREE.Vector3, sides = 7) {
+  const tangent = new THREE.Vector3(), wide = new THREE.Vector3(), deep = new THREE.Vector3();
+  let previous: number[] = [];
+  const color = new THREE.Color(tone);
+  let length = 0;
+  for (let k = 0; k < knots.length; k++) {
+    const [x,y,z,w,d] = knots[k], a = knots[Math.max(0,k-1)], b = knots[Math.min(knots.length-1,k+1)];
+    if (k) length += Math.hypot(x-a[0],y-a[1],z-a[2]);
+    tangent.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();
+    wide.copy(widthAxis).addScaledVector(tangent,-widthAxis.dot(tangent)).normalize();
+    deep.crossVectors(tangent,wide);
+    const ring = Array.from({length:sides}, (_,i) => {
+      const angle = i*TAU/sides, u = w*Math.cos(angle), v = d*Math.sin(angle);
+      const tint = ink.copy(color).multiplyScalar(.84+.28*Math.sin(angle+.3)**2+.12*k/knots.length);
+      return surface.point(x+wide.x*u+deep.x*v,y+wide.y*u+deep.y*v,z+wide.z*u+deep.z*v,tint,length,w*angle);
+    });
+    if (k) surface.bridge(previous,ring);
+    else surface.cap(ring,true);
+    previous = ring;
+  }
+  surface.cap(previous,false);
+}
+
+export function addHorseMane(g: Geo) {
+  const surface = new Surface(), rng = new Rng(9283), width = new THREE.Vector3(0,1,.15);
+  // Heights and depth of the crest in neck space. The mane bone is part-way up the crest.
+  const crest = (y: number) => -.247 + .165 * Math.max(0,(y-.16)/.6)**1.65;
+  for (const side of [-1,1]) {
+    const count = side > 0 ? 30 : 18;
+    for (let i = 0; i < count; i++) {
+      const u = i/(count-1), h = .075+u*.689, y = h-.36;
+      const z = crest(h)+.20, thick = .205-.104*u, w = rng.range(.018,.029);
+      const fall = rng.range(.116,.18)*(side>0?1:.58);
+      const reach = rng.range(.9,1.05)*(side>0?1:.79);
+      lock(surface,[
+        [-side*.015,y+.016,z+.021,w*.78,.012],
+        [side*.018,y+.018,z-.01,w,.017],
+        [side*thick*.45,y-.001,z-.014,w*1.12,.016],
+        [side*thick*.76,y-fall*.36,z+.016,w*.98,.013],
+        [side*thick*.96*reach,y-fall*.74,z+.058,w*.65,.01],
+        [side*(thick+.009)*reach,y-fall,z+.102+rng.range(-.025,.025),.002,.002],
+      ],rng.pick(hairColors),width);
+    }
+  }
+  surface.addTo(g,HAIR);
+}
+
+export function addHorseForelock(g: Geo) {
+  const surface = new Surface(), rng = new Rng(573), axis = new THREE.Vector3(1,0,0);
+  for (let i = 0; i < 12; i++) {
+    const x = (i-5.5)*.009, end = rng.range(.143,.23), w = rng.range(.011,.02);
+    lock(surface,[[x*.45,.135,-.05,w,.012],[x*.76,.157,-.008,w,.015],
+      [x,.154,.044,w,.013],[x+.013,.14,.096,w*.9,.009],
+      [x+.022,.121,end-.03,w*.6,.007],[x+.027,.101,end,.001,.001]],
+      rng.pick(hairColors),axis);
+  }
+  surface.addTo(g,HAIR);
+}
+
+/** A dock and a layered switch. Each lock crosses both animated tail joints in one
+ * piece; the ends feather apart while the middle bends without a gap. */
+export function addHorseTail(g: Geo, firstVertex: number) {
+  const surface = new Surface(), rng = new Rng(7091), rows: WeightBand[] = [];
+  for (let i = 0; i < 19; i++) {
+    const a = i*2.399963, inner = i<5, radius = inner ? .28 : rng.range(.79,1.04);
+    const len = rng.range(.78,1.002)-(inner?0:.055)*Math.max(0,Math.sin(a));
+    const knots: Knot[] = [];
+    for (const [u,spread,w,d] of [
+      [0,.033,.028,.022],[.08,.047,.035,.027],[.2,.061,.041,.03],[.34,.071,.043,.031],
+      [.46,.073,.043,.032],[.61,.075,.043,.032],[.76,.074,.038,.025],
+      [.88,.072,.032,.021],[.955,.064,.022,.014],[1,.061,.002,.002],
+    ]) {
+      const bend = a + .23*Math.sin(u*4.6+a)*u;
+      const x = Math.cos(bend)*spread*radius+.022*Math.sin(u*5.7)*u;
+      const z = Math.sin(bend)*spread*.78*radius-.041*Math.sin(u*Math.PI);
+      knots.push([x,.049-u*len,z,w*(inner?1.18:1),d]);
+    }
+    const first = surface.pos.length/3;
+    lock(surface,knots,rng.pick(hairColors),new THREE.Vector3(-Math.sin(a),0,Math.cos(a)));
+    knots.forEach((k,j) => {
+      const weight = THREE.MathUtils.smoothstep(-k[1],.27,.53);
+      rows.push({first:firstVertex+first+j*7,count:7,weight});
+    });
+  }
+  surface.addTo(g,HAIR);
+  return rows;
+}
+
+let fibreTile: THREE.DataTexture | null = null;
+
+/** An unlit tile of overlapping tapered guard hairs. Mips average the fibres to the base
+ * coat at gallery and gameplay distances. Shared by the loaner and all mounted adventurers. */
+function groomTile() {
+  if (fibreTile) return fibreTile;
+  const size = 256, rng = new Rng(44320), height = new Float32Array(size*size);
+  for (let i = 0; i < 8500; i++) {
+    const x = rng.int(0,size-1), y = rng.int(0,size-1), length = rng.int(8,39);
+    const value = rng.range(-.38,.40), slant = rng.range(-.065,.065), arch = rng.range(-1.7,1.7);
+    for (let dx = 0; dx < length; dx++) {
+      const t = dx/(length-1), shape = Math.sin(Math.PI*t);
+      const cy = y+dx*slant+arch*shape, iy = Math.floor(cy), fy = cy-iy;
+      const px = (x+dx)&255, alpha = value*shape;
+      height[(iy&255)*size+px] += alpha*(1-fy);
+      height[((iy+1)&255)*size+px] += alpha*fy;
+    }
+  }
+  const pixels = Uint8Array.from(height,h => Math.round(127.5+123*Math.tanh(h*1.8)));
+  const tex = new THREE.DataTexture(pixels,size,size,THREE.RedFormat);
+  tex.name = 'Brushed bay coat';
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  fibreTile = tex;
+  return tex;
+}
+
+export function horseMaterial() {
+  const material = new WorldMaterial({rim:true});
+  const compile = material.onBeforeCompile.bind(material);
+  const key = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => key+'|bay-coat';
+  material.onBeforeCompile = (shader,renderer) => {
+    compile(shader,renderer);
+    shader.uniforms.uHorseFibre = {value:groomTile()};
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vCoatRest;
+varying vec3 vCoatNormal;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vCoatRest = position;
+vCoatNormal = normal;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D uHorseFibre;
+varying vec3 vCoatRest;
+varying vec3 vCoatNormal;`)
+      .replace('#include <map_fragment>', /* glsl */ `
+if (vWUv.x > 35.0) {
+  vec3 p = vCoatRest;
+  float fibre;
+  if (vWUv.x > 75. && vWUv.x < 85.) {
+    // Each switch and mane lock has its own longitudinal coordinates.
+    fibre = texture2D(uHorseFibre,vec2(vWUv.x-80.,vWUv.y)*vec2(2.4,4.8)).r;
+  } else {
+    vec3 w = pow(abs(normalize(vCoatNormal)),vec3(4.));
+    w /= max(dot(w,vec3(1.)),.001);
+    // Hair lays back from the withers, fans across the croup, and runs down the cannon.
+    vec2 side = vec2(p.z,p.y-.20*p.z-.32*p.z*p.z+.019*sin(p.z*9.));
+    vec2 top = vec2(p.z,p.x+.017*sin(8.*p.z+3.*p.x));
+    vec2 end = vec2(-p.y,p.x+.17*p.x*p.y);
+    if (vWUv.x < 45.) {
+      float limb = 1.-smoothstep(-.44,-.11,p.y);
+      side = mix(side,vec2(-p.y,p.z+.065*sin(5.*p.y)),limb);
+      side.y += .15*smoothstep(.49,1.04,p.z)*p.y;
+    } else if (vWUv.x < 65. || vWUv.x > 85.) {
+      side = vec2(p.y,p.z+.016*sin(9.*p.y));
+    }
+    float scale = vWUv.x > 85. ? 5. : 3.5;
+    fibre = dot(w,vec3(texture2D(uHorseFibre,side*scale).r,
+                        texture2D(uHorseFibre,top*scale).r,
+                        texture2D(uHorseFibre,end*scale).r));
+  }
+  float drift = texture2D(uNoise,vec2(p.z+.31*p.x,p.y-.4*p.x)*.91).g-.5;
+  diffuseColor.rgb *= 1.+(fibre-.5)*.53+drift*.21;
+  gTA.a = vWUv.x > 85. ? .64 : .74+.10*fibre;
+  gTN.b = 0.;
+}
+#include <map_fragment>`);
+  };
+  return material;
+}
+
+// Poll, jowl, nasal bridge, soft muzzle. The closely spaced last stations pick up
+// the alar cartilages and nostril recesses directly in the face surface.
+const skull = [
+  [-.10,.043,.003,.095],[-.067,.095,-.062,.134],[-.03,.126,-.112,.151],
+  [.015,.146,-.14,.154],[.068,.15,-.165,.146],[.104,.146,-.168,.141],
+  [.143,.135,-.156,.132],[.178,.122,-.138,.125],[.218,.108,-.118,.11],
+  [.265,.093,-.108,.089],[.319,.081,-.102,.066],[.367,.079,-.101,.046],
+  [.407,.086,-.111,.041],[.431,.094,-.122,.035],[.45,.097,-.129,.032],
+  [.463,.098,-.132,.03],[.477,.096,-.134,.026],[.49,.091,-.133,.021],
+  [.505,.085,-.128,.014],[.519,.073,-.121,.002],[.537,.049,-.105,-.016],[.544,.026,-.087,-.031],
+];
+
+function sectionAt(profile: number[][], z: number) {
+  const j = profile.findIndex(row => row[0]>=z);
+  const i = j < 0 ? profile.length-1 : Math.max(1,j);
+  const a = profile[i-1], b = profile[i], t = clamp((z-a[0])/(b[0]-a[0]));
+  return [mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t)];
+}
+
+function addEars(g: Geo) {
+  const surface = new Surface();
+  for (const side of [-1,1]) {
+    const shape = [[0,0],[.021,.012],[.032,.038],[.037,.069],[.031,.101],[.017,.133],
+      [.001,.158],[-.012,.139],[-.027,.111],[-.034,.081],[-.032,.049],[-.022,.019]];
+    const vertex = (x: number, y: number, z: number, tone: number) =>
+      surface.point(side*(.074+.20*y)+x,.11+y,-.038-.38*y-side*.27*x+z,ink.setHex(tone));
+    const rim = shape.map(([x,y]) => vertex(x,y,.007,y>.12?0x45352c:0x825038));
+    const inner = shape.map(([x,y]) => vertex(x*.68,.071+(y-.071)*.81,.004,0x825b47));
+    const cup = vertex(0,.064,-.013,0x3c312b), back = vertex(0,.071,-.028,0x754831);
+    for (let i=0;i<rim.length;i++) {
+      const j=(i+1)%rim.length;
+      surface.index.push(rim[i],rim[j],inner[i],rim[j],inner[j],inner[i]);
+      surface.index.push(inner[i],inner[j],cup,rim[j],rim[i],back);
+    }
+  }
+  surface.addTo(g,FACE);
+}
+
+export function addHorseHead(g: Geo) {
+  const surface = new Surface(), sides = 36;
+  const velvet = new THREE.Color(0x514139), star = new THREE.Color(0xc4ad8a);
+  const lip = new THREE.Color(0x392f2a), nostril = new THREE.Color(0x201e1c);
+  let previous: number[] = [];
+  for (const [z,width,bottom,top] of skull) {
+    const ring = Array.from({length:sides},(_,i) => {
+      const a = i*TAU/sides, sy = Math.sin(a), cx = Math.cos(a);
+      const y = (top+bottom+(top-bottom)*sy)*.5;
+      const d = ((z-.478)/.032)**2 + ((sy-.085+5.4*(z-.478))/.33)**2;
+      const hollow = Math.exp(-d*1.65), fold = Math.exp(-((Math.sqrt(d)-1.23)**2)/.22);
+      const x = width*cx*(1-.22*hollow+.053*fold);
+      const muzzle = THREE.MathUtils.smoothstep(z-.018*sy,.348,.493);
+      const color = ink.copy(chestnut).lerp(underside,clamp(-sy*.48)).lerp(velvet,muzzle);
+      const fleck = Math.exp(-(((x-.008-(z-.13)*.13)/.033)**2));
+      const blaze = Math.exp(-(((z-.147)/.07)**2)) * fleck * clamp((sy-.68)*3.5);
+      color.lerp(star,clamp((blaze-.11)*1.38));
+      color.lerp(lip,.55*Math.exp(-(((sy+.44)/.10)**2))*THREE.MathUtils.smoothstep(z,.38,.43));
+      color.lerp(nostril,clamp(hollow*1.28));
+      return surface.point(x,y,z,color);
+    });
+    if (previous.length) surface.bridge(previous,ring);
+    else surface.cap(ring,true);
+    previous = ring;
+  }
+  surface.cap(previous,false);
+  surface.addTo(g,FACE);
+  addEars(g);
+
+  const leather = new Surface(), strap = 0x50382b;
+  // Poll strap and caveçon follow the changing section of the head.
+  for (const nose of [false,true]) {
+    let prior: number[] = [];
+    for (const [offset,lift] of [[-1,.0035],[-.80,.008],[.80,.008],[1,.0035]]) {
+      const ring = Array.from({length:32},(_,i) => {
+        const a = i*TAU/32, z = (nose ? .367 : .021-.080*Math.sin(a))+offset*(nose?.012:.01);
+        const [w,lo,hi] = sectionAt(skull,z);
+        return leather.point((w+lift)*Math.cos(a),(hi+lo)*.5+((hi-lo)*.5+lift)*Math.sin(a),z,ink.setHex(strap));
+      });
+      if (prior.length) leather.bridge(prior,ring);
+      prior = ring;
+    }
+  }
+  for (const side of [-1,1]) {
+    const knots: Knot[] = [];
+    for (const [z,sy] of [[-.013,.48],[.018,.17],[.078,-.12],[.16,-.24],[.255,-.25],[.355,-.22],[.408,-.36]]) {
+      const [w,lo,hi] = sectionAt(skull,z);
+      knots.push([side*(.006+w*Math.sqrt(1-sy*sy)),(hi+lo+(hi-lo)*sy)*.5,z,.0095,.004]);
+    }
+    lock(leather,knots,strap,new THREE.Vector3(0,1,0),8);
+    g.torus(.022,.004,6,16,{at:[side*.088,-.063,.405],rot:[0,Math.PI/2,0],color:0x9b8963,layer:T.METAL});
+    // A dark-lidded, laterally set eye with a horizontal pupil. Keep the tear duct
+    // and lower lid close to the jowl rather than mounting a sphere on its surface.
+    g.sphere(.029,14,8,{at:[side*.132,.048,.123],scale:[.49,.62,1.13],color:0x30251e});
+    g.sphere(.016,12,7,{at:[side*.144,.047,.125],scale:[.19,.62,1],color:0x65432a});
+    g.sphere(.012,12,6,{at:[side*.147,.048,.124],scale:[.17,.27,.89],color:0x201c19});
+    g.sphere(.0033,7,4,{at:[side*.148,.053,.13],color:0xc1b7a4});
+    g.tube([[side*.129,.051,.093],[side*.135,.064,.109],[side*.138,.065,.129],[side*.13,.049,.153]],
+      .0045,6,{color:0x5c3b2a,div:12});
+  }
+  leather.addTo(g,0);
+  addHorseForelock(g);
+}
+
+/** Fitted wool and the leather girth use the same section measurements as the horse.
+ * An even clearance is particularly important at the high withers above the shoulder. */
+export function addSaddlePad(g: Geo) {
+  const pad = new Surface();
+  const point = (surface: Surface, z: number, a: number, lift: number, tone: number) => {
+    const [width,bottom,top] = sectionAt(barrel,z);
+    return surface.point((width+lift)*Math.sin(a),(top+bottom)*.5+((top-bottom)*.5+lift)*Math.cos(a),z,ink.setHex(tone));
+  };
+  const ends = [0,.016,.032,.064,.076,.092,.17,.32,.5,.7,.83,.908,.924,.936,.968,.984,1];
+  const sides = [-1,-.98,-.964,-.937,-.91,-.8,-.65,-.5,-.35,-.2,0,.2,.35,.5,.65,.8,.91,.937,.964,.98,1];
+  const panel = (s: number, t: number) => {
+    const hem = Math.min(t,1-t), a = Math.abs(s);
+    if (hem < .018 || a>.981) return 0x837761;
+    if (hem>.03 && hem<.074 || a>.94 && a<.97) return 0xc5b693;
+    if (hem>.075 && hem<.093 || a>.91 && a<.939) return 0x71513c;
+    return 0x586054;
+  };
+  // Separate the narrow stripes at their selvedges to retain the woven pattern in motion.
+  for (let k=1;k<ends.length;k++) for (let j=1;j<sides.length;j++) {
+    const tone = panel((sides[j-1]+sides[j])*.5,(ends[k-1]+ends[k])*.5);
+    const tile: number[] = [];
+    for (const [s,t] of [[sides[j-1],ends[k-1]],[sides[j-1],ends[k]],[sides[j],ends[k]],[sides[j],ends[k-1]]]) {
+      const z = mix(-.355,.32,t) + (t<.5?1:-1)*.023*Math.abs(s)**6*Math.abs(2*t-1)**6;
+      const a = s*(1.86-.095*Math.abs(2*t-1)**8);
+      tile.push(point(pad,z,a,.021+.003*Math.cos(z*42)**2,tone));
+    }
+    pad.index.push(tile[0],tile[1],tile[2],tile[0],tile[2],tile[3]);
+  }
+  pad.addTo(g,null,T.CANVAS);
+
+  const girth = new Surface();
+  for (const [z0,z1,lift,tone] of [[.102,.11,.011,0x74624a],[.11,.161,.012,0x604a35],[.161,.169,.011,0x74624a]]) {
+    let last: number[] = [];
+    for (let i=0;i<=48;i++) {
+      const a = i*TAU/48, clearance = lift + .022*(1-THREE.MathUtils.smoothstep(Math.min(a,TAU-a),1.80,1.92));
+      const row = [point(girth,z0,a,clearance,tone),point(girth,z1,a,clearance,tone)];
+      if (i) girth.index.push(last[0],last[1],row[0],last[1],row[1],row[0]);
+      last = row;
+    }
+  }
+  girth.addTo(g,null);
 }
