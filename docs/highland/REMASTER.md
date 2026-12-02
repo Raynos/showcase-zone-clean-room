@@ -162,7 +162,7 @@ Eight cloud banks are baked from three-dimensional density fields. At runtime, t
 
 Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
 
-The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)
+The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 45 cm from the anchor’s centre line in the open and under 1 cm in shelter. The simulated storm reached 86 cm. [Cloth check](../../tools/highland/check-scarf.ts)
 
 In the wagon works, both vise handles face the central aisle. At Pim’s shop the same vise faces the open apron. Four bolts secure the casting to the bench and the jaws hold a brass bar. The comparison shows the wagon works on the left and Pim’s on the right. [The two workstations in the game](workbenches.jpg)
 
@@ -171,6 +171,8 @@ Pim, Ines and the other spectacle wearers have oval bronze frames. Their temple 
 Pim wears a raised welding shield on two pivots attached to a leather headband. Ines ties her hair at the nape to clear her straw brim, and Wren wears her braid beneath the same hat. Each pair of views was captured from the running game. [Workshop and yard headwear](shop-headwear.jpg)
 
 Rook ties the neckcloth on the shoulder opposite the sword grip. The simulated linen opens from a 48 mm binding into a 28 cm folded tail. In 78 sampled idle, jogging and settling poses, the cloth cleared the meshes of all three stowed swords. The upper row shows the previous cut. The lower row shows the new binding, folds and running silhouette. [Rook in the field](neckcloth.jpg) · [Linen surface by colormass and Rico Cilliers](https://polyhaven.com/a/rough_linen)
+
+Three overlapping steel plates sit on a leather shoulder foundation. Curved poleyns cover the knees and taper into half-greaves. The neckcloth carries a woven border and darned hem through its folds as the player moves. An ordinary swing picks up the colour of the scene light along the blade tip. The top row shows the previous armour, the middle row the new set, and the bottom pair the same attack frame. [Rook’s field armour and sword swing](field-armour.jpg)
 
 Rook’s field crop follows an off-centre crown. Four layers turn above the ears and finish at different heights at the nape. The same strand cutouts shape the visible ends and the shadow. The upper row shows the previous hair. The lower row shows the field crop from the same three cameras. [In-game hair comparison](rook-hair.jpg) · [Epic’s guide to hair cards](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine)
 
