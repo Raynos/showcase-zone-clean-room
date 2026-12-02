@@ -272,8 +272,8 @@ const MEDIA_SHOTS = [
     where: 'The arena interior at (80, -179, -120), phase 2 of the fight.',
     why: 'Phase two strips the chest shutters from the Titan and exposes the working firebox.', what: "The Unpacked Titan faces Rook across the grated furnace floor. Its exposed firebox glows between the chest shutters, below the phase-two boss bar." },
   { id: 'zone/map', use: 'pn:map', title: 'The zone map',
-    where: 'Menu tray, Map (or M on a desktop).',
-    why: 'The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).', what: 'The map panel as a bottom sheet in portrait: Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player\'s surroundings; pinch or the +/- buttons show the whole zone.' },
+    where: 'Menu tray, Map (or M on a desktop). A bottom sheet on an upright phone; a window in landscape and on a desktop.',
+    why: 'The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).', what: 'The map panel (a bottom sheet in portrait, a window in landscape and desktop): Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player\'s surroundings; pinch or the +/- buttons show the whole zone.' },
 
   // ================================================================ hud
   { id: 'hud/exploring', use: 'hm:town-idle', views: ['p', 'l', 'd'], title: 'Exploring',
