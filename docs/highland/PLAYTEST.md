@@ -29,7 +29,7 @@ The automated starting route is available in the [playthrough runner](../../tool
 
 ## Crate Fields encounter check
 
-A fresh level-1 run accepted Odell's contract after 18 seconds, turned it in at 2:05, and reached level 2. During four minutes the competent player bot killed nine enemies, cleared two camps and took zero damage. It used normal inputs, normal XP and the optional riding course. This route tests that a player using the available tools can finish the opening and get home.
+A fresh level-1 run accepted Odell's contract after 18 seconds, turned it in at 2:05, and reached level 2. During four minutes the competent player bot killed nine enemies, cleared two camps and took zero damage. It used normal inputs, normal XP and the optional riding course. A second fresh run on the final pounce timings took 12 HP of damage in the Crate Fields, turned the contract in at 2:27, and finished the four-minute window at level 2 with 14 kills, zero kit uses, zero deaths and zero stalls. Both runs used normal player inputs.
 
 Separate fixed-step encounters isolated the pounce. Each trial used a level-1 outdoor mite at the same starting range, with the normal damage and movement systems. The test selected the pounce, then let the game resolve it.
 
