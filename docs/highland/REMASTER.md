@@ -58,6 +58,8 @@ The close meadow draws individual leaf shapes from four photographed grasses alo
 
 Oxeye daisies and field scabious grow from the local ground surface in the freight fields and west meadow. Cattails bend from the mud at the lake edge. Offshore, notched lily pads carry cream and pink flowers on separate stalks. The four pairs below use the same camera positions, lenses and afternoon light in both builds. [Field and shoreline comparisons](native-wildflowers.jpg)
 
+A fishing seine hangs beside the beached skiff. Its head rope runs through six corks to lashings on the leaning stakes. Seven lead weights hold the lower edge against the slope. Rook walked around the net to the salvage nook on the low phone setting. [The seine in daylight and at night](shore-seine.jpg)
+
 Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
 
 The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)

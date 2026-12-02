@@ -27,24 +27,28 @@ export const jettyPoint = (r: number, side = 0): [number, number] => {
 function dryingNet(g: Geo, gy: (x: number, z: number) => number, x0: number, x1: number, z: number) {
   type P = [number, number, number];
   const CORD = 0xbda77c, ROPE = 0x8f7a55, CORK = 0xc98f5a, LEAD = 0x4d5257;
-  const W = x1 - x0, N = 12, M = 9, TOP = 1.72;
-  const top0 = gy(x0, z) + TOP, top1 = gy(x1, z) + TOP;
+  const N = 12, M = 9, TOP = 1.72;
+  const ties: P[] = [];
   // stakes: driven into the slope, leaning a little apart under the rope's pull
-  for (const [sx, top, lean] of [[x0, top0, 0.07], [x1, top1, -0.06]] as const) {
-    const foot = gy(sx, z) - 0.35, len = top - foot + 0.16;
+  for (const [sx, lean] of [[x0, 0.07], [x1, -0.06]] as const) {
+    const foot = gy(sx, z) - 0.35, len = TOP + 0.35 + 0.16;
+    const wrap = len - .235;
+    ties.push([sx-wrap*Math.sin(lean), foot+wrap*Math.cos(lean), z+.052]);
     g.push().translate(sx, foot, z).rotateZ(lean);
-    g.cylUp(0.045, 0.062, len, 7, { color: WOOD_D, layer: T.BARK, uvScale: 0.5, col: 'none' });
+    g.cylUp(0.045, 0.062, len, 7, { color: WOOD_D, layer: T.BARK, uvScale: 0.5, col: true });
     for (const dy of [0.2, 0.235, 0.27]) g.torus(0.052, 0.012, 5, 10, { at: [0, len - dy, 0], rot: [Math.PI / 2, 0, 0], color: ROPE, layer: T.CANVAS, col: 'none' });
     g.pop();
   }
-  const head = (u: number): P => [x0 + 0.02 + (W - 0.04) * u, top0 + (top1 - top0) * u - 0.09 - 0.30 * 4 * u * (1 - u), z];
+  const [left,right] = ties;
+  const head = (u: number): P => [left[0]+(right[0]-left[0])*u,
+    left[1]+(right[1]-left[1])*u-1.2*u*(1-u), left[2]];
   // the mesh hangs from the head rope, bellies toward the open shore, and its last rows trail on the ground
   const node = (u: number, v: number): P => {
     const h = head(u), drop = 1.62, lie = Math.max(0, v - 0.74) / 0.26;
     const px = h[0] + 0.07 * Math.sin(u * Math.PI * 2) * v + 0.03 * Math.sin(u * 23 + v * 7) * v;
-    const pz = z + 0.16 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.25)) + lie * lie * 0.62 + 0.03 * Math.sin(u * 17 + 1) * v;
+    const pz = h[2] + 0.16 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.25)) + lie * lie * 0.62 + 0.03 * Math.sin(u * 17 + 1) * v;
     const ground = gy(px, pz) + 0.022;
-    const hung = h[1] - 0.02 - drop * v * (0.93 + 0.07 * Math.sin(u * Math.PI));
+    const hung = h[1] - drop * v * (0.93 + 0.07 * Math.sin(u * Math.PI));
     return [px, Math.max(ground, hung + (ground - hung) * lie), pz];
   };
   const at = (i: number, j: number): P => node(Math.min(1, Math.max(0, (i + (j % 2 ? 0.5 : 0)) / N)), j / M);
@@ -64,23 +68,28 @@ function dryingNet(g: Geo, gy: (x: number, z: number) => number, x0: number, x1:
   // selvedge cords down each side, tied back to the stakes
   for (const i of [0, N]) {
     const side: P[] = []; for (let j = 0; j <= M; j += 2) side.push(at(i, j));
+    side.push(at(i === 0 ? 0 : N-1, M));
     g.tube(side, 0.011, 4, { color: ROPE, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
   }
-  for (const [sx, i, top] of [[x0, 0, top0], [x1, N, top1]] as const) for (const j of [2, 4]) {
-    const p = at(i, j); cord([sx, Math.max(p[1] + 0.05, top - 0.5 - j * 0.16), z], p, 0.007, ROPE);
+  for (const [tie, i, lean] of [[left, 0, .07], [right, N, -.06]] as const) for (const j of [2, 4]) {
+    const p = at(i, j), y = p[1]+.06, x=tie[0]+(tie[1]-y)*Math.tan(lean);
+    g.push().translate(x,y,z).rotateZ(lean).rotateX(Math.PI/2);
+    g.torus(.052,.009,5,10,{color:ROPE,layer:T.CANVAS,col:'none'});
+    g.pop();
+    cord([x,y,tie[2]],p,.007,ROPE);
   }
   // head rope: made fast round each stake, sagging between them, with the last row of knots on it
-  const rope: P[] = [[x0, top0 - 0.07, z]]; for (let i = 0; i <= N; i++) rope.push(head(i / N)); rope.push([x1, top1 - 0.07, z]);
+  const rope: P[] = []; for (let i = 0; i <= N; i++) rope.push(head(i / N));
   g.tube(rope, 0.019, 6, { color: ROPE, layer: T.CANVAS, uvScale: 0.5, div: 40, col: 'none' });
   for (let i = 1; i < N; i += 2) {
     const a = head((i - 0.18) / N), b = head((i + 0.18) / N), m = head(i / N);
-    g.cyl(0.05, 0.05, 0.085, 8, { at: m, rot: [0, 0, Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0])], color: CORK, layer: T.ENDGRAIN, uvScale: 0.6, col: 'none' });
+    g.cyl(0.05, 0.05, 0.085, 8, { at: m, rot: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2], color: CORK, layer: T.ENDGRAIN, uvScale: 0.6, col: 'none' });
   }
   // footline: a heavier rope along the last row, lead rings crimped on it, all of it lying on the slope
-  const foot: P[] = []; for (let i = 0; i <= N; i++) foot.push(at(i, M));
+  const foot: P[] = []; for (let i = 0; i < N; i++) foot.push(at(i, M));
   g.tube(foot, 0.016, 5, { color: ROPE, layer: T.CANVAS, uvScale: 0.5, div: 36, col: 'none' });
-  for (let i = 0; i <= N; i += 2) {
-    const p = at(i, M);
+  for (let i = 0; i < 7; i++) {
+    const p = foot[Math.round(i*(N-1)/6)];
     g.cyl(0.03, 0.03, 0.06, 6, { at: [p[0], p[1] + 0.006, p[2]], rot: [0, 0, Math.PI / 2], color: LEAD, layer: T.METAL, col: 'none' });
   }
 }
