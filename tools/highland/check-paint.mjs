@@ -1,0 +1,63 @@
+// Exercise the installed game with an empty HTTP cache, offline, including the full painted maps.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { browserUrl, connect } from '../media/cdp.mjs';
+
+const base = new URL(process.argv[2] || 'http://localhost:5272/');
+base.search = 'dev&q=medium';
+const session = process.env.MEDIA_SESSION || 'highland-paint-check';
+const page = await connect(browserUrl(session));
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function until(js, name) {
+  for (let i = 0; i < 180; i++) {
+    if (await page.eval(js).catch(() => false)) return;
+    await sleep(500);
+  }
+  throw Error('Timed out waiting for ' + name);
+}
+function materialPaint() {
+  const files = new Map();
+  game.scene.traverse(object => {
+    for (const m of [object.material].flat().filter(Boolean)) {
+      for (const tex of [m.map, m.map2?.value, m.uniforms?.uTuft?.value]) {
+        if (!tex?.image?.src) continue;
+        const image = tex.image;
+        const path = new URL(image.src).pathname;
+        if (/(models|tex)\//.test(path)) files.set(path, image.naturalWidth);
+      }
+    }
+  });
+  return Object.fromEntries(files);
+}
+try {
+  await page.viewport(402, 874, 1);
+  await page.send('Network.enable');
+  await page.open(base.href);
+  await until('!!window.game?.started && !!navigator.serviceWorker?.controller', 'installation');
+  const snapshot = '(' + materialPaint + ')()';
+  const checkFull = `Object.keys(${snapshot}).some(p=>p.endsWith('/models/rook.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/highland-range.webp')) && !Object.keys(${snapshot}).some(p=>p.includes('/preview/'))`;
+  await until(checkFull, 'full-resolution paint online');
+  const online = await page.eval(snapshot);
+  const saved = await page.eval(`(async () => {
+    const key = (await caches.keys()).find(k=>k.startsWith('cratefall-'));
+    return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname);
+  })()`);
+  assert(saved.some(p => p.endsWith('/tex/meadow-stems.webp')));
+  assert(saved.some(p => p.endsWith('/tex/preview/meadow-stems.webp')));
+  await page.send('Network.clearBrowserCache');
+  await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+  await page.open(base.href);
+  await until('!!window.game?.started', 'offline launch');
+  await until(checkFull, 'full-resolution paint offline');
+  const offline = await page.eval(snapshot);
+  for (const suffix of ['/models/rook.webp', '/models/odell.webp', '/tex/highland-range.webp', '/tex/highland-flags.webp']) {
+    const key = Object.keys(online).find(p => p.endsWith(suffix));
+    assert(key, 'Missing live material ' + suffix);
+    assert(online[key] > 384 && offline[key] === online[key], 'Full paint size on ' + suffix);
+  }
+  console.log(JSON.stringify({ cached: saved.length, modelsAndMaps: offline }, null, 2));
+} finally {
+  await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }).catch(() => {});
+  page.close();
+  spawnSync('agent-browser', ['close'], { env: { ...process.env, AGENT_BROWSER_SESSION: session }, stdio: 'ignore' });
+}
