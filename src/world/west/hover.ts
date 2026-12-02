@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
 import { kilnWorks, KILN_PASSAGE } from './park-kiln';
 import { boardShopMechanism, chargingRack, timingStand } from './park-boardshop';
+import { cartwayArch } from './park-gate';
+import { weighbridgeYard, startWeighbridge } from './park-weighhouse';
 import { parkFloor } from './park-apron';
 import { jumpDeck, pipeAbutments } from './park-ramps';
 import { grindBar, parkLights } from './parkworks';
@@ -16,7 +18,7 @@ import { playDt } from '../../systems/playclock';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { PADS, PAL } from '../layout';
-import { barrel, bench, cloth, crate, fence, lampPost, pixelText, stringLights } from '../props';
+import { barrel, bench, cloth, crate, fence, lampPost, pixelText } from '../props';
 import { B, PARK, PI, TAU, Tri, addPatch, arcRun, courseSign, featToWorld, gridPatch, hdr, hiddenCog, parkH, polarPatch, range, skirtPatch, type Feat, type Patch } from './kitB';
 
 const HP = PADS.hover;
@@ -138,7 +140,9 @@ export function build(game: Game) {
     g.box(w, 0.48, d, { at: [mx, base - 0.26, mz], color: 0x706a60, layer: T.YARD_CONCRETE, uvScale: 0.2, col: 'none' });
     parkFloor(g);
     // kerb
-    for (const [x, z, bw, bd] of [[mx, PARK.sz0, w + 0.6, 0.5], [mx, PARK.sz1, w + 0.6, 0.5], [PARK.sx0, mz, 0.5, d], [PARK.sx1, mz, 0.5, d]] as const)
+    const gate = PARK.gate;
+    for (const [x, z, bw, bd] of [[(PARK.sx0 + gate.x0) / 2, PARK.sz0, gate.x0 - PARK.sx0 + 0.15, 0.5],
+      [(PARK.sx1 + gate.x1) / 2, PARK.sz0, PARK.sx1 - gate.x1 + 0.15, 0.5], [mx, PARK.sz1, w + 0.6, 0.5], [PARK.sx0, mz, 0.5, d], [PARK.sx1, mz, 0.5, d]] as const)
       g.box(bw, 0.62, bd, { at: [x, base - 0.27, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.5 });
     // painted lanes: the jump line, the rail line, the plaza ring
     const paint = (x: number, z: number, pw: number, pd: number, color: number, emit = 0) => g.box(pw, 0.03, pd, { at: [x, base + 0.012, z], color, emit, layer: T.FLAT });
@@ -215,26 +219,10 @@ export function build(game: Game) {
       }
     }
   }
-  // entrance arch
-  {
-    const gx = (PARK.gate.x0 + PARK.gate.x1) / 2, gz = PARK.sz0 + 0.4, g = chunks.solid(gx, gz), lg = chunks.leaf(gx, gz), hw = (PARK.gate.x1 - PARK.gate.x0) / 2;
-    g.at(gx, base, gz, 0, () => {
-      const H = 6;
-      for (const sx of [-1, 1]) {
-        g.box(1.1, H, 1.1, { at: [sx * (hw + 0.55), H / 2, 0], color: ASHLAR, layer: T.BRICK, col: true, bevel: 0.08, grad: 0.7 });
-        g.box(1.3, 0.6, 1.3, { at: [sx * (hw + 0.55), H - 1.6, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
-        g.box(0.12, H - 2.6, 0.3, { at: [sx * (hw - 0.02), (H - 2.6) / 2 + 0.6, 0], color: OXIDE, layer:T.ROCK });
-        g.cylUp(0.42,0.75,0.62,8,{at:[sx*(hw+0.55),H+0.4,0],color:ASHLAR,layer:T.ROCK,col:'none'});
-      }
-      stoneArch(g,hw,1.85,H-1.65,0.64,1.22,17);
-      for(const side of [-1,1])g.box(1.42,0.22,1.51,{at:[side*(hw+0.55),H-1.75,0],color:ASHLAR,layer:T.ROCK,col:'none'});
-      g.box(hw * 2 + 1.2, 1.7, 0.4, { at: [0, H + 1.3, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g.push().translate(0, H + 1.3, -0.22).rotateY(PI); pixelText(g, 'HOVERBOARD PARK', 0.14, { color: CHALK, emit: 0.30 }); g.pop();
-      g.push().translate(0, H + 1.3, 0.22); pixelText(g, 'RIDE ON', 0.18, { color: CHALK, emit: 0.30 }); g.pop();
-      stringLights(g, [-hw - 0.5, H - 0.3, 0.6], [hw + 0.5, H - 0.3, 0.6], 11, 0.8);
-    });
-    for (const sx of [-1, 1]) { lg.push().translate(gx + sx * (hw + 0.55), base + 8.4, gz).rotateY(0); cloth(lg, 1.7, 0.9, sx > 0 ? PAL.orange : PAL.cyanDeep, 'flag', 0.5, PAL.cream); lg.pop(); g.box(0.07, 1.6, 0.07, { at: [gx + sx * (hw + 0.55), base + 7.7, gz], color: PAL.slateDark, layer: T.METAL }); }
-  }
+  const gateX = (PARK.gate.x0 + PARK.gate.x1) / 2, gateZ = PARK.sz0 + 0.4;
+  const arch = chunks.solid(gateX, gateZ);
+  arch.at(gateX, base, gateZ, 0, () => cartwayArch(arch, (PARK.gate.x1 - PARK.gate.x0) / 2));
+  weighbridgeYard(chunks);
   // board rack, session console, how-to sign, benches and clutter along the north edge
   {
     const R = PARK.rack, g = chunks.solid(R.x, R.z);
@@ -269,6 +257,7 @@ export function start(game: Game) {
 
   // ---- session state ----
   let running = false, left = 0, score = 0, tricks = 0, best = 0, bestLabel = '';
+  startWeighbridge(g);
   const setShopTime = boardShopMechanism(g, SESSION);
   setShopTime(SESSION, false);
   const pb = () => st.d.pbs.hover_score ?? 0;
