@@ -17,24 +17,33 @@ export function makeMite(look: RobotLook): RobotRig {
 
   // Link centres and shoe height from the exported skeleton. Solve the knee in its
   // hinge plane after turning the hip toward the contact. Both pins stay assembled.
-  const upper = legs[0].knee.position.length(), lower = Math.hypot(.075, .45);
-  const restHip = Math.atan2(.14, .21), restKnee = Math.atan2(-.45, .075) - restHip;
-  const inverse = new Matrix4(), normal = new Vector3(), foot = new Vector3(), orientation = new Quaternion();
+  const upper = legs[0].knee.position.length(), lower = Math.hypot(.075, .472);
+  const restHip = Math.atan2(legs[0].knee.position.y, legs[0].knee.position.x);
+  const restKnee = Math.atan2(-.472, .075) - restHip;
+  const inverse = new Matrix4(), foot = new Vector3(), orientation = new Quaternion();
   const acos = (n: number) => Math.acos(Math.max(-1, Math.min(1, n)));
   function placeFeet(stride: number, spread: number, tuck: number, airborne: number) {
     chassis.updateMatrix();
     inverse.copy(chassis.matrix).invert();
-    normal.set(0, 1, 0).applyQuaternion(orientation.copy(rig.root.quaternion).invert()).multiply(rig.root.scale);
+    const root = rig.root, scale = rig.scale;
+    orientation.copy(root.quaternion).invert();
+    const cos = Math.cos(root.rotation.y), sin = Math.sin(root.rotation.y);
+    const groundAt = look.groundAt, ground = groundAt?.(root.position.x, root.position.z) ?? 0;
+    const strideZ = Math.sin(rig.gait) * .13 * stride, strideLift = Math.cos(rig.gait) * .11 * stride;
     for (const { hip, knee, side, tripod, reachX, reachZ } of legs) {
       const x = hip.position.x + side * (reachX * spread - .12 * tuck);
-      const z = hip.position.z + reachZ * spread + tripod * Math.sin(rig.gait) * .13 * stride - tuck * .12;
-      const y = .022 - (x * normal.x + z * normal.z) / normal.y;
-      const lift = Math.max(0, tripod * Math.cos(rig.gait)) * .11 * stride;
-      foot.set(x, y + lift + tuck * .25 + airborne, z).applyMatrix4(inverse).sub(hip.position);
+      const z = hip.position.z + reachZ * spread + tripod * strideZ - tuck * .12;
+      const dx = (cos * x + sin * z) * scale, dz = (cos * z - sin * x) * scale;
+      const grade = groundAt ? groundAt(root.position.x + dx, root.position.z + dz) - ground : 0;
+      const lift = Math.max(0, tripod * strideLift);
+      // The ground delta follows the actual terrain triangle. Root lift still owns the jump.
+      foot.set(dx, grade * (1 - tuck) + scale * (lift + tuck * .25 + airborne), dz)
+        .applyQuaternion(orientation).divide(root.scale).divideScalar(scale).applyMatrix4(inverse).sub(hip.position);
       const reach = Math.hypot(foot.x, foot.z), dist = Math.max(.001, Math.hypot(reach, foot.y));
-      const angle = Math.atan2(foot.y, reach) + acos((dist*dist + upper*upper - lower*lower) / (2*dist*upper));
-      hip.rotation.set(0, Math.atan2(-side * foot.z, side * foot.x), side * (angle - restHip), 'YZX');
-      knee.rotation.z = side * (-acos((dist*dist - upper*upper - lower*lower) / (2*upper*lower)) - restKnee);
+      const upperAngle = Math.atan2(foot.y, reach) + acos((dist ** 2 + upper ** 2 - lower ** 2) / (2 * dist * upper));
+      const kneeAngle = -acos((dist ** 2 - upper ** 2 - lower ** 2) / (2 * upper * lower));
+      hip.rotation.set(0, Math.atan2(-side * foot.z, side * foot.x), side * (upperAngle - restHip), 'YZX');
+      knee.rotation.z = side * (kneeAngle - restKnee);
     }
   }
 
@@ -51,7 +60,8 @@ export function makeMite(look: RobotLook): RobotRig {
 
   rig.animate = (dt, pose) => {
     const t = pose.t, tm = pose.time, a = pose.action;
-    rig.gait += Math.min(22, 6 + pose.speed * 3.6) * dt * (a === 'move' ? 1 : 0.0);
+    const jousting = a === 'attack2' && pose.cue === 'charge';
+    if (a === 'move' || jousting) rig.gait += (jousting ? 26 : Math.min(22, 6 + pose.speed * 3.6)) * dt;
     const idleChomp = Math.max(0, Math.sin(tm * 1.7 + 1)) ** 6;
     const tg = {
       y: Math.sin(tm * 3.1) * 0.012, z: 0, pitch: 0, roll: 0, yaw: Math.sin(tm * 0.7) * 0.18 + pose.aimYaw * 0.5,
@@ -84,6 +94,13 @@ export function makeMite(look: RobotLook): RobotRig {
       const thrust = 1 - ss(.19, .98, t);
       tg.z = .23 * thrust; tg.pitch = .20 * thrust;
       tg.lid = .035; tg.jaws = -.24; tg.spread = 1.32; tg.y = -.07; tg.yaw = 0;
+    } else if (jousting) {
+      tg.amp = 1; tg.lid = .08; tg.jaws = -.06; tg.pitch = .07;
+      tg.y = -.07; tg.spread = 1.18; tg.yaw = 0;
+    } else if (a === 'attack2' && pose.cue === 'summon') {
+      // Gatecrasher and Sir Nibbles unlatch their brood from a planted crate.
+      tg.lid = 1.44; tg.jaws = .78; tg.spread = 1.54; tg.y = -.12;
+      tg.pitch = -.12 * (1 - t); tg.yaw = 0;
     } else if (a === 'attack2') {
       const crouch = bump(t, 0, 0.22, 0.34), air = bump(t, 0.3, 0.55, 0.8);
       tg.y = -crouch * 0.13; tg.sq = 1 - crouch * 0.22 + air * 0.12 - bump(t, 0.78, 0.84, 1) * 0.25;

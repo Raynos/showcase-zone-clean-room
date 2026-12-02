@@ -139,7 +139,10 @@ export class Mob implements Hittable {
     this.hp = this.maxHp;
     this.dmg = enemyDamage(o.level) * this.def.dmg * (bossy ? 1 : V.dmg) * (o.dmgMul ?? 1) * threatMul(kind, o.level, bossy);
     this.scale = o.scale ?? o.elite?.scale ?? (bossy ? 1 : V.scale);
-    this.rig = g.makeRobot(kind, { variant: this.variant, scale: this.scale });
+    this.rig = g.makeRobot(kind, {
+      variant: this.variant, scale: this.scale,
+      groundAt: kind === 'mite' && o.floor == null ? (x, z) => g.terrain.h(x, z) : undefined,
+    });
     this.radius = this.rig.radius; this.height = this.rig.height;
     this.hover = 0;
     this.floor = o.floor ?? null;
