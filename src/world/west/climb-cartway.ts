@@ -27,7 +27,9 @@ export function crossesCarterBay(x: number, z: number) {
 }
 
 function roadbed(c: Ctx) {
-  const route = ROAD_SAMPLES.find(points => points[0][0] === -125 && points.at(-1)?.[0] === -190)!;
+  const branch = ROAD_SAMPLES.find(points => points[0][0] === -125 && points.at(-1)?.[0] === -190)!;
+  // The paved West Road already owns the first metres through its kerb.
+  const route = branch.slice(branch.findIndex(([, z]) => z < -4.8));
   const vertices: number[] = [], normals: number[] = [], indices: number[] = [];
   const normal = new Vector3();
   // Cambered centre and broken outer lips, with two polished wheel hollows.
@@ -86,7 +88,7 @@ function roadbed(c: Ctx) {
   // Transverse courses of worn pitched stone take the turn off the paved
   // road and the last pull into the yard. Each crown meets the running grade.
   const rng = new Rng(4617);
-  for (const [first, count] of [[9, 5], [route.length - 13, 4]]) {
+  for (const [first, count] of [[1, 5], [route.length - 13, 4]]) {
     for (let row = 0; row < count; row++) {
       const i = first + row, [x, z] = route[i], p = route[i + 1], bearing = Math.atan2(p[0] - x, p[1] - z);
       let l = -1.27;
@@ -261,7 +263,25 @@ function cartersShelter(c: Ctx) {
   });
 }
 
+function forkStone(c: Ctx) {
+  const x = -127.5, z = -8.55, ground = c.h(x, z), g = c.game.chunks.solid(x, z);
+  c.paint(x, z, .84, { grass: .06, gravel: .58 });
+  g.at(x, ground, z, 1.05, () => {
+    g.box(1.22, .32, .80, { at: [0, .10, 0], ...lime, bevel: .053, col: true });
+    g.box(.99, 1.23, .56, { at: [0, .85, 0], ...dressed, bevel: .046, col: true });
+    // A chamfered stone saddle and a bronze climbing dog identify this fork
+    // even when the traveller is too far away to read the cut lettering.
+    g.prism(1.02, .32, .61, { at: [0, 1.455, 0], ...dressed });
+    for (const side of [-1, 1]) g.colBox(.60, .055, .61, { at: [side * .255, 1.592, 0], rot: [0, 0, -side * .560] });
+    for (const side of [-1, 1]) g.box(.048, .06, .17, { at: [side * .15, 1.23, .305], ...metal });
+    g.cyl(.038, .038, .35, 9, { at: [0, 1.23, .386], rot: [0, 0, Math.PI / 2], color: 0x9d8766, layer: T.BRASS });
+    for (const [word, y] of [['CLIMB', .91], ['YARD', .59]] as const)
+      g.at(0, y, .294, 0, () => pixelText(g, word, .045, { color: 0x463e33, depth: .013 }));
+  });
+}
+
 export function buildClimbCartway(c: Ctx) {
+  forkStone(c);
   roadbed(c);
   cartersShelter(c);
 }
