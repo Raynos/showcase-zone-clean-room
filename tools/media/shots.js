@@ -21,9 +21,9 @@ const MS = {
   /** a field outpost seen from `d` metres on bearing `from`, the mast in frame */
   async camp(G, g, px, pz, from, o = {}) {
     G.noCamps(); G.clearMobs(); G.level(o.level ?? 6);
-    const x = px + Math.sin(from) * (o.d ?? 13), z = pz + Math.cos(from) * (o.d ?? 13);
+    const x = px + Math.sin(from) * (o.d ?? 18), z = pz + Math.cos(from) * (o.d ?? 18);
     G.place(x, z, from + MPI);
-    G.camBehind(px, pz, o.pitch ?? 0.02, o.zoom ?? 1.3, o.off ?? 0.25);
+    G.camBehind(px, pz, o.pitch ?? -0.13, o.zoom ?? 1.4, o.off ?? 0);
     await G.secs(1.5); G.quiet();
   },
   arm(G, g, lvl, weapon) { G.noCamps(); G.clearMobs(); G.level(lvl); G.weapon(weapon); g.player.invuln = 600; },
@@ -64,7 +64,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/brasswick-market', use: 'golden:market-street', title: 'Brasswick, the market street',
     where: 'South-west quarter of Brasswick, hero at (-45, -24); 10:30.',
     why: 'Dense, readable props at walking pace: stalls, awnings, crates (docs/LOOK.md, Materials).',
-    what: 'A cobbled market corner: a big autumn tree, striped awnings over stalls, two townsfolk walking away, the town wall behind with string lights.' },
+    what: "Rook passes a tree planter and striped working stalls on the cobbles. The market vendors stand under the limestone wall and its roofed bastion." },
   { id: 'zone/brasswick-stable', hour: 9.5, title: 'Brasswick, the stable and paddock',
     where: 'West side of town, Stable Hand Wren at (-86, 32); the loaner horse is here.',
     why: 'Mounts start here: the stable hand lends the horse (src/world/west/mounts.ts). The paddock leads out to the riding course.',
@@ -94,7 +94,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/crate-fields', hour: 10.5, title: 'Band 1: the Crate Fields (L1-3)',
     where: 'Just east of the Blast Wall, hero at (30, 6) looking east toward the Great Stack (91, -8).',
     why: 'The first band: open meadow, crate stacks and Crate Mites, soft and readable for a level 1 hero (ZONE-DESCRIPTION.md, The east).',
-    async setup(G, g) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'Band 1 in the morning: golden grass, a wooden crate in the foreground, the road to the Great Stack (a tower of crates with a light on top) and the Slagworks gate beyond.' },
+    async setup(G, g) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: "A nailed freight crate and wildflowers flank the road. The Great Stack rises beside a marked gate, with the limestone escarpment behind it." },
   { id: 'zone/crate-fields-fight', use: 'golden:crate-fields-fight', title: 'Band 1: a fight in the Crate Fields',
     where: 'Crate Fields beside Tallyline Post, (80, 0), three Crate Mites; 12:30.',
     why: 'Golden frame 8: grass, robots and the HUD in a fight (docs/AAA-PLAN.md section 3).', what: 'A level 1 hero fighting a Crate Mite beside a crate stack on the field road; a red attack ring on the ground, the target frame (1 Crate Mite) at the top, the quest tracker and minimap.' },
@@ -103,27 +103,27 @@ const MEDIA_SHOTS = [
     why: 'Some enemies only come out at night; night variants are a little tougher and must stay readable (ZONE-DESCRIPTION.md).', what: 'The night shift: a Night-Shift Crate Mite and a Night-Shift Pallet Jack with pink and cyan running lights in front of the hero, the starry sky, the Great Stack and gate lit. The notice reads \'The night shift has clocked on. Tougher robots\'.' },
   { id: 'zone/pallet-docks', use: 'golden:pallet-docks', title: 'Band 2: the Pallet Docks (L4-6)',
     where: 'North-east, hero at (46, 184) looking south over the cranes; 11:00.',
-    why: 'Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.', what: 'The docks band: stacked shipping containers in red, green and blue, a crane gantry overhead, a dock crane sign; a quiet working yard at 11:00.' },
+    why: 'Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.', what: "Stacked containers flank the loading lane. A suspended green freight box hangs beneath the gantry and the DOCK CRANE 1 sign sits at the far end." },
   { id: 'zone/pallet-docks-night', hour: 22.5, title: 'Band 2 at night',
     where: 'Pallet Docks at (70, 150) looking north-east; 22:30.',
     why: 'Floodlights and lamp heads carry the docks at night (docs/LOOK.md, Light).',
     async setup(G, g) { await MS.vista(G, g, 66, 140, 100, 185, { pitch: 0.06, zoom: 1.3, level: 5 }); }, what: 'The docks at 22:30: a tall lamp post with a warm halo over wet asphalt, distant lamps, dark rock walls. Readable but sparse.' },
   { id: 'zone/plumb-heights', use: 'golden:plumb-heights-vista', title: 'Band 3: Plumb Heights (L7-9)',
     where: 'High ground around the plumb tower (206, 174); 16:00.',
-    why: 'Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.', what: 'Plumb Heights at 16:00: orange earth, red rock spires, a yellow survey tripod, a cyan beacon pad and a tall plumb mast.' },
+    why: 'Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.', what: "A brass plumb bob hangs over a survey mark in the ochre soil. Measuring posts and the Great Plumb’s timber legs and limestone footings lead toward the red bluffs." },
   { id: 'zone/slagworks', hour: 13, title: 'Band 4: the Slagworks (L10-12) by day',
     where: 'Inside the service gate, hero at (140, 8) looking east over the slag floor.',
     why: 'Heat and industry: Welder Units on slag ground where Burn is stronger (docs/COMBAT.md, statuses).',
-    async setup(G, g) { await MS.vista(G, g, 136, 8, 175, -4, { pitch: 0.05, zoom: 1.3, level: 11 }); }, what: 'The Slagworks by day: a wet purple-tinted road past dark rock, a lattice mast with a lamp, the furnace building on the right.' },
+    async setup(G, g) { await MS.vista(G, g, 136, 8, 175, -4, { pitch: 0.05, zoom: 1.3, level: 11 }); }, what: "The wet haul road catches the furnace light. Black slag heaps and pipework line the right verge, with the crags and a signal lantern ahead." },
   { id: 'zone/slagworks-dusk', use: 'golden:slagworks-dusk', title: 'Band 4: the Slagworks at dusk',
     where: 'Hero at (146, -3) looking east; 18:18.',
     why: 'Golden frame 12: emissive slag, furnace glow and heat haze against the evening.', what: 'The Slagworks at dusk: warm red rock, a glowing furnace doorway, wet reflective plates, and the Training Vault portal\'s cyan ring on the left.' },
   { id: 'zone/rivet-row', use: 'golden:rivet-row', title: 'Band 5: Rivet Row (L13-15)',
     where: 'South-east, hero at (174, -144) looking north-east; 14:00.',
-    why: 'Industrial detail at street scale: gantries and riveted plate, the Riveters\' band, gated by Old Reliable.', what: 'Rivet Row: red steel gantries over a rail siding, crane lights, stacked plate; Old Reliable\'s band.' },
+    why: 'Industrial detail at street scale: gantries and riveted plate, the Riveters\' band, gated by Old Reliable.', what: "Rook crosses a rail siding below iron gantries. The yard holds a loaded wagon, stacked plate and pipework, with the rock face visible beyond the works." },
   { id: 'zone/arc-field', use: 'golden:arc-field', title: 'Band 6: the Arc Field (L16-18)',
     where: 'South, hero at (80, -178) looking west; 13:00.',
-    why: 'The last band: coils and arcs of energy, Arc Sentries, Foreman Unit 7 at its gate.', what: 'The Arc Field at 13:00: banded cyan coil towers, cable runs on the ground, the Crate Titan\'s portal sign glowing orange ahead.' },
+    why: 'The last band: coils and arcs of energy, Arc Sentries, Foreman Unit 7 at its gate.', what: "The ribbed porcelain power bushings rise over cable trenches. Rook stands on the pale yard paving with the Titan gate visible through the electrical works." },
   { id: 'zone/arc-field-storm', use: 'golden:arc-field', hour: 19.5, weather: 'storm', title: 'Band 6 in a storm',
     where: 'Arc Field, hero at (80, -178) looking west, Storm Hour.',
     why: 'Shock chains further in rain and storm (docs/COMBAT.md), and the coils read best against a dark sky.',
@@ -135,59 +135,59 @@ const MEDIA_SHOTS = [
   // the six field outposts (src/data/outposts.ts)
   { id: 'zone/outpost-tallyline', hour: 11, title: 'Outpost, band 1: Tallyline Post',
     where: '(64, -14), Crate Fields. Giver Tally Brock, vendor Dobbs.',
-    why: 'One camp per band: a lit lattice mast, fast-travel terminal, quest giver, stall, daily board and a safe ring (AAA-PLAN, Field outposts).',
-    async setup(G, g) { await MS.camp(G, g, 64, -14, 1.9, { level: 2 }); }, what: 'Tallyline Post: the giver\'s table, the stall, notice boards and sandbags on golden grass, the town wall behind; the giver\'s waypoint at 13 m. The mast is out of frame above.' },
+    why: 'A semaphore and a lantern mark the place where rookies pick up work and unlock the dispatch post.',
+    async setup(G, g) { await MS.camp(G, g, 64, -14, 0.28, { level: 2 }); }, what: "Rook reaches the semaphore from the stone haul road. The twin paddles, oil lantern and striped pennant silhouette against the sky above the meadow stalls." },
   { id: 'zone/outpost-berth-nine', hour: 11, title: 'Outpost, band 2: Berth Nine',
     where: '(76, 101), Pallet Docks. Giver Marlo Venn, vendor Jessa Pike.',
-    why: 'Same kit as every camp, dressed for its band.',
-    async setup(G, g) { await MS.camp(G, g, 76, 101, 2.4, { level: 5 }); }, what: 'Berth Nine among the docks\' containers: a striped awning stall, a fire basket, barrels and sandbags, a crane behind.' },
+    why: 'The dispatch post and the gear at ground level identify the work done in this camp.',
+    async setup(G, g) { await MS.camp(G, g, 76, 101, -1.18, { level: 5 }); }, what: "The semaphore stands to the left of the supply stall. The camp’s striped pennant and yellow canvas carry through to the barrels and loading yard below the cliffs." },
   { id: 'zone/outpost-benchmark', hour: 15, title: 'Outpost, band 3: Benchmark Camp',
     where: '(172, 132), Plumb Heights. Giver Ilse Marrow, vendor Fennick.',
-    why: 'Same kit as every camp, dressed for its band.',
-    async setup(G, g) { await MS.vista(G, g, 160, 145, 172, 132, { pitch: 0.1, zoom: 1.4, level: 8 }); }, what: 'Benchmark Camp in Plumb Heights at 15:00: the red lattice mast with its lit lamp head, the BENCHMARK sign, the stall and a fire, red rock spires behind.' },
+    why: 'The dispatch post and the gear at ground level identify the work done in this camp.',
+    async setup(G, g) { await MS.vista(G, g, 160, 145, 172, 132, { pitch: 0.1, zoom: 1.4, level: 8 }); }, what: "Brass surveying rings encircle the signal post below the lantern. The camp sits in red earth among range markers, a small fire and striped canvas against the bluffs." },
   { id: 'zone/outpost-cinder-gate', hour: 19.2, title: 'Outpost, band 4: Cinder Gate at dusk',
     where: '(198, -17), Slagworks. Giver Okoro Hale, vendor Cass Ember.',
-    why: 'Shot at dusk: the mast\'s lamp head and halo carry the camp after dark.',
-    async setup(G, g) { await MS.camp(G, g, 198, -17, -1.8, { level: 11 }); }, what: 'Cinder Gate at 19:12: the lattice mast lit purple in the band colour against dark rock, warm lamps, the stall and board.' },
+    why: 'The warm signal lamp and hearth guide the return along the wet slag road at dusk.',
+    async setup(G, g) { await MS.camp(G, g, 198, -17, 0.36, { level: 11 }); }, what: "The stoker’s signal post, with four flared louvres beneath its lantern, rises above the wet cobbles. Furnace light reflects across the camp at dusk." },
   { id: 'zone/outpost-linemans-rest', hour: 12, title: 'Outpost, band 5: Lineman\'s Rest',
     where: '(186, -166), Rivet Row. Giver Pell Quarry, vendor Old Tamsy.',
-    why: 'Same kit as every camp, dressed for its band.',
-    async setup(G, g) { await MS.camp(G, g, 186, -166, -0.6, { level: 14 }); }, what: 'Lineman\'s Rest at noon: the blue-lit lattice mast, a LINEMANS sign, lamps, the stall and its giver under the rock wall of Rivet Row.' },
+    why: 'The dispatch post and the gear at ground level identify the work done in this camp.',
+    async setup(G, g) { await MS.camp(G, g, 186, -166, -1.21, { level: 14 }); }, what: "Hoist wheels flank a crosshead beneath the post lantern. Rook faces the supply yard with its blue-and-cream awning and the pale rock wall beyond." },
   { id: 'zone/outpost-last-light', hour: 22.5, title: 'Outpost, band 6: Last Light at night',
     where: '(22, -100), Arc Field. Giver Sorrel Vey, vendor Wick.',
-    why: 'The night halo round the mast is the camp\'s landmark from across the band.',
-    async setup(G, g) { await MS.camp(G, g, 22, -100, 2.0, { level: 17 }); }, what: 'Last Light at 22:30: the mast\'s cyan halo over a wet floor, the camp lamps and fire, the signal post terminal by the hero.' },
+    why: 'The signal lantern marks the safe camp among the power lines after dark.',
+    async setup(G, g) { await MS.camp(G, g, 22, -100, 2.0, { d: 14, pitch: -0.24, off: 0.13, level: 17 }); }, what: "The lantern and suspended ceramic insulators rise above Rook against the stars. The hearth and blue yard lights reflect off the wet road beside the wall." },
 
   // the west
   { id: 'zone/west-range', hour: 10, title: 'The west: the weapon range',
     where: '(-69, -90), north-west of town. Practice dummies and long lanes; Target Rush at (-84, -75).',
     why: 'Somewhere safe to learn every weapon (ZONE-DESCRIPTION.md, The west; src/world/west/range.ts).',
-    async setup(G, g) { await MS.vista(G, g, -60, -78, -75, -100, { pitch: 0.12, zoom: 1.3 }); }, what: 'The weapon range: lanes of practice targets and dummies, autumn trees, a water tower and the climbing course on the hill behind.' },
+    async setup(G, g) { await MS.vista(G, g, -60, -78, -75, -100, { pitch: 0.12, zoom: 1.3 }); }, what: "The range lanes run from marked targets to a water tower, backed by autumn trees and grey quarry peaks." },
   { id: 'zone/west-riding-course', use: 'golden:riding-course', title: 'The west: the riding course, on horseback',
     where: 'Riding course (-125, 82), loaner horse from the stable; 16:30.',
-    why: 'Golden frame 19: rings, jumps and a lap timer for the horse (src/world/west/riding.ts).', what: 'On the loaner horse on the riding course at 16:30: the lap timer (RIDING COURSE 1.10 s, 0/12 rings), cyan rings ahead over a lake, low sun.' },
+    why: 'Golden frame 19: rings, jumps and a lap timer for the horse (src/world/west/riding.ts).', what: "Rook rides the loaner horse toward the first brass hoop on the lakeshore. The lap timer and ring count appear above the water." },
   { id: 'zone/west-physics-yard', hour: 11, title: 'The west: the physics yard',
     where: '(-145, -100). Pressure plates, crates, see-saws, a ball run; lever at (-125, -117).',
     why: 'A toy box for the physics engine (Rapier): plates open a gate, crates tumble (src/world/west/physics.ts).',
-    async setup(G, g) { await MS.vista(G, g, -128, -92, -150, -104, { pitch: 0.18, zoom: 1.3 }); }, what: 'The physics yard: a plated floor, loose crates, the LOCK-UP building with its gate, ramps and see-saw frames.' },
+    async setup(G, g) { await MS.vista(G, g, -128, -92, -150, -104, { pitch: 0.18, zoom: 1.3 }); }, what: "Loose crates sit on the stone and iron paving. The Lock-up gate and its mechanical scale stand at left, with a seesaw and ramps in the yard." },
   { id: 'zone/west-zipline', use: 'golden:zipline-into-town', title: 'The west: the long zipline into town',
     where: 'From the tower at (-52, 30 m up, -159) down into Brasswick; 16:30.',
-    why: 'Golden frame 20: speed and a composed view of the town on the way in.', what: 'On the zipline over the town wall into Brasswick: the cable, the town\'s roofs and lit signs below, autumn trees, the hero hanging from the line at left.' },
+    why: 'Golden frame 20: speed and a composed view of the town on the way in.', what: "Rook hangs from the cable above Brasswick. Slate and clay roofs, lit workshop signs and crenellated walls pass underneath." },
   { id: 'zone/west-climb-yard', hour: 14, title: 'The west: the climb yard',
     where: '(-204, -62): scramble wall, ladders, rope bridges; the summit ledge at (-230, -76).',
     why: 'Vertical play in the peaceful half (src/world/west/climb.ts).',
-    async setup(G, g) { await MS.vista(G, g, -186, -52, -212, -68, { pitch: 0.2, zoom: 1.35 }); }, what: 'The climb yard: a SUMMIT CLIMB sign (wall, bridge, ladder; ring the summit bell), the scramble frames and a rope bridge on the cliff behind.' },
+    async setup(G, g) { await MS.vista(G, g, -186, -52, -212, -68, { pitch: 0.2, zoom: 1.35 }); }, what: "A posted route marks the Summit Climb. A cut-stone arch, raised platforms and cable work stand against the quarried face just beyond the approach." },
   { id: 'zone/west-rock-lookout', use: 'golden:rock-lookout', title: 'The west: the Rock lookout',
     where: 'The bench on the Rock (-179, 39 m up, -199), with its vista camera; 15:30.',
-    why: 'Golden frame 18: the zone\'s big vista, earned by a climb.', what: 'The Rock\'s lookout bench with its vista camera (HUD hidden, letterboxed): the whole west half below, a water tower, autumn trees and the far mountains.' },
+    why: 'Golden frame 18: the zone\'s big vista, earned by a climb.', what: "From the Rock’s bench, the range and its water tower sit below a long aqueduct. Quarry cliffs rise across the valley in the afternoon light." },
   { id: 'zone/west-hover-park', hour: 15, title: 'The west: the hoverboard park',
     where: '(-67, 187), south-west of town; the board rack is at (-40, 159).',
     why: 'Kickers, a halfpipe, rails and a bowl for the hoverboard (src/world/west/hover.ts).',
-    async setup(G, g) { await MS.vista(G, g, -50, 190, -70, 188, { pitch: 0.3, zoom: 1.6 }); }, what: 'The hoverboard park: a long slab with kickers, a grind rail and a sunken bowl, cyan rings and trees beyond, the rock wall behind.' },
+    async setup(G, g) { await MS.vista(G, g, -50, 190, -70, 188, { pitch: 0.3, zoom: 1.6 }); }, what: "A kick ramp and its handrail break up the long paved deck. The tree line and sheer quarry face rise beyond the park." },
   { id: 'zone/west-movers-run', hour: 13, title: 'The west: the movers run',
     where: '(-70, 96): moving platforms, lifts and conveyors.',
     why: 'A timed platform course (src/world/west/moversrun.ts).',
-    async setup(G, g) { await MS.vista(G, g, -70, 80, -70, 100, { pitch: 0.3, zoom: 1.6 }); }, what: 'The movers run\'s start: a lit MOVERS RUN sign (\'Timed run over the vat. Fall in, try again\'), the moving platforms and gantries over the cyan vat behind it.' },
+    async setup(G, g) { await MS.vista(G, g, -70, 80, -70, 100, { pitch: 0.3, zoom: 1.6 }); }, what: "The Movers Run instructions mark the start in front of a trough filled with blue water. Steel platform edges and timber gantries trace the crossing." },
 
   // interiors and set pieces
   { id: 'zone/vault-portal', hour: 12, title: 'The Training Vault portal',
@@ -434,8 +434,11 @@ const MEDIA_SHOTS = [
       await G.secs(0.5); g.arena.retry = true;
       g.player.teleport(80, -180, -96, MPI); g.player.invuln = 600;
       await G.until(() => g.arena.stage === 'fight', 900);
-      G.camTrack(g.arena.titan, -0.18, 1.5, 0.1); await G.secs(1.0); G.quiet();
-    }, what: 'The Crate Titan at the far end of its arena in phase 1 (Stacked), the hero small in the foreground on the runway, the boss bar at the top. Weak: from the door the Titan is small; the clip clips/titan-fist shows its scale.' },
+      const titan = g.arena.titan;
+      g.player.teleport(titan.pos.x,titan.pos.y,titan.pos.z+6.8,MPI);
+      g.combat.target=titan; g.mobs.inCombat=6; titan.aggro=true;
+      G.camTrack(titan, 0.12, 1.04, 0.04); await G.secs(1.5); G.quiet();
+    }, what: "Rook stands at the Titan’s feet in the arena. The boss fills most of the frame, with its head, gauntlets, feet and target bar visible at melee distance." },
 
   // ================================================================ features
   { id: 'features/opening-shot', use: 'golden:first-frame', dev: false, title: 'The first frame after Start',
@@ -449,27 +452,31 @@ const MEDIA_SHOTS = [
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(2); G.weapon('trainer_bow', 1);
       g.quests.accept('b1_holes'); await G.secs(0.5);
-      G.place(66, -2, Math.atan2(82 - 66, -24 + 2)); G.camBehind(82, -24, 0.04, 1.2);
-      await G.secs(1.2); G.quiet();
-    }, what: 'Count the Holes, step one: \'Mite nest: scope it, first person or aim, then hold on the nest\', in the Crate Fields by the Tally board. The scope step itself is not shown here.' },
+      G.place(92, -19, Math.atan2(-10,-5));
+      g.view.apply('first', true); G.camFree(); await G.frames(12);
+      const target = g.player.pos.clone().set(82,g.terrain.h(82,-24)+0.9,-24);
+      const direction = target.sub(g.camera.position);
+      G.cam(Math.atan2(direction.x,direction.z)-MPI, -Math.atan2(direction.y,Math.hypot(direction.x,direction.z)));
+      await G.secs(0.65); G.quiet();
+    }, what: "Rook sights a mite nest in first person. The Mite Nest timer records a partial survey while the player holds the nest in view." },
   { id: 'features/field-sabotage', hour: 21.5, title: 'Field quest: sabotage a burrow at night',
     where: 'Lid on It, band 1: seal three burrows, the first at (92, -30).',
     why: 'A channel that a hit breaks; a charge set next to an awake mite brings the family up (src/systems/objectives/steps.ts).',
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(3);
-      g.state.d.quests = g.state.d.quests || {}; g.quests.accept('b1_holes'); g.quests.accept('b1_lid'); await G.secs(0.5);
-      G.place(86, -26, Math.atan2(92 - 86, -30 + 26)); G.camBehind(92, -30, 0.12, 1.1, 0.3);
-      await G.secs(1.4); G.quiet();
-    }, what: 'Count the Holes at night: the hero beside a mite burrow by a pond, the night-shift notice in chat, Tallyline\'s lamps behind.' },
+      g.state.d.quests.b1_holes = { state: 'done', prog: [3] }; g.quests.accept('b1_lid'); await G.secs(0.5);
+      G.place(90.7, -29, Math.atan2(1.3, -1)); G.camBehind(92, -30, 0.21, 0.93, 0.32);
+      await G.frames(12); G.use('fq_b1_lid_dev0'); await G.secs(1.1); G.quiet();
+    }, what: "Rook sets a charge by the water after dark. The charge timer runs above the field while the Lid on It tracker counts sealed burrows." },
   { id: 'features/field-escort', hour: 10, title: 'Field quest: escort',
     where: 'Dead Freight, band 2: walk Hob from (70, 104) up the trail to the north crane.',
     why: 'An escort with two ambushes; if Hob goes down the step resets, the quest stays in hand (docs/AAA-PLAN.md).',
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(4);
       g.quests.accept('b2_freight'); await G.secs(0.5);
-      G.place(66, 98, Math.atan2(70 - 66, 104 - 98)); G.camBehind(70, 104, 0.1, 1.2, 0.3);
-      await G.secs(1.5); G.quiet();
-    }, what: 'Dead Freight at Berth Nine: \'Walk Hob to the north crane\', the camp stall and board, the giver\'s waypoint. Weak: Hob is not clearly in frame.' },
+      G.place(71.2, 103, Math.atan2(-1.2, 1)); G.camBehind(68, 106, 0.09, 0.86, 0.12);
+      G.use('fq_b2_freight_go'); await G.secs(0.85); G.quiet();
+    }, what: "Hob sets off through the loading yard with Rook behind him. His health and Moving status appear above the suspended freight." },
   { id: 'features/field-puzzle', hour: 15, title: 'Field quest: the lamp-order puzzle',
     where: 'True North, band 3: watch the theodolite lamp at (178, 141), then reset the stakes in its order.',
     why: 'A puzzle step in the open world; the wrong stake resets it (src/systems/objectives/steps.ts).',
@@ -485,9 +492,9 @@ const MEDIA_SHOTS = [
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(10);
       g.quests.accept('b4_hot'); await G.secs(0.5);
-      G.place(196, -6, Math.atan2(188 - 196, -2 + 6)); G.camBehind(188, -2, 0.1, 1.3);
-      await G.secs(1.5); G.quiet();
-    }, what: 'Hot Delivery in the Slagworks: \'Run a hot ingot to the sluice\', the furnace chimney, the road and the sluice gate ahead. The run\'s timer is not yet running in this frame.' },
+      G.place(201.1, -8.6, Math.atan2(-13.1, 6.6)); G.camBehind(188, -2, 0.1, 1.08);
+      G.use('fq_b4_hot_run'); await G.secs(1.25); G.quiet();
+    }, what: "The ingot timer counts down as the hot freight leaves Cinder Gate. The first pair of striped gateposts marks the route across the cobbles." },
   { id: 'features/bounty', use: 'hm:first-minute', title: 'Bounties and a crate drop',
     where: 'Out in the bands: a bounty line in the tracker column.',
     why: 'Bounties are priced in kills (at most 3.5 kills\' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).', what: 'A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.' },
@@ -538,7 +545,7 @@ const MEDIA_SHOTS = [
       await G.secs(1.5); G.quiet();
     }, what: 'A cratefall landing: CRATEFALL 0:32, 15 m, landing in the tracker, a Crate Mite targeted nearby. Weak: the crate and its beam are out of frame; the timer is the only sign of the event.' },
   { id: 'features/horse', use: 'golden:riding-course', title: 'Mounts: the horse',
-    where: 'Borrowed from the stable; the riding course (-125, 82).', why: 'A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).', what: 'The loaner horse on the riding course: lap timer and ring count, cyan rings over the lake, low sun.' },
+    where: 'Borrowed from the stable; the riding course (-125, 82).', why: 'A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).', what: "Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run." },
   { id: 'features/hoverboard', hour: 14, title: 'Mounts: the hoverboard',
     where: 'The board rack at (-40, 159); the hoverboard park (-67, 187).', why: 'Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).',
     async setup(G, g) {
