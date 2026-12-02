@@ -201,8 +201,9 @@ ${STORY_GLSL}`)
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.13, 1.10, 1.04) + 0.01, topP);
   vec3 alb = cm.rgb * mix(sA.rgb * 1.25, rA.rgb * 1.2, rw);
   alb *= (0.86 + 0.3 * macro + 0.1 * macro2) * mix(1.0, 0.62, cm.a * (1.0 - rw));
-  // sunlit earth and dry grass are rich, not chalky: deepen the ground's colour around its own grey and warm it
-  { float gl = dot(alb, vec3(0.3, 0.55, 0.15)); alb = mix(alb, max(gl + (alb - gl) * mix(1.15, 1.3, dW), 0.0) * mix(vec3(0.95, 0.875, 0.78), vec3(1.0, 0.83, 0.71), dW), 1.0 - rw); }
+  // Earth takes its hue from the soil map. Rain and the directional sun provide the colour shifts.
+  float soilLuma = dot(alb, vec3(.27,.56,.17));
+  alb = mix(alb, mix(vec3(soilLuma),alb,.85),dW*(1.0-rw));
   gTerrR = mix(sA.a, rA.a, rw);
   // leaf litter under the crowns: the painted litter tile, keeping only its leaves, thinning to the rim
   if (st.a > 0.02) {
@@ -227,7 +228,7 @@ ${STORY_GLSL}`)
     float vein = (1.0 - smoothstep(0.005, 0.02, abs(vq - 0.5))) * smoothstep(0.3, 0.5, macro);
     vec3 ga = mix(vec3(0.125, 0.17, 0.225), vec3(0.045, 0.05, 0.065), drift * 0.9) * (0.7 + 0.6 * ripple) * plate;
     ga *= 1.0 - crack * 0.6;
-    ga = mix(ga, vec3(0.45, 0.85, 0.95), vein * 0.85);
+    ga = mix(ga, vec3(0.36, 0.49, 0.51), vein * 0.62);
     alb = mix(alb, ga, glass);
     gTerrR = mix(gTerrR, mix(0.38, 0.85, max(drift, crack)), glass);
   }

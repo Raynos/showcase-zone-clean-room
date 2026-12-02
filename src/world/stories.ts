@@ -148,14 +148,15 @@ void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 t
       float fw = fwidth(d);
       float vis = ruts * tPatch * (1.0 - smoothstep(0.16, 0.45, fw)) * (1.0 - smoothstep(45.0, 70.0, camD));
       if (vis > 0.0) {
-        float rut = 1.0 - smoothstep(0.12, 0.17, e + (nz2.r - 0.5) * 0.05);
+        float abrasion = e + (nz2.r - 0.5) * 0.14 + (nz.g - 0.5) * 0.065;
+        float rut = (1.0 - smoothstep(0.09, 0.22, abrasion)) * mix(.50,1.0,nz2.a);
         float lip = smoothstep(0.15, 0.2, e) * (1.0 - smoothstep(0.22, 0.4, e));
         // the line's heading from the field's own gradient: tread runs across it
         vec2 g = vec2(storyTrackD(wp.xz + vec2(0.35, 0.0)) - d, storyTrackD(wp.xz + vec2(0.0, 0.35)) - d);
         vec2 gn = g / max(length(g), 1e-4);
         float along = dot(wp.xz, vec2(-gn.y, gn.x));
         float tread = smoothstep(0.35, 0.5, abs(fract(along * 3.4 + e * 2.2) - 0.5) * 2.0);
-        alb = mix(alb, alb * mix(0.42, 0.66, tread), rut * vis);
+        alb = mix(alb, alb * mix(0.51, 0.78, tread), rut * vis);
         alb = mix(alb, alb * 1.18 + 0.02, lip * vis * 0.8);
         // the groove walls face in toward the rut's middle; the lip leans out
         float sgn = sign(d - ${GAUGE.toFixed(2)});
