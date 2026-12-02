@@ -333,7 +333,7 @@ export function instantiate(name: string, palette: Palette = {}, hide?: (bone: s
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh;
     else if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
-  const groom = name === 'rook';
+  const groom = name === 'rook' || name === 'folk' || name === 'adv';
   const material = new ModelMaterial(a.texture, {}, groom);
   if (groom) mesh.customDepthMaterial = groomShadow(a.texture);
   material.setPalette(palette);

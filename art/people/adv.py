@@ -42,7 +42,7 @@ ROWS = B.TORSO + B.YOKE[1:]
 NEAR_FAR = ((1, False), (2, True))
 
 # what the adventurers keep of the townsfolk's wardrobe
-KEEP_FOLK = {'hairBase', 'hairTop', 'hairShort', 'hairSwept', 'hairLong', 'hairMohawk', 'hairPonytail', 'hairBraid', 'hairBraidSides', 'hairBob',
+KEEP_FOLK = {'hairBase', 'hairTop', 'hairShort', 'hairSwept', 'hairLong', 'hairLongLower', 'hairMohawk', 'hairPonytail', 'hairBraid', 'hairBraidSides', 'hairBob',
              'hatGoggles', 'hatBandana', 'beard', 'moustache', 'goatee', 'lines', 'glasses', 'quiver', 'bandolier', 'bracers', 'kneepads'}
 
 
@@ -906,6 +906,7 @@ def stats(m):
 
 def make():
     m = Model('adv')
+    m.finish_atlas = F.folk_hair.finish_atlas
     B.skeleton(m)
     B.pelvis(m, 'bottom', lod=1); B.pelvis(m, 'bottom', seg=8, texel=0.5, lod=2)
     B.legs(m, 'bottom', lod=1); B.legs(m, 'bottom', seg=6, texel=0.5, lod=2)

@@ -118,13 +118,15 @@ export function fitLook(look: HumanLook): Fit {
   const wears = new Set<string>();
   const hat = look.hat ?? 'none', style = look.hairStyle ?? 'short', covered = COVERS.has(hat);
   if (style !== 'bald') {
-    if (hat === 'weldmask' || hat === 'strawhat') wears.add('hairUnderBand');
-    else if (style !== 'mohawk') wears.add('hairBase');
+    const hasFullHair = style === 'curly' || style === 'long';
+    if (hat === 'weldmask' || hat === 'strawhat' || hat === 'hood') wears.add('hairUnderBand');
+    else if (style !== 'mohawk' && (!hasFullHair || covered)) wears.add('hairBase');
     // what sits on the crown goes under a covering hat; what hangs behind stays
     if (style === 'bun' && hat === 'strawhat') wears.add('hairLowBun');
-    else if (!covered || style === 'bun' || style === 'long' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style));
+    else if (!covered || style === 'bun' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style));
+    if (style === 'long' && hat !== 'hood') wears.add('hairLongLower');
     if (style === 'braid' && hat !== 'strawhat') wears.add('hairBraidSides');
-    if (!covered && style !== 'mohawk' && style !== 'curly' && style !== 'swept') wears.add('hairTop');
+    if (!covered && style !== 'mohawk' && style !== 'curly' && style !== 'long' && style !== 'swept') wears.add('hairTop');
   }
   if (hat !== 'none') wears.add('hat' + cap(hat));
   for (const e of ex) wears.add(e);
@@ -157,10 +159,11 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
   const crown = [...wears].some((w) => COVERS_CROWN.has(w)), helm = [...wears].some((w) => COVERS_HEAD.has(w));
   const style = look.hairStyle ?? 'short';
   if (style !== 'bald' && !helm) {
-    if (style !== 'mohawk') wears.add('hairBase');
-    if (!crown || style === 'long' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style === 'bun' || style === 'curly' ? 'short' : style));
+    if (style !== 'mohawk' && (style !== 'long' || crown)) wears.add('hairBase');
+    if (!crown || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style === 'bun' || style === 'curly' ? 'short' : style));
+    if (style === 'long') wears.add('hairLongLower');
     if (style === 'braid') wears.add('hairBraidSides');
-    if (!crown && style !== 'mohawk' && style !== 'swept') wears.add('hairTop');
+    if (!crown && style !== 'mohawk' && style !== 'long' && style !== 'swept') wears.add('hairTop');
   }
   if (o.age === 'elder') wears.add('lines');
   if (look.weaponId) wears.add(weaponTag(look.weaponId));

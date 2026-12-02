@@ -166,11 +166,13 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const HAIR = SLOTS.indexOf('hair');
       // The field crop's cards already follow the scalp. Keep the highlights
       // on their individual bends as the head turns in sunlight.
-      const hairBlend = fit.model === 'rook' ? .12 : .72;
+      const fittedHair = new Set([B.opt_hairCurly, B.opt_hairLong, B.opt_hairLongLower].filter(Boolean).map(bone => sk.bones.indexOf(bone)));
+      const cropBlend = fit.model === 'rook' ? .12 : .72;
       for (let v = 0; v < pos.count; v++) {
         const sl = Math.floor((slot.getX(v) + 0.5) % 32), b = si.getX(v);
         if (sl !== HAIR || brows.has(b) || pos.getY(v) <= c.y - 0.2) continue;
         _nv.set(pos.getX(v) - c.x, pos.getY(v) - c.y, pos.getZ(v) - c.z).normalize();
+        const hairBlend = fittedHair.has(b) ? .27 : cropBlend;
         _nv.multiplyScalar(hairBlend).add(_nw.set(nor.getX(v), nor.getY(v), nor.getZ(v)).multiplyScalar(1 - hairBlend)).normalize();
         nor.setXYZ(v, _nv.x, _nv.y, _nv.z);
       }

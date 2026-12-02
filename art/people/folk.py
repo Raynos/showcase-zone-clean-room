@@ -27,7 +27,7 @@ from lib.kit import Model, PI
 from people import base as B
 from people import head as H
 from people import rook as K
-from people import weldshield
+from people import folk_hair, weldshield
 from people.base import At, HC, HR, SK, SIDES, Y_CHEST, Y_SHOULDER
 
 TEX = 1024
@@ -77,21 +77,6 @@ def face_mass(m, tag, lod, A, y_top, y_bot, rows, grow, drop=None):
 
 
 # ---- hair ------------------------------------------------------------------------------------
-def dirb(a, dy):
-    """Unit direction at angle a round the back of the head (0 = straight back) and height dy."""
-    c = math.sqrt(max(0.0, 1 - dy * dy))
-    return (math.sin(a) * c, dy, -math.cos(a) * c)
-
-
-def hang(m, a, dy0, length, w, sway=0.0, inward=0.012, n=4, prof=B.LOCK):
-    """A lock that leaves the head at (a, dy0) round the back and hangs `length` below it."""
-    p0 = B.on_skull(*dirb(a, dy0 + 0.3), out=0.006)
-    p1 = B.on_skull(*dirb(a, dy0), out=0.016)
-    out = np.array([math.sin(a), 0.0, -math.cos(a)])
-    pts = [p0, p1] + [p1 + np.array([sway * u, -length * u, 0.0]) - out * inward * u for u in ([0.55, 1.0] if n == 4 else [0.35, 0.7, 1.0])]
-    B.lockp(m, pts, [out] * len(pts), w, prof=prof)
-
-
 def hair(m):
     opt(m, 'hairBase', 'head')
     B.scalp(m, lod=1); B.scalp(m, lod=2)
@@ -136,13 +121,11 @@ def hair(m):
     knot = B.on_skull(0, -.34, -.94, .020)
     m.sphere(.049, 14, 9, at=tuple(knot), scale=(1.14,.82,.85))
 
-    # long: locks down the back to the shoulder blades, one in front of each ear
-    opt(m, 'hairLong', 'head'); B.hair(m).mat(lod=1)
-    for i, a in enumerate((-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5)):
-        hang(m, a, -0.1, 0.25 - 0.04 * abs(a) + 0.02 * (i % 2), 0.058, sway=0.012 * (1 if i % 2 else -1), inward=0.03 + 0.02 * abs(math.cos(a)))
-    for k in (1, -1):
-        p0 = B.on_skull(k * 0.86, 0.4, 0.3, 0.004); p1 = B.on_skull(k * 0.95, 0.0, 0.3, 0.014)
-        B.lockp(m, [p0, p1, p1 + np.array([k * 0.006, -0.1, 0.004]), p1 + np.array([k * 0.0, -0.2, 0.012])], [(k, 0, 0.2)] * 4, 0.036)
+    opt(m, 'hairLong', 'head')
+    folk_hair.build(m, 'long')
+    B.scalp(m, grow=.015, lod=2)
+    opt(m, 'hairLongLower', 'head')
+    folk_hair.build(m, 'long', lower=True)
     B.hair(m).mat(lod=2)
     rows = []
     for y, w, z in ((HC + 0.04, 0.15, -0.17), (HC - 0.12, 0.165, -0.15), (HC - 0.3, 0.12, -0.13)):
@@ -187,13 +170,10 @@ def hair(m):
         B.lock(m, (k * 0.8, 0.36, 0.42), (k * 0.25, 0.3, -0.9), 0.052, arch=0.006)
         B.lock(m, (k * 0.55, -0.2, -0.8), (k * 0.12, 0.1, -0.98), 0.05, arch=0.006)
 
-    # curls: round clumps crowding over the scalp
-    opt(m, 'hairCurly', 'head'); B.hair(m).mat(lod=1)
-    for i, d in enumerate(((0.0, 1.0, 0.05), (0.52, 0.8, 0.3), (-0.5, 0.8, 0.3), (0.0, 0.78, 0.6), (0.78, 0.55, -0.2), (-0.78, 0.55, -0.2), (0.42, 0.7, -0.6),
-                           (-0.4, 0.7, -0.6), (0.0, 0.36, -0.95), (0.62, 0.15, -0.8), (-0.62, 0.15, -0.8), (0.9, 0.3, 0.2), (-0.9, 0.3, 0.2))):
-        m.sphere(0.06 + 0.008 * B._rand(i, 9), 7, 5, at=tuple(B.on_skull(*d, out=0.014)), rot=(B._rand(i) * 3, B._rand(i, 2) * 3, 0), scale=(1.0, 0.88, 1.0))
+    opt(m, 'hairCurly', 'head')
+    folk_hair.build(m, 'curls')
     B.hair(m).mat(lod=2)
-    B.cap(m, lambda a: B.hairline(a) - 0.04, 0.05, edge=0.03, A=B.CAP_A_FAR, rows=(0.0, 0.4, 0.8))
+    B.cap(m, lambda a: B.hairline(a), .025, edge=.005, A=B.CAP_A_FAR, rows=(0,.35,.72))
 
     # a bob: cut straight above the brows, falling past the ears to the jaw, its edge turned under
     opt(m, 'hairBob', 'head')
@@ -317,12 +297,52 @@ def hats(m):
 
     # hood: frames the face, a rolled edge, a cowl lying on the shoulders
     opt(m, 'hatHood', 'head')
-    line = lambda a: tab([(0.0, 0.6), (0.5, 0.52), (0.8, 0.3), (1.0, -0.1), (1.14, -0.55), (1.3, -0.66), (PI, -0.66)], a)
-    B.cloth(m, 'top', 1.0).mat(lod=1)
-    B.cap(m, line, 0.026, edge=0.008, roll=0.014, A=[0.0, 0.3, 0.5, 0.8, 1.0, 1.14, 1.3, 1.7, 2.2, 2.7, PI])
-    m.torus(0.142, 0.04, 10, 5, at=(0, HC - 0.125, -0.012), rot=(0.25, 0, 0))
-    B.cloth(m, 'top', 0.5).mat(lod=2)
-    B.cap(m, line, 0.026, edge=0.02, A=B.CAP_A_FAR, rows=(0.0, 0.4, 0.8))
+    # Cut the opening from the forehead to the throat. Below the neck the same
+    # two panels flare over the cape, with extra cloth gathered at the nape.
+    # Each station gives height, half-width, front/back depths and face opening.
+    cut = [
+        (-.204,.220,.178,.220,.25),(-.198,.223,.180,.225,.28),
+        (-.177,.207,.155,.208,.41),(-.148,.178,.133,.194,.57),
+        (-.119,.169,.144,.203,.76),(-.080,.175,.163,.213,.91),
+        (-.028,.178,.173,.225,.98),(.022,.181,.189,.232,.98),
+        (.068,.179,.203,.235,.87),(.100,.172,.207,.231,.65),
+        (.123,.161,.187,.223,.38),(.139,.151,.179,.212,0),
+        (.156,.131,.154,.198,0),(.174,.103,.116,.168,0),
+        (.184,.072,.073,.136,0),(.186,.039,.034,.116,0),
+        (.183,.008,.009,.099,0)]
+    for lod,segments in ((1,40),(2,16)):
+        B.cloth(m,'top',1.35).mat(lod=lod)
+        rows=[]
+        for y,rx,front,back,opening in cut:
+            row=[]
+            for j in range(segments+1):
+                a=opening+(2*PI-2*opening)*j/segments
+                ca,sa=math.cos(a),math.sin(a)
+                # Gathered fullness at the shoulders flattens towards the crown.
+                gathers=1+(.055*math.cos(9*a+6*y)+.028*math.cos(5*a-8*y))*max(0,min(1,(-y+.052)/.18))
+                row.append((rx*sa*gathers, HC+y-.006*sa*sa,
+                            (front if ca>0 else back)*ca*gathers-.012))
+            rows.append(row)
+        shell = B.grid(m,rows,(0,HC,-.025))
+        m.p_type[m.v_prim[shell.start]]=7
+        # The lining turns back at the opening. Its inward-facing surface is
+        # visible above the far temple and behind the neck as the head turns.
+        lining=[(x*.978,HC+(y-HC)*.98,z*.976) for row in rows for x,y,z in row]
+        inward=[tuple(reversed([v-shell.start for v in f])) for f in m.F[-(len(rows)-1)*segments:]]
+        m.fixed(0x3a3930,surf='cloth',rough=.95,texel=.50,lod=lod)
+        m.mesh(lining,inward,recalc=False)
+        B.cloth(m,'top',1.35).mat(lod=lod)
+        # A narrow folded facing returns inside the opening. The seam runs up
+        # around the brow in one continuous piece and an underlayer shows at its edge.
+        last=next(i for i,station in enumerate(cut) if station[-1]==0)
+        edge=[r[0] for r in rows[:last+1]]+[r[-1] for r in reversed(rows[:last])]
+        inner=[(x*.97,y+.002,z-.009) for x,y,z in edge]
+        B.grid(m,[edge,inner],(0,HC,-.02))
+        m.tube(edge,.0038 if lod==1 else .004,seg=6 if lod==1 else 4)
+        if lod==1:
+            seam=[r[segments//2] for r in rows]
+            m.tube(seam,.0025,seg=5)
+            m.tube(rows[0],.0035,seg=5)
 
     opt(m, 'hatWeldmask', 'head')
     weldshield.build(m)
@@ -652,6 +672,7 @@ def placket(m):
 
 def make():
     m = Model('folk')
+    m.finish_atlas = folk_hair.finish_atlas
     B.skeleton(m)
     # the body twice: full detail for near instances, and a stand-in with a sixth of the triangles
     # that far instances and the baked crowd copies use instead (kit brush `lod`)
@@ -681,4 +702,11 @@ from people import complexion, workwear
 
 def post(rgba, gb, cover):
     out = B.face_post(B.people_post(rgba,gb,cover),gb,cover)
+    # Undyed warp shows through the faded green of the hood's weather side.
+    hood=cover & (np.rint(gb['pinfo'][...,1])==7)
+    if hood.any():
+        xyz=gb['pos'][hood]
+        grain=.014*np.sin(1930*xyz[:,0]+680*xyz[:,1]) * np.sin(1510*xyz[:,2]-910*xyz[:,1])
+        warm=np.array([.81,.73,.65])
+        out[...,:3][hood]=warm*(.88+.12*gb['ao'][...,0][hood]+grain)[:,None]
     return complexion.paint(workwear.paint(out,gb,cover,'folk'),gb,cover,'folk')

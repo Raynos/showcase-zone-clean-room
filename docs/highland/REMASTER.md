@@ -84,6 +84,8 @@ Rook ties the neckcloth on the shoulder opposite the sword grip. The simulated l
 
 Rook’s field crop follows an off-centre crown. Four layers turn above the ears and finish at different heights at the nape. The same strand cutouts shape the visible ends and the shadow. The upper row shows the previous hair. The lower row shows the field crop from the same three cameras. [In-game hair comparison](rook-hair.jpg) · [Epic’s guide to hair cards](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine)
 
+Granny Solder and Rivet Sal wear close curls fitted around the ears. Nell’s longer cut falls behind her collar. Juniper tucks hers inside a lined hood that opens around her face and flares over her cape. The comparison shows the same residents from the side in conversation. [Three resident comparisons](town-hair.jpg) · [Mesh and texture credits](../../art/people/mesh/NOTICE.md)
+
 Odell’s upper lip used to follow his jaw at the centre, leaving a strip of skin across his mouth during dialogue. The cast now uses the original head’s jaw weights, with separate upper and lower dental arches. The iris and pupil share a continuous surface with the white of the eye. These frames come from Odell speaking and blinking in the yard. The old build is above, the corrected build below. [Dialogue close-ups](odell-speech.jpg) · [Mesh and pigment credits](../../art/people/mesh/NOTICE.md)
 
 At the western farms and on the hay carts, two cords press into each bale. Cut stems, sheaths and their surface normals are generated from a fixed seed. The field scarecrows wear a tied work shirt and a slouched straw hat. [Western harvest yard](harvest-yard.jpg) · [Straw material generator](../../tools/tex/baled-straw.py)

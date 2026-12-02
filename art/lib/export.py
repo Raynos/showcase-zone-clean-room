@@ -134,6 +134,8 @@ def build(model: kit.Model, tex=512, ao_dist=0.3, edge_dist=0.03, samples=48, ma
     if post:
         painted = post(rgba, gb, cover)
         if painted is not None: rgba = painted
+    if hasattr(model, 'finish_atlas'):
+        rgba = model.finish_atlas(model, obj.data, rgba)
     tex_path = os.path.join(OUT, model.name + '.webp')
     rgba[..., 3] = np.maximum(rgba[..., 3], 3.0 / 255.0)   # lossy WebP discards colour under alpha 0
     bake.save_rgba(rgba, tex_path, quality)
@@ -142,7 +144,7 @@ def build(model: kit.Model, tex=512, ao_dist=0.3, edge_dist=0.03, samples=48, ma
     preview = os.path.join(OUT, 'preview', model.name + '.webp')
     if os.path.isfile(preview):
         step = tex // 256
-        small = rgba.reshape(256, step, 256, step, 4).mean(axis=(1, 3))
+        small = rgba.reshape(rgba.shape[0] // step, step, 256, step, 4).mean(axis=(1, 3))
         bake.save_rgba(small, preview, min(quality, 80))
     add_export_attributes(obj, model)
     aobj = rig(obj, model)
