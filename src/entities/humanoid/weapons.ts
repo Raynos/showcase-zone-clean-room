@@ -47,6 +47,37 @@ const SHAPE: Record<WeaponId, { tip: V3; base: V3; bow?: { y: number; z: number 
 /** Draw length from brace to full draw (m). */
 const DRAW_LEN = 0.44;
 
+/** Pose both the player's separate weapon and an adventurer's embedded copy. */
+function rigBow(model: WeaponModel, bones: Record<string, THREE.Bone>, own: string, rest: {y:number; z:number}) {
+  const nock = bones[own + '__nock'], arrow = bones[own + '__arrow'];
+  const upper = bones[own + '__upper'], lower = bones[own + '__lower'];
+  if (!nock || !arrow) return;
+  const pivot = upper?.position.y ?? 0;
+  const span = Math.hypot(rest.y - pivot, rest.z);
+  const neutral = Math.atan2(rest.z, rest.y - pivot);
+  let last = -1;
+  model.setDraw = (draw: number) => {
+    const d = THREE.MathUtils.clamp(draw, 0, 1);
+    if (Math.abs(d - last) < 1e-4) return;
+    last = d;
+    const z = rest.z - d * DRAW_LEN;
+    if (upper && lower) {
+      // In the stave's plane the tip stays on the limb's arc and one half-string from the nock.
+      const distance = Math.hypot(pivot, z);
+      const along = (span * span + distance * distance - rest.y * rest.y) / (2 * distance);
+      const across = Math.sqrt(Math.max(0, span * span - along * along));
+      const yTip = (-pivot * along - z * across) / distance;
+      const zTip = (z * along - pivot * across) / distance;
+      upper.rotation.x = Math.atan2(zTip, yTip) - neutral;
+      lower.rotation.x = -upper.rotation.x;
+    }
+    nock.position.z = z;
+    arrow.scale.setScalar(d > .04 ? 1 : 1e-4);
+    model.tip.position.set(0, 0, z);
+  };
+  model.setDraw(0);
+}
+
 /** The bone tag a weapon has inside the adventurers' model (art/people/adv.py `bone_tag`): shop_blade -> WshopBlade. */
 export function weaponTag(id: WeaponId): string {
   const p = id.split('_');
@@ -73,21 +104,7 @@ export function makeWeaponNodes(id: WeaponId, bones: Record<string, THREE.Bone>)
     node.name = name; node.position.set(...at);
     object.add(node); model[name] = node;
   }
-  const own = 'opt_' + weaponTag(id), nock = bones[own + '__nock'], arrow = bones[own + '__arrow'];
-  if (shape.bow && nock && arrow) {
-    const bw = shape.bow;
-    let last = -1;
-    model.setDraw = (draw: number) => {
-      const d = Math.max(0, Math.min(1, draw));
-      if (Math.abs(d - last) < 1e-4) return;
-      last = d;
-      const zn = bw.z - d * DRAW_LEN;
-      nock.position.z = zn;
-      arrow.scale.setScalar(d > 0.04 ? 1 : 1e-4);
-      tip.position.set(0, 0, zn);
-    };
-    model.setDraw(0);
-  }
+  if (shape.bow) rigBow(model, bones, 'opt_' + weaponTag(id), shape.bow);
   return model;
 }
 
@@ -114,20 +131,6 @@ export function makeWeaponModel(id: WeaponId): WeaponModel & { stats: { meshes: 
     node.name = name; node.position.set(...at);
     object.add(node); model[name] = node;
   }
-  if (shape.bow) {
-    // the string's middle and the arrow ride the nock bone; the arrow shows only while drawing
-    const bw = shape.bow, nock = inst.bones[own + '__nock'], arrow = inst.bones[own + '__arrow'];
-    let last = -1;
-    model.setDraw = (draw: number) => {
-      const d = Math.max(0, Math.min(1, draw));
-      if (Math.abs(d - last) < 1e-4) return;
-      last = d;
-      const zn = bw.z - d * DRAW_LEN;
-      nock.position.z = zn;
-      arrow.scale.setScalar(d > 0.04 ? 1 : 1e-4);
-      tip.position.set(0, 0, zn);
-    };
-    model.setDraw(0);
-  }
+  if (shape.bow) rigBow(model, inst.bones, own, shape.bow);
   return model;
 }

@@ -104,6 +104,24 @@ def pack(name, builders):
     return m
 
 
+def bow_limbs(m, wid, first):
+    """Skin the stave, end fittings and cable returns together, keeping the riser rigid."""
+    root = 'opt_' + wid
+    m.bone(root + '__upper', root, (0,.16,0))
+    m.bone(root + '__lower', root, (0,-.16,0))
+    origin = m.bone_pos(root).y
+    if m.weights is None:
+        m.weights = {}
+    for vertex in range(first, len(m.V)):
+        y = m.V[vertex][1] - origin
+        u = min(1, max(0, (abs(y)-.16)/.30))
+        if u:
+            blend = u*u*(3-2*u)
+            limb = root + ('__upper' if y > 0 else '__lower')
+            m.weights[vertex] = [(limb,1)] if blend == 1 else [(root,1-blend),(limb,blend)]
+    m.on(root)
+
+
 def string_and_arrow(m, wid, y, z, kind, r=0.0035):
     """
     The string runs from each limb tip to the nock bone; pulling the nock back draws it. The
@@ -121,7 +139,8 @@ def string_and_arrow(m, wid, y, z, kind, r=0.0035):
         vs = list(m.loft([ring(s * y, 0.0), ring(0.0, 0.0)]))
         # the limb end of each half stays on the bow, the middle rides the nock
         for i, v in enumerate(vs):
-            m.weights[v] = [(root, 1.0)] if i < 3 else [(nock, 1.0)]
+            limb = root + ('__upper' if s > 0 else '__lower')
+            m.weights[v] = [(limb if i < 3 else nock, 1.0)]
     arrow = root + '__arrow'
     m.bone(arrow, nock, (0, 0, 0))
     m.on(arrow)
@@ -354,35 +373,49 @@ def stormrod(m, wid):
 
 # ============================================================================== bows
 def trainer_bow(m, wid):
-    """A laminated practice recurve with a cord grip."""
-    pts = [(0, -0.7, -0.1), (0, -0.67, -0.132), (0, -0.64, -0.145), (0, -0.55, -0.138), (0, -0.45, -0.115), (0, -0.32, -0.07), (0, -0.2, -0.03), (0, -0.1, -0.005),
-           (0, 0, 0.004), (0, 0.1, -0.005), (0, 0.2, -0.03), (0, 0.32, -0.07), (0, 0.45, -0.115), (0, 0.55, -0.138), (0, 0.64, -0.145), (0, 0.67, -0.132), (0, 0.7, -0.1)]
-    wood(m, WOOD, 1.3)
-    rings = []
-    for i, (x, y, z) in enumerate(pts):
-        t = abs(i - 8) / 8
-        w = 0.024 * (1 - 0.35 * t); d = 0.014 * (1 - 0.3 * t)
-        # the section turns with the curve so the belly always faces the archer
-        tz = pts[min(i + 1, 16)][2] - pts[max(i - 1, 0)][2]; ty = pts[min(i + 1, 16)][1] - pts[max(i - 1, 0)][1]
-        L = math.hypot(tz, ty); ny, nz = -tz / L, ty / L
-        rings.append([(sx * w, y + ny * sd * d, z + nz * sd * d) for sx, sd in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-    m.loft(rings, smooth=False)
-    wood(m, 0x6e4a2a, 1.3)
-    m.box(0.05, 0.3, 0.008, at=(0, 0, 0.012), bevel=0.003)
-    wrap(m, ORANGE, NEAR)
-    m.cyl(0.024, 0.024, 0.15, 10, at=(0, 0, 0.002), scale=(1.1, 1, 1.25), bevel=0.004)
-    metal(m, DARK, NEAR)
-    m.box(0.05, 0.012, 0.03, at=(0.012, 0.085, 0.01), bevel=0.003)
-    for k in (-1, 1):
-        flat(m, CREAM, 1.2)
-        m.cyl(0.02, 0.02, 0.05, 8, at=(0, k * 0.665, -0.13), rot=(k * 0.7, 0, 0), scale=(1.3, 1, 0.9), bevel=0.003)
-        wrap(m, 0x9b815c, 1.3)
-        m.cyl(0.021, 0.021, 0.03, 8, at=(0, k * 0.3, -0.06), rot=(k * -0.33, 0, 0), scale=(1.35, 1, 0.9))
-    string_and_arrow(m, wid, 0.645, -0.14, 'wood')
+    """A backed ash bow with a horn belly, a stitched grip and horn overlays at the tips."""
+    first = len(m.V)
+    # Height, sweep, half-width and half-depth of the dressed stave.
+    profile = [(0,.005,.019,.023),(.08,.005,.021,.022),(.14,.002,.027,.020),
+               (.23,-.018,.032,.0145),(.34,-.061,.031,.0115),(.46,-.109,.025,.009),
+               (.55,-.143,.019,.008),(.608,-.153,.014,.008),(.645,-.140,.012,.011),
+               (.677,-.119,.009,.009),(.695,-.112,.004,.004)]
+    stations = [(-y,z,w,d) for y,z,w,d in reversed(profile[1:])] + profile
+    wood(m, 0x9f7448, 1.7)
+    m.loft([[(x*w,y,z+k*d) for x,k in ((-.68,-1),(.68,-1),(1,-.5),(1,.55),(.72,1),(-.72,1),(-1,.55),(-1,-.5))]
+            for y,z,w,d in stations])
+    # The cream sapwood back and the darker laminations run the full bend.
+    for face, colour in ((1,0xb9a074),(-1,0x634a38)):
+        wood(m, colour, 1.7)
+        m.loft([[(x*w,y,z+face*d*depth) for x,depth in
+                 ((-.71,1.0),(-.65,1.12),(.65,1.12),(.71,1.0))]
+                for y,z,w,d in stations])
+    leather(m, 0x6f4833, NEAR)
+    m.lathe([(.020,-.089),(.026,-.080),(.024,-.044),(.023,.007),(.025,.055),(.022,.078)],
+            18,at=(0,0,.005),scale=(1,1,1.20))
+    # The diagonal saddle stitches stay on the leather grip.
+    flat(m, 0xb5a583, NEAR)
+    for i in range(10):
+        y = -.070 + .014*i
+        m.strut((-.005,y,-.022),(.003,y+.006,-.023),.0013)
+    metal(m, 0x817052, NEAR, rough=.53)
+    m.loft([[(-.021,y,z-.005),(.035,y,z-.005),(.035,y,z+.005),(-.021,y,z+.005)]
+            for y,z in ((.077,.007),(.087,.014))],smooth=False)
+    for sign in (1,-1):
+        leather(m, 0x4e443a, 1.4)
+        m.loft([[(-w,sign*y,z-d),(w,sign*y,z-d),(w,sign*y,z+d),(-w,sign*y,z+d)]
+                for y,z,w,d in ((.603,-.151,.015,.009),(.637,-.144,.014,.012),
+                                  (.656,-.134,.012,.011),(.688,-.114,.006,.007))])
+        flat(m,0xb3a386,1.4)
+        for y,z in ((.602,-.153),(.608,-.153)):
+            m.torus(.015,.0018,14,5,at=(0,sign*y,z),rot=(sign*.16,0,0),scale=(1,1,.70))
+    bow_limbs(m,wid,first)
+    string_and_arrow(m, wid, .645, -.14, 'wood')
 
 
 def tension_bow(m, wid):
     """A compound bow machined from plate: split limbs, cams, cables and a sight ring."""
+    first = len(m.V)
     rubber(m, RUBBER, NEAR)
     m.box(0.032, 0.17, 0.05, at=(0, 0, 0.004), bevel=0.012)
     for k in (-1, 1):
@@ -417,11 +450,13 @@ def tension_bow(m, wid):
     m.box(0.02, 0.006, 0.006, at=(0.03, 0.118, 0.05), bevel=0)
     glow(m, HOT, 1.18, NEAR)
     m.sphere(0.004, 6, 4, at=(0.045, 0.14, 0.05))
+    bow_limbs(m,wid,first)
     string_and_arrow(m, wid, 0.6, -0.155, 'steel')
 
 
 def arcstring(m, wid):
     """A bow of dark alloy whose string and arrows are light."""
+    first = len(m.V)
     pts = [(0, -0.68, -0.15), (0, -0.6, -0.132), (0, -0.5, -0.1), (0, -0.38, -0.06), (0, -0.26, -0.02), (0, -0.1, 0.02), (0, 0.1, 0.02), (0, 0.26, -0.02), (0, 0.38, -0.06), (0, 0.5, -0.1), (0, 0.6, -0.132), (0, 0.68, -0.15)]
     metal(m, 0x2c3440, 1.3, rough=0.45)
     rings = []
@@ -450,6 +485,7 @@ def arcstring(m, wid):
     m.sphere(0.022, 8, 6, at=(0, 0.105, 0.045))
     metal(m, GREY, NEAR)
     m.box(0.05, 0.012, 0.03, at=(0.012, 0.085, 0.02), bevel=0.003)
+    bow_limbs(m,wid,first)
     string_and_arrow(m, wid, 0.675, -0.15, 'arc', r=0.0045)
 
 
