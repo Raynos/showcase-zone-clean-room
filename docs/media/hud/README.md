@@ -51,7 +51,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Walking in Brasswick with nothing to fight: health and energy top left, minimap and place name top right, the tracked quest under the bars, and only the stick, the attack button, dodge, jump and the dash and skill buttons that are unlocked. A guide line on the cobbles leads to the next giver.
+- **What:** In Brasswick, the player’s bars and tracked quest sit opposite the minimap. The brass waypoint remains visible over the plaza while the contextual controls leave room for the town.
 - **Where:** Brasswick plaza, level 3, first quest tracked, a Talk prompt up.
 - **Why:** Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).
 - **Staged by:** `hm:town-idle` in `tools/media/shots.js`.
@@ -77,16 +77,16 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Foreman Unit 7 with its DEADLINE timer under the target bar ('Break it before the whistle'). The clock is the elite's mechanic, so it sits on the target frame, not in a separate widget.
-- **Where:** Foreman Unit 7 staged in the Crate Fields; its deadline ring running.
+- **What:** Foreman Unit 7 advances while its Deadline bar counts down. The mechanic’s timer and the instruction to break it before the whistle sit under the boss health bar.
+- **Where:** Foreman Unit 7 staged in the Crate Fields, with its deadline running.
 - **Why:** Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).
-- **Staged by:** `hm:boss-clock` in `tools/media/shots.js`.
+- **Staged by:** `hm:boss-clock` plus its own setup in `tools/media/shots.js`.
 
 ## A gate elite in its shell
 
 ![A gate elite in its shell](elite-shield.jpg)
 
-- **What:** The Gatecrasher shelled behind its cyan shield with three larvae; the target frame names the state (SHELLED, 3 LARVAE) and the hint says what to do (sweep the larvae).
+- **What:** Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them.
 - **Where:** Gatecrasher staged in the Crate Fields with its larvae out.
 - **Why:** The state chip and a one-line answer sit under the target frame; the elite's introduction runs in the notice lane (docs/HUD.md).
 - **Staged by:** `hm:elite-shield` in `tools/media/shots.js`.
@@ -112,10 +112,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aimed down the scope: the world shrinks to a circle with a reticle, everything but the bars, minimap, stick and fire buttons dims away, and a hint reads 'Hold to draw, drag to aim, release to fire'.
-- **Where:** Rifle aimed, rounds spent: the left fire and reload are in.
+- **What:** The Rivet Rifle scope frames the dock crawler’s eye and lifting forks. The target bar sits above the scope. The touch layouts keep the fire, aim and reload controls within reach.
+- **Where:** Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.
 - **Why:** Aiming down sights always goes to first person, from either view (owner's ruling, docs/AAA-PLAN.md section 2).
-- **Staged by:** `hm:shooter-ads` in `tools/media/shots.js`.
 
 ## First person, sword drawn
 
@@ -270,7 +269,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 - **What:** The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.
 - **Where:** Map, Travel; or a signal post terminal.
-- **Why:** Signal posts unlock on approach; three lit, three unknown here (docs/AAA-PLAN.md, Fast travel).
+- **Why:** Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).
 - **Staged by:** `pn:map-travel` in `tools/media/shots.js`.
 
 ## Panel: the Tally Book
@@ -402,7 +401,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The title over a live shot of Brasswick: CRATEFALL, The Proving Yard, a Start button ('Level 1 in Brasswick to the Crate Titan'), Settings and the view toggle.
+- **What:** Cratefall: Highland Foundry opens over the live town. Enter Brasswick starts a new game at the east gate with Yardmaster Odell. Settings and the view toggle sit below it.
 - **Where:** Load the game without ?dev.
 - **Why:** The title sits over the live town scene (golden frame 1).
 - **Staged by:** `pn:title` in `tools/media/shots.js`.

@@ -332,7 +332,7 @@ const MEDIA_SHOTS = [
   { id: 'hud/quests', use: 'pn:quests-active', views: ['p', 'd'], title: 'Panel: quests',
     where: 'Menu tray, Quests (L on a desktop).', why: 'Active quests, one tracked; the tracked one drives the waypoint.', what: 'The quest log: First Day on the Yard tracked, its step (Crate Mites broken 0/5), the reward (XP, scrip, two repair kits) and Tracking, Map and Abandon.' },
   { id: 'hud/map-travel', use: 'pn:map-travel', title: 'Panel: fast travel over the map',
-    where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; three lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.' },
+    where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.' },
   { id: 'hud/tally-book', use: 'pn:tally-finds', title: 'Panel: the Tally Book',
     where: 'Menu tray, Tally.', why: 'One log of 155 finds across twelve kinds, with a clue for each missing entry (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book on its finds tab: 63 of 155 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.' },
   { id: 'hud/tally-sets', use: 'pn:tally-sets', title: 'Panel: Tally Book sets',
