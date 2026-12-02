@@ -4,6 +4,7 @@ import type { RAPIER } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, lerp, rand, smooth } from '../core/util';
 import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
+import { overloadSwitch, switchSignal, SWITCH_LIVE, SWITCH_REST } from './titan-switch';
 import { furnaceFloor } from './titan-floor';
 import { TransferLift } from './transferlift';
 import { barrierMat } from '../gfx/energy';
@@ -90,13 +91,7 @@ export function build(game: Game) {
     furnaceFloor(g);
     // ---------------- overload pylons (bases) ----------------
     for (const a of PYLON_A) {
-      const px = Math.sin(a) * PYLON_R, pz = Math.cos(a) * PYLON_R;
-      g.cyl(2.8, 3.2, 0.9, 12, { at: [px, 0.45, pz], color: PAL.concrete, layer: T.CONCRETE, col: true });
-      g.cyl(3.3, 3.3, 0.14, 12, { at: [px, 0.12, pz], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g.cyl(1.1, 1.5, 6.6, 10, { at: [px, 4.2, pz], color: PAL.slateLight, layer: T.TILE, col: true, grad: 0.8 });
-      for (let i = 0; i < 4; i++) g.torus(1.75 - i * 0.12, 0.2, 6, 18, { at: [px, 2.2 + i * 1.35, pz], rot: [Math.PI / 2, 0, 0], color: i % 2 ? PAL.orangeDeep : PAL.slateDark, layer: T.METAL });
-      g.cyl(1.5, 1.1, 0.7, 10, { at: [px, 7.7, pz], color: PAL.slateDeep, layer: T.METAL });
-      for (let i = 0; i < 3; i++) { const b = a + (i / 3) * TAU; g.box(0.16, 2.2, 0.16, { at: [px + Math.sin(b) * 1.35, 9.0, pz + Math.cos(b) * 1.35], rot: [Math.cos(b) * 0.3, 0, -Math.sin(b) * 0.3], color: PAL.slateDark, layer: T.METAL }); }
+      g.at(Math.sin(a)*PYLON_R,0,Math.cos(a)*PYLON_R,a,()=>overloadSwitch(g));
     }
     // ---------------- wall ring ----------------
     const W = (TAU * WR) / N + 0.55;
@@ -213,7 +208,7 @@ export function build(game: Game) {
 // ------------------------------------------------------------------------------------------------
 type Stage = 'idle' | 'wait' | 'intro' | 'assemble' | 'fight' | 'dying' | 'done';
 interface Timer { t: number; fn: () => void }
-interface Pylon extends Hittable { i: number; orb: THREE.Mesh; shaft: THREE.Mesh; lit: boolean; cool: number; flash: number; top: THREE.Vector3 }
+interface Pylon extends Hittable { i: number; glass: THREE.Mesh; signal: THREE.Mesh; lit: boolean; cool: number; flash: number; top: THREE.Vector3 }
 interface Drop { mesh: THREE.Mesh; x: number; z: number; state: 0 | 1 | 2 | 3; t: number; tele: Telegraph | null }
 interface Vent { k: number; t: number; tele: Telegraph | null; fire: Telegraph | null; glow?: Telegraph | null; tick: number }
 
@@ -346,13 +341,10 @@ export class Arena implements System {
     // ---- pylons ----
     PYLON_A.forEach((a, i) => {
       const px = X + Math.sin(a) * PYLON_R, pz = Z + Math.cos(a) * PYLON_R;
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), new THREE.MeshBasicMaterial({ color: 0x1a2a30 }));
-      orb.position.set(px, Y + 9.4, pz); this.group.add(orb);
-      const shaft = new THREE.Mesh(shaftGeo(2.0, 1.4, 40, 12), beamMat(0x5ef0ff, 0.8));
-      shaft.position.set(px, Y + 20, pz); shaft.visible = false; this.group.add(shaft);
+      const { signal, glass } = switchSignal(this.group, px, Y, pz, a);
       const pos = new THREE.Vector3(px, Y, pz);
       const p: Pylon = {
-        i, orb, shaft, lit: false, cool: 0, flash: 0, top: new THREE.Vector3(px, Y + 9.4, pz),
+        i, glass, signal, lit: false, cool: 0, flash: 0, top: new THREE.Vector3(px, Y + 9.4, pz),
         pos, radius: 2.4, height: 8, alive: true, targetable: false, name: 'Overload Pylon', level: LEVEL, hpFrac: 1, cls: 'elite',
         center: (out) => out.set(px, Y + 3.2, pz),
         takeHit: (h: HitInfo) => { if (!p.lit) return 0; this.overload(p); return Math.round(h.dmg); },
@@ -362,13 +354,13 @@ export class Arena implements System {
         enabled: () => g.interior === 'arena' && p.lit, onUse: () => this.overload(p) });
     });
     // ---- shield shell ----
-    this.shieldMat = barrierMat(0x5ef0ff, [52, 17]); this.shieldMat.uniforms.uOpen.value = 1;
+    this.shieldMat = barrierMat(0x85a8a2, [52, 17]); this.shieldMat.uniforms.uOpen.value = 1;
     this.shield = new THREE.Mesh(new THREE.CylinderGeometry(8.3, 8.3, 17, 36, 1, true), this.shieldMat);
     this.shield.visible = false; this.shield.renderOrder = 6; this.group.add(this.shield);
     // pylon -> core tether (while shielded) and the overload bolt
     const unit = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true);
-    this.tetherMat = boltMat(0x3fd0ff); this.tether = new THREE.Mesh(unit, this.tetherMat); this.tether.visible = false; this.tether.frustumCulled = false; this.tether.renderOrder = 7; this.group.add(this.tether);
-    this.boltM = boltMat(0x9ff4ff); this.bolt = new THREE.Mesh(unit, this.boltM); this.bolt.visible = false; this.bolt.frustumCulled = false; this.bolt.renderOrder = 7; this.group.add(this.bolt);
+    this.tetherMat = boltMat(0x92bbb3); this.tether = new THREE.Mesh(unit, this.tetherMat); this.tether.visible = false; this.tether.frustumCulled = false; this.tether.renderOrder = 7; this.group.add(this.tether);
+    this.boltM = boltMat(0xd8ddbc); this.bolt = new THREE.Mesh(unit, this.boltM); this.bolt.visible = false; this.bolt.frustumCulled = false; this.bolt.renderOrder = 7; this.group.add(this.bolt);
     // ---- hanging crates that come down in phase 2 ----
     for (const d of DROPS) {
       const cg = new Geo();
@@ -534,7 +526,7 @@ export class Arena implements System {
     for (const d of this.drops) { if (d.tele) fx.endTelegraph(d.tele); d.tele = null; d.state = 0; d.t = 0; d.mesh.visible = true; d.mesh.position.y = Y + CRATE_Y; }
     for (const v of this.vents) { fx.endTelegraph(v.tele); fx.endTelegraph(v.fire); fx.endTelegraph(v.glow ?? null); }
     this.vents.length = 0;
-    for (const p of this.pylons) { p.lit = false; p.targetable = false; p.cool = 0; p.shaft.visible = false; }
+    for (const p of this.pylons) { p.lit = false; p.targetable = false; p.cool = 0; p.flash = 0; p.signal.rotation.z = SWITCH_REST; (p.glass.material as THREE.MeshBasicMaterial).color.setHex(0x40524d); }
     this.tether.visible = false; this.bolt.visible = false; this.boltT = 0;
     this.lit = -1; this.shieldOn = false; this.shieldK = 0; this.shield.visible = false; this.shieldMat.uniforms.uOpen.value = 1;
     this.openT = 0; this.poseOv = null; this.holdDead = false;
@@ -815,9 +807,9 @@ export class Arena implements System {
     // the pylon furthest from being a chore: nearest to the player that was not used last
     let best = -1, bd = 1e9;
     for (const p of this.pylons) { if (p.i === this.lastPylon) continue; const d = Math.hypot(p.pos.x - g.player.pos.x, p.pos.z - g.player.pos.z); if (d < bd) { bd = d; best = p.i; } }
-    const p = this.pylons[best]; p.lit = true; p.targetable = true; p.shaft.visible = true; this.lit = best; this.lastPylon = best;
+    const p = this.pylons[best]; p.lit = true; p.targetable = true; this.lit = best; this.lastPylon = best;
     g.sfx('sentry_charge', { pos: m.pos }); g.sfx('shockwave', { pos: m.pos }); g.cameraRig.shake(0.4);
-    g.fx.ring(_v.set(m.pos.x, Y + 0.3, m.pos.z), 14, 0x5ef0ff, 0.6, 3);
+    g.fx.ring(_v.set(m.pos.x, Y + 0.3, m.pos.z), 14, 0xa2bdb2, 0.6, 1.6);
     g.hud.banner('SHIELDED', 'Overload the lit pylon', '');
     this.shieldHint = 0;
   }
@@ -825,12 +817,12 @@ export class Arena implements System {
     if (!this.shieldOn) return;
     const m = this.titan!;
     this.shieldOn = false; m.dmgTakenMul = 1;
-    if (this.lit >= 0) { const p = this.pylons[this.lit]; p.lit = false; p.targetable = false; p.shaft.visible = false; p.cool = 1; }
+    if (this.lit >= 0) { const p = this.pylons[this.lit]; p.lit = false; p.targetable = false; p.cool = 1; }
     this.lit = -1;
     if (burst) {
       this.core(_v);
-      this.game.fx.explosion(_v, 3.2, 0x5ef0ff);
-      this.game.fx.emit(_v, { count: 60, speed: [8, 22], life: [0.3, 0.8], size: [0.2, 0.5], color: 0x7ff0ff, color2: 0xffffff, glow: 4, sprite: SP.SHARD, gravity: 12, radius: 6 });
+      this.game.fx.dust(_v,10,1.9);
+      this.game.fx.emit(_v, { count: 18, speed: [5, 15], life: [0.2, 0.55], size: [0.08, 0.22], color: 0xcbd5ba, color2: 0xcd9254, glow: 1.5, sprite: SP.SHARD, gravity: 12, radius: 6 });
     }
   }
   private overload(p: Pylon) {
@@ -838,12 +830,13 @@ export class Arena implements System {
     if (!p.lit || !m || !m.alive || this.stage !== 'fight') return;
     this.core(_v2);
     this.boltT = 1; this.boltFrom.copy(p.top);
-    fx.flash(p.top, 0x5ef0ff, 200, 40, 0.5); fx.explosion(p.top, 1.6, 0x5ef0ff);
+    fx.flash(p.top,0xcbd0ad,65,15,.20);
+    fx.emit(p.top,{count:17,speed:[3,11],up:2,life:[.15,.45],size:[.04,.12],color:0xe1c098,color2:0x996837,glow:1.3,sprite:SP.EMBER,gravity:15});
     p.flash = 1;
     this.dropShield(true);
     g.sfx('explosion_big', { pos: m.pos }); g.sfx('sentry_zap', { pos: p.pos }); g.sfx('block');
     g.cameraRig.shake(0.9); g.cameraRig.punch(6); g.haptic(90); g.hitStop(0.12); g.slowMo(0.4, 0.6);
-    g.renderer.post.flash.set(0.5, 0.95, 1, 0.3);
+    g.renderer.post.flash.set(.72,.78,.64,.10);
     // damage window
     const open = 6.5;
     this.freeze(open); m.dmgTakenMul = 1.5; this.openT = open;
@@ -878,19 +871,20 @@ export class Arena implements System {
     // tether from the lit pylon to the core + periodic prompts
     if (this.shieldOn && this.lit >= 0) {
       const p = this.pylons[this.lit];
-      this.core(_v2); this.span(this.tether, p.top, _v2, 0.32 + Math.sin(this.t * 31) * 0.07 + Math.sin(this.t * 13) * 0.05);
-      this.tetherMat.uniforms.uK.value = 1.1 + Math.sin(this.t * 23) * 0.3;
-      if (Math.random() < dt * 5) fx.ring(_v.set(p.pos.x, Y + 0.3, p.pos.z), 5.5, 0x5ef0ff, 0.6, 2.5);
+      this.core(_v2); this.span(this.tether, p.top, _v2, .105 + Math.sin(this.t * 7) * .018);
+      this.tetherMat.uniforms.uK.value = .66 + Math.sin(this.t * 5) * .10;
       this.shieldHint += dt;
       if (this.shieldHint > 9) { this.shieldHint = 0; g.hud.toast('The Titan is shielded', 'warn', 'Run to the glowing pylon and overload it', 'bolt'); }
     }
     for (const p of this.pylons) {
       p.cool = Math.max(0, p.cool - dt / 20); p.flash = Math.max(0, p.flash - dt * 1.5);
-      const c = (p.orb.material as THREE.MeshBasicMaterial).color;
-      if (p.lit) { const k = 3.5 + Math.sin(this.t * 9) * 1.2; c.setRGB(0.37 * k, 0.94 * k, 1 * k); }
-      else if (p.flash > 0) c.setRGB(6 * p.flash + 0.3, 6 * p.flash + 0.2, 6 * p.flash + 0.2);
-      else c.setRGB(0.1 + p.cool * 0.9, 0.16 - p.cool * 0.08, 0.19 - p.cool * 0.12);
-      p.orb.scale.setScalar(p.lit ? 1 + Math.sin(this.t * 9) * 0.08 : 1);
+      const c = (p.glass.material as THREE.MeshBasicMaterial).color;
+      if (p.lit) { const k = 1.08 + Math.sin(this.t * 4) * .12; c.setRGB(.57*k,.89*k,.74*k); }
+      else if (p.flash > 0) c.setRGB(.06+1.7*p.flash,.08+1.2*p.flash,.07+.68*p.flash);
+      else c.setRGB(.051+p.cool*.42,.084+p.cool*.09,.075);
+      const target=p.lit?SWITCH_LIVE:SWITCH_REST;
+      p.signal.rotation.z += (target-p.signal.rotation.z)*(1-Math.exp(-dt*7));
+
     }
   }
 
