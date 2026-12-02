@@ -1,5 +1,5 @@
 // Stage phase two to isolate the four overload signals and the moving receiving gate.
-// Activate each switch with the proximity prompt in a phone viewport.
+// Activate each switch with the proximity prompt. In phase three, sample the warning, damage and slot emissions.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -43,6 +43,49 @@ async function inspect(G,g) {
   if (!await G.until(()=>weight.state===2 && weight.mesh.position.y<eye-.5,180))throw Error('Test weight did not drop');
   result.travel=weight.pin.position.z;
   if (!await G.until(()=>weight.state===3 && !weight.mesh.visible,180))throw Error('Test weight did not land');
+
+  // Advance just the vent director so the Titan's other attacks cannot produce a false hit.
+  const center = a.pylons[0].pos.clone().lerp(a.pylons[2].pos, .5);
+  a.titan.phase = 3;
+  a.titan.state = 'chase';
+  a.transT = 0;
+  const vent = result.vents = { banks: [], marks: 0, emissions: 0, outsideSlot: 0, damage: [] };
+  const originalEmit = g.fx.emit, originalMark = g.fx.telegraph, originalHit = g.combat.hurtPlayer;
+  let hits = 0;
+  try {
+    g.combat.hurtPlayer = () => { hits++; };
+    g.fx.telegraph = function (opts) {
+      if (opts.hold) vent.marks++;
+      return originalMark.call(this, opts);
+    };
+    g.fx.emit = (pos) => {
+      const x = pos.x - center.x, z = pos.z - center.z;
+      const yaw = Math.round(Math.atan2(x,z) / (Math.PI/4)) * Math.PI/4;
+      const r = x*Math.sin(yaw) + z*Math.cos(yaw);
+      const side = Math.abs(x*Math.cos(yaw) - z*Math.sin(yaw));
+      // Sixteen service panels from r=12 to 54; nine louvres and two banks per panel.
+      const withinPanel = (r-12) % 2.625;
+      const pitch = (2.625-.12)/9, withinPitch = (withinPanel-.18) % pitch;
+      vent.emissions++;
+      if (r <= 12 || r >= 54 || side <= .085 || side >= .98 ||
+          withinPitch <= .121 || Math.abs(pos.y-center.y-.07) > .02) vent.outsideSlot++;
+    };
+    for (const [k, elapsed] of [0,42,86].entries()) {
+      a.ventT = 0; a.ventK = k; a.p3T = elapsed; hits = 0;
+      const place = (angle) => g.player.pos.set(center.x+30*Math.sin(angle),center.y+.3,center.z+30*Math.cos(angle));
+      const advance = (frames) => { for(let n=0;n<frames;n++)a.updateVents(1/60); };
+      place(k*Math.PI/4); advance(97);
+      vent.banks.push(a.vents.length);
+      const warning = hits;
+      advance(26);
+      const hot = hits;
+      place((k+1)*Math.PI/4); advance(134);
+      vent.damage.push([warning,hot,hits,a.vents.length,a.ductBeds.some(b=>b.visible)]);
+    }
+  } finally {
+    g.fx.emit = originalEmit; g.fx.telegraph = originalMark; g.combat.hurtPlayer = originalHit;
+  }
+
 }
 
 const pageSession=process.env.MEDIA_SESSION || 'titan-switch';
@@ -61,4 +104,9 @@ try{
   assert.deepEqual(r.partOpen.slice(0,2),[false,true]);
   assert.equal(r.switches.length,4);assert.equal(r.suspended,true);assert.equal(r.travel,.4);
   for(const p of r.switches){assert(p.lit[1]>.75);assert(p.duration>6 && p.duration<=6.5);assert.equal(p.multiplier,1.5);}
+  assert.deepEqual(r.vents.banks,[2,3,4]);assert.equal(r.vents.marks,9);
+  assert(r.vents.emissions > 500);assert.equal(r.vents.outsideSlot,0);
+  for (const [warning,hot,safe,active,lit] of r.vents.damage) {
+    assert.equal(warning,0);assert(hot>=1);assert.equal(safe,hot);assert.equal(active,0);assert.equal(lit,false);
+  }
 }finally{page.close();execFileSync('agent-browser',['--session',pageSession,'close']);}
