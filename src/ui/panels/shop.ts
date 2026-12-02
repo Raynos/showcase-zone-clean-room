@@ -117,6 +117,27 @@ export const shopPanel: PanelSpec = {
   },
 };
 
+// Each pair uses the same camera on Rook at the two adjacent purchased tiers.
+const FITTINGS = {
+  armor: [
+    ['Waist plate', 0, 1], ['Rib plate', 1, 2], ['Breastplate', 2, 3],
+    ['Upper thigh plates', 4, 5], ['Lower thigh plates', 5, 6],
+  ],
+  boots: [
+    ['Sprung heels', 8, 9], ['Calf braces', 9, 10], ['Heel dampers', 10, 11],
+  ],
+} as const;
+
+function compareFitting(id: string, tier: number, installed: boolean, open: boolean) {
+  if (id !== 'armor' && id !== 'boots') return '';
+  const [name, before, after] = FITTINGS[id][tier - 1];
+  const frame = (cell: number, label: string) => `<figure><i style="background-position:${cell % 4 / 3 * 100}% ${Math.floor(cell / 4) * 50}%"></i><figcaption>${label}</figcaption></figure>`;
+  return `<details class="fitting" data-fitting="${id}"${open ? ' open' : ''}>
+    <summary>${installed ? 'Inspect' : 'Preview'} ${name.toLowerCase()}</summary>
+    <div>${frame(before, installed ? 'Previous fitting' : 'Equipped')}${frame(after, installed ? 'Equipped' : 'Tier ' + tier)}</div>
+  </details>`;
+}
+
 /** Pim the Tinker: permanent upgrades bought with Scrip and salvage. */
 export const tinkerPanel: PanelSpec = {
   title: 'Pim\'s Workshop', icon: 'hammer', scrip: true,
@@ -126,6 +147,7 @@ export const tinkerPanel: PanelSpec = {
     const signature = () => st.d.scrip + '|' + st.d.level + JSON.stringify(st.d.upgrades) + JSON.stringify(st.d.inv) + st.weaponId;
     const render = () => {
       sig = signature();
+      const opened = new Set(Array.from(host.body.querySelectorAll<HTMLDetailsElement>('details.fitting[open]'), el => el.dataset.fitting));
       let h = '<div class="pn-note top">Upgrades are permanent. Forge tiers improve <b>every</b> weapon you own.</div>';
       for (const u of UPGRADES) {
         const cur = st.up(u.id), maxed = cur >= u.max, t = cur + 1;
@@ -142,7 +164,7 @@ export const tinkerPanel: PanelSpec = {
           }
           right = locked ? `<div class="lockd">${icon('lock', 16)}Level ${lvl}</div>` : btn(scripHtml(c.scrip), 'buy', u.id, 'buy sm' + (can ? '' : ' off'));
         }
-        h += `<div class="pn-row bev upg${maxed ? ' maxed' : ''}"><div class="wi sm cy">${UP_ART[u.id] ? art(UP_ART[u.id]) : icon(u.icon, 24)}</div><div class="grow"><b>${u.name}</b><small>${pips(cur, u.max)} Tier ${cur}/${u.max}</small>${body}</div>${right}</div>`;
+        h += `<div class="pn-row bev upg${maxed ? ' maxed' : ''}"><div class="wi sm cy">${UP_ART[u.id] ? art(UP_ART[u.id]) : icon(u.icon, 24)}</div><div class="grow"><b>${u.name}</b><small>${pips(cur, u.max)} Tier ${cur}/${u.max}</small>${body}${compareFitting(u.id, Math.min(t, u.max), maxed, opened.has(u.id))}</div>${right}</div>`;
       }
       const top = host.body.scrollTop;
       host.body.innerHTML = h;

@@ -39,7 +39,11 @@ async function purchase(G, g) {
         tap('[data-a="buy"][data-v="' + id + '"]');
         await G.frames(5);
       }
-      rows.push({ id, level: s.up(id), count: worn(g, prefix).length, hp: s.maxHp, scrip: s.d.scrip });
+      const fitting = document.querySelector('details[data-fitting="' + id + '"]');
+      if (tier === 0) fitting.querySelector('summary').click();
+      if (!fitting.open || fitting.querySelectorAll('figure').length !== 2) throw Error('Missing open fitting comparison ' + id);
+      rows.push({ id, level: s.up(id), count: worn(g, prefix).length, hp: s.maxHp, scrip: s.d.scrip,
+        compared: fitting.querySelector('figure:last-child figcaption').textContent });
     }
   }
   g.panels.close(true);
@@ -92,6 +96,7 @@ try {
     const rows = result.rows.filter(row => row.id === id);
     assert.deepEqual(rows.map(row => row.level), counts.map((_, i) => i));
     assert.deepEqual(rows.map(row => row.count), counts);
+    assert.deepEqual(rows.map(row => row.compared), counts.map((_, i) => i === counts.length - 1 ? 'Equipped' : 'Tier ' + (i + 1)));
   }
   assert.deepEqual([result.spent, result.scrap, result.servo], [6920, 15, 12]);
   assert(result.samples === 380 && result.maxError < .002);
