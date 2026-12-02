@@ -13,7 +13,7 @@ Bones (driven by src/entities/robots/drone.ts):
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import foundry, drone_survey
 
 TEX = 512
 BUILD = dict(ao_dist=0.25, edge_dist=0.02, edge_w=0.008, scale=1.0)
@@ -162,21 +162,13 @@ def make():
         m.darkmetal(texel=0.2)
         m.box(0.02, 0.07, 0.03, at=(sx * 0.4, -0.03, 0.4), bevel=0)
 
-    # ---- rotors: two pitched blades, lit tips so the spin reads as a disc ---------------------
+    # ---- rotors: handed, three-bladed variable-pitch fans ---------------------
     i = 0
     for sx in (-1, 1):
         for sz in (-1, 1):
             m.bone('rotor%d' % i, 'body', (sx * 0.52, 0.13, sz * 0.52))
+            drone_survey.rotor(m, 1 if sx * sz > 0 else -1)
             i += 1
-            m.steel(texel=0.3)
-            m.cyl(0.03, 0.036, 0.04, 6, at=(0, 0, 0))
-            m.cone(0.03, 0.04, 6, at=(0, 0.04, 0))
-            for k in (-1, 1):
-                m.darkmetal(texel=0.5)
-                m.box(0.2, 0.01, 0.052, at=(k * 0.12, 0.008, 0), rot=(k * 0.22, 0, 0), bevel=0)
-                m.box(0.052, 0.01, 0.2, at=(0, 0.008, k * 0.12), rot=(0, 0, k * 0.22), bevel=0)
-                m.fixed(0xffffff, surf='flat', rough=0.5, texel=0.3)
-                m.box(0.035, 0.012, 0.056, at=(k * 0.212, 0.008, 0), rot=(k * 0.22, 0, 0), bevel=0)
 
     # ---- gimbal: the eye ------------------------------------------------------------------
     m.bone('gimbal', 'body', (0, -0.1, 0.22))
@@ -231,5 +223,6 @@ def make():
     m.sphere(0.028, 6, 4, at=(0, 0.35, -0.1))
     m.mat(lod=0)
     foundry.drone(m)
+    drone_survey.transit(m)
     m.thin_far(0.12)
     return m

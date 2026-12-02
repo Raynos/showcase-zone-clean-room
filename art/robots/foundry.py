@@ -40,16 +40,6 @@ def mite(m):
 
 def drone(m):
     m.on('body')
-    # A surveyor's goniometer. A graduated arc with open spokes rises above the rotors.
-    r=.30
-    bronze(m)
-    pts=[(r*math.cos(i*PI/16),.205+r*math.sin(i*PI/16),-.065) for i in range(17)]
-    m.tube(pts,.021,6)
-    for i in (2,5,8,11,14):
-        x,y,z=pts[i]
-        m.strut((x*.28,.205+(y-.205)*.28,z),(x,y,z),.008,.012,5)
-    casting(m)
-    m.cyl(.078,.078,.13,10,at=(0,.21,-.065),rot=(PI/2,0,0))
     for sx in (-1,1):
         for sz in (-1,1):
             # Spun duct lip around each propeller, open at both ends.

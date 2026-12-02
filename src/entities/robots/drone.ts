@@ -8,13 +8,13 @@ const TUM_X = Math.PI, TUM_Z = Math.PI * 2 + 0.14;
 /** Plumb Drone: a surveying quad-rotor that takes "dead level" personally. */
 export function makeDrone(look: RobotLook): RobotRig {
   const rig = new Rig('drone', look, DRONE_HOVER + 0.3, 0.6);
-  const p = rig.paint, v = look.variant;
+  const v = look.variant;
   // body: art/robots/drone.py. The bones are the parts this file has always animated.
   // Slot `wood` carries the brass of the bob, the level's saddle and the compass ring.
   const b = rig.useModel('drone', { wood: v === 'night' || v === 'nightElite' ? 0x8a7a4a : v === 'rare' ? 0xc7b182 : 0xaa936d });
   const body = b.body, gimbal = b.gimbal, bob = b.bob, bubble = b.bubble, ant = b.ant;
   const rotors = [b.rotor0, b.rotor1, b.rotor2, b.rotor3];
-  void p;
+
   rig.socket('core', body, 0, 0, 0);
   rig.socket('head', body, 0, 0.3, 0);
   rig.socket('muzzle', gimbal, 0, 0, 0.18);
@@ -66,6 +66,7 @@ export function makeDrone(look: RobotLook): RobotRig {
     spin += c.rpm * dt;
     for (let i = 0; i < 4; i++) rotors[i].rotation.y = (i % 3 === 0 ? 1 : -1) * spin + i;
     gimbal.rotation.set(c.gp - c.pitch * 0.8, c.gy, 0);
+    b.transit.rotation.x = Math.max(-0.27, Math.min(0.27, c.gp - c.pitch));
     // pendulum bob (springy, trails motion, hangs true while the hull tilts)
     const k = c.bobK, d = 3.2;
     bvx += (-(bx - c.bobX) * k - bvx * d) * dt; bx += bvx * dt;
