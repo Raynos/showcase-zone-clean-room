@@ -8,9 +8,9 @@ export const T = {
   FLAT: 0, METAL: 1, PLANKS: 2, CRATE: 3, CONCRETE: 4, COBBLE: 5, BRICK: 6, ROOF: 7,
   STRIPE: 8, CANVAS: 9, ROCK: 10, GRASS: 11, DIRT: 12, PLATE: 13, GRATE: 14, BARK: 15,
   GRAVEL: 16, TILE: 17, RUBBER: 18, LEAF: 19, PAVER: 20, PLASTER: 21, CRATE2: 22, PANEL: 23,
-  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29, STRAW: 30,
+  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29, STRAW: 30, ENDGRAIN: 31,
 } as const;
-export const LAYER_COUNT = T.STRAW + 1;
+export const LAYER_COUNT = T.ENDGRAIN + 1;
 
 const S = 256; // texel size of each layer
 
@@ -389,8 +389,8 @@ def(T.REDBRICK, 1.6, (u, v, o) => {
   const k = smooth(0.03, 0.12, e), id = h2(Math.floor(uu) & 3, row, 270);
   o.h = k * 0.8; o.a = (0.78 + id * 0.3) * (0.7 + 0.3 * k); o.r = 0.9;
 });
-// TIMBER: adzed beams (painted tile replaces it)
-def(T.TIMBER, 1.2, (u, v, o) => planks(u, v, o, 4, 271));
+// Long grain follows V in both the startup material and the measured surface.
+def(T.TIMBER, 1.2, (u, v, o) => planks(v, u, o, 4, 271));
 
 // BRASS: hammered plate (painted tile replaces it)
 def(T.BRASS, 0.9, (u, v, o) => {
@@ -404,6 +404,23 @@ def(T.FREESTONE, 1.1, (u,v,o) => {
   o.h = .46*grain + .21*bed;
   o.a = .72 + .16*grain + .08*bed;
   o.r = .82 + .12*grain;
+});
+
+// Each sawn end samples a window into eccentric growth rings and radial checks.
+def(T.ENDGRAIN, .62, (u, v, o) => {
+  const x=u-.41, y=(v-.54)*1.08, a=Math.atan2(y,x);
+  const radius=Math.hypot(x,y), pore=tnoise(u,v,88,734);
+  const wave=radius*(1+.024*Math.sin(3*a)+.017*Math.cos(5*a))+.012*tnoise(u,v,5,731);
+  const age=wave*39+.32*Math.sin(wave*51);
+  const latewood=smooth(.67,.94,age-Math.floor(age));
+  const crack=(angle: number) => {
+    const across=Math.abs(Math.sin(a-angle))*radius;
+    return Math.cos(a-angle)>0 ? (1-smooth(.001,.0045,across))*smooth(.11,.32,radius) : 0;
+  };
+  const check=Math.max(crack(1.16),crack(-2.19));
+  o.h=.10*latewood+.07*pore-.32*check;
+  o.a=.80-.10*latewood+.08*pore-.26*check;
+  o.r=.88+.05*pore;
 });
 
 // Dry stalks in the low-resolution material used before the packed surfaces arrive.
@@ -519,7 +536,7 @@ const PAINT: Record<number, Paint> = {
   [T.LITTER]: { file: 'leaflitter', bump: 0.9, rough: 0.88, raw: true },
   [T.BRASS]: { file: 'brass', bump: 1.3, rough: 0.36, roughK: 0.5, metal: 0.95, contrast: 1.35 },
   [T.REDBRICK]: { file: 'redbrick', bump: 1.4, rough: 0.86, roughK: 0.2, contrast: 1.35 },
-  [T.TIMBER]: { file: 'timber', bump: 1.3, rough: 0.82, roughK: 0.2, contrast: 1.5 },
+  [T.TIMBER]: { file: 'hewn-timber', surface: 'hewn-timber-surface', bump: 1, rough: 0.83, contrast: 1.04, hue: 0.53 },
 };
 
 type TilePixels = Uint8ClampedArray | Uint8Array;

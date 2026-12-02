@@ -231,9 +231,37 @@ export class Geo {
     if (b > 0) g = chamferBox(w, h, d, Math.min(b, w / 2.01, h / 2.01, d / 2.01), o?.uv === 'fit');
     else g = cached(`box${o?.uv === 'fit' ? 'f' : ''}`, () => new THREE.BoxGeometry(1, 1, 1));
     const mat = b > 0 ? this.add(g, o) : this.add(g, o, _s.set(w, h, d).clone());
+    if ((o?.layer ?? this.cLayer) === T.TIMBER && o?.uv !== 'fit') {
+      this.timberUV(g, mat, w, h, d, b > 0, o?.uvScale ?? this.cUvScale);
+    }
     if (b > 0) g.dispose();
     this.collide(o, b > 0 ? mat : this.local(o, new THREE.Matrix4()), 'box', w / 2, h / 2, d / 2);
     return this;
+  }
+  /** Project grain along the sawn member, including rotated posts and braces. */
+  private timberUV(g: THREE.BufferGeometry, mat: THREE.Matrix4, w: number, h: number, d: number, chamfer: boolean, uvScale: number) {
+    const metric = new THREE.Vector3().setFromMatrixScale(mat);
+    const size = chamfer ? metric.clone().multiply(new THREE.Vector3(w,h,d)) : metric;
+    const along = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+    const a=(along+1)%3, b=(along+2)%3;
+    const P=g.attributes.position, N=g.attributes.normal, start=this.vertexCount-P.count;
+    const centre=mat.elements;
+    const offset=centre[12]*.213+centre[13]*.471+centre[14]*.307;
+    const acrossScale=.76/Math.max(.42,size.getComponent(a),size.getComponent(b));
+    const scale=uvScale*3;
+    for (let i=0;i<P.count;i++) {
+      _v.fromBufferAttribute(P,i).multiply(metric); _nv.fromBufferAttribute(N,i);
+      const j=start+i;
+      if (Math.abs(_nv.getComponent(along))>.86) {
+        this.lay[j]=T.ENDGRAIN;
+        this.uv[j*2]=.50+.08*Math.sin(offset)+acrossScale*_v.getComponent(a);
+        this.uv[j*2+1]=.50+.08*Math.cos(offset)+acrossScale*_v.getComponent(b);
+      } else {
+        const side=Math.abs(_nv.getComponent(a))>Math.abs(_nv.getComponent(b)) ? b : a;
+        this.uv[j*2]=offset+scale*_v.getComponent(side);
+        this.uv[j*2+1]=offset*.73+scale*_v.getComponent(along);
+      }
+    }
   }
   /** Rectangular stock running from a to b, with its long axis along local Z. */
   beam(a: [number, number, number], b: [number, number, number], width: number, depth: number, o: PrimOpts) {

@@ -11,6 +11,7 @@ Stony Dirt Path (eye-candy.xyz): https://polyhaven.com/a/stony_dirt_path
 White Sandstone Blocks 02 (Rob Tuytel): https://polyhaven.com/a/white_sandstone_blocks_02
 Sandstone Cracks (Rob Tuytel): https://polyhaven.com/a/sandstone_cracks
 Weathered Brown Planks (Dimitrios Savva, Rico Cilliers): https://polyhaven.com/a/weathered_brown_planks
+Rough Wood (Rob Tuytel): https://polyhaven.com/a/rough_wood
 """
 import sys
 from pathlib import Path
@@ -24,6 +25,7 @@ materials = {
     "white_sandstone_blocks_02": "foundry-masonry",
     "sandstone_cracks": "foundry-freestone",
     "weathered_brown_planks": "yard-planks",
+    "rough_wood": "hewn-timber",
 }
 for asset in sys.argv[2:] or materials:
     name = materials[asset]
