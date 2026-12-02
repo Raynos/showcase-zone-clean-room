@@ -27,7 +27,7 @@ from lib.kit import Model, PI
 from people import base as B
 from people import head as H
 from people import rook as K
-from people import folk_hair, neckerchief, weldshield
+from people import folk_hair, guild_workwear, neckerchief, weldshield
 from people.base import At, HC, HR, SK, SIDES, Y_CHEST, Y_SHOULDER
 
 TEX = 1024
@@ -638,34 +638,9 @@ def outfits(m):
     m.mat(lod=0)
 
     opt(m, 'vest', 'chest')
-    B.cloth(m, 'cloth2', 1.0).mat(lod=1)
-    rows = []
-    for y, rx, rz in ((-0.19, 0.178, 0.132), (-0.06, 0.186, 0.14), (0.04, 0.218, 0.16), (0.11, 0.232, 0.168), (0.16, 0.232, 0.163), (0.205, 0.21, 0.142), (0.238, 0.166, 0.118)):
-        ring = B.ell(y, rx, rz, cz=0.008, seg=18, p=2.4, rzb=rz * 0.9)
-        rows.append(ring[1:18])   # open at the front
-    B.grid(m, rows, (0, 0.05, 0))
-    # lapel edges and two pocket flaps
-    B.cloth(m, 'top2', 0.8)
-    for k in (1, -1):
-        B.strap(m, [(k * (0.06 + 0.1 * max(0.0, y - 0.12)), y) for y in (-0.19, -0.1, -0.03, 0.04, 0.1, 0.15, 0.19, 0.22, 0.238)], 0.03, out=0.014)
-        m.box(0.07, 0.022, 0.014, at=(k * 0.125, -0.07, B.chest_z(Y_CHEST - 0.07, 0.125) + 0.015), rot=(0.12, k * 0.62, 0), bevel=0.004)
-    B.cloth(m, 'cloth2', 0.5).mat(lod=2)
-    B.grid(m, [r[::4] for r in rows[::3]], (0, 0.05, 0))
-
-    # overalls: a bib with a pocket on two straps crossed behind, buttoned
+    guild_workwear.waistcoat(m)
     opt(m, 'overalls', 'chest')
-    B.cloth(m, 'bottom', 1.0).mat(lod=1)
-    slab(m, [-0.11, -0.055, 0.0, 0.055, 0.11], [-0.19, -0.11, -0.03, 0.06], 0.012)
-    slab(m, [-0.058, 0.0, 0.058], [-0.07, 0.0], 0.019)
-    for k in (1, -1):
-        B.strap(m, [(k * (0.095 - 0.1 * max(0.0, y - 0.1)), y) for y in (0.04, 0.11, 0.16, 0.2, 0.23, 0.25, 0.264)], 0.038)
-        B.strap(m, [(k * (0.085 - 0.12 * max(0.0, 0.12 - y)), y) for y in (-0.16, -0.08, 0.0, 0.08, 0.15, 0.2, 0.235, 0.255, 0.264)][::-1], 0.038, back=True)
-    m.steel(texel=0.7)
-    for k in (1, -1):
-        m.cyl(0.014, 0.014, 0.01, 7, at=(k * 0.095, 0.05, B.chest_z(Y_CHEST + 0.05, 0.095) + 0.014), rot=(PI / 2 + 0.19, 0, 0))
-    B.cloth(m, 'bottom', 0.5).mat(lod=2)
-    B.panel(m, [-0.11, 0.0, 0.11], [-0.19, 0.06], 0.012)
-    m.mat(lod=0)
+    guild_workwear.overalls(m)
 
     for s, k in SIDES:
         opt(m, 'sleeves', 'armF_' + s, '_' + s)
