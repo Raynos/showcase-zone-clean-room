@@ -580,15 +580,14 @@ function palletDocks(c: Ctx) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The feeders: heavy cables that leave the Great Coil across the fused glass to switch cabinets out
- * on the apron, which was a bare sheet from the band's south-east side. They lie on the ground and
- * follow it, take a ramp where a road crosses them, and stop nothing: no colliders.
+ * Four cable races leave the Great Coil for switch cabinets on the apron. Stone service walks,
+ * exposed bundles and road covers follow the ground and share a continuous walking surface.
  */
 function arcField(c: Ctx) {
   const r = new Rng(606), L = c.info.anchors.L6, cx = L?.x ?? 56, cz = L?.z ?? -160;
   const skin = { vertices: [] as number[], indices: [] as number[] };
   for (const [ex, ez, bow] of [[92.5, -184.5, 0.1], [78, -186, -1.8], [38, -176, 2.4], [70, -140, 2]] as Array<[number, number, number]>) {
-    // (the cables may cross a camp, since they stop nothing; a cabinet may not stand in one, and there the feeder ends in a floor box)
+    // A race may pass through a camp. End it in a floor box when a cabinet would obstruct it.
     const cab = c.free(ex, ez, 1.4), len = Math.hypot(ex - cx, ez - cz), ux = (ex - cx) / len, uz = (ez - cz) / len;
     // the switch cabinet the feeder ends at, its back to the coil
     if (cab) c.reserve(ex, ez, 1.6);
@@ -607,14 +606,21 @@ function arcField(c: Ctx) {
       for (const sx of [-0.4, 0, 0.4]) g.cyl(0.09, 0.12, 0.5, 6, { at: [sx, 2.25, -0.1], color: 0xd8dde2, col: 'none' });
       g.push().translate(1.7, 0, 0.5); fulgurite(g, r, r.int(3, 5), 0.9); g.pop();
     });
-    // three cables side by side from the coil's plinth to the cabinet
+    // Seat the three cables in a gland plate at the edge of the cast base.
+    const deck = L?.y ?? c.h(cx,cz);
+    c.putY(cx+ux*4.08,deck,cz+uz*4.08,Math.atan2(ux,uz),(g)=>{
+      g.box(1.24,.44,.56,{at:[0,.22,0],color:0x454440,layer:T.METAL,col:'none'});
+      for(const side of [-1,0,1]){
+        g.cyl(.181,.195,.22,8,{at:[side*.346,.27,.30],rot:[Math.PI/2,0,0],color:0x916a49,layer:T.BRASS,col:'none'});
+      }
+    });
+    // Three cables side by side from the coil's plinth to the cabinet.
     const n = Math.ceil((len - 4.2) / 1.7), k = r.range(0, 6);
     for (let a = 0; a < n; a += 7) {
       const at = (i: number, off: number): V3 => {
         const t = i / n, d = 3.46 + (len - 3.76) * t, lat = (Math.sin(t * Math.PI) * bow + Math.sin(t * 8 + k) * 0.3) * Math.sin(t * Math.PI) + off * (0.82 + 0.18 * Math.sin(t * Math.PI));
         const x = cx + ux * d - uz * lat, z = cz + uz * d + ux * lat;
         const ground = c.h(x,z) + 0.147;
-        const deck = L?.y ?? c.h(cx,cz);
         const lift = Math.min(1,Math.max(0,(6.9-d)/1.2));
         return [x,ground + Math.max(0,deck+0.27-ground)*lift,z];
       };

@@ -33,7 +33,7 @@ export function greatInductionCoil(g: Geo) {
   const bottom=4.30, pitch=4.75, sections=8;
   for(let i=0;i<sections;i++){
     const y=bottom+i*pitch, r=2.95-i*0.162;
-    // Cast ring, insulating throat, two turns of copper, then a weather hood and its sight glass.
+    // Cast ring, insulating throat, three turns of copper, then a weather hood and its sight glass.
     g.cylUp(r+0.36,r+0.40,0.30,24,{at:[0,y,0],...iron});
     g.cylUp(r*0.87,r*0.89,3.12,24,{at:[0,y+0.30,0],...porcelain});
     for(let j=0;j<3;j++){
@@ -58,7 +58,7 @@ export function greatInductionCoil(g: Geo) {
       g.box(0.14,0.51,0.21,{at:[x*(r+0.17),y+3.86,z*(r+0.17)],rot:[0,a,0],...iron});
     }
   }
-  // Copper lugs receive the five overhead leads at the fourth joint.
+  // The fourth joint has a copper lug for each possible overhead lead.
   for(let j=0;j<6;j++){
     const a=j*TAU/6+0.2,x=Math.cos(a),z=Math.sin(a);
     g.beam([x*2.35,23.51,z*2.35],[x*3.48,23.51,z*3.48],0.19,0.20,copper);
@@ -157,6 +157,10 @@ export function feederBed(g: Geo, a: Point, b: Point, height: (x: number, z: num
       const lo=side<0?-.83:.62, hi=side<0?-.62:.83;
       course(.008,.992,lo,hi,.116,.116,0x827967,T.FREESTONE);
     }
+    // A boot spans adjacent round cables. Taper the walk surface into the two kerbs.
+    support(-.83,-.42,.116,.279);
+    support(-.42,.42,.279,.279);
+    support(.42,.83,.279,.116);
     if(index%3===1){
       g.beam(point(.5,-.66,.20),point(.5,.66,.20),.13,.12,iron);
       for(const side of [-1,1])g.cylUp(.06,.077,.045,6,{at:point(.5,side*.60,.26),...copper});

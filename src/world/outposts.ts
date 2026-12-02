@@ -53,7 +53,11 @@ function rod(g: Geo, a: P3, b: P3, r: number, color: number, layer: number = T.M
 function signalMast(g: Geo, H: number, color: number, band = 0): number {
   const dyed = new THREE.Color(color).lerp(new THREE.Color(OAK), 0.52).getHex();
   const foot = 3.1, head = H - 2.3;
-  if (band === 6) signalRoom(g);
+  if (band === 6) {
+    g.push().scale(.72,1,.90);
+    signalRoom(g);
+    g.pop();
+  }
   else for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
     g.cylUp(crown,base,height,8,{at:[0,y,0],color:ASHLAR,layer:T.BRICK,uvScale:0.66,col:'none'});
   }
@@ -314,7 +318,7 @@ export function build(game: Game) {
     const [mx, mz] = wp(o, -4.2, -2.8);
     let lampY = 0;
     const H = 13;
-    const deck = ctx.plinth(mx, mz, o.yaw, o.band === 6 ? 3.54 : 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color, o.band); }, { lift: 0.05 });
+    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color, o.band); }, { lift: 0.05 });
     const top = deck + lampY;
     // three guy lines off the back and the side, clear of the yard, each to a concrete deadman
     for (const a of [2.36, 3.93, 5.5]) {
