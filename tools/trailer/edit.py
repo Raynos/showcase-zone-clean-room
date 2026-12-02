@@ -62,9 +62,11 @@ for eid in EDITS:
         assert len(seq) == want, (eid, asp, len(seq), want)
         lst = os.path.join(work, f'{eid}-{asp}.txt')
         with open(lst, 'w') as f:
+            # Give the image demuxer the capture clock. Its default 25 Hz time base
+            # rounds consecutive 30 Hz inputs onto the same timestamp.
             for p in seq:
-                f.write(f"file '{p}'\nduration {1 / FPS:.6f}\n")
-            f.write(f"file '{seq[-1]}'\n")
+                f.write(f"file '{p}'\noption framerate {FPS}\nduration {1 / FPS:.6f}\n")
+            f.write(f"file '{seq[-1]}'\noption framerate {FPS}\n")
         size = '1920:1080' if asp == 'l' else '1080:1920'
         name = f'cratefall-{eid}s' + ('' if asp == 'l' else '-portrait') + '.mp4'
         out = os.path.join(OUT, name)
@@ -77,7 +79,8 @@ for eid in EDITS:
         elif os.path.exists(wav):
             cmd += ['-i', wav]
         # a 3.5 Mbps cap keeps 30 s near 14 MB with the audio; the frames are clean renders, so CRF 20 rarely reaches it
-        cmd += ['-vf', f'scale={size}:flags=lanczos:in_range=pc:out_range=tv,fps={FPS},format=yuv420p', '-color_range', 'tv', '-t', f'{dur:.3f}',
+        cmd += ['-vf', f'scale={size}:flags=lanczos:in_range=pc:out_range=tv,format=yuv420p', '-r', str(FPS),
+                '-fps_mode', 'cfr', '-color_range', 'tv', '-t', f'{dur:.3f}',
                 '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '20', '-maxrate', '3.5M', '-bufsize', '7M',
                 '-g', str(FPS), '-movflags', '+faststart']
         if os.path.exists(master):

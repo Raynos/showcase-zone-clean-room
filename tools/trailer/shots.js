@@ -28,7 +28,7 @@
   /** light attacks on a beat for `secs` */
   const flurry = async (secs, every = 0.26) => { const n = Math.round(secs / every); for (let i = 0; i < n; i++) { await tap('attack', 3); await G.secs(every - 0.05); } };
   const ring = (kind, cx, cz, n, r, o = {}) => { const out = []; for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + 0.3; out.push(G.spawn(kind, cx + Math.sin(a) * r, cz + Math.cos(a) * r, { aggro: true, ...o })); } return out; };
-  const face = (m) => { const p = g().player; p.yaw = Math.atan2(m.pos.x - p.pos.x, m.pos.z - p.pos.z); if (p.rig?.root) p.rig.root.rotation.y = p.yaw; };
+  const face = (m) => G.face(m.pos.x, m.pos.z);
 
   T.shots.push(
     // ---------------------------------------------------------------- establishing
@@ -63,7 +63,14 @@
       m.pos.copy(m.home); m.vx = m.vz = 0;
       m.yaw = Math.atan2(g.player.pos.x - m.pos.x, g.player.pos.z - m.pos.z);
       g.combat.target = m; m.gcd = 9; face(m);
-      g.trailer.orbit({ at: () => g.player.pos.clone().lerp(m.pos, 0.49), r: A(7.4, 9.5), h: 1.85, yaw: 2.30, rate: 0.04, look: 1.30, fov: A(45, 59) });
+      // Pan from one spot on the roadside. Translating with the charge puts a lamppost across the action.
+      const centre = g.player.pos.clone().lerp(m.pos, 0.49), r = A(7.9, 10.0), yaw = 2.30;
+      const eye = [centre.x + Math.sin(yaw) * r, centre.y + 2.15, centre.z + Math.cos(yaw) * r];
+      // The combatants split at the dodge. Follow the hero out of the tell in the narrow phone frame.
+      g.trailer.fixed(eye, (t) => {
+        const enemyWeight = 0.49 * Math.max(0, 1 - Math.max(0, t - 0.55) / 0.38);
+        return centre.copy(g.player.pos).lerp(m.pos, enemyWeight).setY(g.player.pos.y + 1.18);
+      }, A(52, 65));
       await G.frames(1);
     }, async action(G, g, T, c) {
       const m = c.m; force(m, atk(m, 'ram'));
