@@ -247,7 +247,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/west-movers-run', hour: 13, title: 'The west: the movers run',
     where: '(-70, 96): moving platforms, lifts and conveyors.',
     why: 'A timed platform course (src/world/west/moversrun.ts).',
-    async setup(G, g) { await MS.vista(G, g, -70, 80, -70, 100, { pitch: 0.3, zoom: 1.6 }); }, what: "The Movers Run instructions mark the start in front of a trough filled with blue water. Steel platform edges and timber gantries trace the crossing." },
+    async setup(G, g) { await MS.vista(G, g, -70, 80, -70, 100, { pitch: 0.3, zoom: 1.6 }); }, what: "A lamp-framed sign marks the paved approach to Movers Run. The coolant reflects the platforms and the five stone spans that carry the return pipe on the far bank." },
 
   // interiors and set pieces
   { id: 'zone/vault-portal', hour: 12, title: 'The Training Vault portal',

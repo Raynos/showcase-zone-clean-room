@@ -36,6 +36,12 @@ The grid samples **100 locations**, one at the centre of each 50 × 50 m square 
 
 The latest park capture uses the same entrance camera as the earlier western comparison. Each concrete pour has its own chipped edges, aggregate and joint. The five grind rails follow the paths used by the board, with wear along their crowns. The reflectors pivot in iron yokes above the fence. In a phone-viewport trick session, the rider traveled 38.8 m, held a Flat Bar grind for 1.8 seconds and banked 1,430 points. The western cliff still fills much of the background. [Play view](../media/zone/west-hover-park-p.jpg) · [Target painting](targets/zone--west-hover-park.webp) · [Concrete scan by Rob Tuytel](https://polyhaven.com/a/concrete_floor_damaged_01)
 
+### Movers Run
+
+The approach now has fitted limestone paving, a lettered timber sign and two caged lamps. Five masonry arches carry the coolant return pipe between the far tanks. Sliders carry oak decks on steel rollers, a telescoping ram raises the lift, and the two rotating decks meet the arms of the turntable through vertical bearings. The finish bell swings when the fourth checkpoint and final landing register. [R1, previous build, current game and concept](movers-run.jpg) · [Full crossing in play, silent](film/movers-run.mp4)
+
+The filmed run starts at the foot of the stairs. The player crosses the counterflow belt, falls into the vat after checkpoint one, returns there at full health and finishes in **26.07 seconds** on touch inputs. All five arches were also walked through at ground level on the low and medium presets. Medium reflects the machinery in a 256-pixel render target. Low uses the daylight and night sky. The medium reflection also loaded after a cold offline launch and rendered in mobile-sized WebKit. The course walls and distant cliff still show repeated stone at phone size.
+
 ### Plumb Heights
 
 Red shale and pale sandstone run through the eastern rim. Gullies between the nearer ribs reveal six tableland summits beyond the boundary. Dry grass and flowers follow the soil around the survey path. On the approach, a small timber tripod suspends a brass bob over the dial. Beyond it the Great Plumb stands on three masonry piers, with banded spars and two hanging survey standards. [Survey approach in play](../media/zone/plumb-heights-p.jpg) · [Benchmark Camp](../media/zone/outpost-benchmark-d.jpg) · [Survey concept](targets/zone--plumb-heights.webp)

@@ -400,7 +400,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Movers Run instructions mark the start in front of a trough filled with blue water. Steel platform edges and timber gantries trace the crossing.
+- **What:** A lamp-framed sign marks the paved approach to Movers Run. The coolant reflects the platforms and the five stone spans that carry the return pipe on the far bank.
 - **Where:** (-70, 96): moving platforms, lifts and conveyors.
 - **Why:** A timed platform course (src/world/west/moversrun.ts).
 
