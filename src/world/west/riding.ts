@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { BRASS } from './millwork';
-import { buildFirstGate, buildRidingYard } from './riding-yard';
+import { buildFirstGate, buildRidingYard, lapBell } from './riding-yard';
 import { Rng } from '../../core/util';
 import type { Game } from '../../game';
 import { T } from '../../gfx/textures';
@@ -125,6 +125,8 @@ export function start(game: Game) {
   });
   const CY = hdr(0xf0ecdb, 1.0), NEXT = hdr(0xffc076, 1.46), MISS = hdr(0xba5746, 1.0);
   const start = trackAt(START_S);
+  const bell = lapBell(g, RINGS[0], RING_R);
+  let bellTime = 0;
   let idx = START_S, prog = 0, taken = 0, missed = 0, hintT = 0;
   const prev = new THREE.Vector3().copy(g.player.pos);
   const nearestIdx = (x: number, z: number, around: number, span: number) => {
@@ -142,6 +144,10 @@ export function start(game: Game) {
     update: (dt: number) => {
       const p = g.player.pos, riding = B.mounts?.state() === 'horse';
       const time = g.time;
+      if (bellTime > 0) {
+        bellTime = Math.max(0, bellTime - dt);
+        bell.rotation.x = Math.sin((1.6 - bellTime) * 10) * (bellTime / 1.6) ** 2 * 0.68;
+      }
       // ring looks
       const next = rings.find((r) => r.state === 0);
       for (const r of rings) {
@@ -176,6 +182,7 @@ export function start(game: Game) {
               _v.copy(prev).lerp(p, t); _v.y += 1.55;
               if (Math.hypot(_v.x - q.x, _v.z - q.z, _v.y - q.y) < RING_R + 0.15) {
                 r.state = 1; r.pop = 0.35; taken++;
+                if (r === rings[0]) bellTime = 1.6;
                 course.checkpoint();
                 g.sfx('ring_pass', { pitch: 1 + taken * 0.035 }); g.haptic(14); g.cameraRig.punch(1.5);
                 _v.set(q.x, q.y, q.z);
