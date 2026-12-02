@@ -723,7 +723,11 @@ export class Mob implements Hittable {
         const speed = _d.length();
         if (speed > 1) {
           _d.multiplyScalar(1 / speed);
-          const lead = Math.min(3.1, speed * 0.53);
+          // A lock occurs at 60% of the windup. Predict a jog through the
+          // remaining windup and flight, capped below a full sprint's travel.
+          const night = this.variant === 'night' || this.variant === 'nightElite';
+          const remaining = this.windupOf(a) * (night ? 0.9 : 1) * 0.4 + a.active;
+          const lead = Math.min(4.25, speed * remaining);
           _v.copy(this.aimPt).y += 0.55;
           const wall = g.physics.raycast(_v, _d, lead, RAY_WORLD);
           _v2.copy(this.aimPt).addScaledVector(_d, wall ? Math.max(0, wall.dist - 0.35) : lead);

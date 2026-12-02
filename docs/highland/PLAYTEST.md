@@ -36,9 +36,11 @@ Separate fixed-step encounters isolated the pounce. Each trial used a level-1 ou
 | Player response | Damage taken | Distance from landing point at impact |
 |---|---:|---:|
 | Stood still | 9 HP | 0.00 m |
-| Continued jogging straight across the yard | 8 HP | 1.31 m |
+| Continued jogging straight across the yard | 8 HP | 0.82 m |
 | Dodged across the attack after the mite launched | 0 HP | 5.16 m |
 
-The aim point stayed fixed after the warning locked in all three trials. The jogging trial led the player by 3.10 m. Four aggressive mites at first-camp spacing began six attacks in ten seconds, with at most one in windup or active at a time.
+The aim point stayed fixed after the warning locked in all three trials. The jogging trial led the player by 4.22 m. Four aggressive mites at first-camp spacing began six attacks in ten seconds, with at most one in windup or active at a time. In two 13-second trials using ordinary AI attack selection, one mite took 49 and 51 HP from a standing player. A player continuously changing direction around the yard evaded all three attempted pounces in each trial.
 
 A matched level-2 rematch isolated the equipment gain. The test supplied exactly four Scrap Plating and the purchase funds, used the workshop's Forge I button, and ran the Shop Blade's light-hit damage calculation against two full-health 58-HP mites. Each blow used the same random seed as the corresponding blow in the other fight. The original blade dealt 12, 13, 23 and 10 HP. The forged blade dealt 14, 15 and 29 HP, finishing in three blows. Damage on a killing blow is capped at the remaining health. The staged encounter measures damage per blow, with the fresh-save route above covering navigation, earned loot and quest hand-in.
+
+Run the [encounter checks](../../tools/highland/check-encounters.mjs) with `node tools/highland/check-encounters.mjs http://localhost:5197` against a running game server. It creates an isolated browser session, exercises the pounce responses and group limit, buys Forge I through the workshop, checks the matched rematch and closes the session.
