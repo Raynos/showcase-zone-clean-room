@@ -11,7 +11,7 @@ export function makeRiveter(look: RobotLook): RobotRig {
   const p = rig.paint, v = look.variant;
   const rita = v === 'nightElite'; // Riveting Rita
   if (rita) { p.body = 0x5e7286; p.body2 = 0x425463; p.steel = 0xaab4be; p.dark = 0x2a2f3a; p.trim = 0xbda070; p.glow = 0xa5bfba; p.e = 1.8; }
-  const b = rig.useModel('riveter');
+  const b = rig.useModel('riveter', { wood: rita ? 0x677a84 : v === 'night' ? 0x7a6953 : v === 'rare' ? 0xb39c6f : 0xb38a52 });
   const base = b.base, turret = b.turret, barrel = b.barrel, drum = b.drum, eye = b.eye;
   const legs = [{ th: b.thighL, sh: b.shinL }, { th: b.thighR, sh: b.shinR }];
   rig.socket('core', turret, 0, 0.3, 0);

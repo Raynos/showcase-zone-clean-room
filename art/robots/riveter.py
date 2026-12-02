@@ -17,10 +17,10 @@ Bones (driven by src/entities/robots/riveter.ts):
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import foundry, riveter_press
 
-TEX = 512
-BUILD = dict(ao_dist=0.5, edge_dist=0.045, edge_w=0.008, scale=2.4)
+TEX = 1024
+BUILD = dict(ao_dist=0.5, edge_dist=0.045, edge_w=0.004, scale=2.4)
 
 CHROME = 0xd8dde2
 RED = 0xd9342b
@@ -96,42 +96,8 @@ def make():
 
     # ---- the hull: a low armoured tub, a casemate on top of it, a mantlet for a nose ----------
     m.bone('turret', 'base', (0, 0.24, 0))
-    m.panel('body', texel=1.5)
-    m.box(1.2, 0.36, 0.82, at=(0, 0.22, 0), bevel=0.07)
-    m.box(0.98, 0.3, 0.72, at=(0, 0.5, -0.03), bevel=0.08)
-    m.paint('body2', texel=0.9)
-    m.box(0.96, 0.16, 0.3, at=(0, 0.1, 0.37), rot=(0.6, 0, 0), bevel=0.03)
-    m.box(0.7, 0.05, 0.2, at=(0, 0.6, 0.36), rot=(0.5, 0, 0), bevel=0.015)
-    # mantlet with a warning band over the gun port
-    m.mat(slot='dark', surf='panel', metal=0.6, rough=0.55, emit=0, texel=1.0)
-    m.box(0.56, 0.42, 0.24, at=(0, 0.3, 0.44), bevel=0.06)
-    m.stripe(texel=0.9)
-    m.box(0.5, 0.07, 0.03, at=(0, 0.455, 0.56), bevel=0)
-    # armoured cheek pods on trunnions
-    for s in (-1, 1):
-        m.panel('body2', texel=1.3)
-        m.box(0.2, 0.62, 0.7, at=(s * 0.68, 0.32, -0.02), bevel=0.05)
-        m.steel(texel=0.4)
-        m.cyl(0.075, 0.075, 0.06, 8, at=(s * 0.79, 0.32, 0.1), rot=(0, 0, PI / 2), lod=1)
-        m.vent(texel=0.7)
-        m.box(0.016, 0.2, 0.26, at=(s * 0.785, 0.36, -0.2), bevel=0)
-        # a raised strike plate up front, a warning strip along the sill, spare rivet tubes on top
-        m.panel('body', texel=0.9)
-        m.box(0.05, 0.4, 0.24, at=(s * 0.775, 0.36, 0.2), bevel=0.015)
-        m.stripe(texel=0.8)
-        m.box(0.215, 0.07, 0.6, at=(s * 0.68, 0.055, -0.02), bevel=0)
-        for i in range(3):
-            m.darkmetal(texel=0.4)
-            m.cyl(0.045, 0.045, 0.2, 7, at=(s * 0.68, 0.66, -0.26 + i * 0.11), rot=(0.9, 0, 0), lod=1)
-            m.fixed(CHROME, surf='metal', metal=0.9, rough=0.3, texel=0.25)
-            m.cyl(0.036, 0.036, 0.03, 7, at=(s * 0.68, 0.727, -0.176 + i * 0.11), rot=(0.9, 0, 0), lod=1)
-    # ammo hopper: a steel funnel with a rim, sunk into the casemate roof
-    m.steel(texel=1.0)
-    m.cyl(0.36, 0.2, 0.36, 14, at=(0.12, 0.72, -0.14))
-    m.paint('body2', texel=0.8)
-    m.cyl(0.39, 0.39, 0.06, 14, at=(0.12, 0.9, -0.14), bevel=0.012)
-    m.fixed(0x0c0f13, surf='dark', rough=0.9, texel=0.4)
-    m.cyl(0.34, 0.34, 0.02, 14, at=(0.12, 0.925, -0.14))
+    riveter_press.shell(m)
+    riveter_press.feed_bowl(m)
     # feed chute from the hopper, over the casemate and down into the breech
     m.rubber(texel=0.7)
     m.tube([(0.12, 0.7, 0.1), (0.1, 0.74, 0.34), (0.05, 0.62, 0.46), (0.04, 0.5, 0.48)], 0.065, 6)
@@ -235,18 +201,7 @@ def make():
 
     # ---- the eye: a hooded lens on a cheek pod ---------------------------------------------------
     m.bone('eye', 'turret', (-0.34, 0.8, 0.2))
-    m.darkmetal(texel=0.5)
-    m.cyl(0.06, 0.075, 0.1, 8, at=(0, -0.14, -0.02))
-    m.darkmetal(texel=0.9)
-    m.box(0.26, 0.24, 0.2, bevel=0.05)
-    m.paint('body', texel=0.7)
-    m.box(0.3, 0.045, 0.26, at=(0, 0.135, 0.02), bevel=0.012)
-    m.steel(texel=0.6)
-    m.cyl(0.105, 0.105, 0.05, 10, at=(0, 0, 0.1), rot=(PI / 2, 0, 0))
-    m.glow(emit=1.3, texel=1.2)
-    m.sphere(0.078, 10, 5, at=(0, 0, 0.115), scale=(1, 1, 0.5))
-    m.fixed(0x071015, surf='flat', rough=0.3, texel=0.4)
-    m.sphere(0.03, 6, 3, at=(-0.01, 0.012, 0.152), scale=(1, 1, 0.5), lod=1)
+    riveter_press.rangefinder(m)
     m.bone('opt_nightElite_eye', 'eye', (0, 0, 0))
     m.fixed(0x15181d, surf='flat', rough=0.6, texel=0.3)
     for i in (-1, 0, 1):
@@ -254,14 +209,7 @@ def make():
 
     # ---- the rivet pile: loose chrome in the hopper, stirred by an agitator ----------------------
     m.bone('drum', 'turret', (0.12, 0.93, -0.14))
-    m.darkmetal(texel=0.4)
-    m.box(0.56, 0.03, 0.05, at=(0, 0.03, 0), bevel=0, lod=1)
-    m.cyl(0.04, 0.04, 0.08, 6, at=(0, 0.03, 0), lod=1)
-    m.fixed(CHROME, surf='metal', metal=0.9, rough=0.3, texel=0.35)
-    for i in range(8):
-        a = i * 2.4
-        r = 0.08 + (i % 3) * 0.085
-        m.sphere(0.07, 6, 3, at=(math.cos(a) * r, 0.01 + (i % 2) * 0.04, math.sin(a) * r), lod=1)
+    riveter_press.indexing_drum(m)
 
     # ---- the gun -----------------------------------------------------------------------------------
     m.bone('barrel', 'turret', (0, 0.3, 0.52))
@@ -272,14 +220,14 @@ def make():
         m.cyl(0.17, 0.17, 0.03, 10, at=(0, 0, 0.08 + i * 0.09), rot=(PI / 2, 0, 0), lod=1)
     m.darkmetal(texel=0.8)
     m.cyl(0.1, 0.1, 0.5, 9, at=(0, 0, 0.55), rot=(PI / 2, 0, 0))
-    m.paint('body', texel=0.9)
-    m.cyl(0.16, 0.14, 0.16, 10, at=(0, 0, 0.84), rot=(PI / 2, 0, 0), bevel=0.015)
-    m.fixed(0x242724,surf='metal',metal=.53,rough=.62,texel=.7)
-    m.cyl(.078,.078,.022,12,at=(0,0,.925),rot=(PI/2,0,0))
-    foundry.bronze(m)
-    m.torus(.080,.009,12,5,at=(0,0,.936),rot=(PI/2,0,0))
-    m.glow(emit=.48,texel=.5)
-    m.cyl(.018,.018,.006,8,at=(0,0,.939),rot=(PI/2,0,0))
+    # Section through the rolled nose: a four-centimetre reveal between the die and the ferrule.
+    m.paint('body',texel=1.15)
+    m.lathe([(.109,.744),(.144,.764),(.157,.792),(.157,.864),(.14,.902),(.11,.925),
+             (.083,.925),(.077,.906),(.077,.861)],24,rot=(PI/2,0,0),cap=False)
+    foundry.casting(m)
+    m.cyl(.078,.078,.014,18,at=(0,0,.859),rot=(PI/2,0,0))
+    m.fixed(0x6e6b60,surf='metal',metal=.72,rough=.58,texel=.75)
+    m.cyl(.033,.040,.019,12,at=(0,0,.875),rot=(PI/2,0,0))
     # recoil cylinder over the barrel
     m.steel(texel=0.5)
     m.cyl(0.045, 0.045, 0.4, 6, at=(0, 0.17, 0.2), rot=(PI / 2, 0, 0), lod=1)

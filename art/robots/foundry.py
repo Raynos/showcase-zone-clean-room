@@ -77,16 +77,6 @@ def welder(m):
 
 
 def riveter(m):
-    # Sloped cheeks and their diagonal stiffeners protect the recoil carriage.
-    m.on('turret')
-    for s in (-1,1):
-        m.paint('body2',texel=1.35)
-        m.prism([(-.37,-.25),(.32,-.22),(.42,.065),(.18,.28),(-.28,.26)],
-                .08,at=(s*.815,.37,.005),rot=(0,s*PI/2,s*.10),bevel=.022)
-        bronze(m)
-        m.strut((s*.86,.19,-.29),(s*.84,.53,.22),.018,.022,6)
-        for z in (-.22,.20):
-            m.bolt((s*.862,.21,z),.029,(s,0,0))
     m.on('barrel')
     casting(m)
     for s in (-1,1):
