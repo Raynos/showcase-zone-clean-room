@@ -110,24 +110,28 @@ export class Ribbons {
       blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
         attribute vec2 aUv; attribute vec4 aCol; attribute vec4 aSty;
-        varying vec2 vUv; varying vec4 vCol; varying vec4 vSty; varying float vFog;
+        varying vec2 vUv; varying vec4 vCol; varying vec4 vSty; varying float vFog; varying float vDepth;
         uniform float uFogD;
         void main() {
           vUv = aUv; vCol = aCol; vSty = aSty;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           // a ribbon within arm's reach of the lens (first person) thins away instead of crossing the whole view
           vCol.a *= 0.15 + 0.85 * smoothstep(0.3, 1.6, -mv.z);
+          vDepth = -mv.z;
           vFog = 1.0 - exp(-length(mv.xyz) * uFogD);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D uTex; uniform vec3 uFogC;
-        varying vec2 vUv; varying vec4 vCol; varying vec4 vSty; varying float vFog;
+        varying vec2 vUv; varying vec4 vCol; varying vec4 vSty; varying float vFog; varying float vDepth;
         void main() {
           float row = floor(vSty.x + 0.5);
           vec4 t = texture2D(uTex, vec2(vUv.x, (row + clamp(vUv.y, 0.06, 0.94)) / ${RB_ROWS}.0));
           // the ribbon is eaten away along the texture's red channel, never faded as a sheet
           float a = t.a * smoothstep(vSty.y - 0.14, vSty.y, t.r + 0.002) * vCol.a;
+          // A ray can cross the near plane halfway along a long strip.
+          // Fragment depth follows that crossing even with just two ends.
+          if (row == ${RB.BEAM}.0 || row == ${RB.ARC}.0) a *= smoothstep(0.35, 2.15, vDepth);
           if (a < 0.004) discard;
           float mx = max(vCol.r, max(vCol.g, vCol.b));
           vec3 col = vCol.rgb * (0.45 + 0.7 * t.g);

@@ -7,6 +7,7 @@ import type { Game } from '../game';
 import type { Telegraph } from '../gfx/fx';
 import { inTown } from '../world/layout';
 import { SP } from '../gfx/fx';
+import { wardenSweep } from '../gfx/vfx/tells';
 import { RAY_WORLD } from '../core/physics';
 import type { HitInfo, Hittable } from './combat';
 import { Statuses, applyStatus, tickStatus } from './status';
@@ -982,18 +983,22 @@ export class Mob implements Hittable {
         const yaw = this.spinYaw + (a.angle ?? TAU) * k * (this.flank > 0 ? 1 : -1);
         this.yaw = yaw;
         const sy = Math.sin(yaw), cy = Math.cos(yaw);
-        const src = this.rig.sockets.core.getWorldPosition(_v); src.y = this.pos.y + 1.0;
+        const lens = (this.rig.sockets.weak ?? this.rig.sockets.core).getWorldPosition(_v);
         // the beam stops at anything solid: the Warden's hall pillars are cover from it
         _d.set(sy, 0, cy);
         const r0 = this.radius + 0.2;
-        _v2.copy(src).addScaledVector(_d, r0);
+        _v2.set(this.pos.x, this.pos.y + 1, this.pos.z).addScaledVector(_d, r0);
         const block = g.physics.raycast(_v2, _d, a.length! - r0, RAY_WORLD);
         const reach = block ? r0 + block.dist : a.length!;
         _v2.set(this.pos.x + sy * reach, this.pos.y + 1.0, this.pos.z + cy * reach);
-        fx.beam(src, _v2, a.color ?? 0x7ff0ff, a.width!, 0.06, 0.08, 5);
-        fx.beam(src, _v2, 0xffffff, a.width! * 0.3, 0.06, 0, 6);
+        wardenSweep(fx, lens, _v2, a.color ?? 0x9abcb6);
         if (block && Math.random() < dt * 30) fx.emit(_v2, { count: 2, speed: [2, 5], life: [0.1, 0.3], size: [0.06, 0.12], color: a.color ?? 0x7ff0ff, glow: 5, sprite: SP.STREAK, stretch: 0.07 });
-        if (this.tele) { const m = this.tele.mesh, l = a.length! / 2; m.rotation.y = yaw; m.position.set(this.pos.x + sy * l, this.pos.y + 0.07, this.pos.z + cy * l); }
+        if (this.tele) {
+          const lane = this.tele.mesh, half = reach / 2;
+          lane.rotation.y = yaw;
+          lane.scale.z = half;
+          lane.position.set(this.pos.x + sy * half, this.pos.y + .07, this.pos.z + cy * half);
+        }
         this.tick -= dt;
         const dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z;
         const along = dx * sy + dz * cy, side = Math.abs(dx * cy - dz * sy);

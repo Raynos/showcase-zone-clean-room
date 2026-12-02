@@ -111,6 +111,17 @@ export function laserBeam(fx: FX, a: P3, b: P3, color: number, width: number, st
   if (stopped && Math.random() < 0.25) fx.emit(b, { additive: false, count: 1, speed: [0.2, 0.6], up: 0.8, life: [0.4, 0.7], size: [0.14, 0.22], grow: 2.2, color: 0x8a8580, alpha: 0.4, sprite: SP.PUFF, spin: 2 });
 }
 
+/** The Warden's rotating optic projects a continuous ray across the chamber.
+ * Its footprint is marked on the floor, including when seen from behind. */
+export function wardenSweep(fx: FX, lens: P3, end: P3, color: number) {
+  const length = Math.hypot(end.x - lens.x, end.y - lens.y, end.z - lens.z);
+  if (length < .12) return;
+  _c.setHex(color);
+  strip(fx, lens, end, .19, _c, .68, .75, RB.BEAM, .15, 1, 0, length / 2);
+  strip(fx, lens, end, .047, _c.setRGB(1, .91, .72), 1.35, .95, RB.BEAM, .85, 1, 0, length / 2);
+  fx.spot(lens, { size: .38, color, glow: 1.2, sprite: SP.GLOW });
+}
+
 /** A draining brass gauge above an exposed chassis. Short breaks in the
  * scale distinguish a stun. The dark backing preserves contrast in daylight. */
 export function openHalo(fx: FX, top: P3, r: number, frac: number, daze = false, color = TELL.OPEN) {
