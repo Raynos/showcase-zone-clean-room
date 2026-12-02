@@ -7,6 +7,7 @@ import type { Terrain } from '../terrain';
 import { LAKE, PADS, PAL, ROADS, ROAD_SAMPLES, inTown, roadDist } from '../layout';
 import { Raw, bench, cart, fence, hayBale, lampPost, pixelText, sack, trough, well } from '../props';
 import { hasPiece, piece } from '../pieces';
+import { buildClimbCartway, crossesCarterBay } from '../west/climb-cartway';
 import { Ctx, scareDummy, tripod } from './kit';
 
 const face = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
@@ -386,6 +387,7 @@ function fences(c: Ctx) {
         if (--on <= 0) { if (on < -r.int(2, 7)) on = r.int(4, 9); continue; }
         const [ax, az] = S[j], [bx, bz] = S[j + 4], L = Math.hypot(bx - ax, bz - az); if (L < 2 || L > 4) continue;
         const dx = (bx - ax) / L, dz = (bz - az) / L, x = ax - dz * off * side, z = az + dx * off * side, ex = x + dx * L, ez = z + dz * L;
+        if (crossesCarterBay((x + ex) / 2, (z + ez) / 2)) continue;
         if (x > 2 || ex > 2 || !c.free(x, z, 0.3) || !c.free(ex, ez, 0.3)) continue;
         if (Math.abs(c.h(ex, ez) - c.h(x, z)) > 0.5) continue;
         const tilt = Math.atan2(c.h(ex, ez) - c.h(x, z), L);
@@ -441,5 +443,6 @@ export function buildWest(c: Ctx) {
     if (r.chance(0.3)) c.put(x + 2.6, z - 1.2, 0, (g) => bush(g, r, r.range(0.7, 1.1), r.pick([PAL.leafGold, PAL.leafTeal, PAL.leafOrange])), 0, true);
     patches++;
   }
+  buildClimbCartway(c);
   return { fenceSegs, patches };
 }
