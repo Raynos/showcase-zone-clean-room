@@ -7,12 +7,7 @@ const OAK = 0x51483b, IRON = 0x494943, STONE = 0xb8ae99, SLATE = 0x62686a;
 type Point = [number, number, number];
 
 function beam(g: Geo, a: Point, b: Point, width: number, depth = width, color = OAK) {
-  const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
-  const length=Math.hypot(dx,dy,dz);
-  g.push().translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)
-    .rotateY(Math.atan2(dx,dz)).rotateX(-Math.atan2(dy,Math.hypot(dx,dz)));
-  g.box(width,depth,length,{color,layer:T.TIMBER,uvScale:0.65,col:'none'});
-  g.pop();
+  g.beam(a, b, width, depth, { color, layer: T.TIMBER, uvScale: 0.65, col: 'none' });
 }
 
 /** A roadside smithy lean-to. The aisle through the adjacent weapon shop stays open. */

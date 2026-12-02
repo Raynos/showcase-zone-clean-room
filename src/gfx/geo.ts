@@ -231,6 +231,14 @@ export class Geo {
     this.collide(o, b > 0 ? mat : this.local(o, new THREE.Matrix4()), 'box', w / 2, h / 2, d / 2);
     return this;
   }
+  /** Rectangular stock running from a to b, with its long axis along local Z. */
+  beam(a: [number, number, number], b: [number, number, number], width: number, depth: number, o: PrimOpts) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+    this.push().translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+      .rotateY(Math.atan2(dx, dz)).rotateX(-Math.atan2(dy, Math.hypot(dx, dz)));
+    this.box(width, depth, Math.hypot(dx, dy, dz), o);
+    return this.pop();
+  }
   /** Box whose base sits at y=0 of the current transform. */
   boxUp(w: number, h: number, d: number, o?: PrimOpts) {
     const at = o?.at ?? [0, 0, 0];

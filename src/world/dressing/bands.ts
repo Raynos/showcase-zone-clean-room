@@ -1,4 +1,5 @@
-import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS, sheave } from '../west/millwork';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
+import { stackHoist } from './stack-hoist';
 import { hammerhead } from '../vista/skyline';
 import { Rng, TAU, lerp } from '../../core/util';
 import { CAMPS, ELITES } from '../../data/enemies';
@@ -7,7 +8,7 @@ import { T } from '../../gfx/textures';
 import { STORIES } from '../stories';
 import { BANDS, PAL, ROADS, ROAD_SAMPLES, bandAt, ridgeAt } from '../layout';
 import { hasPiece, piece } from '../pieces';
-import { anvil, cart, crate, crateBox, crateStack, crateTier, fence, flagPole, hayBale, lampPost, pixelText, sack, workbench } from '../props';
+import { anvil, cart, crate, crateStack, fence, flagPole, hayBale, lampPost, pixelText, sack, workbench } from '../props';
 import {
   Ctx, antennaMast, brokenCrate, burrow, capacitorBank, container, conveyor, crateSteps, dockBay, dockCrane, drum, flatcar, floodlight, gantry,
   hullFrame, ingots, ladleCar, openContainer, pallet, palletLean, palletStack, pipeRack, rails, rangePole, rivetPile, rivetWall, sandbags,
@@ -113,49 +114,36 @@ function greatStack(c: Ctx) {
   const { x, z, yaw } = p, r = new Rng(11);
   c.paintRect(x, z, 10, 10, 0, { grass: 0, color: GROUND[1], k: 0.7, dirt: 0.9 });
   const base = c.plinth(x, z, yaw, 13, 13, (g) => {
-    // tiers of giant crates, each a little askew
-    const tiers: Array<[number, number]> = [[7.5, 6], [6, 5], [4.8, 4.4], [3.8, 3.6], [3, 3], [2.3, 2.4]];
-    let y = 0;
-    tiers.forEach(([s, h], i) => {
-      const ox = Math.sin(i * 2.1) * 0.5, oz = Math.cos(i * 1.7) * 0.5, ry = i * 0.31;
-      // each tier is a course or two of crates the size of a shed; their boards are seen from across the field
-      const n = s > 5 ? 3 : s > 3.4 ? 2 : 1, rows = n > 1 ? 2 : 1;
-      g.push().translate(ox, y, oz).rotateY(ry);
-      const built = crateTier(g, s, h, n, rows, { color: [PAL.crate, 0xb98548, 0xd6a66a][i % 3], lod: 1.5 });
-      g.pop();
-      if (built) { if (i < 2) g.colBox(s, h, s, { at: [ox, y + h / 2, oz], rot: [0, ry, 0] }); }
-      else g.box(s, h, s, { at: [ox, y + h / 2, oz], rot: [0, ry, 0], color: [PAL.crate, 0xb98548, 0xd6a66a][i % 3], layer: i % 2 ? T.CRATE2 : T.CRATE, uvScale: 0.32, col: i < 2, grad: 0.72, bevel: 0.12 });
-      g.box(s + 0.12, 0.5, s + 0.12, { at: [ox, y + h * 0.5, oz], rot: [0, ry, 0], color: i % 2 ? IRON : OAK, layer: i % 2 ? T.METAL : T.TIMBER, uv: 'world', uvScale: 0.5, col: 'none' });
-      y += h;
+    stackHoist(g);
+    // The ledger reads from the road. Bolt it to the west posts, clear of the stairs.
+    g.at(-3.82, 4.58, 0.5, -Math.PI / 2, () => {
+      g.box(7.28, 0.82, 0.15, { color: OAK, layer: T.PLANKS, col: 'none' });
+      g.box(5.54, 0.75, 0.045, { at: [0, 0, 0.095], color: 0x475654, col: 'none' });
+      g.push().translate(0, 0, 0.13); pixelText(g, 'THE GREAT STACK', 0.073, { color: CHALK }); g.pop();
     });
-    // The timber luffing jib holds the tally crate above the stock. Twin cheeks
-    // clamp a brass hoist wheel and the fall descends from a second wheel at the tip.
-    for(const k of [-1,1]){
-      g.box(0.37,5.25,0.32,{at:[0,y+2.62,k*0.43],color:OAK,layer:T.TIMBER,col:'none'});
-      beam(g,[0,y+1.19,k*0.43],[5.42,y+4.15,k*0.24],0.19,OAK,T.TIMBER);
-      beam(g,[0,y+5.14,k*0.43],[5.42,y+4.15,k*0.24],0.055,IRON);
-      beam(g,[-1.39,y+0.16,k*0.43],[0,y+3.15,k*0.43],0.16,OAK,T.TIMBER);
+    g.at(-3.2, 0, 4.5, 0, () => crateSteps(g, r, 6, 1.5));
+    // The upper flight starts beside the top of the first one. Its gallery is
+    // supported from the plinth and meets the upper floor along its east face.
+    for (const z of [-2.7, 0.68, 4.08]) {
+      for (const x of [4.23, 5.43]) g.box(0.20, 5.76, 0.22, { at: [x, 2.88, z], color: OAK, layer: T.TIMBER, col: true });
+      g.box(1.44, 0.27, 0.28, { at: [4.83, 5.75, z], color: OAK, layer: T.TIMBER, col: 'none' });
     }
-    g.at(0,y+3.23,0,0,()=>sheave(g,0.88));
-    g.at(5.4,y+3.9,0,0,()=>sheave(g,0.37));
-    beam(g,[5.4,y+3.72,0],[5.4,y-1.4,0],0.043,IRON);
-    if (!crateBox(g, 1.8, 1.8, 1.8, { at: [5.4, y - 3.2, 0], ry: 0.5, color: PAL.crate })) g.box(1.8, 1.8, 1.8, { at: [5.4, y - 2.3, 0], rot: [0, 0.5, 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', col: 'none' });
-    g.sphere(0.36, 8, 6, { at: [0, y + 5.42, 0], color: 0xddba79, emit: 0.88, col: 'none' });
-    g.push().translate(0, y + 0.2, 0); flagPole(g, 3.6, PAL.orange); g.pop();
-    // sign
-    g.push().translate(0, 3.6, 3.8).rotateY(0); g.box(5.4, 1.1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT STACK', 0.075, { color: CHALK, emit: 0.20 }); g.pop();
-    // climb: crate stairs up the first two tiers
-    g.push().translate(-3.2, 0, 4.5).rotateY(0); crateSteps(g, r, 6, 1.5); g.pop();
-    g.push().translate(4.3, 6, -1.6).rotateY(Math.PI / 2); crateSteps(g, r, 5, 1.3); g.pop();
+    g.box(1.48, 0.18, 7.90, { at: [4.83, 5.91, 0.98], color: 0x948067, layer: T.PLANKS, col: true });
+    for (const x of [4.23, 5.43]) g.box(0.18, 0.28, 7.90, { at: [x, 5.70, 0.98], color: OAK, layer: T.TIMBER, col: 'none' });
+    g.box(1.60, 0.20, 1.26, { at: [3.57, 5.90, 4.02], color: 0x948067, layer: T.PLANKS, col: true });
+    g.box(2.75, 0.16, 1.22, { at: [3.45, 10.92, -2.01], color: 0x948067, layer: T.PLANKS, col: true });
+    for (const z of [-2.48, -1.55]) g.box(2.75, 0.23, 0.15, { at: [3.45, 10.725, z], color: OAK, layer: T.TIMBER, col: 'none' });
+    g.at(4.83, 6, 3.49, Math.PI / 2, () => crateSteps(g, r, 5, 1.3));
     // skirt of smaller crates
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, d = 5.6 + r.range(-0.3, 0.6); if (Math.cos(a) * d > -4.5 && Math.cos(a) * d < 4 && Math.sin(a) > 0.5) continue; g.push().translate(Math.cos(a) * d, 0, Math.sin(a) * d).rotateY(r.range(0, 3)); crateStack(g, r, r.int(2, 5)); g.pop(); }
   }, { color: 0x8a7658, layer: T.PLANKS });
-  c.info.lamps.push({ x, y: base + 29.82, z, color: PAL.amber });
+  const [lampX, lampZ] = rel(x, z, yaw, -0.67, 0);
+  c.info.lamps.push({ x: lampX, y: base + 29.52, z: lampZ, color: PAL.amber });
   const [vx, vz] = rel(x, z, yaw, -2.4, 2.4);
   c.anchor('vista_stack', vx, base + 6.05, vz, yaw);
   const [cx, cz] = rel(x, z, yaw, 1.6, -1.4);
   c.anchor('chest_stack', cx, base + 11.05, cz, yaw + 2.2);
-  const [gx, gz] = rel(x, z, yaw, -1.8, -2.2);
+  const [gx, gz] = rel(x, z, yaw, 3.2, 4.48);
   c.anchor('cog_stack', gx, base + 7.2, gz);
   c.anchor('L1', x, base, z);
 }
