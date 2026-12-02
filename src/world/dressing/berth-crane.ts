@@ -18,7 +18,7 @@ function hardware(g: Geo) {
   return {box,beam,axle};
 }
 
-export function yardCrane(g: Geo, span: number, h: number): Point {
+export function yardCrane(g: Geo, span: number, h: number) {
   const half=span/2, end=3.68, track=1.5, {box,beam,axle}=hardware(g);
   for (const side of [-1, 1]) {
     const x = side * half;
@@ -43,6 +43,15 @@ export function yardCrane(g: Geo, span: number, h: number): Point {
       }
       beam([x,h*.54,z],[x,h+.18,sign*1.54],.23,.31,oak,T.TIMBER);
       beam([crownX,h*.65,crownZ],[x-side*2.18,h+.25,sign*track],.26,.31,oak,T.TIMBER);
+      if(sign===1){
+        // A lamp on the forward post throws light across the receiving lane.
+        const lampX=x-side*.45;
+        beam([x,h*.55,z],[lampX,h*.57,z+.22],.105,.12,forged);
+        box(.41,.13,.43,[lampX,h*.57-.06,z+.22],iron);
+        g.cyl(.11,.14,.25,8,{at:[lampX,h*.57-.24,z+.22],color:0xf1c997,emit:1.42,col:'none'});
+        box(.32,.055,.32,[lampX,h*.57-.39,z+.22],forged);
+        for(const dx of [-.12,.12])box(.027,.28,.032,[lampX+dx,h*.57-.24,z+.32],forged);
+      }
       g.colBox(.68,h,.7,{at:[x,h/2,z]});
       g.colBox(.80,.92,1.54,{at:[x,.46,z]});
     }
@@ -74,7 +83,6 @@ export function yardCrane(g: Geo, span: number, h: number): Point {
       box(.31,.035,.055,[x,h-.905,z],forged);
     }
   }
-  return [span*.29,h-.8,track];
 }
 
 function carriage(g: Geo, h: number) {
@@ -89,6 +97,10 @@ function carriage(g: Geo, h: number) {
     box(2.23,.32,.18,[0,h+1.44,z+sign*.17],forged);
   }
   for (const x of [-.76,.76]) box(.25,.23,3.80,[x,h+1.64,0],iron);
+  for(const x of [-.76,.76])for(const z of [-1.26,1.26]){
+    box(.34,.24,.16,[x,h+1.84,z],iron);
+    axle([x,h+1.92,z],.16,.20,false,bronze);
+  }
   // Cantilever the glazed operator's cabin from both trolley crossmembers.
   const cabX=1.72, cabZ=2.31;
   for (const x of [1.12,2.32]) {
@@ -149,7 +161,9 @@ export function parkedTrolley(g:Geo,h:number,color:number){
 export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color:number){
   const frame=new Geo(), cable=new Geo(), freight=new Geo(), drum=new Geo();
   carriage(frame,h); liftingGear(cable,freight,h,color); windingShaft(drum);
-  const mat=worldMat(), root=new THREE.Group(), cart=frame.mesh(mat), ropes=cable.mesh(mat), load=freight.mesh(mat);
+  // The enamelled freight scatters light at night, while the bare drums and ropes retain their steel response.
+  const enamel=worldMat().instance(); enamel.metalness=.44;
+  const mat=worldMat(), root=new THREE.Group(), cart=frame.mesh(mat), ropes=cable.mesh(mat), load=freight.mesh(enamel);
   const drumY=h+1.92, hookY=h*.68, bottom=hookY-.265-2.60;
   const drumA=drum.mesh(mat), drumB=drumA.clone();
   drumA.position.set(-.76,drumY,0); drumB.position.set(.76,drumY,0);
