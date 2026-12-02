@@ -5,6 +5,7 @@ import { T } from '../../gfx/textures';
 import { BAND_GATES, BANDS, PAL, ROADS, ROAD_SAMPLES, bandAt, ridgeAt } from '../layout';
 import { STORIES } from '../stories';
 import { FLORA_KEEPOUT } from '../flora';
+import { wildflower } from '../wildflowers';
 import { Raw } from '../props';
 import { pallet, type Ctx } from './kit';
 
@@ -61,6 +62,25 @@ export function buildGround(c: Ctx) {
         },false,0);
       }
     }
+  }
+  // Low chalk-loving flowers cluster in the soil pockets alongside the haul
+  // road. Leave the open wheel beds bare between each pair of shoulders.
+  const flowers = new Rng(61297);
+  for (let j=3;j<freightRun.length-2;j+=2) {
+    const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
+    const dx=x-px,dz=z-pz, length=Math.hypot(dx,dz);
+    if(length<.01)continue;
+    const offset=flowers.range(1.8,3.5)*(flowers.chance(.5)?-1:1);
+    const cx=x+offset*dz/length,cz=z-offset*dx/length;
+    if (!c.free(cx,cz,.28,false))continue;
+    const purple=flowers.chance(.34);
+    c.putY(cx,c.h(cx,cz),cz,0,g=>{
+      for(let k=flowers.int(4,11);k>0;k--) {
+        const sx=flowers.range(-.52,.52),sz=flowers.range(-.41,.41);
+        wildflower(g,purple?'scabious':'daisy',sx,sz,flowers.range(.29,.55),
+          flowers.range(0,TAU),purple?0x9686ac:0xece3c9,c.game.terrain);
+      }
+    },false,0);
   }
   // The surveyors carry the level from the portable tripod to the Great
   // Plumb. Their footway follows the saddle and enters beside the dial.
