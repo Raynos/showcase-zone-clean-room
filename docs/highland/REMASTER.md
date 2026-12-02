@@ -23,7 +23,7 @@ The cargo derrick stands on the verge beside the freight apron. Two working ligh
 
 ## Beyond the gate
 
-The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg)
+The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg) · [Open the strongbox](captures/titan-strongbox.jpg)
 
 | Collect the spoils | Return to the west lake |
 | --- | --- |
@@ -37,7 +37,7 @@ The fixed-camera gallery pairs each current frame with a source capture and conc
 
 A fresh character accepted Odell’s contract, earned scrap, came back and levelled up. A controlled equipment test kept level, weapon, enemy health and hit rolls constant. Forge I turned a four-hit kill into a three-hit kill. A second fresh-save run lost 12 HP to the opening encounters and returned with the quest complete. [Expedition record](PLAYTEST.md)
 
-Chromium sampled 192 camera positions along the Rock passage and 5,088 in Rivet Row. Each retained the sightline to the player. The weighhouse pressure plates opened the gate. The Titan fit inside both a portrait and landscape camera. These checks used a desktop browser with a phone-sized viewport. Sustained frame time on a physical phone, touch feel and uncoached discovery still need a device and player session. [Camera and navigation check](../../tools/highland/check-navigation.mjs) · [Encounter check](../../tools/highland/check-encounters.mjs)
+Chromium sampled 192 camera positions along the Rock passage and 5,088 in Rivet Row. Each retained the sightline to the player. The weighhouse pressure plates opened the gate. The Titan fit inside both a portrait and landscape camera. These checks used a desktop browser with a phone-sized viewport. A separate headless WebKit run loaded the title, tapped Start and drew the outdoor WebGL2 scene on medium at 402 × 874 without console or page errors. Sustained frame time on a physical phone, touch feel and uncoached discovery still need a device and player session. [Camera and navigation check](../../tools/highland/check-navigation.mjs) · [Encounter check](../../tools/highland/check-encounters.mjs)
 
 The release check on `306efec` passed all 25 assertions, including entrance to the Vault and the Titan arena. On medium, downloads before play fell from 13.43 to 8.04 MiB. After installation, a cold offline reload recovered the 2,048-pixel Rook and mountain textures and 1,024-pixel resident paint. [Release test](../../tools/release/check.mjs) · [Offline paint test](../../tools/highland/check-paint.mjs)
 
