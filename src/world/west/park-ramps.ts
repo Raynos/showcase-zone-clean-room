@@ -47,6 +47,15 @@ export function jumpDeck(g:Geo,f:Feat) {
       g.box(.16,h-.19,.125,{...oak,at:[x,h*.48,z],color:0x897459});
       g.box(.25,.16,.147,{...iron,at:[x,.13,z]});
     }
+    // Laid into the two outer deck planks, these pale chevrons show the
+    // launch direction from the run-up and leave the centre free to ride.
+    for(const side of [-1,1])for(const z of [f.hz-.97,f.hz-.52]){
+      const cx=side*(f.hx-.57),vertices=[[cx-.19,z-.12],[cx,z+.022],[cx+.19,z-.12],
+        [cx+.19,z-.035],[cx,z+.12],[cx-.19,z-.035]];
+      raw.mat(0xc9b98c,T.FREESTONE);
+      const ids=vertices.map(([x,pz])=>raw.v(x,f.f(x,pz)+.026,pz,0,1,0,x*.8,pz*.8));
+      raw.quad(ids[0],ids[5],ids[4],ids[1]);raw.quad(ids[1],ids[4],ids[3],ids[2]);
+    }
     // The worn edge is wide enough to see on the jump line. Brass bolts sit
     // in the lip; light wear stops where the deck meets the retaining cheek.
     for(const side of [-1,1])g.box(.41,.055,.23,{...edges,at:[side*(f.hx-.31),h-.048,z-.065]});
