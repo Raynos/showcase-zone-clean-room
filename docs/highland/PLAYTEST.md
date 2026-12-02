@@ -56,3 +56,10 @@ The waypoint now selects common riveters in the quest's own band, including camp
 ## Forklift Union freight berth
 
 The old defence target at (94, 90) intersected the dividing ridge. The new berth at (59, 118) lies under the dock loading crane. The stack, pallets and lashed load sit on their own sampled ground. The field quest driver accepted both dock jobs in conversation, left the defence radius until the hold failed, restarted at the stack, registered three waves, advanced the elite objective and handed in to Marlo Venn. The hand-in awarded 320 XP and 140 scrip. The driver steps and dispatches combatants for this interaction check. [The two sites in game](freight-berth.jpg)
+
+
+## From a fresh save to the Titan hand-in
+
+Rook started at level 1 with an empty save and normal XP. The first segment reached level 17, bought the Stormrod and Forge VI, and recorded 1,510 kills and zero deaths. Its three-hour runner limit ended the segment in Rivet Row. Four page reloads occurred, including a browser restart that restored the runner’s save. The two stalls exposed the Calibration routing and aiming defect described above. [First segment report](expedition/level-1-to-17.txt)
+
+The second segment loaded the earned level-17 save with 60,640 XP and 137,688 scrip. Rook reached level 18 after 13:15 of play. The level-20 Crate Titan fight lasted 4:10, used two kits and took Rook down to 36% HP. The Titan died at 18:28, and the driver returned to Brask in Brasswick and turned in Cratefall. This segment recorded 164 kills, zero deaths and zero stalls. Both segments ran at 1× XP. Each report has its own clock and counters. Optional activities outside the driver’s repertoire are listed in the reports. [Boss and hand-in report](expedition/level-17-to-hand-in.txt)

@@ -1,0 +1,73 @@
+PLAYTHROUGH 20261202-033247-resume
+start: RESUMED an existing save at level 17: numbers cover only the stretch played in this run; competent player (uses its tools)
+outcome: COMPLETE - Crate Titan destroyed at 18m28s - Cratefall turned in: the Crate Titan is destroyed and the chain is finished
+time: 19m05s wall, 19m04s in-game; kills 164, deaths 0, stalls 0, page reloads survived 0
+
+level reached at (in-game):
+  L17 0m00s      L18 13m15s     
+
+band    time      kills  deaths  dmg taken  kits
+  16-18 19m04s    164    0       6043       3
+
+per level (in-game): time   kills  dmg taken (x max hp)  kits  deaths  XP from quests/field/contracts/kills/bounties/events/other
+  L17  13m15s   147    4068   ( 4.8)       1     0         0%   0%   0%  92%   8%   0%   0%
+  L18  5m50s    17     1975   ( 2.2)       2     0        26%   0%  13%  44%   0%   0%  17%
+
+elite and boss fights: name (its level / ours)  time  dmg  kits  deaths  lowest hp  result  tools
+  Old Reliable (15/17)         0m41s   367   0    0    57%  reset   skill 3 3, perfect dodge 2, break 2, overdrive 2, flank move 6
+  Foreman Unit 7 (18/17)       2m14s   1187  0    0    65%  killed  skill 3 17, perfect dodge 18, break 21, breaker 3, counter 6, overdrive 5, sweep 1, snap the line 2, break boss 2, sweep on larvae 2
+  Old Reliable (15/17)         0m22s   41    0    0    95%  reset   skill 3 3, perfect dodge 6, sweep 1
+  Gasket (18/17)               0m31s   64    0    0    92%  killed  skill 3 3, break 2, breaker 2, overdrive 1, break elite 1
+  Old Reliable (15/17)         1m02s   639   1    0    39%  killed  skill 3 5, perfect dodge 7, break 4, overdrive 2, flank move 16, break elite 1, finisher 1, finisher landed 1
+  Crate Titan (20/18)          4m10s   1713  2    0    36%  killed  skill 3 33, perfect dodge 29, break 7, breaker 36, counter 17, overdrive 11, break boss 10, sweep on larvae 1
+
+XP by source: kill 65%, quest 15%, other 9%, contract 7%, bounty 4%
+
+fights with commons (health lost x max hp; kills a fight): level  fights  median lost  worst  median kills  deaths
+  L17  22      0.08         0.29   4             0
+
+grind: camps cleared 35, bounties paid 10, best streak 161 kills (peak heat 25), field perks 3, tuning cards 3 (Fit tapped 4)
+  rares: Static Cling L18 at 5m25s killed
+  champions: Gasket L18 at 10m23s killed
+field quests not taken (steps the bot does not play): b6_charge (run:horse), b6_drop (drop,drop,drop)
+
+tools used: skill 3 121, perfect dodge 98, break 106, breaker 52, counter 42, overdrive 24, tuning fitted 4, sweep 9, flank move 23, snap the line 5, break boss 12, sweep on larvae 3, break elite 2, finisher 1, finisher landed 1, fast travel 3
+perks learned: glue (L18)
+
+quests (accepted -> turned in, in-game):
+  First Day on the Yard    before run  -> before run
+  The Grand Tour           before run  -> before run
+  Borrowed Hooves          before run  -> before run
+  Mind Your Aim            before run  -> before run
+  Waste Not                before run  -> before run
+  The Gatecrasher          before run  -> before run
+  Dock Work                before run  -> before run
+  Dead Freight             before run  -> before run
+  Big Pallet               before run  -> before run
+  Look Up                  before run  -> before run
+  Glass Eyes               before run  -> before run
+  True North               before run  -> before run
+  Plumb Line Prime         before run  -> before run
+  Night Shift              before run  -> before run
+  Glass Thief              before run  -> before run
+  Storm Hour               before run  -> before run
+  Level Ground             before run  -> before run
+  Hot Work                 before run  -> before run
+  The Training Vault       before run  -> before run
+  Hot Delivery             before run  -> before run
+  Cold Line                before run  -> before run
+  End of Shift             before run  -> before run
+  Rivet Row                before run  -> before run
+  Calibration              before run  -> before run
+  Old Reliable             before run  -> before run
+  Last Reel                before run  -> before run
+  Grounded                 before run  -> before run
+  The Gauntlet             before run  -> before run
+  Middle Management        before run  -> before run
+  Cratefall                13m48s      -> 18m59s
+
+fast travel: 3 jumps, 411 m of walking saved
+
+trouble noted:
+  0m00s L17 (156.1, -195.1) field quest Charge Run not taken: the bot does not play run:horse
+  0m00s L17 (156.1, -195.1) field quest Drop Zone not taken: the bot does not play drop,drop,drop

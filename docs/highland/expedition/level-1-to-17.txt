@@ -1,0 +1,199 @@
+PLAYTHROUGH 20261202-003232-fresh
+start: true fresh start (level 1, empty save): every number below was played; competent player (uses its tools)
+outcome: STOPPED - time limit reached (--max-minutes 180)
+  stopped at level 17 in Rivet Row {"x":143.7,"y":0.1,"z":-188.2} while: grinding to level 18 for "Cratefall" (level 17)
+time: 2h58m53s wall, 2h58m26s in-game; kills 1510, deaths 0, stalls 2, page reloads survived 4, saves restored after a browser restart 1
+
+level reached at (in-game):
+  L1 0m00s       L2 2m15s       L3 5m56s       L4 7m49s       L5 12m49s      
+  L6 18m52s      L7 25m10s      L8 31m54s      L9 42m03s      L10 54m54s     
+  L11 1h04m19s   L12 1h19m41s   L13 1h36m44s   L14 2h00m29s   L15 2h17m15s   
+  L16 2h32m33s   L17 2h44m01s   
+
+band    time      kills  deaths  dmg taken  kits
+  1-3   7m49s     49     0       43         0
+  4-6   17m21s    218    0       403        0
+  7-9   29m44s    196    0       4839       13
+  10-12 41m50s    367    0       10705      15
+  13-15 55m50s    439    0       17532      17
+  16-18 25m53s    241    0       6199       2
+
+per level (in-game): time   kills  dmg taken (x max hp)  kits  deaths  XP from quests/field/contracts/kills/bounties/events/other
+  L1   2m15s    8      0      ( 0.0)       0     0        59%   0%   0%  25%   0%   0%   0%
+  L2   3m41s    13     0      ( 0.0)       0     0        47%   0%  11%  37%   5%   0%   0%
+  L3   1m54s    28     43     ( 0.2)       0     0        29%   0%  25%  43%   3%   0%   0%
+  L4   4m59s    65     102    ( 0.5)       0     0        13%  11%   2%  71%   4%   0%   0%
+  L5   6m04s    67     110    ( 0.4)       0     0        18%   0%   8%  69%   5%   0%   0%
+  L6   6m18s    86     191    ( 0.6)       0     0         0%   0%   0% 100%   0%   0%   0%
+  L7   6m43s    50     558    ( 1.6)       1     0        16%   5%  27%  46%   6%   0%   0%
+  L8   10m10s   74     3288   ( 8.7)       12    0        23%   6%  13%  50%   7%   0%   1%
+  L9   12m50s   72     993    ( 2.4)       0     0         9%   4%  27%  56%   4%   0%   1%
+  L10  9m25s    44     1618   ( 3.3)       3     0        32%   5%  15%  34%   3%   0%  11%
+  L11  15m21s   153    1356   ( 2.6)       0     0         0%   7%   6%  80%   7%   0%   0%
+  L12  17m03s   170    7731   (13.9)       12    0         0%   4%   4%  85%   6%   0%   0%
+  L13  23m45s   114    4389   ( 6.9)       5     0        13%   7%  21%  51%   7%   0%   0%
+  L14  16m46s   144    6684   ( 9.9)       9     0        18%   9%   2%  67%   4%   0%   0%
+  L15  15m19s   181    6459   ( 9.0)       3     0         0%   0%   2%  92%   6%   0%   0%
+  L16  11m28s   114    2971   ( 3.7)       0     0        28%   0%  11%  50%   4%   0%   6%
+  L17  14m25s   127    3228   ( 3.8)       2     0        29%   0%   0%  66%   5%   0%   0%
+
+elite and boss fights: name (its level / ours)  time  dmg  kits  deaths  lowest hp  result  tools
+  Gatecrasher (3/3)            0m34s   43    0    0    78%  killed  break 9, sweep 1, breaker 4, break elite 1, sweep on larvae 1
+  Big Pallet (6/5)             0m37s   57    0    0    79%  killed  break 3, sweep 1, perfect dodge 4, breaker 4, break elite 1, roll into ram 2, finisher 1, finisher landed 1, counter 3
+  Gatecrasher (3/5)            0m24s   0     0    0   100%  reset   
+  Brass Knuckles (6/5)         0m11s   0     0    0   100%  killed  break 2, perfect dodge 1, breaker 1, break elite 1, finisher 1, finisher landed 1
+  Gatecrasher (3/5)            0m21s   22    0    0    92%  killed  break 2, breaker 1, break elite 1, sweep on larvae 4, finisher 1, finisher landed 1
+  Overtime (7/6)               0m16s   0     0    0   100%  reset   break 4, breaker 2, skill 3 4, reload 1
+  Big Pallet (6/6)             0m49s   142   0    0    83%  killed  break 7, sweep 3, perfect dodge 3, breaker 8, break elite 1, roll into ram 4, counter 1, skill 3 6, reload 1
+  Overtime (7/6)               0m09s   0     0    0   100%  killed  breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 3
+  Lugnut (8/7)                 0m11s   0     0    0   100%  reset   
+  Gatecrasher (3/7)            0m23s   0     0    0   100%  reset   
+  Plumb Line Prime (9/7)       1m09s   367   1    0    43%  reset   break 10, sweep 1, perfect dodge 8, breaker 1, counter 1, skill 3 8, reload 2, cover from laser 5, cut the line 1
+  Plumb Line Prime (9/8)       2m30s   1842  7    0    42%  reset   break 16, perfect dodge 19, break elite 1, roll into ram 2, skill 3 16, reload 8, cover from laser 6
+  Plumb Line Prime (9/8)       1m35s   944   4    0    43%  reset   break 4, sweep 1, perfect dodge 10, skill 3 10, reload 3, cover from laser 3
+  Plumb Line Prime (9/8)       1m10s   436   1    0    44%  killed  break 7, sweep 1, perfect dodge 7, break elite 2, counter 3, skill 3 10, reload 5
+  Plumb Line Prime (9/9)       0m27s   296   0    0    49%  killed  break 4, sweep 1, perfect dodge 2, break elite 1, counter 1, skill 3 4, reload 2
+  Plumb Line Prime (9/9)       0m21s   11    0    0    98%  killed  break 1, sweep 1, perfect dodge 2, break elite 1, roll into ram 1, finisher 1, finisher landed 1, skill 3 7, reload 2, cut the line 2
+  Gatecrasher (3/9)            0m14s   35    0    0    89%  killed  break 2, perfect dodge 1, breaker 2, break elite 1, sweep on larvae 1, finisher 1, finisher landed 1, counter 1, skill 3 4
+  Big Pallet (6/9)             0m24s   84    0    0    87%  killed  break 4, breaker 3, break elite 1, roll into ram 2, finisher 1, finisher landed 1, skill 3 4, reload 1
+  Plumb Line Prime (9/9)       0m58s   141   0    0    74%  killed  break 3, perfect dodge 1, break elite 1, skill 3 4, reload 3, cover from laser 2, cut the line 2
+  Shift Boss Slag (12/9)       0m31s   0     0    0   100%  killed  breaker 4, break elite 2, skill 3 5
+  Proctor Slagjaw (10/10)      0m28s   0     0    0   100%  killed  break 4, perfect dodge 1, breaker 2, break elite 2, finisher 1, finisher landed 1, skill 3 4, reload 1, overdrive 1
+  Vault Warden (12/10)         2m26s   1018  3    0    30%  killed  break 1, perfect dodge 10, breaker 11, sweep on larvae 1, finisher 1, finisher landed 1, counter 5, skill 3 21, reload 9, overdrive 5, break boss 4, answer the lamps 16
+  Plumb Line Prime (9/10)      0m03s   0     0    0   100%  killed  break elite 1, skill 3 2, overdrive 1
+  Hot Mess (12/10)             0m32s   179   0    0    69%  killed  break 3, sweep 1, perfect dodge 2, breaker 4, break elite 2, finisher 1, finisher landed 1, skill 3 5, overdrive 1, back off the vent 2
+  Shift Boss Slag (12/11)      0m46s   252   0    0    52%  killed  break 4, perfect dodge 3, breaker 3, break elite 1, finisher 1, finisher landed 1, counter 1, skill 3 6, overdrive 2, breaker on plate 8
+  Grudge (12/11)               0m16s   0     0    0   100%  killed  breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 3
+  Shift Boss Slag (12/11)      0m31s   0     0    0   100%  killed  break 2, breaker 4, break elite 1, skill 3 6, overdrive 1, breaker on plate 2
+  Shift Boss Slag (12/12)      0m09s   0     0    0    98%  killed  breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 3, overdrive 1
+  Brass Knuckles (13/12)       0m17s   0     0    0   100%  killed  break 1, breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 5, reload 1, overdrive 1
+  Riveting Rita (16/12)        5m09s   5450  11   0    22%  killed  break 36, sweep 4, perfect dodge 75, breaker 8, break elite 3, finisher 1, finisher landed 1, counter 13, skill 3 30, round to the fuse 2, overdrive 8, inside the ring 23, flank move 24
+  Shift Boss Slag (12/12)      0m09s   0     0    0   100%  killed  breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 2, overdrive 1
+  Lugnut (14/13)               0m26s   0     0    0   100%  killed  break elite 1, skill 3 2, reload 1, overdrive 1
+  Old Reliable (15/13)         0m41s   626   1    0    40%  reset   break 1, perfect dodge 1, skill 3 4, overdrive 1, flank move 11
+  Old Reliable (15/13)         0m58s   993   2    0    42%  killed  break 2, sweep 1, perfect dodge 7, breaker 2, break elite 1, finisher 1, finisher landed 1, counter 2, skill 3 7, overdrive 3, flank move 6
+  Riveting Rita (16/13)        1m37s   1264  2    0    43%  reset   break 11, perfect dodge 17, breaker 3, break elite 2, counter 2, skill 3 8, reload 1, overdrive 4, inside the ring 7, flank move 6
+  Shift Boss Slag (12/14)      0m15s   0     0    0   100%  reset   
+  Old Reliable (15/14)         0m44s   786   2    0    39%  killed  break 3, perfect dodge 1, breaker 3, break elite 2, finisher 1, finisher landed 1, skill 3 4, overdrive 2, flank move 9
+  Old Reliable (15/14)         2m45s   2582  5    0    37%  killed  break 11, sweep 1, perfect dodge 11, breaker 8, break elite 1, finisher 1, finisher landed 1, counter 1, skill 3 18, round to the fuse 2, overdrive 5, flank move 38
+  Torque (15/14)               0m12s   100   0    0    85%  reset   break 1, perfect dodge 1, skill 3 1
+  Foreman Unit 7 (18/14)       6m09s   3072  2    0    38%  reset   break 54, sweep 11, perfect dodge 50, breaker 15, sweep on larvae 8, tuning fitted 1, counter 21, skill 3 37, overdrive 13, break boss 2, snap the line 1
+  Riveting Rita (16/15)        0m14s   70    0    0    91%  killed  break 2, perfect dodge 2, break elite 1, finisher 1, finisher landed 1, skill 3 5, overdrive 1, flank move 1
+  Grudge (16/15)               0m16s   91    0    0    88%  killed  break 2, perfect dodge 2, breaker 1, break elite 1, finisher 1, finisher landed 1, skill 3 2, overdrive 1
+  Old Reliable (15/15)         0m17s   61    0    0    88%  killed  break 1, perfect dodge 2, breaker 2, break elite 1, finisher 1, finisher landed 1, skill 3 4, overdrive 1, flank move 2
+  Foreman Unit 7 (18/15)       6m41s   4104  3    0    37%  killed  break 75, sweep 5, perfect dodge 44, breaker 7, sweep on larvae 8, counter 14, skill 3 55, overdrive 12, break boss 2, snap the line 1
+  Grudge (16/15)               0m49s   327   0    0    82%  killed  break 8, perfect dodge 2, breaker 2, break elite 1, finisher 1, finisher landed 1, counter 2, skill 3 6, overdrive 2
+  Old Reliable (15/16)         0m49s   429   0    0    57%  killed  break 4, perfect dodge 4, breaker 1, break elite 1, finisher 1, finisher landed 1, counter 1, skill 3 4, overdrive 3, flank move 12
+  Shift Lead Cinder (16/16)    0m24s   133   0    0    90%  killed  break 2, break elite 2, finisher 1, finisher landed 1, skill 3 6, overdrive 1
+  Overseer Volt (16/16)        0m19s   85    0    0    95%  killed  break 2, perfect dodge 2, breaker 1, break elite 1, finisher 1, finisher landed 1, counter 1, skill 3 3, overdrive 1
+  Hard Hat (17/16)             0m43s   153   0    0    81%  killed  break 6, sweep 3, perfect dodge 4, breaker 2, break elite 1, counter 4, skill 3 8, overdrive 1
+  Foreman Unit 7 (18/16)       0m47s   462   0    0    61%  killed  break 8, perfect dodge 3, breaker 3, sweep on larvae 1, finisher 1, finisher landed 1, counter 2, skill 3 7, overdrive 2, break boss 2
+  Hard Hat (18/17)             1m49s   1572  2    0    39%  killed  break 5, sweep 2, perfect dodge 6, breaker 4, break elite 4, finisher 1, finisher landed 1, counter 1, skill 3 9, round to the fuse 2, overdrive 3, flank move 20
+  Brass Knuckles (18/17)       0m13s   0     0    0    95%  killed  break elite 1, finisher 1, finisher landed 1, skill 3 2, overdrive 1
+
+XP by source: kill 66%, quest 15%, contract 8%, bounty 5%, field 3%, other 2%, course 0%
+
+fights with commons (health lost x max hp; kills a fight): level  fights  median lost  worst  median kills  deaths
+  L1   3       0.00         0.00   2             0
+  L2   4       0.00         0.00   3             0
+  L3   1       0.00         0.00   1             0
+  L4   20      0.00         0.15   3             0
+  L5   15      0.00         0.11   3             0
+  L6   23      0.00         0.10   3             0
+  L7   9       0.00         0.14   3             0
+  L8   5       0.00         0.06   4             0
+  L9   12      0.00         0.37   3             0
+  L10  4       0.15         0.49   4             0
+  L11  42      0.00         0.28   3             0
+  L12  31      0.05         1.21   3             0
+  L13  33      0.00         0.27   2             0
+  L14  12      0.11         0.48   4             0
+  L15  13      0.04         0.22   3             0
+  L16  12      0.14         0.42   6             0
+  L17  30      0.00         0.46   3             0
+
+grind: camps cleared 291, bounties paid 122, best streak 161 kills (peak heat 25), field perks 3, tuning cards 26 (Fit tapped 27)
+  rares: Lucky Lid L3 at 10m50s killed; Pallet Royale L6 at 19m59s killed; Glimmer L9 at 30m09s gone; Pallet Royale L6 at 30m45s killed; Glimmer L9 at 40m08s gone; Glimmer L9 at 42m23s gone; Glimmer L9 at 44m55s killed; Glimmer L9 at 52m14s gone; Slow Burn L12 at 55m11s killed; Slow Burn L12 at 1h11m03s killed; Slow Burn L12 at 1h18m35s killed; Staccato L15 at 1h26m21s killed; Slow Burn L12 at 1h36m11s killed; Staccato L15 at 1h54m02s killed; Staccato L15 at 2h02m06s killed; Staccato L15 at 2h19m40s gone; Staccato L15 at 2h20m00s killed; Static Cling L18 at 2h31m13s killed; Static Cling L18 at 2h40m53s gone; Static Cling L18 at 2h42m45s gone; Static Cling L18 at 2h44m31s killed; Staccato L15 at 2h52m36s killed
+  champions: Brass Knuckles L6 at 15m19s killed; Overtime L7 at 19m16s killed; Lugnut L8 at 25m12s gone; Grudge L9 at 39m25s gone; Grudge L12 at 1h08m11s killed; Brass Knuckles L13 at 1h21m18s killed; Torque L13 at 1h25m07s killed; Lugnut L14 at 1h38m52s killed; Grudge L14 at 1h57m20s alive; Torque L15 at 2h10m57s gone; Grudge L16 at 2h22m17s killed; Grudge L16 at 2h31m13s killed; Hard Hat L17 at 2h40m47s killed; Hard Hat L18 at 2h49m46s killed; Brass Knuckles L18 at 2h57m30s killed
+
+field quest steps played: b2_freight:escort 1, b3_north:sequence 1, b3_glass:sign 3, b3_glass:rare 1, b3_level:weak 2, b4_hot:run 1, b4_cold:route 1, b4_shift:use 1, b4_shift:elite 1, b5_calib:weak 2, b5_reel:escort 1, b5_reel:elite 1
+field quests not taken (steps the bot does not play): b1_holes (scan), b2_union (defend), b6_charge (run:horse), b6_drop (drop,drop,drop)
+
+tools used: riding lap 1, break 1167, post lit 5, sweep 122, perfect dodge 575, fast travel 44, breaker 274, break elite 52, sweep on larvae 24, tuning fitted 27, roll into ram 16, finisher 31, finisher landed 31, counter 164, skill 3 907, reload 96, cover from laser 16, cut the line 5, wait out glass 3, round to the fuse 41, overdrive 120, break boss 10, answer the lamps 16, back off the vent 2, breaker on plate 10, inside the ring 38, flank move 130, snap the line 4
+perks learned: breakpoint (L2), breakpoint (L3), riposte (L4), shoulder (L5), second_wind (L5), iron (L6), capacitor (L7), capacitor (L8), triage (L8), overclock (L9), last_stand (L10), jury_rig (L10), salvager (L11), hot_swap (L12), hot_swap (L13), deadeye (L14), deadeye (L15), long_fuse (L16), conductor (L17)
+
+quests (accepted -> turned in, in-game):
+  First Day on the Yard    0m18s       -> 2m15s
+  The Grand Tour           0m22s       -> 4m42s
+  Borrowed Hooves          0m33s       -> 1m20s
+  Mind Your Aim            2m19s       -> 3m02s
+  Waste Not                2m22s       -> 2m23s
+  The Gatecrasher          6m10s       -> 7m45s
+  Dock Work                8m02s       -> 9m18s
+  Dead Freight             8m09s       -> 9m52s
+  Big Pallet               13m03s      -> 15m02s
+  Look Up                  26m07s      -> 30m36s
+  Glass Eyes               26m09s      -> 26m10s
+  True North               26m51s      -> 28m32s
+  Plumb Line Prime         32m20s      -> 41m56s
+  Night Shift              32m23s      -> 41m58s
+  Glass Thief              32m31s      -> 34m58s
+  Storm Hour               42m22s      -> 54m48s
+  Level Ground             42m29s      -> 46m00s
+  Hot Work                 55m05s      -> 1h04m20s
+  The Training Vault       55m10s      -> 1h02m17s
+  Hot Delivery             55m16s      -> 56m41s
+  Cold Line                1h04m43s    -> 1h05m21s
+  End of Shift             1h20m00s    -> 1h20m59s
+  Rivet Row                1h37m24s    -> 1h41m44s
+  Calibration              1h37m30s    -> 1h59m06s
+  Old Reliable             2h00m40s    -> 2h00m42s
+  Last Reel                2h01m19s    -> 2h09m43s
+  Grounded                 2h33m52s    -> 2h36m57s
+  The Gauntlet             2h33m56s    -> 2h41m38s
+  Middle Management        2h44m18s    -> 2h44m19s
+
+fast travel: 44 jumps, 8072 m of walking saved
+
+stalls (3 in-game minutes without quest, level or kill progress):
+  1h44m48s L13 The Proving Yard (3.6, 0, -136.3) while: Calibration: Shoot riveters: drum, then eye 1/2
+      screenshot: /tmp/h6-full-expedition/stall-1.png
+  1h47m48s L13 The Proving Yard (3.6, 0, -136.3) while: Calibration: Shoot riveters: drum, then eye 1/2
+      screenshot: /tmp/h6-full-expedition/stall-2.png
+
+trouble noted:
+  2m31s L2 (-47.1, 6.5) field quest Count the Holes not taken: the bot does not play scan
+  12m55s L5 (94.7, 118.9) field quest Forklift Union not taken: the bot does not play defend
+  14m15s L5 (99.6, 170.1) fast travel to Brasswick did not happen
+  39m27s L8 (177, 123.5) no cover from Plumb Line Prime's laser within 16 m of (177, 123)
+  43m34s L9 (167.7, 170.7) could not hurt rare Glimmer in 60 s: it stands at (151.6, 4.7, 218.3), ground 4.7, state idle, aggro false; we are at (167.7, 170.7)
+  45m12s L9 (183.4, 94.7) no cover from Plumb Line Prime's laser within 16 m of (183, 95)
+  47m45s L9 (113.8, 159.5) could not light beacon#1
+  56m06s L10 (168.4, 29.8) field: Hot Delivery run done in 4.9 s of 14
+  1h33m26s L12 (193.2, -111.2) cannot reach welder camp at 212,-56: nopath
+  1h33m27s L12 (193.2, -111.2) cannot reach drone camp at 238,-62: nopath
+  1h33m29s L12 (197.1, -111.8) no path from (197, -112) on the grid: stepped clear by eye and replanned
+  1h38m44s L13 (204.3, -146.4) field: Calibration weak points not scored in 15 s
+  1h39m18s L13 (206.8, -178.1) field: Calibration weak points not scored in 18 s
+  1h39m26s L13 (210.1, -199.8) field: Calibration weak points not scored in 5 s
+  1h39m45s L13 (184.9, -206.2) field: Calibration weak points not scored in 2 s
+  1h40m30s L13 (193.3, -196.2) field: Calibration weak points not scored in 30 s
+  1h40m40s L13 (165.4, -215.5) field: Calibration weak points not scored in 5 s
+  1h43m32s L13 (3.6, -136.3) field: Calibration weak points not scored in 90 s x3
+  1h50m04s L13 (161, -119.5) field: Calibration weak points not scored in 9 s
+  1h50m38s L13 (188.4, -100.2) field: Calibration weak points not scored in 11 s
+  1h50m50s L13 (187, -103.6) field: Calibration weak points not scored in 8 s
+  1h51m21s L13 (215.8, -102.9) field: Calibration weak points not scored in 23 s
+  1h51m26s L13 (216.9, -105.3) field: Calibration weak points not scored in 1 s x2
+  1h52m05s L13 (210.2, -94.4) field: Calibration weak points not scored in 7 s
+  1h52m42s L13 (213.8, -111.6) field: Calibration weak points not scored in 4 s
+  1h53m28s L13 (209.9, -152.4) field: Calibration weak points not scored in 13 s
+  1h53m50s L13 (214.2, -137.4) field: Calibration weak points not scored in 3 s
+  1h55m29s L13 (156, -205.3) field: Calibration weak points not scored in 5 s
+  1h55m52s L13 (180.5, -184.6) field: Calibration weak points not scored in 16 s
+  1h56m28s L13 (171.5, -218.1) field: Calibration weak points not scored in 3 s x2
+  1h57m15s L13 (201.5, -188.5) field: Calibration weak points not scored in 35 s
+  2h05m45s L14 (217.8, -160.7) could not hurt rare Staccato in 60 s: it stands at (226.9, 3.6, -179.2), ground 3.6, state recover, aggro true; we are at (217.8, -160.7)
+  2h33m02s L16 (26.1, -101) field quest Charge Run not taken: the bot does not play run:horse
+  2h43m52s L16 (43.6, -124.5) could not hurt rare Static Cling in 60 s: it stands at (21.3, 0.2, -152.4), ground 0.2, state idle, aggro false; we are at (43.6, -124.5)
+  2h44m11s L17 (34.6, -110.2) field quest Drop Zone not taken: the bot does not play drop,drop,drop
