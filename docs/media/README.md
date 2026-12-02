@@ -52,7 +52,7 @@ comparison are in the [remaster review](../highland/REMASTER.md).
 ## How it was shot
 
 The zone and golden takes were shot from the production build of commit
-`511d70c`, served locally, on 1 December 2026, in three views:
+`b0598ee`, served locally, on 1 December 2026, in three views:
 `<name>-p.jpg` portrait 402x874 and `<name>-l.jpg` landscape 874x402
 (both touch, simulated Chromium viewports at device ratio 2, scaled
 down), and `<name>-d.jpg` desktop 1440x900 (mouse and keys), each with
@@ -83,10 +83,7 @@ the in-game 24-hour clock.
 
 - The original register omits the swap strike and a separate still for
   each Warden phase.
-- Two wide takes are weak: on the riding course (`zone/west-riding-course`
-  and golden frame 19) a dark post covers the left fifth of the landscape
-  and desktop takes, and from the Rock lookout (`zone/west-rock-lookout`
-  and golden frame 18) foliage fills the right of the wide takes.
+- Foliage frames the right edge of the wide Rock Lookout views.
 - Captions that start "Weak:" mark frames kept because they are the best
   available, with what is wrong in them.
 

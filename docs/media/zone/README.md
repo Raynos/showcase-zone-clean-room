@@ -410,7 +410,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The TRAINING VAULT portal: a brick arch around a bright cyan ring, set into the Slagworks rock.
+- **What:** The stone-arched Training Vault lift stands on the Slagworks landing. Its iron gates stay closed until Ines issues a keycard.
 - **Where:** Slagworks edge, portal at (215, 8).
 - **Why:** The mini dungeon sits physically inside the zone cube, underground, reached by a portal (ZONE-DESCRIPTION.md, Shape).
 
@@ -452,8 +452,8 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Inside the Titan yard: the boss portal's orange ring filling the frame, the hero in front of it. The portal opens once the gauntlet is cleared.
-- **Where:** Arc Field: the Titan yard at (24, -118), its portal ring on the inner wall at (20, -115). The yard's door opens after the first gauntlet clear.
+- **What:** Rook faces the open freight lift in the Titan yard. The iron landing gates fold aside once the gauntlet is cleared.
+- **Where:** Arc Field: the Titan yard at (24, -118), its freight lift against the inner wall at (21, -116). The yard's door opens after the first gauntlet clear.
 - **Why:** A raid door: the arena is hidden, reached through this portal (ZONE-DESCRIPTION.md).
 
 ## The Crate Titan's arena
