@@ -1,5 +1,6 @@
 // Capture the shipping rigs in the yard in daylight, including their real skinned materials.
 // Run with a dev server URL and an output directory. Gameplay captures live in docs/media.
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { browserUrl, connect } from '../media/cdp.mjs';
@@ -18,7 +19,8 @@ const views = {
   warden: { aim: 1.67, distance: 6.40, yaw: -.43, pitch: .09 },
   titan:  { aim: 7.35, distance: 27.2, yaw: .37, pitch: .08 },
 };
-const p = await connect(browserUrl(process.env.MEDIA_SESSION || 'foundry-machine-details'));
+const session = process.env.MEDIA_SESSION || 'foundry-machine-details';
+const p = await connect(browserUrl(session));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 mkdirSync(output, { recursive: true });
 try {
@@ -44,7 +46,7 @@ try {
     const style=document.createElement('style');
     style.textContent='body > :not(canvas){visibility:hidden!important}';
     document.head.append(style);
-    window.showMachine=async(kind,v)=>{
+    window.showMachine=async(kind,v,phase=1)=>{
       const rig=g.makeRobot(kind,{variant:'normal',scale:1});
       if(window.displayRig) window.displayRig.dispose();
       window.displayRig=rig;
@@ -54,7 +56,7 @@ try {
       const bearing=-0.86;
       rig.root.rotation.y=bearing-v.yaw;
       g.scene.add(rig.root);
-      const pose={time:kind==='foreman'?11:2,speed:0,action:'idle',t:.38,aimYaw:0,aimPitch:0,charge:0,damage:0,phase:1};
+      const pose={time:kind==='foreman'?11:2,speed:0,action:'idle',t:.38,aimYaw:0,aimPitch:0,charge:0,damage:0,phase};
       for(let i=0;i<70;i++)rig.update(1/60,pose);
       const target=g.camera.position.clone().set(x,ground+v.aim,z);
       const pos=target.clone();
@@ -73,5 +75,31 @@ try {
     writeFileSync(resolve(output,kind+'.jpg'),await p.shot(width,height,1,88));
     console.log(stats);
   }
-} finally { p.close(); }
-process.exit();
+  if (!requested.length || requested.includes('titan-phases')) {
+    const images = [];
+    for (const phase of [1, 2, 3]) {
+      await p.eval('showMachine("titan",' + JSON.stringify(views.titan) + ',' + phase + ')');
+      images.push('data:image/jpeg;base64,' + (await p.shot(width, height, 1, 90)).toString('base64'));
+    }
+    // The side-by-side uses the very same yard, pose, light and camera through the three phases.
+    const jpeg = await p.eval('(' + (async function (images) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1632;
+      canvas.height = 364;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#302f2a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      for (const [i, source] of images.entries()) {
+        const image = new Image();
+        image.src = source;
+        await image.decode();
+        ctx.drawImage(image, i * 544 + 2, 2, 540, 360);
+      }
+      return canvas.toDataURL('image/jpeg', .92).split(',')[1];
+    }) + ')(' + JSON.stringify(images) + ')');
+    writeFileSync(resolve(output, 'titan-phases.jpg'), Buffer.from(jpeg, 'base64'));
+  }
+} finally {
+  p.close();
+  execFileSync('agent-browser', ['close'], { env: { ...process.env, AGENT_BROWSER_SESSION: session }, stdio: 'ignore' });
+}
