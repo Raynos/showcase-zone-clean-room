@@ -2,6 +2,7 @@ import type { Game } from './game';
 import { startCamFade } from './systems/camfade';
 import { Coach } from './systems/coach';
 import { Guide } from './systems/guide';
+import { loadFieldstone } from './world/fieldstone';
 import { loadPieces } from './world/pieces';
 
 // Optional modules are discovered with glob imports so the game still boots while a module is absent.
@@ -17,6 +18,7 @@ export function preload() {
   for (const f of [...Object.values(mods), ...Object.values(west)]) void f().catch(() => { /* reported when imported for real */ });
   // the authored world pieces (crates, gates, the beacon towers) are stacked into the chunks as the world is built
   void loadPieces();
+  void loadFieldstone();
 }
 async function opt<T = any>(path: string): Promise<T | null> {
   const f = mods[path];
@@ -26,7 +28,7 @@ async function opt<T = any>(path: string): Promise<T | null> {
 
 /** Static world construction: everything that adds geometry to the chunk builders. */
 export async function buildWorld(game: Game, _progress: (p: number, label: string) => void) {
-  await loadPieces();
+  await Promise.all([loadPieces(), loadFieldstone()]);
   // each module's geometry is packed into the chunk stores as soon as the module is done with it,
   // so boot never holds more than one module's worth of loose vertex arrays
   const roads = await opt('./world/roads.ts');

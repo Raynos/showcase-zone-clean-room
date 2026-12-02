@@ -2,6 +2,7 @@ import { PaintLoader } from '../gfx/paint-stream';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Game } from '../game';
+import { placeFieldstone } from './fieldstone';
 import { plantQuarry } from './quarry';
 import { startWorkshop } from './workshop';
 import { roadDist, TOWN } from './layout';
@@ -97,6 +98,7 @@ export function startHighland(game:Game){
   const load=new PaintLoader();
   meadow(game,load);
   plantQuarry(game,load);
+  placeFieldstone(game);
   startWorkshop(game,load);
   const map=load.load('tex/highland-range.webp');
   map.colorSpace=THREE.SRGBColorSpace;
