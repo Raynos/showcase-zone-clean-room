@@ -264,7 +264,7 @@ export class Arena implements System {
   private door!: { mesh: THREE.Mesh; col: RAPIER.Collider | null; open: number; want: boolean };
   private exitGate = new THREE.Group(); private exitLift: TransferLift; private entryLift: TransferLift; private exitRise = 0;
   // look
-  private look: Look = { ...LOOKS[1], floorFinish: () => .16, lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
+  private look: Look = { ...LOOKS[1], reflectionAt: () => 'titan-hall', floorFinish: () => .16, lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
   private lookPhase = 1;
   private lookC = { fog: new THREE.Color(LOOKS[1].fog), hemiSky: new THREE.Color(LOOKS[1].hemiSky), hemiGround: new THREE.Color(LOOKS[1].hemiGround), light: new THREE.Color(LOOKS[1].light) };
   private lamps!: THREE.MeshBasicMaterial; private shaftM!: THREE.ShaderMaterial; private lampCol = new THREE.Color(LOOKS[1].lamp); private lampFlick = 0;

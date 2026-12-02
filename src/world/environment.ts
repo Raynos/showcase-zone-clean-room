@@ -1,3 +1,4 @@
+import { InteriorReflections, type RoomReflection } from '../gfx/interior-reflections';
 import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { clamp01, damp, lerp, rand, smooth } from '../core/util';
@@ -83,6 +84,7 @@ const WEATHER: Record<WeatherKind, WeatherParams> = {
 };
 
 export interface InteriorLook {
+  reflectionAt?: (z: number) => RoomReflection;
   floorFinish?: (z: number) => number;
   fog: number; fogD: number; hemiSky: number; hemiGround: number; hemiI: number; exposure: number;
   /** key light colour/intensity/direction (a fake "sun" for form) */
@@ -147,6 +149,7 @@ export class Environment {
   }
   interior: InteriorLook | null = null;
   private interiorMix = 0;
+  private roomReflections = new InteriorReflections();
   private envScene = new THREE.Scene();
   private envSky: THREE.Mesh;
   private pmrem: THREE.PMREMGenerator | null = null;
@@ -576,17 +579,29 @@ export class Environment {
     this.sky.mesh.scale.setScalar(camera.far * 0.9);
     this.sky.mesh.updateMatrixWorld();
 
-    this.updateEnvMap(renderer);
+    this.updateEnvMap(renderer, focus.z);
   }
   private lastInterior: InteriorLook | null = null;
 
   /** Re-bake the image-based-lighting probe when the sky has drifted. */
-  private updateEnvMap(renderer: Renderer) {
+  private updateEnvMap(renderer: Renderer, z: number) {
+    this.pmrem ??= new THREE.PMREMGenerator(renderer.gl);
+    const room = this.interior?.reflectionAt?.(z);
+    if (room) {
+      const texture = this.roomReflections.get(room, this.pmrem);
+      if (texture) {
+        this.scene.environment = texture;
+        this.scene.environmentIntensity = 0.90;
+        this.envInterior = 2;
+        return;
+      }
+      // While crossing a doorway, keep the last available room reflection.
+      if (this.envInterior === 2) return;
+    }
     const interiorKey = this.interior ? 1 : 0;
     const dh = Math.min(Math.abs(this.hour - this.envHour), 24 - Math.abs(this.hour - this.envHour));
     if (dh < 0.2 && Math.abs(this.w.cover - this.envCover) < 0.08 && interiorKey === this.envInterior) return;
     this.envHour = this.hour; this.envCover = this.w.cover; this.envInterior = interiorKey;
-    this.pmrem ??= new THREE.PMREMGenerator(renderer.gl);
     const su = this.sky.u;
     const glow = su.uSunGlow.value;
     su.uSunGlow.value = glow * 0.25; // keep the probe free of a blown-out disc
