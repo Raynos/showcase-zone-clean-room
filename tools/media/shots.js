@@ -395,7 +395,7 @@ const MEDIA_SHOTS = [
   { id: 'combat/bow-draw', hour: 12.5, title: 'Bow: full draw',
     where: 'As above, Trainer Bow, robot at 10 m.',
     why: 'Charged shots and weak points; a full draw staggers a common robot (docs/COMBAT.md).',
-    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10 }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: 'The Trainer Bow at full draw over the hero\'s shoulder: the gold aim ring on a Pallet Jack, the shooter cluster with the aim button, the hint \'Hold to draw, drag to aim, release to fire\'.' },
+    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10 }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: "Rook holds the Trainer Bow at full draw. The aim reticle hangs over the field as a Pallet Jack closes from the right." },
   { id: 'combat/crossbow-burst', hour: 12.5, title: 'Crossbow: a burst',
     where: 'As above, Bolt Driver, robot at 7 m.',
     why: 'A press looses three bolts from a magazine of six; the first carries the chosen ammunition (docs/COMBAT.md).',
@@ -566,7 +566,7 @@ const MEDIA_SHOTS = [
     where: 'Out in the bands: a bounty line in the tracker column.',
     why: 'Bounties are priced in kills (at most 3.5 kills\' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).', what: 'A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.' },
   { id: 'features/contracts', use: 'pn:board', title: 'The kill-contract board',
-    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: "The board lists three contracts with progress counters, XP and scrip. The staged slate asks for Slagworks camp clears, guard breaks and Welder Units." },
+    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: "The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout." },
   { id: 'features/tally-book', use: 'pn:tally-finds', title: 'The Tally Book',
     where: 'Menu tray, Tally.', why: '155 entries in twelve kinds, read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book: 63 of 155 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.' },
   { id: 'features/cog-exchange', use: 'pn:tally-trade', title: 'Old Bram\'s cog exchange',
@@ -590,7 +590,7 @@ const MEDIA_SHOTS = [
       await G.secs(1.5); G.quiet();
     }, what: "Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter." },
   { id: 'features/adventurers', hour: 11, title: 'Simulated adventurers',
-    where: 'Crate Fields near (38, -10), where the adventurer Pip works the mites.',
+    where: 'Follow a named adventurer in the Crate Fields outside Brasswick.',
     why: 'Other adventurers fight, travel and chat in the open world as ambient life; they never join the player\'s party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).',
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(3); G.place(30,-2,0); await G.secs(2);
@@ -603,7 +603,7 @@ const MEDIA_SHOTS = [
       const eye=g.camera.position;
       G.cam(Math.atan2(eye.x-nearest.x,eye.z-nearest.z),Math.atan2(eye.y-nearest.y-1.10,Math.hypot(eye.x-nearest.x,eye.z-nearest.z)));
       G.note('adventurer '+nearest.def.name); await G.frames(8); G.quiet();
-    }, what: "Pip Tumbler, a simulated adventurer, stands in the Crate Fields meadow with a sword. The wooded approach and Pallet Docks sign sit behind him." },
+    }, what: "Dace Morrow, a simulated adventurer in yellow work clothes, carries a polearm outside the open Crate Fields gate. His name and earned title appear above him." },
   { id: 'features/zone-chat', hour: 11, title: 'Zone chat',
     where: 'The chat glyph, bottom corner.',
     why: 'The player cannot type: quick replies and emotes, and the zone\'s adventurers answer (src/ui/chat.ts, src/systems/chat/).',

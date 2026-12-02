@@ -106,7 +106,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![The kill-contract board](contracts.jpg)
 
-- **What:** The board lists three contracts with progress counters, XP and scrip. The staged slate asks for Slagworks camp clears, guard breaks and Welder Units.
+- **What:** The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout.
 - **Where:** Brasswick plaza (-11, -12).
 - **Why:** Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).
 - **Staged by:** `pn:board` in `tools/media/shots.js`.
@@ -168,8 +168,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Simulated adventurers](adventurers.jpg)
 
-- **What:** Pip Tumbler, a simulated adventurer, stands in the Crate Fields meadow with a sword. The wooded approach and Pallet Docks sign sit behind him.
-- **Where:** Crate Fields near (38, -10), where the adventurer Pip works the mites.
+- **What:** Dace Morrow, a simulated adventurer in yellow work clothes, carries a polearm outside the open Crate Fields gate. His name and earned title appear above him.
+- **Where:** Follow a named adventurer in the Crate Fields outside Brasswick.
 - **Why:** Other adventurers fight, travel and chat in the open world as ambient life; they never join the player's party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).
 
 ## Zone chat
