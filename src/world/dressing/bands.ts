@@ -1,5 +1,6 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
 import { benchShelter, proofShield, rivetPress, rivetStock, spliceSample } from './rivet-works';
+import { chargingSkip, tapFront } from './slag-cast-house';
 import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
@@ -454,8 +455,8 @@ function smelter(c: Ctx) {
     // furnace hall between the stacks with a sawtooth roof
     g.box(6.4, 6, 5.5, { at: [-1, 3, -4.6], color: 0x8a5040, layer: T.REDBRICK, uvScale: 0.3, col: true, grad: 0.6 });
     for (let i = 0; i < 3; i++) g.prism(2.14, 1.4, 5.7, { at: [-3.14 + i * 2.14, 6.7, -4.6], color: PAL.slateDark, layer: T.ROOF, uvScale: 0.5, col: 'none' });
-    g.box(2.2, 3, 0.2, { at: [-1, 1.6, -1.8], color: 0xff6a14, emit: 2.2, col: 'none' });
-    for (let i = 0; i < 5; i++) g.box(0.12, 3.1, 0.26, { at: [-1.9 + i * 0.45, 1.6, -1.74], color: 0x18191c, col: 'none' });
+    tapFront(g);
+    chargingSkip(g);
     for (const sx of [-3.4, 1.4]) g.box(1.2, 0.8, 0.08, { at: [sx, 4.4, -1.82], color: 0xffa040, emit: 1.6, col: 'none' });
     // channel from the hall to the basin
     g.push().translate(-1, 0, 1.6).rotateY(Math.PI / 2); slagChannel(g, 6.4); g.pop();
@@ -464,6 +465,7 @@ function smelter(c: Ctx) {
     g.push().translate(8.4, 0, 1.0); ladleCar(g, r); g.pop();
     g.push().translate(-9.6, 0, 5.6).rotateY(0.3); ingots(g, r, 4); g.pop();
     g.push().translate(-11, 0, 0.5).rotateY(Math.PI / 2); scaffold(g, r, 4.4, 2); g.pop();
+    for (const x of [-3.6, 1.6]) g.box(0.14, 1.88, 0.19, { at: [x, 7.0, -1.78], color: IRON, layer: T.METAL, col: 'none' });
     g.push().translate(-1, 7.8, -1.7); g.box(7, 1.2, 0.14, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.09); pixelText(g, 'SMELTER NO.4', 0.085, { color: 0xffa040, emit: 1.8 }); g.pop();
   }, { color: 0x4a4a4e });
   c.anchor('L4', x, deck, z, yaw);
