@@ -18,7 +18,7 @@ export type Surf = 'grass' | 'dirt' | 'stone' | 'metal' | 'wood';
 export interface Ctx { p: THREE.Vector3; d: THREE.Vector3; tint: number; s: number; k: number; paint: number[] | null }
 export type Recipe = (fx: FX, c: Ctx) => void;
 
-const HOT = 0xfff2d0, WHITE = 0xffffff, EMBER = 0xff8a2a, CYAN = 0x5ff2ff, MAGENTA = 0xff4fd8, PINK = 0xff9be8, BRASS = 0xe0b04a;
+const HOT = 0xffefd6, WHITE = 0xf4f1e8, EMBER = 0xe99955, CYAN = 0x8bc2c5, MAGENTA = 0xc47b98, PINK = 0xe2a4af, BRASS = 0xcda465;
 const STEEL = [0x8a8f98, 0x6a6f78, 0x4a4f58];
 const DUST: Record<Surf, number> = { grass: 0xd6cca4, dirt: 0xcbbb9a, stone: 0xbdb6aa, metal: 0xa3a9b0, wood: 0xbd9a6e };
 const GRIT: Record<Surf, number[]> = {
@@ -163,18 +163,16 @@ export const RECIPES: Record<string, Recipe> = {
     fx.emit(c.p, { count: 1, speed: [0, 0], life: [0.2, 0.2], size: [0.3, 0.3], grow: 2.4, color: c.tint, glow: 1.1, sprite: SP.RING2, erode: 0.8 });
   },
   heal: (fx, c) => {
-    const p = c.p, G = 0x7dffb0;
-    fx.emit({ x: p.x, y: p.y + 0.4, z: p.z }, { count: 9, speed: [0.1, 0.5], up: 2.2, life: [0.6, 1.0], size: [0.16, 0.3], grow: 0.7, color: G, color2: 0xe8ffe8, glow: 2.6, drag: 1, sprite: SP.PLUS, rot: 0, radius: 0.55 });
-    fx.emit({ x: p.x, y: p.y + 0.3, z: p.z }, { count: 12, speed: [0.2, 1], up: 2.6, life: [0.6, 1.1], size: [0.05, 0.1], color: G, color2: WHITE, glow: 3, drag: 1, gravity: -1, sprite: SP.DOT, radius: 0.6 });
-    ringOut(fx, p, 1.8, G, 0.45, 1.8);
-    fx.emit({ x: p.x, y: p.y + 0.07, z: p.z }, { count: 1, speed: [0, 0], life: [0.5, 0.5], size: [2.6, 2.6], grow: 0.4, color: G, glow: 0.9, sprite: SP.HALO, flat: true });
+    const p = c.p, salve = 0xa3c399;
+    fx.emit({x:p.x,y:p.y+.58,z:p.z},{count:3,speed:[.06,.23],up:.92,life:[.5,.82],size:[.10,.15],grow:.5,color:salve,glow:1.1,drag:1.4,sprite:SP.PLUS,rot:0,radius:.28});
+    fx.emit({x:p.x,y:p.y+.48,z:p.z},{additive:false,count:4,speed:[.10,.40],up:.86,life:[.42,.75],size:[.11,.17],grow:1.7,color:0xb8c3ad,alpha:.32,drag:1.8,sprite:SP.PUFF,radius:.31});
   },
 
   // ================================================================== melee impacts
   'hit.metal': (fx, c) => {
     const pw = c.s;
     fx.emit(c.p, { count: 1, speed: [0, 0], life: [0.09, 0.12], size: [0.6 * pw, 0.8 * pw], grow: 1.5, color: c.tint, color2: HOT, glow: 2.6, sprite: SP.FLASH, core: 1 });
-    sparks(fx, c.p, c.d, c.tint, 11 * pw, 15 * pw, 1.0);
+    sparks(fx, c.p, c.d, 0xdab289, 6 * pw, 12 * pw, .8);
     fx.emit(c.p, { count: Math.round(4 * pw), dir: c.d, spread: 1.3, speed: [1, 4], life: [0.5, 0.9], size: [0.05, 0.09], color: EMBER, glow: 3, gravity: 9, drag: 1, sprite: SP.EMBER });
   },
   'hit.slash': (fx, c) => {
@@ -205,7 +203,7 @@ export const RECIPES: Record<string, Recipe> = {
     const p = c.p, d = c.d, pw = c.s;
     flat(d).negate();
     fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.1], size: [0.4 + 0.2 * pw, 0.5 + 0.25 * pw], grow: 1.5, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
-    fx.emit(p, { count: 1, dir: _n, align: true, speed: [0, 0], life: [0.12, 0.16], size: [3.0 * pw, 3.6 * pw], aspect: 0.3, grow: 1.15, color: c.tint, color2: WHITE, glow: 3, sprite: SP.SPARKLE, core: 1 });
+    fx.emit(p, { count: 1, dir: _n, align: true, speed: [0, 0], life: [0.12, 0.16], size: [1.22 * pw, 1.6 * pw], aspect: 0.17, grow: 1.15, color: c.tint, color2: WHITE, glow: 3, sprite: SP.SPARKLE, core: 1 });
     // out of the back in a tight cone, and a few back at the hero
     fx.emit(p, { count: Math.round(8 * pw), dir: _n, spread: 0.3, speed: [10, 26], life: [0.12, 0.3], size: [0.05, 0.09], color: c.tint, color2: WHITE, glow: 4, gravity: 12, drag: 1.5, sprite: SP.STREAK, stretch: 0.09, core: 1 });
     sparks(fx, p, d, c.tint, 4 * pw, 12, 0.7);
@@ -374,10 +372,9 @@ export const RECIPES: Record<string, Recipe> = {
   'boss.phase': (fx, c) => {
     const p = c.p, r = Math.max(1.5, c.s), last = c.k >= 3, gy = fx.groundY(p.x, p.z, p.y + 0.5);
     _a.set(p.x, gy + r * 0.9, p.z);
-    ringOut(fx, { x: p.x, y: gy, z: p.z }, r * 3.2, c.tint, 0.5, 2.2);
-    fx.after(0.12, 'ring.out', { x: p.x, y: gy, z: p.z }, UP, WHITE, 1, r * 2.2);
-    fx.after(0.26, 'ring.out', { x: p.x, y: gy, z: p.z }, UP, c.tint, 1, r * 4.4);
-    fx.emit({ x: p.x, y: gy + 0.2, z: p.z }, { count: 14, ringR: r * 1.3, dir: UP, align: true, speed: [5, 12], life: [0.3, 0.55], size: [1.4, 2.6], aspect: 0.08, color: c.tint, color2: WHITE, glow: 2.2, sprite: SP.LINE, drag: 1.5 });
+    ringOut(fx, { x: p.x, y: gy, z: p.z }, r * 2.6, c.tint, 0.45, 1.18);
+    dustRing(fx,p,gy,r*.75,last?8:5,1.25,4.0);
+    fx.emit({ x: p.x, y: gy + 0.2, z: p.z }, { count: 6, ringR: r * 1.12, dir: UP, align: true, speed: [5, 12], life: [0.3, 0.55], size: [1.4, 2.6], aspect: 0.08, color: c.tint, color2: WHITE, glow: 2.2, sprite: SP.LINE, drag: 1.5 });
     for (let i = 0; i < (last ? 7 : 4); i++) { _b.set(rnd(-1, 1), rnd(-0.1, 1), rnd(-1, 1)).normalize(); fx.emit(_a, { count: 1, dir: _b, align: true, speed: [0, 0], life: [0.1, 0.2], size: [r * 1.0, r * 1.6], aspect: 0.45, color: c.tint, color2: WHITE, glow: 1.9, sprite: SP.BOLT, core: 0.8, radius: r * 0.9 }); }
     if (last) {
       // the shield comes off in its cells
@@ -387,7 +384,7 @@ export const RECIPES: Record<string, Recipe> = {
       crack(fx, p, gy, r * 2.4, c.tint, 3);
       sparks(fx, _a, undefined, c.tint, 24, 13, Math.PI);
     }
-    fx.flash(_a, c.tint, last ? 34 : 30, 18, last ? 0.2 : 0.3);
+    fx.flash(_a, c.tint, last ? 17 : 14, 11, last ? 0.15 : 0.19);
   },
   /** the two ends of a held laser, every frame (p: emitter, d: where it lands, s: width, k: 1 when something solid stopped it) */
   'laser.ends': (fx, c) => {
@@ -511,15 +508,13 @@ export const RECIPES: Record<string, Recipe> = {
     _a.set(p.x, gy, p.z);
     fx.emit({ x: p.x, y: gy + 0.5, z: p.z }, { count: 1, speed: [0, 0], life: [0.11, 0.14], size: [1.0 * c.s, 1.25 * c.s], grow: 1.5, color: c.tint, color2: HOT, glow: 2.2, sprite: SP.FLASH, core: 0.8 });
     crack(fx, p, gy, r * 1.25, c.tint, big ? 2.8 : 1.8);
-    ringOut(fx, _a, r, c.tint, 0.3, 2.4);
-    fx.after(0.07, 'ring.out', _a, UP, WHITE, 1, r * 0.7);
-    if (big) fx.after(0.14, 'ring.out', _a, UP, c.tint, 0.8, r * 1.25);
+    ringOut(fx, _a, r, c.tint, 0.28, big ? 1.1 : .75);
     dustRing(fx, _a, gy, r * 0.3, big ? 14 : 9, big ? 1.5 : 1.1, big ? 6 : 4.5);
     fx.emit({ x: p.x, y: gy + 0.3, z: p.z }, { count: big ? 20 : 12, speed: [3, 9], up: 7, life: [0.2, 0.5], size: [0.06, 0.12], color: c.tint, color2: WHITE, glow: 5, gravity: 14, sprite: SP.STREAK, stretch: 0.08, radius: r * 0.25 });
     // what flies is the ground: slabs and lumps in its own colours
     fx.chunks({ x: p.x, y: gy + 0.2, z: p.z }, big ? 9 : 5, GRIT[surf], big ? 9 : 6.5, big ? 0.24 : 0.16, T.FLAT, 'plate', big ? 0.5 : 0.2);
     fx.chunks({ x: p.x, y: gy + 0.2, z: p.z }, big ? 7 : 3, GRIT[surf], big ? 10 : 7, big ? 0.16 : 0.11, T.FLAT, 'chunk');
-    fx.flash({ x: p.x, y: gy + 1, z: p.z }, c.tint, big ? 80 : 40, big ? 18 : 12, 0.25);
+    fx.flash({ x: p.x, y: gy + 1, z: p.z }, c.tint, big ? 27 : 16, big ? 9 : 6, 0.16);
   },
   /** Sweep: the shaft's full turn drawn on the air (k: radius) */
   'sk.sweep': (fx, c) => {
