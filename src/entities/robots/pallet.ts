@@ -3,6 +3,22 @@ import type { RobotLook, RobotRig } from './types';
 import { Rig, bounceOut, bump, easeOutBack, recoil, rotAbout, ss, strike } from './common';
 
 const K = 1.18;
+const trackRadius = 0.224, axleSpacing = 0.45;
+const halfTurn = Math.PI * trackRadius, trackLength = 2 * (axleSpacing + halfTurn);
+
+/** Shoe centre and tangent on the two straight runs and the pitch circles. */
+function station(distance: number, out: Vector3) {
+  const s = ((distance % trackLength) + trackLength) % trackLength;
+  if (s < axleSpacing) return out.set(0.248 + trackRadius, -0.74 + s, 0);
+  if (s < axleSpacing + halfTurn) {
+    const a = (s - axleSpacing) / trackRadius;
+    return out.set(0.248 + trackRadius * Math.cos(a), -0.29 + trackRadius * Math.sin(a), a);
+  }
+  const lower = s - axleSpacing - halfTurn;
+  if (lower < axleSpacing) return out.set(0.248 - trackRadius, -0.29 - lower, Math.PI);
+  const a = (lower - axleSpacing) / trackRadius;
+  return out.set(0.248 - trackRadius * Math.cos(a), -0.74 - trackRadius * Math.sin(a), Math.PI + a);
+}
 
 /** Tracked freight crawler. The carriage jabs up close and stays down through a running charge. */
 export function makePallet(look: RobotLook): RobotRig {
@@ -14,7 +30,7 @@ export function makePallet(look: RobotLook): RobotRig {
     : v === 'rare' ? { body: 0xd7d2bd, body2: 0x998d6f }
     : {};
   const b = rig.useModel('pallet', look2);
-  const truck = b.truck, forks = b.forks, eye = b.eye, wheelsR = b.wheelsR, wheelsF = b.wheelsF, tiller = b.tiller;
+  const truck = b.truck, forks = b.forks, eye = b.eye, tiller = b.tiller;
   const armL = b.armL, armR = b.armR, beacon = b.beacon, flap = b.flap;
   // Each clevis is in truck space. Recompute the two ends after the carriage
   // raises or tips so the polished rods stay seated in both cylinder barrels.
@@ -50,12 +66,47 @@ export function makePallet(look: RobotLook): RobotRig {
     flap.rotation.x = flap.rotation.x * (1 - k) - (1.25 + Math.sin(tm * 2.7) * 0.06) * k;
     poseRams();
   };
-  let spin = 0;
+  const point = new Vector3();
+  const tracks = ['L','R'].map((side, i) => {
+    const shoes = Object.keys(b).filter(name => name.startsWith('shoe' + side)).sort();
+    return {
+      gauge: i === 0 ? 0.71 : -0.71, travel: 0,
+      drive: b['sprocket' + side], idler: b['idler' + side],
+      shoes: shoes.map((name, index) => {
+        const s = (index + 0.5) * trackLength / shoes.length;
+        return { bone: b[name], s, angle: station(s, point).z };
+      }),
+    };
+  });
+  const previous = new Vector3();
+  let previousYaw: number | undefined;
+  function rollTracks() {
+    const pos = rig.root.position, yaw = rig.root.rotation.y;
+    const dx = pos.x - previous.x, dz = pos.z - previous.z;
+    if (previousYaw !== undefined && dx * dx + dz * dz < 16) {
+      const turn = Math.atan2(Math.sin(yaw - previousYaw), Math.cos(yaw - previousYaw));
+      const heading = previousYaw + turn / 2;
+      const travel = (dx * Math.sin(heading) + dz * Math.cos(heading)) / (K * rig.scale);
+      for (const track of tracks) {
+        const advance = travel - turn * track.gauge;
+        if (Math.abs(advance) < 0.000001) continue;
+        track.travel = (track.travel + advance) % trackLength;
+        track.drive.rotation.x += advance / trackRadius;
+        track.idler.rotation.x = track.drive.rotation.x;
+        for (const shoe of track.shoes) {
+          station(shoe.s + track.travel, point);
+          shoe.bone.position.y = point.x;
+          shoe.bone.position.z = point.y;
+          shoe.bone.rotation.x = point.z - shoe.angle;
+        }
+      }
+    }
+    previous.copy(pos); previousYaw = yaw;
+  }
 
   rig.animate = (dt, pose) => {
     const t = pose.t, tm = pose.time, a = pose.action;
-    const rev = a === 'windup' ? 26 : 0;
-    spin += (pose.speed / 0.2 + rev) * dt;
+    rollTracks();
     const tg = {
       y: 0, x: 0, pitch: 0, roll: 0, lift: 0.035 + Math.sin(tm * 1.4) * 0.012, tilt: -0.04, eyeYaw: pose.aimYaw * 0.9 + Math.sin(tm * 0.6) * 0.25, eyePitch: -pose.aimPitch + Math.sin(tm * 0.9) * 0.05,
       eyeRoll: 0, til: -0.25 + Math.sin(tm * 1.1) * 0.12, tilZ: Math.sin(tm * 0.8) * 0.2, shake: 0.004, sink: 0, forkRoll: 0,
@@ -91,15 +142,15 @@ export function makePallet(look: RobotLook): RobotRig {
     const sh = c.shake;
     truck.rotation.set(c.pitch, 0, c.roll);
     // pitch pivots on the rear axle (wheelies), roll on the left wheels (tipping over)
-    rotAbout(truck, c.roll > 0.05 ? -0.72 * K : 0, 0.0, (c.pitch < 0 ? -0.52 : 0.9) * K, Math.sin(tm * 71) * sh, c.y - c.sink + Math.sin(tm * 53) * sh, 0);
+    rotAbout(truck, c.roll > 0.05 ? -0.72 * K : 0, 0.0, (c.pitch < 0 ? -0.74 : 0.9) * K, c.x, c.y - c.sink, 0);
     forks.position.y = 0.07 + Math.max(0, c.lift);
     forks.rotation.set(c.tilt, 0, c.forkRoll);
     eye.rotation.set(c.eyePitch, c.eyeYaw, c.eyeRoll);
     tiller.rotation.set(c.til * 0.12, 0, c.tilZ * 0.08);
-    wheelsR.rotation.x = spin; wheelsF.rotation.x = spin;
     poseRams();
     const revs = Math.min(1, pose.speed * 0.12 + (a === 'windup' || a === 'roar' ? 0.8 : 0) + (a === 'attack' ? 1 : 0.12));
-    flap.rotation.x = a === 'death' ? 0 : -revs * (0.5 + Math.sin(tm * 43) * 0.3);
+    // The service lid trembles on its hinge while the loaded track stays planted.
+    flap.rotation.x = a === 'death' ? 0 : -revs * (0.5 + Math.sin(tm * 43) * 0.3) - sh * (1 + Math.sin(tm * 53));
     beacon.rotation.y = tm * (3 + pose.charge * 9);
     const dead = a === 'death' ? ss(0.2, 0.9, t) : 0;
     rig.mat.emitMul.value = (1 + pose.charge * 2.2 + (a === 'stun' ? Math.sin(tm * 21) * 0.5 - 0.3 : 0)) * (1 - dead * 0.95);

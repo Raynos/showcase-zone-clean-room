@@ -10,6 +10,24 @@ from robots.foundry import bronze, casting
 TEX = 1024
 BUILD = dict(ao_dist=.28, edge_dist=.025, edge_w=.006, scale=1.15, chip=1.32, grime=1.10)
 CHROME = 0xafb4a9
+TRACK_SHOES = 30
+TRACK_RADIUS = .224
+TRACK_STRAIGHT = .45
+
+
+def shoe_station(distance):
+    arc = PI * TRACK_RADIUS
+    if distance < TRACK_STRAIGHT:
+        return .248 + TRACK_RADIUS, -.74 + distance, 0.
+    distance -= TRACK_STRAIGHT
+    if distance < arc:
+        angle = distance / TRACK_RADIUS
+        return .248 + TRACK_RADIUS*math.cos(angle), -.29 + TRACK_RADIUS*math.sin(angle), angle
+    distance -= arc
+    if distance < TRACK_STRAIGHT:
+        return .248 - TRACK_RADIUS, -.29 - distance, PI
+    angle = (distance - TRACK_STRAIGHT) / TRACK_RADIUS
+    return .248 - TRACK_RADIUS*math.cos(angle), -.74 - TRACK_RADIUS*math.sin(angle), PI + angle
 
 
 def pin(m, x, y, z, radius, width):
@@ -33,16 +51,31 @@ def track(m, side):
             a=start+PI*j/10
             profile.append((.248+.224*math.sin(a),center+.224*math.cos(a)))
     m.rubber(texel=1.05)
-    m.loft([[(x+w,y,z) for y,z in profile] for w in (-.136,.136)],smooth=False)
-    for j,(y,z) in enumerate(profile):
-        yy,zz=profile[(j+1)%len(profile)]
-        length=math.hypot(yy-y,zz-z)
-        count=max(1,round(length/.074))
-        for k in range(count):
-            t=(k+.5)/count
-            m.darkmetal(texel=.9)
-            m.box(.289,.027,length/count*.83,at=(x,y+(yy-y)*t,z+(zz-z)*t),
-                  rot=(-math.atan2(yy-y,zz-z),0,0),bevel=.005)
+    belt, faces = [], []
+    for y,z in profile:
+        axle = min(-.29, max(-.74, z))
+        inner_y = .248 + (y-.248)*.88
+        inner_z = axle + (z-axle)*.88
+        belt.extend([(x-.136,y,z),(x+.136,y,z),(x+.136,inner_y,inner_z),(x-.136,inner_y,inner_z)])
+    for i in range(len(profile)):
+        a,b = 4*i,4*((i+1)%len(profile))
+        for j in range(4):
+            k = (j+1)%4
+            faces.append((a+j,b+j,b+k,a+k))
+    m.mesh(belt, faces, smooth=False)
+    # Each shoe follows the chain independently around both sprockets. The
+    # grouser projects through the soil and the return run clears the mudguard.
+    pitch = 2 * (TRACK_STRAIGHT + PI*TRACK_RADIUS) / TRACK_SHOES
+    for i in range(TRACK_SHOES):
+        y,z,angle = shoe_station((i+.5)*pitch)
+        m.bone('shoe%s%02d' % ('L' if side > 0 else 'R', i),'truck',(x,y,z))
+        m.push(rot=(angle,0,0))
+        m.fixed(0x57564d,surf='metal',metal=.60,rough=.78,texel=1)
+        m.box(.286,.025,pitch*.91,bevel=.004)
+        m.fixed(0x878478,surf='metal',metal=.72,rough=.61,texel=.8)
+        m.strut((-.128,.014,-.014),(.128,.014,.011),.009,.009,5)
+        m.pop()
+    m.on('truck')
     # The folded keeper rail sits behind the wheels, below the track's return run.
     # A narrow rail leaves daylight around the reduction hubs.
     casting(m)
@@ -58,8 +91,8 @@ def track(m, side):
 
 def drive_wheel(m, side, driven):
     # The keyed sprocket and dished idler turn on their real axle bones.
-    x=side*.857
-    m.push(at=(x,0,0),rot=(0,0,-side*PI/2))
+    x=side*.803
+    m.push(at=(x,0,0),rot=(0,0,-side*PI/2),scale=(1.29,1,1.29))
     m.fixed(0x55594f,surf='metal',metal=.73,rough=.59)
     m.lathe([(.141,0),(.16,.007),(.162,.031),(.15,.041),(.123,.041),
              (.117,.021),(.084,.015),(.065,.042),(.055,.053)],18)
@@ -306,10 +339,10 @@ def make():
         m.bone('rod'+('L' if s>0 else 'R'),'truck',(s*.40,.26,.27))
         m.fixed(CHROME,surf='metal',metal=.92,rough=.31,texel=.9)
         m.cyl(.049,.049,1,12,at=(0,.50,0))
-    for name,z in (('wheelsR',-.74),('wheelsF',-.29)):
-        m.bone(name,'truck',(0,.248,z))
+    for name,z in (('sprocket',-.74),('idler',-.29)):
         for s in (-1,1):
-            drive_wheel(m,s,name=='wheelsR')
+            m.bone(name+('L' if s>0 else 'R'),'truck',(0,.248,z))
+            drive_wheel(m,s,name=='sprocket')
     # Rank is legible in outline and livery; hardware follows the body which carries it.
     m.bone('opt_elite','truck',(0,0,0))
     for s in (-1,1):
