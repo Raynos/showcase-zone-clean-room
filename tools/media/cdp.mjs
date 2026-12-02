@@ -49,10 +49,11 @@ export async function connect(wsUrl) {
     close() { try { ws.close(); } catch { /* gone */ } },
     /** evaluate an expression in the page; promises are awaited; the value comes back by JSON */
     async eval(expr, timeoutMs = 600000) {
+      let timer;
       const r = await Promise.race([
         s('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }),
-        new Promise((_, bad) => setTimeout(() => bad(new Error('eval timed out: ' + expr.slice(0, 80))), timeoutMs)),
-      ]);
+        new Promise((_, bad) => { timer = setTimeout(() => bad(new Error('eval timed out: ' + expr.slice(0, 80))), timeoutMs); }),
+      ]).finally(() => clearTimeout(timer));
       if (r.exceptionDetails) throw new Error('page: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
       return r.result.value;
     },

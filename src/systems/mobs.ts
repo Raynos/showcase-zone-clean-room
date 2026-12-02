@@ -469,7 +469,7 @@ export class Mob implements Hittable {
         const lockAt = a.type === 'charge' || a.type === 'beam' ? 0.7 : a.type === 'leap' || a.type === 'lob' ? 0.6 : 0.85;
         if (!this.locked) {
           face = toPlayer; turn = this.def.turn * 1.4;
-          this.updateTelegraphAim(a, dist);
+          this.updateTelegraphAim(a, dist, t >= lockAt);
           if (t >= lockAt) {
             this.locked = true; this.lockYaw = this.yaw;
             // a gunner's shot goes down the lane it marked, not after the player: stepping out of the red dodges it
@@ -488,6 +488,9 @@ export class Mob implements Hittable {
         if (this.stT >= a.active && this.state === 'active') {
           this.endTele(); this.lift = 0;
           this.setState('recover');
+          // A moving charge resists interrupts. Resolve a wall impact after it
+          // has stopped so crash mechanics can open their full punish window.
+          if (a.type === 'charge' && this.fired === 2) this.mech?.onCrash(a);
         }
         break;
       }
@@ -705,12 +708,12 @@ export class Mob implements Hittable {
   }
 
   /** Before the aim locks, telegraphs track the player. */
-  private updateTelegraphAim(a: AttackDef, dist: number) {
+  private updateTelegraphAim(a: AttackDef, dist: number, locking: boolean) {
     const g = this.mobs.game, t = this.tele;
-    if (!t) return;
-    const m = t.mesh;
-    if (a.type === 'melee' || a.type === 'cone') { m.rotation.y = this.yaw; m.position.x = this.pos.x; m.position.z = this.pos.z; }
-    else if (a.type === 'charge' || a.type === 'beam' || a.type === 'channel' || a.type === 'spin' || a.type === 'shot') {
+    if (!t && a.type !== 'leap') return;
+    const m = t?.mesh;
+    if (m && (a.type === 'melee' || a.type === 'cone')) { m.rotation.y = this.yaw; m.position.x = this.pos.x; m.position.z = this.pos.z; }
+    else if (m && (a.type === 'charge' || a.type === 'beam' || a.type === 'channel' || a.type === 'spin' || a.type === 'shot')) {
       const l = (a.type === 'shot' ? this.laneL : a.length!) / 2;
       m.rotation.y = this.yaw;
       m.position.set(this.pos.x + Math.sin(this.yaw) * l, this.pos.y + 0.07, this.pos.z + Math.cos(this.yaw) * l);
@@ -735,8 +738,25 @@ export class Mob implements Hittable {
             this.aimPt.copy(_v2);
         }
       }
-      m.position.set(this.aimPt.x, g.groundY(this.aimPt.x, this.aimPt.z, this.aimPt.y + 1) + 0.07, this.aimPt.z);
-    } else if (a.type === 'slam' || a.type === 'ring') { m.position.x = this.pos.x; m.position.z = this.pos.z; }
+      if (locking && this.kind === 'mite' && this.floor === null) {
+        // Choose a clear landing when the warning locks. A runner can draw the mite
+        // toward a wall, so sweeping only the runner's predicted motion is insufficient.
+        const radius = Math.min(.48, this.radius * .78);
+        const centre = Math.max(.65, radius + .22);
+        _v.copy(this.pos).y += centre;
+        _d.set(this.aimPt.x, g.terrain.h(this.aimPt.x, this.aimPt.z) + centre, this.aimPt.z).sub(_v);
+        const length = _d.length();
+        if (length > .01) {
+          _d.multiplyScalar(1 / length);
+          const hit = g.physics.spherecast(_v, _d, length, radius, RAY_WORLD);
+          if (hit !== null) {
+            this.aimPt.copy(_v).addScaledVector(_d, Math.max(0, hit - .14));
+            this.aimPt.y = g.terrain.h(this.aimPt.x, this.aimPt.z);
+          }
+        }
+      }
+      m?.position.set(this.aimPt.x, g.groundY(this.aimPt.x, this.aimPt.z, this.aimPt.y + 1) + 0.07, this.aimPt.z);
+    } else if (m && (a.type === 'slam' || a.type === 'ring')) { m.position.x = this.pos.x; m.position.z = this.pos.z; }
     void dist;
   }
 
@@ -904,7 +924,6 @@ export class Mob implements Hittable {
           const hit = g.physics.raycast(_v, _d, this.radius + sp * dt + 0.3);
           if (hit || (this.floor === null && g.terrain.h(this.pos.x + sy * 1.5, this.pos.z + cy * 1.5) - this.pos.y > 1.6)) {
             this.fired = 2; this.stT = a.active; // crash: end early, long recover
-            this.mech?.onCrash(a);
             fx.hitSparks(_v.addScaledVector(_d, this.radius), _d.clone().negate(), 0xffc46a, 1.5);
             g.cameraRig.shake(0.2); g.sfx('enemy_crash', { pos: this.pos });
           } else { this.pos.x += sy * sp * dt; this.pos.z += cy * sp * dt; }
