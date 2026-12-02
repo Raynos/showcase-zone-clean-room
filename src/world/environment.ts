@@ -19,7 +19,7 @@ const NIGHT: Omit<Key, 't'> = {
   exposure: 1.32, sunset: 0, night: 1, cloudLit: 0x4c6699, cloudDark: 0x111d3c,
 };
 const DAY: Omit<Key, 't'> = {
-  zenith: 0x416f99, horizon: 0xc4d2d7, haze: 0xcdd2ca, light: 0xfff0d6, lightI: 3.5,
+  zenith: 0x326fa9, horizon: 0xb5cee2, haze: 0xc5d4db, light: 0xfff0d6, lightI: 3.5,
   hemiSky: 0xbacbd4, hemiGround: 0x938473, hemiI: 0.95, fog: 0xbac7c8, fogSun: 0xe5dac3, fogD: 0.00112,
   exposure: 1.0, sunset: 0, night: 0, cloudLit: 0xffffff, cloudDark: 0x7088b8,
 };

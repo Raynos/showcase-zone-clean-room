@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import { aqueduct } from '../guildcourt';
 import { gableRoof } from '../props';
 import { Geo } from '../../gfx/geo';
+import { PaintLoader } from '../../gfx/paint-stream';
 import { GU, WorldMaterial } from '../../gfx/material';
 import { T } from '../../gfx/textures';
 import reliefTile from './wasatch.bin?url&inline';
@@ -73,7 +74,14 @@ function northernScarp(x: number, z: number, ground: number) {
   const weight = scarpWeight(x, z);
   if (!weight) return ground;
   const elevation = 1280 + 6 * surveyHeight(reef, 96, (-z - 259) / 221, (x + 349) / 419);
-  return ground + weight * Math.max(0, (elevation - 1400) * 0.112 - ground);
+  // The valley floor and the upper beds have separate profiles. Bring out the
+  // limestone shoulder behind Brasswick without raising the road passes or the rim.
+  const rise = Math.max(0,(elevation-1400)*.126);
+  const strike = 2.4*Math.sin(x*.02) + .026*x + 2*fbm(x*.035,z*.035,2,876);
+  // Resistant beds end in a narrow tread and a steep outcrop above the scree.
+  const bed = (rise-strike)/16, within = bed-Math.floor(bed);
+  const terrace = (Math.floor(bed)+.20*within+.80*smooth(.17,.82,within))*16+strike;
+  return ground + weight*Math.max(0,terrace+4*smooth(65,111,rise)-ground);
 }
 
 // Remnant mesas above the east rim. A shared sequence of ledges cuts both
@@ -169,7 +177,11 @@ export function farMat(): WorldMaterial { return (_far ??= new FarMaterial()); }
 
 function landMaterial(): THREE.Material {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const cover = new PaintLoader().load('tex/capitan-cover.webp');
+  cover.flipY = false;
+  cover.anisotropy = 4;
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uReef = { value: cover };
     sh.uniforms.uTexA = GU.uTexA; sh.uniforms.uNoise = GU.uNoise; sh.uniforms.uWet = GU.uWet;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aBiome; attribute vec4 aHorizon; varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;')
@@ -177,9 +189,17 @@ function landMaterial(): THREE.Material {
     sh.fragmentShader = ('#define YARD_NO_LAMP\n' + sh.fragmentShader)
       .replace('#include <common>', /* glsl */ `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray uTexA; uniform sampler2D uNoise; uniform float uWet;
+uniform sampler2D uReef; uniform sampler2DArray uTexA; uniform sampler2D uNoise; uniform float uWet;
 varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+vec4 reef = vec4(.5,.5,0.,.71);
+vec3 reefNormal = normalize(vLandNormal);
+if (vBiome.y > .001) {
+  vec2 uv = vec2((-vFogWorld.z-259.)/221.,(vFogWorld.x+349.)/419.);
+  reef = texture2D(uReef, clamp(uv,0.,1.));
+  vec2 edges = reef.rg*2.-1.;
+  reefNormal = normalize(vec3(edges.x,sqrt(max(.005,1.-dot(edges,edges))),edges.y));
+}
 {
   vec3 wp = vFogWorld;
   vec3 wn = normalize(vLandNormal);
@@ -217,11 +237,15 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
     float recess = 1.0-smoothstep(.055,.22,bedHeight);
     float joints = abs(fract((wp.x+.22*wp.z)/15.0+.24*macro2+floor(datum/8.8)*.38)-.5);
     float crevice = 1.0-smoothstep(.015,.085,joints);
-    vec3 bedrock = mix(vec3(.13,.125,.108),vec3(.31,.29,.245),rk.g);
+    float fissure = smoothstep(.31,.68,texture(uTexA,vec3(wp.xy*vec2(.027,.055)+macro2*.06,${T.ROCK}.0)).g);
+    vec3 bedrock = mix(vec3(.075,.087,.085),vec3(.33,.29,.215),fissure);
+    bedrock *= mix(.63,1.20,smoothstep(.23,.71,macro));
     bedrock *= (.68+.55*macro2)*(1.0-.27*recess)*mix(1.0,1.0-.25*crevice,smoothstep(.3,.58,macro));
-    float soil = smoothstep(.65,.86,wn.y+(macro2-.5)*.28);
-    vec3 sod = mix(vec3(.042,.073,.040),vec3(.105,.155,.062),macro);
-    col = mix(col,mix(bedrock,sod,soil),vBiome.y);
+    float shelf = smoothstep(.49,.80,reefNormal.y+(macro2-.5)*.09);
+    float soil = clamp(shelf*(.64+.47*reef.b) + .42*reef.b, 0., 1.);
+    bedrock *= clamp(.96+(reef.a-.71)*3.8,.57,1.52);
+    vec3 sod = mix(vec3(.026,.062,.024),vec3(.117,.166,.059),macro);
+    col = mix(col,mix(bedrock,sod*(.70+.48*reef.a),soil),vBiome.y);
   }
   diffuseColor.rgb = col * mix(1.0, 0.8, uWet);
 }`)
@@ -232,7 +256,8 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
   vec2 c1 = texture2D(uNoise, cp.xz * 0.011 + cp.y * 0.006).rg - 0.5;
   vec2 c2 = texture2D(uNoise, vec2(cp.x + cp.z, cp.y * 1.7) * 0.027 + 0.3).rg - 0.5;
   vec3 dn = vec3(c1.x * 1.1 + c2.x * 0.7, 0.0, c1.y * 1.1 + c2.y * 0.7);
-  normal = normalize(normal + (viewMatrix * vec4(dn, 0.0)).xyz * 0.9);
+  normal = normalize(mix(normal,normalize(mat3(viewMatrix)*reefNormal),.83*vBiome.y)
+      + (viewMatrix * vec4(dn, 0.0)).xyz * mix(.9,.28,vBiome.y));
 }`)
       .replace('#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
 {
@@ -241,7 +266,7 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
   vec4 compass = vec4(max(axis.x,0.0),max(-axis.x,0.0),max(axis.y,0.0),max(-axis.y,0.0));
   float horizon = dot(vHorizon, compass * compass);
   float visibility = smoothstep(horizon-.07, horizon+.07, sun.y / max(length(sun.xz),.001));
-  reflectedLight.directDiffuse *= mix(1.0, .36+.64*visibility, vBiome.y);
+  reflectedLight.directDiffuse *= mix(1.0, .19+.81*visibility, vBiome.y);
   reflectedLight.indirectDiffuse *= 1.0 - .23 * dot(clamp(vHorizon,0.0,1.0),vec4(.25));
 }`)
       // The ranges stand in clear air, not in the mist of the yard: most of what dims them is distance
@@ -256,7 +281,12 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
   fa = mix(fa, max(fa,1.0-exp(-vFogDepth*.00086)),vBiome.y);
   vec3 fn = normalize(vLandNormal);
   float sunlit = smoothstep(0.0, 0.45, dot(fn, uFogX[0].xyz)) * smoothstep(0.0, 0.15, uFogX[0].y);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, yf.rgb, fa * mix(1.0, 0.52, sunlit * (1.0-smoothstep(0.45,0.8,fa)) * (1.0-vBiome.y)));
+  // Clear-air scattering on the north wall takes its colour from the open sky.
+  // Dense air in a squall still follows the same weather as the valley.
+  float clearDay = (1.-smoothstep(.44,.82,fa))*smoothstep(.04,.38,uFogX[0].y)*vBiome.y;
+  vec3 airLight = mix(yf.rgb,yf.rgb*vec3(.56,.77,1.10),clearDay*.76);
+  float transmission = fa*mix(1.,.50,sunlit*(1.-smoothstep(.45,.80,fa)));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb,airLight,transmission*(1.-clearDay*.22));
 }`);
   };
   mat.customProgramCacheKey = () => 'beyond-land';
