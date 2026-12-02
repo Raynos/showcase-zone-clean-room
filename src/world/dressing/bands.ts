@@ -1,5 +1,6 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
 import { stackHoist } from './stack-hoist';
+import { plumbRig } from './plumb-rig';
 import { hammerhead } from '../vista/skyline';
 import { Rng, TAU, lerp } from '../../core/util';
 import { CAMPS, ELITES } from '../../data/enemies';
@@ -259,18 +260,6 @@ function docks(c: Ctx) {
 // Band 3: Plumb Heights
 // ---------------------------------------------------------------------------------------------
 const masts: V3[] = [];
-function plumbRig(g: Geo, h = 6, bob = 0.5) {
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.4; beam(g, [Math.cos(a) * h * 0.36, 0, Math.sin(a) * h * 0.36], [0, h, 0], 0.09, PAL.orangeDeep); g.box(0.4, 0.2, 0.4, { at: [Math.cos(a) * h * 0.36, 0.1, Math.sin(a) * h * 0.36], color: PAL.concrete, layer: T.CONCRETE, col: 'none' }); }
-  g.cyl(0.2, 0.2, 0.3, 6, { at: [0, h, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.box(0.03, h - 1.6 - bob, 0.03, { at: [0, h - (h - 1.6 - bob) / 2, 0], color: 0xe8e2d2, col: 'none' });
-  g.cone(bob, bob * 2.4, 8, { at: [0, 1.6 - bob * 0.2, 0], rot: [Math.PI, 0, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
-  g.cyl(bob * 0.45, bob, bob * 0.5, 8, { at: [0, 1.6 + bob * 1.25, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
-  // target dial on the ground
-  g.cyl(1.5, 1.6, 0.14, 14, { at: [0, 0.07, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.5, col: 'none' });
-  g.torus(1.1, 0.05, 4, 16, { at: [0, 0.16, 0], rot: [Math.PI / 2, 0, 0], color: PAL.orange, col: 'none' });
-  g.torus(0.55, 0.05, 4, 12, { at: [0, 0.16, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.4, col: 'none' });
-  g.cyl(0.12, 0.12, 0.05, 6, { at: [0, 0.17, 0], color: PAL.cyan, emit: 2.2, col: 'none' });
-}
 const V3s: Vig[] = [
   { r: 4, w: 3, f: (c, x, z, yaw, r, b) => { // survey station
     dirt(c, b, x, z, 4.8, 0.5);
@@ -304,7 +293,8 @@ const V3s: Vig[] = [
   } },
   { r: 3.4, w: 2, f: (c, x, z, yaw, r, b) => { // plumb-line rig over a target dial
     dirt(c, b, x, z, 4, 0.6);
-    at(c, x, z, yaw, 0, 0, 0, (g) => { plumbRig(g, r.range(5.5, 7.5), r.range(0.4, 0.6)); g.colCyl(0.6, 2, { at: [0, 1, 0] }); });
+    const h0 = c.h(x, z), gy = (lx: number, lz: number) => { const [wx, wz] = rel(x, z, yaw, lx, lz); return c.h(wx, wz) - h0; };
+    at(c, x, z, yaw, 0, 0, 0, (g) => { plumbRig(g, r.range(5.5, 7.5), r.range(0.4, 0.6), gy); g.colCyl(0.6, 2, { at: [0, 1, 0] }); });
     at(c, x, z, yaw, 2.6, 0.8, 0.6, (g) => tripod(g, PAL.amber));
     at(c, x, z, yaw, -2.6, 1.0, 0, (g) => { crate(g, 0.8, {}); g.box(0.7, 0.04, 0.5, { at: [0, 0.83, 0], rot: [0, 0.3, 0], color: PAL.cream, col: 'none' }); });
     c.nook(b, x, z, yaw, 0.2, 2.8);
