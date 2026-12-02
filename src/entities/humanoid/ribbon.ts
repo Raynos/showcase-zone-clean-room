@@ -25,6 +25,7 @@ export interface RibbonSpec {
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
+const _pin = new THREE.Vector3(), _hip = new THREE.Vector3(), _chest = new THREE.Vector3();
 const _seg = new THREE.Vector3(), _d = new THREE.Vector3();
 
 export class Ribbon {
@@ -34,7 +35,10 @@ export class Ribbon {
   private loc: THREE.Vector3[] = [];
   private pos: THREE.BufferAttribute; private nor: THREE.BufferAttribute;
   private started = false;
+  private previousStep = 0;
   private lastAnchor = new THREE.Vector3();
+  private lastHip = new THREE.Vector3();
+  private lastChest = new THREE.Vector3();
   private vel = new THREE.Vector3();
 
   constructor(public spec: RibbonSpec, mat: THREE.Material) {
@@ -85,48 +89,67 @@ export class Ribbon {
     const s = this.spec, n = s.n, L = s.segLen * scale, heavy = s.heavy ?? 0, ph = s.phase ?? 0;
     const p = this.p, q = this.q;
     if (!this.started || anchor.distanceToSquared(this.lastAnchor) > 9) {
+      this.lastAnchor.copy(anchor);
+      this.previousStep = 0;
+      this.lastHip.copy(c0); this.lastChest.copy(c1);
       this.started = true;
       for (let i = 0; i <= n; i++) { p[i].copy(anchor).addScaledVector(back, L * i * 0.5); p[i].y -= L * i * 0.8; q[i].copy(p[i]); }
       this.vel.set(0, 0, 0);
     } else if (dt > 1e-5) {
       _a.copy(anchor).sub(this.lastAnchor).divideScalar(dt);
-      this.vel.lerp(_a, 0.35);
+      this.vel.lerp(_a, 1 - Math.exp(-26 * dt));
+    } else {
+      // A paused pose can still be repositioned by the editor or review camera.
+      _a.subVectors(anchor, this.lastAnchor);
+      for (let i = 0; i <= n; i++) { p[i].add(_a); q[i].add(_a); }
     }
-    this.lastAnchor.copy(anchor);
     const sp = Math.min(14, this.vel.length());
-    const steps = dt > 0.022 ? 2 : 1, h = Math.min(dt, 0.05) / steps;
+    const elapsed = Math.min(Math.max(dt, 0), .1);
+    const steps = Math.ceil(elapsed * 120);
+    const h = steps ? elapsed / steps : 0;
     const wind = GU.uWind.value as THREE.Vector4;
     const wx = wind ? wind.x * (wind.z ?? 1) : 0, wz = wind ? wind.y * (wind.z ?? 1) : 0;
+    const drag = 3.2 + 1.8 * heavy;
+    const comp = drag - (1.25 - .35 * heavy);
+    const stiff = 1 - Math.pow(1 - (s.stiff ?? .25), h * 60);
     for (let st = 0; st < steps; st++) {
-      const dr = heavy ? 5.0 : 3.2, damp = Math.exp(-h * dr);
-      // velocity damping acts like air drag; cancel part of it so cloth trails at ~45 deg instead of flat out
-      const comp = Math.max(0, dr - (heavy ? 0.9 : 1.25));
-      p[0].copy(anchor);
+      const fraction = (st+1)/steps;
+      _pin.lerpVectors(this.lastAnchor,anchor,fraction);
+      _hip.lerpVectors(this.lastHip,c0,fraction);
+      _chest.lerpVectors(this.lastChest,c1,fraction);
+      _seg.subVectors(_chest,_hip);
+      const capsuleLenSq = Math.max(1e-8,_seg.lengthSq());
+      const now = time - elapsed + (st + 1) * h;
+      // Verlet stores displacement over the preceding substep. Convert it to
+      // the new duration before damping, including across variable frame times.
+      const damp = this.previousStep ? h / this.previousStep * Math.exp(-h * drag) : 0;
+      this.previousStep = h;
+      p[0].copy(_pin);
       for (let i = 1; i <= n; i++) {
         const u = i / n;
         _a.copy(p[i]).sub(q[i]).multiplyScalar(damp);
         q[i].copy(p[i]);
         // gravity, breeze, and speed-driven flutter
-        const fl = (0.35 + sp * 0.75) * (heavy ? 0.3 : 1) * (0.25 + 0.75 * u);
-        const f1 = Math.sin(time * (9 + sp * 0.5) - i * 1.25 + ph), f2 = Math.sin(time * (6.3 + sp * 0.35) - i * 0.9 + ph * 2.1 + 1.7);
-        const gust = 0.6 + 0.4 * Math.sin(time * 0.9 + ph + i * 0.2);
-        _b.set(wx * 1.3 * gust, -9.8 * (heavy ? 1.15 : 0.82), wz * 1.3 * gust);
+        const fl = (0.35 + sp * 0.75) * (1 - .7 * heavy) * (0.25 + 0.75 * u);
+        const f1 = Math.sin(now * (9 + sp * 0.5) - i * 1.25 + ph), f2 = Math.sin(now * (6.3 + sp * 0.35) - i * 0.9 + ph * 2.1 + 1.7);
+        const gust = 0.6 + 0.4 * Math.sin(now * 0.9 + ph + i * 0.2);
+        _b.set(wx * 1.3 * gust, -9.8 * (.82 + .33 * heavy), wz * 1.3 * gust);
         _b.addScaledVector(side, f1 * fl * 6.5).y += f2 * fl * 4;
         _b.x += this.vel.x * comp; _b.z += this.vel.z * comp;
         p[i].add(_a).addScaledVector(_b, h * h);
       }
-      for (let it = 0; it < 3; it++) {
+      for (let it = 0; it < 5; it++) {
         // keep the root of the cloth pointing away from the body
-        const stiff = s.stiff ?? 0.25;
-        if (stiff > 0) { _b.copy(anchor).addScaledVector(back, L); p[1].lerp(_b, stiff); if (n > 2) { _b.copy(anchor).addScaledVector(back, L * 2); _b.y -= L * 0.4; p[2].lerp(_b, stiff * 0.3); } }
+        if (stiff > 0) { _b.copy(_pin).addScaledVector(back, L); p[1].lerp(_b, stiff); if (n > 2) { _b.copy(_pin).addScaledVector(back, L * 2); _b.y -= L * 0.4; p[2].lerp(_b, stiff * 0.3); } }
         for (let i = 1; i <= n; i++) {
           _d.copy(p[i]).sub(p[i - 1]);
           const d = _d.length() || 1e-5;
-          p[i].addScaledVector(_d, (L - d) / d);
+          const correction = (L - d) / d * (i === 1 ? 1 : .5);
+          p[i].addScaledVector(_d, correction);
+          if (i > 1) p[i-1].addScaledVector(_d, -correction);
           // body capsule
-          _seg.copy(c1).sub(c0);
-          const t = Math.max(0, Math.min(1, _d.copy(p[i]).sub(c0).dot(_seg) / _seg.lengthSq()));
-          _c.copy(c0).addScaledVector(_seg, t);
+          const t = Math.max(0, Math.min(1, _d.copy(p[i]).sub(_hip).dot(_seg) / capsuleLenSq));
+          _c.copy(_hip).addScaledVector(_seg, t);
           _d.copy(p[i]).sub(_c);
           const dd = _d.length();
           if (dd < r && dd > 1e-5) p[i].addScaledVector(_d, (r - dd) / dd);
@@ -134,6 +157,8 @@ export class Ribbon {
         }
       }
     }
+    this.lastAnchor.copy(anchor);
+    this.lastHip.copy(c0); this.lastChest.copy(c1);
     // skin
     const loc = this.loc;
     for (let i = 0; i <= n; i++) loc[i].copy(p[i]).applyMatrix4(inv);
@@ -147,7 +172,7 @@ export class Ribbon {
       if (_b.lengthSq() < 1e-4) _b.set(1, 0, 0);
       _b.normalize();
       // a little twist toward the tail so it catches light
-      const tw = Math.sin(time * 4.2 + i * 0.8 + ph) * 0.55 * u * (heavy ? 0.25 : 1);
+      const tw = Math.sin(time * 4.2 + i * 0.8 + ph) * 0.55 * u * (1 - .75 * heavy);
       _n.crossVectors(_b, _t).normalize();
       _b.multiplyScalar(Math.cos(tw)).addScaledVector(_n, Math.sin(tw));
       _n.crossVectors(_b, _t).normalize();
