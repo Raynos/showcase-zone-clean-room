@@ -32,7 +32,7 @@ export interface Wave { kind: RobotKind; n: number; level: number }
 /** What the runner does for one objective. The objective's n is how many times the step is met. */
 export type FieldStep =
   /** look at each point in first person (or down the sights) from within `range`, holding still for `hold` s */
-  | { t: 'scan'; pts: P[]; range: number; hold: number; label: string; spoil?: boolean }
+  | { t: 'scan'; pts: P[]; lookouts?: P[]; range: number; hold: number; label: string; spoil?: boolean }
   /** channel at each device; robots near a device when it finishes hear it (alert: `alarm` crawls out) */
   | { t: 'sabotage'; pts: P[]; chan: number; label: string; alarm: Wave }
   /** walk someone along `path`; they wait for the player, ambushes fire at path fractions */
@@ -72,7 +72,7 @@ export const FIELD_QUESTS: FieldQuest[] = [
     mid: 'Three nests. Look through the scope, hold steady, do not get spotted. If they spot you, back off and count again.',
     outro: ['Three nests, roughly forty mites a nest. I will write "roughly". It hurts me, but I will write it.'],
     objectives: [{ on: k('b1_holes', 0), n: 3, text: 'Scope the mite nests' }],
-    steps: [{ t: 'scan', pts: [[82, -24], [48, -34], [74, 22]], range: 46, hold: 1.1, label: 'Mite nest', spoil: true }] }),
+    steps: [{ t: 'scan', pts: [[82, -24], [48, -34], [74, 22]], lookouts: [[69, -6], [55, -9], [67, -3]], range: 46, hold: 1.1, label: 'Mite nest', spoil: true }] }),
   F({ id: 'b1_lid', band: 1, name: 'Lid on It', giver: 'quest_b1', level: 3, requires: ['b1_holes'], min: 1.5, scrip: 60, items: [['kit', 2]],
     intro: ['Counting them was step one. Step two is a lid. Each nest has a back burrow; a seal charge on each and they stay down there where they belong.', 'Quietly, if you can. A charge going off next to an awake mite brings the whole family up. Then the big one at the north gate, Gatecrasher. Close the books on him.'],
     mid: 'Seal the three back burrows, quietly if you can, then put Gatecrasher down at the north gate.',

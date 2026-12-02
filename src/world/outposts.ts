@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
 import { benchmarkGallery, benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
+import { countedNest, tallyCounter, tallyLookout } from './dressing/tallyline';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -338,7 +339,10 @@ export function build(game: Game) {
     addGlow(mx, top, mz, 0xefc082, { power: 1.1, size: 0.92, rays: 0, reach: 19 });
     lamps?.push({ x: mx, y: top, z: mz, color: 0xefc082 });
     put(-4.2, -1.3, 0, (g) => terminal(g, o.color));
-    put(0, 1.4, 0, (g) => giverTable(g, o.color));
+    if (o.band === 1) {
+      const [tx,tz]=wp(o,0,1.4);
+      ctx.plinth(tx,tz,o.yaw,2.20,.92,tallyCounter,{color:0x95856e,layer:T.FREESTONE,lift:.035});
+    } else put(0, 1.4, 0, (g) => giverTable(g, o.color));
     put(4.6, -2.8, 0, (g) => marketStall(g, r, new THREE.Color(o.color).lerp(new THREE.Color(0x88765d), 0.52).getHex(), o.band % 2 ? 'parts' : 'cloth'));
     put(5.6, 1.6, -0.6, (g) => board(g, o.color, r));
     put(-4.0, 2.7, 0.15, (g) => bench(g, 2));
@@ -402,7 +406,15 @@ export function build(game: Game) {
 function buildQuestProps(ctx: Ctx) {
   const r = new Rng(4477);
   for (const q of FIELD_QUESTS) for (const s of q.steps) {
-    if (s.t === 'sabotage') for (const [x, z] of s.pts) ctx.put(x, z, r.range(0, TAU), (g) => burrow(g, r, 1.25));
+    if (q.id === 'b1_holes' && s.t === 'scan') {
+      s.pts.forEach(([x,z],i)=>{
+        const station=s.lookouts?.[i];
+        if (!station) return;
+        const [sx,sz]=station, yaw=Math.atan2(sx-x,sz-z);
+        countedNest(ctx,x,z,yaw,i);
+        tallyLookout(ctx,sx,sz,yaw+Math.PI,i);
+      });
+    } else if (s.t === 'sabotage') for (const [x, z] of s.pts) ctx.put(x, z, r.range(0, TAU), (g) => burrow(g, r, 1.25));
     else if (s.t === 'defend') {
       const [x, z] = s.at;
       const yaw = 0.3;
