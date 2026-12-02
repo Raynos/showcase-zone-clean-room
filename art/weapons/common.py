@@ -158,30 +158,82 @@ def shop_blade(m, wid):
 
 
 def bandsaw(m, wid):
-    """A sabre built round a running saw band: teeth down the edge, a wheel at each end."""
+    """A sabre built round a running saw band: a heavy housed back, a ground toothed edge, a wheel at each end."""
     grip(m, SLATE)
-    metal(m, 0x6f7883, NEAR)
-    m.box(0.04, 0.035, 0.12, at=(0, 0.09, 0.01), bevel=0.01)
+    # the tang's collar between the grip and the guard, and the nut it is peened over at the pommel
+    metal(m, COPPER, NEAR, rough=.5)
+    m.cyl(0.0225, 0.026, 0.026, 10, at=(0, 0.058, 0), bevel=0.004)
+    m.cyl(0.013, 0.015, 0.012, 6, at=(0, -0.172, 0))
+    # crossguard: a forged bar, its rear quillon turned toward the point, its front end carrying the knuckle bow
+    metal(m, 0x6f7883, NEAR, rough=.45)
+    bar = [(-0.082, 0.118, 0.006), (-0.070, 0.098, 0.011), (-0.040, 0.086, 0.019), (0.010, 0.083, 0.022), (0.060, 0.086, 0.017), (0.094, 0.084, 0.011)]
+    m.loft([[(-w, y - 0.011, z), (-w, y + 0.011, z), (w, y + 0.011, z), (w, y - 0.011, z)] for z, y, w in bar])
+    m.box(0.03, 0.05, 0.062, at=(0, 0.118, 0.002), bevel=0.007)
     paint(m, ORANGE, NEAR)
-    m.tube([(0, 0.085, 0.06), (0, 0.06, 0.092), (0, 0.03, 0.105), (0, -0.04, 0.108), (0, -0.09, 0.1), (0, -0.125, 0.07), (0, -0.14, 0.03)], 0.009, 6)
-    metal(m, 0x8e97a1, 1.1)
-    blade(m, [(0.11, -0.03, 0.035, 0.018), (0.4, -0.036, 0.04, 0.017), (0.7, -0.046, 0.034, 0.015), (0.92, -0.075, 0.0, 0.012), (1.0, -0.1, -0.05, 0.006)], ridge=0.8, grind=0.22)
+    m.tube([(0, 0.084, 0.088), (0, 0.05, 0.106), (0, -0.02, 0.112), (0, -0.085, 0.102), (0, -0.125, 0.072), (0, -0.142, 0.03)], 0.0085, 6, r_end=0.006)
+    # the blade: broad at the forte, drawn in over the last third and swept back to a clipped point
+    st = [(0.10, -0.034, 0.030, 0.017), (0.20, -0.036, 0.037, 0.017), (0.45, -0.036, 0.034, 0.015), (0.70, -0.040, 0.021, 0.012),
+          (0.88, -0.057, -0.006, 0.009), (0.96, -0.073, -0.041, 0.006), (1.0, -0.086, -0.075, 0.002)]
+
+    def at_y(y):
+        for p, q in zip(st, st[1:]):
+            if y <= q[0]:
+                u = (y - p[0]) / (q[0] - p[0])
+                return [p[i] + (q[i] - p[i]) * u for i in range(4)]
+        return list(st[-1])
+    G = 0.34
+    metal(m, 0x7a838d, 1.2, rough=.46)
+    blade(m, st, ridge=0.8, grind=G)
+    # the ground bevel, brighter than the flats, from the shoulder of the grind to the cutting edge
+    metal(m, 0xdfe4e8, 1.2, rough=.27)
+    rings = []
+    for i in range(17):
+        y, zb, ze, th = at_y(0.215 + i / 16 * 0.775)
+        zs = ze - (ze - zb) * G; h = th / 2 + 0.0005
+        rings.append([(-h, y, zs), (0, y, ze + 0.0007), (h, y, zs), (0, y, zs - 0.0004)])
+    m.loft(rings, smooth=False)
+    # the back: a gunmetal housing the band returns through, proud of the flats and stopping short of the point
+    metal(m, GUN, 1.1, rough=.55)
+    rings = []
+    for i in range(13):
+        y, zb, ze, th = at_y(0.125 + i / 12 * 0.745)
+        h = th / 2 + 0.0038 - 0.002 * i / 12; d = 0.017 - 0.006 * i / 12
+        rings.append([(-h * 0.6, y, zb - 0.004), (-h, y, zb + 0.002), (-h, y, zb + d), (h, y, zb + d), (h, y, zb + 0.002), (h * 0.6, y, zb - 0.004)])
+    m.loft(rings, smooth=False)
+    metal(m, COPPER, rough=.56)
+    for y in (0.24, 0.44, 0.64, 0.82):
+        _, zb, ze, th = at_y(y)
+        for sx in (1, -1):
+            m.bolt((sx * (th / 2 + 0.0034), y, zb + 0.007), 0.004, (sx, 0, 0))
+    # a narrow fuller behind the grind
     vent(m, DARK)
-    m.box(0.011, 0.52, 0.03, at=(0, 0.45, -0.005), rot=(-0.03, 0, 0), bevel=0.002)
+    rings = []
+    for i in range(9):
+        y, zb, ze, th = at_y(0.25 + i / 8 * 0.5)
+        w = ze - zb; c = zb + w * 0.42; k = 0.5 * w * 0.085 * math.sin(PI * (i + 0.6) / 9.2); h = th / 2 + 0.0006
+        rings.append([(-h, y, c - k), (-h, y, c + k), (h, y, c + k), (h, y, c - k)])
+    m.loft(rings, smooth=False)
+    # the band's teeth, raked toward the point and finer as the blade narrows
     metal(m, 0xe1e6ea, 1.1, rough=0.3)
-    for i in range(14):
-        u = i / 13; y = 0.16 + u * 0.78; z = 0.04 - u * u * 0.075
-        m.cone(0.012, 0.03, 3, at=(0, y, z + 0.008), rot=(PI / 2 - 0.5 - u * 0.25, 0, 0), scale=(0.45, 1, 1))
-    for y, z, R in ((0.16, 0.0, 0.046), (0.9, -0.05, 0.03)):
+    n = 22
+    for i in range(n):
+        u = i / (n - 1); y = 0.235 + u * 0.66
+        _, zb, ze, th = at_y(y)
+        y1 = at_y(y + 0.02); slope = math.atan2(y1[2] - ze, 0.02)
+        hgt = 0.019 - 0.007 * u
+        m.cone(0.0085 - 0.003 * u, hgt, 3, at=(0, y, ze + hgt * 0.36), rot=(PI / 2 - 0.42 + slope, 0, 0), scale=(0.4, 1, 1))
+    # the drive wheel in the forte and the idler near the point
+    for y, R in ((0.165, 0.039), (0.895, 0.019)):
+        _, zb, ze, th = at_y(y); z = (zb + ze) / 2 - (0.003 if R > 0.03 else 0)
         metal(m, SLATE)
-        xcyl(m, R, 0.024 if R > 0.04 else 0.022, 12, 0, y, z, bevel=0.004)
+        xcyl(m, R, th + 0.008, 12, 0, y, z, bevel=0.003)
         metal(m, COPPER, rough=.56)
-        xcyl(m, R * 0.4, 0.03, 8, 0, y, z)
+        xcyl(m, R * 0.4, th + 0.014, 8, 0, y, z)
         metal(m, DARK)
-        for k in range(5):
-            a = k / 5 * PI * 2
+        for k in range(5 if R > 0.03 else 3):
+            a = k / (5 if R > 0.03 else 3) * PI * 2
             for sx in (1, -1):
-                m.bolt((sx * 0.012, y + math.cos(a) * R * 0.7, z + math.sin(a) * R * 0.7), 0.0045, (sx, 0, 0))
+                m.bolt((sx * (th / 2 + 0.004), y + math.cos(a) * R * 0.7, z + math.sin(a) * R * 0.7), 0.0042 if R > 0.03 else 0.003, (sx, 0, 0))
 
 
 def arc_cutter(m, wid):
