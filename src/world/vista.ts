@@ -1,4 +1,5 @@
 import { startHighland } from './highland';
+import { startWagonHoist } from './wagon-hoist';
 import { startMainspring } from './mainspring';
 import type { Game } from '../game';
 import type * as THREE from 'three';
@@ -33,6 +34,7 @@ export function start(game: Game) {
   game.cratefall = startTraffic(game);
   startWeather(game);
   startMainspring(game);
+  startWagonHoist(game);
   startHighland(game);
   v.cine = startCinematics(game);
   (game as any).cine = v.cine;
