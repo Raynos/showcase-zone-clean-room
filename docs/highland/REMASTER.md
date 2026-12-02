@@ -19,7 +19,11 @@ To play the current checkout, run `npm ci` and `npm run dev`, open the local URL
 
 Odell’s coat has fitted armholes. The sleeve follows his shoulder and elbow when he talks, waves and walks. [Three poses from the running game](captures/odell-in-motion.jpg)
 
+At the contract board a pay signal rises above the roof when a reward is ready. The amber lens is visible at night. Claiming the mite bounty through the Hunts tab paid 40 scrip, lowered the arm and extinguished the lens. [Board at rest, ready and collected](contract-board.jpg)
+
 All 38 residents of Brasswick and the field posts were photographed through their normal conversation interaction. The gallery includes travelers, workers, quest givers and quartermasters. [Conversation portraits](cast.jpg)
+
+The outer wall exposes separate dressed and split stones. Broken corners and all four bevels catch light as you walk along it. The forge and gate passage share a scanned masonry material. [Matched wall and forge views](masonry.jpg) · [White Sandstone Blocks 02 by Rob Tuytel](https://polyhaven.com/a/white_sandstone_blocks_02) · [Sandstone Cracks by Rob Tuytel](https://polyhaven.com/a/sandstone_cracks)
 
 The cargo derrick stands on the verge beside the freight apron. Two working lights pick out its mast and winch at night. Seven walks around the base cleared the 2.35 m collider. The closest measured approach of the player centre was 2.74 m. A charging mite now stops at the same obstruction. Its centre stayed 2.82 m from the drum, and its open-ground control landed within 3 cm of the target. [Day](derrick/day.jpg) · [Night](derrick/night.jpg)
 
