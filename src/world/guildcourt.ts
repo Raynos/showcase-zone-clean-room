@@ -236,6 +236,15 @@ function cargoDerrick(g: Geo) {
     const loop: Point[] = [[LX, HY, 0], [x, t, -0.58], [x, b, -0.58], [x, b, 0.58], [x, t, 0.58], [LX, HY, 0]];
     for (let k = 1; k < loop.length; k++) rod(g, loop[k - 1], loop[k], 0.028, ROPE, T.CANVAS);
   }
+  // two working lanterns: one bracketed off the mast toward the approach, one over the trunnion
+  for (const [x, y, z, from] of [[MX, 7.3, 0.82, [MX, 7.86, 0.24]], [1.25, DECK + 1.5, -0.92, [1.25, DECK, -0.92]]] as Array<[number, number, number, Point]>) {
+    rod(g, from, [x, y + 0.56, z], 0.03, CAST);
+    rod(g, [x, y + 0.56, z], [x, y + 0.3, z], 0.018, CAST);
+    g.cylUp(0.05, 0.17, 0.12, 6, { at: [x, y + 0.2, z], color: CAST, layer: T.METAL, col: 'none' });
+    g.box(0.2, 0.3, 0.2, { at: [x, y + 0.05, z], color: 0xffce95, emit: 1.7, col: 'none' });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.025, 0.32, 0.025, { at: [x + sx * 0.105, y + 0.05, z + sz * 0.105], color: CAST, layer: T.METAL, col: 'none' });
+    g.box(0.26, 0.05, 0.26, { at: [x, y - 0.12, z], color: CAST, layer: T.METAL, col: 'none' });
+  }
   // a tag line steadies the swing from a ring bolt in the footing
   g.tube([[LX - 2.3, LY - 0.05, 0.37], [5.0, 2.55, 0.9], [3.2, 1.75, 1.2], [2.3, 1.62, 1.15]], 0.018, 5, { color: ROPE, layer: T.CANVAS, col: 'none' });
   g.torus(0.07, 0.02, 5, 10, { at: [2.33, 1.62, 1.15], rot: [0, 0.5, 0], color: JIB, layer: T.METAL, col: 'none' });
