@@ -26,3 +26,19 @@ The live frames also show where the research still has work to do. The slate ter
 Start a fresh game and talk to Odell in Brasswick. For the same optional income, take Wren's riding job and turn it in. Walk out the east gate, kill the mites, collect their drops, light Tallyline Post and return to Odell. Accept the available quests. Hand in six scrap, visit the armory and Pim, and do the north range. For a forge test, keep the Shop Blade in the first slot, take it back to the Crate Fields until the pack holds four scrap, return to Pim and use the normal upgrade interaction. Then fight the same enemy type using the same weapon.
 
 The automated starting route is available in the [playthrough runner](../../tools/playthrough.sh). I narrowed its later choices to the forge and rematch for this test. An early browser-session restart interrupted setup. The table follows the same browser tab, including the focused route and its ending inventory. During one 180-interval `requestAnimationFrame` sample spanning the fifth kill, the median was 16.7 ms, p95 was 16.8 ms and the maximum was 16.8 ms. This is about three seconds of desktop browser pacing on the medium preset. Sustained iPhone rendering, touch ergonomics and thermal behavior need a device run.
+
+## Crate Fields encounter check
+
+A fresh level-1 run accepted Odell's contract after 18 seconds, turned it in at 2:05, and reached level 2. During four minutes the competent player bot killed nine enemies, cleared two camps and took zero damage. It used normal inputs, normal XP and the optional riding course. This route tests that a player using the available tools can finish the opening and get home.
+
+Separate fixed-step encounters isolated the pounce. Each trial used a level-1 outdoor mite at the same starting range, with the normal damage and movement systems. The test selected the pounce, then let the game resolve it.
+
+| Player response | Damage taken | Distance from landing point at impact |
+|---|---:|---:|
+| Stood still | 9 HP | 0.00 m |
+| Continued jogging straight across the yard | 8 HP | 1.31 m |
+| Dodged across the attack after the mite launched | 0 HP | 5.16 m |
+
+The aim point stayed fixed after the warning locked in all three trials. The jogging trial led the player by 3.10 m. Four aggressive mites at first-camp spacing began six attacks in ten seconds, with at most one in windup or active at a time.
+
+A matched level-2 rematch isolated the equipment gain. The test supplied exactly four Scrap Plating and the purchase funds, used the workshop's Forge I button, and ran the Shop Blade's light-hit damage calculation against two full-health 58-HP mites. Each blow used the same random seed as the corresponding blow in the other fight. The original blade dealt 12, 13, 23 and 10 HP. The forged blade dealt 14, 15 and 29 HP, finishing in three blows. Damage on a killing blow is capped at the remaining health. The staged encounter measures damage per blow, with the fresh-save route above covering navigation, earned loot and quest hand-in.

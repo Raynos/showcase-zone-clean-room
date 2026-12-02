@@ -21,7 +21,7 @@ export interface WeakDef {
   color: number;
 }
 
-const EYE = 0xffd23a, VENT = 0xff7a2a;
+const EYE = 0xe9c68b, VENT = 0xdf9168;
 
 export const WEAK: Partial<Record<RobotKind, WeakDef[]>> = {
   // a crate on legs: the glowing maw under the lid, and the hot vent at the back of the crate

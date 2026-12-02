@@ -89,7 +89,7 @@ export const ENEMIES: Record<RobotKind, EnemyDef> = {
       M({ id: 'bite', type: 'melee', range: [0, 1.9], windup: 0.5, cd: 1.25, dmg: 1, radius: 2.1, angle: 1.0 }),
       M({ id: 'pounce', type: 'leap', range: [3, 7.5], windup: 0.55, active: 0.42, recover: 0.6, cd: 4.5, dmg: 1.3, radius: 1.6, knock: 3 }),
     ],
-    salvage: [['scrap', 0.55], ['wire', 0.3]], colors: [0xc9955a, 0x8a6a40, 0x5b6470], glow: 0x3fe3ff,
+    salvage: [['scrap', 0.55], ['wire', 0.3]], colors: [0xc9955a, 0x8a6a40, 0x5b6470], glow: 0x9ab8ae,
   },
   pallet: {
     kind: 'pallet', name: 'Pallet Jack', hp: 1.35, dmg: 1.1, speed: 3.6, turn: 5, aggro: 15, leash: 38, poise: 0.3,
@@ -97,42 +97,42 @@ export const ENEMIES: Record<RobotKind, EnemyDef> = {
       M({ id: 'jab', type: 'melee', range: [0, 2.6], windup: 0.55, cd: 1.5, dmg: 1, radius: 3.0, angle: 0.7, knock: 4 }),
       M({ id: 'charge', type: 'charge', range: [5, 15], windup: 0.95, active: 0.75, recover: 1.1, cd: 5, dmg: 1.7, width: 2.2, length: 14, speed: 18, knock: 9, anim: 'attack2' }),
     ],
-    salvage: [['scrap', 0.6], ['servo', 0.4], ['wire', 0.25]], colors: [0xf28a2e, 0x5b6470, 0x383e47, 0xffcf3a], glow: 0xffa53a,
+    salvage: [['scrap', 0.6], ['servo', 0.4], ['wire', 0.25]], colors: [0x927551, 0x5b6470, 0x383e47, 0xc0a36c], glow: 0xcfa06e,
   },
   drone: {
     kind: 'drone', name: 'Plumb Drone', hp: 0.9, dmg: 1.0, speed: 5.2, turn: 6, aggro: 20, leash: 44, keep: [7, 12], poise: 0.25,
     attacks: [
-      M({ id: 'plumb', type: 'shot', range: [4, 18], windup: 0.6, cd: 1.9, dmg: 0.9, speed: 19, radius: 0.35, color: 0x3fe3ff }),
+      M({ id: 'plumb', type: 'shot', range: [4, 18], windup: 0.6, cd: 1.9, dmg: 0.9, speed: 19, radius: 0.35, color: 0x9ab8ae }),
       M({ id: 'dive', type: 'leap', range: [5, 13], windup: 0.8, active: 0.38, recover: 0.9, cd: 5.5, dmg: 1.5, radius: 2.4, knock: 5, anim: 'attack2' }),
     ],
-    salvage: [['lens', 0.4], ['wire', 0.4], ['servo', 0.25]], colors: [0x9aa4ae, 0x5b6470, 0xf28a2e], glow: 0x3fe3ff,
+    salvage: [['lens', 0.4], ['wire', 0.4], ['servo', 0.25]], colors: [0x9aa4ae, 0x5b6470, 0x927551], glow: 0x9ab8ae,
   },
   welder: {
     kind: 'welder', name: 'Welder Unit', hp: 1.5, dmg: 1.15, speed: 3.3, turn: 4.5, aggro: 16, leash: 40, poise: 0.35,
     attacks: [
-      M({ id: 'torch', type: 'cone', range: [0, 6], windup: 0.85, active: 1.3, recover: 0.7, cd: 3.6, dmg: 0.55, radius: 7, angle: 0.5, interval: 0.3, color: 0xff7a2a }),
+      M({ id: 'torch', type: 'cone', range: [0, 6], windup: 0.85, active: 1.3, recover: 0.7, cd: 3.6, dmg: 0.55, radius: 7, angle: 0.5, interval: 0.3, color: 0xe39252 }),
       M({ id: 'slam', type: 'slam', range: [0, 3.2], windup: 0.7, cd: 2.6, dmg: 1.35, radius: 3.6, knock: 6, anim: 'attack2' }),
-      M({ id: 'slag', type: 'lob', range: [7, 16], windup: 0.7, cd: 5.5, dmg: 1.1, radius: 2.8, speed: 1.0, color: 0xff7a2a, anim: 'attack3' }),
+      M({ id: 'slag', type: 'lob', range: [7, 16], windup: 0.7, cd: 5.5, dmg: 1.1, radius: 2.8, speed: 1.0, color: 0xe39252, anim: 'attack3' }),
     ],
-    salvage: [['cell', 0.4], ['scrap', 0.5], ['servo', 0.3]], colors: [0x5b6470, 0xf28a2e, 0x383e47], glow: 0xff7a2a,
+    salvage: [['cell', 0.4], ['scrap', 0.5], ['servo', 0.3]], colors: [0x5b6470, 0x927551, 0x383e47], glow: 0xe39252,
   },
   riveter: {
     kind: 'riveter', name: 'Riveter', hp: 1.3, dmg: 1.1, speed: 3.8, turn: 5, aggro: 22, leash: 46, keep: [8, 14], poise: 0.3,
     attacks: [
-      M({ id: 'burst', type: 'shot', range: [4, 20], windup: 0.7, active: 0.5, cd: 2.3, dmg: 0.5, speed: 26, count: 4, interval: 0.11, spread: 0.05, radius: 0.25, color: 0xffb04a }),
-      M({ id: 'mortar', type: 'lob', range: [6, 20], windup: 0.8, cd: 6.5, dmg: 1.3, radius: 3.2, count: 3, spread: 3.5, speed: 1.15, color: 0xffb04a, anim: 'attack2' }),
+      M({ id: 'burst', type: 'shot', range: [4, 20], windup: 0.7, active: 0.5, cd: 2.3, dmg: 0.5, speed: 26, count: 4, interval: 0.11, spread: 0.05, radius: 0.25, color: 0xc99a67 }),
+      M({ id: 'mortar', type: 'lob', range: [6, 20], windup: 0.8, cd: 6.5, dmg: 1.3, radius: 3.2, count: 3, spread: 3.5, speed: 1.15, color: 0xc99a67, anim: 'attack2' }),
       M({ id: 'stomp', type: 'slam', range: [0, 3], windup: 0.6, cd: 4, dmg: 1.1, radius: 3.4, knock: 8, anim: 'attack3' }),
     ],
-    salvage: [['servo', 0.5], ['cell', 0.35], ['scrap', 0.5]], colors: [0xd9641a, 0x5b6470, 0x8a939e], glow: 0xffb04a,
+    salvage: [['servo', 0.5], ['cell', 0.35], ['scrap', 0.5]], colors: [0xd9641a, 0x5b6470, 0x8a939e], glow: 0xc99a67,
   },
   sentry: {
     kind: 'sentry', name: 'Arc Sentry', hp: 1.7, dmg: 1.2, speed: 2.6, turn: 3.5, aggro: 24, leash: 48, keep: [6, 13], poise: 0.4,
     attacks: [
-      M({ id: 'arc', type: 'beam', range: [3, 22], windup: 0.95, active: 0.25, cd: 2.7, dmg: 1.25, width: 1.3, length: 24, color: 0x7ff0ff }),
-      M({ id: 'pulse', type: 'ring', range: [0, 9], windup: 0.8, active: 1.3, cd: 6, dmg: 1.0, radius: 12, speed: 9, color: 0x7ff0ff, anim: 'attack2' }),
-      M({ id: 'storm', type: 'rain', range: [5, 22], windup: 0.5, active: 2.2, cd: 9, dmg: 0.9, radius: 2.2, count: 5, interval: 0.4, color: 0x7ff0ff, anim: 'attack3' }),
+      M({ id: 'arc', type: 'beam', range: [3, 22], windup: 0.95, active: 0.25, cd: 2.7, dmg: 1.25, width: 1.3, length: 24, color: 0x9abcb6 }),
+      M({ id: 'pulse', type: 'ring', range: [0, 9], windup: 0.8, active: 1.3, cd: 6, dmg: 1.0, radius: 12, speed: 9, color: 0x9abcb6, anim: 'attack2' }),
+      M({ id: 'storm', type: 'rain', range: [5, 22], windup: 0.5, active: 2.2, cd: 9, dmg: 0.9, radius: 2.2, count: 5, interval: 0.4, color: 0x9abcb6, anim: 'attack3' }),
     ],
-    salvage: [['cell', 0.55], ['lens', 0.4], ['wire', 0.4]], colors: [0x8a939e, 0x383e47, 0x3fe3ff], glow: 0x7ff0ff,
+    salvage: [['cell', 0.55], ['lens', 0.4], ['wire', 0.4]], colors: [0x8a939e, 0x383e47, 0x9ab8ae], glow: 0x9abcb6,
   },
   warden: {
     // hp 26 fell in 48-62 s to playthrough bots (careless and competent): too short for a dungeon boss's three phases
@@ -141,15 +141,15 @@ export const ENEMIES: Record<RobotKind, EnemyDef> = {
       M({ id: 'bash', type: 'melee', range: [0, 4.2], windup: 0.75, cd: 2.6, dmg: 1.2, radius: 5.2, angle: 0.9, knock: 7 }),
       M({ id: 'quake', type: 'slam', range: [0, 6], windup: 1.0, cd: 6, dmg: 1.5, radius: 6.5, knock: 9, anim: 'attack2' }),
       M({ id: 'rush', type: 'charge', range: [7, 22], windup: 1.0, active: 0.8, recover: 1.2, cd: 8, dmg: 1.8, width: 3.4, length: 20, speed: 24, knock: 11, anim: 'attack3' }),
-      M({ id: 'rings', type: 'ring', range: [0, 30], windup: 1.0, active: 2.2, cd: 12, dmg: 1.1, radius: 22, speed: 10, count: 2, interval: 0.9, color: 0x7ff0ff, minPhase: 2, maxPhase: 2, anim: 'attack2' }),
+      M({ id: 'rings', type: 'ring', range: [0, 30], windup: 1.0, active: 2.2, cd: 12, dmg: 1.1, radius: 22, speed: 10, count: 2, interval: 0.9, color: 0x9abcb6, minPhase: 2, maxPhase: 2, anim: 'attack2' }),
       M({ id: 'call', type: 'summon', range: [0, 40], windup: 1.2, cd: 22, dmg: 0, summon: 'drone', count: 2, minPhase: 2, maxPhase: 2, anim: 'attack3' }),
       // phase 3, "Final": the shield is gone and the core runs hot. A beam swung round the room (roll through
       // it or jump the low sweep), triple rings, and a slam chain that follows the player.
-      M({ id: 'sweepbeam', type: 'spin', range: [0, 30], windup: 1.1, active: 2.6, recover: 1.1, cd: 9, dmg: 1.3, width: 1.6, length: 19, angle: 5.2, interval: 0.4, color: 0x7ff0ff, minPhase: 3, weight: 2, anim: 'attack2' }),
-      M({ id: 'rings3', type: 'ring', range: [0, 30], windup: 0.9, active: 2.6, cd: 11, dmg: 1.0, radius: 22, speed: 12, count: 3, interval: 0.7, color: 0xff7a2a, minPhase: 3, anim: 'attack2' }),
+      M({ id: 'sweepbeam', type: 'spin', range: [0, 30], windup: 1.1, active: 2.6, recover: 1.1, cd: 9, dmg: 1.3, width: 1.6, length: 19, angle: 5.2, interval: 0.4, color: 0x9abcb6, minPhase: 3, weight: 2, anim: 'attack2' }),
+      M({ id: 'rings3', type: 'ring', range: [0, 30], windup: 0.9, active: 2.6, cd: 11, dmg: 1.0, radius: 22, speed: 12, count: 3, interval: 0.7, color: 0xe39252, minPhase: 3, anim: 'attack2' }),
       M({ id: 'stamp', type: 'leap', range: [4, 16], windup: 0.8, active: 0.5, recover: 0.7, cd: 5, dmg: 1.4, radius: 4.2, knock: 9, minPhase: 3, weight: 2, anim: 'attack3' }),
     ],
-    salvage: [['core', 1], ['cell', 1]], colors: [0x5b6470, 0x383e47, 0x3fe3ff, 0xf28a2e], glow: 0x3fe3ff,
+    salvage: [['core', 1], ['cell', 1]], colors: [0x5b6470, 0x383e47, 0x9ab8ae, 0x927551], glow: 0x9ab8ae,
   },
   foreman: {
     kind: 'foreman', name: 'Foreman Unit 7', hp: 20, dmg: 1.45, speed: 3.6, turn: 3.6, aggro: 30, leash: 60, poise: 0.08, boss: true,
@@ -157,10 +157,10 @@ export const ENEMIES: Record<RobotKind, EnemyDef> = {
       M({ id: 'wrench', type: 'melee', range: [0, 4.4], windup: 0.7, cd: 2.4, dmg: 1.2, radius: 5.4, angle: 1.1, knock: 8 }),
       M({ id: 'overhead', type: 'slam', range: [0, 6], windup: 0.95, cd: 5.5, dmg: 1.6, radius: 5.5, knock: 9, anim: 'attack2' }),
       M({ id: 'whistle', type: 'summon', range: [0, 40], windup: 1.1, cd: 20, dmg: 0, summon: 'riveter', count: 2, anim: 'attack3' }),
-      M({ id: 'toss', type: 'lob', range: [7, 24], windup: 0.8, cd: 5, dmg: 1.2, radius: 3.6, count: 4, spread: 5, speed: 1.1, color: 0xffcf3a, anim: 'attack3' }),
+      M({ id: 'toss', type: 'lob', range: [7, 24], windup: 0.8, cd: 5, dmg: 1.2, radius: 3.6, count: 4, spread: 5, speed: 1.1, color: 0xc0a36c, anim: 'attack3' }),
       M({ id: 'bull', type: 'charge', range: [8, 22], windup: 0.9, active: 0.7, recover: 1.1, cd: 9, dmg: 1.7, width: 3.2, length: 18, speed: 24, knock: 11, anim: 'attack2' }),
     ],
-    salvage: [['core', 1], ['cell', 1], ['servo', 1]], colors: [0xffcf3a, 0x5b6470, 0xf28a2e, 0x383e47], glow: 0xffcf3a,
+    salvage: [['core', 1], ['cell', 1], ['servo', 1]], colors: [0xc0a36c, 0x5b6470, 0x927551, 0x383e47], glow: 0xc0a36c,
   },
   titan: {
     // hp 78 -> 96 (QA 2026-11-26, de4e747, competent bot at level 20, checkpoint gear): Stormrod won in
@@ -170,16 +170,16 @@ export const ENEMIES: Record<RobotKind, EnemyDef> = {
       // phase 1: fists and stomps
       M({ id: 'fist', type: 'slam', range: [0, 17], windup: 1.25, cd: 3.4, dmg: 1.3, radius: 6.5, knock: 9, recover: 0.9 }),
       M({ id: 'sweep', type: 'melee', range: [0, 17], windup: 1.35, cd: 6.5, dmg: 1.4, radius: 19, angle: 1.15, knock: 12, anim: 'attack2', recover: 1.0 }),
-      M({ id: 'stomp', type: 'ring', range: [0, 60], windup: 1.2, active: 3.6, cd: 9, dmg: 1.0, radius: 48, speed: 13, count: 1, color: 0xffa53a, anim: 'attack3', maxPhase: 1 }),
+      M({ id: 'stomp', type: 'ring', range: [0, 60], windup: 1.2, active: 3.6, cd: 9, dmg: 1.0, radius: 48, speed: 13, count: 1, color: 0xcfa06e, anim: 'attack3', maxPhase: 1 }),
       // phase 2: crate rain and adds
-      M({ id: 'crates', type: 'rain', range: [0, 70], windup: 0.9, active: 4.2, cd: 10, dmg: 1.1, radius: 4.2, count: 9, interval: 0.42, color: 0xffa53a, anim: 'attack3', minPhase: 2 }),
-      M({ id: 'stomp2', type: 'ring', range: [0, 60], windup: 1.1, active: 4.4, cd: 11, dmg: 1.0, radius: 52, speed: 14, count: 2, interval: 1.0, color: 0xffa53a, anim: 'attack3', minPhase: 2 }),
+      M({ id: 'crates', type: 'rain', range: [0, 70], windup: 0.9, active: 4.2, cd: 10, dmg: 1.1, radius: 4.2, count: 9, interval: 0.42, color: 0xcfa06e, anim: 'attack3', minPhase: 2 }),
+      M({ id: 'stomp2', type: 'ring', range: [0, 60], windup: 1.1, active: 4.4, cd: 11, dmg: 1.0, radius: 52, speed: 14, count: 2, interval: 1.0, color: 0xcfa06e, anim: 'attack3', minPhase: 2 }),
       M({ id: 'unpack', type: 'summon', range: [0, 80], windup: 1.4, cd: 24, dmg: 0, summon: 'mite', count: 5, minPhase: 2, anim: 'attack2' }),
       // phase 3: core beam
-      M({ id: 'corebeam', type: 'beam', range: [0, 80], windup: 1.5, active: 0.5, cd: 7.5, dmg: 1.9, width: 5, length: 90, color: 0x7ff0ff, anim: 'attack2', minPhase: 3, recover: 1.0 }),
-      M({ id: 'stomp3', type: 'ring', range: [0, 60], windup: 1.0, active: 5.2, cd: 10, dmg: 1.0, radius: 56, speed: 16, count: 3, interval: 0.85, color: 0x7ff0ff, anim: 'attack3', minPhase: 3 }),
+      M({ id: 'corebeam', type: 'beam', range: [0, 80], windup: 1.5, active: 0.5, cd: 7.5, dmg: 1.9, width: 5, length: 90, color: 0x9abcb6, anim: 'attack2', minPhase: 3, recover: 1.0 }),
+      M({ id: 'stomp3', type: 'ring', range: [0, 60], windup: 1.0, active: 5.2, cd: 10, dmg: 1.0, radius: 56, speed: 16, count: 3, interval: 0.85, color: 0x9abcb6, anim: 'attack3', minPhase: 3 }),
     ],
-    salvage: [['heartcrate', 1], ['core', 1], ['cell', 1]], colors: [0xc9955a, 0xb07a45, 0x8a6a40, 0xf28a2e, 0x5b6470], glow: 0xffa53a,
+    salvage: [['heartcrate', 1], ['core', 1], ['cell', 1]], colors: [0xc9955a, 0xb07a45, 0x8a6a40, 0x927551, 0x5b6470], glow: 0xcfa06e,
   },
 };
 

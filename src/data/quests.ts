@@ -28,9 +28,9 @@ const Q = (q: QuestDef) => q;
 export const QUESTS: QuestDef[] = [
   // ---------------- tier 1: Yardmaster Odell ----------------
   Q({ id: 'q_welcome', tier: 1, name: 'First Day on the Yard', giver: 'quest1', level: 1, xp: questXp(1, 0.85), scrip: 20, items: [['kit', 2]],
-    intro: ['New hire! Good. Brasswick is the last quiet corner of the Proving Yard, and I mean to keep it that way.', 'The test robots east of the blast wall slipped their leash a season ago. Somebody has to put them back in their boxes. Today that is you.', 'Walk out the east gate and break five Crate Mites. They bite, so roll out of the way when they hop.'],
-    mid: 'East gate, straight down the main street. Five Crate Mites. Roll when they hop.',
-    outro: ['Five boxes, flat-packed. You will do.', 'Take these repair kits. Drink one when the health bar gets shy.'],
+    intro: ['New hire! Good. Brasswick is the last quiet corner of the Proving Yard, and I mean to keep it that way.', 'The test robots east of the blast wall slipped their leash a season ago. Somebody has to put them back in their boxes. Today that is you.', 'Walk out the east gate and break five Crate Mites. When a lid lifts, watch the landing ring. Cut across it after it stops moving.'],
+    mid: 'East gate, straight down the main street. Five Crate Mites. Step across the landing ring when it stops.',
+    outro: ['Five boxes, flat-packed. You will do.', 'Take these repair kits. Heading for the south gate? Pim can fit your blade before you try the big one.'],
     objectives: [{ on: 'kill:mite', n: 5, text: 'Crate Mites broken' }] }),
   Q({ id: 'q_range', tier: 1, name: 'Mind Your Aim', giver: 'quest1', level: 1, requires: ['q_welcome'], xp: questXp(1, 0.12), scrip: 30, weapon: 'trainer_bow',
     intro: ['Blade work is fine until the thing you are fighting can fly.', 'Take the north gate to the Weapon Range and put some hurt on the practice dummies. Then come see me about a bow.'],
@@ -42,8 +42,8 @@ export const QUESTS: QuestDef[] = [
     mid: 'Six Scrap Plating. Mites drop it.', outro: ['Good steel. Pim will turn this into a better edge for you: ask her about forge tiers.'],
     objectives: [{ on: 'collect:scrap', n: 6, text: 'Salvage Scrap Plating', take: true }] }),
   Q({ id: 'q_gatecrasher', tier: 1, name: 'The Gatecrasher', giver: 'quest1', level: 3, requires: ['q_salvage'], xp: questXp(3, 0.3), scrip: 90, items: [['kit', 2]],
-    intro: ['The south fence of the Crate Fields has a gate into the Pallet Docks. There is a problem sitting in front of it.', 'We call it the Gatecrasher. It is a Crate Mite the size of a wagon. Break it and the docks are open.'],
-    mid: 'The Gatecrasher squats by the south gate of the Crate Fields. Watch its pounce.', outro: ['You flat-packed THAT? The docks are open, and so is my estimation of you.'],
+    intro: ['The south fence of the Crate Fields has a gate into the Pallet Docks. There is a problem sitting in front of it.', 'Gatecrasher guards it with a brood. Clear the larvae to open its shell. Pim sells plate lining and a forge tier in town if you want to prepare.'],
+    mid: 'The Gatecrasher squats by the south gate of the Crate Fields. Sweep the larvae, then cut across its pounce.', outro: ['You flat-packed THAT? The docks are open, and so is my estimation of you.'],
     objectives: [{ on: 'kill:gatecrasher', n: 1, text: 'Gatecrasher destroyed' }] }),
   Q({ id: 'q_docks', tier: 1, name: 'Dock Work', giver: 'quest1', level: 4, requires: ['q_gatecrasher'], xp: questXp(4, 0.13), scrip: 120,
     intro: ['Pallet Jacks. Forklifts with opinions. When one lowers its forks and the ground lights up, do not be standing on the lit bit.', 'Scrap eight of them.'],

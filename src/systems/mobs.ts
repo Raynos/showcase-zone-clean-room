@@ -354,7 +354,11 @@ export class Mob implements Hittable {
     }
     const jamK = this.status.moveMul;
     let turn = this.def.turn * jamK;
-    const speed = this.def.speed * (this.variant === 'night' || this.variant === 'nightElite' ? 1.1 : 1) * jamK * (this.mech?.speedMul ?? 1);
+    // A mite can catch a jog inside its own yard. Once in striking distance
+    // it plants its feet for a readable windup. Sprinting out of its territory still works.
+    const pursuit = this.kind === 'mite' && outdoors && inReach && pl.speed2d > 3.5 && this.state === 'chase'
+      ? 1 + 0.54 * clamp01((dist - 5) / 3) : 1;
+    const speed = this.def.speed * pursuit * (this.variant === 'night' || this.variant === 'nightElite' ? 1.1 : 1) * jamK * (this.mech?.speedMul ?? 1);
 
     switch (this.state) {
       case 'spawn': {
@@ -647,17 +651,19 @@ export class Mob implements Hittable {
     const g = this.mobs.game, fx = g.fx;
     this.cueT -= dt;
     if (this.cueT > 0) return;
-    this.cueT = 1 / 24;
+    this.cueT = a.type === 'melee' || a.type === 'leap' ? 0.18 : 0.10;
     const src = (this.rig.sockets.muzzle ?? this.rig.sockets.core).getWorldPosition(_v);
     const col = a.color ?? this.def.glow;
     const s = (0.25 + 0.55 * t) * (this.isBoss ? 2.5 : 0.7 + this.radius * 0.4);
-    fx.emit(src, { count: 1, speed: [0, 0], life: [0.06, 0.08], size: [s, s], color: col, glow: 5, sprite: SP.STAR });
+    if (a.type !== 'leap' && a.type !== 'melee') {
+      fx.emit(src, { count: 1, speed: [0, 0], life: [0.06, 0.10], size: [s * 0.32, s * 0.50], color: col, glow: 1.5, sprite: SP.GLOW });
+    }
     if (a.type === 'charge' && Math.random() < 0.5) fx.dust(_v2.set(this.pos.x - Math.sin(this.yaw) * this.radius, this.pos.y + 0.1, this.pos.z - Math.cos(this.yaw) * this.radius), 1, 0.7);
     if ((a.type === 'beam' || a.type === 'shot' || a.type === 'lob' || a.type === 'rain' || a.type === 'cone') && Math.random() < 0.6) {
       // energy drawn in toward the muzzle
       _d.set(rand(-1, 1), rand(-0.4, 1), rand(-1, 1)).normalize();
       _v2.copy(src).addScaledVector(_d, 0.8 + this.radius * 0.5);
-      fx.emit(_v2, { count: 1, dir: _d.negate(), spread: 0.05, speed: [2.5, 3.5], life: [0.22, 0.26], size: [0.05, 0.09], color: col, glow: 5, sprite: SP.STREAK, stretch: 0.06 });
+      fx.emit(_v2, { count: 1, dir: _d.negate(), spread: 0.05, speed: [2.5, 3.5], life: [0.17, 0.21], size: [0.035, 0.065], color: col, glow: 1.4, sprite: SP.STREAK, stretch: 0.06 });
     }
   }
 
@@ -710,6 +716,21 @@ export class Mob implements Hittable {
       m.position.set(this.pos.x + Math.sin(this.yaw) * l, this.pos.y + 0.07, this.pos.z + Math.cos(this.yaw) * l);
     } else if (a.type === 'leap') {
       this.aimPt.copy(g.player.pos);
+      if (this.kind === 'mite' && this.floor === null) {
+        // Show where a runner is going. This entire block stops updating at
+        // the existing aim lock. The landing and the ring share the same point.
+        _d.set(g.player.vel.x, 0, g.player.vel.z);
+        const speed = _d.length();
+        if (speed > 1) {
+          _d.multiplyScalar(1 / speed);
+          const lead = Math.min(3.1, speed * 0.53);
+          _v.copy(this.aimPt).y += 0.55;
+          const wall = g.physics.raycast(_v, _d, lead, RAY_WORLD);
+          _v2.copy(this.aimPt).addScaledVector(_d, wall ? Math.max(0, wall.dist - 0.35) : lead);
+          if (!inTown(_v2.x, _v2.z) && Math.abs(g.terrain.h(_v2.x, _v2.z) - g.terrain.h(this.aimPt.x, this.aimPt.z)) < 1.5)
+            this.aimPt.copy(_v2);
+        }
+      }
       m.position.set(this.aimPt.x, g.groundY(this.aimPt.x, this.aimPt.z, this.aimPt.y + 1) + 0.07, this.aimPt.z);
     } else if (a.type === 'slam' || a.type === 'ring') { m.position.x = this.pos.x; m.position.z = this.pos.z; }
     void dist;
@@ -1052,7 +1073,12 @@ export class Mobs {
     return m;
   }
   after(t: number, owner: Mob | null, fn: () => void) { if (t <= 0) fn(); else this.pending.push({ t, fn, owner }); }
-  canAttack(m: Mob) { return m.isBoss || this.attackers.has(m) || this.attackers.size < 3; }
+  canAttack(m: Mob) {
+    if (m.isBoss || this.attackers.has(m)) return true;
+    const camp = m.camp;
+    const limit = camp ? (camp.def.band === 1 ? 1 : 2) : 3;
+    return this.attackers.size < limit;
+  }
   claim(m: Mob) { this.attackers.add(m); }
   release(m: Mob) { this.attackers.delete(m); }
   countSummons(owner: Mob) { let n = 0; for (const m of this.list) if (m.summoner === owner && m.alive) n++; return n; }

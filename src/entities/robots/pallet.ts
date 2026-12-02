@@ -4,7 +4,7 @@ import { Rig, bounceOut, bump, easeOutBack, recoil, rotAbout, ss, strike } from 
 
 const K = 1.18;
 
-/** Pallet Jack: a grumpy pallet truck that settles arguments fork-first. */
+/** Tracked freight crawler. The carriage jabs up close and stays down through a running charge. */
 export function makePallet(look: RobotLook): RobotRig {
   const rig = new Rig('pallet', look, 1.5, 0.85);
   const v = look.variant;
@@ -63,9 +63,9 @@ export function makePallet(look: RobotLook): RobotRig {
       tg.pitch = 0.025; tg.lift = 0.16; tg.til = -0.5 - Math.min(0.4, pose.speed * 0.04); tg.tilZ = Math.sin(tm * 6) * 0.08; tg.eyeYaw = pose.aimYaw * 0.9; tg.shake = 0.006;
     } else if (a === 'windup') {
       tg.pitch = 0.06 + ss(0, 0.65, t) * 0.10; tg.lift = 0.0; tg.tilt = -0.08; tg.shake = 0.004 + t * 0.004; tg.til = 0.25; tg.tilZ = Math.sin(tm * 30) * 0.06; tg.eyePitch = 0.25; tg.eyeYaw = 0;
-    } else if (a === 'attack') {
-      tg.pitch = 0.06 + bump(t, 0.85, 0.95, 1) * 0.12; tg.lift = 0.02; tg.tilt = 0.0; tg.shake = 0.014; tg.til = -0.85; tg.eyePitch = 0.2; tg.eyeYaw = 0;
     } else if (a === 'attack2') {
+      tg.pitch = 0.06 + bump(t, 0.85, 0.95, 1) * 0.12; tg.lift = 0.02; tg.tilt = 0.0; tg.shake = 0.014; tg.til = -0.85; tg.eyePitch = 0.2; tg.eyeYaw = 0;
+    } else if (a === 'attack') {
       const s = strike(t, 0.22, 0.42, 1);
       tg.lift = s > 0 ? 0.08 + s * 0.85 : 0.08 + s * 0.08; tg.tilt = s > 0 ? -s * 0.55 : -s * 0.1; tg.pitch = -Math.max(0, s) * 0.16 + Math.max(0, -s) * 0.05;
       tg.til = -0.25 + s * 0.5; tg.eyePitch = -Math.max(0, s) * 0.4; tg.eyeYaw = 0;

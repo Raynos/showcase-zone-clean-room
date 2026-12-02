@@ -615,7 +615,7 @@ export class Combat {
     // the stance follows the weapon in hand (systems/stance.ts)
     if (stanceFor(this.kind) !== this.stance) setStance(g, stanceFor(this.kind));
     const shoot = this.stance === 'shooter';
-    this.weak.update(rdt);
+    this.weak.update();
     // target upkeep
     const t = this.target;
     if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > 55)) this.target = null;

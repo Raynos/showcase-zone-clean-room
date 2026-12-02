@@ -2,9 +2,8 @@ import * as THREE from 'three';
 
 /**
  * Weak points, as light and not as markers: every weak point in view is one instanced quad in one
- * draw call. Each is a small glow that hugs the part and a four-rayed glint that opens and closes
- * slowly, the way glass catches a lamp. It brightens as the crosshair (screen centre) comes near, and
- * flares magenta when it is struck. From the robot's far side it is drawn through the body, dimmer,
+ * draw call. Each is a small glow that hugs the part and two brass sight ticks. The ticks sharpen as the crosshair
+ * approaches. A hit briefly lights the glass. From the robot's far side it is drawn through the body, dimmer,
  * so a flank is something the player can see is there; it never draws through anything close to the
  * lens. Marks are added every frame they should show (shooter stance only) and are gone the frame
  * nobody adds them.
@@ -39,8 +38,8 @@ export class Glints {
           // how near the crosshair is, in half-screen-heights
           float near = 1.0 - smoothstep(0.05, 0.3, length(c.xy / max(c.w, 1e-4) * vec2(uAspect, 1.0)));
           float flash = iC.x, P = projectionMatrix[1][1];
-          // never a speck at range, never a lamp in the scope: held between 2.6% and 9% of the half-height
-          float s = clamp(iA.w * P / L, 0.032, 0.09) * (1.0 + 0.3 * near + 0.9 * flash) * L / P;
+          // Hold the sight ticks legible at distance, even on a portrait canvas.
+          float s = clamp(iA.w * P / L, 0.023, 0.073) * (1.0 + 0.15 * near + 0.35 * flash) * L / P;
           // through its own robot from the far side, but not through anything within reach of the lens
           float pull = min(iC.y, max(L - 2.4, 0.0));
           vec3 v = (mv.xyz + vec3(position.xy * s, 0.0)) * ((L - pull) / L);
@@ -55,18 +54,14 @@ export class Glints {
         void main() {
           float near = vK.x, flash = vK.y, ph = vK.z, r = length(vUv);
           if (r > 1.0) discard;
-          float pulse = 0.5 + 0.5 * sin(uTime * 3.2 + ph);
-          // the glow that hugs the part
-          float glow = exp(-r * r * 9.0) * (0.22 + 0.14 * pulse + 0.38 * near + 1.1 * flash);
-          // the glint: four thin rays that turn slowly and open and close
-          float a = uTime * 0.5 + ph, ca = cos(a), sa = sin(a);
-          vec2 q = vec2(vUv.x * ca - vUv.y * sa, vUv.x * sa + vUv.y * ca);
-          float rays = max(0.0, 1.0 - abs(q.x * q.y) * 90.0) * exp(-r * 4.0) * (0.55 * (0.25 + 0.75 * pulse * pulse) + 0.7 * near + 1.5 * flash);
-          float core = exp(-r * r * 90.0) * (0.45 + 0.5 * near + flash);
-          float k = (glow + rays + core) * vCol.a * (1.0 - smoothstep(0.8, 1.0, r));
-          vec3 col = mix(vCol.rgb, vec3(1.0), clamp(core + rays * 0.5, 0.0, 0.85));
-          // struck: the flare is the weak-point magenta, not the part's own colour
-          col = mix(col, vec3(1.0, 0.31, 0.85), clamp(flash, 0.0, 1.0) * 0.75 * (1.0 - clamp(core, 0.0, 1.0)));
+          float pulse = 0.5 + 0.5 * sin(uTime * 2.1 + ph);
+          float core = exp(-r * r * 110.0) * (0.52 + 0.22 * near + 0.8 * flash);
+          float glass = exp(-r * r * 21.0) * (0.10 + 0.04 * pulse + 0.24 * flash);
+          // Two short arcs frame the vulnerable physical part while aiming.
+          float arc = (1.0 - smoothstep(0.038, 0.078, abs(r - 0.53)))
+                    * smoothstep(0.56, 0.82, abs(vUv.x) / max(r, 0.001));
+          float k = (core + glass + arc * (0.26 + 0.53 * near + 0.47 * flash)) * vCol.a;
+          vec3 col = mix(vCol.rgb, vec3(1.0, 0.94, 0.80), clamp(core * 0.74 + flash * 0.32, 0.0, 1.0));
           gl_FragColor = vec4(col * k, 0.0);
         }`,
     });
