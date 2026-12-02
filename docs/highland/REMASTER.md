@@ -8,6 +8,18 @@ The approved quarry scene is the visual target. The game images below come from 
 
 To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
 
+## December 2 playable review
+
+| Stop | What to try | Game captures |
+| --- | --- | --- |
+| Brasswick shops | At Voss’s counter, inspect a weapon and rotate it. At Pim’s workshop, expand a fitting to see how the next tier sits on Rook. Voss has 13 weapons to inspect. The purchase check bought all five armour tiers and all three boot tiers, then reloaded the equipped character. | [Armoury and workshop on a phone viewport](equipment-preview.jpg) |
+| Western riding course | Walk through the open paddock gate to Wren’s bay cob, mount and take the course. The shoulder, barrel and quarters now form one moving skin. The final native lap took 27.22 seconds and cleared all 12 rings, including four jumps. | [Idle and gallop, earlier build on the left](riding-cob.jpg) |
+| Hoverboard Park | Check out the middle board, start the clock and follow the turn past the kiln. Across several 60-second rides, the player caught all five grind rails. The emulated phone halfpipe run banked 20,520 points. | [Five rails under player control](park-rails.jpg) |
+| Training Vault | Walk through the cut-stone arch to face the Warden. Its eight lamp sockets still accept the rifle and blade. A level-12 checkpoint character cleared the boss in 96 seconds of combat with one kit and zero deaths. | [The same fight camera before and after construction](vault-examiners-gallery.jpg) |
+| Titan Works | Look up from the floor at the quarry through the foundry’s upper windows. Eight fans turn behind their grilles and accelerate while the floor vents fire. The worn iron catches the daylight and the moving boss. The panorama was photographed above the outdoor Titan yard at 13:36 game time. | [Same camera in phase two, earlier hall on the left](titan-quarry-windows.jpg) |
+
+The course runs, boss clears and shop checks use game inputs. The encounter comparison photos stage the camera and boss phase. Desktop and touch tests ran in Chromium. The phone results use viewport emulation.
+
 ## What changes during a play session
 
 Rook can take Odell’s first contract, fight five wild Crate Mites, collect the reward and reach level two. In the fresh-save run the player returned through the gate with 94 HP. On the market route a second fresh character bought a kit from Voss for 12 Scrip. His new counter, hoist and roofed loading bay can be approached from the square or the delivery lane. [At Voss’s counter](market-armoury.jpg) · [Quest Hall from the square](quest-hall.jpg) · [Residents in conversation](cast-fittings.jpg)
