@@ -115,6 +115,8 @@ export class CameraRig {
   get moveYaw() { return this.yaw + this.effOff; }
   /** true while coming round to a target from far off-screen */
   private reframe = false;
+  /** Lateral separation in melee, in fractions of the half-width at the hero. */
+  private meleeFrame = 0;
   /** large-target framing: weight, and the solved pivot lift, pitch, pull-back and field of view */
   private bigK = 0; private bigLift = 0; private bigPitch = 0; private bigDist = 1; private bigFov = 0;
   /** how much of the picture a cutscene owns right now, 0..1 */
@@ -354,6 +356,7 @@ export class CameraRig {
     aimTarget?: THREE.Vector3 | null;
     /** height of that target's top above its feet; tall ones get the large-target framing */
     aimHeight?: number;
+    meleeDuel?: boolean;
     /** 0..1: the player is running from the fight, so swing behind the direction of travel */
     flee?: number;
     /** a finger or key is holding the move input, so a large automatic turn may latch its direction */
@@ -454,14 +457,24 @@ export class CameraRig {
       const up = this.room(pivot, _up, liftNow + LENS_R, LENS_R * 0.8);
       pivot.y += up === null ? liftNow : Math.max(0, Math.min(liftNow, up - LENS_R * 0.5));
     } else pivot.y += liftNow;
-    if (sh > 0.001) {
-      // over the shoulder: the pivot moves out to the side (swept, so it never enters a wall) and the
-      // lens looks straight down the aim from behind it, so the hero stands off the crosshair
-      // the hero's head at `frac` of the half-width out from the crosshair, the near shoulder `clear` of it
-      const tanH = Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect, depth = Math.max(0.6, this.distCur) * tanH;
-      const want = Math.max(cfg.frac * depth, HERO_HALF + cfg.clear * depth);
-      const off = this.side * want * sh, sg = Math.sign(off) || 1, m = Math.abs(off);
-      _v.set(Math.cos(this.yaw) * sg, 0, -Math.sin(this.yaw) * sg);
+    // Move the pivot and lens together. At sword range parallax keeps the
+    // opponent near the reticle and Rook to one side of its attacking limb.
+    let separation = 0;
+    if (opts.meleeDuel && aim && !this.cine) {
+      const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
+      const bearing = Math.atan2(focus.x - aim.x, focus.z - aim.z);
+      const inFront = 1 - smooth(0.38, 1.05, Math.abs(angleDiff(this.yaw, bearing)));
+      separation = inFront * (1 - smooth(14, 22, gap)) * (1 - this.bigK) * (this.cam.aspect < 1 ? 0.21 : 0.36);
+    }
+    this.meleeFrame = damp(this.meleeFrame, separation, separation > this.meleeFrame ? 3.6 : 5.2, dt);
+    if (sh > 0.001 || this.meleeFrame > 0.001) {
+      const tanH = Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect;
+      const depth = Math.max(0.6, this.distCur) * tanH;
+      const shoulderOffset = Math.max(cfg.frac * depth, HERO_HALF + cfg.clear * depth);
+      const meleeOffset = Math.min(1.05, depth * this.meleeFrame) * (1 - this.fpK);
+      const off = this.side * lerp(meleeOffset, shoulderOffset, sh);
+      _v.set(Math.cos(this.yaw) * Math.sign(off), 0, -Math.sin(this.yaw) * Math.sign(off));
+      const m = Math.abs(off);
       const room = this.room(pivot, _v, m, LENS_R * 0.8);
       pivot.addScaledVector(_v, room === null ? m : Math.max(0, room - 0.02));
     }

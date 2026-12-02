@@ -727,7 +727,9 @@ export class Combat {
 
     // pose
     pl.pose.weapon = this.kind;
-    pl.pose.drawn = pl.sinceCombat < 6 || this.busy || shoot;
+    // A hostile closing to fight should find the blade in hand before the first blow.
+    const onGuard = (this.kind === 'sword' || this.kind === 'spear') && !!g.engage.framed && !pl.mode;
+    pl.pose.drawn = pl.sinceCombat < 6 || this.busy || shoot || onGuard;
     if (shoot) { /* the shooter poses the body (aim pitch, shoulder, reload) */ }
     else if (this.drawing || this.aiming) {
       const tt = this.target;
