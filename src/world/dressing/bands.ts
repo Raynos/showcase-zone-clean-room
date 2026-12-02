@@ -1,5 +1,6 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
 import { benchShelter, proofShield, rivetPress, rivetStock, spliceSample } from './rivet-works';
+import { greatInductionCoil, spareBushing } from './arc-switchyard';
 import { chargingSkip, tapFront } from './slag-cast-house';
 import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
@@ -674,7 +675,7 @@ const V6: Vig[] = [
 const L6 = (g: Geo, r: Rng) => {
   const k = r.int(0, 3);
   if (k === 0) fulgurite(g, r, r.int(2, 5), r.range(0.6, 1));
-  else if (k === 1) { g.cyl(0.46, 0.46, 1.5, 10, { at: [0, 0.48, 0], rot: [0, r.range(0, 3), Math.PI / 2], color: 0x5f7389, layer: T.METAL, col: 'none' }); g.cyl(0.47, 0.47, 0.14, 10, { at: [0, 0.48, 0], rot: [0, 0, Math.PI / 2], color: PAL.cyan, emit: 1.2, col: 'none' }); }
+  else if (k === 1) g.at(0, 0, 0, r.range(0, 3), () => spareBushing(g));
   else if (k === 2) { g.cyl(0.7, 0.7, 0.5, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x8a623a, layer: T.PLANKS, col: 'none' }); g.cyl(0.45, 0.45, 0.52, 12, { at: [0, 0.72, 0], rot: [Math.PI / 2, 0, 0], color: 0x22262c, col: 'none' }); }
   else { g.box(0.8, 1.2, 0.6, { at: [0, 0.6, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.7, col: true }); g.box(0.4, 0.26, 0.04, { at: [0, 0.85, 0.31], color: r.chance(0.5) ? PAL.cyan : PAL.amber, emit: 1.5, col: 'none' }); }
 };
@@ -686,14 +687,10 @@ function greatCoil(c: Ctx) {
   let deck = 0;
   c.plinth(x, z, 0, 9, 9, (g, y) => {
     deck = y;
-    const t = teslaPylon(g, 44, 2.7);
-    c.info.pylons.push({ x, y: y + t[1], z });
-    c.info.lamps.push({ x, y: y + t[1] + 0.6, z, color: PAL.cyan });
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + TAU / 8; beam(g, [Math.cos(a) * 4.2, 0, Math.sin(a) * 4.2], [Math.cos(a) * 1.2, 11, Math.sin(a) * 1.2], 0.16, PAL.slateDark); }
-    g.torus(4.3, 0.12, 5, 24, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: VERDIGRIS, layer:T.METAL, col: 'none' });
-    g.push().translate(0, 1.9, 4.7); g.box(5.2, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT COIL', 0.075, { color: CHALK, emit: 0.2 }); g.pop();
-    for (const sx of [-2.4, 2.4]) g.box(0.12, 1.9, 0.12, { at: [sx, 0.95, 4.7], color: PAL.slateDark, col: 'none' });
-  }, { color: 0x6f8496 });
+    const terminal = greatInductionCoil(g);
+    c.info.pylons.push({ x, y: y + terminal, z });
+    c.info.lamps.push({ x, y: y + terminal, z, color: PAL.cyan });
+  }, { color: ASHLAR, layer: T.FREESTONE, lift: 0.06 });
   const r = new Rng(66);
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU + 0.2, px = x + Math.cos(a) * 11.5, pz = z + Math.sin(a) * 11.5;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { relayHouse } from './dressing/arc-switchyard';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -349,6 +350,9 @@ export function build(game: Game) {
     if (o.band === 4) {
       const [qx, qz] = wp(o, 8, 3.9);
       ctx.plinth(qx, qz, o.yaw - 0.5, 4.35, 4.33, quenchTank, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
+    } else if (o.band === 6) {
+      const [rx, rz] = wp(o, 8, 3.9);
+      ctx.plinth(rx, rz, o.yaw - Math.PI / 2, 3.55, 2.78, relayHouse, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
     } else put(8.0, 3.9, -0.5, (g) => feature(g, o.band, o.color));
     // the camp's name on a sign at the way in
     put(-6.4, 5.6, 0.4, (g) => {
