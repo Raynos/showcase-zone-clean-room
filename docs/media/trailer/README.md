@@ -1,13 +1,13 @@
 # CRATEFALL trailers
 
-Two action trailers cut from real gameplay of a production build, each in a
-landscape master and a portrait phone cut. Every frame is the game's own
-renderer at the `high` tier; the soundtrack is the game's own score and
-effects, rendered offline. Nothing comes from outside the game.
+These two trailers follow Rook from Brasswick to the Crate Titan. Each has
+a landscape master and a portrait cut filmed with its own camera. All four
+use live gameplay from Highland Foundry production build `09b5ddd` at the
+`high` tier, with the original game score and sound effects.
 
 | File                           | Format          | Length | Size    |
 |--------------------------------|-----------------|--------|---------|
-| `cratefall-30s.mp4`            | 1920×1080 16:9  | 30 s   | 13.8 MB |
+| `cratefall-30s.mp4`            | 1920×1080 16:9  | 30 s   | 13.9 MB |
 | `cratefall-30s-portrait.mp4`   | 1080×1920 9:16  | 30 s   | 13.9 MB |
 | `cratefall-15s.mp4`            | 1920×1080 16:9  | 15 s   | 7.0 MB  |
 | `cratefall-15s-portrait.mp4`   | 1080×1920 9:16  | 15 s   | 7.0 MB  |
@@ -70,7 +70,6 @@ platform logos, dates or prices.
 
 ## Known weak spots
 
-- Big Pallet: a passing robot crosses close to the lens for a few frames.
 - Vault Warden: the Warden's beam whites out most of the frame for about
   a frame in the 30 s cut.
 - Not in the edit: the zipline (the camera could not hold the rider and
