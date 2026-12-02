@@ -213,6 +213,7 @@ export class Game {
     this.env.update(0.016, this.camera, this.player.pos, this.renderer);
     try { this.renderer.gl.compile(this.scene, this.camera); } catch { /* optional */ }
     this.last = performance.now();
+    performance.mark('cratefall-ready');
     this.started = true;
     requestAnimationFrame((t) => this.frame(t));
     watchAutoTier(this, (q) => { this.renderer.setQuality(q); this.env.setShadowQuality(q.shadowSize, q.shadowDist); });

@@ -96,7 +96,7 @@ const FRAME = `new Promise((res) => requestAnimationFrame(() => { const src = do
   res(JSON.stringify({ lum: Math.round(lum / n), black: +(black / n).toFixed(3), pink: +(pink / n).toFixed(3) })); }))`;
 const FAILED = `JSON.stringify(performance.getEntriesByType('resource').filter((e) => e.responseStatus >= 400).map((e) => e.responseStatus + ' ' + e.name.replace(location.origin, '')))`;
 // what was downloaded before play: the late stage (bosses, 512 surfaces) starts a second after the
-// game is up, so requests started within half a second of seeing it up count as the boot set
+// game is up. The renderer marks that instant locally, even when a busy browser delays the CLI poll.
 const BYTES = (upAt) => `JSON.stringify((() => { const r = performance.getEntriesByType('resource').filter((e) => e.startTime <= ${upAt} + 500), nav = performance.getEntriesByType('navigation')[0]; return { req: r.length + 1, bytes: r.reduce((a, e) => a + (e.encodedBodySize || 0), nav ? nav.encodedBodySize : 0) }; })())`;
 const consoleProblems = () => {
   const msgs = (abJson(['console'])?.messages ?? []).filter((m) => m.type === 'error' || m.type === 'warning').map((m) => m.type + ': ' + m.text.slice(0, 160));
@@ -108,7 +108,7 @@ async function boot(q) {
   ab(['open', url(q)]);
   const t0 = Date.now();
   while (Date.now() - t0 < 120000) {
-    const s = ev(`JSON.stringify({ up: !!(window.game && window.game.started), at: performance.now(), failed: !!document.querySelector('#boot.failed, .failed') })`);
+    const s = ev(`JSON.stringify({ up: !!(window.game && window.game.started), at: performance.getEntriesByName('cratefall-ready', 'mark')[0]?.startTime ?? performance.now(), failed: !!document.querySelector('#boot.failed, .failed') })`);
     if (s.up || s.failed) return { ...s, sec: (Date.now() - t0) / 1000 };
     await sleep(200);
   }
