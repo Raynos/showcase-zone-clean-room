@@ -159,11 +159,19 @@
       if (!slot.mob || !slot.mob.alive) { await B.goTo(slot.def.x, slot.def.z, { r: 26, partialOk: 30, fight: true, until: () => slot.mob && slot.mob.alive }); m = await B.until(() => (slot.mob && slot.mob.alive ? slot.mob : null), 8); }
       else m = slot.mob;
     } else {
-      m = B.mobs(45, (o) => o.kind === s.kind && o.targetable && !o.elite)[0];
+      const visibleQuarry = (range) => B.mobs(range, (mob) => {
+        if (mob.kind !== s.kind || mob.elite || !mob.targetable || mob.camp?.def.band !== q.band) return false;
+        const eye = g.player.pos.clone(); eye.y += 1.45;
+        const target = mob.rig.sockets.core.getWorldPosition(eye.clone());
+        const dir = target.sub(eye), distance = dir.length();
+        const hit = g.physics.raycast(eye, dir.normalize(), distance);
+        return !hit || hit.dist >= distance - 0.5;
+      })[0];
+      m = visibleQuarry(35);
       if (!m) {
-        const tg = c && c.target();
-        if (tg) { const r = await B.goTo(tg.x, tg.z, { r: 18, partialOk: 25, fight: false, until: () => B.mobs(35, (o) => o.kind === s.kind && o.targetable).length > 0 }); void r; }
-        m = B.mobs(45, (o) => o.kind === s.kind && o.targetable && !o.elite)[0];
+        const target = c?.target();
+        if (target) await B.goTo(target.x, target.z, { r: 3, partialOk: 2, fight: false, until: () => !!visibleQuarry(30) });
+        m = visibleQuarry(35);
       }
     }
     if (!m) { await B.sleep(2); return; }

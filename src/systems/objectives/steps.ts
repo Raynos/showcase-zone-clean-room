@@ -608,10 +608,19 @@ export function weak(c: StepCtx, s: S<'weak'>): Ctl {
     },
     target() {
       if (s.elite) { const slot = g.mobs.elites.find((e) => e.def.id === s.elite)!; const m = slot.mob; return m?.alive ? { x: m.pos.x, z: m.pos.z, label: slot.def.name } : { x: slot.def.x, z: slot.def.z, label: slot.def.name }; }
-      const p = pl(g); let best: Target | null = null, bd = 1e9;
-      for (const m of g.mobs.list) if (m.alive && m.kind === s.kind) { const d = flat(m.pos.x, m.pos.z, p.x, p.z); if (d < bd) { bd = d; best = { x: m.pos.x, z: m.pos.z, label: s.label }; } }
-      // none standing near yet (camps fill as the player comes): the nearest camp of the kind
-      if (!best) for (const cp of CAMPS) if (cp.kind === s.kind && !cp.night) { const d = flat(cp.x, cp.z, p.x, p.z); if (d < bd) { bd = d; best = { x: cp.x, z: cp.z, label: s.label }; } }
+      const p = pl(g);
+      let best: Target | null = null, nearest = Infinity;
+      const consider = (x: number, z: number) => {
+        const distance = flat(x, z, p.x, p.z);
+        if (distance < nearest) { nearest = distance; best = { x, z, label: s.label }; }
+      };
+      // Across the Blast Wall a higher-level camp can be closer to town.
+      for (const m of g.mobs.list) {
+        if (m.alive && m.targetable && !m.elite && m.kind === s.kind && m.camp?.def.band === c.q.band) consider(m.pos.x, m.pos.z);
+      }
+      if (!best) for (const camp of CAMPS) {
+        if (camp.band === c.q.band && camp.kind === s.kind && !camp.night) consider(camp.x, camp.z);
+      }
       return best;
     },
     onWeak(m, zone) {
