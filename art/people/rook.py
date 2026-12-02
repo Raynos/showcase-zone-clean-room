@@ -72,17 +72,17 @@ def shoulder_plates(m):
         m.push(at=(-k*.022,-.004,0), rot=(0,0,k*.28), scale=scale)
         def ring(radius, height, cut):
             out=[]
-            for i in range(28):
-                a=2*PI*i/28
+            for i in range(29):
+                a=(PI if k>0 else 0)+(i/28-.5)*PI*1.45
                 outside=(1-k*math.cos(a))*.5
                 lip=math.sin(a)**2
                 # A raised median ridge and swept edges break up the hemispherical highlight.
-                y=height + cut*(1-outside)**2 - .008*lip + .008*outside**6
+                y=height + (cut+.045)*(1-outside)**2 - .014*outside**3 + .005*lip
                 out.append((radius*math.cos(a),y,1.12*radius*math.sin(a)))
             return out
 
-        for tier in (3,2,1,0):
-            h=-.036*tier
+        for tier in (2,1,0):
+            h=-.041*tier
             r=.121-.004*tier
             m.fixed(0x616365 if tier%2==0 else 0x585b5c,surf='metal',metal=.78,rough=.58,texel=1.55)
             if tier:
@@ -91,10 +91,13 @@ def shoulder_plates(m):
             else:
                 rings=[ring(.009,.074,0),ring(.052,.066,0),ring(.090,.045,.006),
                        ring(.113,.017,.014),ring(.122,-.010,.032),ring(.119,-.020,.037)]
-            m.loft(rings, close_start=tier==0, close_end=False)
-            if tier in (0,3):
+            verts=[v for row in rings for v in row]
+            faces=[(j*29+i,j*29+i+1,(j+1)*29+i+1,(j+1)*29+i)
+                   for j in range(len(rings)-1) for i in range(28)]
+            m.mesh(verts,B.oriented(verts,faces,(0,-.05,0)),recalc=False)
+            if tier==0:
                 m.fixed(0x77684f,surf='metal',metal=.66,rough=.56,texel=1.4)
-                m.tube(rings[-1]+[rings[-1][0]],.0024,seg=5)
+                m.tube(rings[-1],.0019,seg=5)
             m.fixed(0x938575,surf='metal',metal=.78,rough=.49,texel=1.1)
             for sign in (-1,1):
                 a=sign*PI*.30+(PI if k>0 else 0)
@@ -133,18 +136,19 @@ def field_kit(m):
     m.on('chest')
     # The bias-cut cloth falls farther on the left. Alternating depths form broad folds.
     rings = []
-    for t in (0, 0.2, 0.55, 0.92, 1):
+    for t in (0,.1,.18,.28,.41,.55,.7,.85,.96,1):
         ring = []
         for j in range(36):
             a = 2 * math.pi * j / 36
             left = (1 - math.cos(a)) / 2
             back = max(0, -math.sin(a))
             width = 0.098 + t * (0.125 + 0.045 * left)
-            depth = 0.097 + t * (0.073 + 0.027*back + 0.016 * math.sin(7 * a + t))
+            depth = 0.097 + t * (0.073 + 0.027*back + 0.024 * math.sin(7*a+2*t))
+            width += t*.018*math.cos(6*a+1.8*t)
             y = 0.265 - t * (0.095 + 0.14 * left + 0.19*back + 0.018 * math.sin(5 * a))
             ring.append((width * math.cos(a), y, depth * math.sin(a) - 0.012))
         rings.append(ring)
-    m.fixed(0x884c36, surf='cloth', rough=0.98, texel=1.3)
+    B.cloth(m, 'accent', 1.6)
     m.loft(rings, close_start=False, close_end=False)
     m.fixed(0x795139, surf='cloth', rough=0.95, texel=1)
     m.tube(rings[-1] + [rings[-1][0]], 0.0038, seg=5)

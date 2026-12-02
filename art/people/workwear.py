@@ -18,7 +18,8 @@ def paint(out, gb, cover, character):
     width = fabric.shape[1]
     slot = np.rint(gb['ids'][...,1])
     x,y,z = np.moveaxis(gb['pos'],2,0)
-    cloth = np.isin(slot, [SLOTS.index(s) for s in ('top','top2','cloth2')])
+    panels = ('top','top2','cloth2','accent') if character == 'rook' else ('top','top2','cloth2')
+    cloth = np.isin(slot, [SLOTS.index(s) for s in panels])
     suit = cover & cloth & (y > .52) & (y < 1.45)
     xx,yy,zz=x[suit],y[suit],z[suit]
     sleeve = np.abs(xx) > .183
