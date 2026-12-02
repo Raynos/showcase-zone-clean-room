@@ -1,6 +1,7 @@
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
+import { buildWagonCrane } from './wagon-crane';
 import { WAGON_HALL } from './layout';
 import { crate, gableRoof, slab, wallLantern, workbench } from './props';
 import { stoneArch } from './west/millwork';
@@ -9,6 +10,11 @@ type Point = [number, number, number];
 const stone = 0xb7ad98, sill = 0xc3bba6, iron = 0x535853, oak = 0x635140;
 const bay = 5.5, bays = 5, halfLength = bays*bay/2, halfWidth = 6.8;
 const eave = 21.0, rise = 6.5, roofSpan = halfWidth+.84;
+// Keep the wheelwright's two workshops under cover. The lifting well and
+// receiving end have to be open from the crane rail down to the wagon beds.
+const coverStart = 1, coverEnd = 3;
+const frontCut = -halfLength + coverEnd*bay, backCut = -halfLength + coverStart*bay;
+const roofCentre = (frontCut+backCut)/2;
 const roofMetal = [0x758780, 0x808e83, 0x70847c, 0x89948a, 0x7a8980];
 
 function masonry(g: Geo, w: number, h: number, d: number, at: Point, color = stone, solid = false) {
@@ -34,7 +40,7 @@ function archWall(g: Geo, radius: number, spring: number, lift: number, ring: nu
   }
 }
 
-function wallBay(g: Geo, loading: boolean) {
+function wallBay(g: Geo, loading: boolean, covered: boolean) {
   const radius = 2.02, ring = .27, depth = .72;
   // The central western arch accepts a loaded cart from the north road.
   if (!loading) {
@@ -56,6 +62,10 @@ function wallBay(g: Geo, loading: boolean) {
     g.box(1.14,.16,.92,{at:[x,ventBottom,0],color:sill,layer:T.ROCK,col:false});
   }
   g.box(2*(radius+ring),.32,depth+.26,{at:[0,12.86,0],color:sill,layer:T.ROCK,col:false});
+  if (!covered) {
+    g.box(panelWidth+.08,.20,depth+.15,{at:[0,13.08,0],color:iron,layer:T.METAL,col:true});
+    return;
+  }
   for (const side of [-1,1]) masonry(g,ring,5.18,depth,[side*(radius+ring/2),15.61,0],sill,true);
   archWall(g,radius,18.20,1.86,ring,eave,depth);
   // Cast-iron glazing bars divide the high lights. Leave the panes clear.
@@ -71,20 +81,20 @@ function roofPoint(angle: number, z: number, offset = 0): Point {
 }
 
 function roof(g: Geo) {
-  const courses=16, end=halfLength+.70;
+  const courses=16, sheetOverhang=.35;
   for (let j=0;j<courses;j++) {
     const a=Math.PI*j/courses, b=Math.PI*(j+1)/courses;
     const [x0,y0]=roofPoint(a,0), [x1,y1]=roofPoint(b,0);
     const len=Math.hypot(x1-x0,y1-y0), tilt=Math.atan2(y1-y0,x1-x0);
-    for (let i=0;i<bays;i++) {
+    for (let i=coverStart;i<coverEnd;i++) {
       // Leave a real daylight opening under the louvred ridge monitor.
-      if (i>0 && i<bays-1 && (j===7 || j===8)) continue;
-      const z0=i===0?-end:-halfLength+bay*i, z1=i===bays-1?end:-halfLength+bay*(i+1);
+      if (j===7 || j===8) continue;
+      const z0=-halfLength+bay*i-(i===coverStart?sheetOverhang:0), z1=-halfLength+bay*(i+1)+(i+1===coverEnd?sheetOverhang:0);
       g.box(len+.018,.15,z1-z0,{at:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],
         rot:[0,0,tilt],color:roofMetal[(i*3+Math.floor(j/2))%roofMetal.length],layer:T.PLATE,uvScale:.5,col:true});
     }
   }
-  for(let i=0;i<=bays;i++) {
+  for(let i=coverStart;i<=coverEnd;i++) {
     const z=-halfLength+bay*i;
     // Paired curved angles, tied at the feet. Short web plates transfer the
     // load between the two flanges and down onto the masonry piers.
@@ -98,10 +108,11 @@ function roof(g: Geo) {
     ironwork(g,[0,eave-.41,z],[0,eave+rise-.40,z],.09,.10);
   }
   const sillY = roofPoint(7*Math.PI/courses,0)[1], halfMonitor = roofPoint(7*Math.PI/courses,0)[0];
-  const length = 3*bay;
+  const length = frontCut-backCut;
+  g.push().translate(0,0,roofCentre);
   for (const side of [-1,1]) {
     const x=side*halfMonitor;
-    for (let j=0;j<=6;j++) g.box(.16,1.48,.16,{at:[x,sillY+.74,-length/2+j*bay/2],color:oak,layer:T.TIMBER,col:false});
+    for (let j=0;j<=4;j++) g.box(.16,1.48,.16,{at:[x,sillY+.74,-length/2+j*bay/2],color:oak,layer:T.TIMBER,col:false});
     for (const y of [.08,1.4]) g.box(.22,.16,length+.18,{at:[x,sillY+y,0],color:oak,layer:T.TIMBER,col:false});
     for (const y of [.45,.81,1.17]) g.box(.32,.095,length,{at:[x,sillY+y,0],rot:[0,0,side*.40],color:0x848c7e,layer:T.PLATE,col:false});
   }
@@ -112,9 +123,11 @@ function roof(g: Geo) {
     const w=run+overhang;
     g.colBox(w*Math.hypot(1,slope),.16,length+.68,{at:[side*w/2,sillY+1.48+.81-w*slope/2-.08,0],
       rot:[0,0,-side*Math.atan(slope)]});
-    g.box(1.5,.48,2*end,{at:[side*(halfWidth+.1),eave-.18,0],color:sill,layer:T.ROCK,col:false});
-    g.box(.3,.31,2*end,{at:[side*roofSpan,eave-.11,0],color:iron,layer:T.METAL,col:false});
+    g.box(1.5,.48,length+2*sheetOverhang,{at:[side*(halfWidth+.1),eave-.18,0],color:sill,layer:T.ROCK,col:false});
+    g.box(.3,.31,length+2*sheetOverhang,{at:[side*roofSpan,eave-.11,0],color:iron,layer:T.METAL,col:false});
   }
+  g.pop();
+  for(const z of [backCut,frontCut]) g.at(0,0,z,0,()=>fanlight(g));
 }
 
 // The end window follows the same ellipse as the roof. Its radial bars land
@@ -123,19 +136,17 @@ function endWall(g: Geo) {
   const mouth=3.22, ring=.47, depth=.86;
   for (const side of [-1,1]) {
     const inner=mouth+ring, outer=halfWidth-.46;
-    masonry(g,outer-inner,eave,depth,[side*(inner+outer)/2,eave/2,0],stone,true);
+    masonry(g,outer-inner,12.86,depth,[side*(inner+outer)/2,6.43,0],stone,true);
     masonry(g,ring,5.85,depth,[side*(mouth+ring/2),5.85/2,0],sill,true);
   }
   archWall(g,mouth,5.85,2.56,ring,10.14,depth);
   masonry(g,(mouth+ring)*2,1.86,depth,[0,11.07,0],stone,true);
-  const upper=mouth+.05, rim=ring-.05;
-  for (const sign of [-1,1]) masonry(g,rim,5.8,depth,[sign*(upper+rim/2),14.9,0],sill,true);
-  archWall(g,upper,17.8,2.30,rim,eave,depth);
-  for (let i=-2;i<=2;i++) {
-    const x=i*1.14, y=17.8+2.30*Math.sqrt(1-(x/upper)**2);
-    ironwork(g,[x,12,0],[x,y,0],.10,.15);
-  }
-  ironwork(g,[-upper,16.2,0],[upper,16.2,0],.14,.16);
+  masonry(g,(mouth+ring)*2,.86,depth,[0,12.43,0],stone,true);
+  g.box(2*halfWidth,.32,depth+.25,{at:[0,12.87,0],color:sill,layer:T.FREESTONE,col:true});
+  g.box(2*halfWidth,.14,depth+.12,{at:[0,13.10,0],color:iron,layer:T.METAL,col:true});
+}
+
+function fanlight(g: Geo) {
   for (let i=1;i<8;i++) ironwork(g,[0,eave,0],roofPoint(Math.PI*i/8,0,-.40),.13,.18);
   for (const f of [.47,.78]) {
     const arc:Point[]=Array.from({length:17},(_,j)=>[f*(roofSpan-.4)*Math.cos(j*Math.PI/16),
@@ -198,18 +209,20 @@ export function buildWagonHall(chunks: Chunks) {
       g.box(.105,.055,halfLength*2+1.14,{at:[side*.83,.115,0],color:0x78776d,layer:T.METAL,col:false});
       for(let i=0;i<=bays;i++) {
         const x=side*halfWidth,z=-halfLength+bay*i;
-        masonry(g,1.23,eave, .97,[x,eave/2,z],stone,true);
+        const pierTop=i>=coverStart&&i<=coverEnd?eave:13.23;
+        masonry(g,1.23,pierTop,.97,[x,pierTop/2,z],stone,true);
         masonry(g,1.74,1.47,1.5,[x,.735,z],0x9b947f,true);
-        for(const y of [1.52,7.18,12.85,eave-.38]) g.box(1.46,.32,1.25,{at:[x,y,z],color:sill,layer:T.ROCK,col:false});
+        for(const y of [1.52,7.18,pierTop-.38]) g.box(1.46,.32,1.25,{at:[x,y,z],color:sill,layer:T.ROCK,col:false});
       }
       for(let i=0;i<bays;i++) g.at(side*halfWidth,0,-halfLength+(i+.5)*bay,side*Math.PI/2,
-        ()=>wallBay(g,side<0 && i===2));
+        ()=>wallBay(g,side<0 && i===2,i>=coverStart && i<coverEnd));
       g.at(0,0,side*halfLength,side>0?0:Math.PI,()=>endWall(g));
-      g.at(side*(halfWidth-1.38),.10,6.4,-side*Math.PI/2,()=>workbench(g,2.85));
+      g.at(side*(halfWidth-1.38),.10,side<0?-4.6:6.4,-side*Math.PI/2,()=>workbench(g,2.85));
       g.at(side*(halfWidth-.47),3.65,bay*1.5,-side*Math.PI/2,()=>wallLantern(g,0xd6b67e,.95));
     }
-    crate(g,1.02,{x:-4.5,y:.10,z:9.7,col:true});
+    crate(g,1.02,{x:4.8,y:.10,z:10.2,col:true});
     repairBay(g);
     roof(g);
+    buildWagonCrane(g);
   });
 }
