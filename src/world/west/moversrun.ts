@@ -92,7 +92,7 @@ export function build(game: Game) {
   g.at(0, Y, 0, 0, () => {
     // conveyor 1 frame
     const l1 = BELT1.z1 - BELT1.z0;
-    g.at(BELT1.x, H1, (BELT1.z0 + BELT1.z1) / 2, 0, () => beltFrame(g, l1, BELT1.w, H1, true));
+    g.at(BELT1.x, H1, (BELT1.z0 + BELT1.z1) / 2, 0, () => beltFrame(g, l1, BELT1.w, H1));
     // checkpoint decks
     const cp = (c: { x: number; z: number }, h: number, n: string, rails: Array<'n' | 's' | 'e' | 'w'>) => g.at(c.x, h, c.z, 0, () => {
       deck(g, 3.4, 3.4, { drop: h - 0.3, rails, trim: PAL.cyan });
@@ -124,7 +124,7 @@ export function build(game: Game) {
     g.cyl(1.0, 1.2, 0.5, 12, { at: [HUB.x, 0.25, HUB.z], color: PAL.concrete, layer: T.CONCRETE });
     // conveyor 2 frame
     const l2 = BELT2.x1 - BELT2.x0;
-    g.at((BELT2.x0 + BELT2.x1) / 2, H2, BELT2.z, Math.PI / 2, () => beltFrame(g, l2, BELT2.w, H2, false));
+    g.at((BELT2.x0 + BELT2.x1) / 2, H2, BELT2.z, Math.PI / 2, () => beltFrame(g, l2, BELT2.w, H2));
     // launch chevrons at the end of belt 2
     g.at(BELT2.x1 + 0.5, H2, BELT2.z, 0, () => { g.box(0.3, 0.3, BELT2.w + 0.4, { at: [-0.3, -0.16, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, BELT2.w / 2 + 0.2], color: PAL.slateDark }); g.box(0.12, 1.6, 0.12, { at: [0.3, 0.8, -BELT2.w / 2 - 0.2], color: PAL.slateDark }); g.push().translate(0.3, 1.5, BELT2.w / 2 + 0.28); pixelText(g, 'JUMP', 0.06, { color: PAL.amber, emit: 1.1 }); g.pop(); });
     // finish deck + stairs down to the east
@@ -133,8 +133,9 @@ export function build(game: Game) {
       g.cyl(1.2, 1.2, 0.03, 18, { at: [0.6, 0.012, 0], color: PAL.cyan, emit: 0.4 });
       // bell post
       g.box(0.14, 2.6, 0.14, { at: [2.6, 1.3, 1.5], color: PAL.slateDark, layer: T.METAL });
-      g.box(0.8, 0.1, 0.1, { at: [2.25, 2.55, 1.5], color: PAL.slateDark, layer: T.METAL });
-      g.cyl(0.14, 0.3, 0.42, 10, { at: [1.95, 2.25, 1.5], color: 0xffc04a, layer: T.METAL, emit: 0.3 });
+      g.box(.99,.15,.21,{at:[2.18,2.55,1.5],color:IRON,layer:T.METAL});
+      g.beam([2.6,1.94,1.5],[2.07,2.5,1.5],.12,.12,{color:IRON,layer:T.METAL});
+      for(const s of [-1,1])g.box(.11,.26,.10,{at:[1.86,2.41,1.50+s*.15],color:BRASS,layer:T.METAL});
     });
     g.at(FIN.x + FIN.w / 2 - 0.3, HF, FIN.z, Math.PI / 2, () => arch(g, FIN.d - 0.9, 3.0, 'FINISH'));
     g.at(FIN.x + FIN.w / 2 + 7.2, 0, FIN.z, -Math.PI / 2, () => stairs(g, 2.6, HF, 7.2));
@@ -143,10 +144,10 @@ export function build(game: Game) {
   // ---- dressing around the pad ----
   g = chunks.solid(-70, 72);
   g.at(0, Y, 0, 0, () => {
-    g.at(-48.5, 0, 96, 0, () => lampPost(g, 4, PAL.cyan, { double: true }));
+    g.at(-48.5, 0, 96, 0, () => lampPost(g, 4, 0xe6cda8, { double: true }));
     g.at(-62.5, 0, 79.5, 0, () => lampPost(g, 4, PAL.amber));
     g.at(-48.5, 0, 108.5, 0, () => lampPost(g, 4, PAL.amber));
-    g.at(-76, 0, 85.4, 0, () => lampPost(g, 4, PAL.cyan));
+    g.at(-76, 0, 85.4, 0, () => lampPost(g, 4, 0xe6cda8));
     g.at(-49.5, 0, 88.5, 0.4, () => crateStack(g, rng, 6, { stripe: true }));
     g.at(-82, 0, 84.6, -0.2, () => { crateStack(g, rng, 5); barrel(g, 1, { x: 2.6, z: 0.3 }); barrel(g, 1, { x: 3.4, z: -0.4 }); });
     g.at(-94.5, 0, 96, 0, () => { crate(g, 1.2, { ry: 0.2 }); crate(g, 1.0, { x: 0.3, z: 1.4, ry: -0.3, alt: true }); crate(g, 0.9, { x: 0.1, y: 1.2, ry: 0.5 }); });
@@ -156,7 +157,7 @@ export function build(game: Game) {
 }
 
 /** Conveyor support frame; belt top at y=0, running along local Z. */
-function beltFrame(g: Geo, len: number, w: number, drop: number, legs: boolean) {
+function beltFrame(g: Geo, len: number, w: number, drop: number) {
   g.box(w + 0.5, 0.34, len, { at: [0, -0.2, 0], color: PAL.slateDark, layer: T.METAL });
   for (const s of [-1, 1]) {
     g.box(0.16, 0.5, len, { at: [s * (w / 2 + 0.17), 0.0, 0], color: PAL.orange, layer: T.METAL });
@@ -167,7 +168,6 @@ function beltFrame(g: Geo, len: number, w: number, drop: number, legs: boolean) 
   const n = Math.max(1, Math.round(len / 6));
   for (let i = 0; i <= n; i++) {
     const z = -len / 2 + 0.6 + (i / n) * (len - 1.2);
-    if (!legs && i > 0 && i < n) { /* keep mid legs for long spans too */ }
     for (const s of [-1, 1]) g.box(0.24, drop - 0.3, 0.24, { at: [s * (w / 2), -(drop - 0.3) / 2 - 0.35, z], color: PAL.slateDark, layer: T.METAL, grad: 0.7 });
     g.box(w + 0.3, 0.14, 0.14, { at: [0, -Math.min(2.2, drop * 0.5), z], color: PAL.slateDark, layer: T.METAL });
   }
@@ -175,11 +175,18 @@ function beltFrame(g: Geo, len: number, w: number, drop: number, legs: boolean) 
 
 function platformMesh(size: number, support: 'rail' | 'lift' | 'orbit'): THREE.Mesh {
   return dynMesh((g) => {
-    g.box(size, 0.3, size, { at: [0, -0.15, 0], color: PAL.slate, layer: T.PLATE, uv: 'fit', bevel: 0.05 });
-    g.box(size + 0.08, 0.1, size + 0.08, { at: [0, -0.26, 0], color: PAL.slateDark, layer: T.METAL });
-    for (const s of [-1, 1]) { g.box(size, 0.04, 0.2, { at: [0, 0.012, s * (size / 2 - 0.1)], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); g.box(0.2, 0.04, size - 0.4, { at: [s * (size / 2 - 0.1), 0.012, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); }
-    for(const sx of [-1,1])for(const sz of [-1,1])
-      g.cyl(.056,.061,.034,6,{at:[sx*(size/2-.24),.015,sz*(size/2-.24)],color:BRASS,layer:T.METAL});
+    // The oak wearing course bolts to a shallow channel frame, with bronze
+    // nosings at the approach edges and drainage gaps between the boards.
+    const boards=7, pitch=(size-.14)/boards;
+    g.box(size,.16,size,{at:[0,-.20,0],color:IRON,layer:T.METAL,bevel:.034});
+    for(let i=0;i<boards;i++)g.box(pitch-.014,.13,size-.16,{
+      at:[(i-(boards-1)/2)*pitch,-.064,0],color:[0x8c775b,0x948064,0x877459][i%3],layer:T.TIMBER,bevel:.012});
+    for(const s of [-1,1]){
+      g.box(.085,.18,size,{at:[s*(size/2-.043),-.084,0],color:IRON,layer:T.METAL,bevel:.012});
+      g.box(size-.12,.16,.095,{at:[0,-.066,s*(size/2-.048)],color:BRASS,layer:T.METAL,bevel:.014});
+      g.box(size-.18,.024,.085,{at:[0,.010,s*(size/2-.27)],color:0x796f5b,layer:T.METAL,bevel:.006});
+      for(let i=0;i<boards;i++)g.cyl(.026,.030,.027,8,{at:[(i-3)*pitch,.023,s*(size/2-.27)],color:BRASS,layer:T.METAL});
+    }
     if(support==='rail') {
       for(const z of [-.77,.77]){
         for(const side of [-1,1])g.box(.11,.29,.30,{at:[side*.27,-.32,z],color:IRON,layer:T.METAL});
@@ -227,7 +234,7 @@ export function start(game: Game) {
   belt((BELT2.x0 + BELT2.x1) / 2, BELT2.z, BELT2.x1 - BELT2.x0, BELT2.w, H2, true, BELT2.v);
 
   // ---- movers ----
-  const mine: any[] = [];
+  const mine: THREE.Mesh[] = [];
   for (const s of SLIDERS) {
     const m = platformMesh(2.6, 'rail'); game.scene.add(m); mine.push(m);
     game.movers.add(m, [1.3, 0.15, 1.3], (t, out) => { out.set(s.x, Y + H1, C1.z + Math.sin(t * s.w + s.ph) * s.a); }, { offsetY: -0.15 });
@@ -266,6 +273,21 @@ export function start(game: Game) {
 
   for(const m of [...mine, ...ramStages, arms, lettering]) water.include(m);
 
+  const bell = dynMesh(g=>{
+    g.cyl(.055,.055,.44,10,{rot:[Math.PI/2,0,0],color:IRON,layer:T.METAL});
+    g.box(.14,.17,.13,{at:[0,-.08,0],color:IRON,layer:T.METAL});
+    g.lathe([[.33,-.65],[.36,-.60],[.29,-.53],[.22,-.41],[.17,-.21],[.12,-.15],[.05,-.14]],24,
+      {color:BRASS,layer:T.METAL});
+    g.lathe([[.05,-.17],[.13,-.23],[.18,-.42],[.25,-.55],[.30,-.63],[.33,-.65]],24,
+      {color:0x786444,layer:T.METAL});
+    g.cyl(.025,.028,.48,8,{at:[0,-.407,0],color:IRON,layer:T.METAL});
+    g.sphere(.061,10,6,{at:[0,-.66,0],color:IRON,layer:T.METAL});
+  });
+  bell.name='Movers Run finish bell';
+  bell.position.set(FIN.x+1.86,Y+HF+2.36,FIN.z+1.5);
+  game.scene.add(bell);water.include(bell);
+  let bellTime=5;
+
   // ---- course logic ----
   const CPS = [C1, C2, C3, C4], CPH = [H1, H1, H2, H2];
   let cpIdx = -1;
@@ -290,12 +312,16 @@ export function start(game: Game) {
   game.triggers.add({ x: FIN.x + 0.6, y: Y + HF + 1.2, z: FIN.z, half: [2.4, 1.6, 2.0], onEnter: () => {
     if (!course.running) return;
     if (cpIdx < 3) { game.hud.toast('Missed a checkpoint', 'warn'); return; }
-    course.finish(); cpIdx = -1;
+    course.finish(); cpIdx = -1; bellTime=0;
     _v.set(FIN.x + 2, Y + HF + 2.2, FIN.z + 1.5); game.fx.explosion(_v, 0.6, 0xffc04a); game.sfx('checkpoint', { pitch: 1.5 });
   } });
 
   game.addSystem({
-    update() {
+    update(dt: number) {
+      if (bellTime<5) {
+        bellTime=Math.min(5,bellTime+dt);
+        bell.rotation.z=bellTime===5 ? 0 : .70*Math.sin(bellTime*8)*Math.exp(-bellTime*1.35);
+      }
       if (!game.interior) water.update();
       if (!near(game, vx, vz, 80)) { if (course.running) course.cancel(true); return; }
       const p = game.player.pos;

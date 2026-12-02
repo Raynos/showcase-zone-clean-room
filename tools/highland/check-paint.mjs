@@ -62,7 +62,11 @@ try {
     const fullSize = suffix === '/tex/freight-standard.webp' ? online[key] === 384 : online[key] > 384;
     assert(fullSize && offline[key] === online[key], 'Full paint size on ' + suffix);
   }
-  console.log(JSON.stringify({ cached: saved.length, modelsAndMaps: offline }, null, 2));
+  // The reflector is requested on the first visit to the yard. This character
+  // installed in town and has not previously visited the basin.
+  await page.eval('game.player.teleport(-70,.72,80,0); game.cameraRig.snap(Math.PI,.20)');
+  await until("game.scene.getObjectByName('Movers Run coolant')?.material.uniforms.uMirrorFade?.value > .5", 'offline coolant reflection');
+  console.log(JSON.stringify({ cached: saved.length, coolantReflection: true, modelsAndMaps: offline }, null, 2));
 } finally {
   await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }).catch(() => {});
   page.close();

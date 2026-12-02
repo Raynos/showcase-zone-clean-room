@@ -19,6 +19,7 @@ export function vatWater(game: Game, x: number, y: number, z: number, width: num
     new THREE.Vector3(x+width/2+4,y+13,z+depth/2+5));
   const box = new THREE.Box3(), clear = new THREE.Color();
   let probe: Reflector | undefined, loading: Promise<void> | undefined;
+  let retryAfter = 0;
   async function prepare() {
     const { Reflector } = await import('three/addons/objects/Reflector.js');
     const mirror = new Reflector(surface.geometry, {textureWidth:256,textureHeight:256,multisample:0});
@@ -42,7 +43,12 @@ export function vatWater(game: Game, x: number, y: number, z: number, width: num
     if (camera !== game.camera) return;
     const fade = game.renderer.quality.name === 'low' ? 0 : 1-THREE.MathUtils.smoothstep(bounds.distanceToPoint(camera.position),36,64);
     if (!probe) {
-      if (fade > 0) loading ??= prepare().catch(()=>{ loading = undefined; });
+      if (fade > 0 && performance.now() >= retryAfter) {
+        loading ??= prepare().catch(()=>{
+          retryAfter = performance.now() + 30000;
+          loading = undefined;
+        });
+      }
       return;
     }
     water.uniforms.uMirrorFade.value = fade;
