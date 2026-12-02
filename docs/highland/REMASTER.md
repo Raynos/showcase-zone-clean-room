@@ -6,6 +6,8 @@ The approved quarry scene is the visual target. The game images below come from 
 | --- | --- |
 | ![Concept of a traveler facing a freight crawler outside a limestone gate](approved-quarry.webp) | ![Rook and the tracked freight crawler outside Brasswick](captures/foundry-approach.jpg) |
 
+To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
+
 ## Brasswick
 
 | Review | In the game |
@@ -23,12 +25,22 @@ The cargo derrick stands on the verge beside the freight apron. Two working ligh
 
 The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg)
 
-The fixed-camera gallery pairs each current frame with a source capture and concept. The full reference register includes 204 Highland concept images for the stills, gameplay posters and trailer posters. [Golden frames](../media/golden/README.md) · [Highland concepts](targets/) · [Frame register](frames.json)
+| Collect the spoils | Return to the west lake |
+| --- | --- |
+| ![Stamped scrip, coils, a bound lens and other salvage on the field](captures/freight-salvage.jpg) | ![A lapstrake skiff moored beside the timber jetty](captures/lakeshore-skiff.jpg) |
+
+Machine kills scatter recognizable salvage. When a stack fills up, its remaining pieces stay in the field. At Pim’s bench the purchase preview gives the equipped weapon’s attack before and after the upgrade. Forging changes the finish on its exposed metal. At the western lake, the skiff sits at the waterline with its stern line fastened to the piling.
+
+The fixed-camera gallery pairs each current frame with a source capture and concept. The full reference register includes 204 Highland concept images for the stills, gameplay posters and trailer posters. Its source paths resolve in the [original review tree](https://github.com/Raynos/showcase-zone-clean-room/tree/26d30fc/docs/media). [Golden frames](../media/golden/README.md) · [Highland concepts](targets/) · [Frame register](frames.json)
 
 ## Play checks
 
 A fresh character accepted Odell’s contract, earned scrap, came back and levelled up. A controlled equipment test kept level, weapon, enemy health and hit rolls constant. Forge I turned a four-hit kill into a three-hit kill. A second fresh-save run lost 12 HP to the opening encounters and returned with the quest complete. [Expedition record](PLAYTEST.md)
 
 Chromium sampled 192 camera positions along the Rock passage and 5,088 in Rivet Row. Each retained the sightline to the player. The weighhouse pressure plates opened the gate. The Titan fit inside both a portrait and landscape camera. These checks used a desktop browser with a phone-sized viewport. Sustained frame time on a physical phone, touch feel and uncoached discovery still need a device and player session. [Camera and navigation check](../../tools/highland/check-navigation.mjs) · [Encounter check](../../tools/highland/check-encounters.mjs)
+
+The release check on `306efec` passed all 25 assertions, including entrance to the Vault and the Titan arena. On medium, downloads before play fell from 13.43 to 8.04 MiB. After installation, a cold offline reload recovered the 2,048-pixel Rook and mountain textures and 1,024-pixel resident paint. [Release test](../../tools/release/check.mjs) · [Offline paint test](../../tools/highland/check-paint.mjs)
+
+The HUD material study covers the title, combat controls, dialogue and equipment. Ambient conversation stays in the full chat log. A reply addressed to Rook raises the badge. A tuning left in the pack can be compared and fitted after reload. [HUD study](hud-materials.jpg) · [Quiet-HUD check](../../tools/highland/check-quiet-hud.mjs) · [Salvage check](../../tools/highland/check-salvage.mjs)
 
 The concept still has more convincing cloth weight, varied masonry and atmospheric depth. The clearest differences are visible in Rook’s shoulders, the outlines of distant grass clumps, and how the limestone meets the skyline. [Art direction and production plan](../HIGHLAND-FOUNDRY.md) · [Ten findings from review R1 and their current disposition](R1-FOLLOWUP.md)

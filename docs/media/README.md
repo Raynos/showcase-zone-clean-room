@@ -39,9 +39,9 @@ the owner's decisions `../AAA-PLAN.md`.
 
 The 182 current gallery stills and 22 film posters each have a concept image in the [204-frame art register](../highland/frames.json). The additional mechanic sheets show successive states of the same fight. Individual conversation portraits, the repaired forge film and the approved quarry comparison are in the [remaster review](../highland/REMASTER.md).
 
-## Capture conditions
+## How it was shot
 
-The December 1 library was recorded from production build `09b5ddd`. The phones are simulated Chromium viewports. Portrait stills are generally 402 × 874, landscape 874 × 402, desktop 1440 × 900. Some detail views use higher resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540. Trailers are 1080p in their respective orientations.
+The December 1 Highland remaster of the original register was captured on production build `49dccb9`. The landscape title and loading images were refreshed after the small-screen layout fix in `9e5f0c9`. The right-hand side of the quarry comparison is a frame from the game. The left-hand side is the approved concept. The phones are simulated Chromium viewports. Portrait stills are generally 402 × 874, landscape 874 × 402, desktop 1440 × 900. Some detail views use higher resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540. Trailers are 1080p in their respective orientations.
 
 Most gallery scenes use the seeded 60 Hz review clock to place the camera, choose weather and stage an encounter. The gameplay clips sample every second simulation frame. CSS timers in the HUD use the browser clock. For evidence of an unstaged return to town, equipment purchases and the effect on the next fight, see the [expedition record](../highland/PLAYTEST.md).
 
@@ -59,7 +59,7 @@ The scripts are in `tools/media/`:
 | `cdp.mjs` | A small DevTools client on the browser session |
 | `shoot.mjs` | Shoots stills and clips into `docs/media` |
 | `readme.mjs` | Regenerates the section READMEs from the lists |
-| `golden.mjs` | Scales a golden re-shoot into `golden/now/` |
+| `check.mjs` | Checks staged media against the gallery formats in `floors.json` |
 
 Many items borrow their staging from the existing scene sets instead of
 copying it: the golden frames (`tools/golden/scenes.js`, `use:
@@ -78,11 +78,10 @@ node tools/release/serve.mjs --dir /tmp/cf-media/dist --port 5211 --base / &
 node tools/media/shoot.mjs list                 # every id
 node tools/media/shoot.mjs zone/ hud/bag     # sections and/or ids
 node tools/media/shoot.mjs clips                # all clips
-node tools/media/shoot.mjs all                  # everything (~25 min)
+node tools/media/shoot.mjs all                  # all registered stills and gameplay clips
 
 # 3. golden "now" and the elite tell sheets
-GOLDEN_SESSION=media tools/golden.sh all --url http://localhost:5211 --out /tmp/golden
-node tools/media/golden.mjs /tmp/golden
+node tools/media/shoot.mjs golden/ --url http://localhost:5211
 VFX_SESSION=media MECH_URL=http://localhost:5211 tools/vfx/mech.sh /tmp/mech all
 #    then scale each sheet into docs/media/combat/elites/ (README there)
 
@@ -99,4 +98,4 @@ caption says. If an item's staging breaks after a game change, `shoot.mjs`
 prints the page error and the item id; fix the setup in `shots.js` or
 `clips.js`.
 
-The library occupies roughly 111 MiB on disk, including roughly 41 MiB for the four trailers, posters and trailer notes. The stills, mechanic sheets and short clips together fit the original 80 MiB gallery target.
+The library occupies roughly 114 MiB on disk at `9e5f0c9`, including roughly 42 MiB for the four trailers, posters and trailer notes. The stills, mechanic sheets and short clips together fit the original 80 MiB gallery target.
