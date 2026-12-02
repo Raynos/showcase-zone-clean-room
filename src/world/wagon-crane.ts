@@ -17,7 +17,7 @@ const oak = { color:0x87725a,layer:T.TIMBER,uvScale:.72,col:false };
 export const WAGON_CRANE = {
   x:-4.40, z:8.50, turn:25.60, reach:20.30, sheave:37.10,
   wagonAngle:1.17, bedAngle:1.49, wagonTop:1.48, bedTop:.88,
-  parked:20.80, panelX:-4.43, panelZ:-8.75,
+  parked:29.20, panelX:-4.43, panelZ:-8.75,
 };
 
 export function landingPoint(angle: number): [number,number] {
@@ -84,17 +84,17 @@ function receivingWagon(g: Geo) {
     g.box(.17,.083,4.90,{...cast,at:[x,.16,0]});
     g.box(.096,.10,4.90,{...edge,at:[x,.24,0]});
     for(const z of [-1.23,1.23]){
-      g.cyl(.35,.35,.16,16,{...cast,at:[x,.64,z],rot:[0,0,pi/2]});
+      g.cyl(.35,.35,.16,16,{...cast,col:true,at:[x,.64,z],rot:[0,0,pi/2]});
       g.cyl(.39,.39,.043,16,{...steel,at:[x-Math.sign(x)*.08,.64,z],rot:[0,0,pi/2]});
       g.box(.23,.28,.39,{...cast,at:[x,.74,z],bevel:.045});
     }
-    g.box(.22,.34,3.64,{...steel,at:[x,1.02,0]});
+    g.box(.22,.34,3.64,{...steel,col:true,at:[x,1.02,0]});
   }
   for(const z of [-1.23,1.23])g.cyl(.09,.09,1.65,12,{...edge,at:[0,.64,z],rot:[0,0,pi/2]});
   for(const z of [-1.52,0,1.52])g.box(2.57,.19,.28,{...cast,at:[0,1.20,z]});
   for(let i=0;i<8;i++)g.box(2.62,.185,.438,{...oak,at:[0,deck-.093,(i-3.5)*.445],bevel:.015});
   for(const x of [-1.30,1.30])g.box(.080,.20,3.59,{...steel,at:[x,deck-.11,0]});
-  g.colBox(2.7,deck-.30,3.64,{at:[0,(deck+.30)/2,0]});
+  g.colBox(2.69,.185,3.57,{at:[0,deck-.093,0]});
   for(const z of [-2.24,2.24])for(const x of [-.68,.68])
     g.box(.24,.27,.24,{...cast,at:[x,.364,z],rot:[.15*Math.sign(z),0,0]});
 }
@@ -139,14 +139,14 @@ export function craneCarriage(g: Geo) {
     g.box(7.50,.10,.46,{...edge,at:[-1.36,.48,z]});
   }
   for(const x of [-4.76,-2.50,-.32,2.03])g.box(.34,.28,3.37,{...cast,at:[x,.45,0]});
-  g.box(7.60,.14,3.42,{...steel,at:[-1.35,deck-.13,0],layer:T.PLATE});
+  g.box(7.60,.14,3.42,{...steel,col:true,at:[-1.35,deck-.13,0],layer:T.PLATE});
   // Kentledge lies behind both hoisting drums. The stay pins land on the frame
   // beyond the stack, so the bricks aren't carrying the tension in the ties.
   for(let k=0;k<5;k++)g.box(1.80-k*.06,.35,2.80-k*.045,{...cast,
-    at:[-3.58,deck+.10+k*.365,0],bevel:.060,color:k%2?0x67665c:0x5a5e56});
+    at:[-3.58,deck+.10+k*.365,0],col:true,bevel:.060,color:k%2?0x67665c:0x5a5e56});
   for(const z of [-1.16,1.16]){
-    g.beam([-4.75,deck,z],[-2.05,8.05,z*.65],.29,.29,steel);
-    g.beam([.58,deck,z],[-2.05,8.05,z*.65],.36,.38,steel);
+    g.beam([-4.75,deck,z],[-2.05,8.05,z*.65],.29,.29,{...steel,col:true});
+    g.beam([.58,deck,z],[-2.05,8.05,z*.65],.36,.38,{...steel,col:true});
     g.beam([-2.05,8.05,z*.65],[13.01,11.86,z*.54],.095,.105,bronze);
     g.beam([-2.05,8.05,z*.65],[6.48,9.74,z*.74],.105,.12,bronze);
     g.beam([-1.65,1.42,z],[.78,1.42,z],.17,.21,edge);
@@ -163,8 +163,8 @@ export function craneCarriage(g: Geo) {
   for(const side of [-1,1]){
     for(let i=1;i<stations.length;i++){
       const a=stations[i-1],b=stations[i],z0=side*a[3],z1=side*b[3];
-      g.beam([a[0],a[1],z0],[b[0],b[1],z1],.23,.28,steel);
-      g.beam([a[0],a[2],z0],[b[0],b[2],z1],.23,.24,edge);
+      g.beam([a[0],a[1],z0],[b[0],b[1],z1],.23,.28,{...steel,col:true});
+      g.beam([a[0],a[2],z0],[b[0],b[2],z1],.23,.24,{...edge,col:true});
       const foot:Point=i%2?[a[0],a[1],z0]:[a[0],a[2],z0], head:Point=i%2?[b[0],b[2],z1]:[b[0],b[1],z1];
       g.beam(foot,head,.134,.16,steel);
       g.beam([b[0],b[1],z1],[b[0],b[2],z1],.13,.17,cast);
@@ -192,7 +192,7 @@ export function craneCarriage(g: Geo) {
   for(const x of [-2.63,-.64])for(const z of [-1.52,-.43])
     g.box(.105,2.36,.105,{...steel,at:[x,1.90,z]});
   g.box(2.29,.78,1.26,{...steel,at:[-1.64,1.11,-1],layer:T.PLATE});
-  g.box(2.39,.14,1.52,{...steel,at:[-1.64,3.16,-1],rot:[-.075,0,0],color:0x767766});
+  g.box(2.39,.14,1.52,{...steel,col:true,at:[-1.64,3.16,-1],rot:[-.075,0,0],color:0x767766});
   for(const x of [-4.85,-2.87,-.76,1.68])g.box(.07,1.04,.07,{...steel,at:[x,1.20,1.62]});
   for(const y of [1.08,1.69])g.box(6.54,.067,.067,{...edge,at:[-1.59,y,1.62]});
 }
@@ -219,7 +219,7 @@ export function castingLoad(g: Geo) {
       {...cast,color:i%2?0x7b7a6d:0x636a65});
   }
   for(const z of [-.80,.80]){
-    g.box(2.56,.17,.19,{...steel,at:[0,1.23,z]});
+    g.box(2.56,.17,.19,{...steel,at:[0,1.23,z],color:0xa48252});
     for(const side of [-1,1]){
       g.box(.12,1.17,.11,{...bronze,at:[side*1.19,.665,z]});
       g.beam([side*1.19,1.30,z],[side*.15,2.65,side*.14],.068,.076,rope);

@@ -22,8 +22,18 @@ export function startWagonHoist(game: Game) {
     const g=new Geo(); draw(g);
     const mesh=g.mesh(material); mesh.name=name; swing.add(mesh); return mesh;
   }
-  const carriage=part('Slewing jib',craneCarriage);
-  carriage.position.y=c.turn;
+  const upper=new Geo(); craneCarriage(upper);
+  const carriage=upper.mesh(material); carriage.name='Slewing jib';
+  carriage.position.y=c.turn; swing.add(carriage);
+  const bearing=game.physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()
+    .setTranslation(rig.position.x,pad.y+c.turn,rig.position.z));
+  // The deck, stays, kentledge and both jib chords use their actual rectangular
+  // sections. Their local poses follow the same slewing pin as the artwork.
+  for(const {size,pos,quat} of upper.colliders){
+    const piece=RAPIER.ColliderDesc.cuboid(size.x,size.y,size.z)
+      .setTranslation(pos.x,pos.y,pos.z).setRotation(quat).setCollisionGroups(G_WORLD);
+    game.physics.world.createCollider(piece,bearing);
+  }
   const drum=part('Winding drum',windingDrum);
   drum.position.set(-1.73,c.turn+1.70,0);
   const load=part('Wheel tyres and lifting skid',castingLoad);
@@ -57,14 +67,17 @@ export function startWagonHoist(game: Game) {
     const [x,z]=landingPoint(angle);
     pallet.body.setNextKinematicTranslation({x:cx+x,y:pad.y+height+.175,z:cz+z});
     pallet.body.setNextKinematicRotation(swing.quaternion);
+    bearing.setNextKinematicRotation(swing.quaternion);
   }
   applyPose();
+  pallet.body.setRotation(swing.quaternion,true);
+  bearing.setRotation(swing.quaternion,true);
   function send() {
     if(poses.length)return;
     fromHeight=height; fromAngle=angle; elapsed=0;
     if(port==='aloft'){
       destination='wagon';
-      poses.push({angle:c.wagonAngle,height:c.wagonTop,seconds:8.5});
+      poses.push({angle:c.wagonAngle,height:c.wagonTop,seconds:11.25});
     }else if(port==='wagon'){
       destination='bed';
       poses.push({angle,height:5.8,seconds:3.2},{angle:c.bedAngle,height:5.8,seconds:4.4},
@@ -72,7 +85,7 @@ export function startWagonHoist(game: Game) {
     }else{
       destination='aloft';
       poses.push({angle,height:5.8,seconds:3.7},{angle:c.wagonAngle,height:5.8,seconds:4.4},
-        {angle:c.wagonAngle,height:c.parked,seconds:7.1});
+        {angle:c.wagonAngle,height:c.parked,seconds:9.8});
     }
   }
   game.interact.add({
