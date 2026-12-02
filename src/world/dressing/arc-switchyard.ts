@@ -134,9 +134,9 @@ export function feederBed(g: Geo, a: Point, b: Point, height: (x: number, z: num
       raw.flatQuad([p[0],p[1]-.09,p[2]],[q[0],q[1]-.09,q[2]],q,p,.69,.65);
     }
   };
-  const support=(lo:number,hi:number,h0:number,h1:number)=>{
+  const support=(lo:number,hi:number,h0:number,h1:number,t0=0,t1=1)=>{
     const i=skin.vertices.length/3;
-    for(const p of [point(0,lo,h0),point(0,hi,h1),point(1,hi,h1),point(1,lo,h0)])skin.vertices.push(ox+p[0],p[1],oz+p[2]);
+    for(const p of [point(t0,lo,h0),point(t0,hi,h1),point(t1,hi,h1),point(t1,lo,h0)])skin.vertices.push(ox+p[0],p[1],oz+p[2]);
     skin.indices.push(i,i+1,i+2,i,i+2,i+3);
   };
   if(covered){
@@ -174,8 +174,9 @@ export function feederBed(g: Geo, a: Point, b: Point, height: (x: number, z: num
     const split=(index+row)%2===0?.32:.66;
     course(.008,split-.008,lo,hi,.045,.045,tones[(index+row)%5],T.FREESTONE);
     course(split+.008,.992,lo,hi,.045,.045,tones[(index*3+row)%5],T.FREESTONE);
+    support(lo-.01,hi+.01,.045,.045,0,split);
+    support(lo-.01,hi+.01,.045,.045,split,1);
   }
-  for(const side of [-1,1])support(side<0?-4.16:1.58,side<0?-1.58:4.16,.045,.045);
 }
 
 /** A lantern below the mast lets a rider find the relay terminal from the charge path. */
