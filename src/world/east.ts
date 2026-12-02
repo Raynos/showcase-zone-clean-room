@@ -14,6 +14,7 @@ import type { Mob } from '../systems/mobs';
 import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGate } from './layout';
 import { TransferLift } from './transferlift';
 import { freightGateFrame, freightGateLift } from './freightgate';
+import { ShiftBell, shiftBellFrame } from './shiftbell';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
@@ -179,16 +180,8 @@ export function buildEast(game: Game) {
               for(const dy of [0.5,height*0.57,height-0.28])g.cyl(1.38-dy/height*0.57,1.38-dy/height*0.57,0.20,12,{at:[x,5.9+dy,0],color:0x585346,layer:T.METAL});
             }
           }else{
-            // Bronze shift bell between braced oak bents, high above the final encounter.
-            for(const x of [-4.05,4.05]){
-              g.box(0.54,6.8,0.77,{at:[x,9.45,0],color:0x6c5841,layer:T.TIMBER});
-              g.box(0.31,2.40,0.37,{at:[x-Math.sign(x)*0.67,11.52,0.12],rot:[0,0,-Math.sign(x)*Math.PI/4],color:0x645141,layer:T.TIMBER});
-            }
-            g.box(8.9,0.64,0.88,{at:[0,12.74,0],color:0x594b3c,layer:T.TIMBER});
-            g.box(0.41,0.83,0.43,{at:[0,12.03,0],color:0x45473e,layer:T.METAL});
-            g.lathe([[1.70,0],[1.83,0.15],[1.78,0.32],[1.47,0.48],[1.18,0.96],[0.94,1.82],[0.74,2.18],[0.34,2.43],[0.01,2.45]],20,
-              {at:[0,9.32,0],color:0x867852,layer:T.METAL});
-            g.sphere(0.28,9,7,{at:[0,9.26,0],color:0x564b3e,layer:T.METAL});
+            // Bronze shift bell swung on trunnions between braced oak bents, high above the final encounter.
+            shiftBellFrame(g);
           }
         });
         // corner towers
@@ -239,11 +232,14 @@ export class East implements System {
   // gauntlet
   gWave = -1; private gMobs: Mob[] = []; private gDelay = 0; private gRun = 0; private gState: 'idle' | 'pre' | 'fight' | 'between' | 'done' = 'idle';
   private lifts: Array<{ lift: TransferLift, ready: () => boolean }> = [];
+  /** Court III's shift bell: rung as the final wave is called and again when the gauntlet falls. */
+  bell: ShiftBell;
 
   constructor(private game: Game) {
     const g = game, st = g.state, terrain = g.terrain;
     // the gauntlet is an instanced fight: the open world's robots leave a player in its courts alone (systems/mobs.ts)
     g.mobs.instanced.push(() => this.gState !== 'idle' && this.gState !== 'done');
+    { const c = GAUNTLET.courts[2]; this.bell = new ShiftBell(g, c.x, GAUNTLET.y - 0.3, c.z - GAUNTLET.size / 2); }
     // ---- band gate lifts ----
     for (const def of BAND_GATES) {
       const [dx, dz] = gateDir(def), y = terrain.h(def.x, def.z) - 0.2, yaw = yawOf(dx, dz);
@@ -466,6 +462,7 @@ export class East implements System {
     const g = this.game, w = WAVES[i], c = GAUNTLET.courts[w.court], hs = GAUNTLET.size / 2 - 3.4;
     g.hud.banner(w.title.split(' · ')[0].toUpperCase(), w.title.split(' · ')[1] ?? '', 'danger');
     g.sfx('wave_start');
+    if (i === WAVES.length - 1) this.bell.ring(7, 0.85);
     let k = 0;
     const lvl = Math.max(16, Math.min(18, g.state.d.level)), run = this.gRun;
     for (const [kind, n, variant, name] of w.spawns) for (let j = 0; j < n; j++) {
@@ -511,6 +508,7 @@ export class East implements System {
         const first = !st.flag('gauntlet_clear');
         g.hud.banner('GAUNTLET CLEARED', first ? 'The Titan road is open' : 'Well fought', 'level');
         g.sfx('victory_sting'); g.slowMo(0.3, 1.2);
+        this.bell.ring(12, 1.05);
         const c = GAUNTLET.courts[2];
         _v.set(c.x, this.courtFloor() + 1, c.z);
         g.loot.scrip(_v, first ? 900 : 300, 1.8); g.loot.item(_v, 'core', first ? 2 : 1, 1.5); g.loot.item(_v, 'kit', 2, 1.5); g.loot.item(_v, 'cell', 3, 1.5);
@@ -587,6 +585,7 @@ export class East implements System {
     }
     this.updateStorm(rdt);
     this.updateGauntlet(dt);
+    this.bell.update(dt);
     void damp;
   }
 }
