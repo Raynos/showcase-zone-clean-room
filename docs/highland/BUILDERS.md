@@ -17,7 +17,8 @@ The coordinator and two Astra builders use the three Codex CLI slots. Fable has 
 | --- | --- | --- |
 | Western proof range | `e7ddd5e`, `67f3e6a`, `284f1f6` | [R1 and three matched player views](proof-range.jpg). All nine targets and ten Target Rush hits registered in both tested viewports. The west builder has moved to the riding circuit. |
 | Riding circuit | `e0d7c8a`, `0a1a46f` | [Pickup, start and first bell](riding-circuit.jpg). A mounted lap crossed all 12 rings in 27.92 seconds. A missed first checkpoint added three seconds and left the bell still. |
-| Rivet Row | `8071c90`, `6a97e87` | [Yard, approach and calibration](rivet-works.jpg). A drum hit followed by an eye hit advanced Pell’s quest. The east builder has moved to the Slagworks. |
+| Rivet Row | `8071c90`, `6a97e87` | [Yard, approach and calibration](rivet-works.jpg). A drum hit followed by an eye hit advanced Pell’s quest. A second run followed both camp fights to 2/2 ready. |
+| Slagworks | `34c5a02`, `f7f3caf`, `1ce0b2a` | [Cast house and haul road](slagworks-road.jpg). Hot Delivery reached all four gates at 400/400 HP. The east builder has moved on to Arc Field. |
 | Court III | `6b0d7c6`, `e98a4e6`, `939f4e5`, `6239c5a` | [Passage, bell and final wave](court-three.jpg). The Court II approach was also tested in waves three and four. Holding west carried the player through the opening and started wave five at 3.8 seconds. |
 | Crate Titan | `8b2ba70`, `d1d9a44` | [Five matched game views](machines/titan-firebox.jpg). The test exercised two, three and four vent sectors and checked damage on either side of a sector boundary. |
 

@@ -68,9 +68,15 @@ Red shale and pale sandstone run through the eastern rim. Gullies between the ne
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
 
+### Slagworks and Cinder Gate
+
+The cast house overlooks a pitched haul road of 858 freestone flags. Six grated inlets drain the verges. In clear weather the crown dries while water remains at the sumps and quench outlet. The collision surface follows the camber across the mortar and grates. On a level-11 run the player walked from Okoro through all four Hot Delivery checkpoints and finished with 400 of 400 HP. Of 3,432 stone samples, the middle 90% fell within 6 mm of the collision surface. The sunset still casts a pronounced violet tint over the district. [Daylight, dusk and delivery](slagworks-road.jpg)
+
 ### Rivet Row
 
 Rook crosses the plate-wagon spur on setts laid between the rails. Three frames sit in assembly jigs beneath a hoist runway. A finishing press occupies the last bay. The approach walk from Pell crossed the rails and reached the camp over 67.8 m. A level-14 character struck a camp Riveter’s drum and then its eye. Calibration advanced from zero to one of two at the second hit. The character finished at 347 of 484 HP. Repeating the drum hit and finishing with a body shot gave no additional credit. The foreground crossing and press have changed considerably. The cliffs and broad yard still lack the depth of the target. [R1, current yard, target and both hits](rivet-works.jpg)
+
+A subsequent level-14 run took on two naturally spawned level-13 Riveters in separate camps. Landing a drum shot followed by an eye shot on each brought Calibration to **2/2, ready to turn in**. The player survived the second fight with 14 of 484 HP. [The two targets and final quest progress](rivet-calibration.jpg)
 
 ### Gauntlet, Court III
 
