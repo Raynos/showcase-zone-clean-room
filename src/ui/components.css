@@ -22,7 +22,7 @@
   font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--text); text-shadow: var(--ts);
   transition: transform var(--t-press), filter var(--t-press); }
 .pn-btn.pri { --rimg: var(--rim-warm); --faceg: var(--face-warm); color: #2a1406; text-shadow: 0 1px 0 rgba(255, 217, 168, .6); }
-.pn-btn.pri::before { box-shadow: inset 0 2px 2px rgba(255, 255, 255, .6), inset 0 -9px 12px rgba(106, 36, 0, .5); }
+.pn-btn.pri::before { box-shadow: var(--lit); }
 .pn-btn.pri .pn-scrip { color: #2a1406; }
 /* a price in a list row: gold on dark. Orange is kept for the one action a screen is for. */
 .pn-btn.buy { --rimg: var(--rim-gold); --faceg: linear-gradient(180deg, #33290f, #171208); color: var(--gold); }
@@ -55,9 +55,9 @@
 
 /* round glass button: close, back, map controls. A small sibling of the action buttons. */
 .pn-rb { flex: none; width: var(--hit); height: var(--hit); border-radius: 50%; display: grid; place-items: center; position: relative; color: var(--text-2);
-  background: conic-gradient(from 215deg, #aab3bf, #323943 20%, #7a8491 44%, #1a1e24 68%, #b9c1cc 88%, #aab3bf); box-shadow: 0 3px 8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .55);
+  background: var(--rim); box-shadow: 0 3px 8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .55);
   transition: transform var(--t-press), filter var(--t-press); }
-.pn-rb::before { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: radial-gradient(circle at 36% 22%, #4a5562 0%, #1d222a 46%, #0b0e12 100%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .7), inset 0 2px 3px rgba(255, 255, 255, .2), inset 0 -6px 10px rgba(0, 0, 0, .55); }
+.pn-rb::before { content: ''; position: absolute; inset: 2.5px; border-radius: 50%; background: var(--face); box-shadow: var(--lit); }
 .pn-rb > * { position: relative; }
 .pn-rb svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
 .pn-rb.cy { color: var(--cyan); }
@@ -72,7 +72,7 @@
 .pn-scrip.short { color: #ff8a6a; }
 .pn-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; line-height: 1; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap;
   color: #fff; background: #0a0d11e6; border: 1px solid rgba(255, 255, 255, .22); }
-.pn-tag.gold { color: #1d1005; background: linear-gradient(180deg, #ffe08a, #e0a52a); border-color: #fff3c4; }
+.pn-tag.gold { color: #1d1005; background: var(--face-warm); border-color: #b09a74; }
 .pn-tag.cy { color: #c9f9ff; border-color: rgba(94, 240, 255, .5); }
 .pn-tag.warm { color: #ffe3bf; border-color: rgba(255, 185, 104, .6); }
 .pn-tag.green { color: #c8ffe0; border-color: rgba(125, 255, 176, .5); }
@@ -205,8 +205,8 @@ div.maxed { min-width: 64px; text-align: center; font-size: 12px; font-weight: 8
 .pn-stats { display: grid; gap: 8px; }
 .pn-stat { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 9px 12px 9px 9px; --c: 8px; }
 .pn-disc { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; position: relative; color: var(--dc, var(--orange));
-  background: conic-gradient(from 215deg, #aab3bf, #323943 20%, #7a8491 44%, #1a1e24 68%, #b9c1cc 88%, #aab3bf); box-shadow: 0 2px 5px rgba(0, 0, 0, .7); }
-.pn-disc::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle at 36% 22%, #4a5562 0%, #1d222a 46%, #0b0e12 100%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dc, #ff9a3c) 70%, transparent), inset 0 0 10px color-mix(in srgb, var(--dc, #ff9a3c) 25%, transparent); }
+  background: var(--rim); box-shadow: 0 2px 5px rgba(0, 0, 0, .7); }
+.pn-disc::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: var(--face); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dc, #ff9a3c) 70%, transparent), inset 0 0 10px color-mix(in srgb, var(--dc, #ff9a3c) 25%, transparent); }
 .pn-disc > * { position: relative; }
 .pn-disc.cy { --dc: var(--cyan); } .pn-disc.gold { --dc: var(--gold); } .pn-disc.dim { --dc: #7c838d; } .pn-disc.green { --dc: var(--green); }
 .pn-disc.sm { width: 34px; height: 34px; }

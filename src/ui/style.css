@@ -4,7 +4,7 @@
 @import './tokens.css';
 #ui { position: fixed; inset: 0; pointer-events: none; font-family: var(--font); color: var(--text); overflow: hidden; z-index: 10;
   font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
-  --glass: rgba(13, 16, 21, .44); --glass-2: rgba(10, 13, 17, .6); --hair: rgba(255, 255, 255, .3); --hair-2: rgba(255, 255, 255, .16);
+  --glass: rgba(29, 32, 26, .58); --glass-2: rgba(24, 27, 22, .72); --hair: rgba(223, 211, 180, .43); --hair-2: rgba(203, 193, 161, .26);
   --tsh: 0 1px 2px rgba(0, 0, 0, .85), 0 0 6px rgba(0, 0, 0, .5); }
 #ui * { box-sizing: border-box; }
 #ui button { font-family: inherit; color: inherit; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: none; }
@@ -214,7 +214,7 @@ html[data-motion=reduced] .tm .mc.weak { animation: none; }
 .bossbar { position: relative; width: 100%; text-align: center; opacity: 0; transition: opacity .4s; }
 .bossbar.on { opacity: 1; pointer-events: auto; }
 .bossbar.down { transform: scale(.985); }
-.bossbar .bn { font-size: 15px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #ffcf8a; text-shadow: 0 0 14px #ff7a1a, 0 2px 3px #000; }
+.bossbar .bn { font-size: 15px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #efdcac; text-shadow: 0 1px 2px #16170f, 0 0 5px #171910; }
 .bossbar .bar { height: 9px; margin-top: 4px; border-radius: 4px; }
 .bossbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), #000a calc(33.333% - 1px) 33.333%); }
 .bossbar .bs { font-size: 9.5px; font-weight: 700; letter-spacing: .2em; color: var(--dim); margin-top: 4px; text-transform: uppercase; text-shadow: var(--tsh); }
@@ -305,10 +305,18 @@ html[data-motion=reduced] .tracker .q.in, html[data-motion=reduced] .tracker .q.
 .abtn .ico { position: relative; display: grid; place-items: center; transition: opacity .15s; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .7)); }
 .abtn .ico svg { width: calc(var(--d) * .46); height: calc(var(--d) * .46); }
 /* the primary */
-#ui .abtn.atk { --tint: #2a1406; }
-/* warm glass, not a painted disc: the ground shows through it, as it does through the references' primary */
-.abtn.atk:not(.in-bar) .face { background: radial-gradient(circle at 50% 28%, rgba(220, 195, 150, .88), rgba(171, 139, 94, .84) 52%, rgba(128, 97, 66, .84)); box-shadow: inset 0 0 0 1.5px rgba(255, 238, 214, .85), 0 1px 4px rgba(38, 31, 25, .26), 0 2px 8px rgba(0, 0, 0, .3); }
-.abtn.atk .ico { filter: drop-shadow(0 1px 0 rgba(255, 226, 190, .6)); }
+#ui .abtn.atk { --tint: #f2dfb0; }
+/* A brass register ring on a dark instrument face. The centre stays translucent over the world. */
+.abtn.atk:not(.in-bar) .face {
+  background: linear-gradient(135deg, #4a4938d9, #252a21d4 65%, #32352bde);
+  box-shadow: inset 0 0 0 1px #d2bc91, inset 0 0 0 3px #66573f, inset 0 0 0 4px #ad9877, 0 1px 3px #080b078c;
+}
+.abtn.atk:not(.in-bar) .face::before {
+  content: ''; position: absolute; inset: 5px; border-radius: inherit; pointer-events: none;
+  background: repeating-conic-gradient(from -1deg, #d5c49a 0deg 2deg, transparent 2deg 45deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+}
+.abtn.atk .ico { filter: drop-shadow(0 1px 1px #0c100b); }
 .abtn.atk .ico svg { width: calc(var(--d) * .44); height: calc(var(--d) * .44); stroke-width: 2.2; }
 /* a reload sweeps the primary, and the reload button counts it down */
 .abtn.atk:not(.in-bar) .cdt { display: none; }
@@ -389,15 +397,15 @@ html[data-motion=reduced] .tracker .q.in, html[data-motion=reduced] .tracker .q.
 .hb-g { display: flex; gap: 5px; padding: 5px; border-radius: 13px; background: rgba(9, 12, 16, .5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 .hb-g:not(:has(.abtn:not([style*="display: none"]))) { display: none; }
 #ui .abtn.in-bar { position: relative; --d: 50px; margin: 0; border-radius: 9px; }
-.abtn.in-bar .face { background: linear-gradient(180deg, rgba(45, 52, 62, .92), rgba(17, 21, 27, .94)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .17), inset 0 1px 0 rgba(255, 255, 255, .16); animation: none; }
-.abtn.in-bar.atk .face { background: linear-gradient(180deg, #ffc98a, #f78d30 50%, #cf5a12); box-shadow: inset 0 0 0 1px #ffe9cf, 0 0 14px rgba(255, 122, 26, .3); }
+.abtn.in-bar .face { background: var(--face); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .17), inset 0 1px 0 rgba(255, 255, 255, .16); animation: none; }
+.abtn.in-bar.atk .face { background: var(--face); box-shadow: inset 0 0 0 1px #bfaa80, inset 0 0 0 3px #252a21; }
 .abtn.in-bar.sk .face { box-shadow: inset 0 0 0 1px rgba(94, 240, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .16); }
 .abtn.in-bar.kit .face { box-shadow: inset 0 0 0 1px rgba(125, 255, 176, .4), inset 0 1px 0 rgba(255, 255, 255, .16); }
 .abtn.in-bar:hover .face { filter: brightness(1.25); }
 .abtn.in-bar .ico svg { width: 24px; height: 24px; }
 .abtn.in-bar .ring, .abtn.in-bar .oda, .abtn.in-bar::before { display: none; }
 .abtn.in-bar .key { display: block; position: absolute; left: 4px; top: 2px; font-style: normal; font-size: 9.5px; font-weight: 800; letter-spacing: .02em; color: #fff; opacity: .9; text-shadow: 0 1px 2px #000, 0 0 3px #000; z-index: 2; }
-.abtn.in-bar.atk .key { color: #2a1406; text-shadow: 0 1px 0 rgba(255, 226, 190, .6); }
+.abtn.in-bar.atk .key { color: #efddb8; text-shadow: var(--ts); }
 .abtn.in-bar .cnt { left: auto; right: 3px; bottom: 2px; translate: none; min-width: 0; height: auto; padding: 0; background: none; font-size: 11px; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .abtn.in-bar .cdt { font-size: 17px; }
 /* Overdrive in the bar: the meter fills the slot, and the slot lights when it is full */

@@ -24,21 +24,20 @@
   --ink-0: #07090c; --ink-1: #0b0e12; --ink-2: #14171c; --ink-3: #1d222a; --ink-4: #2a313b; --steel: #4a5562;
   --text-2: #d9d3c8; --text-3: #8f97a2; --text-off: #636a75;
   --stroke: rgba(255, 255, 255, .13); --stroke-2: rgba(255, 255, 255, .24); --stroke-0: rgba(255, 255, 255, .07);
-  /* glass faces */
-  --face: linear-gradient(180deg, #2b323c 0%, #1a1f26 46%, #10141a 100%);
-  --face-well: linear-gradient(180deg, #0c0f13, #14181e);
-  --face-warm: linear-gradient(180deg, #d4bb8b 0%, #b18d59 44%, #836143 100%);
-  --face-cyan: linear-gradient(180deg, #bdd0c9 0%, #90aca7 46%, #557a78 100%);
+  /* Blackened iron, rubbed brass and book cloth. Signal colours live above. */
+  --linen: url('/tex/canvas.webp') center / 168px 168px repeat;
+  --face: linear-gradient(110deg, #35372e, #232724 55%, #20231f);
+  --face-well: linear-gradient(170deg, #151813, #20241e);
+  --face-warm: linear-gradient(110deg, #d2bc92, #c0a476 54%, #b39870);
+  --face-cyan: linear-gradient(110deg, #b8c8b9, #829e93);
   --face-danger: linear-gradient(180deg, #ff8a6a 0%, #e0452a 50%, #a3200f 100%);
-  /* bevelled rims: the buttons' conic metal, unrolled for straight edges */
-  --rim: linear-gradient(145deg, #aab3bf 0%, #323943 24%, #7a8491 50%, #1a1e24 76%, #b9c1cc 100%);
-  --rim-soft: linear-gradient(145deg, #6d7682 0%, #2a3038 30%, #4a525d 55%, #171a20 80%, #707986 100%);
-  --rim-warm: linear-gradient(145deg, #fff1da 0%, #c96a1e 26%, #ffd9a8 50%, #873808 76%, #fff4e2 100%);
-  --rim-cyan: linear-gradient(145deg, #e2fdff 0%, #1aa6c9 28%, #a6f8ff 52%, #0c6079 78%, #d6fcff 100%);
-  --rim-gold: linear-gradient(145deg, #fff3c4 0%, #b8860b 28%, #ffe08a 52%, #7a5604 78%, #fff3c4 100%);
-  /* what the light does to a face */
-  --lit: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -8px 12px rgba(0, 0, 0, .34);
-  --lit-well: inset 0 2px 5px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(0, 0, 0, .5);
+  --rim: linear-gradient(125deg, #8d8978, #484940 30%, #696758 65%, #343830);
+  --rim-soft: linear-gradient(125deg, #656455, #373b32 38%, #4d5045 70%, #282d26);
+  --rim-warm: linear-gradient(125deg, #c4ae7f, #766147 42%, #a18a63 76%, #69563c);
+  --rim-cyan: linear-gradient(125deg, #9ab5a5, #496861 45%, #789589);
+  --rim-gold: var(--rim-warm);
+  --lit: inset 0 1px 0 #ededce12, inset 0 -1px 0 #0b0d0a99;
+  --lit-well: inset 0 2px 4px #0d100bd9, inset 0 0 0 1px #151711b3;
 
   /* ---- rarity */
   --r-common: #d8dde4; --r-uncommon: #a9d1ca; --r-rare: #dfb87b; --r-epic: #bb9bc1;
