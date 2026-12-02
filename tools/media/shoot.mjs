@@ -35,6 +35,8 @@ const URL0 = opt('url', 'http://localhost:5211').replace(/\/$/, '');
 const OUT = resolve(opt('out', join(ROOT, 'docs/media')));
 const EXTRA = opt('q', '');
 const ONLY = opt('view', '').split(',').filter(Boolean);
+// Frames are driven through CDP, so a long shoot generates no CLI input.
+process.env.AGENT_BROWSER_IDLE_TIMEOUT_MS ??= '0';
 const SESSION = process.env.MEDIA_SESSION || 'media';
 
 const load = (file, name) => new Function('window', readFileSync(join(HERE, file), 'utf8') + '; return ' + name + ';')({});
@@ -91,7 +93,7 @@ async function stage(item, v) {
     await P.eval(`MEDIA.start(${JSON.stringify(item.id)}, ${JSON.stringify(v)})`);
     let st = '';
     for (let i = 0; i < 1200; i++) {
-      st = await P.eval('MEDIA.status').catch(() => 'noload');
+      st = await P.eval('window.MEDIA?.status');
       if (st === 'done' || st === 'error') break;
       await sleep(250);
     }
