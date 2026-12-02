@@ -137,6 +137,13 @@ def build(model: kit.Model, tex=512, ao_dist=0.3, edge_dist=0.03, samples=48, ma
     tex_path = os.path.join(OUT, model.name + '.webp')
     rgba[..., 3] = np.maximum(rgba[..., 3], 3.0 / 255.0)   # lossy WebP discards colour under alpha 0
     bake.save_rgba(rgba, tex_path, quality)
+    # Atlas packing changes when a model gains a seam or a new piece of kit.
+    # Generate its streaming paint from this same bake, with coverage in alpha.
+    preview = os.path.join(OUT, 'preview', model.name + '.webp')
+    if os.path.isfile(preview):
+        step = tex // 256
+        small = rgba.reshape(256, step, 256, step, 4).mean(axis=(1, 3))
+        bake.save_rgba(small, preview, min(quality, 80))
     add_export_attributes(obj, model)
     aobj = rig(obj, model)
     glb = os.path.join(OUT, model.name + '.glb')

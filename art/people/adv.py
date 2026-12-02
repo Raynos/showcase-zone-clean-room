@@ -78,7 +78,10 @@ def wmap(m, tag, ws):
     return [(obn(m, tag, b), w) for b, w in ws]
 
 
-def plate(m, slot='body', texel=1.0, metal=0.65, rough=0.42): return m.mat(slot=slot, surf='paint', metal=metal, rough=rough, emit=0.0, texel=texel)
+def plate(m, slot='body', texel=1.0, metal=0.66, rough=0.57):
+    # A blued sheet retains its oxide across the face. The folded, polished
+    # edges are separate geometry, including on both sides of the thin visor.
+    return m.mat(slot=slot, surf='metal', metal=metal, rough=rough, emit=0.0, texel=texel)
 def trim(m, texel=0.8): return m.mat(slot='trim', surf='metal', metal=0.9, rough=0.34, emit=0.0, texel=texel)
 def gem(m, emit=1.5, texel=0.6): return m.mat(slot='glow', surf='glow', metal=0.0, rough=0.4, emit=emit, texel=texel)
 
@@ -245,6 +248,43 @@ def headgear(m):
 
 
 # ---- body ------------------------------------------------------------------------------------
+def quilted_jack(m, ys, far):
+    """Stuffed channels narrow at the waist and flare over the ribs. The
+    centre front opens along an overlapping bound placket with horn toggles."""
+    seg = 12 if far else 72
+    rings, weights = [], []
+    for y in ys:
+        _, rx, front, back, cz, power = row_at(y)
+        angle = np.arange(seg) * (2 * PI / seg)
+        # Six vertices across a quilted channel resolve its rounded stuffing
+        # and the pinched stitch line between adjacent lengths of batting.
+        flute = (0.5 - 0.5 * np.cos(12 * angle + 3.7 * (y - 1.17))) ** 0.65
+        plain = B.ell(y, rx, front, cz=cz, seg=seg, p=power, rzb=back)
+        radius = 0.016 + (0.004 if far else .010 * flute)
+        rings.append([(x + np.sin(a)*r, py, z + np.cos(a)*r)
+                      for (x, py, z), a, r in zip(plain, angle, np.broadcast_to(radius, (seg,)))])
+        weights.append(wmap(m, 'gambeson', B.w_torso(y)))
+    with Opt(m, 'gambeson', 'chest'):
+        B.wloft(m, rings, weights, close_start=False, close_end=True)
+        B.cloth(m, 'top2', 0.9)
+        rows = [[(x, y, B.chest_z(y, x) + .030) for x in (-.028, -.017, .012)]
+                for y in ys]
+        wgrid(m, rows, weights, (0, 1.2, 0))
+    if far:
+        return
+    for y in (1.095, 1.205, 1.315):
+        parent = max(B.w_torso(y), key=lambda w: w[1])[0]
+        with Opt(m, 'gambeson', parent):
+            z = B.chest_z(y, 0) + .032
+            B.leather(m, 'leather', 0.8)
+            m.tube([(-.041, y+.005, z-.008), (-.017, y+.009, z+.003),
+                    (.024, y+.005, z+.008), (.029, y, z+.004),
+                    (.020, y-.005, z+.004), (-.041, y-.006, z-.008)], .0025, seg=5)
+            m.fixed(0x544536, surf='wood', rough=.63, texel=.8)
+            m.tube([(.017, y-.016, z+.003), (.023, y, z+.005),
+                    (.031, y+.015, z+.002)], .005, seg=7, r_end=.003)
+
+
 def body_armour(m):
     YS = [1.035, 1.07, 1.12, 1.18, 1.24, 1.29, 1.33, 1.362, 1.385]
     YS_FAR = [1.035, 1.12, 1.24, 1.33, 1.385]
@@ -265,12 +305,14 @@ def body_armour(m):
     # gambeson: quilted cloth with a skirt to the thigh and a padded collar
     for lod, far in NEAR_FAR:
         seg = 8 if far else 16
-        B.cloth(m, 'body2', 0.5 if far else 1.0).mat(lod=lod); B.region(m, 'none')
-        shell(m, 'gambeson', YS_FAR if far else YS, 0.015, seg, close_top=True)
+        B.cloth(m, 'top', 0.5 if far else 1.0).mat(lod=lod); B.region(m, 'none')
+        quilted_jack(m, YS_FAR if far else YS, far)
+        B.cloth(m, 'top', 0.5 if far else 1.0).mat(lod=lod)
         with Opt(m, 'gambeson', 'hips') as hb:
             R = [(1.03, 0.012), (0.96, 0.02), (0.86, 0.03), (0.8, 0.036), (0.8, 0.02)]
             B.wloft(m, [hip_ring(y, g, seg) for y, g in R], [(hb, 1.0)], close_start=False, close_end=False)
         with Opt(m, 'gambeson', 'chest'):
+            B.cloth(m, 'top2', 0.8)
             m.loft([B.ell(y, r, r * 0.96, cz=-0.004, seg=seg) for y, r in ((1.39, 0.098), (1.425, 0.112), (1.45, 0.105), (1.45, 0.09))], close_start=False, close_end=False)
     m.mat(lod=0)
 
@@ -389,30 +431,45 @@ def body_armour(m):
 
 # ---- arms ------------------------------------------------------------------------------------
 def pauldron(m, tag, s, k, R=1.0, lames=1, wing=False):
-    """A domed cop over the shoulder with lames under it (arm bones hang half a turn round: outside is -k X here)."""
+    """An open shoulder shell with nested lames. The scapular cutout leaves the arm free to rise."""
     with Opt(m, tag, 'armU_' + s, local=True):
-        m.push(at=(-k * 0.03 * R, -0.004, 0), rot=(0, 0, k * 0.4))
-        sc = (1.04 * R, R, 1.14 * R)
+        m.push(at=(-k * .022, -.005, 0), rot=(0, 0, k * .26), scale=R)
         for lod, far in NEAR_FAR:
-            seg = 6 if far else 10
-            plate(m, 'body', 0.5 if far else 1.2).mat(lod=lod)
-            if far:
-                m.lathe([(0.12, -0.03 - 0.065 * lames), (0.132, -0.024), (0.094, 0.06), (0.0, 0.088)], seg, scale=sc, cap=False)
-            else:
-                m.lathe([(0.108, -0.03), (0.128, -0.034), (0.132, -0.024), (0.122, 0.022), (0.094, 0.06), (0.047, 0.083), (0.0, 0.088)], seg, scale=sc, cap=False)
-                plate(m, 'body2', 1.0)
-                for i in range(lames):
-                    y = -0.036 - i * 0.062
-                    m.lathe([(0.104 - i * 0.004, y - 0.064), (0.116 - i * 0.004, y - 0.066), (0.121 - i * 0.004, y - 0.056), (0.121 - i * 0.004, y), (0.11, y + 0.004)], seg, scale=sc, cap=False)
-                trim(m, 0.7)
-                m.lathe([(0.129, -0.04), (0.139, -0.034), (0.136, -0.022), (0.127, -0.02)], seg, scale=sc, cap=False)
+            angles = np.linspace(-2.04, 2.04, 7 if far else 19)
+
+            def rim(radius, height, cut=0):
+                ring = []
+                for a in angles:
+                    inward = (1 - math.cos(a)) * .5
+                    lift = cut * inward + .008 * math.sin(a) ** 2
+                    ring.append((-k * radius * math.cos(a), height + lift,
+                                 1.12 * radius * math.sin(a)))
+                return ring
+
+            for ix in range(lames, -1, -1):
+                plate(m, 'body' if ix == 0 else 'body2', .55 if far else 1.15).mat(lod=lod)
+                if ix == 0:
+                    rows = [rim(.008, .084), rim(.060, .069), rim(.108, .034, .014),
+                            rim(.130, -.016, .047), rim(.125, -.025, .049)]
+                else:
+                    y, r = -.048*ix, .125 - .005*ix
+                    rows = [rim(r-.005, y+.043, .036), rim(r+.003, y+.013, .048),
+                            rim(r, y-.025, .053), rim(r-.005, y-.03, .053)]
+                B.grid(m, rows, (0, -.04, 0))
+                if ix == 0 and not far:
+                    trim(m, .7)
+                    m.tube(rows[-2], .0035, seg=5)
+            if not far:
+                # The pivot rivets pass through the overlapping plates on both flanks.
+                trim(m)
+                for side in (-1, 1):
+                    m.bolt((-k*.055, -.006, side*.122), .009, (-k*.4, 0, side*.91))
             if wing:
-                # a standing plate by the neck
-                plate(m, 'body', 0.5 if far else 1.0)
-                m.box(0.014, 0.1, 0.17, at=(k * 0.06, 0.1, 0), rot=(0, 0, k * 0.5), bevel=0 if far else 0.005)
-        if wing:
-            gem(m, 1.6).mat(lod=0)
-            m.sphere(0.022, 6, 4, at=(-k * 0.118 * 1.04, 0.012, 0.0), scale=(0.6, 1.2, 1.2))
+                # The standing flange follows the upper rim and turns out at its lip.
+                plate(m, 'body2', .7)
+                edge = [(-k*.011, .068, z) for z in (-.077,-.046,0,.053,.079)]
+                top = [(x+k*.018, y+.027+.029*(1-abs(z)/.079), z) for x,y,z in edge]
+                B.grid(m, [edge, top, [(x+k*.006,y+.001,z) for x,y,z in top]], (-k*.05,.04,0))
         m.pop()
     m.mat(lod=0)
 

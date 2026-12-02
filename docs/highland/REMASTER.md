@@ -71,3 +71,7 @@ The release check on `5f37a2b` passed all 28 assertions, including the clean bui
 The HUD material study covers the title, combat controls, dialogue and equipment. Ambient conversation stays in the full chat log. A reply addressed to Rook raises the badge. A tuning left in the pack can be compared and fitted after reload. [HUD study](hud-materials.jpg) · [Quiet-HUD check](../../tools/highland/check-quiet-hud.mjs) · [Salvage check](../../tools/highland/check-salvage.mjs)
 
 The concept still has more convincing cloth weight, varied masonry and atmospheric depth. The clearest differences are visible in Rook’s shoulders, the outlines of distant grass clumps, and how the limestone meets the skyline. [Art direction and production plan](../HIGHLAND-FOUNDRY.md) · [Ten findings from review R1 and their current disposition](R1-FOLLOWUP.md)
+
+### Travelling adventurers
+
+The three recruits share a channel-quilted jack with a bound opening and horn toggles. The closer view resolves the sewn channels, and the distant version keeps the padded silhouette. The heavier kits have open-backed shoulder plates with overlapping lames. The blued steel retains its finish across thin parts such as Nyx Carrow’s visor and thigh guards. All thirteen adventurers were inspected from front and back in the game renderer. The paired images use the same camera and idle pose. [Pip, Dace and Nyx](travelling-company.jpg)
