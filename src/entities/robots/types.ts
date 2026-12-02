@@ -19,7 +19,7 @@ export interface RobotLook {
   variant: RobotVariant;
   /** uniform scale multiplier on top of the kind's base size (elites ~1.5) */
   scale?: number;
-  /** Outdoor ground under a mite's feet or a crawler's tracks and tines. Interior floors and preview rigs are level. */
+  /** Outdoor ground under the robot's feet and working equipment. Interior floors and preview rigs are level. */
   groundAt?: (x: number, z: number) => number;
 }
 
@@ -48,6 +48,9 @@ export interface RobotPose {
   sweepYaw?: number;
   /** The arena is accepting strikes on the Titan’s planted hammer. */
   plantedFist?: boolean;
+  /** Progress of Unit 7’s shift clock and the position of its overtime flag. */
+  deadline?: number;
+  overtime?: boolean;
   /**
    * What kind of attack a 'windup' is building to, when the rig has a pose of its own for it:
    * 'channel' (a held beam: the Plumb Drone locks on and hangs dead still) or 'spin' (a sweeping

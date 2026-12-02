@@ -532,6 +532,11 @@ export class Deadline extends Trick {
   override onHit(h: HitInfo) { if (h.weak === 'WHISTLE' && this.over <= 0) { this.clock = Math.max(0, this.clock - 0.2); this.word('WHISTLE HIT', 'miss'); } }
   private endOver() { this.over = 0; this.m.dmg = this.base; this.speedMul = 1; }
   update(dt: number) {
+    this.advance(dt);
+    this.m.pose.deadline = this.overtime ? 1 : Math.min(1, this.clock);
+    this.m.pose.overtime = this.overtime;
+  }
+  private advance(dt: number) {
     const g = this.g, m = this.m;
     if (this.over > 0) {
       this.over -= dt;
