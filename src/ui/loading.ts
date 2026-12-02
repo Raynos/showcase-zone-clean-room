@@ -37,9 +37,6 @@ export interface Loading { done(): Promise<void>; fail(msg: string): void }
 
 export function mountLoading(root: HTMLElement): Loading {
   root.className = 'ld';
-  root.style.backgroundImage = 'linear-gradient(180deg,rgba(15,21,22,.52),rgba(10,15,18,.86)),url("ui/highland-brasswick.webp")';
-  root.style.backgroundSize = 'cover';
-  root.style.backgroundPosition = 'center';
   root.innerHTML = `<div class="ld-top"><div class="bt-word" data-w="CRATEFALL">CRATEFALL</div><div class="ld-sub">Highland Foundry</div></div>
     <div class="ld-toy"><canvas></canvas><div class="ld-score"><b>Stack 0</b><small>${TAP} to drop a crate</small></div></div>
     <div class="ld-lore bev"><small></small><p></p><div class="ld-dots">${LORE.map(() => '<i></i>').join('')}</div></div>
