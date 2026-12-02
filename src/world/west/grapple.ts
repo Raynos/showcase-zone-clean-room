@@ -15,6 +15,7 @@ import { T } from '../../gfx/textures';
 import { Course } from '../../systems/world';
 import { PADS, PAL } from '../layout';
 import { barrel, cloth, crate, crateStack, fence, lampPost, pixelText } from '../props';
+import { cableHouse, cableTrolley, terminalTrestle } from './grapple-terminal';
 import { B, PI, Rope, courseSign, hdr, hiddenCog } from './kitB';
 
 const GP = PADS.grapple, Y0 = GP.y;
@@ -121,7 +122,8 @@ export function build(game: Game) {
   landing(game);
   const cx = (GP.x0 + GP.x1) / 2, cz = (GP.z0 + GP.z1) / 2;
   // towers
-  for (const p of PLATS) tower(chunks.solid(p.x, p.z), p, Math.min(terrain.h(p.x, p.z), Y0) - 0.1, r);
+  for (const p of PLATS.slice(0, -1)) tower(chunks.solid(p.x, p.z), p, Math.min(terrain.h(p.x, p.z), Y0) - 0.1, r);
+  terminalTrestle(game, TOPP);
   // masts beside each hop
   ANCHORS.forEach((a, i) => {
     const p0 = PLATS[i], p1 = PLATS[i + 1], dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz) || 1;
@@ -153,21 +155,8 @@ export function build(game: Game) {
   // zip gantry on the top tower
   {
     const g = chunks.solid(TOPP.x, TOPP.z), lg = chunks.leaf(TOPP.x, TOPP.z), hs = TOPP.s / 2;
-    g.at(TOPP.x, TOPP.top, TOPP.z, 0, () => {
-      for (const sx of [-1, 1]) g.box(0.26, 4.2, 0.26, { at: [sx * 1.7 + 0.6, 2.1, hs - 0.2], color: PAL.slateDark, layer: T.METAL, col: true });
-      g.box(4.0, 0.3, 0.34, { at: [0.6, 4.1, hs - 0.2], color: PAL.orangeDeep, layer: T.METAL });
-      g.cyl(0.26, 0.26, 0.14, 10, { at: [0.6, 3.56, hs - 0.2], rot: [0, 0, PI / 2], color: 0xc9973a, layer: T.METAL });
-      g.box(3.4, 0.8, 0.1, { at: [0.6, 4.75, hs - 0.2], color: PAL.slateDeep, layer: T.PANEL });
-      g.push().translate(0.6, 4.75, hs - 0.14); pixelText(g, 'ZIPLINE > BRASSWICK', 0.05, { color: PAL.cyan, emit: 1.8 }); g.pop();
-      g.push().translate(0.6, 4.75, hs - 0.26).rotateY(PI); pixelText(g, 'HOLD ON', 0.09, { color: PAL.amber, emit: 1.8 }); g.pop();
-      // a rail on the east side only: the swing in arrives over the south-west corner
-      for (const [x, z, w, d] of [[hs - 0.08, 0, 0.08, TOPP.s]] as const) {
-        g.box(w, 0.08, d, { at: [x, 1.05, z], color: PAL.orange, layer: T.METAL });
-        g.box(w, 0.06, d, { at: [x, 0.55, z], color: PAL.slateDark, layer: T.METAL });
-        g.colBox(Math.max(w, 0.14), 1.1, Math.max(d, 0.14), { at: [x, 0.55, z] });
-      }
-      for (const sz of [-1, 0, 1]) g.box(0.1, 1.1, 0.1, { at: [hs - 0.08, 0.55, sz * (hs - 0.08)], color: PAL.slateDark, layer: T.METAL });
-    });
+    const cableYaw = Math.atan2(ZIP_B.x - ZIP_A.x, ZIP_B.z - ZIP_A.z);
+    g.at(TOPP.x, TOPP.top, TOPP.z, 0, () => cableHouse(g, hs, cableYaw));
     lg.push().translate(TOPP.x - 1.1, TOPP.top + 5.9, TOPP.z + hs - 0.2); cloth(lg, 1.9, 1.0, PAL.orange, 'flag', 0.55, PAL.cyan); lg.pop();
     g.box(0.08, 1.9, 0.08, { at: [TOPP.x - 1.1, TOPP.top + 5.05, TOPP.z + hs - 0.2], color: PAL.slateDark, layer: T.METAL });
     // the cable
@@ -207,7 +196,9 @@ export function start(game: Game) {
     return { pos, m, mat, k: 0 };
   });
   const rope = new Rope(g.scene, PAL.cyan, 0.028, 3.2);
-  const zipTrolley = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.5), new THREE.MeshBasicMaterial({ color: hdr(PAL.orange, 1.6) }));
+  const trolley = cableTrolley(), zipTrolley = trolley.frame;
+  zipTrolley.name = 'Brasswick cable trolley';
+  zipTrolley.rotation.order = 'YXZ';
   zipTrolley.visible = false; g.scene.add(zipTrolley);
 
   // ---- grapple mode ----
@@ -341,7 +332,9 @@ export function start(game: Game) {
       zs = Math.max(4, zs);
       zt += (zs * dt) / zipLen;
       zipAt(zt, _g);
-      zipTrolley.visible = true; zipTrolley.position.copy(_g); zipTrolley.position.y -= 0.12; zipTrolley.rotation.y = p.yaw;
+      zipTrolley.visible = true; zipTrolley.position.copy(_g);
+      zipTrolley.rotation.y = p.yaw; zipTrolley.rotation.x = -Math.asin(_d.y);
+      trolley.turn(zt * zipLen);
       const sway = Math.sin(zipT * 2.1) * 0.05 * clamp01(zs / 12);
       p.pos.set(_g.x + Math.cos(p.yaw) * sway, _g.y - 0.26 - ZIP_Y, _g.z - Math.sin(p.yaw) * sway);
       p.body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + 0.86, z: p.pos.z });
