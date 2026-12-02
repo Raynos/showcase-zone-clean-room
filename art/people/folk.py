@@ -27,7 +27,7 @@ from lib.kit import Model, PI
 from people import base as B
 from people import head as H
 from people import rook as K
-from people import folk_hair, weldshield
+from people import folk_hair, neckerchief, weldshield
 from people.base import At, HC, HR, SK, SIDES, Y_CHEST, Y_SHOULDER
 
 TEX = 1024
@@ -403,15 +403,7 @@ def slab(m, xs, ys, out, back=False):
 def kit(m):
     # scarf: wound twice round the neck, knotted at the front with two ends hanging
     opt(m, 'scarf', 'chest')
-    B.knit(m, 'accent', 1.0).mat(lod=1); B.region(m, 'soft')
-    m.torus(0.1, 0.044, 12, 6, at=(0, 0.243, 0.004), rot=(0.2, 0, 0.05), scale=(1.1, 0.86, 1.04))
-    m.torus(0.088, 0.034, 10, 5, at=(0, 0.283, -0.004), rot=(0.02, 0.6, -0.1), scale=(1.08, 0.8, 1.0))
-    m.sphere(0.04, 6, 4, at=(0.03, 0.215, 0.14), scale=(1.1, 0.85, 0.8))
-    m.box(0.07, 0.19, 0.02, at=(0.066, 0.115, 0.146), rot=(-0.12, 0.3, -0.1), bevel=0.007)
-    m.box(0.06, 0.14, 0.02, at=(0.012, 0.13, 0.154), rot=(-0.12, 0.1, 0.16), bevel=0.007)
-    B.knit(m, 'accent', 0.5).mat(lod=2)
-    m.torus(0.1, 0.046, 6, 4, at=(0, 0.25, 0.004), rot=(0.2, 0, 0), scale=(1.1, 0.9, 1.04))
-    B.region(m, 'none')
+    neckerchief.build(m)
 
     # apron: a leather bib on a neck strap, a skirt to the knee with a pocket, tied at the back
     opt(m, 'apron', 'chest')
@@ -523,14 +515,12 @@ def kit(m):
     goat_g = lambda aa, v: 0.0008 + B.sm(0.0, 0.3, v) * B.sm(1.0, 0.82, v) * 0.017 * B.sm(0.46, 0.2, aa)
     goat_d = lambda aa, v: (-0.036 * B.sm(0.46, 0.1, aa) * B.sm(0.3, 0.75, v) * (1 - B.sm(0.86, 1.0, v)), 0.012 * B.sm(0.46, 0.1, aa) * B.sm(0.3, 0.75, v) * (1 - B.sm(0.86, 1.0, v)))
     GOAT = [-0.46, -0.3, -0.15, 0.0, 0.15, 0.3, 0.46]
-    for lod, A, rows in ((1, FULL, 6), (2, FULL[::2], 4)):
-        face_mass(m, 'beard', lod, A, cheek, under, rows, full_g, full_d)
-    face_mass(m, 'beard', 1, TACHE, t_top, t_bot, 3, t_g)
-    face_mass(m, 'moustache', 1, TACHE, t_top, t_bot, 3, t_g)
+    folk_hair.facial_hair(m, 'beard', 'beard', opt)
+    folk_hair.facial_hair(m, 'beard', 'goatee', opt)
+    folk_hair.facial_hair(m, 'moustache', 'moustache', opt)
+    face_mass(m, 'beard', 2, FULL[::2], cheek, under, 4, full_g, full_d)
     face_mass(m, 'moustache', 2, TACHE[1::3], t_top, t_bot, 3, t_g)
-    for lod, A, rows in ((1, GOAT, 5), (2, GOAT[::2], 4)):
-        face_mass(m, 'goatee', lod, A, chin, under, rows, goat_g, goat_d)
-    face_mass(m, 'goatee', 1, TACHE, t_top, t_bot, 3, t_g)
+    face_mass(m, 'goatee', 2, GOAT[::2], chin, under, 4, goat_g, goat_d)
     spectacles(m)
     m.mat(lod=0)
 

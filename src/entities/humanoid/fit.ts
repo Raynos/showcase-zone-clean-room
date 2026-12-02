@@ -97,6 +97,7 @@ export function fitLook(look: HumanLook): Fit {
   const top = look.top ?? 0x8a939e, bottom = look.bottom ?? 0x4a525e, accent = look.accent ?? 0xf28a2e, boots = look.boots ?? 0x3a322e;
   const b = look.build ?? 1, bz = 1 + (b - 1) * 0.7;
   const ex = new Set(look.extra ?? []);
+  if (ex.has('beard') || ex.has('goatee')) ex.add('moustache');
   const seed = hash(JSON.stringify(look));
   const r = (n: number) => ((Math.imul(seed ^ Math.imul(n + 1, 0x9e3779b1), 0x85ebca6b) >>> 8) & 0xffff) / 0xffff;
   const { face, age } = fitFace(look, r, b);
@@ -156,6 +157,7 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
   const wears = new Set<string>(kit.wears);
   for (const p of look.pieces ?? []) { if (p.startsWith('-')) wears.delete(p.slice(1)); else wears.add(p); }
   for (const e of look.extra ?? []) wears.add(e);
+  if (wears.has('beard') || wears.has('goatee')) wears.add('moustache');
   const crown = [...wears].some((w) => COVERS_CROWN.has(w)), helm = [...wears].some((w) => COVERS_HEAD.has(w));
   const style = look.hairStyle ?? 'short';
   if (style !== 'bald' && !helm) {

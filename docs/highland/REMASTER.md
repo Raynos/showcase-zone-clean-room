@@ -88,6 +88,8 @@ Rook’s field crop follows an off-centre crown. Four layers turn above the ears
 
 Granny Solder and Rivet Sal wear close curls fitted around the ears. Nell’s longer cut falls behind her collar. Juniper tucks hers inside a lined hood that opens around her face and flares over her cape. The comparison shows the same residents from the side in conversation. [Three resident comparisons](town-hair.jpg) · [Mesh and texture credits](../../art/people/mesh/NOTICE.md)
 
+Voss’s beard grows from the cheeks and under the chin. Sal wears a narrower cut above a folded, knotted neckerchief. The short fibre layer and the individual locks share the character’s hair dye. In conversation the lower beard follows the jaw while the moustache stays on the upper lip. Motion checks sampled both men speaking and at rest. [Before and after in the game](resident-beards.jpg)
+
 Odell’s upper lip used to follow his jaw at the centre, leaving a strip of skin across his mouth during dialogue. The cast now uses the original head’s jaw weights, with separate upper and lower dental arches. The iris and pupil share a continuous surface with the white of the eye. These frames come from Odell speaking and blinking in the yard. The old build is above, the corrected build below. [Dialogue close-ups](odell-speech.jpg) · [Mesh and pigment credits](../../art/people/mesh/NOTICE.md)
 
 Odell’s temples, ears, eyelids and lips now carry colour from the head mesh’s own texture coordinates. Two rows of skin connect his neck to the shirt as his head turns. The side view shows where the old neck broke through beneath the jaw. Both portraits use the in-game conversation. [Odell at the yard](odell-skin.jpg)
