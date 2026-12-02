@@ -7,7 +7,7 @@ import { HALF } from './layout';
  * terrain and every ground-lying world surface read (no geometry, no draw calls).
  *
  *   story (512², 0.98 m a texel)  r trodden earth, g oil and coolant, b scorch, a leaf litter
- *   track (1024², 0.49 m a texel) squared distance to the nearest tyre-track centreline / 9 m²
+ *   track (1024², 0.49 m a texel) r squared distance to the centreline / 9 m², gb phase along the path
  *
  * The track map holds a distance field rather than the ruts themselves: interpolated, it is exact
  * near the ruts, so the shader can draw two crisp 0.3 m ruts and their tread at any heading from
@@ -15,6 +15,9 @@ import { HALF } from './layout';
  */
 export const SM = 512, TM = 1024;
 const TRACK_R = 3;
+// A phase takes 6 m to turn once, so even the tightest bends interpolate smoothly
+// between texels. The shader divides each turn into 22 real tread pitches.
+const TREAD_CYCLE = 6, SHOES_PER_CYCLE = 22;
 /** half the distance between a vehicle's wheels: the ruts run this far either side of the line */
 export const GAUGE = 0.85;
 
@@ -22,7 +25,7 @@ export interface StoryMarks { wear?: number; stain?: number; scorch?: number; li
 
 export class Stories {
   story = new Uint8Array(SM * SM * 4);
-  track = new Uint8Array(TM * TM).fill(255);
+  track = new Uint8Array(TM * TM * 3).fill(255);
   storyTex: THREE.DataTexture;
   trackTex: THREE.DataTexture;
   /** set by the terrain so tracks and trodden ground can thin the grass */
@@ -30,7 +33,8 @@ export class Stories {
 
   constructor() {
     const s = new THREE.DataTexture(this.story, SM, SM, THREE.RGBAFormat);
-    const t = new THREE.DataTexture(this.track, TM, TM, THREE.RedFormat);
+    const t = new THREE.DataTexture(this.track, TM, TM, THREE.RGBFormat);
+    t.internalFormat = 'RGB8';
     for (const x of [s, t]) {
       x.colorSpace = THREE.NoColorSpace; x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping;
       x.minFilter = THREE.LinearMipmapLinearFilter; x.magFilter = THREE.LinearFilter; x.generateMipmaps = true;
@@ -67,10 +71,12 @@ export class Stories {
    */
   line(pts: Array<[number, number]>, grass = 0.25) {
     const T = this.track, k = TM / (HALF * 2), R = TRACK_R;
+    let length = 0;
     for (let s = 0; s < pts.length - 1; s++) {
       const [ax, az] = pts[s], [bx, bz] = pts[s + 1];
       const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz;
       if (L2 < 1e-6) continue;
+      const segment = Math.sqrt(L2);
       const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R + HALF) * k)), i1 = Math.min(TM - 1, Math.ceil((Math.max(ax, bx) + R + HALF) * k));
       const j0 = Math.max(0, Math.floor((Math.min(az, bz) - R + HALF) * k)), j1 = Math.min(TM - 1, Math.ceil((Math.max(az, bz) + R + HALF) * k));
       const first = s === 0, last = s === pts.length - 2;
@@ -82,9 +88,14 @@ export class Stories {
         const d2 = (wx - ax - vx * t) ** 2 + (wz - az - vz * t) ** 2;
         if (d2 >= R * R) continue;
         const q = Math.round((d2 / (R * R)) * 254);
-        const o = j * TM + i;
-        if (q < T[o]) T[o] = q;
+        const o = (j * TM + i) * 3;
+        if (q >= T[o]) continue;
+        const phase = (length + t * segment) * (2 * Math.PI / TREAD_CYCLE);
+        T[o] = q;
+        T[o + 1] = Math.round(127.5 + 127.5 * Math.cos(phase));
+        T[o + 2] = Math.round(127.5 + 127.5 * Math.sin(phase));
       }
+      length += segment;
     }
     if (this.thinGrass) for (let s = 0; s < pts.length - 1; s++) {
       const [ax, az] = pts[s], [bx, bz] = pts[s + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.8));
@@ -112,7 +123,8 @@ export const STORY_U = { uStory: { value: STORIES.storyTex as THREE.Texture }, u
  */
 export const STORY_GLSL = /* glsl */ `
 uniform sampler2D uStory; uniform sampler2D uTrack;
-float storyTrackD(vec2 xz) { return ${TRACK_R.toFixed(1)} * sqrt(texture2D(uTrack, (xz + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}).r * ${(255 / 254).toFixed(5)}); }
+vec3 trackSample(vec2 xz) { return texture2D(uTrack, (xz + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}).rgb; }
+float trackDistance(float sampleR) { return ${TRACK_R.toFixed(1)} * sqrt(sampleR * ${(255 / 254).toFixed(5)}); }
 vec4 storyAt(vec3 wp) { return texture2D(uStory, (wp.xz + ${HALF.toFixed(1)}) / ${(HALF * 2).toFixed(1)}); }
 void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 tilt, float ruts, float camD) {
   tilt = vec2(0.0);
@@ -141,7 +153,8 @@ void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 t
   }
   // tyre ruts: two pressed grooves either side of the line, a raised lip, tread across them
   if (ruts > 0.0 && camD < 70.0) {
-    float d = storyTrackD(wp.xz);
+    vec3 track = trackSample(wp.xz);
+    float d = trackDistance(track.r);
     if (d < ${(TRACK_R - 0.3).toFixed(2)}) {
       float e = abs(d - ${GAUGE.toFixed(2)});
       float tPatch = smoothstep(0.22, 0.45, texture2D(uNoise, wp.xz * 0.045 + 0.13).r + (nz.b - 0.5) * 0.3);
@@ -151,16 +164,27 @@ void storyGround(vec4 st, vec3 wp, inout vec3 alb, inout float rough, out vec2 t
         float abrasion = e + (nz2.r - 0.5) * 0.14 + (nz.g - 0.5) * 0.065;
         float rut = (1.0 - smoothstep(0.09, 0.22, abrasion)) * mix(.50,1.0,nz2.a);
         float lip = smoothstep(0.15, 0.2, e) * (1.0 - smoothstep(0.22, 0.4, e));
-        // the line's heading from the field's own gradient: tread runs across it
-        vec2 g = vec2(storyTrackD(wp.xz + vec2(0.35, 0.0)) - d, storyTrackD(wp.xz + vec2(0.0, 0.35)) - d);
-        vec2 gn = g / max(length(g), 1e-4);
-        float along = dot(wp.xz, vec2(-gn.y, gn.x));
-        float tread = smoothstep(0.35, 0.5, abs(fract(along * 3.4 + e * 2.2) - 0.5) * 2.0);
-        alb = mix(alb, alb * mix(0.51, 0.78, tread), rut * vis);
-        alb = mix(alb, alb * 1.18 + 0.02, lip * vis * 0.8);
-        // the groove walls face in toward the rut's middle; the lip leans out
-        float sgn = sign(d - ${GAUGE.toFixed(2)});
-        tilt = gn * sgn * (lip * 0.3 - rut * smoothstep(0.04, 0.15, e) * 0.55) * vis;
+        // Arc length follows the road round a bend. Projecting the world origin onto
+        // the local tangent used to scramble tread spacing as soon as the hauler turned.
+        vec2 grad = vec2(trackDistance(trackSample(wp.xz + vec2(0.25, 0.0)).r) - d,
+                         trackDistance(trackSample(wp.xz + vec2(0.0, 0.25)).r) - d);
+        vec2 across = grad / max(length(grad), .001);
+        vec2 phase = track.gb * 2.0 - 1.0;
+        float pitch = atan(phase.y, phase.x) * ${(SHOES_PER_CYCLE / (2*Math.PI)).toFixed(7)};
+        float groove = cos(6.28318 * (pitch + e*.88 + (nz2.g-.5)*.15));
+        // Suppress subpixel edges near the horizon without disturbing long ruts.
+        float detail = vis * (1.0 - smoothstep(12.0, 32.0, camD));
+        float shoe = smoothstep(-.12,.62,groove) * detail;
+        alb *= 1.0 - rut*(vis*.26 + .19*shoe);
+        alb = mix(alb, alb*1.13 + .013, lip*vis*.8);
+        rough = mix(rough, max(.47,rough-.14),rut*vis);
+        float wall = smoothstep(.06,.17,e)*(1.0-smoothstep(.17,.24,e));
+        tilt = across * sign(d - ${GAUGE.toFixed(2)}) * (lip*.25 - wall*.47) * vis;
+        // Raised soil at each shoe's trailing edge catches low sunlight.
+        vec2 tangent = vec2(-across.y,across.x);
+        vec2 ahead = trackSample(wp.xz + tangent*.22).gb*2.0-1.0;
+        float handed = sign(phase.x*ahead.y - phase.y*ahead.x);
+        tilt += tangent*handed*sin(6.28318*(pitch+e*.88+(nz2.g-.5)*.15))*.22*rut*detail;
       }
     }
   }
