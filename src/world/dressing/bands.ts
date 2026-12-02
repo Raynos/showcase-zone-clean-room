@@ -1,4 +1,5 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
+import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
 import { hammerhead } from '../vista/skyline';
@@ -313,15 +314,13 @@ function greatPlumb(c: Ctx) {
   const p = c.spotRect(206, 172, 9.5, 9.5, 0, 18, 2.6, false); if (!p) return;
   const { x, z } = p, H = 68;
   c.paintRect(x, z, 11, 11, 0, { grass: 0, color: GROUND[3], k: 0.6, dirt: 0.8 });
-  const base = c.plinth(x, z, 0.3, 12, 12, (g) => {
+  const base = c.plinth(x, z, 0.3, 12, 12, (g, deck) => {
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * TAU + 0.5, fx = Math.cos(a) * 9, fz = Math.sin(a) * 9;
-      beam(g, [fx, 0, fz], [0, H, 0], 0.56, OAK, T.TIMBER);
-      g.at(fx,0,fz,0,()=>{
-        g.cylUp(1.05,1.64,4.35,8,{color:ASHLAR,layer:T.BRICK,uvScale:0.55,col:'none'});
-        g.cyl(1.14,1.18,0.31,8,{at:[0,4.39,0],color:IRON,layer:T.METAL,col:'none'});
-      });
-      g.box(2, 1.2, 2, { at: [fx, 0.6, fz], color: PAL.concrete, layer: T.CONCRETE, col: true, grad: 0.7 });
+      const yaw = Math.atan2(fx, fz);
+      const [wx, wz] = rel(x, z, .3, fx*(1-3.48/H), fz*(1-3.48/H));
+      const [low] = c.span(wx,wz,2.42,2.42,.3+yaw);
+      g.at(0,0,0,yaw,()=>plumbFrame(g,H,Math.min(-.45,low-deck-.4),i!==0));
       const b2 = ((i + 1) / 3) * TAU + 0.5;
       for (const t of [0.3, 0.58]) beam(g, [fx * (1 - t), H * t, fz * (1 - t)], [Math.cos(b2) * 9 * (1 - t), H * t, Math.sin(b2) * 9 * (1 - t)], 0.14, PAL.slate);
       beam(g, [fx * 0.7, H * 0.3, fz * 0.7], [Math.cos(b2) * 9 * 0.42, H * 0.58, Math.sin(b2) * 9 * 0.42], 0.1, PAL.slate);

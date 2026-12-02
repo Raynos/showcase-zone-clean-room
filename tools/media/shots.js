@@ -168,7 +168,7 @@ const MEDIA_SHOTS = [
     async setup(G, g) { await MS.vista(G, g, 66, 140, 100, 185, { pitch: 0.06, zoom: 1.3, level: 5 }); }, what: "The dock lamps throw warm pools of light onto the wet loading yard. The crane and the rock wall recede into the blue night." },
   { id: 'zone/plumb-heights', use: 'golden:plumb-heights-vista', title: 'Band 3: Plumb Heights (L7-9)',
     where: 'High ground around the plumb tower (206, 174); 16:00.',
-    why: 'Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.', what: "A brass plumb bob hangs over a survey mark in the ochre soil. Measuring posts and the Great Plumb’s timber legs and limestone footings lead toward the red bluffs." },
+    why: 'Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.', what: "A hinged oak tripod holds a brass weight over its engraved dial. The worn survey path leads toward the Great Plumb, with field standards on its timber legs and banded sandstone mesas behind it." },
   { id: 'zone/slagworks', hour: 13, title: 'Band 4: the Slagworks (L10-12) by day',
     where: 'Inside the service gate, hero at (140, 8) looking east over the slag floor.',
     why: 'Heat and industry: Welder Units on slag ground where Burn is stronger (docs/COMBAT.md, statuses).',

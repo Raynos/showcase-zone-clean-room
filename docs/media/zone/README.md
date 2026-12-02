@@ -191,7 +191,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A brass plumb bob hangs over a survey mark in the ochre soil. Measuring posts and the Great Plumb’s timber legs and limestone footings lead toward the red bluffs.
+- **What:** A hinged oak tripod holds a brass weight over its engraved dial. The worn survey path leads toward the Great Plumb, with field standards on its timber legs and banded sandstone mesas behind it.
 - **Where:** High ground around the plumb tower (206, 174); 16:00.
 - **Why:** Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.
 - **Staged by:** `golden:plumb-heights-vista` in `tools/media/shots.js`.

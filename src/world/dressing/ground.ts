@@ -61,6 +61,19 @@ export function buildGround(c: Ctx) {
       }
     }
   }
+  // The surveyors carry the level from the portable tripod to the Great
+  // Plumb. Their footway follows the saddle and enters beside the dial.
+  const datum = c.info.anchors.L3;
+  if (datum) {
+    const approach = smoothLine([[148,191],[154,190.3],[163,188.9],[170,188],
+      [176,186.6],[182,183],[189,180.2],[195,176],[datum.x-5.6,datum.z-4.5]],.7);
+    const edge = new Rng(8063);
+    for (const [x,z] of approach) {
+      const r=edge.range(.95,1.32);
+      c.paint(x,z,r+.48,{color:0xab8267,k:.36,dirt:.68});
+      S.stamp(x,z,r,{wear:.82},803,.28);
+    }
+  }
   // docks: lorries between the loading bays and the crane, and the turning circles they leave
   const docks: Array<Array<[number, number]>> = [
     [[20, 214], [27, 202], [35, 190], [40, 178], [43, 166]],
