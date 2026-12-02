@@ -6,7 +6,7 @@ import { TAU, clamp, rand } from '../core/util';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { TransferLift } from './transferlift';
-import { flagFloor, landingLight, pressureTread, regulator } from './vault-fittings';
+import { combatArcade, examGallery, liftDrive, liftRack, flagFloor, landingLight, pressureTread, regulator, shuttleBogie, shuttleTrack, shuttleWays, type ShuttleWay } from './vault-fittings';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
@@ -114,13 +114,13 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
     roof.at(cx,y,z,0,()=>stoneArch(roof,w/2-0.57,rise,spring,0.76,0.52));
   }
 }
-function platMesh(w: number, d: number, trim: number = PAL.cyan): THREE.Mesh {
+function platMesh(w: number, d: number, trim: number = 0xba9d68, way?: ShuttleWay): THREE.Mesh {
   const g = new Geo();
   g.box(w, 0.5, d, { at: [0, -0.25, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, bevel: 0.06 });
   g.box(w + 0.16, 0.18, d + 0.16, { at: [0, -0.3, 0], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
   g.box(w * 0.5, 0.3, d * 0.5, { at: [0, -0.62, 0], color: PAL.slateDeep, layer: T.METAL });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.3, 0.06, 0.3, { at: [sx * (w / 2 - 0.3), 0.02, sz * (d / 2 - 0.3)], color: trim, emit: 0.60 });
-  g.cyl(0.3, 0.5, 0.5, 8, { at: [0, -1.0, 0], color: BRONZE, layer:T.METAL });
+  if (way) shuttleBogie(g, way);
   const m = g.mesh(worldMat());
   m.frustumCulled = false;
   return m;
@@ -171,12 +171,7 @@ export function build(game: Game) {
       g.box(6.2, 1.2, 4.2, { at: [0, -0.6, tz], color: PAL.slateDeep, layer: T.CONCRETE, col: true, uvScale: 0.25 });
       g.box(5, 0.05, 0.8, { at: [0, 0.025, tz], color: PAL.slate, layer: T.PLATE, uvScale: 0.3 });
     }
-    for (const [px, pz] of [[-7.5, 16], [7.5, 16], [-7.5, 2], [7.5, 2]] as const) {
-      g.box(2.2, 10, 2.2, { at: [px, 5, pz], color: LIMESTONE, layer: T.BRICK, uvScale:0.30,col: true, bevel: 0.14, grad: 0.55 });
-      g.box(2.5, 0.7, 2.5, { at: [px, 1.6, pz], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
-      g.box(2.6, 0.6, 2.6, { at: [px, 0.3, pz], color: PAL.slateDeep, layer: T.METAL });
-      for (const a of [0, 1, 2, 3]) g.box(0.14, 5, 0.14, { at: [px + Math.cos(a * TAU / 4 + 0.785) * 1.56, 5.5, pz + Math.sin(a * TAU / 4 + 0.785) * 1.56], color: BRONZE, layer: T.METAL });
-    }
+    for (const x of [-7.5,7.5]) combatArcade(g,x);
     g.torus(4.5, 0.1, 4, 36, { at: [0, 0.07, 9], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
     g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
@@ -207,17 +202,9 @@ export function build(game: Game) {
     for(const [sx,h,z] of [[-1,2.7,-17.5],[1,5.7,-24.5],[-1,10.6,-39.5],[1,14.15,-14.3],[-1,17.7,-40.1]]) {
       landingLight(g,sx*9.96,h,z,-sx*Math.PI/2);
     }
-    // Rope drums and sheaves over the lift rails mark the shaft's height from below.
-    for(const side of [-1,1]){
-      const x=side*8.3;
-      g.box(1.35,0.42,8.1,{at:[x,21.1,-29.8],color:CAST_IRON,layer:T.METAL});
-      for(const z of [-33.4,-26.2]){
-        g.cyl(1.12,1.12,0.65,20,{at:[x,21.85,z],rot:[0,0,Math.PI/2],color:BRONZE,layer:T.METAL});
-        for(const xx of [x-0.40,x+0.40])g.torus(1.16,0.11,6,20,{at:[xx,21.85,z],rot:[0,Math.PI/2,0],color:CAST_IRON,layer:T.METAL});
-      }
-      // Ropes follow the wall outside the existing lift travel.
-      for(const z of [-34.5,-25.1])g.cyl(0.055,0.055,19.5,5,{at:[side*9.82,11.35,z],color:0x4d493e,layer:T.METAL});
-    }
+    for (const way of shuttleWays) shuttleTrack(g, way);
+    liftRack(g, 1, -36.2, 9);
+    liftRack(g, -1, -35.6, 9);
     g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
     for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: 0xeac493, emit: 0.68 });
     g.push().translate(0, UP + 6.6, -41.1); pixelText(g, 'EXAMINATION', 0.14, { color: 0xe0cba3, emit: 0.18 }); g.pop();
@@ -242,6 +229,7 @@ export function build(game: Game) {
         }
       });
     }
+    examGallery(g, EXAM_PILLARS, UP, -65);
     // examiner's dais + certification seal on the back wall
     for(const side of [-1,1]){
       const x=side*7.2;
@@ -278,6 +266,7 @@ export class Vault implements System {
   // combat
   private wave = -1; private waveMobs: Mob[] = []; private waveDelay = 0;
   // ascent
+  private liftDrives: Array<(floorY: number) => void> = [];
   private express!: import('../systems/world').Mover; private expressLamp!: THREE.Mesh; private reachedGallery = false;
   // boss
   private warden: Mob | null = null; private chest!: THREE.Group; private chestLid!: THREE.Mesh; private chestOpen = 0; private looted = false;
@@ -320,21 +309,27 @@ export class Vault implements System {
       p.position.set(X + (i - 1) * 1.1, Y + 6.3, 30.95); this.group.add(p); this.pips.push(p);
     }
     // ---- ascent movers ----
-    const mv = (w: number, d: number, path: (t: number, out: THREE.Vector3) => void, trim?: number) => {
-      const mesh = platMesh(w, d, trim); this.group.add(mesh);
+    const mv = (w: number, d: number, path: (t: number, out: THREE.Vector3) => void, trim?: number, way?: ShuttleWay) => {
+      const mesh = platMesh(w, d, trim, way); this.group.add(mesh);
       return g.movers.add(mesh, [w / 2, 0.25, d / 2], path, { tag: 'metal', offsetY: -0.25 });
     };
     const ease = (t: number, period: number, hold = 0.18) => { const p = (t / period) % 1, tri = p < 0.5 ? p * 2 : 2 - p * 2; const e = clamp((tri - hold) / (1 - hold * 2), 0, 1); return e * e * (3 - 2 * e); };
-    // 1: sweeps east-west from the second step to the east landing
-    mv(3.2, 3.2, (t, o) => { o.set(X - 3.6 + ease(t, 7) * 6.6, Y + 2.9, -24.2); });
-    // 2: lift from the step (4.2) up to the north gallery (9)
-    mv(3.2, 3.2, (t, o) => { o.set(X + 7.2, Y + 4.2 + ease(t + 1.5, 8) * 4.8, -36.2); });
-    // 3: carries from the gallery south and up to the balcony
-    mv(3.4, 3.4, (t, o) => { const e = ease(t + 3, 9); o.set(X - 0.5, Y + 9 + e * 3.6, -35.4 + e * 17.5); });
-    // 4: balcony north and up to the top landing
-    mv(3.4, 3.4, (t, o) => { const e = ease(t + 0.5, 9); o.set(X + 5.5 - e * 2, Y + 12.6 + e * 3.4, -18.0 - e * 18.4); });
+    const shuttle = (index: number, size: number, phase: number, period: number) => {
+      const way = shuttleWays[index];
+      return mv(size, size, (t, out) => {
+        const e = ease(t + phase, period);
+        out.set(X + way.a[0] + e * (way.b[0] - way.a[0]),
+          Y + way.a[1] + e * (way.b[1] - way.a[1]),
+          way.a[2] + e * (way.b[2] - way.a[2]));
+      }, undefined, way);
+    };
+    shuttle(0, 3.2, 0, 7);
+    const galleryLift = mv(3.2, 3.2, (t, o) => { o.set(X + 7.2, Y + 4.2 + ease(t + 1.5, 8) * 4.8, -36.2); });
+    shuttle(1, 3.4, 3, 9);
+    shuttle(2, 3.4, .5, 9);
     // express lift (unlocks once the gallery has been reached): floor -> gallery
     this.express = mv(3.6, 3.6, (t, o) => { o.set(X - 7.5, Y + 0.3 + ease(t, 9, 0.2) * 8.7, -35.6); }, PAL.amber);
+    this.liftDrives.push(liftDrive(galleryLift.obj, 1, 7.2), liftDrive(this.express.obj, -1, -7.5));
     this.express.active = false;
     this.expressLamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3c1a }));
     this.expressLamp.position.set(X - 9.4, Y + 2.2, -35.6); this.group.add(this.expressLamp);
@@ -606,6 +601,7 @@ export class Vault implements System {
     if (this.stage === 'idle') return;
     if (g.interior !== 'vault') { if (!g.travelling) this.shutdown(); return; }   // left by some other road (Return to Brasswick, dev teleport)
     this.t += rdt;
+    for (const drive of this.liftDrives) drive(Y);
     const p = g.player.pos;
     g.mirror.show(g.player.root);
     for (const m of g.mobs.list) g.mirror.show(m.rig.root);

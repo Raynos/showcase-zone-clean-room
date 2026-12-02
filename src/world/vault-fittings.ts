@@ -11,19 +11,25 @@ const IRON = 0x514e48, GUNMETAL = 0x676960, BRASS = 0xad8b56;
  * carries the player. Narrow joints and individual edge bevels take the light. */
 export function flagFloor(g: Geo, x0: number, x1: number, z0: number, z1: number, y: number, tone: number) {
   const r = new Rng(14013 + z0), raw = new Raw(g);
+  const borders = [x0+.64,x0+1.37,x1-1.37,x1-.64];
   const rows = Math.round((z1-z0)/1.36), span = 2.4;
   for (let row=0; row<rows; row++) {
     const near = z0+(z1-z0)*row/rows+.012, far = z0+(z1-z0)*(row+1)/rows-.012;
     let left = x0;
     while (left<x1-.001) {
       const length = left===x0 && row%2 ? span*.5 : span*r.range(.80,1.14);
-      const right = x1-left < length+.60 ? x1 : left+length;
+      let right = x1-left < length+.60 ? x1 : left+length;
+      for (const joint of borders) {
+        if (joint > left+.001 && joint < right+.40) { right=joint; break; }
+      }
       const x = left+.013, u = right-.013;
       const chip = r.range(.018,.092), relief = r.range(.020,.034);
       const corners = [[x+chip,near],[x,near+chip],[x,far-.04],[x+.04,far],[u-.03,far],[u,far-.03],[u,near+.05],[u-.05,near]];
       const top: number[] = [], edge: number[] = [];
       const offX = r.next(), offZ = r.next(), shade = r.range(.84,1.1);
-      raw.mat(tone,T.FREESTONE);
+      const fromEdge=Math.min((left+right)/2-x0,x1-(left+right)/2);
+      const border=fromEdge<1.37 || row===0 || row===rows-1;
+      raw.mat(border ? (fromEdge<.64 ? 0x918879 : 0x706e67) : tone,T.FREESTONE);
       for (const [px,pz] of corners) {
         const sx=Math.sign(px-(x+u)/2), sz=Math.sign(pz-(near+far)/2);
         const tx=px*.39+offX, tz=pz*.39+offZ;
@@ -90,5 +96,163 @@ export function landingLight(g: Geo, x: number, y: number, z: number, yaw: numbe
     for(const side of [-1,1]) g.box(.075,.96,.075,{at:[side*.30,.12,.296],color:BRASS,layer:T.METAL});
     for(const h of [-.15,.13,.41])g.box(.63,.043,.08,{at:[0,h,.304],color:IRON,layer:T.METAL});
     g.box(.91,.14,.57,{at:[0,.61,.19],rot:[.11,0,0],color:IRON,layer:T.METAL,bevel:.035});
+  });
+}
+
+/** Each vertical lift takes its thrust against a toothed rack on the wall.
+ * The deck carries the pinion and its bearings. The rack stays on its brackets. */
+const TOOTH_PITCH = .24;
+const PINION_RADIUS = 12 * TOOTH_PITCH / TAU;
+const RACK_FACE = 9.29;
+
+export function liftRack(g: Geo, side: number, z: number, top: number) {
+  const height = top + .65;
+  const x = side * (RACK_FACE + .09);
+  g.box(.18, height, .36, { at: [x, height / 2, z], color: GUNMETAL, layer: T.METAL });
+  for (let y = .12; y < height; y += TOOTH_PITCH) {
+    g.box(.12,.115,.31,{ at: [side * RACK_FACE, y, z], bevel:.021, color:BRASS, layer:T.METAL });
+  }
+  for (const dz of [-.94,.94]) {
+    g.box(.16,height,.14,{ at:[x,height / 2,z+dz],color:IRON,layer:T.METAL });
+  }
+  for (let y = .3; y < height; y += 1.8) {
+    g.box(.13,.36,2.42,{at:[side*9.96,y,z],color:IRON,layer:T.METAL});
+    g.box(.66,.19,2.12,{at:[side*9.68,y,z],color:GUNMETAL,layer:T.METAL});
+  }
+}
+
+/** Deck-local assembly. Only the shaft and its integral gear turn. */
+export function liftDrive(deck: THREE.Object3D, side: number, sceneX: number) {
+  const x = side * (RACK_FACE - PINION_RADIUS) - sceneX;
+  const bearings = new Geo();
+  for (const dz of [-.94,.94]) {
+    const end = side*(RACK_FACE+.09)-sceneX;
+    bearings.box(Math.abs(end),.18,.25,{at:[end/2,-.25,dz],color:IRON,layer:T.METAL});
+    for(const offset of [-.145,.145]) bearings.box(.13,.46,.28,{
+      at:[end+offset,-.25,dz],color:GUNMETAL,layer:T.METAL});
+  }
+  for(const dz of [-.36,.36]) {
+    bearings.box(Math.abs(x)+.23,.31,.18,{at:[x/2,-.37,dz],color:IRON,layer:T.METAL});
+    bearings.cyl(.19,.19,.21,12,{at:[x,-.37,dz],rot:[Math.PI/2,0,0],color:BRASS,layer:T.METAL});
+  }
+  deck.add(bearings.mesh(worldMat()));
+  const wheel = new Geo();
+  wheel.cyl(PINION_RADIUS-.04,PINION_RADIUS-.04,.26,24,{rot:[Math.PI/2,0,0],color:IRON,layer:T.METAL});
+  wheel.cyl(.115,.115,1.04,12,{rot:[Math.PI/2,0,0],color:BRASS,layer:T.METAL});
+  for(let i=0;i<12;i++) {
+    const a=TAU*i/12;
+    wheel.box(.12,.13,.25,{at:[PINION_RADIUS*Math.cos(a),PINION_RADIUS*Math.sin(a),0],
+      rot:[0,0,a],bevel:.02,color:GUNMETAL,layer:T.METAL});
+  }
+  const pinion=wheel.mesh(worldMat());
+  pinion.position.set(x,-.37,0);
+  deck.add(pinion);
+  return (floorY: number) => { pinion.rotation.z = -side*(deck.position.y-floorY-.37-.12)/PINION_RADIUS+Math.PI/12; };
+}
+
+/** Rubble core, dressed foundation, alternating limestone drums and a timber arcade. */
+export function combatArcade(g: Geo, x: number) {
+  const timber = {color:0x80644a,layer:T.TIMBER};
+  for(const z of [2,16]) {
+    g.colBox(2.2,10,2.2,{at:[x,5,z]});
+    g.box(2.54,.32,2.54,{at:[x,.16,z],bevel:.055,color:0x716b60,layer:T.FREESTONE});
+    g.box(2.31,.39,2.31,{at:[x,.515,z],bevel:.046,color:0xa59883,layer:T.FREESTONE});
+    for(let i=0;i<9;i++){
+      const width=2.21-i*.026;
+      g.box(width,.748,width,{at:[x,1.10+i*.75,z],bevel:.034,
+        color:[0xb7ad95,0xc3b49b,0xb1a38f,0xbfb09b][i%4],layer:T.FREESTONE,uvScale:.42});
+    }
+    g.box(2.19,.23,2.19,{at:[x,7.57,z],bevel:.045,color:BRASS,layer:T.METAL});
+    g.box(2.53,.34,2.53,{at:[x,7.84,z],bevel:.07,color:0xb5a58f,layer:T.FREESTONE});
+    g.box(.84,1.01,.84,{at:[x,8.49,z],...timber});
+    for(const side of [-1,1]) {
+      g.beam([x,7.73,z+side*.85],[x,8.80,z+side*2.64],.31,.43,timber);
+      g.box(.94,.28,.14,{at:[x,7.81,z+side*.94],color:IRON,layer:T.METAL});
+    }
+  }
+  g.box(.90,.58,34.18,{at:[x,8.94,9],...timber});
+}
+
+/** A continuous timber ring on the eight stone columns encloses the examination
+ * floor. Knee braces shorten each unsupported span. */
+export function examGallery(g: Geo, columns: ReadonlyArray<{x:number;z:number}>, floor: number, centerZ: number) {
+  const oak={color:0x775b40,layer:T.TIMBER};
+  for(let i=0;i<columns.length;i++){
+    const a=columns[i], b=columns[(i+1)%columns.length], dx=b.x-a.x, dz=b.z-a.z;
+    const span=Math.hypot(dx,dz);
+    g.at(a.x,floor,centerZ+a.z,Math.atan2(dx,dz),()=>{
+      g.cyl(1.31,1.01,.46,12,{at:[0,9.03,0],color:0xaaa08c,layer:T.FREESTONE});
+      g.box(.56,.58,span,{at:[0,9.53,span/2],...oak});
+      for(const end of [0,1]) {
+        const z=end*span, sign=end?-1:1;
+        g.beam([0,7.64,z+sign*.89],[0,9.34,z+sign*2.67],.34,.40,oak);
+        g.box(.44,.30,.18,{at:[0,7.70,z+sign*.96],color:IRON,layer:T.METAL});
+      }
+    });
+  }
+}
+
+/** Horizontal and inclined shuttles run on parallel rails. End stations lie
+ * under a landing, or inside the masonry at either end of the shaft. */
+export interface ShuttleWay {
+  a: [number, number, number];
+  b: [number, number, number];
+  lead: number;
+  tail: number;
+}
+
+export const shuttleWays: ShuttleWay[] = [
+  {a:[-3.6,2.9,-24.2],b:[3,2.9,-24.2],lead:4.0,tail:4.2},
+  {a:[-.5,9,-35.4],b:[-.5,12.6,-17.9],lead:6.8,tail:6.1},
+  {a:[5.5,12.6,-18],b:[3.5,16,-36.4],lead:6.2,tail:5.85}
+];
+
+function wayFrame(way: ShuttleWay) {
+  const [x,y,z]=way.a, [x1,y1,z1]=way.b;
+  const length=Math.hypot(x1-x,z1-z);
+  return {x,y,z,length,yaw:Math.atan2(x1-x,z1-z),grade:(y1-y)/length};
+}
+
+export function shuttleTrack(g: Geo, way: ShuttleWay) {
+  const {x,y,z,length,yaw,grade}=wayFrame(way);
+  g.at(x,y,z,yaw,()=>{
+    const start=-way.lead, end=length+way.tail;
+    for(const side of [-1,1]){
+      const rail=side*.91;
+      const stock=(off:number,w:number,h:number,col:number,solid=false)=>{
+        g.beam([rail,start*grade+off,start],[rail,end*grade+off,end],w,h,{color:col,layer:T.METAL,col:solid});
+      };
+      stock(-.93,.13,.48,IRON,true);
+      stock(-1.16,.35,.095,GUNMETAL);
+      stock(-.69,.23,.09,0xb3a38a);
+    }
+    const ties=Math.ceil((end-start)/2);
+    for(let i=0;i<=ties;i++){
+      const t=start+(end-start)*i/ties;
+      g.box(2.27,.17,.19,{at:[0,t*grade-1.28,t],color:IRON,layer:T.METAL});
+    }
+    if(grade===0){
+      for(const t of [start+.2,end-.2]){
+        g.box(2.42,.2,.79,{at:[0,.10-y,t],color:0x8e877b,layer:T.FREESTONE});
+        for(const sx of [-.91,.91])g.boxUp(.29,y-1.46,.40,{at:[sx,.18-y,t],color:GUNMETAL,layer:T.METAL});
+      }
+    }
+  });
+}
+
+/** Plain steel rollers share a pitch with the rail. All coordinates here
+ * are deck-local so the wheel set follows the collision platform exactly. */
+export function shuttleBogie(g: Geo, way: ShuttleWay) {
+  const {yaw,grade}=wayFrame(way);
+  g.at(0,0,0,yaw,()=>{
+    for(const s of [-1,1]){
+      const z=s*.83, y=-.416+z*grade;
+      g.cyl(.105,.105,2.20,10,{at:[0,y,z],rot:[0,0,Math.PI/2],color:0x8d8170,layer:T.METAL});
+      for(const side of [-1,1]){
+        g.box(.16,.44,.42,{at:[side*.67,y+.17,z],color:IRON,layer:T.METAL,bevel:.035});
+        g.cyl(.232,.232,.22,16,{at:[side*.91,y,z],rot:[0,0,Math.PI/2],color:GUNMETAL,layer:T.METAL});
+        g.cyl(.268,.268,.055,16,{at:[side*1.036,y,z],rot:[0,0,Math.PI/2],color:IRON,layer:T.METAL});
+      }
+    }
   });
 }
