@@ -20,7 +20,7 @@ To play the current checkout, run `npm ci` and `npm run dev`, open the local URL
 
 On the December 2 release candidate, a fresh level-one Rook took Odell’s job, beat five naturally spawned Crate Mites with the starter blade and returned through East Gate with 84 HP. The hand-in raised him to level two. At the other end of the game, a level-20 Rail Rifle checkpoint cleared the Titan in 161 seconds of combat. The player hit the exposed heart 84 times, took 72 damage and used no kit. The strongbox and exit opened after the collapse. [First Day on the Yard, from offer to hand-in](odell-first-day.jpg) · [Titan fight and victory in the phone viewport](titan-final-clear.jpg)
 
-The course runs, boss clears and shop checks use game inputs. The encounter comparison photos stage the camera and boss phase. Desktop and touch tests ran in Chromium. The phone results use viewport emulation.
+The course runs, boss clears and shop checks use game inputs. The encounter comparison photos stage the camera and boss phase. The combat and course tests ran in Chromium. A separate WebKit smoke test launched from the title screen and drew Brasswick, the Training Vault and the Titan arena at medium quality. The phone tests use viewport emulation.
 
 ## What changes during a play session
 
@@ -66,27 +66,27 @@ On the eastern ridges, limestone ribs break through grass benches and catch the 
 
 ## Regional coverage
 
-These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The Vault chamber comparison below covers all four rooms. Many routes between the original R1 viewpoints still need a player-height inspection.
+The 24 pairs below put the original R1 portrait beside the same named scene in the December 2 build. They cover eight western activities, six eastern bands, six outposts, both underground interiors, the outdoor Gauntlet and Brasswick square. Several cameras moved during development. The 100-location survey below keeps the cameras fixed.
 
-| Area | First pass visible in play | Main gap visible in the frames |
+| Area | Changes visible in the game | Remaining visual gap |
 | --- | --- | --- |
-| [Eight western views](coverage-west.jpg) | The weapon range has a terrain backdrop, the riding course has a worn trail, and practice signs and fixtures use a quieter palette. | Hoverboard Park and Movers Run still read as bare slabs with equipment. |
-| [Six eastern bands](coverage-east.jpg) | Changed gates, tracks, field vegetation and machinery appear across all six bands. | Plumb Heights has sparse ground around the survey equipment. The Pallet Docks approach still relies on stacked rectangular containers. |
-| [Six eastern outposts](coverage-outposts.jpg) | Tallyline through Last Light use physical signal lamps, with working lanterns after dark. | Similar tower silhouettes dominate multiple outposts. The purpose of each settlement needs to read from its layout and buildings. |
-| [Vault, Titan, Gauntlet and Brasswick](coverage-encounters.jpg) | The Warden's hall uses masonry, the Titan stands in a glazed foundry, and the town square has a working armillary. | Broad uniform wall and floor surfaces remain conspicuous in the Vault and Gauntlet. |
-
-No whole region has yet reached the approved quarry artwork’s level of finish. The western half shows changes at **50 of 50** surface sample locations, the eastern half at **50 of 50**, and both underground interiors have received a native art pass. The outdoor Gauntlet counts toward the eastern half. The project has a concept image for each of the 204 entries in its [R1 frame list](frames.json). The survey records visible changes at those cameras. It does not measure the percentage of land finished to the art target.
+| [Eight western views](coverage-west.jpg) | A timber firing gallery fronts the range, kiln buildings enclose the board course, and the zipline returns to a roofed station in town. | The broad pale riding surfaces still dominate the park and physics-yard views. |
+| [Six eastern bands](coverage-east.jpg) | Crate Fields opens onto the freight yard. Rivet Row has iron jigs and laid crossings. Separate windings, caps and cable beds give the Great Coil its silhouette. | At a distance, the large rectangular containers at Pallet Docks still read as repeated shapes. |
+| [Six eastern outposts](coverage-outposts.jpg) | Tallyline has a counting counter, Benchmark has a survey gallery, and Last Light has a roofed relay desk. Lamps mark the route at night. | The signal masts dominate several approach pictures and can obscure the work going on below. |
+| [Vault, Titan, Gauntlet and Brasswick](coverage-encounters.jpg) | The examiner stands in a masonry gallery. Quarry daylight reaches the Titan through the high windows. Brasswick’s fountain, clock and shopfronts frame the square. | The paving and blank stretches of arena wall still look more uniform than the stone in the approved artwork. |
 
 ### Overworld survey
 
-The grid samples **100 locations**, one at the centre of each 50 × 50 m square across the 500 × 500 m footprint. Each pair has original R1 (`26d30fc`) above Highland Foundry (`cc67b3e`). Cameras face the map centre from eight metres above the local terrain at 13:30 in clear weather, with the same lens and roaming enemies suppressed. Every sampled view in each half shows a visible change. One view per square cannot establish the finish of every route, prop or encounter inside it. Some cameras look directly into trees, cliffs or buildings. [Reproduce the survey](../../tools/highland/survey.mjs)
+The grid samples **100 locations** across the **500 × 500 m** footprint. Each 50 × 50 m square has one camera eight metres above its centre, facing the map centre in clear weather at 13:30. The top image in each pair is original R1 at `26d30fc`. The bottom image is the frozen playable build at `99f6824`. Roaming enemies were suppressed for the survey. [Reproduce the survey](../../tools/highland/survey.mjs)
 
-| Territory | Compared views | What the survey shows |
+| Territory | Locations with visible changes | What to look for |
 | --- | --- | --- |
-| [Northwest](survey-west-north.jpg) | 25 / 25 | The ridgeline, trees, Blast Wall and town silhouette have changed. Large uniform pads still surround the range and physics equipment. |
-| [Southwest](survey-west-south.jpg) | 25 / 25 | The lake, riding circuit and Hoverboard Park have visibly changed. This survey predates the Movers Run coolant and machinery pass shown below. |
-| [Northeast](survey-east-north.jpg) | 25 / 25 | The northern courts, signal yard and approach to the Slagworks have new masonry, cliffs and instruments. Rivet Row still has broad empty yards. |
-| [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. This survey predates the Pallet Docks berth rebuild shown below. Large patches of the Slagworks still look uniformly wet. |
+| [Northwest](survey-west-north.jpg) | 25 of 25 | Limestone and conifers on the ridge, Brasswick’s north skyline and the range buttresses. |
+| [Southwest](survey-west-south.jpg) | 25 of 25 | The lake’s reflection and shoreline, the worn riding circuit and the park’s kiln and roofed workyard. |
+| [Northeast](survey-east-north.jpg) | 25 of 25 | Gauntlet courts, the Arc switchyard and the cut rock between the yards. Some cameras land against a wall or rock face. |
+| [Southeast](survey-east-south.jpg) | 25 of 25 | The freight gate, dock structures and dry approaches to the survey heights. Fences, stock rows and the low ground can hide the working equipment from these bearings. |
+
+**Coverage** is 50 of 50 sampled outdoor views in each half. Both underground interiors received an art pass and were entered and drawn in the release checks. A camera every 50 metres leaves substantial ground between views. The percentage of individual assets that meets the approved concept’s quality is unmeasured. The [204-entry concept register](frames.json) documents the reference images.
 
 ### Western proof range
 
