@@ -2,16 +2,23 @@
 // Shoots the media library (docs/media): stills from tools/media/shots.js, frame-stepped clips from
 // tools/media/clips.js. See docs/media/README.md, "Re-shooting".
 //
-//   node tools/media/shoot.mjs [--url http://localhost:5211] [--out docs/media] [--q k=v&..] <sel>...
+//   node tools/media/shoot.mjs [--url http://localhost:5211] [--out docs/media] [--q k=v&..]
+//     [--view p,l,d] <sel>...
 //
-//   <sel>  an id ("zone/brasswick-square"), a prefix ("zone/", "clips/"), "stills", "clips", "all",
-//          or "list" to print the ids
+//   <sel>   an id ("zone/brasswick-square"), a prefix ("zone/", "clips/"), "stills", "clips", "all",
+//           or "list" to print the ids and their views
+//   --view  shoot only these views of the picked items (e.g. "--view d"), so a long section can go
+//           in runs by view
 //
 // Each item loads the page fresh with ?golden&dev&q=medium on the golden harness (fixed 60 Hz clock,
 // seeded RNG, fresh save: tools/golden/init.js), so a re-shoot frames the same moment.
 // Views: p = portrait 402x874 @2, l = landscape 874x402 @2 (both touch), d = desktop 1440x900 @1.
-// Stills are JPEG q80 at 402 wide (804 for `detail`); a clip is 30 fps from a screenshot every two
-// simulation frames, encoded H.264 by ffmpeg, plus a poster JPEG.
+// Every still is shot in all three, as <id>-p.jpg, <id>-l.jpg and <id>-d.jpg. A still may name
+// fewer `views` only with `single: '<reason>'` (and the same reason under "Single-view shots" in
+// docs/media/README.md); a still with one view is <id>.jpg. A clip is shot in its own `views`,
+// portrait when it names none. A still's lens may differ per view (lib.js, MEDIA.lens).
+// Stills are JPEG q80 at CSS size (402 wide in portrait; 804 for `detail`); a clip is 30 fps from a
+// screenshot every two simulation frames, encoded H.264 by ffmpeg, plus a poster JPEG.
 // The browser is the agent-browser session MEDIA_SESSION (default "media"), closed at the end.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, mkdtempSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -27,17 +34,29 @@ const opt = (n, d) => { const i = args.indexOf('--' + n); if (i < 0) return d; c
 const URL0 = opt('url', 'http://localhost:5211').replace(/\/$/, '');
 const OUT = resolve(opt('out', join(ROOT, 'docs/media')));
 const EXTRA = opt('q', '');
+const ONLY = opt('view', '').split(',').filter(Boolean);
 const SESSION = process.env.MEDIA_SESSION || 'media';
 
 const load = (file, name) => new Function('window', readFileSync(join(HERE, file), 'utf8') + '; return ' + name + ';')({});
 const SHOTS = load('shots.js', 'MEDIA_SHOTS'), CLIPS = load('clips.js', 'MEDIA_CLIPS');
 const ALL = [...SHOTS.map((s) => ({ ...s, clip: false })), ...CLIPS.map((s) => ({ ...s, clip: true }))];
+/** a still is shot in every view unless it names fewer; a clip in its own views, portrait by default */
+const TAKES = ['p', 'l', 'd'];
+const viewsOf = (s) => s.views || (s.clip ? ['p'] : TAKES);
+/** a still that names fewer than the three views without saying why */
+const unexplained = (s) => !s.clip && !TAKES.every((v) => viewsOf(s).includes(v)) && !(typeof s.single === 'string' && s.single.trim());
 if (args[0] === 'list' || !args.length) {
-  for (const s of ALL) console.log(s.id.padEnd(40), (s.views || ['p']).join(','), s.clip ? s.secs + ' s' : '');
+  for (const s of ALL) console.log(s.id.padEnd(40), viewsOf(s).join(','), s.clip ? s.secs + ' s' : s.single ? 'single: ' + s.single : unexplained(s) ? 'NEEDS single (names fewer views)' : '');
   process.exit(0);
 }
 const pick = ALL.filter((s) => args.some((a) => a === 'all' || a === s.id || (a === 'stills' && !s.clip) || (a === 'clips' && s.clip) || (a.endsWith('/') && s.id.startsWith(a))));
 if (!pick.length) { console.error('nothing matches', args.join(' ')); process.exit(1); }
+const bad = pick.filter(unexplained);
+if (bad.length) {
+  console.error('these stills name fewer than three views without `single: \'<reason>\'`; drop their `views`, or give the reason:');
+  for (const s of bad) console.error('  ' + s.id + '  views ' + viewsOf(s).join(','));
+  process.exit(1);
+}
 
 const VIEW = { p: [402, 874, 2], l: [874, 402, 2], d: [1440, 900, 1] };
 const page = (f) => readFileSync(join(ROOT, f), 'utf8');
@@ -84,8 +103,9 @@ async function stage(item, v) {
 }
 
 for (const item of pick) {
-  const views = item.views || ['p'];
+  const views = viewsOf(item);
   for (const v of views) {
+    if (ONLY.length && !ONLY.includes(v)) continue;
     // the browser can vanish under us (closed or crashed): attach again and retry the item once
     for (let tries = 1; ; tries++) {
       try { await one(item, v, views); break; } catch (e) {
