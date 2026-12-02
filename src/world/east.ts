@@ -12,6 +12,7 @@ import { addGlow, type Glow } from '../gfx/lighting';
 import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGate } from './layout';
+import { freightGateFrame, freightGateLift } from './freightgate';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
@@ -49,29 +50,8 @@ export function buildEast(game: Game) {
   for (const bg of BAND_GATES) {
     const [dx, dz] = gateDir(bg), y = terrain.h(bg.x, bg.z) - 0.2;
     const g = chunks.solid(bg.x, bg.z);
-    const to = BANDS[bg.to - 1], from = BANDS[bg.from - 1];
     g.at(bg.x, y, bg.z, yawOf(dx, dz), () => {
-      const half = bg.half, H = 9.5;
-      pylon(g, -(half + 1.1), H); pylon(g, half + 1.1, H);
-      // lintel truss
-      g.box(half * 2 + 4.6, 0.9, 1.4, { at: [0, H + 0.2, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.08 });
-      g.box(half * 2 + 2, 0.6, 0.5, { at: [0, H + 0.95, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.06 });
-      g.box(half * 2 + 2.04, 0.16, 0.54, { at: [0, H + 1.3, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
-      for (const i of [-2, 2]) g.box(0.25, 1.0, 1.0, { at: [i * half * 0.45, H - 0.6, 0], color: PAL.orange, layer: T.METAL });
-      // The board hangs under the lintel, not on top of it: destination on the approach side, origin on
-      // the far side. Up on the lintel its words sat behind the target's name and bar for anyone fighting
-      // the gate's elite; down here they are under them, over the elite's head.
-      g.box(10.4, 1.9, 0.3, { at: [0, H - 1.7, 0], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.06, col: 'none' });
-      g.box(10.5, 0.1, 0.36, { at: [0, H - 2.66, 0], color: PAL.orange, layer: T.METAL, col: 'none' });
-      for (const sx of [-4.4, 4.4]) g.box(0.16, 0.5, 0.16, { at: [sx, H - 0.5, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-      g.push().translate(0, H - 1.42, -0.17).rotateY(Math.PI); pixelText(g, to.name, 0.12, { color: PAL.amber, emit: 1.8 }); g.pop();
-      g.push().translate(0, H - 2.24, -0.17).rotateY(Math.PI); pixelText(g, `LEVELS ${to.lo}-${to.hi}`, 0.07, { color: PAL.cyan, emit: 1.5 }); g.pop();
-      g.push().translate(0, H - 1.42, 0.17); pixelText(g, from.name, 0.12, { color: PAL.amber, emit: 1.8 }); g.pop();
-      g.push().translate(0, H - 2.24, 0.17); pixelText(g, `LEVELS ${from.lo}-${from.hi}`, 0.07, { color: PAL.cyan, emit: 1.5 }); g.pop();
-      // threshold plate
-      g.box(half * 2 + 1, 0.25, 3.2, { at: [0, 0.2, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4 });
-      g.box(half * 2 + 1, 0.27, 0.5, { at: [0, 0.2, 1.35], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
-      g.box(half * 2 + 1, 0.27, 0.5, { at: [0, 0.2, -1.35], color: PAL.orange, layer: T.STRIPE, uv: 'fit' });
+      freightGateFrame(g, bg.half);
     });
   }
   // ---- Titan yard: a walled compound whose road gate opens after the gauntlet ----
@@ -271,7 +251,7 @@ export function buildEast(game: Game) {
   }
 }
 
-interface Gate { def: BandGate; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; warnT: number }
+interface Gate { def: BandGate; pose: (open: number) => void; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; warnT: number }
 interface Door { mesh: THREE.Mesh; mat: THREE.ShaderMaterial | null; col: RAPIER.Collider | null; open: number; want: boolean; x: number; y: number; z: number; yaw: number; half: number; h: number }
 interface WaveDef { court: number; spawns: Array<[RobotKind, number, RobotVariant?, string?]>; title: string }
 const WAVES: WaveDef[] = [
@@ -282,7 +262,7 @@ const WAVES: WaveDef[] = [
   { court: 2, title: 'Final Wave · All Hands', spawns: [['sentry', 2], ['riveter', 3], ['mite', 5]] },
 ];
 
-/** Dynamic east: gate force-fields, portals, beacons, the storm, and the gauntlet. */
+/** Dynamic east: freight gates, portals, beacons, the storm, and the gauntlet. */
 export class East implements System {
   gates: Gate[] = [];
   private doors: Door[] = [];
@@ -298,19 +278,14 @@ export class East implements System {
     const g = game, st = g.state, terrain = g.terrain;
     // the gauntlet is an instanced fight: the open world's robots leave a player in its courts alone (systems/mobs.ts)
     g.mobs.instanced.push(() => this.gState !== 'idle' && this.gState !== 'done');
-    // ---- band gate barriers ----
+    // ---- band gate lifts ----
     for (const def of BAND_GATES) {
-      const [dx, dz] = gateDir(def), y = terrain.h(def.x, def.z) - 0.2, yaw = yawOf(dx, dz), H = 8.6;
-      const mat = barrierMat(def.lock ? PAL.amber : 0xff5a2a, [def.half * 2, H]);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(def.half * 2, H), mat);
-      mesh.position.set(def.x, y + H / 2 + 0.3, def.z); mesh.rotation.y = yaw; mesh.renderOrder = 6;
-      g.scene.add(mesh);
-      const gate: Gate = { def, mesh, mat, col: null, open: 0, want: false, x: def.x, y, z: def.z, yaw, half: def.half, warnT: 0 };
-      gate.want = this.gateUnlocked(def);
-      if (gate.want) { gate.open = 1; mat.uniforms.uOpen.value = 1; mesh.visible = false; }
-      else gate.col = g.physics.addBox(def.x, y + 6, def.z, def.half + 0.2, 7, 0.4, yaw);
+      const [dx, dz] = gateDir(def), y = terrain.h(def.x, def.z) - 0.2, yaw = yawOf(dx, dz);
+      const want = this.gateUnlocked(def);
+      const gate: Gate = { def, pose: freightGateLift(g, def, y, yaw), open: want ? 1 : 0, want,
+        x: def.x, y, z: def.z, yaw, half: def.half, warnT: 0 };
+      gate.pose(gate.open);
       this.gates.push(gate);
-      addEmitter(g, { loop: 'arc', x: def.x, y: y + 3, z: def.z, r: 20, vol: 0.6, on: () => !gate.want });   // a sealed force-field hums
       const to = BANDS[def.to - 1];
       g.pois.push({ id: 'gate_' + def.id, x: def.x, z: def.z, icon: 'lock', label: `Gate: ${to.name}`, show: () => !this.gateUnlocked(def) });
     }
@@ -459,7 +434,7 @@ export class East implements System {
     }
   }
   private snapDoor(d: Door) { d.open = d.want ? 1 : 0; this.poseDoor(d); this.doorCollider(d); }
-  private doorCollider(d: Door | Gate) {
+  private doorCollider(d: Door) {
     const g = this.game, closed = !d.want;
     if (closed && !d.col) d.col = g.physics.addBox(d.x, d.y + 6, d.z, d.half + 0.2, 7, 0.4, d.yaw);
     else if (!closed && d.col) { g.physics.remove(d.col); d.col = null; }
@@ -612,10 +587,13 @@ export class East implements System {
     if (check) this.checkT = 0.5;
     for (const gt of this.gates) {
       if (check && !gt.want && this.gateUnlocked(gt.def)) {
-        gt.want = true; this.doorCollider(gt);
+        gt.want = true;
         if (gt.def.lock === 'level10') { g.state.setFlag('gate_service'); g.hud.toast('Service gate unlocked', 'good', 'The main road now runs straight to the Slagworks'); }
       }
-      if (gt.want && gt.open < 1) { gt.open = Math.min(1, gt.open + rdt / 1.4); gt.mat.uniforms.uOpen.value = gt.open; if (gt.open >= 1) gt.mesh.visible = false; }
+      if (gt.want && gt.open < 1) {
+        gt.open = Math.min(1, gt.open + rdt / 1.4);
+        gt.pose(gt.open);
+      }
       if (!gt.want && check) {
         const d = Math.hypot(p.x - gt.x, p.z - gt.z);
         gt.warnT -= 0.5;
