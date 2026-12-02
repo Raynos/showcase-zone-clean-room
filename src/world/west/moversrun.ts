@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ASHLAR, BRASS, IRON, VERDIGRIS, millStack, sheave } from './millwork';
 import { Rng, TAU, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
-import { liquidMat } from '../../gfx/energy';
+import { lightWater, liquidMat } from '../../gfx/energy';
 import { SP } from '../../gfx/fx';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
@@ -58,7 +58,7 @@ export function build(game: Game) {
       g.box(w + 0.16, 0.2, d + 0.16, { at: [x, VAT.wall + 0.06, z], color: IRON, layer: T.METAL, uvScale: 0.6 });
     };
     wall(vx, VAT.z0 - 0.4, vw + 1.6, 0.8); wall(vx, VAT.z1 + 0.4, vw + 1.6, 0.8); wall(VAT.x0 - 0.4, vz, 0.8, vd); wall(VAT.x1 + 0.4, vz, 0.8, vd);
-    g.box(vw, 0.1, vd, { at: [vx, 0.03, vz], color: 0x10242c, layer: T.FLAT });
+    g.box(vw, 0.1, vd, { at: [vx, 0.03, vz], color: 0x65695a, layer: T.FREESTONE, uvScale: .38 });
     // corner tanks + feed pipes
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
       const x = sx > 0 ? VAT.x1 + 1.6 : VAT.x0 - 1.6, z = sz > 0 ? VAT.z1 + 0.2 : VAT.z0 - 0.2;
@@ -190,7 +190,8 @@ export function start(game: Game) {
 
   // ---- liquid ----
   const vw = VAT.x1 - VAT.x0, vd = VAT.z1 - VAT.z0, vx = (VAT.x0 + VAT.x1) / 2, vz = (VAT.z0 + VAT.z1) / 2;
-  const liquid = new THREE.Mesh(new THREE.PlaneGeometry(vw, vd), liquidMat(1, 0x0b5f78, 0x0a1e28));
+  const liquid = new THREE.Mesh(new THREE.PlaneGeometry(vw, vd), liquidMat(0, 0x59796b, 0x284944, undefined, VAT.liquid - .08));
+  liquid.name = 'Movers Run coolant';
   liquid.rotation.x = -Math.PI / 2; liquid.position.set(vx, Y + VAT.liquid, vz);
   game.scene.add(liquid);
 
@@ -243,10 +244,8 @@ export function start(game: Game) {
   const respawn = () => {
     const pl = game.player;
     _v.copy(pl.pos); _v.y = Y + VAT.liquid + 0.1;
-    game.fx.emit(_v, { count: 26, speed: [3, 9], dir: new THREE.Vector3(0, 1, 0), spread: 0.7, life: [0.4, 0.9], size: [0.08, 0.2], color: 0x3fe3ff, color2: 0xffffff, glow: 3, gravity: 16, drag: 0.6, sprite: SP.DOT });
-    game.fx.ring(_v, 3.5, 0x3fe3ff, 0.6, 2);
+    game.fx.emit(_v, { count: 16, speed: [3, 9], dir: new THREE.Vector3(0, 1, 0), spread: 0.7, life: [0.4, 0.9], size: [0.08, 0.2], color: 0x91b7b1, color2: 0xd9ded1, glow: 0.16, gravity: 16, drag: 0.6, sprite: SP.DOT });
     game.sfx('splash', { pos: _v });
-    game.renderer.post.flash.set(0.3, 0.9, 1.0, Math.max(game.renderer.post.flash.w, 0.25));
     game.cameraRig.shake(0.25); game.haptic(25);
     if (course.running && cpIdx >= 0) { const c = CPS[cpIdx]; pl.teleport(c.x, Y + CPH[cpIdx] + 0.1, c.z, pl.yaw); game.hud.toast('Back to checkpoint ' + (cpIdx + 1), 'warn'); }
     else { pl.teleport(START.x, Y + H1 + 0.1, START.z - 0.6, 0); if (course.running) game.hud.toast('Back to the start', 'warn'); }
@@ -257,7 +256,7 @@ export function start(game: Game) {
   CPS.forEach((c, i) => game.triggers.add({ x: c.x, y: Y + CPH[i] + 1.2, z: c.z, half: [1.7, 1.5, 1.7], onEnter: () => {
     if (!course.running || i <= cpIdx) return;
     cpIdx = i; course.checkpoint();
-    _v.set(c.x, Y + CPH[i] + 0.1, c.z); game.fx.ring(_v, 2.6, 0x3fe3ff, 0.5, 2.4);
+    _v.set(c.x, Y + CPH[i] + 0.1, c.z); game.sfx('checkpoint', { pos: _v, pitch: .88 + .08*i });
     game.hud.toast(`Checkpoint ${i + 1} / 4`, 'pb');
   } }));
   game.triggers.add({ x: FIN.x + 0.6, y: Y + HF + 1.2, z: FIN.z, half: [2.4, 1.6, 2.0], onEnter: () => {
@@ -267,9 +266,9 @@ export function start(game: Game) {
     _v.set(FIN.x + 2, Y + HF + 2.2, FIN.z + 1.5); game.fx.explosion(_v, 0.6, 0xffc04a); game.sfx('checkpoint', { pitch: 1.5 });
   } });
 
-  let bubT = 0;
   game.addSystem({
-    update(dt: number) {
+    update() {
+      if (!game.interior) lightWater(liquid.material, game.env);
       if (!near(game, vx, vz, 80)) { if (course.running) course.cancel(true); return; }
       const p = game.player.pos;
       arms.rotation.y = orbitT;
@@ -277,12 +276,6 @@ export function start(game: Game) {
       if (course.running && Math.hypot(p.x - vx, p.z - vz) > 46) course.cancel();
       // lift chime at the stops
       void liftPhase;
-      bubT -= dt;
-      if (bubT <= 0) {
-        bubT = 0.12;
-        _v.set(VAT.x0 + Math.random() * vw, Y + VAT.liquid + 0.05, VAT.z0 + Math.random() * vd);
-        game.fx.emit(_v, { count: 1, speed: [0.3, 1.0], dir: new THREE.Vector3(0, 1, 0), spread: 0.3, life: [0.5, 1.0], size: [0.08, 0.2], grow: 1.6, color: 0x6ff0ff, glow: 2.2, gravity: -0.5, sprite: SP.RING });
-      }
     },
   });
 

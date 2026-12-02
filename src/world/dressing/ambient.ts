@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TAU, rand } from '../../core/util';
 import type { Game } from '../../game';
-import { liquidMat } from '../../gfx/energy';
+import { lightWater, liquidMat } from '../../gfx/energy';
 import { SP } from '../../gfx/fx';
 import { Geo } from '../../gfx/geo';
 import { GU, worldMat } from '../../gfx/material';
@@ -117,9 +117,8 @@ export function startAmbient(game: Game, info: DressInfo) {
       t += rdt;
       const p = game.player.pos, night = env.nightAmt;
       // liquids follow the sky
-      for (const m of [water, slag]) { m.uniforms.uFogC.value.copy(env.fog.color); m.uniforms.uFogD.value = env.fog.density; }
-      water.uniforms.uSun.value.copy(env.lightDir); water.uniforms.uSunCol.value.copy(env.lightColor);
-      water.uniforms.uSky.value.copy(env.sky.u.uHorizon.value).lerp(env.sky.u.uZenith.value, 0.45);
+      lightWater(water, env);
+      slag.uniforms.uFogC.value.copy(env.fog.color); slag.uniforms.uFogD.value = env.fog.density;
       if (sails) sails.rotation.z -= rdt * (0.5 + GU.uWind.value.z * 0.25);
       // lamps
       for (let i = 0; i < nL; i++) {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Environment } from '../world/environment';
 import { GU } from './material';
 
 const VERT = /* glsl */ `
@@ -83,18 +84,18 @@ export interface Shore { depth: THREE.Texture; x0: number; z0: number; size: num
  * Water given a `shore` fades out over its bed, shows the bed through the shallows and laps foam
  * at the waterline; without one it is open water edge to edge.
  */
-export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore): THREE.ShaderMaterial {
+export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedDepth = 6): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uTime: GU.uTime, uNoise: GU.uNoise, uMode: { value: mode },
       uSun: { value: new THREE.Vector3(0.3, 0.8, 0.2) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uSky: { value: new THREE.Color(0.6, 0.75, 0.9) },
       uFogC: { value: new THREE.Color(0.7, 0.75, 0.8) }, uFogD: { value: 0.002 },
-      uDepth: { value: shore?.depth ?? null }, uShore: { value: new THREE.Vector4(shore?.x0 ?? 0, shore?.z0 ?? 0, shore ? 1 / shore.size : 0, shore ? 1 : 0) },
+      uBedDepth: { value: bedDepth }, uDepth: { value: shore?.depth ?? null }, uShore: { value: new THREE.Vector4(shore?.x0 ?? 0, shore?.z0 ?? 0, shore ? 1 / shore.size : 0, shore ? 1 : 0) },
     },
     transparent: mode === 0, depthWrite: mode === 1,
     vertexShader: VERT,
     fragmentShader: /* glsl */ `
-      uniform vec3 uA, uB, uSun, uSunCol, uSky, uFogC; uniform float uTime, uMode, uFogD; uniform sampler2D uNoise, uDepth; uniform vec4 uShore;
+      uniform vec3 uA, uB, uSun, uSunCol, uSky, uFogC; uniform float uTime, uMode, uFogD, uBedDepth; uniform sampler2D uNoise, uDepth; uniform vec4 uShore;
       varying vec3 vW; varying float vDist;
       void main() {
         vec2 p = vW.xz;
@@ -103,7 +104,7 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore): THR
           vec4 n1 = texture2D(uNoise, p * 0.035 + uTime * vec2(0.012, 0.008));
           vec4 n2 = texture2D(uNoise, p * 0.09 - uTime * vec2(0.02, 0.014));
           // metres of water over the bed; open water where there is no shore map
-          float depth = uShore.w > 0.5 ? texture2D(uDepth, (p - uShore.xy) * uShore.z).r : 6.0;
+          float depth = uShore.w > 0.5 ? texture2D(uDepth, (p - uShore.xy) * uShore.z).r : uBedDepth;
           // the waterline breathes in and out a hand's width
           float d = depth + 0.05 * sin(uTime * 0.8 + n1.g * 9.0) - 0.03;
           if (d <= 0.0) discard;
@@ -168,4 +169,12 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore): THR
         }
       }`,
   });
+}
+
+/** Shared water lighting for open and enclosed water under the same sky. */
+export function lightWater(mat: THREE.ShaderMaterial, env: Environment) {
+  const u = mat.uniforms;
+  u.uFogC.value.copy(env.fog.color); u.uFogD.value = env.fog.density;
+  u.uSun.value.copy(env.lightDir); u.uSunCol.value.copy(env.lightColor);
+  u.uSky.value.copy(env.sky.u.uHorizon.value).lerp(env.sky.u.uZenith.value, .45);
 }
