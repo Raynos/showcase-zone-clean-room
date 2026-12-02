@@ -20,10 +20,10 @@ window.GOLDEN.scenes = [
   }},
   { id: 'hf3', n: 83, name: 'foundry-approach', hour: 13.6, async setup(G,g) {
     G.noCamps(); G.clearMobs(); G.level(8); G.weapon('bandsaw');
-    G.place(38,25,-2.07);
+    G.place(50,22,-2.07);
     await G.secs(1.0);
     const elite=g.mobs.elites.map(entry=>entry.def).find(def=>def.id==='big_pallet');
-    const m=G.spawn(elite.kind,33.8,17.9,{level:elite.level,variant:elite.variant,elite,aggro:true});
+    const m=G.spawn(elite.kind,47,16.8,{level:elite.level,variant:elite.variant,elite,aggro:true});
     g.player.invuln=60;
     await G.settleMobs();
     m.pos.copy(m.home);
@@ -33,9 +33,9 @@ window.GOLDEN.scenes = [
     const hero=g.player.pos;
     const forward=m.pos.clone().sub(hero); forward.y=0; forward.normalize();
     const right=forward.clone().set(-forward.z,0,forward.x);
-    const lens=hero.clone().addScaledVector(forward,-3.2).addScaledVector(right,1.17);
+    const lens=hero.clone().addScaledVector(forward,-3.2).addScaledVector(right,1.62);
     lens.y=G.ground(lens.x,lens.z)+1.47;
-    const subject=hero.clone().addScaledVector(forward,5.8).addScaledVector(right,.08);
+    const subject=hero.clone().addScaledVector(forward,5.2).addScaledVector(right,-.46);
     subject.y=hero.y+1.04;
     g.cameraRig.startCine({pos:()=>lens,look:()=>subject,fov:51,letterbox:false},true);
     await G.secs(.42);
