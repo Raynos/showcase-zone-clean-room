@@ -1,5 +1,5 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
-import { benchShelter, rivetPress, rivetStock } from './rivet-works';
+import { benchShelter, proofShield, rivetPress, rivetStock, spliceSample } from './rivet-works';
 import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
@@ -511,7 +511,8 @@ const V5: Vig[] = [
   { r: 5, w: 3, f: (c, x, z, yaw, r, b) => { // firing position
     dirt(c, b, x, z, 5.6, 0.5);
     at(c, x, z, yaw, 0, 1.2, 0, (g) => sandbags(g, r, 4.4, 3));
-    at(c, x, z, yaw, 0, -2.6, 0, (g) => rivetWall(g, r, 6.5, 3));
+    const [sx, sz] = rel(x, z, yaw, 0, -2.6);
+    c.plinth(sx, sz, yaw, 6.55, 2.2, (g) => proofShield(g, r, 6.5, 3), { lift: 0.035, color: ASHLAR, layer: T.FREESTONE });
     at(c, x, z, yaw, -3.4, 0.4, 0.5, (g) => rivetPile(g, r, 1));
     at(c, x, z, yaw, 3.0, -0.6, 0.3, (g) => { crate(g, 0.8, { color: 0x5f6b50 }); crate(g, 0.7, { x: 0.85, color: 0x5f6b50, alt: true }); crate(g, 0.7, { x: 0.3, y: 0.8, color: 0x6e7781 }); });
     c.nook(b, x, z, yaw, 0, -0.6);
@@ -556,7 +557,7 @@ const L5 = (g: Geo, r: Rng) => {
   const k = r.int(0, 4);
   if (k === 0) rivetPile(g, r, r.range(0.5, 0.9));
   else if (k === 1) plateStack(g, r, r.int(2, 5));
-  else if (k === 2) { g.box(2.4, 0.9, 0.5, { at: [0, 0.45, 0], color: 0x6e7781, layer: T.PLATE, uvScale: 0.5, col: true, grad: 0.75 }); g.box(2.4, 0.16, 0.52, { at: [0, 0.82, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' }); }
+  else if (k === 2) spliceSample(g);
   else if (k === 3) crate(g, r.range(0.7, 1), { color: 0x5f6b50, ry: r.range(0, 3) });
   else barrel(g, 1, { color: r.pick([0x55606c, PAL.orangeDeep]) });
 };
@@ -773,6 +774,7 @@ function camps(c: Ctx) {
         else c.put(x, z, yaw + Math.PI / 2, (g) => slagChannel(g, 4.5));
       } else if (cp.kind === 'riveter') {
         if (first) c.put(x, z, yaw + Math.PI, (g) => { sandbags(g, r, 4.2, 3); g.push().translate(2.6, 0, 0.6); rivetPile(g, r, 0.8); g.pop(); });
+        else if (i % 2 && b === 5) c.plinth(x, z, yaw, 5.56, 2.2, (g) => proofShield(g, r, 5.5, 3), { lift: 0.035, color: ASHLAR, layer: T.FREESTONE });
         else if (i % 2) c.put(x, z, yaw, (g) => rivetWall(g, r, 5.5, 3));
         else c.put(x, z, yaw, (g) => { rivetPile(g, r, 1.1); g.push().translate(-1.8, 0, 0); crate(g, 0.8, { color: 0x5f6b50 }); g.pop(); });
       } else {
@@ -878,7 +880,7 @@ function roadside(c: Ctx) {
           else if (k === 1) { g.cyl(0.3, 0.3, 2.6, 8, { at: [0, 1.3, 0], color: 0x6a727c, layer: T.METAL, col: 'none' }); g.cyl(0.3, 0.3, 1.4, 8, { at: [0.55, 2.5, 0], rot: [0, 0, Math.PI / 2], color: 0x6a727c, layer: T.METAL, col: 'none' }); g.cyl(0.36, 0.36, 0.14, 8, { at: [0, 1.2, 0], color: PAL.orangeDeep, col: 'none' }); g.box(0.2, 0.2, 0.2, { at: [1.3, 2.5, 0], color: 0xff7a1a, emit: 2, col: 'none' }); g.colCyl(0.35, 2.6, { at: [0, 1.3, 0] }); }
           else slagHeap(g, r, r.range(0.6, 1));
         } else if (b === 5) {
-          if (k === 0) { g.box(2.6, 1.0, 0.3, { at: [0, 0.5, 0], color: 0x6e7781, layer: T.PLATE, uvScale: 0.5, col: true, grad: 0.75 }); g.box(2.6, 0.16, 0.32, { at: [0, 0.92, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' }); }
+          if (k === 0) spliceSample(g);
           else if (k === 1) { g.box(0.12, 3.4, 0.12, { at: [0, 1.7, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' }); g.box(0.9, 0.1, 0.1, { at: [0.4, 3.3, 0], color: PAL.slateDark, col: 'none' }); g.box(0.3, 0.2, 0.3, { at: [0.8, 3.15, 0], color: PAL.amber, emit: 2.2, col: 'none' }); }
           else { rivetPile(g, r, 0.8); g.push().translate(1.3, 0, 0.2); plateStack(g, r, 3); g.pop(); }
         } else {
