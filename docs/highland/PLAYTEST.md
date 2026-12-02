@@ -27,6 +27,8 @@ On playable commit `99f6824`, a fresh normal-XP character walked to Odell, accep
 
 Two separate checkpoint fights used the native combat controls. A level-12 Bandsaw character cleared the Vault Warden in 94 seconds with one kit. A level-20 Rail Rifle character cleared the Titan in 161 seconds with zero kits. Neither character died. The Vault check began at the hall entrance with the chamber doors open. The Titan check began at its portal and verified the strongbox, open exit and return of player control after the collapse. [Titan fight and reward exit](titan-final-clear.jpg)
 
+A separate update check created a level-three fixture with the original R1 executable (`26d30fc`). Chromium cached that build, downloaded the new worker at the same local address, and showed **Continue** on the next launch. The character retained 660 XP toward the next level, 342 scrip, five scrap, three kits, the equipped Rivet Rifle and the active Odell contract. One additional scrip saved in Highland Foundry remained after another reload. The fixture’s items and XP were staged through the original game’s state methods.
+
 ## Reproducing the route
 
 Start a fresh game and talk to Odell in Brasswick. For the same optional income, take Wren's riding job and turn it in. Walk out the east gate, kill the mites, collect their drops, light Tallyline Post and return to Odell. Accept the available quests. Hand in six scrap, visit the armory and Pim, and do the north range. For a forge test, keep the Shop Blade in the first slot, take it back to the Crate Fields until the pack holds four scrap, return to Pim and use the normal upgrade interaction. Then fight the same enemy type using the same weapon.
