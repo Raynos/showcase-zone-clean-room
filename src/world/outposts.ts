@@ -16,7 +16,8 @@ import { Travel, arrival } from '../systems/travel';
 import { Ctx, burrow, capacitorBank, drum, ingots, ladleCar, palletStack, pipeRack, rangePole, rivetPile, sandbags, tarpPile, tripod } from './dressing/kit';
 import { FLORA_KEEPOUT } from './flora';
 import { PAL, inTown } from './layout';
-import { anvil, bench, cloth, crate, crateStack, lanternBody, marketStall, pixelText } from './props';
+import { anvil, bench, cloth, crate, crateStack, lanternBody, marketStall, pixelText, Raw } from './props';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, VERDIGRIS, sheave } from './west/millwork';
 import type { NpcSpot } from './town';
 
 /**
@@ -45,57 +46,76 @@ type P3 = [number, number, number];
 function rod(g: Geo, a: P3, b: P3, r: number, color: number, layer: number = T.METAL) {
   g.tube([a, b], r, 4, { curve: false, div: 1, color, layer, col: 'none' });
 }
-/**
- * Lattice signal mast: four tapering legs painted in lifts (cream and the band's colour by turns, as a
- * survey or radio mast is), cross-braced below, with lit frames near the top, a caged lamp in the band's
- * colour under a hood and a whip aerial. Light steel throughout: it stands against a bright sky at the
- * edge of a fight and must read as a mast, not a slab. Returns the lamp's local height.
- */
-function signalMast(g: Geo, H: number, color: number): number {
-  const b = 1.0, t = 0.24, lifts = 5, paint = tone(color, 0.8);
-  const rad = (f: number) => b + (t - b) * f;
-  const leg = (i: number, f: number): P3 => { const a = (i / 4) * TAU + TAU / 8; return [Math.cos(a) * rad(f), H * f, Math.sin(a) * rad(f)]; };
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * TAU + TAU / 8, cx = Math.cos(a), cz = Math.sin(a);
-    for (let k = 0; k < lifts; k++) {
-      const f0 = k / lifts, f1 = (k + 1) / lifts, r0 = rad(f0), r1 = rad(f1), dy = H / lifts, lean = Math.atan2(r0 - r1, dy);
-      g.box(0.15, Math.hypot(dy, r0 - r1) + 0.02, 0.15, { at: [cx * (r0 + r1) / 2, H * (f0 + f1) / 2, cz * (r0 + r1) / 2], rot: [-cz * lean, 0, cx * lean], color: k % 2 ? paint : PAL.cream, layer: T.METAL, col: 'none', grad: 0.85 });
+/** Guild signal posts share a stone foot and an oil lantern. The head carries
+ * the apparatus of the local trade. Guy lines and pennants meet the same pegs at every post. */
+function signalMast(g: Geo, H: number, color: number, band = 0): number {
+  const dyed = new THREE.Color(color).lerp(new THREE.Color(OAK), 0.52).getHex();
+  const foot = 3.1, head = H - 2.3;
+  for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
+    g.cylUp(crown,base,height,8,{at:[0,y,0],color:ASHLAR,layer:T.BRICK,uvScale:0.66,col:'none'});
+  }
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+Math.PI/4, point=(r:number,y:number):P3=>[r*Math.cos(a),y,r*Math.sin(a)];
+    rod(g,point(0.86,foot),point(0.34,head),0.16,OAK,T.TIMBER);
+    const next=a+Math.PI/2;
+    for(let j=0;j<3;j++){
+      const t=j/3, u=(j+1)/3, r0=0.86-0.52*t, r1=0.86-0.52*u, y=foot+(head-foot)*t;
+      rod(g,point(r0,y),[r1*Math.cos(next),foot+(head-foot)*u,r1*Math.sin(next)],0.068,IRON);
+      rod(g,point(r0,y),[r0*Math.cos(next),y,r0*Math.sin(next)],0.075,IRON);
     }
   }
-  // frames where the lifts meet: the upper two are lit in the band's colour, so the mast is that band's from across the zone
-  for (let k = 1; k < lifts; k++) {
-    const r = rad(k / lifts), y = H * (k / lifts), lit = k >= lifts - 2, th = lit ? 0.16 : 0.08;
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; g.box(r * Math.SQRT2 + 0.1, th, th, { at: [Math.cos(a) * r * 0.7071, y, Math.sin(a) * r * 0.7071], rot: [0, -a + Math.PI / 2, 0], color: lit ? color : PAL.steel, emit: lit ? 1.6 : 0, layer: lit ? T.FLAT : T.METAL, col: 'none' }); }
+  g.box(0.48,H-head+1,0.48,{at:[0,(head+H)/2,0],color:OAK,layer:T.TIMBER,col:'none'});
+  if(band<3){
+    // Semaphore paddles with a pale end-bar and an iron counterweight.
+    for(const side of [-1,1]) {
+      const angle=side*(band===2?0.81:0.45);
+      g.push().translate(0,head+0.28+side*0.28,side*0.19).rotateZ(angle);
+      g.box(2.9,0.36,0.12,{at:[side*0.91,0,0],color:dyed,layer:T.PLANKS,col:'none'});
+      g.box(0.18,0.37,0.14,{at:[side*2.08,0,0],color:CHALK,layer:T.PLANKS,col:'none'});
+      g.cyl(0.30,0.30,0.16,10,{at:[-side*0.56,0,0],rot:[Math.PI/2,0,0],color:IRON,layer:T.METAL,col:'none'});
+      g.pop();
+    }
+  } else if(band===3){
+    for(const yaw of [0,Math.PI/2]) g.torus(1.48,0.075,5,24,{at:[0,head+0.8,0],rot:[0,yaw,0],color:BRASS,layer:T.BRASS,col:'none'});
+    rod(g,[-1.72,head+0.32,0],[1.72,head+1.28,0],0.09,IRON);
+  } else if(band===4){
+    for(let i=0;i<4;i++)g.cyl(0.76,1.26,0.28,8,{at:[0,head+0.15+i*0.43,0],color:i%2?VERDIGRIS:IRON,layer:T.METAL,col:'none'});
+  } else if(band===5){
+    rod(g,[-1.7,head+1.23,0],[1.7,head+1.23,0],0.15,OAK,T.TIMBER);
+    for(const s of [-1,1]){
+      rod(g,[0,head-0.8,0],[s*1.62,head+1.2,0],0.13,OAK,T.TIMBER);
+      g.at(s*1.35,head+1.18,0.13,0,()=>sheave(g,0.48));
+      rod(g,[s*1.69,head+1.18,0.13],[s*1.69,head-1.1,0.13],0.035,IRON);
+    }
+  } else {
+    g.box(3.62,0.22,0.26,{at:[0,head,0],color:IRON,layer:T.METAL,col:'none'});
+    for(const s of [-1,1])for(let j=0;j<5;j++)g.cyl(0.13,0.38,0.24,10,{at:[s*1.51,head+0.19+j*0.23,0],color:j===4?BRASS:CHALK,layer:j===4?T.BRASS:T.TILE,col:'none'});
   }
-  // cross-bracing on the three lower lifts, where the lattice is wide enough to see through
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) {
-    const up = (i + k) % 2 === 0;
-    rod(g, leg(up ? i : i + 1, k / lifts), leg(up ? i + 1 : i, (k + 1) / lifts), 0.035, PAL.steel);
+  for(const [y,ht,r0,r1] of [[H-0.5,0.54,0.43,0.90],[H+0.04,0.22,0.90,0.80],[H+0.26,1.27,0.65,0.65],[H+1.53,0.18,0.88,0.92],[H+1.71,0.90,0.92,0.12]]){
+    const glass=y===H+0.26;
+    g.cylUp(r1,r0,ht,8,{at:[0,y,0],color:glass?0xe2bb79:VERDIGRIS,layer:glass?T.TILE:T.METAL,emit:glass?0.64:0,col:'none'});
   }
-  // the head: a grated deck, the caged lamp under its hood, a whip aerial with a red tip
-  g.box(1.1, 0.1, 1.1, { at: [0, H, 0], color: PAL.slateLight, layer: T.GRATE, uvScale: 0.6, col: 'none' });
-  g.cyl(0.56, 0.62, 0.24, 10, { at: [0, H + 0.17, 0], color: PAL.slate, layer: T.METAL, col: 'none' });
-  g.cyl(0.52, 0.52, 1.3, 10, { at: [0, H + 0.95, 0], color, emit: 3.8, layer: T.FLAT, col: 'none' });
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; g.box(0.06, 1.3, 0.06, { at: [Math.cos(a) * 0.55, H + 0.95, Math.sin(a) * 0.55], color: PAL.slate, col: 'none' }); }
-  g.cone(0.8, 0.55, 10, { at: [0, H + 1.87, 0], color: paint, layer: T.METAL, col: 'none', grad: 0.8 });
-  g.cyl(0.025, 0.04, 2.4, 5, { at: [0, H + 3.3, 0], color: PAL.slateLight, col: 'none' });
-  g.sphere(0.11, 6, 5, { at: [0, H + 4.55, 0], color: PAL.red, emit: 2.6, col: 'none' });
-  // a dish on one side; the pennant flies from the aerial (the camp builds it, in cloth that moves)
-  g.cyl(0.46, 0.1, 0.18, 10, { at: [0.5, H - 1.5, 0], rot: [0, 0, -Math.PI / 2 + 0.3], color: PAL.cream, layer: T.METAL, col: 'none' });
-  // a hazard band at the foot, a concrete footing
-  g.box(2.0, 0.14, 2.0, { at: [0, 0.57, 0], color: PAL.yellow, layer: T.STRIPE, uvScale: 0.6, col: 'none' });
-  g.box(2.1, 0.5, 2.1, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.4, col: 'none', grad: 0.7 });
-  g.colCyl(1.1, 3, { at: [0, 1.5, 0] });
-  return H + 0.95;
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    rod(g,[0.65*Math.cos(a),H+0.25,0.65*Math.sin(a)],[0.65*Math.cos(a),H+1.54,0.65*Math.sin(a)],0.044,IRON);
+  }
+  g.cylUp(0.036,0.09,1.9,8,{at:[0,H+2.56,0],color:BRASS,layer:T.METAL,col:'none'});
+  g.colCyl(1.1,3,{at:[0,1.5,0]});
+  return H+0.91;
 }
-/** The fast-travel terminal at the mast's foot: a slanted screen in the band's colour on a steel cabinet. */
+/** Dispatch telegraph. The brass selector and inset lens face the arriving player. */
 function terminal(g: Geo, color: number) {
-  g.box(0.8, 1.05, 0.55, { at: [0, 0.52, 0], color: PAL.slateDark, layer: T.PANEL, uv: 'fit', col: 'none', grad: 0.7 });
-  g.box(0.86, 0.06, 0.62, { at: [0, 1.07, 0], color: DARK, layer: T.METAL, col: 'none' });
-  g.box(0.66, 0.44, 0.05, { at: [0, 1.32, 0.12], rot: [-0.5, 0, 0], color: DARK, col: 'none' });
-  g.box(0.56, 0.34, 0.03, { at: [0, 1.33, 0.15], rot: [-0.5, 0, 0], color, emit: 1.8, col: 'none' });
-  g.box(0.1, 0.1, 0.02, { at: [0.26, 0.85, 0.28], color: PAL.green, emit: 1.6, col: 'none' });
-  g.colBox(0.8, 1.2, 0.55, { at: [0, 0.6, 0] });
+  g.box(0.78,1.02,0.55,{at:[0,0.51,0],color:OAK,layer:T.TIMBER,col:'none'});
+  for(const y of [0.16,0.9])g.box(0.82,0.075,0.59,{at:[0,y,0],color:IRON,layer:T.METAL,col:'none'});
+  g.push().translate(0,1.18,0).rotateX(-0.5);
+  g.box(0.83,0.55,0.17,{color:VERDIGRIS,layer:T.METAL,col:'none'});
+  g.cyl(0.18,0.18,0.06,16,{at:[-0.17,0,0.095],rot:[Math.PI/2,0,0],color:BRASS,layer:T.BRASS,col:'none'});
+  g.cyl(0.145,0.145,0.065,16,{at:[-0.17,0,0.108],rot:[Math.PI/2,0,0],color:CHALK,layer:T.PLASTER,col:'none'});
+  g.box(0.015,0.13,0.03,{at:[-0.15,0.035,0.149],rot:[0,0,-0.50],color:IRON,col:'none'});
+  g.cyl(0.071,0.071,0.05,10,{at:[0.17,0.085,0.109],rot:[Math.PI/2,0,0],color,layer:T.TILE,emit:0.62,col:'none'});
+  g.box(0.19,0.06,0.1,{at:[0.18,-0.1,0.16],rot:[0,-0.22,0.2],color:BRASS,layer:T.METAL,col:'none'});
+  g.pop();
+  g.colBox(0.8,1.2,0.55,{at:[0,0.6,0]});
 }
 /** A notice board on two posts under a little roof, its header in the band's colour, papers pinned up. */
 function board(g: Geo, color: number, r: Rng) {
@@ -155,15 +175,24 @@ function brazier(g: Geo) {
 }
 /** Where the camp sleeps: a tarp pitched off two poles against the back wall, two bedrolls laid out under it and one still rolled. */
 function leanTo(g: Geo, color: number) {
-  const W = 3.2, tarp = tone(color, 0.72);
+  const W = 3.2, tarp = new THREE.Color(color).lerp(new THREE.Color(0x978666), 0.78).getHex();
   for (const sx of [-1, 1]) {
     g.box(0.08, 1.85, 0.08, { at: [sx * W / 2, 0.92, 1.0], color: PAL.wood, layer: T.PLANKS, col: 'none' });
     g.box(0.08, 0.7, 0.08, { at: [sx * W / 2, 0.35, -1.0], color: PAL.wood, layer: T.PLANKS, col: 'none' });
     rod(g, [sx * W / 2, 1.85, 1.0], [sx * (W / 2 + 0.9), 0, 1.9], 0.015, 0xd9c8a2, T.CANVAS);
   }
-  // the sheet, front edge high; a cream strip sewn down its middle
-  g.box(W + 0.3, 0.04, 2.36, { at: [0, 1.28, 0], rot: [-0.52, 0, 0], color: tarp, layer: T.CANVAS, uvScale: 0.6, col: 'none', grad: 0.85 });
-  g.box(0.5, 0.045, 2.37, { at: [0, 1.285, 0], rot: [-0.52, 0, 0], color: PAL.cream, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
+  // Stitched canvas sags between the two end poles; the ridgeline carries the load.
+  const raw = new Raw(g).mat(tarp, T.CANVAS);
+  const clothPoint = (i:number, j:number):P3 => {
+    const t = i/8, v = j/3, sag = Math.sin(Math.PI*t);
+    return [(t-0.5)*(W+0.28),0.72+1.17*v-sag*(0.13+0.18*Math.sin(Math.PI*v)), -1.03+2.13*v];
+  };
+  for(let i=0;i<8;i++)for(let j=0;j<3;j++){
+    raw.mat(i===3?0xb3a280:tarp,T.CANVAS);
+    const a=clothPoint(i,j), b=clothPoint(i,j+1), c=clothPoint(i+1,j+1), d=clothPoint(i+1,j);
+    raw.flatQuad(a,b,c,d,0.70); raw.flatQuad(d,c,b,a,0.70,0.69);
+  }
+  rod(g,[-W/2,1.85,1],[W/2,1.85,1],0.042,OAK,T.TIMBER);
   for (const [x, c] of [[-0.85, 0x6f7f52], [0.3, 0x4f6f8a]] as const) {
     g.box(0.72, 0.07, 1.8, { at: [x, 0.04, 0], color: 0xcbb98f, layer: T.CANVAS, uvScale: 1.6, col: 'none' });
     g.box(0.74, 0.07, 1.0, { at: [x, 0.09, 0.35], color: c, layer: T.CANVAS, uvScale: 1.2, col: 'none' });
@@ -291,7 +320,7 @@ export function build(game: Game) {
     const [mx, mz] = wp(o, -4.2, -2.8);
     let lampY = 0;
     const H = 13;
-    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color); }, { lift: 0.05 });
+    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color, o.band); }, { lift: 0.05 });
     const top = deck + lampY;
     // three guy lines off the back and the side, clear of the yard, each to a concrete deadman
     for (const a of [2.36, 3.93, 5.5]) {
@@ -306,14 +335,14 @@ export function build(game: Game) {
     }
     // the band's pennant from the aerial, in cloth that moves with the wind
     ctx.putY(mx, deck + H + 4.3, mz, o.yaw + 0.5, (g) => cloth(g, 2.5, 1.0, o.color, 'flag', 0.55, PAL.cream), true);
-    addGlow(mx, top, mz, o.color, { power: 4.2, size: 2.6, rays: 1, reach: 26 });
-    lamps?.push({ x: mx, y: top, z: mz, color: o.color });
+    addGlow(mx, top, mz, 0xefc082, { power: 1.1, size: 0.92, rays: 0, reach: 19 });
+    lamps?.push({ x: mx, y: top, z: mz, color: 0xefc082 });
     put(-4.2, -1.3, 0, (g) => terminal(g, o.color));
     put(0, 1.4, 0, (g) => giverTable(g, o.color));
-    put(4.6, -2.8, 0, (g) => marketStall(g, r, o.color, o.band % 2 ? 'parts' : 'cloth'));
+    put(4.6, -2.8, 0, (g) => marketStall(g, r, new THREE.Color(o.color).lerp(new THREE.Color(0x88765d), 0.52).getHex(), o.band % 2 ? 'parts' : 'cloth'));
     put(5.6, 1.6, -0.6, (g) => board(g, o.color, r));
     put(-4.0, 2.7, 0.15, (g) => bench(g, 2));
-    for (const [lx, lz] of [[-2.2, 4.6], [2.6, 4.6]] as const) put(lx, lz, 0, (g) => campLamp(g, o.color));
+    for (const [lx, lz] of [[-2.2, 4.6], [2.6, 4.6]] as const) put(lx, lz, 0, (g) => campLamp(g, 0xeac489));
     // sandbag walls round the back and sides, a floodlight over the yard, the band's own clutter
     put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
     put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
@@ -344,7 +373,7 @@ export function build(game: Game) {
     const o = TOWN_POST, [mx, mz] = wp(o, 0, -1.2);
     let lampY = 0;
     const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, 11, o.color); }, { lift: 0.05 });
-    addGlow(mx, deck + lampY, mz, o.color, { power: 3, size: 1.6, rays: 1, reach: 22 });
+    addGlow(mx, deck + lampY, mz, 0xefc082, { power: 1.1, size: 0.92, rays: 0, reach: 19 });
     ctx.putY(mx, deck + 11 + 4.3, mz, o.yaw + 0.5, (g) => cloth(g, 2.2, 0.9, o.color, 'flag', 0.55, PAL.cream), true);
     const [tx, tz] = wp(o, 0, 0.3);
     ctx.put(tx, tz, o.yaw, (g) => terminal(g, o.color));
