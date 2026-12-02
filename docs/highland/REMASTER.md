@@ -28,6 +28,12 @@ The Titan's right hammer extends on a two-stage plunger. On the damage frame, th
 
 From the East Gate approach, the wagon hall's lattice crane can be seen over the wall. Inside the covered siding, its controls lower wheel tyres onto a wagon, transfer them to the stone bed, and hoist them clear of the track. The same sequence ran in desktop and phone viewports. [Foundry approach and North Road](freight-northlights.jpg) · [Working tyre transfer](freight-transfer.jpg)
 
+## Daylight in town and light underground
+
+The roofs seen on the walk to Pim use overlapping slate courses. Limewashed walls show wear under eaves and near the ground. The two views below repeat the same player-height lane and rooftop camera before and after the material change. In the meadow, shade from the canopy now cuts the sunlight passing through the leaves. [Brasswick walls and roofs](brasswick-limewash.jpg) · [Canopy in sunlight and shade](canopy-light.jpg)
+
+The Training Vault entrance, exam chamber and Titan hall each supply their own reflection map, captured from six directions in the built room. The paired frames hold the camera still while switching between the old outdoor lighting and the chamber capture. Metal in the exam hall picks up the warm floor and overhead ribs. [Dungeon lighting comparison](chamber-reflections.jpg)
+
 ## From the first contract to the workshop
 
 At Brasswick, the player can walk past the pattern loft to Odell, take **First Day on the Yard**, hunt five Crate Mites beyond the east gate and return for level two. In a fresh-save run the player took damage in the field and returned with 94 HP. Each Mite carries a strapped timber lid on six jointed legs. Its front sight glass marks the MAW weak point. [The forge on the route from spawn](forge-walk.jpg) · [R1, concept and current Crate Mite](crate-mite.jpg)
