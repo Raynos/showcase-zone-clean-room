@@ -20,6 +20,10 @@ def paint(out, gb, cover, character):
     x,y,z = np.moveaxis(gb['pos'],2,0)
     panels = ('top','top2','cloth2','accent') if character == 'rook' else ('top','top2','cloth2')
     cloth = np.isin(slot, [SLOTS.index(s) for s in panels])
+    if character == 'adv':
+        # Guild wool uses the accent dye. Restrict the photographic grain to
+        # the overgarment on the body, clear of helmets, gloves and the sash knot.
+        cloth |= (slot == SLOTS.index('accent')) & (np.abs(x)<.18) & (np.abs(z)>.10)
     suit = cover & cloth & (y > .52) & (y < 1.45)
     xx,yy,zz=x[suit],y[suit],z[suit]
     sleeve = np.abs(xx) > .183

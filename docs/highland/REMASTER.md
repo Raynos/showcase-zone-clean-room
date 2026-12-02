@@ -82,6 +82,10 @@ The concept still has more convincing cloth weight, varied masonry and atmospher
 
 The three recruits share a channel-quilted jack with a bound opening and horn toggles. The closer view resolves the sewn channels, and the distant version keeps the padded silhouette. The heavier kits have open-backed shoulder plates with overlapping lames. The blued steel retains its finish across thin parts such as Nyx Carrow’s visor and thigh guards. All thirteen adventurers were inspected from front and back in the game renderer. The paired images use the same camera and idle pose. [Pip, Dace and Nyx](travelling-company.jpg)
 
+Tilly and Tamsin wear a woven guild surcoat over their armour. A belt passes around the side panels, and the skirts split over the moving thighs. Walking and striking were checked on both mesh detail levels. [Two kits in motion](guild-surcoats.jpg)
+
+At the final Vault exam the Warden sheds the two outer cheeks of its shield. The iron door leaf, bracing ribs and dial spindle stay on its arm. Broken armour, channel iron, timber and stone tumble on distinct mesh profiles. A phone-sized test on low and medium saturated the shared 220-piece pool and measured every resting shape against the ground. [Shield under load](machines/warden-shield.jpg) · [Debris check](../../tools/highland/check-debris.mjs)
+
 
 ## Boarding the mine lifts
 

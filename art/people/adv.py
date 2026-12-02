@@ -285,6 +285,139 @@ def quilted_jack(m, ys, far):
                     (.031, y+.015, z+.002)], .005, seg=7, r_end=.003)
 
 
+def surcoat(m):
+    """Sleeveless wool over plate. Two skirt vents release the cloth over the
+    thighs. The shoulder bridges, waist belt and bindings follow the same cut."""
+    widths = [(0.59,.177),(.82,.172),(.94,.156),(1.01,.142),(1.09,.142),
+              (1.22,.168),(1.32,.173),(1.405,.156)]
+    def panel(y, u, side, back):
+        sign = -1 if back else 1
+        skirt = B.sm(.99,.61,y)
+        slit = .014*B.sm(.89,.62,y)
+        x = side*(slit + u*(tab(widths,y)-slit))
+        hem = B.sm(.75,.59,y)
+        # Gathering at the belt changes to longer, deeper channels down the skirts.
+        pleat = math.cos(10.1*u+1.3*y+.4*side)
+        fold = (.003+.024*skirt+.009*math.exp(-((y-1.075)/.055)**2))*pleat
+        yy = y+hem*(.010*pleat+.026*u*u+.014*(side==1))
+        # Scoop the neckline under the gorget. Material remains over each shoulder.
+        yy -= B.sm(1.30,1.405,y)*(.057 if back else .088)*(1-B.sm(.37,.80,u))
+        if y>=1.03:
+            # Follow the curved breast and back surfaces. Clearance is measured
+            # normal to the panel and includes the raised keel of the cuirass.
+            _,rx,front,rear,centre,exponent = row_at(yy)
+            plate = .020+.014*B.sm(1.03,1.20,yy)-.012*B.sm(1.30,1.385,yy)
+            keel = .022*B.sm(1.02,1.20,yy)*B.sm(1.40,1.28,yy)
+            ellipse = max(0.,1-min(1.,abs(x)/(rx+plate))**exponent)**(1/exponent)
+            # Cloth spans hollow areas and the raised device at the centre of the
+            # plate. It cannot follow a cutout in the underlying shirt.
+            depth = ((rear if back else front+keel)+plate)*ellipse
+            bridge = .014+.016*(1-u*u)
+            if not back:
+                bridge += .030*math.exp(-((yy-(Y_CHEST+.06))/.082)**2-(x/.077)**2)
+            depth = centre+sign*(depth+bridge+fold)
+        else:
+            # The fauld hangs from the hips through y=.90. A skirt weighted
+            # to the moving thigh above its lip would be drawn through steel.
+            ease = .031*B.sm(1.013,.957,y)*B.sm(.785,.875,y)
+            depth = sign*(.193 + ease + .023*skirt - .040*u*u + fold)
+        return (x,yy,depth)
+
+    def gore(y, a, side):
+        fore = panel(y,1,side,False)
+        aft = panel(y,1,side,True)
+        fullness = .058+.036*math.exp(-((y-.914)/.105)**2)
+        across = .5*(1-math.cos(a)); span = math.sin(a)
+        return (fore[0]+side*fullness*span,
+                fore[1]+(aft[1]-fore[1])*across+.023*span*B.sm(.94,.81,y),
+                fore[2]+(aft[2]-fore[2])*across)
+
+    for lod, far in NEAR_FAR:
+        columns = np.linspace(0,1,5 if far else 11)
+        levels = [1.405,1.30,1.17,1.05,1.015,.93,.79,.69,.59] if far else [
+            1.405,1.37,1.33,1.27,1.20,1.14,1.09,1.05,1.021,1.002,.976,.936,.88,.82,.74,.66,.606,.59]
+        with Opt(m,'tabard','chest'):
+            for side in (-1,1):
+                thigh = obn(m,'tabard','thigh_'+('L' if side>0 else 'R'))
+                hip = obn(m,'tabard','hips')
+                def weights(y):
+                    if y>=1.03: return wmap(m,'tabard',B.w_torso(y))
+                    t = B.sm(.913,.775,y)
+                    return [(hip,1-t),(thigh,t)] if t>.001 else [(hip,1.)]
+                for back in (False,True):
+                    sign=-1 if back else 1
+                    rows=[[panel(y,u,side,back) for u in columns] for y in levels]
+                    ws=[weights(y) for y in levels]
+                    B.cloth(m,'accent',.75 if far else 1.55).mat(lod=lod)
+                    B.region(m,'none')
+                    wgrid(m,rows,ws,(0,1.0,-3*sign))
+                    # Turned hem with a narrow woven tape across each split skirt.
+                    B.cloth(m,'cloth2',.65 if far else 1.1)
+                    binding=[]
+                    for y in (.614,.600):
+                        binding.append([(x,yy,z+sign*.003) for x,yy,z in
+                                        (panel(y,u,side,back) for u in columns)])
+                    wgrid(m,binding,[weights(.614),weights(.600)],(0,1.0,-3*sign))
+                    if not back:
+                        # A voided lozenge picked out in the same thread as the hem.
+                        # Follow the wool underneath so the device creases with the breast.
+                        for start,end in [((.0,1.293),(.050,1.242)),((.050,1.242),(.0,1.189))]:
+                            thread=[]; seam_weights=[]
+                            for t in np.linspace(0,1,3 if far else 8):
+                                x=start[0]+t*(end[0]-start[0]); y=start[1]+t*(end[1]-start[1])
+                                row=[]
+                                for edge in (-.004,.004):
+                                    xx,yy,zz=panel(y,(x+edge)/tab(widths,y),side,False)
+                                    row.append((xx,yy,zz+.0035))
+                                thread.append(row); seam_weights.append(weights(y))
+                            wgrid(m,thread,seam_weights,(0,1,-3))
+                    if not far:
+                        # The lining stops just inside the cut edge and follows the same joint weights.
+                        wgrid(m,[[(x*.997,y+.001,z-sign*.003) for x,y,z in row] for row in rows[8:]],
+                              ws[8:],(0,1.0,3*sign))
+                # Side gores join the chest panels below the armholes. Over the
+                # fauld their fullest point clears the hips. Leave both side
+                # seams open below the vent so the legs can separate.
+                B.cloth(m,'accent',1.2).mat(lod=lod)
+                gore_levels=[1.27]+[y for y in levels if .82<y<1.27]+[.82]
+                gores=[[gore(y,a,side) for a in np.linspace(0,math.pi,5 if far else 9)]
+                       for y in gore_levels]
+                wgrid(m,gores,[weights(y) for y in gore_levels],(0,1,0))
+                shoulder=np.linspace(.67,1,4 if far else 7)
+                ends=[[panel(1.405,u,side,back) for u in shoulder] for back in (False,True)]
+                ridge=[(x,1.421-.018*u,-.002) for (x,_,_),u in zip(ends[0],shoulder)]
+                B.grid(m,[ends[0],ridge,ends[1]],(0,.80,0))
+        with Opt(m,'tabard','hips'):
+            B.leather(m,'leather',1.1).mat(lod=lod)
+            # Cut the belt to the complete perimeter, including both gussets.
+            # Sample both lips of the belt so a fold cannot pass through its edge.
+            half=[]
+            for sample_y in (1.006,1.021,1.045):
+                us=np.linspace(0,1,4 if far else 8)
+                angles=np.linspace(0,math.pi,5 if far else 11)
+                rim = [panel(sample_y,u,1,False) for u in us]
+                rim += [gore(sample_y,a,1) for a in angles[1:-1]]
+                rim += [panel(sample_y,u,1,True) for u in us[::-1]]
+                half.append(rim)
+            path=[]
+            for points in zip(*half):
+                x,_,z=max(points,key=lambda xyz: math.hypot(xyz[0],xyz[2]))
+                path.append((x,z))
+            path += [(-x,z) for x,z in path[-2:0:-1]]
+            belt=[[(x*scale,y,z*scale) for x,z in path]
+                  for y,scale in [(1.002,1.018),(1.006,1.040),(1.041,1.040),(1.045,1.018)]]
+            m.loft(belt,close_start=False,close_end=False)
+            trim(m,.8)
+            # The buckle straddles the two front panels, and the tongue lies across the belt.
+            nose = path[0][1]*1.04+.003
+            for x in (-.029,.029):
+                m.box(.009,.050,.012,at=(x,1.024,nose),bevel=.002)
+            for y in (.999,1.049):
+                m.box(.066,.008,.012,at=(0,y,nose),bevel=.002)
+            if not far: m.strut((-.026,1.024,nose+.005),(.019,1.024,nose+.008),.0035,.0025,5)
+    m.mat(lod=0)
+
+
 def body_armour(m):
     YS = [1.035, 1.07, 1.12, 1.18, 1.24, 1.29, 1.33, 1.362, 1.385]
     YS_FAR = [1.035, 1.12, 1.24, 1.33, 1.385]
@@ -390,32 +523,7 @@ def body_armour(m):
             for k in (1, -1): m.sphere(0.011, 5, 3, at=(k * 0.05, y, B.chest_z(Y_CHEST + y, 0.05) + 0.028))
     m.mat(lod=0)
 
-    # tabard: a cloth panel over the armour, front and back, belted, with a border and a device on the chest
-    for lod, far in NEAR_FAR:
-        for back in (False, True):
-            sg = -1 if back else 1
-            with Opt(m, 'tabard', 'chest') as cb:
-                hb = obn(m, 'tabard', 'hips')
-                B.cloth(m, 'accent', 0.5 if far else 1.0).mat(lod=lod); B.region(m, 'none')
-                xs = (-0.125, 0.0, 0.125) if far else (-0.125, -0.065, 0.0, 0.065, 0.125)
-                rows = []; ws = []
-                for y in ((1.37, 1.2, 1.035, 0.9, 0.62) if far else (1.37, 1.3, 1.2, 1.1, 1.035, 0.98, 0.9, 0.76, 0.62)):
-                    if y >= 1.03: z = B.chest_z(y, 0.0, back) + sg * (0.05 + 0.026 * B.sm(1.03, 1.2, y) * B.sm(1.4, 1.28, y) * (0 if back else 1) + 0.03 * B.sm(1.12, 1.03, y))
-                    else: z = sg * (0.205 + 0.015 * B.sm(1.0, 0.62, y))
-                    rows.append([(x * (1 + 0.2 * B.sm(1.0, 0.62, y) - 0.3 * B.sm(1.3, 1.37, y)), y, z - sg * 0.04 * (x / 0.125) ** 2) for x in xs])
-                    ws.append(wmap(m, 'tabard', B.w_torso(y)) if y >= 1.03 else [(hb, 1.0)])
-                wgrid(m, rows, ws, (0, 1.0, -sg * 3.0))
-                if not far:
-                    B.cloth(m, 'cloth2', 0.6)
-                    wgrid(m, [[(x * 0.99, y, z - sg * 0.004) for x, y, z in r] for r in rows], ws, (0, 1.0, sg * 3.0))
-                    r0 = rows[-1]
-                    hem = [[(x * 1.02, y + dy, z + sg * 0.004) for x, y, z in r0] for dy in (0.07, 0.0)]
-                    wgrid(m, hem, [[(hb, 1.0)]] * 2, (0, 1.0, -sg * 3.0))
-    with Opt(m, 'tabard', 'chest', local=True):
-        trim(m, 0.6).mat(lod=1)
-        z = B.chest_z(Y_CHEST + 0.06, 0.0) + 0.072
-        m.prism([(0, -0.05), (0.04, 0), (0, 0.05), (-0.04, 0)], 0.008, at=(0, 0.06, z), bevel=0)
-    m.mat(lod=0)
+    surcoat(m)
 
     # sash: a wide cloth belt knotted at the hip, two tails
     with Opt(m, 'sash', 'hips') as hb:
