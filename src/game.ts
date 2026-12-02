@@ -140,7 +140,7 @@ export class Game {
     this.env.hour = this.state.d.hour;
     this.input = new Input(canvas);
     this.cameraRig = new CameraRig(this.camera, this.physics);
-    this.fx = new FX();
+    this.fx = new FX(this.terrain);
     this.fx.groundY = (x, z, y) => this.groundY(x, z, y);
     this.fx.surface = (x, z) => (this.interior ? 'metal' : inTown(x, z) ? 'stone' : this.terrain.grassAt(x, z) > 0.35 ? 'grass' : 'dirt');
     this.scene.add(this.fx.group);

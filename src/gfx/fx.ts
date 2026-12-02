@@ -3,6 +3,7 @@ import { TAU, lerp, rand } from '../core/util';
 import { FLASHL } from './material';
 import { T } from './textures';
 import { RB, SP, SP_COLS, SP_ROWS, buildSpriteAtlas } from './vfx/atlas';
+import type { Terrain } from '../world/terrain';
 import { GroundMarks, TELE_VIEW, type Telegraph } from './vfx/ground';
 import { DebrisBatches, type ChunkShape } from './vfx/debris';
 import { Glints } from './vfx/glints';
@@ -270,7 +271,7 @@ export class FX {
   private add: Pool; private alpha: Pool;
   private debris: Debris[] = []; private debrisN = 0;
   private debrisBatches: DebrisBatches;
-  private marks = new GroundMarks();
+  private marks: GroundMarks;
   ribbons = new Ribbons();
   /** flash lights: no scene lights, just the shared FLASHL uniforms every lit material reads */
   private lights: Array<{ color: THREE.Color; life: number; dur: number; peak: number }> = [];
@@ -310,7 +311,8 @@ export class FX {
   private glints = new Glints();
   private weakHit = { x: 0, y: 0, z: 0, t: 0 };
 
-  constructor() {
+  constructor(terrain: Terrain) {
+    this.marks = new GroundMarks(terrain);
     const tex = buildSpriteAtlas();
     this.add = new Pool(tex, true); this.alpha = new Pool(tex, false);
     this.group.add(this.marks.mesh, this.alpha.mesh, this.add.mesh, this.ribbons.mesh, this.glints.mesh);

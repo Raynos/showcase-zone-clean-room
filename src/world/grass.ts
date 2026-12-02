@@ -5,7 +5,7 @@ import { LAMP_MAX } from '../gfx/lighting';
 import { GU } from '../gfx/material';
 import { HALF } from './layout';
 import type { Terrain } from './terrain';
-import { TCELL, TN } from './terrain';
+import { TCELL, TN, TERRAIN_HEIGHT_SHADER, cellHeights } from './terrain';
 
 const MAXPUSH = 8;
 /**
@@ -31,25 +31,6 @@ export const grassU = {
    */
   uEyeK: { value: 0 },
 };
-
-/**
- * One texel per terrain cell holding its four corner heights, so a blade finds its ground with
- * a single fetch instead of four.
- */
-let cellTex: THREE.DataTexture | null = null, cellTexFor: Terrain | null = null;
-function cellHeights(terrain: Terrain): THREE.DataTexture {
-  if (cellTex && cellTexFor === terrain) return cellTex;
-  const TV = TN + 1, H = terrain.heights, d = new Float32Array(TN * TN * 4);
-  for (let iz = 0; iz < TN; iz++) for (let ix = 0; ix < TN; ix++) {
-    const i = iz * TV + ix, o = (iz * TN + ix) * 4;
-    d[o] = H[i]; d[o + 1] = H[i + 1]; d[o + 2] = H[i + TV]; d[o + 3] = H[i + TV + 1];
-  }
-  const t = new THREE.DataTexture(d, TN, TN, THREE.RGBAFormat, THREE.FloatType);
-  t.minFilter = t.magFilter = THREE.NearestFilter; // float linear filtering is not guaranteed
-  t.needsUpdate = true;
-  cellTex = t; cellTexFor = terrain;
-  return t;
-}
 
 const CELLS = 4; // columns, with two plant profiles per column
 let tuftTex: THREE.Texture | null = null;
@@ -167,11 +148,7 @@ uniform sampler2D uTrackBend; uniform vec4 uTrackWindow;
 uniform sampler2D uColorMap; uniform sampler2D uCellH; uniform sampler2D uNoise;
 uniform highp sampler2DArray uYardLamp[1]; uniform vec4 uYard[6]; varying vec3 vLamp;
 varying vec3 vGCol; varying float vTip; varying float vRipe; varying vec2 vTuft; varying float vFar;
-float terrH(vec2 p) {
-  vec2 f = clamp((p + ${HALF.toFixed(1)}) / ${TCELL.toFixed(1)}, 0.0, ${(TN - 0.001).toFixed(3)});
-  vec4 h = texelFetch(uCellH, ivec2(floor(f)), 0); vec2 t = fract(f); // h00 h10 h01 h11
-  return t.x > t.y ? h.x + (h.y - h.x) * t.x + (h.w - h.y) * t.y : h.x + (h.w - h.z) * t.x + (h.z - h.x) * t.y;
-}`)
+${TERRAIN_HEIGHT_SHADER}`)
         .replace('#include <beginnormal_vertex>', /* glsl */ `
 vec4 rnd = fract(aRnd + abs(aTileRnd));
 vec2 wxz = aTile.xy + mod(aOff + aTile.zw, ${T.toFixed(5)});

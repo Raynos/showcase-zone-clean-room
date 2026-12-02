@@ -14,6 +14,31 @@ const CAST_SLOPE = 0.1;
 const _v = new THREE.Vector3();
 const MAP = 1024;
 
+/**
+ * One texel per terrain cell holding its four corner heights, so a blade finds its ground with
+ * a single fetch instead of four.
+ */
+let cellTex: THREE.DataTexture | null = null, cellTexFor: Terrain | null = null;
+export function cellHeights(terrain: Terrain): THREE.DataTexture {
+  if (cellTex && cellTexFor === terrain) return cellTex;
+  const TV = TN + 1, H = terrain.heights, d = new Float32Array(TN * TN * 4);
+  for (let iz = 0; iz < TN; iz++) for (let ix = 0; ix < TN; ix++) {
+    const i = iz * TV + ix, o = (iz * TN + ix) * 4;
+    d[o] = H[i]; d[o + 1] = H[i + 1]; d[o + 2] = H[i + TV]; d[o + 3] = H[i + TV + 1];
+  }
+  const t = new THREE.DataTexture(d, TN, TN, THREE.RGBAFormat, THREE.FloatType);
+  t.minFilter = t.magFilter = THREE.NearestFilter; // float linear filtering is not guaranteed
+  t.needsUpdate = true;
+  cellTex = t; cellTexFor = terrain;
+  return t;
+}
+
+export const TERRAIN_HEIGHT_SHADER = /* glsl */ `float terrH(vec2 p) {
+  vec2 f = clamp((p + ${HALF.toFixed(1)}) / ${TCELL.toFixed(1)}, 0.0, ${(TN - 0.001).toFixed(3)});
+  vec4 h = texelFetch(uCellH, ivec2(floor(f)), 0); vec2 t = fract(f); // h00 h10 h01 h11
+  return t.x > t.y ? h.x + (h.y - h.x) * t.x + (h.w - h.y) * t.y : h.x + (h.w - h.z) * t.x + (h.z - h.x) * t.y;
+}`;
+
 export class Terrain {
   /** metres from the camera past which a 100 m slab of ground is drawn in 4 m blocks, not 2 m cells */
   static FAR = 150;

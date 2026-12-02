@@ -1,11 +1,10 @@
 import * as THREE from 'three';
+import { cellHeights, TERRAIN_HEIGHT_SHADER, type Terrain } from '../../world/terrain';
 
 /**
- * Every ground warning in one draw call. A warning is a crisp rim with a soft glow outside it, a band
- * of light just inside, and a front that sweeps to the rim as the blow arrives; the fill is kept thin
- * so nothing under it is washed out. It is drawn light-over-dark (it shades the ground a little and
- * adds its colour), so it reads on bright straw and on black wet plate alike, and its depth is pulled
- * toward the camera so grass does not hide it.
+ * Warnings share a gridded surface. A dark border and a vermilion stroke keep
+ * the exact safe edge legible on both paving and grass. The inner marks fill
+ * towards this edge during wind-up.
  *
  * Callers still hold a `Telegraph` and move it the way they always did: `mesh` is a bare transform
  * (position, rotation.y, scale) and `u` holds the same values the old per-warning material had.
@@ -25,34 +24,38 @@ export class GroundMarks {
   private A = new Float32Array(MAXT * 4); private B = new Float32Array(MAXT * 4); private Cc = new Float32Array(MAXT * 4); private D = new Float32Array(MAXT * 4);
   private geo: THREE.InstancedBufferGeometry;
 
-  constructor() {
+  constructor(private terrain: Terrain) {
     const g = this.geo = new THREE.InstancedBufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3));
-    g.setIndex([0, 2, 1, 0, 3, 2]);
+    const patch = new THREE.PlaneGeometry(2, 2, 18, 18).rotateX(-Math.PI / 2);
+    g.setAttribute('position', patch.getAttribute('position'));
+    g.setIndex(patch.getIndex());
     const mk = (arr: Float32Array, name: string) => { const at = new THREE.InstancedBufferAttribute(arr, 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, at); };
     mk(this.A, 'iA'); mk(this.B, 'iB'); mk(this.Cc, 'iC'); mk(this.D, 'iD');
     g.instanceCount = 0;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uWash: TELE_VIEW.wash, uNear: TELE_VIEW.near, uLit: TELE_VIEW.lit },
+      uniforms: { uCellH: { value: cellHeights(terrain) }, uWash: TELE_VIEW.wash, uNear: TELE_VIEW.near, uLit: TELE_VIEW.lit },
       transparent: true, depthWrite: false, side: THREE.DoubleSide,
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: /* glsl */ `
+        uniform sampler2D uCellH;
+        ${TERRAIN_HEIGHT_SHADER}
         attribute vec4 iA; attribute vec4 iB; attribute vec4 iC; attribute vec4 iD;
         varying vec2 vUv; varying float vL; varying vec4 vB; varying vec4 vC; varying vec3 vCol; varying vec4 vZ;
         void main() {
-          // the quad reaches a little past the shape, for the glow outside the rim
+          // extend a little past the perimeter for the contrasting outer edge
           float pad = 1.0 + 0.9 / max(min(iB.x, iB.y), 0.9);
           vec2 q = position.xz * pad;
-          vUv = vec2(q.x, -q.y);
+          vUv = q;
           vec3 lp = vec3(q.x * iB.x, 0.0, q.y * iB.y);
           float c = cos(iA.w), s = sin(iA.w);
           vec3 wp = vec3(lp.x * c + lp.z * s, 0.0, -lp.x * s + lp.z * c) + iA.xyz;
+          if (iC.w > .5) wp.y = terrH(wp.xz) + .055;
           vec4 mv = viewMatrix * vec4(wp, 1.0);
-          // read through grass: the lines' depth comes 1.6 m toward the camera along the view ray (the fill's only a
+          // read through grass: the lines' depth comes 0.66 m toward the camera along the view ray (the fill's only a
           // hand's width, so it lies on the ground and off the hero's legs); the screen position is the same for both
           float L = length(mv.xyz); vL = L;
-          vec4 near = projectionMatrix * vec4(mv.xyz * max(L - 1.6, 0.3) / L, 1.0), far = projectionMatrix * vec4(mv.xyz * max(L - 0.12, 0.3) / L, 1.0);
+          vec4 near = projectionMatrix * vec4(mv.xyz * max(L - .66, 0.3) / L, 1.0), far = projectionMatrix * vec4(mv.xyz * max(L - 0.08, 0.3) / L, 1.0);
           vZ = vec4(near.zw, far.zw);
           gl_Position = far;
           vB = iB; vC = iC; vCol = iD.rgb;
@@ -64,53 +67,50 @@ export class GroundMarks {
           float shape = vB.z, T = vB.w, ang0 = vC.x, inner = vC.y, fade = vC.z;
           // the shooter's low lens looks across the floor: the fill thins near it, the rim keeps its strength
           float fk = mix(1.0, 0.15 + 0.45 * smoothstep(uNear * 0.6, uNear * 1.4, vL), uWash);
-          float rim = 0.0, glow = 0.0, band = 0.0, fill = 0.0, front = 0.0, inside = 0.0;
+          vec2 world = vUv * vB.xy;
+          float edge, along, repeatAt;
           if (shape < 1.5) {
-            float R = vB.x, r = length(vUv), rm = r * R, ew = 0.06 + 0.01 * R;
-            float d = R - rm;                                   // metres inside the rim
-            float di = (r - inner) * R;                         // metres outside the inner rim
-            inside = step(0.0, d) * step(0.0, di);
-            float de = d;                                       // metres to the nearest edge
-            if (inner > 0.001) de = min(de, di);
-            float side = 1.0;
-            if (shape > 0.5) {
-              float ang = abs(atan(vUv.x, vUv.y)), ds = (ang0 - ang) * rm;
-              inside *= step(ang, ang0); side = step(ang, ang0 + 0.35 / max(rm, 0.3));
-              de = min(de, ds);
-              // outside the cone's flanks there is no glow from the rim
-              glow = exp(-max(-d, 0.0) / 0.3) * step(d, 0.0) * step(ang, ang0);
-              glow = max(glow, exp(-max(-ds, 0.0) / 0.25) * step(ds, 0.0) * step(rm, R));
-            } else {
-              glow = exp(-max(-d, 0.0) / 0.32) * step(d, 0.0);
-              if (inner > 0.001) glow = max(glow, exp(-max(-di, 0.0) / 0.32) * step(di, 0.0));
-            }
-            rim = smoothstep(ew, ew * 0.35, abs(de)) * side;
-            band = inside * exp(-de / (0.35 + 0.05 * R));
-            float span = max(1.0 - inner, 1e-3), rr = (r - inner) / span;
-            fill = inside * step(rr, T);
-            front = inside * smoothstep(0.5 / (R * span), 0.0, abs(rr - T)) * step(T, 0.999);
+            float R = vB.x, distance = length(world);
+            edge = R-distance;
+            if (inner>.001) edge = min(edge,distance-inner*R);
+            float bearing = atan(vUv.x,vUv.y);
+            if (shape>.5) edge = min(edge,(ang0-abs(bearing))*distance);
+            along = (distance/R-inner)/max(1.-inner,.001);
+            float divisions = max(8.,floor(R*3.2+.5));
+            repeatAt = bearing*divisions/6.283185;
           } else {
-            vec2 h = vB.xy, m = abs(vUv) * h, dd = h - m;
-            float de = min(dd.x, dd.y), ew = 0.07;
-            inside = step(0.0, de);
-            rim = smoothstep(ew, ew * 0.35, abs(de));
-            glow = exp(-max(-de, 0.0) / 0.3) * step(de, 0.0);
-            band = inside * exp(-de / 0.4);
-            float along = vUv.y * 0.5 + 0.5;
-            fill = inside * step(along, T);
-            front = inside * smoothstep(0.25 / h.y, 0.0, abs(along - T)) * step(T, 0.999);
+            vec2 sides = vB.xy-abs(world);
+            edge = min(sides.x,sides.y);
+            along = .5+.5*vUv.y;
+            repeatAt = (sides.x<sides.y ? world.y : world.x)*1.7;
           }
-          // the last fifth of the wind-up beats harder
-          float beat = 1.0 + 0.5 * smoothstep(0.8, 1.0, T) * (0.6 + 0.4 * sin(T * 60.0));
-          float line = rim * 0.95;
-          // on dark ground (night, wet plate) the same light is far louder: the soft parts come down with the scene, the rim does not
-          float nk = clamp((uLit - 0.3) / 0.7, 0.25, 1.0);
-          float a = line + (glow * 0.3 + band * 0.18 + ((0.022 + fill * 0.06) * inside + front * 0.3) * fk) * nk;
-          a *= fade * beat;
-          if (a < 0.004) discard;
-          gl_FragDepth = (line > 0.3 ? vZ.x / vZ.y : vZ.z / vZ.w) * 0.5 + 0.5;
-          vec3 col = mix(vCol, vec3(1.0, 0.9, 0.8), rim * 0.45 + front * 0.25);
-          gl_FragColor = vec4(col * a * 1.5, min(a * 0.3, 0.4) * inside);
+          float aa = max(.008, fwidth(edge));
+          float width = max(.048,aa*.82);
+          // Keep the border centred on the damage footprint as the view pulls away.
+          float stroke = 1.-smoothstep(width-aa*.42,width+aa*.42,abs(edge));
+          float keyline = 1.-smoothstep(width+aa*.4,width+.040+aa,abs(edge));
+          float inside = smoothstep(-aa,aa,edge);
+          float tooth = 1.-smoothstep(.105,.23,abs(fract(repeatAt+.5)-.5));
+          float ticks = tooth * smoothstep(width,width+.028,edge)
+            * (1.-smoothstep(.13,.24,edge)) * (1.-smoothstep(.22,.47,fwidth(repeatAt)));
+          float fill = inside*(1.-smoothstep(T-.025,T+.025,along));
+          float lead = (1.-smoothstep(.004,max(.018,1.1*fwidth(along)),abs(along-T)))
+            * inside * step(.02,T) * (1.-step(.997,T));
+          float imminent = smoothstep(.72,.99,T);
+          float light = clamp(uLit,.32,1.);
+          vec3 pigment = mix(vCol*.82,vec3(.83,.22,.083),.34);
+          // An absorbing edge separates the cue from snow, bright grass and flame.
+          vec3 ink = vec3(.075,.025,.015);
+          vec3 edgeColor = mix(pigment,vec3(.98,.57,.31),.19+.28*imminent);
+          float rail = max(stroke,ticks*.82);
+          float alpha = max(keyline*.84, rail*.95);
+          float tint = (.038*inside+.09*fill+.24*lead)*fk;
+          vec3 colour = mix(ink,edgeColor*mix(.86,1.05,light),rail);
+          vec3 premul = colour*alpha + pigment*tint*(1.-alpha);
+          alpha += tint*(1.-alpha);
+          if (alpha*fade<.004) discard;
+          gl_FragDepth = (rail>.28 ? vZ.x/vZ.y : vZ.z/vZ.w)*.5+.5;
+          gl_FragColor = vec4(premul*fade,alpha*fade);
         }`,
     });
     this.mesh = new THREE.Mesh(g, mat);
@@ -167,7 +167,12 @@ export class GroundMarks {
       const o = n++ * 4, c = t.u.uColor.value;
       A[o] = m.position.x; A[o + 1] = m.position.y; A[o + 2] = m.position.z; A[o + 3] = m.rotation.y;
       B[o] = m.scale.x; B[o + 1] = m.scale.z; B[o + 2] = t.u.uShape.value; B[o + 3] = t.u.uT.value;
-      C[o] = t.u.uAngle.value; C[o + 1] = t.u.uInner.value; C[o + 2] = t.u.uFade.value; C[o + 3] = 0;
+      C[o] = t.u.uAngle.value; C[o + 1] = t.u.uInner.value; C[o + 2] = t.u.uFade.value; // Rectangles pivot about their near end. On an elevated platform
+      // retain its floor; terrain fights follow the actual triangles.
+      const reach = B[o + 2] === 2 ? m.scale.z : 0;
+      const ground = this.terrain.h(m.position.x - Math.sin(m.rotation.y)*reach, m.position.z - Math.cos(m.rotation.y)*reach);
+      const lift = m.position.y - ground;
+      C[o + 3] = lift > -.12 && lift < .60 ? 1 : 0;
       D[o] = c.r; D[o + 1] = c.g; D[o + 2] = c.b; D[o + 3] = 0;
     }
     const g = this.geo;
