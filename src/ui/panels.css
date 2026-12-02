@@ -445,11 +445,13 @@ body.desktop .pn-kx { margin-right: -4px; }
 @media (orientation: landscape) and (max-height: 520px) {
   .pn-title { flex-direction: row; justify-content: space-around; align-items: center; padding: 16px calc(24px + var(--sar)) 30px calc(24px + var(--sal)); }
   .pn-title { gap: 24px; }
-  .tt-logo { flex: 1 1 0; min-width: 0; }
-  .tt-menu { flex: 0 0 min(340px, 46vw); width: auto; gap: 7px; }
+  .tt-logo { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+  .tt-menu { flex: 0 0 min(340px, 46%); width: auto; gap: 7px; }
   .tt-menu > .tt-btn:not(.ghost), .tt-save, .tt-row { width: 100%; }
-  .tt-word { font-size: clamp(40px, min(20vh, 8.4vw), 96px); }
-  .tt-sub { font-size: clamp(12px, 2.2vw, 18px); letter-spacing: .4em; text-indent: .4em; white-space: nowrap; }
+  /* Fit the name to its column after both safe-area insets and the menu take their share. */
+  .tt-word { font-size: min(15cqi, 20vh, 96px); }
+  .tt-sub { font-size: clamp(10px, 4.4cqi, 18px); letter-spacing: .28em; text-indent: .28em; white-space: nowrap; }
+  .tt-btn.pri b { font-size: clamp(17px, 2.7vw, 25px); }
   .tt-btn.pri { min-height: 58px; }
   .tt-tap { display: none; }
   .pn-head { height: 46px; }
@@ -466,6 +468,12 @@ body.desktop .pn-kx { margin-right: -4px; }
   .pn-foot .pn-detail .dk { justify-content: flex-start; }
   .pn-sheet > .pn-tabs.on .pn-tab { min-height: var(--hit); }
   .pn-sheet > .pn-grab { height: 6px; }
+}
+/* With a short notched screen the Settings title, six destinations and Close share one row. */
+@media (orientation: landscape) and (max-width: 640px) {
+  .pn-head:has(.pn-nb[data-v=menu].on) { gap: 6px; }
+  .pn-head:has(.pn-nb[data-v=menu].on) :is(.pn-hi, kbd) { display: none; }
+  body.desktop .pn-head:has(.pn-nb[data-v=menu].on) .pn-nb { padding-inline: 6px; }
 }
 /* short phones (375x667 and smaller): reclaim height */
 @media (orientation: portrait) and (max-height: 700px) {
