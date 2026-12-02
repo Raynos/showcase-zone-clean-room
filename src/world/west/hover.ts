@@ -6,7 +6,9 @@
 import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
 import { kilnWorks, KILN_PASSAGE } from './park-kiln';
-import { grindBar, parkLights, parkPaving } from './parkworks';
+import { parkFloor } from './park-apron';
+import { jumpDeck, pipeAbutments } from './park-ramps';
+import { grindBar, parkLights } from './parkworks';
 import { Rng, fmtTime } from '../../core/util';
 import type { Game } from '../../game';
 import { playDt } from '../../systems/playclock';
@@ -47,15 +49,13 @@ function buildFeat(g: Geo, f: Feat) {
     if (f.kind === 'kicker') {
       const xs = [-f.hx, f.hx], zs = range(-f.hz, f.hz, 10);
       top(gridPatch(xs, zs, f.f), WOOD, T.PLANKS, 0.5);
-      side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z1: true }), PAL.orangeDeep, T.PANEL);
-      // lip stripe + side rails so the launch edge reads
-      g.box(p.W + 0.1, 0.07, 0.5, { at: [0, p.H * 0.985 - 0.02, f.hz - 0.26], rot: [-Math.atan(1.7 * p.H / p.L), 0, 0], color: PAL.yellow, layer: T.STRIPE, uv: 'fit' });
-      for (const sx of [-1, 1]) g.box(0.12, 0.12, 0.6, { at: [sx * f.hx, p.H + 0.05, f.hz - 0.3], color: BRASS, layer: T.METAL });
-      g.push().translate(0, p.H * 0.5, f.hz + 0.03); pixelText(g, '>>>', 0.12, { color: PAL.cream, emit: 0.5 }); g.pop();
+      side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z1: true }), 0x727263, T.TIMBER);
+      jumpDeck(g,f);
     } else if (f.kind === 'lander') {
       const xs = [-f.hx, f.hx], zs = [...range(-f.hz, -f.hz + p.L * 0.12, 4), ...range(-f.hz + p.L * 0.3, f.hz, 9)];
       top(gridPatch(xs, zs, f.f), WOOD, T.PLANKS, 0.5);
-      side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z0: true }), PAL.slateDark, T.PANEL);
+      side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z0: true }), 0x737162, T.TIMBER);
+      jumpDeck(g,f);
       g.box(p.W + 0.1, 0.06, 0.3, { at: [0, p.H + 0.01, -f.hz + p.L * 0.14], color: 0x9eaf9c, emit: 0.12 });
       for (let i = 0; i < 3; i++) { const z = -f.hz + p.L * (0.42 + i * 0.15); g.box(p.W * 0.5, 0.03, 0.22, { at: [0, f.f(0, z) + 0.035, z], rot: [Math.atan2(f.f(0, z - 0.3) - f.f(0, z + 0.3), 0.6), 0, 0], color: PAL.orange, emit: 0.35 }); }
     } else if (f.kind === 'funbox') {
@@ -103,7 +103,8 @@ function buildFeat(g: Geo, f: Feat) {
         g.box(0.3, 0.03, p.L, { at: [sx * (W3 - 0.1), p.H + 0.015, 0], color: PAL.yellow, layer: T.STRIPE, uvScale: 1.5 });
       }
       const all = [-W4, -W3, ...mid, W3, W4];
-      side(rectSkirt(all, zs, f.f, { z0: true, z1: true }), PAL.slateDark, T.PANEL);
+      side(rectSkirt(all, zs, f.f, { z0: true, z1: true }), 0x74776d, T.CONCRETE);
+      pipeAbutments(g,f);
       // painted flat-bottom markings
       g.box(0.12, 0.02, p.L - 2, { at: [0, 0.02, 0], color: 0xada68b, emit: 0.06 });
       for (const sz of [-1, 1]) g.box(W1 * 2, 0.02, 0.3, { at: [0, 0.02, sz * (f.hz - 0.4)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
@@ -134,7 +135,7 @@ export function build(game: Game) {
     const g = chunks.solid(mx, mz), w = PARK.sx1 - PARK.sx0, d = PARK.sz1 - PARK.sz0;
     g.colBox(w, 0.5, d, { at: [mx, base - 0.25, mz] });
     g.box(w, 0.48, d, { at: [mx, base - 0.26, mz], color: 0x706a60, layer: T.YARD_CONCRETE, uvScale: 0.2, col: 'none' });
-    parkPaving(g);
+    parkFloor(g);
     // kerb
     for (const [x, z, bw, bd] of [[mx, PARK.sz0, w + 0.6, 0.5], [mx, PARK.sz1, w + 0.6, 0.5], [PARK.sx0, mz, 0.5, d], [PARK.sx1, mz, 0.5, d]] as const)
       g.box(bw, 0.62, bd, { at: [x, base - 0.27, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.5 });
