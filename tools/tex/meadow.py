@@ -152,5 +152,8 @@ for row in range(2):
                 flowering_stem(draw,x,h)
         atlas.paste(cell.resize((W,H),Image.Resampling.LANCZOS),(kind*W,row*H))
 atlas.save(dest/'meadow-stems.webp',quality=88,method=6,exact=True)
-atlas.thumbnail((512,512),Image.Resampling.LANCZOS)
-atlas.save(dest/'preview/meadow-stems.webp',quality=78,method=6,exact=True)
+# Match boot-paint.py so rebuilding the meadow and rebuilding all first-paint
+# maps produce the same 384-pixel preview from the shipping atlas.
+with Image.open(dest/'meadow-stems.webp') as preview:
+    preview.thumbnail((384,384),Image.Resampling.LANCZOS)
+    preview.save(dest/'preview/meadow-stems.webp',quality=78,method=6,exact=True)
