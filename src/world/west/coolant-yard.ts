@@ -76,3 +76,70 @@ export function pumpHouse(g: Geo) {
   g.box(.63,2.43,.63,{at:[-1.29,3.36,-.63],color:0x976f54,layer:T.REDBRICK,uvScale:.7});
   g.box(.75,.17,.75,{at:[-1.29,4.57,-.63],color:VERDIGRIS,layer:T.METAL});
 }
+
+/** The raised return main links the two original south tanks. The five masonry
+ * spans carry individual pipe saddles. The open bays remain walkable. */
+export function returnMain(g: Geo, west: number, east: number, z: number, tankZ: number, ground: (x:number,z:number)=>number) {
+  const spans=5, bay=(east-west)/spans, half=(bay-1.24)/2;
+  const spring=2.32,rise=2.07,crown=spring+rise,deck=crown+.68,axis=deck+.82;
+  const shade=[0xb9ac95,0x9f9788,0xb2a289,0xc0b69f];
+  for(let i=0;i<=spans;i++){
+    const x=west+i*bay, base=ground(x,z)-.20;
+    g.box(1.64,.48,2.22,{at:[x,base+.24,z],color:ASHLAR,layer:T.FREESTONE,bevel:.045,col:true});
+    g.box(1.24,spring-base,1.72,{at:[x,(spring+base)/2,z],color:shade[i%4],layer:T.BRICK,uvScale:.42,col:true});
+    g.box(1.51,.24,1.98,{at:[x,spring-.095,z],color:ASHLAR,layer:T.FREESTONE,bevel:.04});
+    g.box(1.24,deck-spring,1.72,{at:[x,(spring+deck)/2,z],color:shade[i%4],layer:T.BRICK,uvScale:.42,col:true});
+    g.box(1.05,.40,1.32,{at:[x,deck+.25,z],color:IRON,layer:T.METAL,bevel:.055});
+    if(i<spans){
+      const cx=x+bay/2;
+      g.at(cx,0,z,0,()=>{
+        const outline:Array<[number,number]>=[];
+        for(let j=0;j<=14;j++){
+          const a=Math.PI*j/14;
+          outline.push([half*Math.cos(a),spring+rise*Math.sin(a)]);
+        }
+        outline.push([-half,deck],[half,deck]);
+        g.extrude(outline,1.72,{color:shade[(i+1)%4],layer:T.BRICK,uvScale:.40});
+        for(let j=0;j<14;j++){
+          const a=Math.PI*(j+.013)/14,b=Math.PI*(j+.987)/14;
+          const stone=(t:number,layer:number):[number,number]=>[(half+layer)*Math.cos(t),spring+(rise+layer)*Math.sin(t)];
+          g.extrude([stone(a,0),stone(a,.38),stone(b,.38),stone(b,0)],1.85,
+            {color:shade[(i+j)%4],layer:T.FREESTONE,uvScale:.48});
+          const [x0,y0]=outline[j], [x1,y1]=outline[j+1], low=Math.max(y0,y1);
+          g.colBox(x0-x1,deck-low,1.72,{at:[(x0+x1)/2,(low+deck)/2,0]});
+        }
+      });
+    }
+  }
+  g.box(east-west+1.42,.20,1.95,{at:[(west+east)/2,deck,z],color:ASHLAR,layer:T.FREESTONE,bevel:.035,col:true});
+  const pipe={color:0x68766b,layer:T.METAL};
+  g.cyl(.42,.42,east-west,24,{at:[(west+east)/2,axis,z],rot:[0,0,Math.PI/2],...pipe});
+  for(let i=0;i<spans;i++){
+    const x=west+(i+.5)*bay;
+    for(const dx of [-.07,.07])g.cyl(.54,.54,.12,16,{at:[x+dx,axis,z],rot:[0,0,Math.PI/2],color:IRON,layer:T.METAL});
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4;
+      g.cyl(.05,.05,.09,6,{at:[x+.155,axis+.48*Math.cos(a),z+.48*Math.sin(a)],rot:[0,0,Math.PI/2],color:BRASS,layer:T.METAL});
+    }
+  }
+  for(const x of [west,east]){
+    const out=x===west?-1:1;
+    g.tube([[x-out*.14,axis,z],[x+out*.38,axis,z],[x+out*.78,axis,z-.55],
+      [x+out*.78,axis,tankZ+.66],[x,axis-.14,tankZ],[x,4.57,tankZ]],.42,16,{...pipe,div:24});
+    g.cyl(.54,.54,.15,16,{at:[x,4.61,tankZ],color:IRON,layer:T.METAL});
+  }
+}
+
+export function coolantPlate() {
+  const c=document.createElement('canvas');
+  c.width=512;c.height=96;
+  const p=c.getContext('2d')!;
+  p.font='bold 59px Georgia, serif';
+  p.textAlign='center';p.fillStyle='#d3c4a4';p.fillText('COOLANT',256,69,370);
+  const map=new THREE.CanvasTexture(c);
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(3.27,.60),
+    new THREE.MeshStandardMaterial({map,alphaTest:.38,roughness:.82}));
+  m.receiveShadow=true;
+  return m;
+}

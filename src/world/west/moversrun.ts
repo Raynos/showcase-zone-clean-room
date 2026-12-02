@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ASHLAR, BRASS, IRON, VERDIGRIS, millStack } from './millwork';
 import { Rng, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
-import { lightWater, liquidMat } from '../../gfx/energy';
+import { vatWater } from '../../gfx/vat-water';
 import { SP } from '../../gfx/fx';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
@@ -11,7 +11,7 @@ import { PADS, PAL } from '../layout';
 import { barrel, crate, crateStack, lampPost, pipeRun, pixelText } from '../props';
 import { arch, beltMat, deck, dynMesh, kit, near, rail, stairs } from './kitA';
 import { flagFloor } from '../flagstone';
-import { boardSite, courseSign, paintedLettering, pumpHouse } from './coolant-yard';
+import { boardSite, courseSign, paintedLettering, coolantPlate, pumpHouse, returnMain } from './coolant-yard';
 import { addEmitter } from '../../systems/emitters';
 
 /**
@@ -77,8 +77,14 @@ export function build(game: Game) {
     // The flue sits behind the original west tank. A rising steam main links it to the vat.
     g.at(VAT.x0-2.8,0,VAT.z0+1.6,0,()=>millStack(g,10.8));
     g.tube([[VAT.x0-1.5,1.28,VAT.z0],[VAT.x0-2.9,1.28,VAT.z0],[VAT.x0-2.9,2.62,VAT.z0+1.25]],0.12,7,{color:VERDIGRIS,layer:T.METAL,col:'none'});
+    returnMain(g,VAT.x0-1.6,VAT.x1+1.6,120,VAT.z1+.2,(x,z)=>game.terrain.h(x,z)-Y);
     // warning signs on the outer wall faces
-    for (const x of [vx - 9, vx + 6]) { g.box(3.6, 0.8, 0.08, { at: [x, 0.85, VAT.z0 - 0.84], color: PAL.slateDeep, layer: T.PANEL }); g.push().translate(x, 0.85, VAT.z0 - 0.89).rotateY(Math.PI); pixelText(g, 'COOLANT', 0.07, { color: PAL.cyan, emit: 0.9 }); g.pop(); }
+    for (const x of [vx - 9, vx + 6]) {
+      g.box(3.60,.80,.09,{at:[x,.85,VAT.z0-.84],color:BRASS,layer:T.METAL,bevel:.035});
+      g.box(3.47,.67,.04,{at:[x,.85,VAT.z0-.902],color:0x494c42,layer:T.METAL});
+      for(const side of [-1,1])for(const y of [.61,1.09])g.cyl(.045,.045,.05,6,{
+        at:[x+side*1.60,y,VAT.z0-.933],rot:[Math.PI/2,0,0],color:BRASS,layer:T.METAL});
+    }
   });
 
   // ---- static course pieces over the vat ----
@@ -197,19 +203,22 @@ export function start(game: Game) {
 
   // ---- liquid ----
   const vw = VAT.x1 - VAT.x0, vd = VAT.z1 - VAT.z0, vx = (VAT.x0 + VAT.x1) / 2, vz = (VAT.z0 + VAT.z1) / 2;
-  const liquid = new THREE.Mesh(new THREE.PlaneGeometry(vw, vd), liquidMat(0, 0x59796b, 0x284944, undefined, VAT.liquid - .08));
-  liquid.name = 'Movers Run coolant';
-  liquid.rotation.x = -Math.PI / 2; liquid.position.set(vx, Y + VAT.liquid, vz);
-  game.scene.add(liquid);
+  const plate = coolantPlate();
+  for (const x of [vx-9,vx+6]) {
+    const label = plate.clone();
+    label.position.set(x,Y+.85,VAT.z0-.925);label.rotation.y=Math.PI;
+    game.scene.add(label);
+  }
+  const water = vatWater(game,vx,Y+VAT.liquid,vz,vw,vd,VAT.liquid-.08);
 
   // ---- conveyors: belt quads + colliders that carry the player ----
   const belt = (cx: number, cz: number, len: number, w: number, h: number, alongX: boolean, v: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w), beltMat(v, len, v > 0 && alongX ? 0x3fe3ff : 0xffa53a));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, w), beltMat(v, len, v > 0 && alongX ? 0xbcaa78 : 0xb58955));
     m.rotation.x = -Math.PI / 2;
     // plane U runs along world +X after the tilt; for a Z belt turn it so +U maps to +Z
     if (!alongX) m.rotation.z = -Math.PI / 2;
     m.position.set(cx, Y + h + 0.012, cz);
-    game.scene.add(m);
+    m.receiveShadow=true; game.scene.add(m); water.include(m);
     const c = alongX ? phys.addBox(cx, Y + h - 0.15, cz, len / 2, 0.15, w / 2) : phys.addBox(cx, Y + h - 0.15, cz, w / 2, 0.15, len / 2);
     phys.meta.set(c.handle, { vel: alongX ? new THREE.Vector3(v, 0, 0) : new THREE.Vector3(0, 0, v), tag: 'metal' });
     addEmitter(game, { loop: 'conveyor', x: cx, y: Y + h, z: cz, r: len / 2 + 12, vol: 0.7 });
@@ -255,6 +264,8 @@ export function start(game: Game) {
     game.movers.add(m, [1.3, 0.15, 1.3], (t, out) => { const a = t * HUB.w + ph + Math.PI; if (ph === 0) orbitT = a; out.set(HUB.x + Math.sin(a) * HUB.r, Y + H2, HUB.z + Math.cos(a) * HUB.r); }, { offsetY: -0.15 });
   }
 
+  for(const m of [...mine, ...ramStages, arms, lettering]) water.include(m);
+
   // ---- course logic ----
   const CPS = [C1, C2, C3, C4], CPH = [H1, H1, H2, H2];
   let cpIdx = -1;
@@ -285,7 +296,7 @@ export function start(game: Game) {
 
   game.addSystem({
     update() {
-      if (!game.interior) lightWater(liquid.material, game.env);
+      if (!game.interior) water.update();
       if (!near(game, vx, vz, 80)) { if (course.running) course.cancel(true); return; }
       const p = game.player.pos;
       arms.rotation.y = orbitT;

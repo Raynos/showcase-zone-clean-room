@@ -1,6 +1,6 @@
 import { chestBody, chestHinge, chestLid } from '../strongbox';
 import * as THREE from 'three';
-import { TAU, damp, easeOutBack } from '../../core/util';
+import { Rng, TAU, damp, easeOutBack } from '../../core/util';
 import type { Game } from '../../game';
 import { SP } from '../../gfx/fx';
 import { Geo } from '../../gfx/geo';
@@ -144,27 +144,37 @@ export function stairs(g: Geo, w: number, h: number, run: number, o: { color?: n
 }
 
 // ---------------------------------------------------------------------------------------------
-// Conveyor belt material (scrolling chevrons). The mesh is a quad in XZ; chevrons move along +U.
+// Canvas rubber with pressed ribs, two stitched edges and worn directional paint.
+// The repeat advances the same distance as the belt collider every second.
 // ---------------------------------------------------------------------------------------------
-export function beltMat(speed: number, len: number, color = 0xffa53a): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uTime: GU.uTime, uSpeed: { value: speed }, uLen: { value: len }, uColor: { value: new THREE.Color(color) } },
-    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
-      uniform float uTime, uSpeed, uLen; uniform vec3 uColor; varying vec2 vUv;
-      void main() {
-        float x = vUv.x * uLen - uTime * uSpeed;
-        float c = abs(vUv.y - 0.5) * 1.6;
-        float ch = fract((x + c) * 0.5);
-        float m = smoothstep(0.0, 0.06, ch) * smoothstep(0.34, 0.28, ch);
-        float rib = 0.5 + 0.5 * sin(x * 14.0);
-        vec3 base = vec3(0.045, 0.05, 0.058) * (0.75 + 0.35 * rib);
-        float edge = smoothstep(0.42, 0.47, abs(vUv.y - 0.5));
-        vec3 col = mix(base, uColor * 1.5, m * 0.85);
-        col = mix(col, vec3(0.03), edge);
-        gl_FragColor = vec4(col, 1.0);
-      }`,
-  });
+export function beltMat(speed: number, len: number, color: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width=256; canvas.height=256;
+  const c=canvas.getContext('2d')!, r=new Rng(271);
+  c.fillStyle='#403f39';c.fillRect(0,0,256,256);
+  for(let x=0;x<256;x+=16){
+    c.fillStyle='#262922';c.fillRect(x,0,3,256);
+    c.fillStyle='#635f53';c.fillRect(x+3,0,2,256);
+  }
+  const dir=Math.sign(speed);
+  c.strokeStyle='#'+color.toString(16).padStart(6,'0');c.lineWidth=13;
+  for(const x of [56,184]){
+    c.beginPath();c.moveTo(x-dir*16,42);c.lineTo(x+dir*16,128);c.lineTo(x-dir*16,214);c.stroke();
+  }
+  for(let i=0;i<2000;i++){
+    c.fillStyle=i%3?'rgba(40,35,31,.23)':'rgba(184,170,144,.19)';
+    c.fillRect(r.range(0,256),r.range(0,256),r.range(1,6),1);
+  }
+  for(const y of [8,246]){
+    c.fillStyle='#292922';c.fillRect(0,y-3,256,7);
+    for(let x=0;x<256;x+=16){c.fillStyle='#968b76';c.fillRect(x,y,8,2);}
+  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.wrapS=THREE.RepeatWrapping;map.repeat.x=len/1.6;
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+  const mat=new THREE.MeshStandardMaterial({map,roughness:.84,metalness:.04});
+  mat.onBeforeRender=()=>{map.offset.x=-(GU.uTime.value*speed/1.6)%1;};
+  return mat;
 }
 
 // ---------------------------------------------------------------------------------------------

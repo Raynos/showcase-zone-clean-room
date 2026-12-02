@@ -4,7 +4,14 @@ import { GU } from './material';
 
 const VERT = /* glsl */ `
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying float vDist;
+#ifdef ENCLOSED_WATER
+uniform mat4 textureMatrix;
+varying vec4 vMirror;
+#endif
 void main() {
+  #ifdef ENCLOSED_WATER
+  vMirror = textureMatrix * vec4(position, 1.0);
+  #endif
   vUv = uv;
   vec4 w = modelMatrix * vec4(position, 1.0);
   vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
@@ -97,6 +104,11 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
     fragmentShader: /* glsl */ `
       uniform vec3 uA, uB, uSun, uSunCol, uSky, uFogC; uniform float uTime, uMode, uFogD, uBedDepth; uniform sampler2D uNoise, uDepth; uniform vec4 uShore;
       varying vec3 vW; varying float vDist;
+      #ifdef ENCLOSED_WATER
+      uniform sampler2D tDiffuse;
+      uniform float uMirrorFade;
+      varying vec4 vMirror;
+      #endif
       void main() {
         vec2 p = vW.xz;
         vec3 V = normalize(cameraPosition - vW);
@@ -126,6 +138,12 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
           vec3 reflected = mix(uFogC,uSky,clamp(R.y*1.7,0.,1.));
           float skyPatch = texture2D(uNoise,R.xz/(max(.16,R.y)+.15)*.19).b;
           reflected *= .82 + .22*skyPatch;
+          #ifdef ENCLOSED_WATER
+          vec2 uv = vMirror.xy / max(vMirror.w, .001);
+          vec2 offset = rp * vec2(.027,.046);
+          vec4 yard = texture2D(tDiffuse,clamp(uv+offset,0.,1.));
+          reflected = mix(reflected, yard.rgb / max(yard.a,.01), yard.a*uMirrorFade);
+          #endif
           c = mix(c,reflected,reflectance);
           alpha = mix(alpha,1.0,reflectance);
           // sun: a tight core, and a broad path of glitter where ripples catch the light
