@@ -29,8 +29,8 @@ function quarryStair(g: Geo, steps: number, rise: number, going: number, width: 
     }
     // The concealed core supplies a single level contact across each tread.
     const h = (row + 1) * rise;
-    g.box(width - 0.08, h, going, { at: [0, h / 2 - 0.05, -row * going], ...stone, col: true });
-    g.box(width + 0.09, 0.105, going + 0.065, { at: [0, h - 0.055, -row * going], color: 0xbab2a0, layer: T.ROCK, uvScale: 0.52, bevel: 0.022, col: true });
+    g.box(width - 0.04, h + 0.10, going + 0.008, { at: [0, (h - 0.12) / 2, -row * going], ...stone, col: true });
+    g.box(width + 0.09, 0.105, going + 0.065, { at: [0, h - 0.055, -row * going], color: 0xbab2a0, layer: T.ROCK, uvScale: 0.52, bevel: 0.022 });
   }
   const side = railSide * (width / 2 + 0.035), run = (steps - 1) * going, lift = (steps - 1) * rise;
   for (const row of [0, Math.floor(steps / 2), steps - 1]) {
@@ -140,7 +140,6 @@ export function proofButts(g: Geo) {
     // A continuous loop passes over the head wheel and around the return idler.
     g.box(0.30, 0.88, 0.23, { at: [x, 5.96, 0], ...iron });
     g.cyl(0.13, 0.16, 1.32, 12, { at: [x, 5.61, 0.64], rot: [Math.PI / 2, 0, 0], ...iron });
-    g.at(x, 2.58, 1.20, 0, () => sheave(g, 0.68));
     g.cyl(0.12, 0.15, 0.57, 12, { at: [x, 2.58, 1.00], rot: [Math.PI / 2, 0, 0], ...iron });
     for (const side of [-1, 1]) g.box(0.048, 3.03, 0.048, { at: [x + side * 0.63, 4.095, 1.2], ...iron });
   }
@@ -155,6 +154,8 @@ export function witnessSignal(scene: THREE.Scene, x: number, y: number, z: numbe
   mount.rotation.y = Math.PI / 2;
   const wheel = dynMesh(g => sheave(g, 0.68));
   wheel.position.y = 5.61;
+  const idler = wheel.clone();
+  idler.position.y = 2.58;
   const paddle = dynMesh(g => {
     g.box(1.06, 1.25, 0.10, { color: 0xb28348, layer: T.TIMBER, bevel: 0.044 });
     for (const dy of [-0.53, 0.53]) g.box(1.08, 0.11, 0.13, { at: [0, dy, 0], ...iron });
@@ -166,7 +167,7 @@ export function witnessSignal(scene: THREE.Scene, x: number, y: number, z: numbe
     g.cyl(0.21, 0.21, 0.09, 8, { at: [0, 0.27, 0], ...bronze });
   });
   weight.position.set(0.63, 4.95, 0.055);
-  mount.add(wheel, paddle, weight);
+  mount.add(wheel, paddle, weight, idler);
   scene.add(mount);
   let hold = 0, lift = 0;
   return {
@@ -177,7 +178,7 @@ export function witnessSignal(scene: THREE.Scene, x: number, y: number, z: numbe
       lift = hold ? Math.min(0.94, lift + 3.4 * dt) : Math.max(0, lift - 1.8 * dt);
       paddle.position.y = 3.85 + lift;
       weight.position.y = 4.95 - lift;
-      wheel.rotation.z = -lift / 0.63;
+      wheel.rotation.z = idler.rotation.z = -lift / 0.63;
     },
   };
 }
@@ -198,6 +199,19 @@ export function targetBed(g: Geo) {
   }
   g.box(1.02, 0.12, 0.33, { at: [0, 0.015, -1.61], ...oak });
   g.cyl(0.105, 0.105, 1.12, 12, { at: [0, 0.12, 0], rot: [0, 0, Math.PI / 2], ...bronze });
+}
+
+// The axle stays at the pop target's pivot height. The side frames sit outside
+// its folded footprint, with the four wheel treads tangent to the rails at y=.075.
+export function targetCarriage(g: Geo) {
+  for (const x of [-0.74, 0.74]) {
+    g.box(0.13, 0.13, 2.48, { at: [x, 0.24, -1.00], ...iron });
+    for (const z of [0, -1.60]) {
+      g.cyl(0.105, 0.105, 0.14, 12, { at: [x, 0.18, z], rot: [Math.PI / 2, 0, 0], ...bronze });
+    }
+  }
+  g.box(1.52, 0.09, 0.13, { at: [0, 0.20, -2.17], ...oak });
+  g.cyl(0.085, 0.085, 1.64, 12, { at: [0, 0.12, 0], rot: [0, 0, Math.PI / 2], ...iron });
 }
 
 export function proofTarget(g: Geo, bot: boolean) {
