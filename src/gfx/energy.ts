@@ -52,34 +52,6 @@ export function barrierMat(color: number, size: [number, number]): THREE.ShaderM
   });
 }
 
-/** Swirling portal surface for a disc with UVs 0..1. */
-export function portalMat(color: number, color2 = 0xffffff): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(color) }, uColor2: { value: new THREE.Color(color2) }, uTime: GU.uTime, uNoise: GU.uNoise, uOn: { value: 1 } },
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: VERT,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColor, uColor2; uniform float uTime, uOn; uniform sampler2D uNoise;
-      varying vec2 vUv;
-      void main() {
-        vec2 p = vUv * 2.0 - 1.0;
-        float r = length(p), a = atan(p.y, p.x);
-        if (r > 1.0) discard;
-        float sw = a / 6.2832 + r * 0.9 - uTime * 0.12;
-        float n1 = texture2D(uNoise, vec2(sw, r * 0.6 - uTime * 0.07)).r;
-        float n2 = texture2D(uNoise, vec2(sw * 2.0 + 0.3, r * 1.3 + uTime * 0.05)).g;
-        float v = n1 * 0.6 + n2 * 0.4;
-        float arms = smoothstep(0.42, 0.75, v);
-        float core = smoothstep(0.55, 0.0, r);
-        float rim = smoothstep(0.78, 1.0, r);
-        vec3 c = mix(uColor * 0.22, uColor, arms) + uColor2 * core * 0.9 + uColor * rim * 2.2;
-        c *= 0.7 + 1.6 * uOn;
-        float alpha = mix(0.75, 1.0, max(arms, rim)) * smoothstep(1.0, 0.94, r) * (0.25 + 0.75 * uOn);
-        gl_FragColor = vec4(c, alpha);
-      }`,
-  });
-}
-
 /** Vertical light shaft (beacons, loot beams, quest markers). Use on an open cylinder with UVs. */
 export function shaftMat(color: number, strength = 1): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({

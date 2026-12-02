@@ -5,7 +5,8 @@ import type { RAPIER } from '../core/physics';
 import { TAU, clamp, rand } from '../core/util';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
-import { portalMat, shaftMat } from '../gfx/energy';
+import { TransferLift } from './transferlift';
+import { shaftMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
@@ -13,7 +14,6 @@ import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import type { InteriorLook } from './environment';
 import { PAL, VAULT, VAULT_PORTAL } from './layout';
-import { piece } from './pieces';
 import { cloth, crate, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics/exam';
@@ -135,12 +135,6 @@ export function build(game: Game) {
     // -------- entry hall --------
     room(g, roof, -6, 6, 60, 78, 0, 7, [{ side: 'n', w: 5, h: 5 }]);
     g.cyl(3.2, 3.5, 0.3, 20, { at: [0, 0.15, 74], color: PAL.concrete, layer: T.CONCRETE, col: true });
-    // the way back out is a round vault door standing open, its leaf swung into the hall
-    if (piece(g, 'vault-door', { at: [0, 0.05, 77.1], rot: [0, Math.PI, 0] })) g.colBox(1.6, 4.6, 3.6, { at: [-4.0, 2.4, 74.3] });
-    else {
-      g.torus(2.3, 0.4, 8, 26, { at: [0, 3.2, 77.1], color: PAL.slate, layer: T.METAL });
-      g.torus(2.3, 0.16, 6, 26, { at: [0, 3.2, 76.85], color: PAL.cyan, emit: 2 });
-    }
     for (const [cx, cz, n] of [[-4.6, 64, 2], [4.5, 66.5, 3], [-4.4, 70.5, 1]] as const) for (let i = 0; i < n; i++)
       crate(g, 1.3, { x: cx, y: i * 1.3, z: cz, ry: cx + i * 0.6, color: i % 2 ? 0xb98548 : PAL.crate, alt: i % 2 === 0, col: i === 0 });
     g.push().translate(0, 6.0, 60.9); pixelText(g, 'CHAMBER 1  LOGIC', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
@@ -255,8 +249,6 @@ export function build(game: Game) {
     }
     g.at(0,UP,-87.19,0,()=>stoneArch(g,5.35,4.50,4.35,0.78,0.76));
     g.cyl(5, 5.6, 0.5, 20, { at: [0, UP + 0.25, -82], color: PAL.concrete, layer: T.CONCRETE, col: true });
-    g.torus(3.2, 0.5, 8, 28, { at: [0, UP + 5.6, -87.2], color: PAL.slate, layer: T.METAL });
-    g.torus(3.2, 0.2, 6, 28, { at: [0, UP + 5.6, -86.95], color: BRONZE, layer: T.METAL });
     g.push().translate(0, UP + 10.4, -87.1); pixelText(g, 'CERTIFICATION', 0.18, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // chest plinth
     g.box(2.4, 0.5, 1.8, { at: [0, UP + 0.75, -78.5], color: PAL.slateDeep, layer: T.METAL, bevel: 0.08, col: true });
@@ -285,7 +277,7 @@ export class Vault implements System {
   private express!: import('../systems/world').Mover; private expressLamp!: THREE.Mesh; private reachedGallery = false;
   // boss
   private warden: Mob | null = null; private chest!: THREE.Group; private chestLid!: THREE.Mesh; private chestOpen = 0; private looted = false;
-  private exitPortal!: THREE.ShaderMaterial; private exitShaft!: THREE.Mesh;
+  private exitLift: TransferLift;
   private group = new THREE.Group();
   /** the Warden's final: the lamp question on the pillars and the marking lines (systems/mechanics/exam.ts) */
   readonly exam: WardenExam;
@@ -306,8 +298,7 @@ export class Vault implements System {
     // doors: 0 logic exit, 1 combat entry, 2 combat exit, 3 boss entry
     this.doors.push(this.door(30 - 0.8, 0, 2.5, 5), this.door(26 + 0.8, 0, 2.5, 5), this.door(-8 - 0.8, 0, 2.5, 5), this.door(-42 - 0.8, UP, 3, 5.5));
     // arrival portal (the way back out)
-    const back = new THREE.Mesh(new THREE.CircleGeometry(2.1, 36), portalMat(0x3fe3ff, 0xffffff));
-    back.position.set(X, Y + 3.2, 76.9); back.rotation.y = Math.PI; this.group.add(back);
+    new TransferLift(g, this.group, X, Y + .3, 74.6, Math.PI, 1.10, 'Surface Landing', 'SLAGWORKS  ·  UP SERVICE', false, 1);
     addEmitter(g, { loop: 'portal', x: X, y: Y + 3.2, z: 76.9, r: 18, vol: 0.7, interior: 'vault' });
     addEmitter(g, { loop: 'portal', x: X, y: Y + UP + 5.6, z: -86.9, r: 22, vol: 0.7, interior: 'vault', on: () => this.stage === 'done' });
     g.interact.add({ id: 'vault_leave', pos: new THREE.Vector3(X, Y + 1, 74.5), radius: 3, icon: 'star', label: 'Leave the vault', enabled: () => g.interior === 'vault', onUse: () => this.leave() });
@@ -362,11 +353,7 @@ export class Vault implements System {
     this.chest.position.set(X, Y + UP + 1.0, -78.5); this.chest.visible = false; this.group.add(this.chest);
     g.interact.add({ id: 'vault_chest', pos: new THREE.Vector3(X, Y + UP + 1, -77.2), radius: 2.8, icon: 'bag', priority: 2, label: "Open the examiner's chest",
       enabled: () => g.interior === 'vault' && this.stage === 'done' && !this.looted, onUse: () => this.loot() });
-    this.exitPortal = portalMat(0x3fe3ff, 0xffffff); this.exitPortal.uniforms.uOn.value = 0;
-    const ep = new THREE.Mesh(new THREE.CircleGeometry(2.9, 40), this.exitPortal);
-    ep.position.set(X, Y + UP + 5.6, -86.9); this.group.add(ep);
-    this.exitShaft = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 13, 16, 1, true), shaftMat(0x3fe3ff, 0.9));
-    this.exitShaft.position.set(X, Y + UP + 6.5, -83.5); this.exitShaft.visible = false; this.group.add(this.exitShaft);
+    this.exitLift = new TransferLift(g, this.group, X, Y + UP + .5, -84.2, 0, 1.22, 'Surface Landing', 'EXAMINATION HALL  ·  UP SERVICE', false, 0);
     g.interact.add({ id: 'vault_exit', pos: new THREE.Vector3(X, Y + UP + 1, -83.5), radius: 3.2, icon: 'star', priority: 1, label: 'Return to the surface',
       enabled: () => g.interior === 'vault' && this.stage === 'done', onUse: () => this.leave() });
 
@@ -434,7 +421,7 @@ export class Vault implements System {
     const g = this.game;
     this.stage = 'logic'; this.round = 0; this.step = 0; this.wave = -1; this.waveMobs.length = 0; this.warden = null;
     this.looted = false; this.chest.visible = false; this.chestOpen = 0; this.chestLid.rotation.x = 0;
-    this.exitPortal.uniforms.uOn.value = 0; this.exitShaft.visible = false;
+    this.exitLift.setOpen(0);
     this.setDoor(0, false, true); this.setDoor(1, true, true); this.setDoor(2, false, true); this.setDoor(3, true, true);
     for (const p of this.pips) (p.material as THREE.MeshBasicMaterial).color.setHex(0x20262c);
     this.newSeq();
@@ -594,7 +581,7 @@ export class Vault implements System {
       const first = !g.state.flag('vault_clear');
       g.state.setFlag('vault_clear');
       if (first) g.state.addXp(3000);
-      this.chest.visible = true; this.exitShaft.visible = true;
+      this.chest.visible = true;
       g.fx.levelUp(this.chest.position);
     };
   }
@@ -643,7 +630,7 @@ export class Vault implements System {
       if (w?.alive && w.state === 'broken' && w.hpFrac <= 0.25) w.freeFinish = Math.max(w.freeFinish, 0.3);
     }
     if (this.stage === 'done') {
-      const u = this.exitPortal.uniforms.uOn; u.value = Math.min(1, u.value + rdt * 0.8);
+      this.exitLift.setOpen(Math.min(1, this.exitLift.open + rdt * 0.8));
       if (this.looted && this.chestOpen < 1) { this.chestOpen = Math.min(1, this.chestOpen + rdt * 3); this.chestLid.rotation.x = -1.9 * (1 - Math.pow(1 - this.chestOpen, 3)); }
     }
   }

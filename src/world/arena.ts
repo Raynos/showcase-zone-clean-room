@@ -4,7 +4,8 @@ import type { RAPIER } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, lerp, rand, smooth } from '../core/util';
 import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
-import { barrierMat, portalMat } from '../gfx/energy';
+import { TransferLift } from './transferlift';
+import { barrierMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
 import type { Telegraph } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
@@ -139,8 +140,6 @@ export function build(game: Game) {
           roof.box(14.4, 1, 18, { at: [X, Y + 9.1, Z + WR + 8.6], color: PAL.slate, layer: T.PANEL, uvScale: 0.2 });
           for (const pz of [4, 9, 14]) roof.box(5, 0.12, 0.6, { at: [X, Y + 8.55, Z + WR + pz], color: 0xbfefff, emit: 2.4 });
           g.cyl(3.4, 3.8, 0.3, 20, { at: [0, 0.15, 14], color: PAL.concrete, layer: T.CONCRETE, col: true });
-          g.torus(2.6, 0.42, 8, 26, { at: [0, 3.5, 16.5], color: PAL.slate, layer: T.METAL });
-          g.torus(2.6, 0.17, 6, 26, { at: [0, 3.5, 16.25], color: 0xff7a1a, emit: 2 });
           for (const [cx, cz, n] of [[-4.4, 3, 2], [4.3, 6, 3], [-4.3, 11.5, 1], [4.4, 12.5, 2]] as const) for (let j = 0; j < n; j++)
             crate(g, 1.4, { x: cx, y: j * 1.4, z: cz, ry: cx + j * 0.5, color: j % 2 ? 0xb98548 : PAL.crate, alt: j % 2 === 1, col: j === 0 });
           return;
@@ -293,7 +292,7 @@ export class Arena implements System {
   private t = 0;
   // doors / portals
   private door!: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial; col: RAPIER.Collider | null; open: number; want: boolean };
-  private exitGate = new THREE.Group(); private exitPortal!: THREE.ShaderMaterial; private exitRise = 0;
+  private exitGate = new THREE.Group(); private exitLift: TransferLift; private entryLift: TransferLift; private exitRise = 0;
   // look
   private look: Look = { ...LOOKS[1], lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
   private lookPhase = 1;
@@ -334,8 +333,7 @@ export class Arena implements System {
       mesh.position.set(X, Y + 4.3, DOOR_Z); mesh.renderOrder = 6; this.group.add(mesh);
       this.door = { mesh, mat, col: null, open: 1, want: true };
       mat.uniforms.uOpen.value = 1; mesh.visible = false;
-      const back = new THREE.Mesh(new THREE.CircleGeometry(2.4, 36), portalMat(0xff7a1a, 0xffe6a0));
-      back.position.set(X, Y + 3.5, Z + WR + 16.3); back.rotation.y = Math.PI; this.group.add(back);
+      this.entryLift = new TransferLift(g, this.group, X, Y + .30, Z + WR + 13.7, Math.PI, 1.20, 'Titan Works', 'SURFACE LANDING  ·  UP SERVICE', true, 1);
       g.interact.add({ id: 'arena_leave', pos: new THREE.Vector3(X, Y + 1, Z + WR + 14), radius: 3.2, icon: 'star', label: 'Leave the arena',
         enabled: () => g.interior === 'arena' && (this.stage === 'wait' || this.stage === 'done'), onUse: () => this.leave() });
     }
@@ -453,12 +451,8 @@ export class Arena implements System {
         enabled: () => g.interior === 'arena' && this.stage === 'done' && !this.looted && this.chest.visible, onUse: () => this.loot() });
       const eg = new Geo();
       eg.cyl(4.2, 4.6, 0.5, 20, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE });
-      eg.torus(3.3, 0.5, 8, 28, { at: [0, 4.3, 0], color: PAL.slate, layer: T.METAL });
-      eg.torus(3.3, 0.2, 6, 28, { at: [0, 4.3, 0.28], color: 0xbb9865, layer:T.METAL });
-      for (const sx of [-1, 1]) { eg.box(1.3, 1.8, 1.5, { at: [sx * 3.6, 1.3, 0], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.1 }); eg.box(1.36, 0.4, 1.56, { at: [sx * 3.6, 1.9, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit' }); }
       this.exitGate.add(eg.mesh(worldMat()));
-      this.exitPortal = portalMat(0x3fe3ff, 0xffffff); this.exitPortal.uniforms.uOn.value = 0;
-      const ep = new THREE.Mesh(new THREE.CircleGeometry(3.0, 40), this.exitPortal); ep.position.set(0, 4.3, 0.05); this.exitGate.add(ep);
+      this.exitLift = new TransferLift(g, this.exitGate, 0, .50, -.95, Math.PI, 1.38, 'Victory Landing', 'SURFACE  ·  FREIGHT LIFT', true, 0, false);
       this.exitGate.position.set(X, Y - 9, EXIT_Z); this.exitGate.visible = false; this.group.add(this.exitGate);
       g.interact.add({ id: 'arena_exit', pos: new THREE.Vector3(X, Y + 1, EXIT_Z), radius: 4.5, icon: 'star', priority: 1, label: 'Return to the surface',
         enabled: () => g.interior === 'arena' && this.stage === 'done' && this.exitRise >= 1, onUse: () => this.leave() });
@@ -525,6 +519,7 @@ export class Arena implements System {
   private shutdown() {
     const g = this.game;
     if (this.stage === 'intro' || this.stage === 'dying') { if (g.cameraRig.cine) g.cameraRig.endCine(); g.player.controllable = true; }
+    this.exitLift.land(false);
     this.group.visible = false; this.stage = 'idle'; this.titan = null; this.timers.length = 0;
     this.clearHazards();
     g.combat.checkpoint = null; g.mobs.bounds = null; g.musicOverride = null; g.bossSub = null;
@@ -540,7 +535,7 @@ export class Arena implements System {
     g.mobs.clear(); g.combat.clearShots();
     this.stage = 'wait'; this.t = 0; this.transT = 0; this.p3T = 0; this.coreOpen = false; this.shieldT = 0; this.deathT = 0;
     this.looted = false; this.chest.visible = false; this.chestOpen = 0; this.chestLid.rotation.x = 0;
-    this.exitGate.visible = false; this.exitRise = 0; this.exitGate.position.y = Y - 9; this.exitPortal.uniforms.uOn.value = 0;
+    this.exitGate.visible = false; this.exitRise = 0; this.exitGate.position.y = Y - 9; this.exitLift.land(false); this.exitLift.setOpen(0); this.entryLift.setOpen(1);
     this.setLook(1);
     this.setDoor(true, true);
     this.spawnTitan();
@@ -1099,6 +1094,8 @@ export class Arena implements System {
   update(dt: number, rdt: number) {
     const g = this.game;
     if (this.stage === 'idle') return;
+    const entryReady = this.stage === 'wait' || this.stage === 'done' ? 1 : 0;
+    this.entryLift.setOpen(this.entryLift.open + Math.max(-rdt, Math.min(rdt, entryReady - this.entryLift.open)));
     if (g.interior !== 'arena') { if (!g.travelling) this.shutdown(); return; }   // left by some other road (fast travel, dev teleport)
     this.t += rdt;
     const pl = g.player, m = this.titan;
@@ -1174,7 +1171,8 @@ export class Arena implements System {
         this.exitRise = Math.min(1, this.exitRise + rdt * 0.5);
         const e = 1 - Math.pow(1 - this.exitRise, 3);
         this.exitGate.position.y = Y - 9 + 9 * e;
-        this.exitPortal.uniforms.uOn.value = clamp01((this.exitRise - 0.7) / 0.3);
+        this.exitLift.setOpen(clamp01((this.exitRise - 0.7) / 0.3));
+        if (this.exitRise >= 1) this.exitLift.land(true);
         if (this.exitRise < 1 && Math.random() < rdt * 20) g.fx.dust(_v.set(X + rand(-4, 4), Y + 0.2, EXIT_Z + rand(-2, 2)), 2, 2);
         if (this.looted && this.chestOpen < 1) { this.chestOpen = Math.min(1, this.chestOpen + rdt * 3); this.chestLid.rotation.x = -1.9 * (1 - Math.pow(1 - this.chestOpen, 3)); }
         break;

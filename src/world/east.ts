@@ -4,7 +4,7 @@ import { TAU, damp, rand } from '../core/util';
 import { ELITES } from '../data/enemies';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
-import { barrierMat, portalMat, shaftMat } from '../gfx/energy';
+import { barrierMat, shaftMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
@@ -12,6 +12,7 @@ import { addGlow, type Glow } from '../gfx/lighting';
 import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGate } from './layout';
+import { TransferLift } from './transferlift';
 import { freightGateFrame, freightGateLift } from './freightgate';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
@@ -31,18 +32,6 @@ export const BEACONS = [
   { x: -136, z: 150, name: 'Lakeshore Beacon' }, { x: 176, z: -62, name: 'Slagworks Beacon' },
 ];
 
-function pylon(g: Geo, x: number, h: number, w = 2.2) {
-  g.box(w, h, w, { at: [x, h / 2, 0], color: PAL.concrete, layer: T.CONCRETE, col: true, bevel: 0.12, grad: 0.7 });
-  g.box(w + 0.5, 0.9, w + 0.5, { at: [x, 0.45, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.08 });
-  g.box(w + 0.3, 0.7, w + 0.3, { at: [x, h - 2.0, 0], color: PAL.orange, layer: T.STRIPE, uv: 'fit', bevel: 0.06 });
-  g.box(w + 0.4, 0.5, w + 0.4, { at: [x, h + 0.25, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.08 });
-  // warning lamp
-  g.cyl(0.22, 0.28, 0.5, 8, { at: [x, h + 0.75, 0], color: PAL.slateDeep, layer: T.METAL });
-  g.sphere(0.3, 8, 6, { at: [x, h + 1.15, 0], color: PAL.amber, emit: 2.4 });
-  // inner emitter strip facing the opening
-  g.box(0.12, h - 3.2, 0.5, { at: [x - Math.sign(x) * (w / 2 + 0.02), (h - 3.2) / 2 + 0.9, 0], color: PAL.cyan, emit: 1.6 });
-}
-
 /** Static geometry for the east: band gates, the Titan yard, portal plazas, beacons, gauntlet courts. */
 export function buildEast(game: Game) {
   const { chunks, terrain } = game;
@@ -60,13 +49,12 @@ export function buildEast(game: Game) {
     const g = chunks.solid(Y.x, Y.z);
     g.at(Y.x, y, Y.z, Y.yaw, () => {
       const wall = (x: number, z: number, w: number, d: number) => {
-        g.box(w, h, d, { at: [x, h / 2, z], color: PAL.slate, layer: T.PANEL, col: true, bevel: 0.1, grad: 0.65, uvScale: 0.3 });
+        g.box(w, h, d, { at: [x, h / 2, z], color: 0xa69782, layer: T.BRICK, col: true, bevel: 0.1, grad: 0.81, uvScale: 0.31 });
         g.box(w + 0.3, 0.6, d + 0.3, { at: [x, h + 0.3, z], color: PAL.slateDark, layer: T.METAL });
         g.box(w + 0.1, 0.6, d + 0.1, { at: [x, 1.6, z], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
       };
       wall(0, -s / 2, s + 1, 1.2); wall(-s / 2, 0, 1.2, s + 1); wall(s / 2, 0, 1.2, s + 1);
       wall(-(s / 4 + 1.75), s / 2, s / 2 - 3.5, 1.2); wall(s / 4 + 1.75, s / 2, s / 2 - 3.5, 1.2);
-      pylon(g, -4.1, h + 2.5, 1.8); pylon(g, 4.1, h + 2.5, 1.8);
       g.push().translate(0, 0, s / 2);
       // the gate's armoured frame stands round the door and through the wall; the sign rides its lintel
       const frame = piece(g, 'titan-gate', { at: [0, 0, 0], scale: [1.9, 2.44, 1.4] });
@@ -77,12 +65,9 @@ export function buildEast(game: Game) {
       g.push().translate(4.75, h - 2.6, iz); pixelIcon(g, 'skull', 0.16, { color: PAL.amber, emit: 1.8 }); g.pop();
       g.pop();
       // floor + portal dais at the back
-      g.box(s, 0.3, s, { at: [0, 0.05, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.3 });
-      g.cyl(4.6, 5, 0.5, 20, { at: [0, 0.35, -s / 2 + 5], color: PAL.concrete, layer: T.CONCRETE, col: true });
-      g.cyl(3.9, 4.2, 0.3, 20, { at: [0, 0.75, -s / 2 + 5], color: PAL.slate, layer: T.PLATE });
-      g.torus(3.3, 0.5, 8, 28, { at: [0, 4.3, -s / 2 + 3.2], color: PAL.slateDeep, layer: T.METAL });
-      g.torus(3.3, 0.22, 6, 28, { at: [0, 4.3, -s / 2 + 3.5], color: PAL.orange, emit: 2 });
-      for (const sx of [-1, 1]) g.box(1.3, 1.6, 1.6, { at: [sx * 3.6, 1.2, -s / 2 + 3.2], color: PAL.slateDark, layer: T.METAL, bevel: 0.1, col: true });
+      g.box(s, 0.3, s, { at: [0, 0.05, 0], color: 0xa99d88, layer: T.PAVER, uvScale: 0.3 });
+      g.cyl(4.6, 5, 0.5, 20, { at: [0, 0.35, -s / 2 + 5], color: 0xa99c83, layer: T.FREESTONE, col: true });
+      g.cyl(3.9, 4.2, 0.3, 20, { at: [0, 0.75, -s / 2 + 5], color: 0xaa9e87, layer: T.PAVER, uvScale:.34, col:true });
       // crates stacked in the corners, the Titan's leftovers
       for (const [cx, cz, n] of [[-5.5, 4.5, 3], [5.6, 3.6, 2], [-5.8, -1, 2], [5.5, -2.5, 3]] as const) for (let i = 0; i < n; i++)
         crate(g, 1.5, { x: cx + (i % 2) * 0.3, y: 0.2 + i * 1.5, z: cz, ry: i * 0.5 + cx, color: i % 2 ? PAL.crate : 0xb98548, alt: i % 2 === 0, col: i === 0 });
@@ -93,27 +78,8 @@ export function buildEast(game: Game) {
     const P = VAULT_PORTAL, y = 0.2, g = chunks.solid(P.x, P.z);
     g.at(P.x, y, P.z, -Math.PI / 2, () => {
       g.cyl(7.5, 8, 0.5, 24, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE, col: true });
-      g.cyl(6, 6.4, 0.35, 24, { at: [0, 0.65, 0], color: PAL.slate, layer: T.PLATE, col: true });
-      // the portal: a brick shell round a plated ring, brass markers, a lens that carries the vault's light
-      const ring = piece(g, 'vault-portal', { at: [0, 0.825, -2.2] });
-      if (!ring) {
-        g.torus(2.7, 0.45, 8, 28, { at: [0, 3.9, -2.2], color: PAL.slateDark, layer: T.METAL });
-        g.torus(2.7, 0.2, 6, 28, { at: [0, 3.9, -1.95], color: PAL.cyan, emit: 2 });
-      }
-      for (const sx of [-1, 1]) {
-        if (ring) g.colBox(1.4, 2.4, 1.8, { at: [sx * 3.1, 1.9, -2.2] });
-        else {
-          g.box(1.4, 2.4, 1.8, { at: [sx * 3.1, 1.9, -2.2], color: PAL.slateDark, layer: T.PANEL, bevel: 0.1, col: true });
-          g.box(0.2, 1.6, 0.2, { at: [sx * 2.36, 1.9, -1.3], color: PAL.cyan, emit: 1.8 });
-        }
-        g.box(1.0, 5.5, 1.0, { at: [sx * 6.2, 3.3, -4.2], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.1, col: true, grad: 0.7 });
-        g.sphere(0.4, 8, 6, { at: [sx * 6.2, 6.4, -4.2], color: PAL.cyan, emit: 2.5 });
-      }
-      // the sign rides above the ring's crown
-      const sy = ring ? 9.3 : 7.6;
-      g.box(7, 1.3, 0.5, { at: [0, sy, -2.6], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.06 });
-      g.box(0.4, 1.4, 0.4, { at: [-3.1, sy - 1, -2.6], color: PAL.slateDark, layer: T.METAL }); g.box(0.4, 1.4, 0.4, { at: [3.1, sy - 1, -2.6], color: PAL.slateDark, layer: T.METAL });
-      g.push().translate(0, sy, -2.33); pixelText(g, 'TRAINING VAULT', 0.14, { color: PAL.cyan, emit: 2 }); g.pop();
+      g.cyl(6, 6.4, 0.35, 24, { at: [0, 0.65, 0], color: 0xb4a995, layer: T.PAVER, uvScale:.34, col: true });
+      // The passenger lift stands on the upper landing, with its own piers and signage.
     });
   }
   // ---- storm beacons ----
@@ -272,7 +238,7 @@ export class East implements System {
   private t = 0; private checkT = 0;
   // gauntlet
   gWave = -1; private gMobs: Mob[] = []; private gDelay = 0; private gRun = 0; private gState: 'idle' | 'pre' | 'fight' | 'between' | 'done' = 'idle';
-  private portals: Array<{ mat: THREE.ShaderMaterial }> = [];
+  private lifts: Array<{ lift: TransferLift, ready: () => boolean }> = [];
 
   constructor(private game: Game) {
     const g = game, st = g.state, terrain = g.terrain;
@@ -305,8 +271,11 @@ export class East implements System {
       this.titanDoor = this.makeDoor(gx, 0.3, gz, Y.yaw, 3.3, 9.5, 0xff3c1a);
       this.titanDoor.want = !!st.flag('gauntlet_clear');
       this.snapDoor(this.titanDoor);
-      const px = Y.x - sy * (s / 2 - 3.2), pz = Y.z - cy * (s / 2 - 3.2);
-      this.addPortal(px, 4.6, pz, Y.yaw, 3.1, 0xff7a1a, 0xffe6a0);
+      const px = Y.x - sy * (s / 2 - 4.5), pz = Y.z - cy * (s / 2 - 4.5);
+      const ready = () => !!st.flag('gauntlet_clear');
+      const lift = new TransferLift(g, g.scene, px, 1.20, pz, Y.yaw, 1.42, 'Titan Works', 'TEST HALL  ·  FREIGHT LIFT', true, +ready());
+      this.lifts.push({ lift, ready });
+      addEmitter(g, { loop: 'portal', x:px, y:3, z:pz, r:15, vol:.32 });
       g.interact.add({ id: 'boss_portal', pos: new THREE.Vector3(Y.x - sy * (s / 2 - 5), 1, Y.z - cy * (s / 2 - 5)), radius: 4.5, icon: 'skull', priority: 1,
         label: () => "Enter the Titan's Arena", enabled: () => !!st.flag('gauntlet_clear'), onUse: () => g.hooks.enterArena?.() });
       g.triggers.add({ x: gx + sy * 4, y: 1.5, z: gz + cy * 4, r: 6, onEnter: () => { if (!st.flag('gauntlet_clear')) g.hud.toast('Titan road sealed', 'warn', 'Clear the gauntlet to open it'); } });
@@ -315,8 +284,10 @@ export class East implements System {
     // ---- vault portal ----
     {
       const P = VAULT_PORTAL;
-      // plaza is rotated -PI/2: its local -Z (where the ring stands) points to world +X
-      this.addPortal(P.x + 2.0, 4.1, P.z, -Math.PI / 2, 2.5, 0x3fe3ff, 0xffffff);
+      const ready = () => !!(st.count('vault_key') || st.flag('vault_open'));
+      const lift = new TransferLift(g, g.scene, P.x + 1.1, 1.025, P.z, -Math.PI/2, 1.30, 'Training Vault', 'LOWER STATION  ·  PASSENGER LIFT', false, +ready());
+      this.lifts.push({ lift, ready });
+      addEmitter(g, { loop:'portal', x:P.x+1.1, y:3, z:P.z, r:15, vol:.32 });
       g.interact.add({ id: 'vault_portal', pos: new THREE.Vector3(P.x + 0.5, 1, P.z), radius: 4, icon: 'star', priority: 1, label: () => 'Enter the Training Vault',
         onUse: () => {
           if (!st.count('vault_key') && !st.flag('vault_open')) { g.hud.toast('The portal is locked', 'warn', 'Chief Engineer Ines holds the keycard (level 10)'); g.sfx('ui_deny'); return; }
@@ -438,15 +409,6 @@ export class East implements System {
     const g = this.game, closed = !d.want;
     if (closed && !d.col) d.col = g.physics.addBox(d.x, d.y + 6, d.z, d.half + 0.2, 7, 0.4, d.yaw);
     else if (!closed && d.col) { g.physics.remove(d.col); d.col = null; }
-  }
-  private addPortal(x: number, y: number, z: number, yaw: number, r: number, c1: number, c2: number) {
-    const mat = portalMat(c1, c2);
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat);
-    m.position.set(x, y, z); m.rotation.y = yaw; this.game.scene.add(m);
-    addEmitter(this.game, { loop: 'portal', x, y, z, r: 20, vol: 0.7 });
-    this.portals.push({ mat });
-    addGlow(x, y, z, c1, { power: 2.2, size: r * 0.8 });
-    return mat;
   }
   private lightBeacon(i: number, silent: boolean) {
     const g = this.game, b = this.beaconFx[i];
@@ -585,6 +547,10 @@ export class East implements System {
     this.checkT -= rdt;
     const check = this.checkT <= 0;
     if (check) this.checkT = 0.5;
+    for (const {lift, ready} of this.lifts) {
+      const target = +ready(), rate = rdt * 1.15;
+      lift.setOpen(lift.open + Math.max(-rate, Math.min(rate, target - lift.open)));
+    }
     for (const gt of this.gates) {
       if (check && !gt.want && this.gateUnlocked(gt.def)) {
         gt.want = true;

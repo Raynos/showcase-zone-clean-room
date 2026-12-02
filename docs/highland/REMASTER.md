@@ -75,3 +75,12 @@ The concept still has more convincing cloth weight, varied masonry and atmospher
 ### Travelling adventurers
 
 The three recruits share a channel-quilted jack with a bound opening and horn toggles. The closer view resolves the sewn channels, and the distant version keeps the padded silhouette. The heavier kits have open-backed shoulder plates with overlapping lames. The blued steel retains its finish across thin parts such as Nyx Carrow’s visor and thigh guards. All thirteen adventurers were inspected from front and back in the game renderer. The paired images use the same camera and idle pose. [Pip, Dace and Nyx](travelling-company.jpg)
+
+
+## Boarding the mine lifts
+
+Ines’s keycard opens the two folding iron gates at the Training Vault. The Titan Works lift opens after Court V. Both take Rook into the existing encounters. The examiner’s station opens when the Warden falls. In Test Hall Zero the victory car rises through the floor, then opens toward the arena.
+
+The phone interaction check boarded each exterior lift, returned from both arrival halls, and used both victory exits. It set the entry requirements and invoked the two boss-death sequences to exercise the landings. At the Training Vault, a ray down the centre hit the locked gates at 1.04 m. With the gates open it reached the back of the car at 4.06 m. [Six in-game views](transfer-landings.jpg) · [Reproducible interaction check](../../tools/highland/check-transfer.mjs)
+
+Pallet and Big Pallet now drive 30 linked tread shoes on each side. The lower shoes stay planted as the crawler advances and reverse when it backs up. A pivot drives the two sides in opposite directions. In the ground-contact check, all 1,634 samples stayed within 0.001 mm of their original position. [Crawler close-up](machines/pallet.jpg) · [Ground-contact check](../../tools/highland/check-tracks.mjs)
