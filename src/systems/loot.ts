@@ -3,30 +3,32 @@ import { TAU, rand } from '../core/util';
 import { ITEMS, RARITY_COLOR } from '../data/items';
 import type { Game } from '../game';
 import { WorldMaterial } from '../gfx/material';
-import { T } from '../gfx/textures';
+import { salvageGeometry } from '../entities/salvage';
 
-interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number }
+interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number; settled: boolean }
 const MAX = 96;
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 const RANK = Object.keys(RARITY_COLOR);
 
 /** Loot that bursts out of kills and chests, bounces, then flies to the player. */
 export class Loot {
   private orbs: Orb[] = [];
-  private mesh: THREE.InstancedMesh;
+  private meshes = new Map<string, THREE.InstancedMesh>();
+  private material = new WorldMaterial();
   private chime = 0; private chain = 0;
-  constructor(private game: Game) {
-    const g = new THREE.OctahedronGeometry(0.17, 0);
-    const n = g.attributes.position.count;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    g.setAttribute('aLayer', new THREE.Float32BufferAttribute(new Float32Array(n).fill(T.FLAT), 1));
-    g.setAttribute('aEmit', new THREE.Float32BufferAttribute(new Float32Array(n).fill(1.6), 1));
-    this.mesh = new THREE.InstancedMesh(g, new WorldMaterial({ flatShading: true }), MAX);
-    this.mesh.count = 0; this.mesh.frustumCulled = false;
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.setColorAt(0, _c.set(1, 1, 1));
-    game.scene.add(this.mesh);
+  constructor(private game: Game) {}
+  private batch(id: string) {
+    let mesh = this.meshes.get(id);
+    if (!mesh) {
+      mesh = new THREE.InstancedMesh(salvageGeometry(id), this.material, MAX);
+      mesh.name = 'salvage-' + id;
+      mesh.count = 0; mesh.frustumCulled = false; mesh.receiveShadow = true;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.game.scene.add(mesh);
+      this.meshes.set(id, mesh);
+    }
+    return mesh;
   }
   private push(pos: { x: number; y: number; z: number }, kind: 'scrip' | 'item', id: string, n: number, color: number, power: number) {
     if (this.orbs.length >= MAX) {
@@ -35,7 +37,7 @@ export class Loot {
       return;
     }
     const a = Math.random() * TAU, sp = rand(1.5, 4) * power;
-    this.orbs.push({ x: pos.x, y: pos.y + 0.5, z: pos.z, vx: Math.cos(a) * sp, vy: rand(5, 9) * Math.sqrt(power), vz: Math.sin(a) * sp, t: 0, kind, id, n, color, spin: rand(0, TAU) });
+    this.orbs.push({ x: pos.x, y: pos.y + 0.5, z: pos.z, vx: Math.cos(a) * sp, vy: rand(5, 9) * Math.sqrt(power), vz: Math.sin(a) * sp, t: 0, kind, id, n, color, spin: rand(0, TAU), settled: false });
   }
   /** Scatter scrip as several coins. */
   scrip(pos: { x: number; y: number; z: number }, amount: number, power = 1) {
@@ -57,6 +59,7 @@ export class Loot {
     const g = this.game, p = g.player.pos;
     this.chime -= dt;
     if (this.chime < -1.2) this.chain = 0;
+    for (const mesh of this.meshes.values()) mesh.count = 0;
     let w = 0;
     for (let i = 0; i < this.orbs.length; i++) {
       const o = this.orbs[i];
@@ -65,33 +68,45 @@ export class Loot {
       const magnet = o.t > 0.55 && d < 9 && !g.player.dead;
       if (magnet) {
         const sp = Math.min(30, 7 + o.t * 22);
-        o.vx = (dx / d) * sp; o.vy = (dy / d) * sp; o.vz = (dz / d) * sp;
+        o.settled = false;
+        o.vx = (dx / (d || 1)) * sp; o.vy = (dy / (d || 1)) * sp; o.vz = (dz / (d || 1)) * sp;
       } else {
         o.vy -= 24 * dt;
-        const gy = g.groundY(o.x, o.z, o.y + 0.5) + 0.25;
-        if (o.y < gy) { o.y = gy; o.vy = Math.abs(o.vy) > 2 ? -o.vy * 0.45 : 0; o.vx *= 0.6; o.vz *= 0.6; }
+        const gy = g.groundY(o.x, o.z, o.y + 0.5) + this.clearance(o);
+        if (o.y < gy) { o.y = gy; o.vy = Math.abs(o.vy) > 2 ? -o.vy * 0.45 : 0; o.vx *= 0.6; o.vz *= 0.6; o.settled = o.vy === 0; }
       }
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
       if (magnet && d < 0.9) {
         if (o.kind === 'scrip') g.state.addScrip(o.n);
-        else if (g.state.addItem(o.id, o.n) === 0) { o.t = -3; o.vy = 5; this.orbs[w++] = o; continue; }
+        else {
+          o.n -= g.state.addItem(o.id, o.n);
+          if (o.n > 0) { o.t = -3; o.vy = 5; this.orbs[w++] = o; continue; }
+        }
         _p.set(o.x, o.y, o.z);
         g.fx.pickup(_p, o.color);
         if (this.chime <= 0) { this.chime = 0.05; this.chain = Math.min(10, this.chain + 1); g.sfx(o.kind === 'scrip' ? 'coin' : 'pickup', { pitch: 1 + this.chain * 0.05 }); }
         continue;
       }
       if (o.t > 90) { if (o.kind === 'scrip') g.state.addScrip(o.n); continue; }
-      const bob = magnet ? 0 : Math.sin(o.t * 3 + o.spin) * 0.06;
-      if (o.kind === 'item') { if (magnet) g.fx.tail(o, o, o.color, 'loot'); else if (o.vy === 0) g.fx.lootBeam(o.x, o.y - 0.2, o.z, o.color, RANK.indexOf(ITEMS[o.id].rarity), o.t - 0.6); }
-      const s = o.kind === 'scrip' ? 0.8 : 1.25;
-      _m.compose(_p.set(o.x, o.y + bob, o.z), _q.setFromEuler(_e.set(0.5, o.t * 4 + o.spin, 0.3)), _s.set(s, s * 1.2, s));
-      this.mesh.setMatrixAt(w, _m);
-      this.mesh.setColorAt(w, _c.setHex(o.color));
+      if (o.kind === 'item') {
+        if (magnet) g.fx.tail(o, o, o.color, 'loot');
+        else if (o.settled) g.fx.lootBeam(o.x, o.y, o.z, o.color, RANK.indexOf(ITEMS[o.id].rarity), o.t - 0.6);
+      }
+      if (!o.settled) o.spin += dt * 4;
+      const roll = o.settled ? 0 : o.spin;
+      _m.compose(_p.set(o.x, o.y, o.z), _q.setFromEuler(_e.set(roll, o.spin, 0)), _s.setScalar(1));
+      const mesh = this.batch(o.id || 'scrip');
+      mesh.setMatrixAt(mesh.count++, _m);
       this.orbs[w++] = o;
     }
     this.orbs.length = w;
-    this.mesh.count = w;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    for (const mesh of this.meshes.values()) {
+      mesh.visible = mesh.count > 0;
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  private clearance(o: Orb) {
+    const bounds = this.batch(o.id || 'scrip').geometry.boundingBox!;
+    return 0.012 - bounds.min.y;
   }
 }
