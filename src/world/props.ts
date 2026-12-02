@@ -1174,6 +1174,8 @@ export function glowPatch(g: Geo, R: number, mat: { color: number; layer: number
  */
 export function bounce(g: Geo, v0: number, eBot = 0.07, eTop = 0.02, yTop = 6.5, y0 = 0) {
   for (let i = v0; i < g.emi.length; i++) {
+    // Negative emission marks glazing which lights up as the town goes dark.
+    if (g.emi[i] < 0) continue;
     const t = Math.min(1, Math.max(0, (g.pos[i * 3 + 1] - y0) / yTop));
     const e = eBot + (eTop - eBot) * t;
     if (g.emi[i] < e) g.emi[i] = e;

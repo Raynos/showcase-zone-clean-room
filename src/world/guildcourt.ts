@@ -1,6 +1,7 @@
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
+import { forgeGallery } from './forge-gallery';
 import { anvil, barrel, cloth, gableRoof, hipRoof, slab } from './props';
 
 const OAK = 0x51483b, IRON = 0x494943, STONE = 0xb8ae99, SLATE = 0x62686a;
@@ -282,5 +283,6 @@ export function buildGuildCourt(chunks:Chunks) {
     south.sphere(0.19,10,6,{at:[0,5.14,0],color:0xae945d,layer:T.BRASS,col:'none'});
     south.pop();
   });
+  forgeGallery(south);
   smithy(chunks.solid(-39.9,-12.6),chunks.leaf(-39.9,-12.6));
 }

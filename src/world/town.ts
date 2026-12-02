@@ -11,6 +11,7 @@ import {
   wallLantern, well, windowUnit, workbench, wpos,
 } from './props';
 import { buildGuildCourt } from './guildcourt';
+import { forgePorch } from './forge-porch';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -668,9 +669,11 @@ function tinkerShop(c: Ctx) {
   const x = -48, w = 10, d = 10, z = FRONT + d / 2;
   placeHouse(c, x, z, PI, {
     w, d, floors: 2, h0: 3.7, base: 'stone', wall: 0xead9c0, roof: 'front', roofCol: 0xc8551c, open: 3.1, sign: 'gear', signCol: PAL.teal, tiles: true,
-    chimney: [-3.3, 2.56], wins: 2, shutters: 0x5e6259, lit: 0.30, roofH: 4.2,
+    wins: 2, shutters: 0x5e6259, lit: 0.30, roofH: 4.2,
   }, (g) => {
     const zf = d / 2, zb = zf - 3.1, h0 = 3.7;
+    const vent = wpos(g, ...forgePorch(g));
+    c.info.chimneys.push({ x: vent[0], y: vent[1], z: vent[2] });
     // The hearth, smoke chamber and flue share a centreline with the roof stack.
     g.push().translate(-3.3,0,zb+0.70);
     bbox(g,2.38,1.02,1.78,{at:[0,0.61,0.18],bevel:0.045,color:0x918474,layer:T.BRICK,uvScale:0.86,col:true});
