@@ -27,6 +27,7 @@ export function makeTitan(look: RobotLook): RobotRig {
 
   // ---- the model: one skinned mesh, a flat bone per rigid piece ---------------------------------
   const b = rig.useModel('titan');
+  b.plantGlass.scale.setScalar(1e-4);
   // pieces are thrown well clear of the rest pose (assembly, shed armour, the death heap)
   rig.inner.traverse((o) => { const sm = o as THREE.SkinnedMesh; if (sm.isSkinnedMesh) sm.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 7, 0), 26); });
   const links: Link[] = [];
@@ -192,6 +193,8 @@ export function makeTitan(look: RobotLook): RobotRig {
       L.m.position.copy(_p); L.m.quaternion.copy(_q);
       L.m.scale.setScalar(Math.max(1e-4, scale));
     }
+
+    b.plantGlass.scale.setScalar(pose.plantedFist ? 1 : 1e-4);
 
     // glow + rim
     const ignite = a === 'spawn' ? ss(0.8, 0.95, t) * (1 + (1 - ss(0.95, 1, t)) * 1.5) : 1;
