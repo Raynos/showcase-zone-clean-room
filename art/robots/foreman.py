@@ -14,7 +14,7 @@ Bones (driven by src/entities/robots/foreman.ts):
           beacon           spins
           blast            the whistle's shock rings (scaled up from nothing when blown)
         armR               shoulder; upper arm
-          foreR            elbow; forearm, fist and the wrench-hammer (shaft along +Z)
+          foreR            elbow; gauntlet with a pinned glove and adjustable spanner
         armL               shoulder; upper arm
           foreL            elbow; forearm, fist and the clipboard
         opt_*              variant dressing
@@ -94,6 +94,56 @@ def arm(m, s, name):
     m.box(0.43, 0.06, 0.45, at=(0, -0.3, 0), bevel=0)
     m.fixed(CHROME, surf='metal', metal=0.9, rough=0.3, texel=0.3)
     m.strut((0, -0.36, -0.17), (0, -0.7, -0.16), 0.032, 0.032, 5, lod=1)
+
+
+def spanner(m):
+    # Coordinates on the two broad cheeks are (distance along the haft, height).
+    # Its sliding jaw runs on a rectangular rack below the fixed forged jaw.
+    m.push(at=(0, -.12, 0))
+    def cheek(points, thickness, bevel=.025, x=0):
+        m.prism(points, thickness, at=(x, 0, 0), rot=(0, -PI/2, 0), bevel=bevel)
+
+    foundry.casting(m)
+    cheek([(-.45,-.065),(.86,-.071),(1.28,-.148),(1.47,-.14),
+           (1.51,.125),(1.28,.147),(.82,.067),(-.45,.064)], .125, .018)
+    m.fixed(0xa7997c, surf='metal', metal=.73, rough=.51, texel=.85)
+    for side in (-1, 1):
+        cheek([(.21,-.032),(.94,-.032),(1.23,-.079),(1.27,-.035),
+               (1.01,.022),(.21,.028)], .014, .006, side*.065)
+    m.rubber(texel=.85)
+    m.box(.171,.17,.53,at=(0,0,-.18),bevel=.045,seg=2)
+    for z in (-.38,-.28,-.18,-.08,.01):
+        m.box(.178,.178,.027,at=(0,0,z),bevel=.024)
+    foundry.bronze(m)
+    m.box(.174,.163,.065,at=(0,0,-.47),bevel=.026)
+
+    # A square striking poll on the back of the crescent is integral with
+    # its web. The two bright flats across the open mouth are working steel.
+    m.fixed(0x655f51,surf='metal',metal=.74,rough=.55,texel=1.1)
+    cheek([(1.18,-.17),(1.30,-.29),(1.68,-.30),(1.82,-.17),
+           (1.75,.038),(1.78,.142),(1.98,.296),(2.13,.309),(2.22,.435),
+           (2.14,.505),(1.87,.500),(1.60,.35),(1.32,.24),(1.14,.11)], .306, .032)
+    m.fixed(0xb1aea4,surf='metal',metal=.86,rough=.41)
+    cheek([(1.75,.097),(1.80,.135),(2.14,.304),(2.21,.410),
+           (2.16,.435),(2.07,.361),(1.78,.199)],.319,.012)
+    foundry.casting(m)
+    cheek([(1.51,-.151),(1.69,-.072),(1.85,-.141),(2.04,-.234),
+           (2.19,-.218),(2.25,-.300),(2.14,-.388),(1.95,-.397),
+           (1.69,-.285),(1.47,-.263)],.293,.021)
+    m.fixed(0xaba99d,surf='metal',metal=.86,rough=.38)
+    cheek([(1.77,-.128),(1.85,-.138),(2.034,-.228),(2.20,-.216),
+           (2.22,-.249),(2.024,-.277),(1.80,-.183)],.306,.009)
+    m.fixed(0x73674f,surf='metal',metal=.72,rough=.56)
+    for side in (-1,1):
+        m.box(.082,.355,.175,at=(side*.145,-.012,1.56),bevel=.026)
+        m.fixed(0x42443e,surf='dark',metal=.59,rough=.65)
+        m.box(.023,.245,.122,at=(side*.192,-.018,1.56),bevel=.014)
+        foundry.bronze(m)
+        m.cyl(.070,.070,.203,12,at=(side*.190,-.016,1.56))
+        for y in (-.088,-.052,-.016,.020,.056):
+            m.torus(.067,.010,12,5,at=(side*.19,y,1.56))
+        m.fixed(0x73674f,surf='metal',metal=.72,rough=.56)
+    m.pop()
 
 
 def make():
@@ -293,6 +343,11 @@ def make():
     m.box(0.1, 0.36, 0.3, at=(-0.19, -0.32, 0), bevel=0.03)
     m.stripe(texel=0.6)
     m.box(0.105, 0.07, 0.3, at=(-0.19, -0.46, 0), bevel=0, lod=1)
+    # The glove and tool pivot together on a cross pin at the end of the gauntlet.
+    foundry.casting(m)
+    m.cyl(.168,.168,.435,14,at=(0,-.60,0),rot=(0,0,PI/2),bevel=.018)
+    m.bone('wrench','foreR',(0,-.60,0))
+    m.push(at=(0,.60,0))
     # fist: a dark block with knuckle plates and a thumb, wrapped round the shaft
     m.mat(slot='dark', surf='panel', metal=0.6, rough=0.55, emit=0, texel=1.0)
     m.box(0.42, 0.36, 0.4, at=(0, -0.72, 0), bevel=0.1)
@@ -300,30 +355,8 @@ def make():
     for i in range(4):
         m.box(0.085, 0.1, 0.06, at=(-0.15 + i * 0.1, -0.86, 0.19), bevel=0.02, lod=1)
     m.box(0.1, 0.12, 0.26, at=(0.2, -0.6, 0.08), rot=(0, 0.2, 0), bevel=0.03, lod=1)
-    # wrench-hammer: shaft along +Z, rubber grip, a striped head with striking faces, wrench jaws beyond
-    m.steel(texel=1.0)
-    m.cyl(0.065, 0.075, 2.0, 8, at=(0, -0.72, 0.7), rot=(PI / 2, 0, 0))
-    m.rubber(texel=0.6)
-    m.cyl(0.09, 0.09, 0.32, 8, at=(0, -0.72, -0.26), rot=(PI / 2, 0, 0), bevel=0.02)
-    m.steel(texel=0.3)
-    m.cyl(0.1, 0.1, 0.04, 8, at=(0, -0.72, -0.44), rot=(PI / 2, 0, 0), lod=1)
-    m.mat(slot='dark', surf='panel', metal=0.7, rough=0.5, emit=0, texel=1.2)
-    m.box(0.36, 0.72, 0.4, at=(0, -0.72, 1.6), bevel=0.07)
-    m.stripe(texel=1.2)
-    m.box(0.42, 0.15, 0.46, at=(0, -0.42, 1.6), bevel=0.03)
-    m.box(0.42, 0.15, 0.46, at=(0, -1.02, 1.6), bevel=0.03)
-    m.steel(texel=0.7)
-    m.box(0.34, 0.05, 0.38, at=(0, -0.33, 1.6), bevel=0.015, lod=1)
-    m.box(0.34, 0.05, 0.38, at=(0, -1.11, 1.6), bevel=0.015, lod=1)
-    m.box(0.2, 0.2, 0.12, at=(0, -0.72, 1.38), bevel=0.03, lod=1)
-    for s in (-1, 1):
-        m.steel(texel=0.8)
-        m.box(0.14, 0.2, 0.42, at=(0, -0.72 + s * 0.2, 1.98), rot=(-s * 0.25, 0, 0), bevel=0.04)
-        m.glow(slot='glow2', emit=0.9, texel=0.6)
-        m.box(0.02, 0.3, 0.14, at=(s * 0.185, -0.72, 1.6), bevel=0)
-        m.steel(texel=0.25)
-        for k in (-1, 1):
-            m.bolt((s * 0.185, -0.72 + k * 0.24, 1.6), 0.03, axis=(s, 0, 0), lod=1)
+    m.pop()
+    spanner(m)
 
     # ---- left arm: the paperwork -----------------------------------------------------------------------
     arm(m, 1, 'armL')
