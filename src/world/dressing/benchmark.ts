@@ -11,6 +11,41 @@ const brass = { color: BRASS, layer: T.BRASS, col: 'none' } as const;
 const iron = { color: IRON, layer: T.METAL, col: 'none' } as const;
 const rock = { color: 0xb09a7e, layer: T.FREESTONE, uvScale: .72, col: 'none' } as const;
 
+/** Timber signal gallery above the camp. Its sight board faces the approach from the high road. */
+export function benchmarkGallery(g:Geo,foot:number,head:number) {
+  const middle=foot+(head-foot)*.49;
+  const oak={color:0xac7951,layer:T.TIMBER,col:'none'} as const;
+  g.cylUp(1.16,.87,.25,8,{at:[0,foot-.17,0],...rock});
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const toe:Point=[sx*.65,foot+.08,sz*.65],knee:Point=[sx*.52,middle,sz*.52],top:Point=[sx*.34,head+.05,sz*.34];
+    g.box(.34,.15,.34,{at:[toe[0],foot+.155,toe[2]],...iron});
+    g.beam(toe,knee,.24,.24,oak);
+    g.beam(knee,top,.22,.22,oak);
+    g.beam([sx*.62,foot+.87,sz*.62],[-sx*.54,middle-.48,sz*.54],.095,.11,timber);
+    g.beam([sx*.50,middle+.56,sz*.50],[sx*.36,head-.40,-sz*.36],.085,.11,timber);
+    g.beam([sx*.54,middle-.82,sz*.54],[sx*.96,middle-.10,sz*.84],.13,.12,oak);
+  }
+  for(const y of [foot+.41,middle-.17,head-.23]){
+    const w=y<middle-.2?1.65:y<head-1?2.13:1.04;
+    g.box(w,.14,w,{at:[0,y,0],...timber});
+    g.box(w+.035,.047,w+.035,{at:[0,y+.044,0],...brass});
+  }
+  for(let i=0;i<9;i++)g.box(2.16,.12,.228,{at:[0,middle-.043,-.94+i*.235],...oak});
+  for(const side of [-1,1]){
+    for(const z of [-.91,0,.91])g.box(.072,.70,.072,{at:[side*.99,middle+.36,z],...iron});
+    g.box(.083,.082,1.98,{at:[side*.99,middle+.70,0],...brass});
+  }
+  g.at(0,0,0,-2.4,()=>{
+    // A diagonal timber brace carries the board's cantilever back to the bottom hoop.
+    g.beam([.33,foot+.58,0],[2.72,foot+2.16,0],.16,.15,oak);
+    g.box(3.53,.18,.22,{at:[1.66,foot+2.21,0],...timber});
+    for(const x of [1.08,3.18])g.cylUp(.033,.033,.32,6,{at:[x,foot+1.83,0],...iron});
+    g.box(2.56,.51,.11,{at:[2.13,foot+1.59,0],color:0x43504a,layer:T.PLANKS,col:'none'});
+    for(const y of [foot+1.34,foot+1.84])g.box(2.67,.07,.15,{at:[2.13,y,0],...brass});
+    g.at(2.13,foot+1.59,.069,0,()=>pixelText(g,'BENCHMARK',.046,{color:CHALK}));
+  });
+}
+
 /** A surveyor's permanent mark. The horizontal cut and the arrow below it identify the datum. */
 export function datumStone(c:Ctx,x:number,z:number,yaw:number,tall:boolean) {
   c.plinth(x,z,yaw,tall?1.34:.88,tall?1.13:.76,g=>{
@@ -75,7 +110,7 @@ export function benchmarkGate(c: Ctx, x: number, z: number, yaw: number) {
     g.box(.93,.055,.05,{at:[0,1.70,0],...iron});
     for(const side of [-1,1])g.at(0,0,0,side<0?Math.PI:0,()=>{
       g.box(3.50,.48,.11,{at:[0,-.155,.47],color:0x475549,layer:T.PLANKS,col:'none'});
-      g.at(0,-.155,.53,0,()=>pixelText(g,'BENCHMARK',.054,{color:CHALK}));
+      g.at(0,-.155,.53,0,()=>pixelText(g,'BASE LINE',.054,{color:CHALK}));
     });
   },false,0);
 }
