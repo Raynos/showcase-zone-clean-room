@@ -8,6 +8,7 @@ import { STORIES } from '../stories';
 import { crossingSetts, finishingBay, plateWagon, pressRoof, runwayColumn } from './rivet-works';
 import { feederBed } from './arc-switchyard';
 import { dockApron } from './dock-apron';
+import { claimLighter, dockLighter } from './dock-lighter';
 import { parkedTrolley, runDockHoist, yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
@@ -520,6 +521,7 @@ const DOCK_GROUND = { grass: 0, color: 0x7b7a76, k: 0.72, gravel: 0.9 };
 
 function palletDocks(c: Ctx) {
   const r = new Rng(202);
+  dockLighter(c);
   // the berth
   {
     const { x, z, w, d } = BERTH;
@@ -653,6 +655,7 @@ export function claimWorks(c: Ctx) {
   rect(c, SHOP.x, SHOP.z, SHOP.yaw, SHOP.w, SHOP.d);
   const [x0, z0, x1, z1] = SPUR;
   rect(c, (x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0), Math.hypot(x1 - x0, z1 - z0) + 1, 2.6, 0.2);
+  claimLighter(c);
   rect(c, BERTH.x, BERTH.z, 0, BERTH.w, BERTH.d);
   rect(c, 46, 174.9, 0, 8.4, 11, 0);
   for (const sx of [-1, 1]) rect(c, ROADC.x + sx * ROADC.span / 2, ROADC.z, 0, 1.6, 9.4, 0);
