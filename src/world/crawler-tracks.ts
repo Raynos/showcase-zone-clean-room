@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game';
 import type { Mob } from '../systems/mobs';
+import { grassU } from './grass';
 import { FLATS, inTown, roadDist } from './layout';
 
 const capacity = 320, lifetime = 48;
@@ -60,10 +61,56 @@ export function startCrawlerTracks(game: Game) {
       }`, blending:THREE.MultiplyBlending
   });
   const mesh = new THREE.Mesh(geo,material);
-  mesh.name='Crawler tread impressions'; mesh.frustumCulled=false; mesh.renderOrder=1;
+  mesh.name='Crawler tread impressions'; mesh.frustumCulled=false; mesh.renderOrder=-4;
   game.scene.add(mesh);
   let cursor=0, count=0, lastPrint=-Infinity;
   const left=new THREE.Vector3(), right=new THREE.Vector3();
+
+  // A small field around the player stores the direction in which wheel loads
+  // laid the grass. Reproject the surviving prints when the player moves on.
+  const extent=48, resolution=192, metres=extent/resolution;
+  const field=new Uint8Array(resolution*resolution*2).fill(128);
+  const bend=new THREE.DataTexture(field,resolution,resolution,THREE.RGFormat);
+  bend.minFilter=bend.magFilter=THREE.LinearFilter; bend.needsUpdate=true;
+  grassU.uTrackBend.value=bend;
+  let nextField=0;
+  function pressGrass() {
+    const window=grassU.uTrackWindow.value;
+    if(!mesh.visible) { window.w=0; nextField=0; return; }
+    if(now.value<nextField)return;
+    nextField=now.value+.24;
+    const ox=Math.floor(game.player.pos.x/4)*4-extent/2;
+    const oz=Math.floor(game.player.pos.z/4)*4-extent/2;
+    field.fill(128);
+    let any=false;
+    for(let i=0;i<count;i++) {
+      const v=i*4, age=now.value-birth.getX(v);
+      if(age>=lifetime)continue;
+      const ax=(verts.getX(v)+verts.getX(v+1))*.5, az=(verts.getZ(v)+verts.getZ(v+1))*.5;
+      const bx=(verts.getX(v+2)+verts.getX(v+3))*.5, bz=(verts.getZ(v+2)+verts.getZ(v+3))*.5;
+      const dx=bx-ax, dz=bz-az, length=Math.hypot(dx,dz);
+      if(length<.001)continue;
+      const half=Math.hypot(verts.getX(v)-ax,verts.getZ(v)-az);
+      const edge=half+.13;
+      const left=Math.max(0,Math.floor((Math.min(ax,bx)-edge-ox)/metres));
+      const right=Math.min(resolution-1,Math.floor((Math.max(ax,bx)+edge-ox)/metres));
+      const top=Math.max(0,Math.floor((Math.min(az,bz)-edge-oz)/metres));
+      const bottom=Math.min(resolution-1,Math.floor((Math.max(az,bz)+edge-oz)/metres));
+      const recovery=1-THREE.MathUtils.smoothstep(age,28,lifetime);
+      for(let j=top;j<=bottom;j++)for(let k=left;k<=right;k++){
+        const x=ox+(k+.5)*metres-ax, z=oz+(j+.5)*metres-az;
+        const t=THREE.MathUtils.clamp((x*dx+z*dz)/(length*length),0,1);
+        const pressure=recovery*(1-THREE.MathUtils.smoothstep(Math.hypot(x-t*dx,z-t*dz),half*.65,edge));
+        const index=2*(j*resolution+k);
+        if(pressure*127<=Math.hypot(field[index]-128,field[index+1]-128))continue;
+        field[index]=Math.round(128+127*pressure*dx/length);
+        field[index+1]=Math.round(128+127*pressure*dz/length);
+        any=true;
+      }
+    }
+    window.set(ox,oz,1/extent,any?1:0);
+    if(any)bend.needsUpdate=true;
+  }
 
   function corner(v:number,x:number,z:number) {
     verts.setXYZ(v,x,game.terrain.h(x,z)+.012,z);
@@ -122,5 +169,6 @@ export function startCrawlerTracks(game: Game) {
     }
     mesh.visible=!game.interior && now.value-lastPrint<lifetime;
     geo.setDrawRange(0,count*6);
+    pressGrass();
   }});
 }

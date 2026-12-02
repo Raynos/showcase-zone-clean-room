@@ -20,6 +20,9 @@ export const grassU = {
   uPush: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector4()) }, // xyz pos, w radius
   /** how many of uPush are live this frame */
   uPushN: { value: 1 },
+  uTrackBend: { value: null as THREE.DataTexture | null },
+  // World origin, reciprocal extent and whether any tracks are still fresh.
+  uTrackWindow: { value: new THREE.Vector4() },
   /**
    * 0..1 while the picture is taken from the hero's own eyes (systems/view.ts sets it). The eyes are a man's
    * height over the field and look along it, so tall grass between them and a small robot hid the robot whole:
@@ -153,6 +156,7 @@ class Layer {
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.36, alphaToCoverage: true });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uCam = grassU.uCam; sh.uniforms.uPush = grassU.uPush; sh.uniforms.uPushN = grassU.uPushN; sh.uniforms.uEyeK = grassU.uEyeK;
+      sh.uniforms.uTrackBend = grassU.uTrackBend; sh.uniforms.uTrackWindow = grassU.uTrackWindow;
       sh.uniforms.uSunDir = grassU.uSunDir; sh.uniforms.uSunCol = grassU.uSunCol;
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
       sh.uniforms.uColorMap = { value: terrain.colorMap }; sh.uniforms.uCellH = { value: cellHeights(terrain) };
@@ -162,6 +166,7 @@ class Layer {
 attribute vec2 aOff; attribute vec4 aRnd;
 attribute vec4 aTile; attribute vec4 aTileRnd; // origin.xz, pattern shift.xz | random re-roll (sign of x: trampled)
 uniform vec3 uCam; uniform vec4 uPush[${MAXPUSH}]; uniform int uPushN; uniform float uTime; uniform vec4 uWind; uniform float uEyeK;
+uniform sampler2D uTrackBend; uniform vec4 uTrackWindow;
 uniform sampler2D uColorMap; uniform sampler2D uCellH; uniform sampler2D uNoise;
 uniform highp sampler2DArray uYardLamp[1]; uniform vec4 uYard[6]; varying vec3 vLamp;
 varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRipe; varying vec2 vTuft; varying float vFar;
@@ -227,6 +232,14 @@ p.xz -= fwd * y*y * bh * (0.12 + 0.22 * rnd.y);
 float bend = y * y;
 p.xz += wdir * lean * bend * bh * 0.9;
 p.y -= abs(lean) * bend * bh * 0.28;
+// After a crawler has passed, keep the culms lying in the direction its shoes rolled.
+vec2 wakeUV = (wxz - uTrackWindow.xy) * uTrackWindow.z;
+if (uTrackWindow.w > .5 && all(greaterThan(wakeUV,vec2(0.))) && all(lessThan(wakeUV,vec2(1.)))) {
+  vec2 lay = (texture2D(uTrackBend,wakeUV).rg * 255. - 128.) / 127.;
+  float pressed = min(1.,length(lay));
+  p.xz += lay * y * bh * .84;
+  p.y *= 1. - .95 * pressed;
+}
 // trample: only tiles a pusher overlaps pay for the loop
 if (aTileRnd.x < 0.0) {
   for (int i = 0; i < ${MAXPUSH}; i++) {
@@ -321,7 +334,10 @@ totalEmissiveRadiance += vLamp * diffuseColor.rgb;
           if (qx * qx + qz * qz < w2) { pushed = true; break; }
         }
       }
-      const e = pushed ? mg + pushMg : mg;
+      const wake = grassU.uTrackWindow.value;
+      const nearTracks = wake.w > .5 && x1 >= wake.x && z1 >= wake.y &&
+        x0 <= wake.x+1/wake.z && z0 <= wake.y+1/wake.z;
+      const e = mg + (pushed ? pushMg : 0) + (nearTracks ? .84*this.bladeMax : 0);
       _box.min.set(x0 - e, this.hmin[k] - sag, z0 - e); _box.max.set(x1 + e, this.hmax[k] + top, z1 + e);
       if (!frustum.intersectsBox(_box)) continue;
       if (n >= this.cap) break;
