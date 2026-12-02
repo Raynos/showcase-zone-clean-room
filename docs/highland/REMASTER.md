@@ -10,7 +10,7 @@ To play the current checkout, run `npm ci` and `npm run dev`, open the local URL
 
 ## Regional coverage
 
-These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The four rooms of the Training Vault and the routes between these views still need individual visual assessment against the concept.
+These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The Vault chamber comparison below covers all four rooms. Many routes between the original R1 viewpoints still need a player-height inspection.
 
 | Area | First pass visible in play | Main gap visible in the frames |
 | --- | --- | --- |
@@ -30,6 +30,12 @@ The latest park capture uses the same entrance camera as the earlier western com
 Red shale and pale sandstone run through the eastern rim. Gullies between the nearer ribs reveal six tableland summits beyond the boundary. Dry grass and flowers follow the soil around the survey path. On the approach, a small timber tripod suspends a brass bob over the dial. Beyond it the Great Plumb stands on three masonry piers, with banded spars and two hanging survey standards. [Survey approach in play](../media/zone/plumb-heights-p.jpg) · [Benchmark Camp](../media/zone/outpost-benchmark-d.jpg) · [Survey concept](targets/zone--plumb-heights.webp)
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
+
+### Training Vault
+
+All four chamber pairs use the same lens and player position across builds. The sequence regulator displays one color per drum. Each matching pressure tread has an engraved count and travels 53 mm underfoot. Dry flagstones replace the mirror finish downstairs. In the shaft, bogies run on parallel rails and pinions on the two vertical lifts engage wall racks. The examination hall keeps a polished floor beneath the timber gallery. The slender supports and repeating wall courses still give the rooms less depth and architectural variety than the art target. [Four chamber comparisons](vault-chambers.jpg) · [Warden in play](../media/zone/vault-warden-hall-d.jpg)
+
+A level-12 character entered with the issued keycard, cleared three combat waves, rode the climb, defeated the Warden, opened the chest and returned to the surface in 3:57 with zero deaths. The playthrough bot steered through the normal controls and read the puzzle order from game state. A separate instrument check read the three sequences from the rendered material intensities, triggered the wrong-plate feedback and opened the combat door. In the examination hall a round struck glass, a round against bare stone left the sequence unchanged, and a sword blow answered the next pillar. [Pressure-tread check](../../tools/highland/check-regulator.mjs) · [Exam check](../../tools/highland/check-exam.mjs)
 
 ## Brasswick
 

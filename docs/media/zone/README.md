@@ -420,7 +420,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Inside the vault, the Warden's hall: the Vault Warden (phase 1 of 3, level 12) on a reflective floor with red sweep lines and cyan light bars; boss bar at the top.
+- **What:** Rook draws a cut across the Vault Warden. The examination ring is set into polished flagstones. Timber braces meet the columns above the exam lamps.
 - **Where:** Fourth room of the vault, underground at (200, -54, -60).
 - **Why:** Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).
 - **Staged by:** `golden:vault-warden` in `tools/media/shots.js`.

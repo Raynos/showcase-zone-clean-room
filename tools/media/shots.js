@@ -256,7 +256,7 @@ const MEDIA_SHOTS = [
     async setup(G, g) { await MS.vista(G, g, 203, 4, 215, 8, { pitch: 0.06, zoom: 1.2, level: 12 }); }, what: 'The stone-arched Training Vault lift stands on the Slagworks landing. Its iron gates stay closed until Ines issues a keycard.' },
   { id: 'zone/vault-warden-hall', use: 'golden:vault-warden', title: 'The Training Vault: the Warden\'s hall',
     where: 'Fourth room of the vault, underground at (200, -54, -60).',
-    why: 'Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).', what: 'Inside the vault, the Warden\'s hall: the Vault Warden (phase 1 of 3, level 12) on a reflective floor with red sweep lines and cyan light bars; boss bar at the top.' },
+    why: 'Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).', what: 'Rook draws a cut across the Vault Warden. The examination ring is set into polished flagstones. Timber braces meet the columns above the exam lamps.' },
   { id: 'zone/gauntlet', hour: 13, title: 'The gauntlet courts',
     where: 'Inside Court I, just through the south door. The start console is at (88, -203).',
     why: 'Wave survival in three sealed courts, five waves, an elite in the middle waves (ZONE-DESCRIPTION.md, The east).',
