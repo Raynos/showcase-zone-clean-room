@@ -837,7 +837,8 @@ export interface RoofOpts { color?: number; layer?: number; ov?: number; ovG?: n
 export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts = {}) {
   const ov = o.ov ?? 0.45, ovG = o.ovG ?? 0.35, t = o.thick ?? 0.16, color = o.color ?? PAL.orangeDeep, layer = o.layer ?? T.ROOF, trim = o.trim ?? 0x86633f;
   const s = h / (w / 2), W = w / 2 + ov, ye = -ov * s, zF = d / 2 + ovG, zB = -d / 2 - ovG;
-  const top = { color, layer, uvScale: o.uvScale ?? 0.42 }, under = { color: trim };
+  const bedding = o.tiles && layer === T.ROOF ? new THREE.Color(color).multiplyScalar(0.42).getHex() : color;
+  const top = { color: bedding, layer, uvScale: o.uvScale ?? 0.42 }, under = { color: trim };
   slab(g, [[W, ye, zF], [W, ye, zB], [0, h, zB], [0, h, zF]], [0, -t, 0], top, under);
   slab(g, [[-W, ye, zB], [-W, ye, zF], [0, h, zF], [0, h, zB]], [0, -t, 0], top, under);
   // Stone slates keep the same gauge on a dormer and a long hall. The foot of each
@@ -855,10 +856,17 @@ export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts =
         const foot = row * gauge - rng.range(0.018, 0.065);
         const head = Math.min(run, (row + 1) * gauge + 0.045);
         const point = (u: number, v: number, dy: number): P3 => [side * (W - u * Math.cos(slope)), ye + u * Math.sin(slope) + dy, v];
-        const front = point(foot, z + 0.008, 0.064), chip = point(foot + rng.range(0.01, 0.045), z + width, 0.064);
-        const ends = [front, chip, point(head, z + width, 0.018), point(head, z + 0.008, 0.018)];
-        raw.mat(shade.copy(bed).multiplyScalar(rng.range(0.82, 1.12)).getHex(), T.ROOF);
-        face(raw, side === 1 ? ends.reverse() : ends, 0.57);
+        const weather = rng.range(0, 1);
+        const lip = 0.055 + 0.026 * weather;
+        const front = point(foot, z + 0.010, lip);
+        const chip = point(foot + rng.range(0.008, 0.045), z + width - 0.008, lip - 0.008 * weather);
+        const ends = [front, chip, point(head, z + width - 0.008, 0.018), point(head, z + 0.010, 0.018)];
+        // Adjacent quarry beds split grey-green, coal and warm iron-stained flags.
+        shade.copy(bed).multiplyScalar(rng.range(0.72, 1.30));
+        shade.r *= 0.92 + weather * 0.24;
+        shade.b *= 1.10 - weather * 0.25;
+        raw.mat(shade.getHex(), T.FREESTONE);
+        face(raw, side === 1 ? ends.reverse() : ends, 0.57, 1, weather, row * .19);
         raw.mat(shade.multiplyScalar(0.64).getHex(), T.ROCK);
         const edge = [front, [front[0], front[1] - 0.045, front[2]] as P3, [chip[0], chip[1] - 0.045, chip[2]] as P3, chip];
         face(raw, side === 1 ? edge.reverse() : edge, 0.75);

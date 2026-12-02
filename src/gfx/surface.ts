@@ -8,11 +8,10 @@ import { T } from './textures';
  * costs geometry, draw calls or download.
  *
  *   ground   tyre ruts, oil, scorch on whatever lies on the ground (world/stories.ts)
- *   plaster  peeling to brick near the foot and under the eaves, rising damp, streaks, cracks
+ *   plaster  an exposed sandy undercoat at damp feet and eaves, drips and fine cracks
  *   concrete formwork panels with joints and tie holes, weeping stains, rust under fixings
  *   stripes  hazard paint chipped through to the grey beneath
- *   roofs    courses of tiles (scalloped clay, square slate), each tile its own tone, some
- *            mossy, a few slipped
+ *   roofs    scanned slate courses, mineral staining and moss in the lap
  *   metal    seams with rivet rows on plate and panel, rivet lines on girders, rust weeping down
  *   brass    verdigris in the recesses and on what faces the sky, cast bead mouldings
  *   rock     lit top planes and crisp darker strata
@@ -56,18 +55,17 @@ void surfDetail(float lay, vec3 wp, vec3 nW, vec2 ao, inout vec4 ta, inout vec4 
   if (lay == ${L(T.PLASTER)} && vert) {
     vec2 n = vec2(texture2D(uNoise, wq * 0.13).r, texture2D(uNoise, wq * 0.41 + 0.3).g);
     float foot = 1.0 - smoothstep(0.15, 1.5, ao.x), eave = 1.0 - smoothstep(0.1, 1.1, ao.y);
-    // plaster has fallen away near the foot and under the eaves, showing the brick behind
-    float pm = n.x * 0.62 + n.y * 0.38 + max(foot, eave * 0.85) * 0.3 - 0.6;
-    float peel = smoothstep(0.0, 0.012, pm), lip = smoothstep(-0.03, -0.004, pm) * (1.0 - peel);
-    if (peel > 0.0) {
-      vec4 bk = texture(uTexA, vec3(uvm * 1.05, ${L(T.REDBRICK)}));
-      vec4 bn = texture(uTexN, vec3(uvm * 1.05, ${L(T.REDBRICK)}));
-      // the broken edge throws a shadow onto the brick below it
-      float sh = 1.0 - 0.45 * smoothstep(0.05, 0.0, pm) * step(0.0, pm);
-      ta = mix(ta, vec4(bk.rgb * sLin(vec3(0.75, 0.42, 0.3)) / vc * sh, bk.a), peel);
-      tn.xy = mix(tn.xy, bn.xy, peel);
-    }
-    ta.rgb *= 1.0 + lip * 0.16;
+    // Water lifts the lime finish where it can reach the wall. The first layer
+    // exposed is sandy scratch coat, with a fine crumbling lip and no painted outline.
+    float moisture = max(foot, eave * 0.67);
+    float aggregate = texture2D(uNoise, wq * 2.31 + vec2(0.18,0.61)).g;
+    float pm = n.x * 0.51 + n.y * 0.35 + aggregate * 0.14 + moisture * 0.21 - 0.745;
+    float aa = max(fwidth(pm), 0.008);
+    float peel = smoothstep(-aa, aa, pm);
+    float lip = (1.0 - smoothstep(aa, aa*2.8, abs(pm))) * near;
+    vec3 undercoat = ta.rgb * mix(vec3(0.60,0.52,0.43),vec3(0.78,0.72,0.62),aggregate);
+    ta.rgb = mix(ta.rgb, undercoat, peel) * (1.0 - 0.075 * lip);
+    ta.a = mix(ta.a, 0.97, peel);
     // rising damp: a darker, cooler band with a tide-marked wavy top
     float dh = ao.x + (n.y - 0.5) * 0.55;
     float damp = (1.0 - smoothstep(0.45, 0.85, dh)) * (1.0 - peel);
@@ -125,37 +123,12 @@ void surfDetail(float lay, vec3 wp, vec3 nW, vec2 ao, inout vec4 ta, inout vec4 
   }
 
   if (lay == ${L(T.ROOF)}) {
-    // tiles in courses: uv runs along the eave (x) and up the slope (y); its density per metre
-    // is read from the face itself, so any roof's uv scale gives tiles of the same size
-    vec2 ux = dFdx(uvm), uy = dFdy(uvm);
-    float uvPerM = sqrt(abs(ux.x * uy.y - ux.y * uy.x) / max(length(cross(dFdx(wp), dFdy(wp))), 1e-9));
-    vec2 rm = uvm / max(uvPerM, 1e-3);
-    bool slate = vcol.b > vcol.r;
-    float rowH = slate ? 0.3 : 0.34, colW = slate ? 0.44 : 0.52;
-    float rowF = rm.y / rowH, row = floor(rowF), fy = rowF - row;
-    float cx = rm.x / colW + row * 0.5 + (sHash(vec2(row, 3.7)) - 0.5) * 0.4;
-    float col = floor(cx), fx = cx - col;
-    float h = sHash(vec2(row, col)), h2 = sHash(vec2(col, row) + 7.7);
-    // each tile hangs a little differently; a few have slipped down over the course below
-    float b = (h2 - 0.5) * 0.14 + 0.07 + step(0.94, h) * 0.22;
-    float aa = clamp(fwidth(rowF) * 1.5, 0.0, 1.0);
-    float under = 1.0 - smoothstep(b - 0.03 - aa * 0.2, b + aa * 0.2, fy);
-    float du = 1.0 - fy;
-    float shade = 1.0 - (1.0 - smoothstep(0.0, 0.3 + aa, du)) * 0.68;
-    float hl = (1.0 - smoothstep(0.0, 0.12 + aa, fy - b)) * (1.0 - under);
-    float gap = 1.0 - smoothstep(0.02, 0.06 + aa * 0.3, min(fx, 1.0 - fx));
-    float tone = 0.62 + 0.6 * h;
-    vec3 tint = slate ? mix(vec3(0.9, 0.98, 1.08), vec3(1.06, 1.0, 0.94), h2) : mix(vec3(1.1, 0.94, 0.86), vec3(0.92, 1.02, 1.06), h2);
-    float k = tone * shade * (1.0 + hl * 0.45) * (1.0 - gap * 0.7);
-    k = mix(k, 0.32, under);
-    k = mix(k, 0.86, aa);
-    ta.rgb = mix(vec3(1.0), ta.rgb, 0.3) * k * mix(tint, vec3(1.0), aa);
-    // moss tucked into the lower edge of the odd tile
-    float mn = texture2D(uNoise, rm * 0.35).r;
-    float moss = step(0.8, h2) * smoothstep(0.5, 0.7, mn) * (1.0 - smoothstep(0.1, 0.45, fy - b)) * (1.0 - under) * (1.0 - aa);
-    ta.rgb = mix(ta.rgb, sLin(vec3(0.52, 0.56, 0.3)) * (0.8 + 0.3 * h) / vc, moss * 0.8);
-    tn.xy = mix(vec2(0.5), tn.xy, 0.35) + vec2(0.0, -0.25 * hl + 0.2 * (1.0 - smoothstep(0.0, 0.14, du))) * (1.0 - aa);
-    ta.a = mix(ta.a, 0.95, moss);
+    // The colour, normals and roughness share the scanned laps. Darken
+    // sheltered pitches slightly where moisture remains in the overlap.
+    float sheltered = smoothstep(0.38, 0.66, texture2D(uNoise, wq * 0.18).g);
+    float recess = smoothstep(0.04, 0.18, length(tn.xy - vec2(0.5)));
+    ta.rgb *= mix(vec3(1.0), vec3(0.86, 0.89, 0.78), sheltered * recess);
+
   }
 
   float nearM = 1.0 - smoothstep(30.0, 48.0, camD);

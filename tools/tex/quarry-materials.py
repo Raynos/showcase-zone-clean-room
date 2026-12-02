@@ -13,6 +13,8 @@ Sandstone Cracks (Rob Tuytel): https://polyhaven.com/a/sandstone_cracks
 Weathered Brown Planks (Dimitrios Savva, Rico Cilliers): https://polyhaven.com/a/weathered_brown_planks
 Rough Wood (Rob Tuytel): https://polyhaven.com/a/rough_wood
 Damaged Concrete Floor 01 (Rob Tuytel): https://polyhaven.com/a/concrete_floor_damaged_01
+White Plaster 02 (Rob Tuytel): https://polyhaven.com/a/white_plaster_02
+Roof Slates 03 (Rob Tuytel): https://polyhaven.com/a/roof_slates_03
 Rough Linen (colormass, Rico Cilliers): https://polyhaven.com/a/rough_linen
 """
 import sys
@@ -28,6 +30,8 @@ materials = {
     "sandstone_cracks": "foundry-freestone",
     "weathered_brown_planks": "yard-planks",
     "rough_wood": "hewn-timber",
+    "white_plaster_02": "foundry-limewash",
+    "roof_slates_03": "quarry-slates",
     "rough_linen": "woven-linen",
     "concrete_floor_damaged_01": "yard-concrete",
 }
@@ -38,12 +42,17 @@ for asset in sys.argv[2:] or materials:
             for p in sorted(source.rglob(pattern)):
                 if p.suffix.lower() in (".jpg", ".png"):
                     with Image.open(p) as image:
-                        return image.convert("RGB").resize((512,512), Image.Resampling.LANCZOS)
+                        scan = image.convert("RGB")
+                        if asset == "roof_slates_03":
+                            # Select eight intact courses below the ridge, bounded by nail laps.
+                            # The roof UV climbs upwards from the eave.
+                            scan = scan.crop((180, 281, 686, 564)).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+                        return scan.resize((512,512), Image.Resampling.LANCZOS)
         raise FileNotFoundError(f"{asset} {role}")
     color = read("Diffuse", "diff")
     color.save(dest / (name + ".webp"), quality=91, method=6)
     # Row zero is v=0 in the game's texture array, the opposite of the scanned GL normal's v.
     nx, ny, _ = read("nor_gl", "nor_gl").split()
     rough = read("Rough", "rough").getchannel("R")
-    packed = Image.merge("RGB", (nx, ImageOps.invert(ny), rough))
+    packed = Image.merge("RGB", (nx, ny if asset == "roof_slates_03" else ImageOps.invert(ny), rough))
     packed.save(dest / (name + "-surface.webp"), lossless=True, method=6)
