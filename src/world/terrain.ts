@@ -269,8 +269,13 @@ ${STORY_GLSL}`)
     vec3 ga = mix(vec3(0.125, 0.17, 0.225), vec3(0.045, 0.05, 0.065), drift * 0.9) * (0.7 + 0.6 * ripple) * plate;
     ga *= 1.0 - crack * 0.6;
     ga = mix(ga, vec3(0.36, 0.49, 0.51), vein * 0.62);
+    // The field is bedded in broken whinstone. Lightning vitrifies hollows and seams.
+    float fused = smoothstep(.51, .67, macro2 * .64 + c1.y * .36);
+    vec3 ballast = vA.rgb * vec3(.24,.225,.19) * (.69 + .50 * macro);
+    ga = mix(ballast,ga * vec3(.76,.83,.81),fused);
     alb = mix(alb, ga, glass);
-    gTerrR = mix(gTerrR, mix(0.38, 0.85, max(drift, crack)), glass);
+    gTerrR = mix(gTerrR, mix(.92,mix(.38,.76,crack),fused), glass);
+    sN.xy = mix(sN.xy,vN.xy,glass*(1.0-fused));
   }
   vec2 stTilt = vec2(0.0);
   #ifndef HIGHLAND_EXPOSURE

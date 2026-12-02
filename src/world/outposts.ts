@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { relayHouse, signalRoom } from './dressing/arc-switchyard';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -52,7 +53,12 @@ function rod(g: Geo, a: P3, b: P3, r: number, color: number, layer: number = T.M
 function signalMast(g: Geo, H: number, color: number, band = 0): number {
   const dyed = new THREE.Color(color).lerp(new THREE.Color(OAK), 0.52).getHex();
   const foot = 3.1, head = H - 2.3;
-  for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
+  if (band === 6) {
+    g.push().scale(.72,1,.90);
+    signalRoom(g);
+    g.pop();
+  }
+  else for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
     g.cylUp(crown,base,height,8,{at:[0,y,0],color:ASHLAR,layer:T.BRICK,uvScale:0.66,col:'none'});
   }
   for(let i=0;i<4;i++){
@@ -349,6 +355,9 @@ export function build(game: Game) {
     if (o.band === 4) {
       const [qx, qz] = wp(o, 8, 3.9);
       ctx.plinth(qx, qz, o.yaw - 0.5, 4.35, 4.33, quenchTank, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
+    } else if (o.band === 6) {
+      const [rx, rz] = wp(o, 8, 3.9);
+      ctx.plinth(rx, rz, o.yaw - Math.PI / 2, 3.55, 2.78, relayHouse, { color: ASHLAR, layer: T.FREESTONE, lift: 0.04 });
     } else put(8.0, 3.9, -0.5, (g) => feature(g, o.band, o.color));
     // the camp's name on a sign at the way in
     put(-6.4, 5.6, 0.4, (g) => {
