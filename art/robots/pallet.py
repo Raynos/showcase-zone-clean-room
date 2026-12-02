@@ -2,6 +2,7 @@
 import math
 
 import numpy as np
+from mathutils import Vector
 
 from lib.kit import Model, PI, SLOTS, SURF
 from lib.paint import smooth, vnoise
@@ -205,9 +206,6 @@ def shell(m):
         casting(m)
         m.tube([(s*.20,.39,.40),(s*.41,.57,.15),(s*.50,.81,-.30),
                 (s*.47,.84,-.69)],.055,8)
-    for s in (-1,1):
-        m.darkmetal(texel=.6)
-        m.tube([(s*.43,.71,-.53),(s*.53,.62,-.16),(s*.49,.40,.09),(s*.34,.32,.27)],.024,6)
     # The sacrificial spine is a row of replaceable overlapping cast shoes. Each
     # segment follows the bonnet rake. Strap bolts and oil channels sit between plates.
     stations=[(-.83,1.104),(-.58,1.166),(-.345,1.122),(-.12,1.037),
@@ -279,6 +277,129 @@ def post(rgba, gb, cover):
     rgba[...,:3]=rgba[...,:3]*(1-abrasion[...,None])+steel[...,None]*np.array([1.015,1.005,.961])*abrasion[...,None]
     return rgba
 
+def hydraulic_circuit(m, side, arm):
+    """A double-acting ram, with an external steel return line and two
+    rubber jumpers between its moving ports and the chassis distributor."""
+    pivot=np.array((side*.43,.79,-.22)); mount=np.array((side*.40,.259,.27))
+    axis=Vector(mount-pivot).normalized()
+    # Author the tubing in the machine's lowered pose. The animator carries
+    # seven stations around each service loop as the barrel swings.
+    rotation=np.array(Vector((0,1,0)).rotation_difference(axis).to_matrix())
+    outward=np.array((side,0.,0.))
+    m.on('truck')
+    casting(m)
+    m.prism([(-.115,-.062),(.103,-.062),(.127,-.028),(.104,.077),(-.084,.082),(-.115,.045)],
+            .097,at=(side*.476,.714,-.509),rot=(0,PI/2,0),bevel=.011)
+    for dz in (-.078,.074):
+        m.steel(texel=.9)
+        m.bolt((side*.528,.714,-.509+dz),r=.014,axis=outward)
+    m.on(arm)
+    casting(m)
+    m.box(.084,.132,.123,at=(side*.095,.123,-.012),bevel=.014)
+    # One port feeds the cap. The second returns along a bent hard line from
+    # the rod-end gland. Two fittings retain the pipe at the moving barrel.
+    m.steel(texel=1.0)
+    m.tube([(side*.104,.146,-.028),(side*.124,.179,-.043),
+            (side*.124,.295,-.043),(side*.100,.318,-.026)],.009,7)
+    m.strut((side*.075,.318,-.026),(side*.106,.318,-.026),.018,.018,6)
+    for j in range(2):
+        y=.7445-j*.061
+        start=np.array((side*.560,y,-.5565+j*.095))
+        port=np.array((side*.168,.092+j*.060,-.042+j*.060))
+        end=pivot+rotation@port
+        m.on('truck')
+        bronze(m)
+        m.strut(start-outward*.043,start-outward*.015,.027,.025,6)
+        m.steel(texel=1)
+        m.strut(start-outward*.018,start+outward*.010,.023,.020,10)
+        m.on(arm)
+        bronze(m)
+        m.strut(port-outward*.045,port-outward*.016,.027,.025,6)
+        m.steel(texel=1)
+        m.strut(port-outward*.018,port+outward*.010,.023,.020,10)
+        # Stagger the distributor ports fore and aft, matching the cap and
+        # return ports as the ram swings up past the horizontal.
+        bow=.2475-.045*j
+        a=start+outward*bow
+        b=end+(rotation@outward)*bow
+        radius=.0145-j*.0011
+        verts=[]; faces=[]; weights=[]
+        names=[('hoseL' if side>0 else 'hoseR')+str(j)+'_'+str(i) for i in range(7)]
+        rings=13; segments=8
+        for i in range(rings):
+            t=i/(rings-1); v=1-t
+            centre=v**3*start+3*v*v*t*a+3*v*t*t*b+t**3*end
+            tangent=3*(v*v*(a-start)+2*t*v*(b-a)+t*t*(end-b))
+            tangent/=np.linalg.norm(tangent)
+            across=np.cross(tangent,(0.,1.,0.)); across/=np.linalg.norm(across)
+            around=np.cross(tangent,across)
+            if i%2==0: m.bone(names[i//2],'truck',tuple(centre))
+            previous=i//2
+            influence=[(names[previous],1.)] if i%2==0 else [(names[previous],.5),(names[previous+1],.5)]
+            for k in range(segments):
+                angle=2*PI*k/segments
+                point=centre+radius*(across*math.cos(angle)+around*math.sin(angle))
+                verts.append(tuple(point))
+                weights.append(influence)
+                if i:
+                    last=(i-1)*segments; n=(k+1)%segments
+                    faces.append((last+k,last+n,last+n+segments,last+k+segments))
+        m.on('truck')
+        m.fixed(0x4c4941 if j==0 else 0x393a35,surf='rubber',metal=.05,rough=.78,texel=1.5)
+        ids=m.mesh(verts,faces,smooth=True,recalc=False)
+        if m.weights is None: m.weights={}
+        m.weights.update(zip(ids,weights))
+
+def counterweight(m):
+    """Iron leaves sit on a carrier fixed to the chassis above the rear lamp."""
+    m.on('truck')
+    for side in (-1,1):
+        casting(m)
+        # A gusset transfers the bending load into each longitudinal frame rail.
+        cheek=[(-.704,.614),(-.723,.774),(-.845,.843),(-1.087,.843),
+               (-1.073,.781),(-.898,.713),(-.835,.616)]
+        m.prism([(-z,y) for z,y in cheek],.071,at=(side*.256,0,0),
+                rot=(0,PI/2,0),bevel=.011)
+    # The recess gives a hook access to the towing eye in the carrier.
+    footprint=[(-.259,-1.094),(-.101,-1.094),(-.075,-1.071),(-.066,-1.022),
+               (.066,-1.022),(.075,-1.071),(.101,-1.094),(.259,-1.094),(.332,-1.048),(.344,-.917),
+               (.277,-.857),(-.277,-.857),(-.344,-.917),(-.332,-1.048)]
+    def casting_leaf(y,h,scale,colour):
+        m.fixed(colour,surf='metal',metal=.72,rough=.56,texel=1.5)
+        rings=[]
+        for dy,f in [(0,.971),(.014,1),(h-.014,1),(h,.963)]:
+            rings.append([(x*scale*f,y+dy,-.977+(z+.977)*scale*f) for x,z in footprint])
+        m.loft(rings,smooth=False)
+    casting_leaf(.838,.065,1.07,0x3c4340)
+    for i,tone in enumerate((0x4c5352,0x515756,0x555a57)):
+        casting_leaf(.903+i*.103,.103,1-.044*i,tone)
+    casting(m)
+    m.strut((-.082,.966,-1.041),(.082,.966,-1.041),.016,.016,10)
+    # Two through-studs clamp the leaves together. The washers bear directly
+    # on the top casting; hex nuts leave a short length of thread exposed.
+    for side in (-1,1):
+        x=side*.198
+        casting(m)
+        m.cyl(.036,.036,.009,12,at=(x,1.216,-.977))
+        m.steel(texel=.8)
+        m.cyl(.024,.026,.025,6,at=(x,1.232,-.977),bevel=.002)
+        m.cyl(.014,.014,.030,10,at=(x,1.237,-.977))
+
+    # The short valve lever pivots in a fork on the rear rail, beside the
+    # counterweight. Only this lever moves under load.
+    casting(m)
+    for x in (.347,.401):
+        m.prism([(-.048,-.095),(.056,-.084),(.054,.032),(.010,.057),(-.037,.041)],.022,
+                at=(x,.844,-.869),rot=(0,PI/2,0),bevel=.005)
+    pin(m,.373,.844,-.869,.029,.091)
+    m.bone('tiller','truck',(.373,.844,-.869))
+    m.steel(texel=.8)
+    m.strut((0,0,0),(.025,.177,-.028),.015,.012,8)
+    m.strut((.025,.177,-.028),(.034,.211,-.051),.011,.010,8)
+    m.rubber(texel=.85)
+    m.strut((.032,.205,-.048),(.044,.265,-.092),.021,.016,8)
+
+
 def make():
     m=Model('pallet')
     m.bone('truck',None,(0,0,0))
@@ -297,17 +418,11 @@ def make():
     for s in (-1,1):
         m.box(.047,.18,.025,at=(s*.197,.575,-.918),bevel=.008)
 
-    # Hinged iron lid above the service hatch, freight case bolted to the rear deck.
+    # Hinged inspection lid opens above the removable battery.
     m.bone('flap','truck',(0,.70,-.87))
     m.paint('body2',texel=1.15)
     m.box(.49,.04,.10,at=(0,.006,-.035),bevel=.009)
-    m.bone('tiller','truck',(0,.86,-.73))
-    m.wood('woodDark',texel=1.2)
-    for i in range(4):
-        m.box(.091,.289,.313,at=(-.144+i*.096,.194,-.046),bevel=.006)
-    casting(m)
-    for s in (-1,1):
-        m.box(.036,.303,.325,at=(s*.145,.194,-.046),bevel=.007)
+    counterweight(m)
     m.bone('eye','truck',(0,.61,.31))
     # An inset optical unit under the upper nose, with one hood and recessed glass lens.
     m.darkmetal(texel=.7)
@@ -336,6 +451,7 @@ def make():
         m.lathe([(.096,.043),(.116,.069),(.113,.102),(.087,.122),
                  (.087,.308),(.105,.322),(.105,.350),(.064,.357)],12)
         pin(m,0,0,0,.105,.174)
+        hydraulic_circuit(m,s,'arm'+('L' if s>0 else 'R'))
         m.bone('rod'+('L' if s>0 else 'R'),'truck',(s*.40,.26,.27))
         m.fixed(CHROME,surf='metal',metal=.92,rough=.31,texel=.9)
         m.cyl(.049,.049,1,12,at=(0,.50,0))

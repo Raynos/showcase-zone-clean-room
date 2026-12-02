@@ -44,6 +44,8 @@ The seven eastern gates have oak and iron leaves that rise between guide rails. 
 
 Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)
 
+A stack of removable iron counterweights sits over the crawler’s rear frame rails. Its battery hatch stays accessible beneath the carrier. Each lift ram has two hose couplings and a rigid return pipe. Across 960 sampled poses the flexible lines kept their cut lengths within 0.03 mm and cleared one another by at least 21 mm. [Rear assembly and raised forks](machines/pallet-service.jpg) · [Track and hose check](../../tools/highland/check-tracks.mjs)
+
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
 
 The close meadow draws individual leaf shapes from four photographed grasses alongside barley, wild oats and meadow flowers. Each plant keeps its orientation in the ground as Rook walks past. The field loads a small atlas for first control, then resolves the leaf texture in the full atlas. The game reuses these cutouts across the zone. [Grass Medium 01 by Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/grass_medium_01) · [Source bake](../../tools/tex/grass_impostors.py)

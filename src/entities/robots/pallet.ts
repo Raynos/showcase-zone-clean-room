@@ -1,3 +1,4 @@
+import { ramHoses } from './ramhoses';
 import { Vector3 } from 'three';
 import type { RobotLook, RobotRig } from './types';
 import { Rig, bounceOut, bump, easeOutBack, recoil, rotAbout, ss, strike } from './common';
@@ -36,10 +37,11 @@ export function makePallet(look: RobotLook): RobotRig {
   // raises or tips so the polished rods stay seated in both cylinder barrels.
   const ramUp = new Vector3(0, 1, 0), mount = new Vector3(), direction = new Vector3();
   const cylinders = [
-    { side: 1, barrel: armL, rod: b.rodL }, { side: -1, barrel: armR, rod: b.rodR },
+    { side: 1, barrel: armL, rod: b.rodL, flex: ramHoses(b, armL, 1) },
+    { side: -1, barrel: armR, rod: b.rodR, flex: ramHoses(b, armR, -1) },
   ];
   function poseRams() {
-    for (const { side, barrel, rod } of cylinders) {
+    for (const { side, barrel, rod, flex } of cylinders) {
       mount.set(side * 0.40, 0.189, 0.30).applyQuaternion(forks.quaternion).add(forks.position);
       direction.subVectors(mount, barrel.position);
       const reach = direction.length();
@@ -48,6 +50,7 @@ export function makePallet(look: RobotLook): RobotRig {
       rod.position.copy(mount);
       rod.quaternion.setFromUnitVectors(ramUp, direction.negate());
       rod.scale.y = Math.max(0.04, reach - 0.26);
+      flex();
     }
   }
   // the model is authored at the old 1.3 m truck's pivots and worn a size up: it is a bruiser

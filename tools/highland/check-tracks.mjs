@@ -13,6 +13,14 @@ function checkDrive() {
     root.traverse(b => { if (b.isBone && b.name.startsWith('shoe' + side)) shoes.push(b); });
     return { shoes, hub: root.getObjectByName('sprocket' + side) };
   });
+  const hoseSets = ['L','R'].map((side, s) => {
+    const sign = s ? -1 : 1, barrel = root.getObjectByName('arm' + side);
+    return [0,1].map(j => {
+      const joints = Array.from({length:7}, (_, i) => root.getObjectByName('hose' + side + j + '_' + i));
+      const length = () => joints.reduce((total,b,i) => total + (i ? b.position.distanceTo(joints[i-1].position) : 0), 0);
+      return { joints, length, cut: length(), barrel, inlet: joints[0].position.clone(), sign, j };
+    });
+  });
   const update = () => { pose.time += 1 / 60; rig.update(1 / 60, pose); root.updateMatrixWorld(true); };
   function sole(shoe) { return shoe.getWorldPosition(v.clone()); }
   let circleError = 0, slip = 0, samples = 0;
@@ -35,8 +43,36 @@ function checkDrive() {
   pose.action = 'windup'; pose.t = .6;
   for (let i=0; i<30; i++) update();
   const parked = tracks.every((t,i) => t.hub.rotation.x === held[i]);
+  const hoses = { frames: 0, maxStretch: 0, portError: 0, trackGap: Infinity, pairGap: Infinity };
+  const vec = v.clone();
+  for (const action of ['idle','move','windup','attack','attack2','recover','stagger','broken','stun','roar','spawn','death']) {
+    pose.action = action;
+    for (let frame=0; frame<80; frame++) {
+      pose.t = Math.min(1,frame/60); update(); hoses.frames++;
+      for (const pair of hoseSets) {
+        for (const line of pair) {
+          const { joints, barrel, length, cut, inlet, sign, j } = line;
+          vec.set(sign*.168,.092+j*.060,-.042+j*.060).applyQuaternion(barrel.quaternion).add(barrel.position);
+          hoses.portError = Math.max(hoses.portError,vec.distanceTo(joints[6].position),inlet.distanceTo(joints[0].position));
+          hoses.maxStretch = Math.max(hoses.maxStretch,Math.abs(length()-cut));
+          for (const joint of joints) {
+            const p = joint.position;
+            if (p.z >= -.95 && p.z <= -.16 && Math.abs(p.x) > .54)
+              hoses.trackGap = Math.min(hoses.trackGap,p.y-.535-.015);
+          }
+        }
+        // Sample the entire pair to catch lines crossing at different stations.
+        const samples = pair.map(l => Array.from({length:37},(_,i) => {
+          const j=Math.min(5,Math.floor(i/6));
+          return l.joints[j].position.clone().lerp(l.joints[j+1].position,i/6-j);
+        }));
+        for(const a of samples[0]) for(const b of samples[1])
+          hoses.pairGap = Math.min(hoses.pairGap,a.distanceTo(b)-.028);
+      }
+    }
+  }
   rig.dispose();
-  return { shoes: tracks.map(t=>t.shoes.length), circleError, slip, samples, pivot, parked };
+  return { shoes: tracks.map(t=>t.shoes.length), circleError, slip, samples, pivot, parked, hoses };
 }
 
 const session = process.env.MEDIA_SESSION || 'crawler-contact';
@@ -51,4 +87,6 @@ try {
   assert(result.samples>1200 && result.circleError<.001 && result.slip<.0015);
   assert(result.pivot[0]<-1 && Math.abs(result.pivot[0]+result.pivot[1])<.01);
   assert(result.parked);
+  assert(result.hoses.maxStretch<.003 && result.hoses.portError<.0001);
+  assert(result.hoses.trackGap>.015 && result.hoses.pairGap>0);
 } finally { p.close(); execFileSync('agent-browser',['--session',session,'close']); }
