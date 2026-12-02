@@ -267,45 +267,70 @@ def toolbelt(m, bone='hips', lod=0):
 
 
 def riding_coat(m):
-    """Split, lined skirts allow a full stride. Each panel rides its own thigh."""
+    """Two cutaway wool skirts, gathered into the belt and split down the back."""
     for side, sign in SIDES:
-        m.on('thigh_' + side)
-        rings = []
-        for y, spread, depth in [(0.095, 0.86, 0.135), (0.015, 1.0, 0.15),
-                                 (-0.13, 1.12, 0.157), (-0.30, 1.26, 0.172)]:
-            # Consecutive stations go from the back vent around the outside to the front cutaway.
-            run = [(-0.085, -0.94), (-0.028, -1.09), (0.035, -1.05),
-                   (0.099, -0.76), (0.130, -0.15), (0.121, 0.64), (0.072, 0.84)]
-            edge = []
-            for j, (x, z) in enumerate(run):
-                hem = (0.055 * abs(j-2) + 0.016*(j%2)) if y < -0.2 else 0
-                edge.append((sign*x*spread, y+hem, z*depth))
-            inside = [(x*0.97, yy+0.004, zz*0.97) for x, yy, zz in reversed(edge)]
-            rings.append(edge+inside)
-        B.cloth(m, 'top', 1.6)
-        m.loft(rings)
-        # A bound hem and the seam near the vent catch the light from behind.
-        B.leather(m, 'leather', 0.9)
-        m.tube(rings[-1][:7], 0.005, seg=5)
-        B.cloth(m, 'cloth2', 1.1)
-        m.tube([row[2] for row in rings], 0.005, seg=5)
+        thigh = 'thigh_' + side
+        with At(m, 'hips'):
+            def station(u, t, inset=0):
+                # The upper pattern wraps the pelvis. The free skirt opens around
+                # each leg, with more cloth at the seat than above the front pocket.
+                angle = -.5*PI + 2.91*u
+                c, s = math.cos(angle), math.sin(angle)
+                front = B.sm(.38, .96, u)
+                hem = .49 + .197*front + .048*(1 - B.sm(0, .16, u))
+                hem += .013*math.cos(2*PI*u) + .007*math.sin(3*angle + sign)
+                y = .97 + (hem - .97)*t
+                ease = B.sm(.06, .94, t)
+                hip = .009 + (.099 - .009)*ease
+                # Three folds radiate from the waist. Each has a broad face
+                # and a narrow shaded return, deepest at the free back hem.
+                pleat = (math.sin(6*angle + .5*ease) + .30*math.sin(12*angle + ease))
+                fold = (.002 + .015*ease)*(1-.60*front)*pleat
+                rx = .167 + (.142 - .167)*ease + fold - inset
+                rz = .13 + (.174 - .13)*ease + fold - inset
+                return (sign*(hip + rx*c), y, rz*s - .019*ease)
+
+            def panel(us, ts, inset=0, inward=False):
+                rows = [[station(u, t, inset) for u in us] for t in ts]
+                n = len(us)
+                vs = [v for row in rows for v in row]
+                fs = []
+                for j in range(len(ts)-1):
+                    for i in range(n-1):
+                        a = j*n+i
+                        f = (a, a+1, a+n+1, a+n)
+                        fs.append(f if (sign>0) != inward else f[::-1])
+                indices = m.mesh(vs, fs, recalc=False)
+                for j, v in enumerate(indices):
+                    y = vs[j][1]
+                    m.weights[v] = B.blend('hips', thigh, B.sm(.925, .635, y))
+
+            widths = [i/32 for i in range(33)]
+            levels = [0, .09, .19, .31, .46, .61, .77, .89, .965, 1]
+            B.cloth(m, 'top', 1.65)
+            panel(widths, levels)
+            # A separate wool facing turns in at the vent. The hem has a
+            # doubled band and an enclosed edge, even viewed from horseback.
+            B.cloth(m, 'cloth2', 1.2)
+            panel(widths, levels, .0042, inward=True)
+            panel(widths, [.957, .967, 1], -.0016)
+            for u in (0, 1):
+                panel([u, u + (.017 if u==0 else -.017)], levels, -.0012)
+            def close_edge(uv):
+                pts=[]
+                for u,t in uv:
+                    pts.extend((station(u,t,-.0016),station(u,t,.0042)))
+                fs=[(i,i+1,i+3,i+2) for i in range(0,len(pts)-2,2)]
+                ids=m.mesh(pts,fs)
+                for j, v in enumerate(ids):
+                    m.weights[v]=B.blend('hips',thigh,B.sm(.925,.635,pts[j][1]))
+            close_edge([(u,1) for u in widths])
+            for u in (0,1):
+                close_edge([(u,t) for t in levels])
 
 
 def leg_gear(m):
     for s, k in SIDES:
-        m.on('thigh_' + s)
-        if s == 'R':
-            # a pouch strapped to the outside of the right thigh
-            B.leather(m, 'leather', 0.9)
-            m.box(0.046, 0.12, 0.104, at=(k * 0.112, -0.2, 0.0), bevel=0.014)
-            m.box(0.05, 0.036, 0.108, at=(k * 0.113, -0.152, 0.0), bevel=0.009)
-            m.cyl(0.115, 0.113, 0.026, 10, at=(k * 0.004, -0.165, 0.002), cap=False)
-            m.steel(texel=0.7)
-            m.box(0.012, 0.02, 0.026, at=(k * 0.139, -0.168, 0.0), bevel=0.003)
-        else:
-            B.cloth(m, 'cloth2', 0.9)
-            m.box(0.04, 0.12, 0.108, at=(k * 0.104, -0.2, 0.0), bevel=0.012)
-            m.box(0.044, 0.034, 0.112, at=(k * 0.104, -0.15, 0.0), bevel=0.008)
         m.on('shin_' + s)
         # A dished poleyn above a pointed half-greave. A strap passes behind the
         # knee; the turned sides leave room to flex against the leather boot cuff.
