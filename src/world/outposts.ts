@@ -357,7 +357,10 @@ export function build(game: Game) {
     put(-1.9, -4.5, 0.2, (g) => flavour(g, o.band, r));
     // people live here: a fire with seats pulled up, bedrolls under a tarp, water, a crate for a table by the bench
     put(0.8, -2.3, 0, (g) => { brazier(g); g.at(-1.15, 0, -0.5, 0.4, () => crate(g, 0.5)); g.at(1.0, 0, -0.75, -0.3, () => g.cyl(0.24, 0.26, 0.44, 8, { at: [0, 0.22, 0], color: PAL.wood, layer: T.BARK, uvScale: 1, col: true })); });
-    put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
+    if (o.band === 3) {
+      const [bx,bz]=wp(o,5.8,-6.2);
+      ctx.plinth(bx,bz,o.yaw,3.56,2.32,g=>leanTo(g,o.color),{color:0x978575,layer:T.FREESTONE,lift:.035});
+    } else put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
     put(7.1, -3.9, 0.3, (g) => waterButt(g));
     put(-2.4, 2.9, 0.25, (g) => crateTable(g, o.color));
     if (o.band === 4) {

@@ -121,6 +121,7 @@ export function levellingStaff(g:Geo,color:number) {
 export function benchmarkWalk(c: Ctx) {
   const path=[[157.8,147.4],[161.3,142.6],[164,138.6],[166.65,133],[169.4,131.8]];
   const r=new Rng(33021);
+  const vertices:number[]=[], indices:number[]=[];
   // The pair brackets the approach from the three stakes. The tall mark sights the lamp.
   datumStone(c,158.9,141.3,Math.atan2(178-158.9,141-141.3),true);
   datumStone(c,165.6,144.1,Math.atan2(178-165.6,141-144.1),false);
@@ -141,7 +142,12 @@ export function benchmarkWalk(c: Ctx) {
             pts.push([x,c.h(x0+x,z0+z)+.023,z]);
           }
           raw.mat(r.pick([0xa9947c,0xbca58a,0xa18b73,0xb69c7e]),T.FREESTONE);
-          for(let k=1;k<5;k++)raw.flatTri(pts[0],pts[k+1],pts[k],.76);
+          const start=vertices.length/3;
+          for(const p of pts)vertices.push(x0+p[0],p[1],z0+p[2]);
+          for(let k=1;k<5;k++){
+            raw.flatTri(pts[0],pts[k+1],pts[k],.76);
+            indices.push(start,start+k+1,start+k);
+          }
           for(let k=0;k<6;k++){
             const a=pts[k],b=pts[(k+1)%6];
             raw.flatQuad(b,a,[a[0],a[1]-.10,a[2]],[b[0],b[1]-.10,b[2]],.76,.85);
@@ -150,4 +156,5 @@ export function benchmarkWalk(c: Ctx) {
       }
     },false,0);
   }
+  c.game.physics.addTrimesh(new Float32Array(vertices),new Uint32Array(indices));
 }
