@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ASHLAR, BRASS, IRON, VERDIGRIS, millStack, sheave } from './millwork';
-import { Rng, TAU, easeInOut } from '../../core/util';
+import { ASHLAR, BRASS, IRON, VERDIGRIS, millStack } from './millwork';
+import { Rng, easeInOut } from '../../core/util';
 import type { Game } from '../../game';
 import { lightWater, liquidMat } from '../../gfx/energy';
 import { SP } from '../../gfx/fx';
@@ -9,7 +9,9 @@ import { T } from '../../gfx/textures';
 import { Course } from '../../systems/world';
 import { PADS, PAL } from '../layout';
 import { barrel, crate, crateStack, lampPost, pipeRun, pixelText } from '../props';
-import { arch, beltMat, courseBoard, deck, dynMesh, kit, near, rail, stairs } from './kitA';
+import { arch, beltMat, deck, dynMesh, kit, near, rail, stairs } from './kitA';
+import { flagFloor } from '../flagstone';
+import { boardSite, courseSign, paintedLettering, pumpHouse } from './coolant-yard';
 import { addEmitter } from '../../systems/emitters';
 
 /**
@@ -37,7 +39,8 @@ export function build(game: Game) {
 
   // ---- approach: board, start stairs and deck ----
   let g = chunks.solid(-66, 82);
-  g.at(-70.5, Y - 0.05, 88.6 - 2.2, Math.PI / 2 + 0.9, () => courseBoard(g, 'MOVERS RUN', ['TIMED RUN OVER THE VAT', 'FALL IN - TRY AGAIN'], { w: 5.2 }));
+  g.at(boardSite.x,Y,boardSite.z,boardSite.yaw,()=>courseSign(g));
+  flagFloor(g,-85,-52,71.5,87.2,Y+.013,0xab9a7e,.76);
   g.at(0, Y, 0, 0, () => {
     g.at(START.x - 2 - 5.2, 0, START.z, Math.PI / 2, () => stairs(g, 2.6, H1, 5.2));
     g.at(START.x, H1, START.z, 0, () => {
@@ -73,7 +76,6 @@ export function build(game: Game) {
     g.at(vx - 12, 0.5, VAT.z1 + 1.0, 0, () => pipeRun(g, 22, 0.2, VERDIGRIS));
     // The flue sits behind the original west tank. A rising steam main links it to the vat.
     g.at(VAT.x0-2.8,0,VAT.z0+1.6,0,()=>millStack(g,10.8));
-    g.at(VAT.x0-1.45,2.0,VAT.z0-0.98,0,()=>sheave(g,0.72));
     g.tube([[VAT.x0-1.5,1.28,VAT.z0],[VAT.x0-2.9,1.28,VAT.z0],[VAT.x0-2.9,2.62,VAT.z0+1.25]],0.12,7,{color:VERDIGRIS,layer:T.METAL,col:'none'});
     // warning signs on the outer wall faces
     for (const x of [vx - 9, vx + 6]) { g.box(3.6, 0.8, 0.08, { at: [x, 0.85, VAT.z0 - 0.84], color: PAL.slateDeep, layer: T.PANEL }); g.push().translate(x, 0.85, VAT.z0 - 0.89).rotateY(Math.PI); pixelText(g, 'COOLANT', 0.07, { color: PAL.cyan, emit: 0.9 }); g.pop(); }
@@ -98,14 +100,14 @@ export function build(game: Game) {
     // slider guide rails on pylons
     for (const s of SLIDERS) {
       g.box(0.3, 0.3, s.a * 2 + 3.2, { at: [s.x, H1 - 0.75, C1.z], color: PAL.slateDark, layer: T.METAL });
-      g.box(0.1, 0.06, s.a * 2 + 3.0, { at: [s.x, H1 - 0.58, C1.z], color: PAL.cyan, emit: 1.0 });
+      g.box(0.1, 0.06, s.a * 2 + 3.0, { at: [s.x, H1 - 0.58, C1.z], color: 0xb8a992, layer: T.METAL });
       for (const sz of [-1, 1]) { g.box(0.3, H1 - 0.9, 0.3, { at: [s.x, (H1 - 0.9) / 2, C1.z + sz * (s.a + 1.4)], color: PAL.slateDark, layer: T.METAL, grad: 0.7 }); g.box(0.7, 0.3, 0.7, { at: [s.x, 0.15, C1.z + sz * (s.a + 1.4)], color: PAL.concrete, layer: T.CONCRETE }); g.box(0.5, 0.5, 0.36, { at: [s.x, H1 - 0.75, C1.z + sz * (s.a + 1.5)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' }); }
     }
     // lift mast
     for (const sz of [-1, 1]) {
       g.box(0.34, H2 + 1.6, 0.34, { at: [LIFT.x, (H2 + 1.6) / 2, LIFT.z + sz * 1.9], color: PAL.orange, layer: T.METAL, grad: 0.75 });
       g.box(0.8, 0.3, 0.8, { at: [LIFT.x, 0.15, LIFT.z + sz * 1.9], color: PAL.concrete, layer: T.CONCRETE });
-      g.box(0.1, H2 + 1.2, 0.08, { at: [LIFT.x, (H2 + 1.2) / 2, LIFT.z + sz * 1.7], color: PAL.cyan, emit: 0.9 });
+      g.box(0.1, H2 + 1.2, 0.08, { at: [LIFT.x, (H2 + 1.2) / 2, LIFT.z + sz * 1.7], color: 0xa99c85, layer: T.METAL });
     }
     g.box(0.4, 0.4, 4.3, { at: [LIFT.x, H2 + 1.7, LIFT.z], color: PAL.slateDark, layer: T.METAL });
     g.push().translate(LIFT.x, H2 + 1.7, LIFT.z).rotateY(Math.PI / 2); g.translate(0, 0, 0.22); pixelText(g, 'LIFT', 0.06, { color: PAL.amber, emit: 0.9 }); g.pop();
@@ -143,14 +145,7 @@ export function build(game: Game) {
     g.at(-82, 0, 84.6, -0.2, () => { crateStack(g, rng, 5); barrel(g, 1, { x: 2.6, z: 0.3 }); barrel(g, 1, { x: 3.4, z: -0.4 }); });
     g.at(-94.5, 0, 96, 0, () => { crate(g, 1.2, { ry: 0.2 }); crate(g, 1.0, { x: 0.3, z: 1.4, ry: -0.3, alt: true }); crate(g, 0.9, { x: 0.1, y: 1.2, ry: 0.5 }); });
     // control hut by the start
-    g.at(-64, 0, 73.5, 0, () => {
-      g.box(4.2, 2.8, 3.2, { at: [0, 1.4, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.4, col: true, bevel: 0.08, grad: 0.75 });
-      g.box(4.6, 0.25, 3.6, { at: [0, 2.95, 0], color: PAL.orangeDeep, layer: T.ROOF, uvScale: 0.5 });
-      g.box(2.2, 0.9, 0.08, { at: [-0.4, 1.7, 1.62], color: 0x9eaf9c, emit: 0.12 });
-      g.box(1.0, 2.0, 0.1, { at: [1.4, 1.0, 1.62], color: PAL.slateDark, layer: T.METAL });
-      g.box(4.3, 0.4, 3.3, { at: [0, 0.9, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-      g.cyl(0.08, 0.08, 1.8, 6, { at: [-1.6, 3.9, -1.0], color: PAL.slateDark }); g.sphere(0.14, 6, 5, { at: [-1.6, 4.85, -1.0], color: PAL.red, emit: 2 });
-    });
+    g.at(-64, 0, 73.5, 0, () => pumpHouse(g));
   });
 }
 
@@ -172,21 +167,33 @@ function beltFrame(g: Geo, len: number, w: number, drop: number, legs: boolean) 
   }
 }
 
-function platformMesh(size: number, accent: number): THREE.Mesh {
+function platformMesh(size: number, support: 'rail' | 'lift' | 'orbit'): THREE.Mesh {
   return dynMesh((g) => {
     g.box(size, 0.3, size, { at: [0, -0.15, 0], color: PAL.slate, layer: T.PLATE, uv: 'fit', bevel: 0.05 });
     g.box(size + 0.08, 0.1, size + 0.08, { at: [0, -0.26, 0], color: PAL.slateDark, layer: T.METAL });
     for (const s of [-1, 1]) { g.box(size, 0.04, 0.2, { at: [0, 0.012, s * (size / 2 - 0.1)], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); g.box(0.2, 0.04, size - 0.4, { at: [s * (size / 2 - 0.1), 0.012, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.9 }); }
-    g.cyl(0.42, 0.42, 0.03, 12, { at: [0, 0.012, 0], color: accent, emit: 0.5 });
-    // hover emitter underneath
-    g.cyl(0.5, 0.75, 0.3, 10, { at: [0, -0.45, 0], color: PAL.slateDark, layer: T.METAL });
-    g.cyl(0.42, 0.3, 0.12, 10, { at: [0, -0.64, 0], color: accent, emit: 1.4 });
+    for(const sx of [-1,1])for(const sz of [-1,1])
+      g.cyl(.056,.061,.034,6,{at:[sx*(size/2-.24),.015,sz*(size/2-.24)],color:BRASS,layer:T.METAL});
+    if(support==='rail') {
+      for(const z of [-.77,.77]){
+        for(const side of [-1,1])g.box(.11,.29,.30,{at:[side*.27,-.32,z],color:IRON,layer:T.METAL});
+        g.cyl(.17,.17,.39,16,{at:[0,-.38,z],rot:[0,0,Math.PI/2],color:0x948b7b,layer:T.METAL});
+      }
+    } else {
+      g.cyl(.42,.34,.27,12,{at:[0,-.413,0],color:BRASS,layer:T.METAL});
+      if(support==='lift') for(const z of [-1.69,1.69])
+        g.box(.49,.35,.49,{at:[0,-.21,z],color:IRON,layer:T.METAL});
+    }
   });
 }
 
 export function start(game: Game) {
   const k = kit(game), phys = game.physics;
   const course = new Course(game, 'movers', 'Movers Run', 4);
+
+  const lettering = paintedLettering();
+  lettering.position.add(new THREE.Vector3(boardSite.x,Y,boardSite.z));
+  lettering.receiveShadow = true; game.scene.add(lettering);
 
   // ---- liquid ----
   const vw = VAT.x1 - VAT.x0, vd = VAT.z1 - VAT.z0, vx = (VAT.x0 + VAT.x1) / 2, vz = (VAT.z0 + VAT.z1) / 2;
@@ -213,28 +220,38 @@ export function start(game: Game) {
   // ---- movers ----
   const mine: any[] = [];
   for (const s of SLIDERS) {
-    const m = platformMesh(2.6, PAL.cyan); game.scene.add(m); mine.push(m);
+    const m = platformMesh(2.6, 'rail'); game.scene.add(m); mine.push(m);
     game.movers.add(m, [1.3, 0.15, 1.3], (t, out) => { out.set(s.x, Y + H1, C1.z + Math.sin(t * s.w + s.ph) * s.a); }, { offsetY: -0.15 });
   }
-  const liftMesh = platformMesh(3.0, PAL.amber); game.scene.add(liftMesh); mine.push(liftMesh);
+  const liftMesh = platformMesh(3.0, 'lift'); game.scene.add(liftMesh); mine.push(liftMesh);
   const LT = 7.5;
-  let liftPhase = 0;
+  // Nested rams share the 4.5 metre rise. Each stage stays inside its parent
+  // by at least a quarter metre at the top stop.
+  const ramStages = [.39,.29,.20].map((r,i)=>{
+    const mesh=dynMesh(g=>{
+      g.cyl(r,r,2.60,16,{at:[0,-1.3,0],color:i===0?IRON:0xa7a59a,layer:T.METAL});
+      g.cyl(r+.045,r+.045,.13,16,{at:[0,-.07,0],color:BRASS,layer:T.METAL});
+    });
+    mesh.position.set(LIFT.x,Y+H1-.54,LIFT.z);game.scene.add(mesh);return mesh;
+  });
   game.movers.add(liftMesh, [1.5, 0.15, 1.5], (t, out) => {
-    const p = (t % LT) / LT; liftPhase = p;
+    const p = (t % LT) / LT;
     const u = p < 0.16 ? 0 : p < 0.5 ? easeInOut((p - 0.16) / 0.34) : p < 0.66 ? 1 : 1 - easeInOut((p - 0.66) / 0.34);
     out.set(LIFT.x, Y + H1 + (H2 - H1) * u, LIFT.z);
+    ramStages.forEach((mesh,i)=>{mesh.position.y=Y+H1-.54 + i*.5*(H2-H1)*u;});
   }, { offsetY: -0.15 });
   const arms = dynMesh((g) => {
     for (const s of [-1, 1]) {
-      g.box(0.3, 0.3, HUB.r - 1.2, { at: [0, -0.75, s * (HUB.r / 2 + 0.1)], color: PAL.orange, layer: T.METAL });
-      g.box(0.1, 0.1, HUB.r - 1.0, { at: [0, -0.5, s * (HUB.r / 2 + 0.1)], rot: [s * 0.12, 0, 0], color: PAL.slateDark, layer: T.METAL });
+      g.beam([0,-.74,s*.42],[0,-.70,s*HUB.r],.36,.29,{color:IRON,layer:T.METAL});
+      g.beam([0,-1.47,s*.42],[0,-.79,s*(HUB.r-.27)],.17,.16,{color:IRON,layer:T.METAL});
+      g.cyl(.25,.29,.31,12,{at:[0,-.62,s*HUB.r],color:BRASS,layer:T.METAL});
     }
-    g.cyl(0.9, 0.9, 0.5, 12, { at: [0, -0.75, 0], color: PAL.slateDark, layer: T.METAL });
+    g.cyl(0.94, 0.91, 1.09, 16, { at: [0, -1.03, 0], color: PAL.slateDark, layer: T.METAL });
   });
   arms.position.set(HUB.x, Y + H2, HUB.z); game.scene.add(arms);
   let orbitT = 0;
   for (const ph of [0, Math.PI]) {
-    const m = platformMesh(2.6, PAL.cyan); game.scene.add(m); mine.push(m);
+    const m = platformMesh(2.6, 'orbit'); game.scene.add(m); mine.push(m);
     game.movers.add(m, [1.3, 0.15, 1.3], (t, out) => { const a = t * HUB.w + ph + Math.PI; if (ph === 0) orbitT = a; out.set(HUB.x + Math.sin(a) * HUB.r, Y + H2, HUB.z + Math.cos(a) * HUB.r); }, { offsetY: -0.15 });
   }
 
@@ -274,8 +291,6 @@ export function start(game: Game) {
       arms.rotation.y = orbitT;
       if (p.x > VAT.x0 && p.x < VAT.x1 && p.z > VAT.z0 && p.z < VAT.z1 && p.y < Y + VAT.liquid + 0.25 && !game.player.dead) respawn();
       if (course.running && Math.hypot(p.x - vx, p.z - vz) > 46) course.cancel();
-      // lift chime at the stops
-      void liftPhase;
     },
   });
 
@@ -283,5 +298,4 @@ export function start(game: Game) {
   k.cog('cog_movers_under', START.x + 1.2, Y + 1.0, START.z + 1.4, 'Under the start deck');
   game.pois.push({ id: 'movers', x: -70, z: 96, icon: 'swap', label: 'Movers Run', color: '#5ef0ff', big: true });
   if (game.dev) (window as any).waMovers = { course, cp: () => cpIdx, CPS, respawn, mine };
-  void TAU;
 }
