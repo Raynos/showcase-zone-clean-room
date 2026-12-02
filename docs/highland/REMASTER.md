@@ -8,6 +8,16 @@ The approved quarry scene is the visual target. The game images below come from 
 
 To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
 
+## What changes during a play session
+
+Rook can take Odell’s first contract, fight five wild Crate Mites, collect the reward and reach level two. In the fresh-save run the player returned through the gate with 94 HP. On the market route a second fresh character bought a kit from Voss for 12 Scrip. His new counter, hoist and roofed loading bay can be approached from the square or the delivery lane. [At Voss’s counter](market-armoury.jpg) · [Quest Hall from the square](quest-hall.jpg) · [Residents in conversation](cast-fittings.jpg)
+
+The Pallet Jack extends its forks into the player’s space on the jab. The Vault Warden drives four stamping pads onto the slab when quake damage lands. At that instant the measured gaps fell from 84–110 cm to 5–7 mm. A level‑12 Bandsaw character cleared the Training Vault in 96 seconds on desktop and 107 seconds in the phone viewport, surviving both runs. Those two clears started with checkpoint gear at the hall entrance. [Pallet Jack jab](pallet-strike.jpg) · [Warden quake](warden-encounter.jpg)
+
+The Slagworks Welder carries paired bottles on a frame behind its face shield. Its articulated shoes stay planted through the torch attack. In a staged test the player lost 104 HP and the closest point of each sole stayed 3 mm above grade across 260 samples. The painted floor warning now points along the damaging cone and follows slopes. [Welder at fighting distance](welder-jacket.jpg) · [Torch contact test](../../tools/highland/check-welder.mjs) · [Direction and slope test](../../tools/highland/check-ground-warnings.mjs)
+
+A fallen robot can leave a servo with a visible output gear, a two-terminal cell, a hexagonal logic core or a ceramic fuse. These sit at the angle of the surface. At range, a small marker shows where valuable drops landed. Entering pickup range collects them. In the inventory test a full stack left the surplus on the ground until space opened. [Components and night markers](field-salvage.jpg)
+
 ## From the first contract to the workshop
 
 At Brasswick, the player can walk past the pattern loft to Odell, take **First Day on the Yard**, hunt five Crate Mites beyond the east gate and return for level two. In a fresh-save run the player took damage in the field and returned with 94 HP. Each Mite carries a strapped timber lid on six jointed legs. Its front sight glass marks the MAW weak point. [The forge on the route from spawn](forge-walk.jpg) · [R1, concept and current Crate Mite](crate-mite.jpg)
