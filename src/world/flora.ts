@@ -171,13 +171,22 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
     // rocks love slopes, ridges and the rim
     if (slope > 0.2 || onRidge || edge < 30) {
       if (roll < (edge < 30 ? 0.62 : onRidge ? 0.55 : 0.3)) {
-        const g = chunks.solid(px, pz);
         const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : roll < 0.2 ? 0x8a9099 : 0x7d858f;
-        if (edge < 30 || onRidge) { const big = edge < 30 ? rng.range(4.5, 8.5) : rng.range(2.6, 4.6); if (onRidge && px < 132 && Math.abs(pz) < 95) {
-          const strike = Math.abs(px-120)<10 ? Math.PI/2 : 0;
-          g.at(px,h-big*0.34,pz,strike+0.22*Math.sin(px*0.13+pz*0.08),()=>crag(g,r,big,0xa29d8e));
-        } else g.at(px, h - big * 0.35, pz, yaw, () => crag(g, r, big, col)); }
-        else { const big = rng.range(0.8, 1.8); g.at(px, h - 0.2 * big, pz, yaw, () => boulders(g, r, big, col, slope < 0.5)); }
+        const large = edge < 30 || onRidge;
+        const big = edge < 30 ? rng.range(4.5, 8.5) : onRidge ? rng.range(2.6, 4.6) : rng.range(0.8, 1.8);
+        // A crag's outer blocks can start 1.52 scales from its centre.
+        // Reserve their offset plus the rotated block, including its chipped edges.
+        const footprint = (large ? 3.2 : 2.7) * big;
+        if (!freeGround(px, pz, footprint) || keptOut(px, pz, footprint)) continue;
+        const g = chunks.solid(px, pz);
+        if (large) {
+          const bedded = onRidge && px < 132 && Math.abs(pz) < 95;
+          const strike = Math.abs(px - 120) < 10 ? Math.PI / 2 : 0;
+          const angle = bedded ? strike + 0.22 * Math.sin(px * 0.13 + pz * 0.08) : yaw;
+          g.at(px, h - big * (bedded ? 0.34 : 0.35), pz, angle, () => crag(g, r, big, bedded ? 0xa29d8e : col));
+        } else {
+          g.at(px, h - 0.2 * big, pz, yaw, () => boulders(g, r, big, col, slope < 0.5));
+        }
       } else if (roll > 0.86 && slope < 0.35 && !band && Math.hypot(px - ROCK.x, pz - ROCK.z) < ROCK.r) {
         const g = chunks.leaf(px, pz);
         g.at(px, h - 0.1, pz, yaw, () => { const t = slatePine(g, r, sc * 0.8); g.colCyl(t.r, 3, { at: [0, 1.5, 0] }); });
@@ -212,6 +221,8 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
       g.at(px, h - 0.05, pz, yaw, () => bush(g, r, sc));
       STORIES.stamp(px, pz, 1.7 * sc, { litter: 0.55 }, treeSeed & 1023, 0.5);
     } else if (roll < pTree + pBush + pRock) {
+      const footprint = 2.7 * sc * 0.9;
+      if (!freeGround(px, pz, footprint) || keptOut(px, pz, footprint)) continue;
       const g = chunks.solid(px, pz);
       const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : 0x8a9099;
       g.at(px, h - 0.15, pz, yaw, () => boulders(g, r, sc * 0.9, col));
