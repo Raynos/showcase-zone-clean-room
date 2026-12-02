@@ -4,7 +4,7 @@ from PIL import Image
 
 public = Path(__file__).resolve().parents[2] / "public"
 world = ["meadow-stems", "highland-herbs", "quarry-pines",
-         "foundry-standards", "highland-range", "highland-escarpment",
+         "foundry-standards", "freight-standard", "highland-range", "highland-escarpment",
          "highland-flags", "highland-tracery"]
 models = sorted(p for p in (public / "models").glob("*.webp") if p.stem not in {"warden", "titan"})
 for src in [*models, *(public / "tex" / (name + ".webp") for name in world)]:

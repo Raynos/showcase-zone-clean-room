@@ -4,7 +4,7 @@ import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
 import { buildWagonHall } from './wagonhall';
 import { bush, emberTree, poplar } from './flora';
-import { BLAST_WALL, GATE, HALF, PAL, TOWN } from './layout';
+import { BLAST_WALL, FIELD_STANDARD, GATE, HALF, PAL, STANDARD_BRACKET_OVERHANG, TOWN } from './layout';
 import {
   Raw, anvil, barrel, bbox, bench, cart, cloth, crate, crateStack, doorUnit, face, fence, gableRoof, gear, hangingSign, hayBale, hipRoof, house,
   bounce, glowPatch, ladderProp, lampPost, lanternBody, marketStall, pixelIcon, pixelText, planter, sack, signPost, slab, stringLights, toWorld, trough,
@@ -539,9 +539,17 @@ function blastWall(c: Ctx) {
 
 function eastGate(c: Ctx) {
   const gx = GATE.east.x, H = BLAST_WALL.h, CONC = 0xbab5a9;
-  const g = c.chunks.solid(gx, 1), lg = c.chunks.leaf(gx, 1);
-  g.push().translate(gx, 0, 0); lg.push().translate(gx, 0, 0);
+  const g = c.chunks.solid(gx, 1);
+  g.push().translate(gx, 0, 0);
   for (const s of [-1, 1]) {
+    // Dressed stone pads bed each bracket flat against the split face of the wall.
+    const f = FIELD_STANDARD;
+    for (const end of [-1, 1]) {
+      bbox(g, 0.32, 0.69, 0.33, {
+        at: [f.wallX - gx - 0.16, f.rodY - 0.16, s * f.z + end * (f.width / 2 + STANDARD_BRACKET_OVERHANG)],
+        bevel: 0.018, color: 0xb8ac97, layer: T.FREESTONE, uvScale: 0.55, col: 'none',
+      });
+    }
     const tz = s * 8;
     bbox(g, 11.7, 5, 6.7, { at: [0, 1.0, tz], bevel: 0.18, color: 0xa19380, layer: T.BRICK, uvScale: 0.38, col: 'none', grad: 0.7 });
     g.box(11, H + 2, 6, { at: [0, H / 2 - 1, tz], color: CONC, layer: T.BRICK, uvScale: 0.42, col: true, grad: 0.9 });
@@ -564,7 +572,7 @@ function eastGate(c: Ctx) {
     g.push().translate(0, H + 4.1, tz);
     hipRoof(g, 10.82, 6.04, s < 0 ? 3.45 : 2.68, { color: 0x696b64, ridge: 4.95, ov: 0.32, trim: 0x656157 });
     g.pop();
-    gateTowerFront(g, lg, tz, H);
+    gateTowerFront(g, tz, H);
     // bollards
     for (const bx of [-7.4, 7.4]) {
       g.cylUp(0.24, 0.28, 1.15, 8, { at: [bx, 0, s * 5.7], color: 0x7d7566, layer: T.METAL, uvScale: 1.2, col: true });
@@ -579,14 +587,7 @@ function eastGate(c: Ctx) {
   // threshold of the field
   g.box(0.9, 0.05, 9.5, { at: [3.2, 0.07, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.6, col: 'none' });
   g.box(0.18, 0.05, 9.4, { at: [3.2, 0.09, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-  // banners on the town-facing tower fronts
-  for (const s of [-1, 1]) {
-    g.box(0.1, 0.1, 2.0, { at: [-5.7, 12.3, s * 8], color: IRON, layer: T.METAL, col: 'none' });
-    lg.push().translate(-5.72, 12.25, s * 8).rotateY(-PI / 2);
-    cloth(lg, 5.2, 1.7, PAL.orange, 'banner', 0.16, 0xac9c79);
-    lg.pop();
-  }
-  g.pop(); lg.pop();
+  g.pop();
 }
 
 // =============================================================================================

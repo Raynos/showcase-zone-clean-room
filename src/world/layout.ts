@@ -18,6 +18,11 @@ export const PAL = {
 // ---------------------------------------------------------------------------------------------
 export const TOWN = { x0: -104, x1: 4, z0: -42, z1: 42, plazaX: -22, plazaZ: 0, plazaR: 17 };
 export const BLAST_WALL = { x0: 4, x1: 10, h: 13 };
+export const STANDARD_BRACKET_OVERHANG = 0.085;
+export const FIELD_STANDARD = {
+  rodX: BLAST_WALL.x1 + 0.67, wallX: BLAST_WALL.x1 + 0.24, rodY: BLAST_WALL.h - 1.06,
+  z: 17.8, width: 2.23, height: 6.72,
+};
 export const GATE = {
   east: { x: 7, z: 0 }, west: { x: -104, z: 0 }, north: { x: -22, z: -42 }, south: { x: -22, z: 42 },
 };

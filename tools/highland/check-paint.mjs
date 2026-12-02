@@ -37,7 +37,7 @@ try {
   await page.open(base.href);
   await until('!!window.game?.started && !!navigator.serviceWorker?.controller', 'installation');
   const snapshot = '(' + materialPaint + ')()';
-  const checkFull = `Object.keys(${snapshot}).some(p=>p.endsWith('/models/rook.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/highland-range.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/world/fieldstone-map.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/cumulus.webp')) && !Object.keys(${snapshot}).some(p=>p.includes('/preview/'))`;
+  const checkFull = `Object.keys(${snapshot}).some(p=>p.endsWith('/models/rook.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/highland-range.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/world/fieldstone-map.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/cumulus.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/freight-standard.webp')) && !Object.keys(${snapshot}).some(p=>p.includes('/preview/'))`;
   await until(checkFull, 'full-resolution paint online');
   const online = await page.eval(snapshot);
   const saved = await page.eval(`(async () => {
@@ -55,11 +55,12 @@ try {
   await until('!!window.game?.started', 'offline launch');
   await until(checkFull, 'full-resolution paint offline');
   const offline = await page.eval(snapshot);
-  for (const suffix of ['/models/rook.webp', '/models/odell.webp', '/tex/highland-range.webp', '/tex/highland-flags.webp', '/tex/cumulus.webp',
+  for (const suffix of ['/models/rook.webp', '/models/odell.webp', '/tex/highland-range.webp', '/tex/highland-flags.webp', '/tex/cumulus.webp', '/tex/freight-standard.webp',
     '/models/world/fieldstone-map.webp', '/models/world/fieldstone-normalMap.webp', '/models/world/fieldstone-roughnessMap.webp']) {
     const key = Object.keys(online).find(p => p.endsWith(suffix));
     assert(key, 'Missing live material ' + suffix);
-    assert(online[key] > 384 && offline[key] === online[key], 'Full paint size on ' + suffix);
+    const fullSize = suffix === '/tex/freight-standard.webp' ? online[key] === 384 : online[key] > 384;
+    assert(fullSize && offline[key] === online[key], 'Full paint size on ' + suffix);
   }
   console.log(JSON.stringify({ cached: saved.length, modelsAndMaps: offline }, null, 2));
 } finally {

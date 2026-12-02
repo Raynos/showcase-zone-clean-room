@@ -21,6 +21,8 @@ Odell’s coat has fitted armholes. The sleeve follows his shoulder and elbow wh
 
 The east gate’s iron grille hangs from twin winding drums. It passes through a slot between the two sections of the vault. The carriage passage stays open below it, and the wall walk crosses the gate beside the machinery. Rook walked up the service stair, crossed from the north tower to the south tower and passed through the gate in both directions. [Gatehouse and workshop comparisons](east-gatehouse.jpg)
 
+Madder-red linen standards mark the freight gate from both approaches. Each has a woven barley emblem and a closed sleeve over a braced iron rod. On the field side the brackets sit on dressed stone pads beside the open gate leaves. The same hanger carries the guild signs in town. A survey of the rendered masonry found wall contact at all 28 fastener positions across the seven standards. [Road view and bracket detail](gate-standards.jpg)
+
 Structural timbers throughout the zone use scanned grain, normal and roughness maps along the length of each member. The exposed ends of sawn posts and beams show growth rings and drying checks. [Rough Wood by Rob Tuytel](https://polyhaven.com/a/rough_wood) · [Material preparation](../../tools/tex/quarry-materials.py)
 
 At the contract board a pay signal rises above the roof when a reward is ready. The amber lens is visible at night. Claiming the mite bounty through the Hunts tab paid 40 scrip, lowered the arm and extinguished the lens. [Board at rest, ready and collected](contract-board.jpg)

@@ -1,7 +1,7 @@
 import { Rng } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
-import { bbox, cloth, gableRoof, Raw, slab } from './props';
+import { bbox, gableRoof, Raw, slab } from './props';
 
 type Point = [number, number, number];
 const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
@@ -313,7 +313,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
 
 /** The roof is carried on masonry shoulders with an open, arched bell chamber.
  * Leave the town-facing side open to the existing wall-walk. */
-export function gateTowerFront(g: Geo, flags: Geo, z: number, wallHeight: number) {
+export function gateTowerFront(g: Geo, z: number, wallHeight: number) {
   quarryCourses(g, 5.54, z - 2.95, z + 2.95, wallHeight - 0.42, 1301 + z);
   const center = wallHeight + 1.72, span = 1.28;
   for (const flank of [-1, 1]) {
@@ -336,10 +336,4 @@ export function gateTowerFront(g: Geo, flags: Geo, z: number, wallHeight: number
     g.cyl(0.65, 0.70, 0.11, 16, { at: [4.60, center - 0.40, z], ...bell });
     g.ico(0.13, 1, { at: [4.60, center - 0.51, z], color: iron, layer: T.METAL, col: 'none' });
   }
-  // The cast iron hanger sits on stone brackets; a long oxide-red pennon is visible from the road.
-  g.box(0.42, 0.37, 2.98, { at: [5.94, wallHeight - 1.58, z], color: 0xafa994, layer: T.ROCK, col: 'none' });
-  g.box(0.18, 0.16, 2.78, { at: [6.2, wallHeight - 1.71, z], color: iron, layer: T.METAL, col: 'none' });
-  flags.push().translate(6.18, wallHeight - 1.75, z).rotateY(Math.PI / 2);
-  cloth(flags, 5.9, 2.12, 0x914f34, 'banner', 0.26);
-  flags.pop();
 }
