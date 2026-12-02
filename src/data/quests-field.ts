@@ -72,7 +72,7 @@ export const FIELD_QUESTS: FieldQuest[] = [
     mid: 'Three nests. Look through the scope, hold steady, do not get spotted. If they spot you, back off and count again.',
     outro: ['Three nests, roughly forty mites a nest. I will write "roughly". It hurts me, but I will write it.'],
     objectives: [{ on: k('b1_holes', 0), n: 3, text: 'Scope the mite nests' }],
-    steps: [{ t: 'scan', pts: [[82, -24], [48, -34], [74, 22]], lookouts: [[69, -6], [55, -9], [67, -3]], range: 46, hold: 1.1, label: 'Mite nest', spoil: true }] }),
+    steps: [{ t: 'scan', pts: [[82, -24], [48, -34], [74, 22]], lookouts: [[69, -6], [55, -9], [68, -2]], range: 46, hold: 1.1, label: 'Mite nest', spoil: true }] }),
   F({ id: 'b1_lid', band: 1, name: 'Lid on It', giver: 'quest_b1', level: 3, requires: ['b1_holes'], min: 1.5, scrip: 60, items: [['kit', 2]],
     intro: ['Counting them was step one. Step two is a lid. Each nest has a back burrow; a seal charge on each and they stay down there where they belong.', 'Quietly, if you can. A charge going off next to an awake mite brings the whole family up. Then the big one at the north gate, Gatecrasher. Close the books on him.'],
     mid: 'Seal the three back burrows, quietly if you can, then put Gatecrasher down at the north gate.',

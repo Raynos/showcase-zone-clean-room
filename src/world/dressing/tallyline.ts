@@ -75,7 +75,12 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
   const r=new Rng(412+index*71);
   c.paint(x,z,2.90,{grass:.016,gravel:.65,dirt:.91,color:0x84725a,k:.67});
   c.putY(x,base,z,yaw,g=>{
-    const raw=new Raw(g);
+    const raw=new Raw(g),vertices:number[]=[],indices:number[]=[];
+    const bearing=(a:Point,b:Point,d:Point,e:Point)=>{
+      const start=vertices.length/3;
+      for(const p of [a,b,d,e])vertices.push(x+p[0]*cs+p[2]*sn,base+p[1],z-p[0]*sn+p[2]*cs);
+      indices.push(start,start+1,start+2,start,start+2,start+3);
+    };
     const span=1.18+index*.075, front=1.17,back=-1.32, crown=1.57+index*.10;
     const crest=(px:number,z:number)=>crown+.10*(px/span)-.16*(front-z)/(front-back);
     // Battered earth shoulders and timber shoring. The centre stays open to the camp's patrols.
@@ -89,22 +94,31 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
         middle.push([(ox+lx)*.5,height((ox+lx)*.5,lz)+.16+.41*inset,lz]);
       }
       for(let i=1;i<edge.length;i++){
-        const face=(a:Point,b:Point,d:Point,e:Point)=>side===1?raw.flatQuad(a,b,d,e,.63):raw.flatQuad(e,d,b,a,.63);
+        if(side===1 && (i===3 || i===4))continue;
+        const face=(a:Point,b:Point,d:Point,e:Point)=>{
+          const corners:[Point,Point,Point,Point]=side===1?[a,b,d,e]:[e,d,b,a];
+          raw.flatQuad(...corners,.63);
+          bearing(...corners);
+        };
         raw.mat(i%2?0x826a4d:0x8d7556,T.DIRT);
         face(edge[i-1],middle[i-1],middle[i],edge[i]);
         raw.mat(i%3?0x887156:0x756248,T.GRAVEL);
         face(middle[i-1],high[i-1],high[i],middle[i]);
       }
       for(const lz of [back,0,front]){
+        if(side===1 && lz===0)continue;
         const lx=side*span,ground=height(lx,lz),top=crest(lx,lz);
         g.box(.235,top-ground+.09,.235,{at:[lx,(ground+top-.09)/2,lz],color:0x786246,layer:T.TIMBER,col:true});
         g.box(.258,.10,.258,{at:[lx,top-.24,lz],...iron});
       }
-      for(let j=0;j<4;j++){
-        const y=.29+j*.255,lx=side*(span+.064);
-        g.box(.105,.224,2.50,{at:[lx,y,-.075],color:[0x73634d,0x907753,0x7a684e,0x9c805d][j],layer:T.TIMBER,col:'none'});
+      const slats=side<0?[[-.075,2.50]]:[[-.98,.68],[.92,.58]];
+      for(const [centre,length] of slats){
+        for(let j=0;j<4;j++){
+          const y=.29+j*.255,lx=side*(span+.064);
+          g.box(.105,.224,length,{at:[lx,y,centre],color:[0x73634d,0x907753,0x7a684e,0x9c805d][j],layer:T.TIMBER,col:'none'});
+        }
+        g.colBox(.18,1.08,length,{at:[side*(span+.045),.54,centre]});
       }
-      g.colBox(.18,1.08,2.58,{at:[side*(span+.045),.54,-.075]});
       // Grooved wheel tracks leave the opening. The grooves and broken dunnage are flush with the grade.
       for(let j=0;j<4;j++){
         const lz=front+.32+j*.34,lx=side*(.50+j*.065);
@@ -131,11 +145,34 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
       g.box(.70,.23,.042,{color:0x555c4d,layer:T.PANEL,col:'none'});
       g.at(0,0,.026,0,()=>pixelText(g,lots[index],.026,{color:CHALK}));
     });
-    // A broken second lid, gnawed down to splinters, lies off the sightline.
-    const dx=span+1.02,lz=-.40;
-    for(let i=0;i<4;i++){
-      const px=dx+i*.17,pz=lz+i*.13,foot=height(px,pz);
-      g.beam([px,foot+.06,pz-.36],[dx-.62,crest(span,lz)*.59+i*.042,.46+i*.08],.14,.085,{color:0xad9070,layer:T.TIMBER,col:'none'});
+    // A riveted shell pierces the spoil on the road side. Its open mouth has depth even from the far bank.
+    const rimX=span+1.06, throatX=span-.12, bed=height(rimX,0)-.07;
+    const throatPoint=(x:number,angle:number,radius:number):Point=>[x,bed+radius*1.18*Math.sin(angle),radius*Math.cos(angle)];
+    for(let k=0;k<12;k++){
+      const a=k*Math.PI/12,b=(k+1)*Math.PI/12;
+      const lipA=throatPoint(rimX,a,.69),lipB=throatPoint(rimX,b,.69);
+      const inletA=throatPoint(throatX,a,.59),inletB=throatPoint(throatX,b,.59);
+      raw.mat(k%3===0?0x654e39:0x4c473f,T.METAL);
+      raw.flatQuad(lipA,lipB,inletB,inletA,.52);raw.flatQuad(inletA,inletB,lipB,lipA,.52);
+      bearing(inletA,inletB,lipB,lipA);
+      raw.mat(k%3===0?0xb09263:0x988260,T.METAL);
+      raw.flatQuad(lipA,lipB,throatPoint(rimX+.025,b,.81),throatPoint(rimX+.025,a,.81),.64);
+      raw.mat(0x3c3830,T.GRAVEL);
+      raw.flatTri([throatX-.10,bed+.02,0],inletB,inletA,.45,.52);
+      if(k%2===0){
+        const p=throatPoint(rimX+.037,(a+b)*.5,.754);
+        g.cyl(.038,.046,.035,6,{at:p,rot:[0,0,Math.PI/2],...iron});
+      }
     }
+    for(const off of [-.14,.11]){
+      g.cyl(.053,.057,.030,9,{at:[throatX+.012,bed+.36,off],rot:[0,0,Math.PI/2],color:0xbd7041,emit:.58,col:'none'});
+    }
+    // A broken second lid, gnawed down to splinters, lies off the sightline.
+    const dx=-span-1.02,lz=-.40;
+    for(let i=0;i<4;i++){
+      const px=dx-i*.17,pz=lz+i*.13,foot=height(px,pz);
+      g.beam([px,foot+.06,pz-.36],[dx+.62,crest(-span,lz)*.59+i*.042,.46+i*.08],.14,.085,{color:0xad9070,layer:T.TIMBER,col:'none'});
+    }
+    c.game.physics.addTrimesh(new Float32Array(vertices),new Uint32Array(indices));
   },false,3.0);
 }
