@@ -18,6 +18,16 @@ The Slagworks Welder carries paired bottles on a frame behind its face shield. I
 
 A fallen robot can leave a servo with a visible output gear, a two-terminal cell, a hexagonal logic core or a ceramic fuse. These sit at the angle of the surface. At range, a small marker shows where valuable drops landed. Entering pickup range collects them. In the inventory test a full stack left the surplus on the ground until space opened. [Components and night markers](field-salvage.jpg)
 
+## Readable fights and the North Road
+
+The Riveter's rotating feed drum and recessed sight give Calibration two distinct targets. A staged level-13 arrival followed the normal quest road, landed DRUM then EYE on two full-health camp Riveters and finished with 72 HP and 2/2 credit. The Plumb Drone carries a tilting survey telescope between two standards. Its three-bladed rotors spin in counter-rotating pairs. Five variants completed their dive with 1.30 m of vertical travel. [Riveter, Sentry and Drone comparisons](yard-machines.jpg) · [Calibration in the field](calibration.jpg)
+
+The Welder's flame leaves the tip of its nozzle and sweeps through the damaging cone. The two captures show the same point in the torch attack. The player took damage in both. [Torch at player height](welder-torch.jpg)
+
+The Titan's right hammer extends on a two-stage plunger. On the damage frame, the shoe lands 8 mm above the arena slab and can be punished with the sword. Two level-20 Rail Rifle characters cleared the arena in 206 and 158 seconds. Foreman Unit 7 brings his spanner down to 15 mm above the Arc Field yard on the overhead damage frame. His wearable clock follows his Deadline mechanic. Both a level-18 Arc Cutter clear and a Rail Rifle clear credited Middle Management and opened the shortcut. These runs used checkpoint gear and the game's normal damage rules. [Titan impact](titan-hammer.jpg) · [Foreman attack contact](foreman-spanner.jpg)
+
+From the East Gate approach, the wagon hall's lattice crane can be seen over the wall. Inside the covered siding, its controls lower wheel tyres onto a wagon, transfer them to the stone bed, and hoist them clear of the track. The same sequence ran in desktop and phone viewports. [Foundry approach and North Road](freight-northlights.jpg) · [Working tyre transfer](freight-transfer.jpg)
+
 ## From the first contract to the workshop
 
 At Brasswick, the player can walk past the pattern loft to Odell, take **First Day on the Yard**, hunt five Crate Mites beyond the east gate and return for level two. In a fresh-save run the player took damage in the field and returned with 94 HP. Each Mite carries a strapped timber lid on six jointed legs. Its front sight glass marks the MAW weak point. [The forge on the route from spawn](forge-walk.jpg) · [R1, concept and current Crate Mite](crate-mite.jpg)
