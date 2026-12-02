@@ -19,6 +19,72 @@ export const jettyPoint = (r: number, side = 0): [number, number] => {
   return [LAKE.x + ca * r - sa * side, LAKE.z + sa * r + ca * side];
 };
 
+/**
+ * A seine hung to dry between two stakes: a head rope sagging from stake to stake with cork floats
+ * on it, a knotted diamond mesh hanging open below, and a leaded footline lying on the shore.
+ * `gy(x, z)` is the ground under a local point; the stakes stand at (x0, z) and (x1, z).
+ */
+function dryingNet(g: Geo, gy: (x: number, z: number) => number, x0: number, x1: number, z: number) {
+  type P = [number, number, number];
+  const CORD = 0xbda77c, ROPE = 0x8f7a55, CORK = 0xc98f5a, LEAD = 0x4d5257;
+  const W = x1 - x0, N = 12, M = 9, TOP = 1.72;
+  const top0 = gy(x0, z) + TOP, top1 = gy(x1, z) + TOP;
+  // stakes: driven into the slope, leaning a little apart under the rope's pull
+  for (const [sx, top, lean] of [[x0, top0, 0.07], [x1, top1, -0.06]] as const) {
+    const foot = gy(sx, z) - 0.35, len = top - foot + 0.16;
+    g.push().translate(sx, foot, z).rotateZ(lean);
+    g.cylUp(0.045, 0.062, len, 7, { color: WOOD_D, layer: T.BARK, uvScale: 0.5, col: 'none' });
+    for (const dy of [0.2, 0.235, 0.27]) g.torus(0.052, 0.012, 5, 10, { at: [0, len - dy, 0], rot: [Math.PI / 2, 0, 0], color: ROPE, layer: T.CANVAS, col: 'none' });
+    g.pop();
+  }
+  const head = (u: number): P => [x0 + 0.02 + (W - 0.04) * u, top0 + (top1 - top0) * u - 0.09 - 0.30 * 4 * u * (1 - u), z];
+  // the mesh hangs from the head rope, bellies toward the open shore, and its last rows trail on the ground
+  const node = (u: number, v: number): P => {
+    const h = head(u), drop = 1.62, lie = Math.max(0, v - 0.74) / 0.26;
+    const px = h[0] + 0.07 * Math.sin(u * Math.PI * 2) * v + 0.03 * Math.sin(u * 23 + v * 7) * v;
+    const pz = z + 0.16 * Math.sin(Math.PI * u) * Math.sin(Math.PI * Math.min(1, v * 1.25)) + lie * lie * 0.62 + 0.03 * Math.sin(u * 17 + 1) * v;
+    const ground = gy(px, pz) + 0.022;
+    const hung = h[1] - 0.02 - drop * v * (0.93 + 0.07 * Math.sin(u * Math.PI));
+    return [px, Math.max(ground, hung + (ground - hung) * lie), pz];
+  };
+  const at = (i: number, j: number): P => node(Math.min(1, Math.max(0, (i + (j % 2 ? 0.5 : 0)) / N)), j / M);
+  const cord = (a: P, b: P, r = 0.0075, color = CORD) => g.tube([a, b], r, 3, { curve: false, div: 1, color, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
+  for (let j = 0; j < M; j++) {
+    const odd = j % 2 === 1, n = odd ? N - 1 : N;
+    for (let i = 0; i <= n; i++) {
+      const p = at(i, j);
+      // each knot ties down to its two neighbours in the next row
+      for (const k of odd ? [i, i + 1] : [i - 1, i]) {
+        if (k < 0 || k > (odd ? N : N - 1)) continue;
+        cord(p, at(k, j + 1));
+      }
+      if (j > 0) g.box(0.026, 0.026, 0.026, { at: p, rot: [0.6, 0.7, 0.2], color: 0xa8926a, layer: T.CANVAS, bevel: 0, col: 'none' });
+    }
+  }
+  // selvedge cords down each side, tied back to the stakes
+  for (const i of [0, N]) {
+    const side: P[] = []; for (let j = 0; j <= M; j += 2) side.push(at(i, j));
+    g.tube(side, 0.011, 4, { color: ROPE, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
+  }
+  for (const [sx, i, top] of [[x0, 0, top0], [x1, N, top1]] as const) for (const j of [2, 4]) {
+    const p = at(i, j); cord([sx, Math.max(p[1] + 0.05, top - 0.5 - j * 0.16), z], p, 0.007, ROPE);
+  }
+  // head rope: made fast round each stake, sagging between them, with the last row of knots on it
+  const rope: P[] = [[x0, top0 - 0.07, z]]; for (let i = 0; i <= N; i++) rope.push(head(i / N)); rope.push([x1, top1 - 0.07, z]);
+  g.tube(rope, 0.019, 6, { color: ROPE, layer: T.CANVAS, uvScale: 0.5, div: 40, col: 'none' });
+  for (let i = 1; i < N; i += 2) {
+    const a = head((i - 0.18) / N), b = head((i + 0.18) / N), m = head(i / N);
+    g.cyl(0.05, 0.05, 0.085, 8, { at: m, rot: [0, 0, Math.PI / 2 - Math.atan2(b[1] - a[1], b[0] - a[0])], color: CORK, layer: T.ENDGRAIN, uvScale: 0.6, col: 'none' });
+  }
+  // footline: a heavier rope along the last row, lead rings crimped on it, all of it lying on the slope
+  const foot: P[] = []; for (let i = 0; i <= N; i++) foot.push(at(i, M));
+  g.tube(foot, 0.016, 5, { color: ROPE, layer: T.CANVAS, uvScale: 0.5, div: 36, col: 'none' });
+  for (let i = 0; i <= N; i += 2) {
+    const p = at(i, M);
+    g.cyl(0.03, 0.03, 0.06, 6, { at: [p[0], p[1] + 0.006, p[2]], rot: [0, 0, Math.PI / 2], color: LEAD, layer: T.METAL, col: 'none' });
+  }
+}
+
 function rowboat(g: Geo, color: number) {
   type Point = [number, number, number];
   // The transom is broad and upright. The strakes rise as they meet the narrow stem.
@@ -166,7 +232,13 @@ function lake(c: Ctx) {
   }
   // beached boat + nets on the north shore
   { const a = -1.5, rr = shore(a, 0.35) + 0.8, x = L.x + Math.cos(a) * rr, z = L.z + Math.sin(a) * rr;
-    c.put(x, z, a + 0.4, (g) => { g.push().rotateZ(0.2).rotateX(0.1); rowboat(g, PAL.teal); g.pop(); g.colBox(3, 0.8, 1.2, { at: [0, 0.4, 0] }); g.push().translate(-2.4, 0, 1.2); g.box(0.1, 1.7, 0.1, { at: [0, 0.85, 0], color: WOOD_D, col: 'none' }); g.box(0.1, 1.7, 0.1, { at: [2, 0.85, 0], color: WOOD_D, col: 'none' }); g.box(2.1, 1.0, 0.03, { at: [1, 1.1, 0], color: 0xd9c8a2, layer: T.GRATE, uvScale: 1.6, col: 'none' }); g.pop(); });
+    const yaw = a + 0.4, cy = Math.cos(yaw), sy = Math.sin(yaw), h0 = c.h(x, z);
+    // ground under a point of the set piece, in its own frame: the shore falls away under the drying frame
+    const gy = (lx: number, lz: number) => c.h(x + lx * cy + lz * sy, z - lx * sy + lz * cy) - h0;
+    c.put(x, z, yaw, (g) => {
+      g.push().rotateZ(0.2).rotateX(0.1); rowboat(g, PAL.teal); g.pop(); g.colBox(3, 0.8, 1.2, { at: [0, 0.4, 0] });
+      dryingNet(g, gy, -2.7, -0.3, 1.25);
+    });
     c.nook(0, x, z, a + 0.4, 0.5, -2.2); c.reserve(x, z, 4); }
   // the X on the west shore: crossed planks, a shovel, a suspicious mound
   { const a = Math.PI + 0.25, rr = shore(a, 0.6) + 1.2, x = L.x + Math.cos(a) * rr, z = L.z + Math.sin(a) * rr;
