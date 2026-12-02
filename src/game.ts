@@ -1,3 +1,4 @@
+import { refinePaint } from './gfx/paint-stream';
 import * as THREE from 'three';
 import { autoTier, watchAutoTier } from './core/autotier';
 import { CameraRig } from './core/camera';
@@ -216,7 +217,7 @@ export class Game {
     requestAnimationFrame((t) => this.frame(t));
     watchAutoTier(this, (q) => { this.renderer.setQuality(q); this.env.setShadowQuality(q.shadowSize, q.shadowDist); });
     // the rest of the staged download: the bosses, then the full-size surfaces
-    setTimeout(() => { void this.lateAssets().then(() => surfaces.upgrade()); }, 1000);
+    setTimeout(() => { void refinePaint(); void this.lateAssets().then(() => surfaces.upgrade()); }, 1000);
   }
 
   private wire() {

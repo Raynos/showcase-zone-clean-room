@@ -1,3 +1,4 @@
+import { PaintLoader } from './paint-stream';
 /**
  * Authored models: skinned, Draco-compressed .glb files built by the Blender scripts in art/
  * (see art/build.py), each with one painted texture.
@@ -141,7 +142,7 @@ async function loadOne(name: string, maxAniso: number): Promise<Asset> {
   const tg = loadstats.begin(`${ROOT}models/${name}.glb`, 'models', `${name} model`), tt = loadstats.begin(`${ROOT}models/${name}.webp`, 'models', `${name} paint`);
   const [gltf, texture] = await Promise.all([
     loader().loadAsync(`${ROOT}models/${name}.glb`, (e) => tg.progress(e.loaded, e.total)).then((r) => { tg.end(); return r; }, (e) => { tg.end(false); throw e; }),
-    new THREE.TextureLoader().loadAsync(`${ROOT}models/${name}.webp`).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
+    (LATE_MODELS.includes(name as ModelName) ? new THREE.TextureLoader() : new PaintLoader()).loadAsync(`${ROOT}models/${name}.webp`).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
   ]);
   texture.flipY = false;
   texture.colorSpace = THREE.SRGBColorSpace;

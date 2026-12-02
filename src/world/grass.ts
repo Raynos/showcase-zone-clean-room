@@ -1,3 +1,4 @@
+import { PaintLoader } from '../gfx/paint-stream';
 import * as THREE from 'three';
 import { Rng } from '../core/util';
 import { LAMP_MAX } from '../gfx/lighting';
@@ -54,10 +55,10 @@ let tuftTex: THREE.Texture | null = null;
 let stemsTex: THREE.Texture | null = null;
 function tuftAtlas(): THREE.Texture {
   if (!tuftTex) {
-    tuftTex = new THREE.TextureLoader().load('tex/foundry-grasses.webp');
+    tuftTex = new PaintLoader().load('tex/foundry-grasses.webp');
     tuftTex.colorSpace = THREE.SRGBColorSpace;
     tuftTex.anisotropy = 4;
-    stemsTex = new THREE.TextureLoader().load('tex/meadow-stems.webp');
+    stemsTex = new PaintLoader().load('tex/meadow-stems.webp');
     stemsTex.colorSpace = THREE.SRGBColorSpace;
     stemsTex.anisotropy = 4;
   }

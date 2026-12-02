@@ -1,3 +1,4 @@
+import { PaintLoader } from '../gfx/paint-stream';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Game } from '../game';
@@ -93,7 +94,7 @@ function meadow(game:Game, load:THREE.TextureLoader) {
 
 /** The range is a distant angular impostor. The road, foothills and aqueduct in front retain parallax. */
 export function startHighland(game:Game){
-  const load=new THREE.TextureLoader();
+  const load=new PaintLoader();
   meadow(game,load);
   plantQuarry(game,load);
   startWorkshop(game,load);
