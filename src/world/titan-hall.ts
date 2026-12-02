@@ -93,3 +93,24 @@ export function suspendedStock(g:Geo, deck:number, ceiling:number){
   g.beam([0,eye+.22,0],[0,ceiling,0],.11,.11,iron);
   g.box(.8,.36,.82,{at:[0,ceiling-.12,0],...iron});
 }
+
+/** The case pivots about the shackle until release. Straps pass under the skid and up both faces. */
+export const CASE_PICKUP = 6.58;
+export function riggedDrop(){
+  const g=new Geo();
+  g.push().translate(0,-CASE_PICKUP,0);
+  crateBox(g,4.4,4.4,4.4,{color:0xae895f});
+  for(const x of [-1.45,1.45]){
+    g.box(.17,.07,4.55,{at:[x,0,0],...iron});
+    for(const side of [-1,1]){
+      const z=side*2.24;
+      g.box(.17,4.46,.067,{at:[x,2.20,z],...iron});
+      g.torus(.15,.045,5,12,{at:[x,4.50,z],...iron});
+      g.beam([x,4.63,z],[0,CASE_PICKUP-.15,0],.093,.093,iron);
+    }
+  }
+  g.torus(.18,.056,6,14,{at:[0,CASE_PICKUP,0],...iron});
+  g.pop();
+  const mesh=g.mesh(worldMat());mesh.name='Rigged test weight';
+  return mesh;
+}

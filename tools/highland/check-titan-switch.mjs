@@ -36,6 +36,13 @@ async function inspect(G,g) {
     if(!await G.until(()=>p.signal.rotation.z < -1.17,180))throw Error('Arm did not lower');
     result.switches.push({i:p.i,lit,duration,multiplier});
   }
+  const weight=a.drops[0], eye=weight.mesh.position.y;
+  a.startDrop(weight);
+  if (!await G.until(()=>weight.state===1 && weight.pin.position.z>.07,180))throw Error('Release pin never withdrew');
+  result.suspended=weight.mesh.position.y===eye;
+  if (!await G.until(()=>weight.state===2 && weight.mesh.position.y<eye-.5,180))throw Error('Test weight did not drop');
+  result.travel=weight.pin.position.z;
+  if (!await G.until(()=>weight.state===3 && !weight.mesh.visible,180))throw Error('Test weight did not land');
 }
 
 const pageSession=process.env.MEDIA_SESSION || 'titan-switch';
@@ -52,6 +59,6 @@ try{
   assert.equal(await page.eval('GOLDEN.status'),'done',await page.eval('GOLDEN.error'));
   assert.equal(r.open,false);assert.equal(r.closed,true);
   assert.deepEqual(r.partOpen.slice(0,2),[false,true]);
-  assert.equal(r.switches.length,4);
+  assert.equal(r.switches.length,4);assert.equal(r.suspended,true);assert.equal(r.travel,.4);
   for(const p of r.switches){assert(p.lit[1]>.75);assert(p.duration>6 && p.duration<=6.5);assert.equal(p.multiplier,1.5);}
 }finally{page.close();execFileSync('agent-browser',['--session',pageSession,'close']);}

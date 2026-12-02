@@ -5,7 +5,7 @@ import { TAU, angleDiff, clamp, clamp01, lerp, rand, smooth } from '../core/util
 import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { overloadSwitch, switchSignal, SWITCH_LIVE, SWITCH_REST } from './titan-switch';
-import { receivingPassage, roofPrincipal, suspendedStock, testGate } from './titan-hall';
+import { CASE_PICKUP, receivingPassage, riggedDrop, roofPrincipal, suspendedStock, testGate } from './titan-hall';
 import { furnaceFloor } from './titan-floor';
 import { stoneArch } from './west/millwork';
 import { TransferLift } from './transferlift';
@@ -20,7 +20,7 @@ import type { Mob } from '../systems/mobs';
 import { TITAN_YARD } from './east';
 import type { InteriorLook } from './environment';
 import { ARENA, HALL_GLAZING, PAL } from './layout';
-import { cloth, crate, crateBox, pixelText } from './props';
+import { cloth, crate, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 
 /**
@@ -200,7 +200,7 @@ export function build(game: Game) {
 type Stage = 'idle' | 'wait' | 'intro' | 'assemble' | 'fight' | 'dying' | 'done';
 interface Timer { t: number; fn: () => void }
 interface Pylon extends Hittable { i: number; glass: THREE.Mesh; signal: THREE.Mesh; lit: boolean; cool: number; flash: number; top: THREE.Vector3 }
-interface Drop { mesh: THREE.Mesh; x: number; z: number; state: 0 | 1 | 2 | 3; t: number; tele: Telegraph | null }
+interface Drop { mesh: THREE.Mesh; pin: THREE.Mesh; x: number; z: number; state: 0 | 1 | 2 | 3; t: number; tele: Telegraph | null }
 interface Vent { k: number; t: number; tele: Telegraph | null; fire: Telegraph | null; glow?: Telegraph | null; tick: number }
 
 /**
@@ -353,13 +353,22 @@ export class Arena implements System {
     this.boltM = boltMat(0xd8ddbc); this.bolt = new THREE.Mesh(unit, this.boltM); this.bolt.visible = false; this.bolt.frustumCulled = false; this.bolt.renderOrder = 7; this.group.add(this.bolt);
     // ---- hanging crates that come down in phase 2 ----
     for (const d of DROPS) {
-      const cg = new Geo();
-      if (!crateBox(cg, 4.4, 4.4, 4.4, { color: PAL.crate })) cg.box(4.4, 4.4, 4.4, { at: [0, 2.2, 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', bevel: 0.14 });
-      cg.box(4.6, 0.5, 0.5, { at: [0, 4.5, 0], color: PAL.slateDeep, layer: T.METAL }); cg.box(0.5, 0.5, 4.6, { at: [0, 4.5, 0], color: PAL.slateDeep, layer: T.METAL });
-      const mesh = cg.mesh(worldMat()); mesh.frustumCulled = false; mesh.position.set(d.x, Y + CRATE_Y, d.z); mesh.rotation.y = d.x; this.group.add(mesh);
-      const ch = new Geo(); ch.box(0.2, H - CRATE_Y - 4.6, 0.2, { at: [d.x, Y + CRATE_Y + 4.6 + (H - CRATE_Y - 4.6) / 2, d.z], color: PAL.slateDeep, layer: T.METAL });
-      this.group.add(ch.mesh(worldMat(), false));
-      this.drops.push({ mesh, x: d.x, z: d.z, state: 0, t: 0, tele: null });
+      const mesh = riggedDrop(), pick = CRATE_Y+CASE_PICKUP;
+      mesh.position.set(d.x,Y+pick,d.z); mesh.rotation.y=d.x; this.group.add(mesh);
+      const ch=new Geo();
+      ch.at(d.x,Y,d.z,d.x,()=>{
+        ch.box(.86,.30,.68,{at:[0,H-.15,0],color:0x655e52,layer:T.METAL});
+        ch.cyl(.078,.078,H-pick-.76,8,{at:[0,(H+pick+.76)/2,0],color:0x555751,layer:T.METAL});
+        ch.cyl(.22,.14,.43,8,{at:[0,pick+.62,0],color:0x837657,layer:T.METAL});
+        for(const side of [-1,1])ch.beam([0,pick+.48,side*.12],[0,pick+.059,side*.12],.09,.09,{color:0x655e52,layer:T.METAL});
+        ch.box(.23,.21,.50,{at:[0,pick+.059,.41],color:0x615b4c,layer:T.METAL});
+      });
+      this.group.add(ch.mesh(worldMat(),false));
+      const bolt=new Geo();
+      bolt.cyl(.065,.065,.37,8,{rot:[Math.PI/2,0,0],color:0x967c54,layer:T.METAL});
+      const carriage=new THREE.Group();carriage.position.set(d.x,Y+pick+.059,d.z);carriage.rotation.y=d.x;
+      const pin=bolt.mesh(worldMat());carriage.add(pin);this.group.add(carriage);
+      this.drops.push({ mesh, pin, x: d.x, z: d.z, state: 0, t: 0, tele: null });
     }
     // ---- victory chest + exit gate ----
     {
@@ -521,7 +530,7 @@ export class Arena implements System {
   }
   private clearHazards() {
     const fx = this.game.fx;
-    for (const d of this.drops) { if (d.tele) fx.endTelegraph(d.tele); d.tele = null; d.state = 0; d.t = 0; d.mesh.visible = true; d.mesh.position.y = Y + CRATE_Y; }
+    for (const d of this.drops) { if (d.tele) fx.endTelegraph(d.tele); d.tele = null; d.state = 0; d.t = 0; d.mesh.visible = true; d.mesh.position.y = Y + CRATE_Y + CASE_PICKUP; d.mesh.rotation.x = d.mesh.rotation.z = d.pin.position.z = 0; }
     for (const v of this.vents) { fx.endTelegraph(v.tele); fx.endTelegraph(v.fire); fx.endTelegraph(v.glow ?? null); }
     this.vents.length = 0;
     for (const p of this.pylons) { p.lit = false; p.targetable = false; p.cool = 0; p.flash = 0; p.signal.rotation.z = SWITCH_REST; (p.glass.material as THREE.MeshBasicMaterial).color.setHex(0x40524d); }
@@ -777,11 +786,13 @@ export class Arena implements System {
       d.t += dt;
       if (d.state === 1) {
         d.mesh.rotation.z = Math.sin(d.t * 26) * 0.05 * (d.t / 0.9);
+        d.pin.position.z=.40*clamp01((d.t-.76)/.14);
         if (d.t >= 0.9) d.state = 2;
       } else {
         const u = clamp01((d.t - 0.9) / 0.6);
-        d.mesh.position.y = Y + CRATE_Y * (1 - u * u);
-        d.mesh.rotation.x += dt * 2.2;
+        d.mesh.position.y = Y + CASE_PICKUP + CRATE_Y * (1 - u * u);
+        d.mesh.rotation.x = .18*Math.sin(Math.PI*u);
+        d.mesh.rotation.z *= 1-u;
         if (u >= 1) {
           d.state = 3; d.mesh.visible = false; d.tele = null;
           _v.set(d.x, Y + 1.2, d.z);
@@ -965,7 +976,7 @@ export class Arena implements System {
     this.vents.length = 0;
     this.dropShield(false); this.shieldK = 0; this.shield.visible = false; this.openT = 0; this.coreOpen = false;
     this.tether.visible = false; this.bolt.visible = false; this.boltT = 0;
-    for (const d of this.drops) if (d.tele) { g.fx.endTelegraph(d.tele); d.tele = null; if (d.state === 1 || d.state === 2) { d.state = 0; d.mesh.position.y = Y + CRATE_Y; } }
+    for (const d of this.drops) if (d.tele) { g.fx.endTelegraph(d.tele); d.tele = null; if (d.state === 1 || d.state === 2) { d.state = 0; d.mesh.position.y = Y + CRATE_Y + CASE_PICKUP; d.mesh.rotation.x = d.mesh.rotation.z = d.pin.position.z = 0; } }
     g.mobs.clear((x) => x !== m); g.combat.clearShots();
     pl.invuln = Math.max(pl.invuln, 14); pl.controllable = false; g.combat.cancel();
     g.bossSub = null; g.musicOverride = 'none';
