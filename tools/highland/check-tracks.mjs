@@ -47,6 +47,7 @@ function checkDrive() {
   const vec = v.clone();
   for (const action of ['idle','move','windup','attack','attack2','recover','stagger','broken','stun','roar','spawn','death']) {
     pose.action = action;
+    pose.cue = action === 'attack2' ? 'charge' : 'melee';
     for (let frame=0; frame<80; frame++) {
       pose.t = Math.min(1,frame/60); update(); hoses.frames++;
       for (const pair of hoseSets) {
@@ -75,6 +76,68 @@ function checkDrive() {
   return { shoes: tracks.map(t=>t.shoes.length), circleError, slip, samples, pivot, parked, hoses };
 }
 
+// Exercise a loaded crawler on a cross-slope through the real 60 Hz jab and charge
+// timing. The two forks share a carriage and the shoe grousers stay on the grade.
+function checkFooting() {
+  const groundAt = (x, z) => .16 * x - .12 * z;
+  const rig = game.makeRobot('pallet', { variant: 'normal', scale: 1, groundAt });
+  const root = rig.root, tip = root.position.clone(), forks = root.getObjectByName('forks');
+  root.position.set(3, groundAt(3, -5), -5);
+  root.rotation.order = 'YXZ';
+  root.rotation.set(.19, -.64, -.12);
+  root.scale.set(1.08, .86, 1.08);
+  const shoes = [];
+  root.traverse(bone => {
+    if (!/^shoe[LR]/.test(bone.name) || bone.position.y > .025) return;
+    shoes.push(bone);
+  });
+  const clearance = (bone, x, y, z) => {
+    bone.localToWorld(tip.set(x, y, z));
+    return tip.y - groundAt(tip.x, tip.z);
+  };
+  const pose = { time: 0, speed: 0, action: 'idle', cue: 'melee', t: 0, aimYaw: 0, aimPitch: 0, charge: 0, damage: 0, phase: 1 };
+  const links = ['L', 'R'].flatMap((side, i) => {
+    const sign = i === 0 ? 1 : -1;
+    return [
+      { barrel: 'arm', rod: 'rod', pin: [sign * .40, .189, .30], seat: .26 },
+      { barrel: 'guide', rod: 'slide', pin: [sign * .245, .140, .27], seat: .29 },
+    ].map(link => ({ ...link, barrel: root.getObjectByName(link.barrel + side), rod: root.getObjectByName(link.rod + side) }));
+  });
+  const pin = tip.clone(), sleeve = tip.clone();
+  let maxShoeError = 0, minForkClearance = Infinity, maxLinkError = 0;
+  function run(action, frames) {
+    pose.action = action;
+    for (let frame = 0; frame < frames; frame++) {
+      pose.time += 1 / 60;
+      pose.t = frame / frames;
+      rig.update(1 / 60, pose);
+      root.updateMatrixWorld(true);
+      for (const link of links) {
+        forks.localToWorld(pin.set(...link.pin));
+        link.barrel.localToWorld(sleeve.set(0, link.seat, 0));
+        maxLinkError = Math.max(maxLinkError, link.rod.getWorldPosition(tip).distanceTo(pin),
+          link.rod.localToWorld(tip.set(0, 1, 0)).distanceTo(sleeve));
+      }
+      for (const shoe of shoes) maxShoeError = Math.max(maxShoeError, Math.abs(clearance(shoe, 0, -.024, 0)));
+      for (const x of [-.4, .4]) {
+        minForkClearance = Math.min(minForkClearance, clearance(forks, x, -.071, .848), clearance(forks, x, -.022, 1.43));
+      }
+    }
+  }
+  run('idle', 15);
+  run('windup', 33);
+  const contactReach = forks.position.z;
+  run('attack', 12);
+  run('recover', 36);
+  const recoveredReach = forks.position.z;
+  pose.cue = 'charge';
+  run('windup', 57);
+  run('attack2', 45);
+  run('recover', 66);
+  rig.dispose();
+  return { shoes: shoes.length, maxShoeError, minForkClearance, maxLinkError, contactReach, recoveredReach };
+}
+
 const session = process.env.MEDIA_SESSION || 'crawler-contact';
 const p = await connect(browserUrl(session));
 try {
@@ -89,4 +152,12 @@ try {
   assert(result.parked);
   assert(result.hoses.maxStretch<.003 && result.hoses.portError<.0001);
   assert(result.hoses.trackGap>.015 && result.hoses.pairGap>0);
-} finally { p.close(); execFileSync('agent-browser',['--session',session,'close']); }
+  const footing = await p.eval('('+checkFooting.toString()+')()');
+  console.log(JSON.stringify(footing));
+  assert(footing.shoes >= 8 && footing.maxShoeError < .007);
+  assert(footing.minForkClearance >= .012 && footing.maxLinkError < .0001);
+  assert(footing.contactReach > .45 && Math.abs(footing.recoveredReach) < .045);
+} finally {
+  p.close();
+  if (!process.env.MEDIA_KEEP) execFileSync('agent-browser', ['--session', session, 'close']);
+}
