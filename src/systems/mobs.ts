@@ -1,3 +1,4 @@
+import { drawWelderPlume } from '../gfx/vfx/welder-plume';
 import * as THREE from 'three';
 import { TAU, angleDiff, clamp, clamp01, damp, dampAngle, lerp, rand } from '../core/util';
 import { VARIANT, enemyDamage, enemyHp, killScrip, mobKillXp } from '../data/balance';
@@ -1022,9 +1023,23 @@ export class Mob implements Hittable {
         const r = a.radius!, ang = a.angle ?? 0.5;
         if (this.tele) { this.tele.mesh.rotation.y = this.yaw; this.tele.mesh.position.x = this.pos.x; this.tele.mesh.position.z = this.pos.z; }
         const src = (this.rig.sockets.muzzle ?? this.rig.sockets.core).getWorldPosition(_v);
-        _d.set(Math.sin(this.yaw), -0.08, Math.cos(this.yaw));
-        fx.emit(src, { count: 3, dir: _d, spread: ang * 0.7, speed: [r * 1.6, r * 2.3], life: [0.3, 0.5], size: [0.5, 0.9], grow: 2.4, color: a.color ?? 0xff7a2a, color2: 0xffe6a0, glow: 2.4, drag: 1.2, sprite: SP.SMOKE, spin: 3 });
-        if (Math.random() < 0.5) fx.emit(src, { count: 1, dir: _d, spread: ang, speed: [r * 1.2, r * 2], life: [0.3, 0.6], size: [0.05, 0.1], color: 0xffc46a, glow: 4, gravity: 6, sprite: SP.EMBER });
+        const elapsed = this.stT;
+        const envelope = Math.max(.025, Math.min(1, elapsed*9, (a.active-elapsed)*9));
+        const mouth = this.rig.sockets.muzzle.getWorldDirection(_d);
+        drawWelderPlume(fx.ribbons,g.camera.position,src,mouth,this.yaw,r,ang,elapsed,envelope);
+        // Emit secondary smoke at fixed time intervals (including slow frames).
+        const packets = Math.floor(elapsed*23)-Math.floor(Math.max(0,elapsed-dt)*23);
+        if (packets > 0) {
+          const sweep = this.yaw + Math.sin(elapsed*5.1)*ang*.58;
+          _d.set(Math.sin(sweep),-.03,Math.cos(sweep));
+          _v2.copy(src).addScaledVector(_d,r*.74*envelope);
+          fx.emit(_v2,{count:packets,additive:false,dir:_d,spread:.36,speed:[1.2,2.6],
+            life:[.32,.53],up:.85,size:[.21,.39],grow:1.8,alpha:.23,color:0x716a5f,
+            color2:0x484542,drag:2.0,sprite:SP.PUFF,spin:.7});
+          if (Math.floor(elapsed*8)!==Math.floor(Math.max(0,elapsed-dt)*8))
+            fx.emit(_v2,{count:1,dir:_d,spread:.55,speed:[1.6,3.5],life:[.19,.37],size:[.024,.043],
+              color:0xf0a563,glow:1.3,gravity:4,sprite:SP.EMBER});
+        }
         this.tick -= dt;
         if (this.tick <= 0) {
           this.tick = a.interval ?? 0.3;

@@ -25,7 +25,7 @@ export function makeWelder(look: RobotLook): RobotRig {
 
   rig.socket('core', torso, 0, 0.6, 0.1);
   rig.socket('head', head, 0, 0.45, 0);
-  rig.socket('muzzle', flame, 0, 0, 0.1);
+  rig.socket('muzzle', flame);
   rig.socket('weak', torso, 0, 0.62, -0.42);   // the gas bottle on its back
   // broken: sat down on its heels, folded over at the waist, head hung, both arms dead at its sides
   rig.slump = (k, tm) => {
