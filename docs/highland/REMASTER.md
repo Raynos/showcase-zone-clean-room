@@ -29,6 +29,8 @@ The cargo derrick stands on the verge beside the freight apron. Two working ligh
 
 ## Beyond the gate
 
+The country around the playable rim follows a surveyed valley in Utah’s Wasatch Range. Its ridges, drainage and shoulders are sampled from USGS elevation data. Limestone shows on steep slopes, meadow covers the benches and snow collects in the high hollows. The original ground and paths meet the new terrain at the zone boundary. [Four views from the freight tower](highland-relief.jpg) · [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) · [Rebuild the elevation tile](../../art/world/highland-relief.py)
+
 The Great Stack now rises on timber bents above two floors of freight. Follow the rope from the winding drum over the head sheave and down to the bearers under the suspended case. The upper stair turns off the first landing and leads to a strongbox on the 11 m deck. The phone-sized climb check landed on every riser, collected the cog and opened the chest through its proximity prompt. The top row shows the old and new towers from the same position. [Freight tower in play](freight-tower.jpg) · [Climb check](../../tools/highland/check-stack.mjs)
 
 The yard cases use skids, end battens and weathered board grain cut to the dimensions of each member. Field and western caches have cambered lids, hinge pins and a lined interior. The Vault examiner keeps a larger version. In the dock comparison the previous chest is on the left, the new one on the right. [Closed and opened dock strongbox](strongboxes.jpg) · [Weathered Brown Planks by Dimitrios Savva and Rico Cilliers](https://polyhaven.com/a/weathered_brown_planks)

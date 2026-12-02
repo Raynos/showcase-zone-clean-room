@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { Rng, TAU, clamp, fbm, ridged, smooth } from '../../core/util';
+import { Rng, TAU, clamp, fbm, smooth } from '../../core/util';
 import type { Game } from '../../game';
 import { aqueduct } from '../guildcourt';
 import { Geo } from '../../gfx/geo';
 import { GU, WorldMaterial } from '../../gfx/material';
 import { T } from '../../gfx/textures';
+import reliefTile from './wasatch.bin?url&inline';
 import { HALF, PAL, groundAt, heightRaw } from '../layout';
 
 /**
@@ -12,8 +13,7 @@ import { HALF, PAL, groundAt, heightRaw } from '../layout';
  * rim is the first foothill of what lies beyond it:
  *
  *  1. the rim itself (terrain, unchanged: it is what stops the player),
- *  2. three ranks of peaks, 40-90 m, 110-170 m and 170-250 m out, the last snow-topped: one
- *     heightfield mesh that starts on the terrain's own edge vertices and thins out with distance,
+ *  2. a measured highland catchment, one heightfield sewn onto the playable edge,
  *  3. the wider freight yard to the south (ship cranes, rack towers, crate stacks the size of
  *     buildings) and the pylon line that leaves the Arc Field over the north pass,
  *     one merged mesh,
@@ -37,6 +37,25 @@ function mesaAt(x: number, z: number): number {
   return smooth(96, 136, cx) * smooth(56, 100, cz);
 }
 
+// The survey is 22.1 km wide and 21.1 km north to south. Wrap the exterior skirt
+// around a single point in the canyon so each bearing crosses different real spurs.
+const SURVEY_SIZE = 144;
+const relief = Uint8Array.from(atob(reliefTile.slice(reliefTile.indexOf(',') + 1)), c => c.charCodeAt(0));
+function highlandRelief(x: number, z: number, d: number) {
+  const scale = Math.min(10400, 850 + d * 33) / Math.hypot(x, z);
+  const last = SURVEY_SIZE - 1;
+  const u = last * (0.5 + x * scale / 22100);
+  const v = last * (0.5 + z * scale / 21100);
+  const i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
+  const k = j * SURVEY_SIZE + i;
+  const north = relief[k] + (relief[k + 1] - relief[k]) * fx;
+  const south = relief[k + SURVEY_SIZE] + (relief[k + SURVEY_SIZE + 1] - relief[k + SURVEY_SIZE]) * fx;
+  const elevation = 1370 + 9 * (north + (south - north) * fz);
+  // Lower piedmont in front of the main ridge leaves room for the aqueduct's valley.
+  const shoulder = 0.36 + 0.64 * smooth(24, 154, d);
+  return 6 + Math.max(0, elevation - 1600) * 0.066 * shoulder;
+}
+
 /** Height of the land outside the zone. On the edge it is exactly the terrain's own height. */
 export function beyondH(x: number, z: number): number {
   const cx = clamp(x, -HALF, HALF), cz = clamp(z, -HALF, HALF);
@@ -49,26 +68,7 @@ export function beyondH(x: number, z: number): number {
   const floor = 1.2 + d * 0.085 + (fbm(x * 0.02, z * 0.02, 2, 31) - 0.5) * 3;
   // the tablelands stand close behind the rim and break up into peaks further out
   const yard = yardAt(x, z), mesa = mesaAt(x, z) * smooth(128, 64, d);
-  // the distance wanders, so no ridge runs parallel to the zone's edge
-  const dw = d + (fbm(x * 0.0075, z * 0.0075, 2, 71) - 0.5) * 60;
-  // ---- mountain country: three ranks of peaks, each higher and further off than the one in front.
-  // A rank is a ridge line whose crest rises and falls along its length: where two ridge fields
-  // cross it stands up as a horn, between them it drops to a col, so the skyline is teeth, not a wall.
-  const cragA = ridged(x * 0.0125, z * 0.0125, 3, 13), cragB = ridged(x * 0.0071, z * 0.0071, 3, 29);
-  const spike = ridged(x * 0.029, z * 0.029, 2, 61), tooth = ridged(x * 0.0178, z * 0.0178, 3, 83);
-  const a = Math.exp(-(((dw - 72) / 30) ** 2)), mid = Math.exp(-(((dw - 140) / 27) ** 2)), b = Math.exp(-(((dw - 208) / 40) ** 2));
-  const horn = tooth * tooth * (0.35 + 0.65 * cragA), peak = cragB * cragB * (0.5 + 0.5 * tooth);
-  let m = 14 + d * 0.1 + (fbm(x * 0.024, z * 0.024, 2, 47) - 0.5) * 16
-    + a * (8 + 56 * cragA * cragA + 14 * spike)
-    + mid * (8 + 50 * horn + 14 * spike * tooth)
-    + b * (26 + 54 * peak + 40 * horn + 14 * spike);
-  // A glacial headwall rises behind Brasswick. Keep the road passes and playable rim
-  // at their authored heights. Three asymmetric summits read between the rooflines.
-  const alpine = smooth(85, 150, d) * (1 - yard) * (1 - mesa);
-  const summits = 128 * Math.exp(-(((x + 430) / 69) ** 2 + ((z + 71) / 88) ** 2))
-    + 88 * Math.exp(-(((x + 418) / 47) ** 2 + ((z - 118) / 53) ** 2))
-    + 105 * Math.exp(-(((z + 437) / 60) ** 2 + ((x + 90) / 73) ** 2));
-  m += alpine * summits * (0.62 + 0.38 * tooth);
+  let m = highlandRelief(x, z, d);
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;
@@ -81,9 +81,10 @@ export function beyondH(x: number, z: number): number {
     m += (table - m) * mesa;
   }
   // the yard is a levelled apron; only low spoil hills close it off at the back
-  const apron = 1.5 + (fbm(x * 0.03, z * 0.03, 2, 53) - 0.5) * 1.2 + b * 30 * (0.3 + cragB) * smooth(120, 190, d);
+  const apron = 1.5 + (fbm(x * 0.03, z * 0.03, 2, 53) - 0.5) * 1.2 + smooth(128, 218, d) * (9 + 24 * fbm(x * 0.009, z * 0.009, 2, 29));
   m += (apron - m) * yard;
-  const out = m * pass + floor * (1 - pass);
+  const channel = (1 - pass) * (1 - smooth(70, 165, d));
+  const out = m + (floor - m) * channel;
   return edge + (out - edge) * smooth(0, yard > 0.5 ? 40 : 24, d);
 }
 
@@ -92,7 +93,7 @@ export function beyondH(x: number, z: number): number {
 // ---------------------------------------------------------------------------------------------
 /** rows of the skirt: distance outside the edge, segments along each side, segments round each corner */
 const ROWS: Array<[number, number, number]> = [[0, 250, 1], [4, 125, 2], [10, 84, 4]];
-// (the three ranks are sampled every 8 m across the grain: at 13 m a horn was four facets)
+// Concentrate samples on the foothills and thin towards the outer skirt.
 for (const d of [18, 28, 38, 47, 55, 63, 71, 79, 87, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167, 175, 183, 191, 199, 207, 215, 228, 242]) ROWS.push([d, d > 30 && d < 220 ? 96 : 72, Math.ceil((d * Math.PI / 2) / (d > 30 && d < 220 ? 6 : 7.5))]);
 /** side i: start corner and direction of travel; the outward normal is the side's own axis */
 const SIDES: Array<{ x: number; z: number; dx: number; dz: number; nx: number; nz: number }> = [
@@ -123,21 +124,21 @@ let _far: FarMaterial | null = null;
 export function farMat(): WorldMaterial { return (_far ??= new FarMaterial()); }
 
 function landMaterial(): THREE.Material {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTexA = GU.uTexA; sh.uniforms.uNoise = GU.uNoise; sh.uniforms.uWet = GU.uWet;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSnow; varying float vSnow;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnow = aSnow;');
+      .replace('#include <common>', '#include <common>\nattribute float aSnow; varying float vSnow; varying vec3 vLandNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnow = aSnow; vLandNormal = normal;');
     sh.fragmentShader = ('#define YARD_NO_LAMP\n' + sh.fragmentShader)
       .replace('#include <common>', /* glsl */ `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uTexA; uniform sampler2D uNoise; uniform float uWet;
-varying float vSnow;`)
-      .replace('#include <map_fragment>', /* glsl */ `{
+varying float vSnow; varying vec3 vLandNormal;`)
+      .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+{
   vec3 wp = vFogWorld;
-  vec3 wn = normalize(cross(dFdx(wp), dFdy(wp)));
-  if (wn.y < 0.0) wn = -wn;
+  vec3 wn = normalize(vLandNormal);
   vec3 an = abs(wn);
   float bx = smoothstep(0.35, 0.65, an.x / (an.x + an.z + 1e-4));
   vec3 rk = mix(texture(uTexA, vec3(wp.xy * 0.022, ${T.ROCK}.0)).rgb, texture(uTexA, vec3(wp.zy * 0.022, ${T.ROCK}.0)).rgb, bx);
@@ -148,20 +149,22 @@ varying float vSnow;`)
   vec2 bed = texture2D(uNoise, vec2((wp.y + fold) * 0.0105, 0.37)).rg;
   vec2 bed2 = texture2D(uNoise, vec2((wp.y + fold) * 0.043, 0.71)).rg;
   float bedT = smoothstep(0.36, 0.64, bed.x) * 0.7 + smoothstep(0.4, 0.6, bed2.x) * 0.3;
-  float steep = 1.0 - smoothstep(0.55, 0.9, wn.y);
   vec3 alb = rk * 1.25 * mix(0.7, 1.2, bedT) * mix(vec3(1.0), vec3(1.16, 0.97, 0.82), smoothstep(0.56, 0.7, bed.y));
   alb *= 0.84 + 0.34 * macro;
-  // scree and dry grass lie on whatever is not steep, low down
-  float turf = (1.0 - steep) * (1.0 - smoothstep(34.0, 78.0, wp.y + (macro2 - 0.5) * 30.0)) * (1.0 - vSnow * 0.35);
-  vec3 col = diffuseColor.rgb * alb;
-  col = mix(col, mix(vec3(0.34, 0.37, 0.24), diffuseColor.rgb * 0.8, 0.45) * (0.8 + 0.4 * macro2), turf * 0.75);
-  // snow gathers on the high shelves and leaves the faces bare
-  // and it lies in drifts: whole only on the highest tops, in tongues down the gullies below them
-  float line = 58.0 + (macro - 0.5) * 30.0;
-  float drift = smoothstep(0.38, 0.56, texture2D(uNoise, wp.xz * vec2(0.011, 0.0074) + 0.21).g);
-  float snow = vSnow * smoothstep(line, line + 14.0, wp.y) * smoothstep(0.26, 0.56, wn.y + (bed2.y - 0.5) * 0.35) * mix(drift, 1.0, smoothstep(line + 26.0, line + 50.0, wp.y));
-  // (under a storm deck it is one more grey in the murk, not a white flag)
-  col = mix(col, vec3(0.86, 0.9, 0.97) * mix(1.0, 0.3, uWet), snow * 0.94);
+  // Folded beds of pale limestone emerge through meadow and scree on the uplands.
+  float upland = vSnow * smoothstep(14.0, 58.0, wp.y);
+  vec3 stone = mix(diffuseColor.rgb * alb, vec3(0.55, 0.55, 0.50) * (0.35 + rk * 0.85) *
+    (0.84 + 0.32 * bedT) * (0.86 + 0.25 * macro2), upland * 0.88);
+  float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
+  float turf = bench * (1.0 - smoothstep(65.0, 119.0, wp.y + (macro2 - 0.5) * 22.0));
+  vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);
+  vec3 col = mix(stone, grass * (0.82 + 0.33 * macro2), turf * vSnow * 0.86);
+  // Snow lasts in sheltered high gullies. Sunward faces keep their exposed strata.
+  float line = 100.0 + wn.z * 9.0 + (macro - 0.5) * 19.0;
+  float drift = smoothstep(0.32, 0.63, macro2 + 0.15 * (1.0 - bedT));
+  float snow = vSnow * smoothstep(line, line + 16.0, wp.y)
+    * smoothstep(0.46, 0.84, wn.y) * drift;
+  col = mix(col, vec3(0.79, 0.84, 0.89) * mix(1.0, 0.46, uWet), snow);
   diffuseColor.rgb = col * mix(1.0, 0.8, uWet);
 }`)
       // crags inside each facet: the light falls on rock that is broken smaller than the mesh
@@ -182,8 +185,7 @@ varying float vSnow;`)
   vec4 yf = yardFog(vFogWorld);
   float air = 1.0 - exp(-uFogX[2].z * 1.6 * vFogDepth);
   float fa = mix(air, max(air, yf.a), 0.2);
-  vec3 fn = normalize(cross(dFdx(vFogWorld), dFdy(vFogWorld)));
-  if (fn.y < 0.0) fn = -fn;
+  vec3 fn = normalize(vLandNormal);
   float sunlit = smoothstep(0.0, 0.45, dot(fn, uFogX[0].xyz)) * smoothstep(0.0, 0.15, uFogX[0].y);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, yf.rgb, fa * mix(1.0, 0.52, sunlit * smoothstep(0.8, 0.45, fa)));
 }`);

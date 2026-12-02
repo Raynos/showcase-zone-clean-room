@@ -223,11 +223,18 @@ export class Sky {
             if (uCirrus > 0.01) {
               vec2 cv = d.xz / (hc + 0.5);
               cv = vec2(cv.x * 0.8 + cv.y * 0.6, cv.y * 0.8 - cv.x * 0.6);
-              float ci = texture2D(uNoise, cv * vec2(0.22, 1.5) + scroll * 0.6).g;
-              float cm = texture2D(uNoise, cv * 0.2 + 0.7 + scroll * 0.4).r;
-              float ca = smoothstep(0.46, 0.6, ci + (cm - 0.42) * 0.4) * smoothstep(0.4, 0.56, cm) * uCirrus;
-              vec3 cic = mix(uCloudLit, uSunColor, 0.5 * uSunset) * (0.82 + 0.3 * pow(sd, 3.0)) + vec3(0.5, 0.65, 0.9) * moonGlow * uNight;
-              col = mix(col, cic, ca * 0.7 * smoothstep(0.0, 0.14, h));
+              // A broad humidity field carries several gently sheared strands. The
+              // individual ice filaments thin to nothing at the edge of the field.
+              vec2 patchUV = cv * 0.39 + scroll * 0.4;
+              vec2 warp = texture2D(uNoise, patchUV).rg - 0.5;
+              vec2 fil = cv * vec2(0.72, 2.8) + vec2(warp.y * 0.23, warp.x * 0.82) + scroll;
+              float strands = texture2D(uNoise, fil).g * 0.64 +
+                texture2D(uNoise, fil * vec2(1.8, 2.7) + warp.yx * 0.13).g * 0.36;
+              float humidity = texture2D(uNoise, patchUV + vec2(0.56, 0.28)).r;
+              float ice = smoothstep(0.46, 0.76, strands) * smoothstep(0.35, 0.72, humidity);
+              vec3 cic = mix(uCloudLit, uSunColor, 0.44 * uSunset)
+                + vec3(0.5, 0.65, 0.9) * moonGlow * uNight;
+              col = mix(col, cic, ice * uCirrus * 0.40 * smoothstep(0.015, 0.24, h));
             }
             // --- the deck: overcast, rain and storm. Seen from underneath a cloud layer is dark where it
             // is thick and pale where it thins, and each roll of it catches the light along one edge.
@@ -291,7 +298,7 @@ export class Sky {
               float lit = clamp(0.5 - sunSide * (pkb - pk) * 5.0, 0.0, 1.0);
               rc = mix(rc * mix(vec3(0.84, 0.88, 1.0), vec3(1.0), 0.3), rc + uSunColor * 0.16 * dayL, lit);
               // snow lies on the tops of the far range and thins out down its faces
-              float snow = fi * 0.5 * smoothstep(0.058, 0.085, rh) * smoothstep(rh - 0.02 - pk2 * 0.016, rh - 0.006, h);
+              float snow = fi * 0.18 * smoothstep(0.112, 0.152, rh) * smoothstep(rh - 0.018, rh - 0.005, h) * pk2;
               // (under a closed deck no sun reaches it: it is the horizon's grey, a shade lighter)
               rc = mix(rc, mix(uHorizon, vec3(1.0), 0.6 * dayL * (1.0 - 0.9 * uDeck)) * (0.78 + 0.22 * lit) * (0.5 + 0.5 * dayL), snow);
               rc += uSunColor * uSunset * pow(sd, 3.0) * 0.2;
