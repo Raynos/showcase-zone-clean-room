@@ -2,8 +2,8 @@
 
 These two trailers follow Rook from Brasswick to the Crate Titan. Each has
 a landscape master and a portrait cut filmed with its own camera. All four
-use live gameplay from Highland Foundry commit `49dccb9`, production build
-`b39476c329c0`, at the `high` tier. They retain the original game score and
+use live gameplay from Highland Foundry commit `8458072`, production build
+`483a1a9ae823`, at the `high` tier. They retain the original game score and
 sound effects.
 
 | File                           | Format          | Length | Size    |
@@ -11,7 +11,7 @@ sound effects.
 | `cratefall-30s.mp4`            | 1920×1080 16:9  | 30 s   | 13.9 MB |
 | `cratefall-30s-portrait.mp4`   | 1080×1920 9:16  | 30 s   | 13.9 MB |
 | `cratefall-15s.mp4`            | 1920×1080 16:9  | 15 s   | 7.1 MB  |
-| `cratefall-15s-portrait.mp4`   | 1080×1920 9:16  | 15 s   | 7.1 MB  |
+| `cratefall-15s-portrait.mp4`   | 1080×1920 9:16  | 15 s   | 7.0 MB  |
 
 All are H.264 High, yuv420p, 30 fps, AAC 160 kb/s 48 kHz at -16 LUFS,
 `+faststart`.
