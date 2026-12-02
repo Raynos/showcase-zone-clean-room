@@ -1,4 +1,5 @@
-import { hammerhead, legLights } from '../vista/skyline';
+import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS, sheave } from '../west/millwork';
+import { hammerhead } from '../vista/skyline';
 import { Rng, TAU, lerp } from '../../core/util';
 import { CAMPS, ELITES } from '../../data/enemies';
 import type { Geo } from '../../gfx/geo';
@@ -15,8 +16,8 @@ import {
 
 type V3 = [number, number, number];
 const barrel = (g: Geo, _s: number, o: { color?: number; x?: number; z?: number; y?: number; lying?: boolean } = {}) => drum(g, o.color, o);
-const GROUND = [0, 0x9a7a52, 0x97896f, 0xa8623a, 0x38363a, 0x6a717a, 0x7a8e9e];
-const CONT = [PAL.orange, PAL.teal, PAL.slate, PAL.cyanDeep, PAL.rust, 0xd9c8a2, PAL.orangeDeep];
+const GROUND = [0, 0x9a7a52, 0x97896f, 0x96775b, 0x45423e, 0x727369, 0x7d847b];
+const CONT = [0x98634b, VERDIGRIS, SLATE, 0x687a7b, 0x795849, 0xb6a68a, 0x7d715b];
 const rel = (x: number, z: number, yaw: number, lx: number, lz: number): [number, number] => {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   return [x + lx * c + lz * s, z - lx * s + lz * c];
@@ -124,26 +125,32 @@ function greatStack(c: Ctx) {
       g.pop();
       if (built) { if (i < 2) g.colBox(s, h, s, { at: [ox, y + h / 2, oz], rot: [0, ry, 0] }); }
       else g.box(s, h, s, { at: [ox, y + h / 2, oz], rot: [0, ry, 0], color: [PAL.crate, 0xb98548, 0xd6a66a][i % 3], layer: i % 2 ? T.CRATE2 : T.CRATE, uvScale: 0.32, col: i < 2, grad: 0.72, bevel: 0.12 });
-      g.box(s + 0.12, 0.5, s + 0.12, { at: [ox, y + h * 0.5, oz], rot: [0, ry, 0], color: i % 2 ? PAL.orange : PAL.cyanDeep, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
+      g.box(s + 0.12, 0.5, s + 0.12, { at: [ox, y + h * 0.5, oz], rot: [0, ry, 0], color: i % 2 ? IRON : OAK, layer: i % 2 ? T.METAL : T.TIMBER, uv: 'world', uvScale: 0.5, col: 'none' });
       y += h;
     });
-    // jib + hanging crate + beacon
-    g.box(0.3, 4, 0.3, { at: [0, y + 2, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-    g.box(7, 0.3, 0.3, { at: [2.4, y + 3.6, 0], color: PAL.orange, layer: T.METAL, col: 'none' });
-    beam(g, [0, y + 4, 0], [5.6, y + 3.7, 0], 0.04, 0x1a1c20);
-    g.box(0.05, 5, 0.05, { at: [5.4, y + 1.0, 0], color: 0x1a1c20, col: 'none' });
+    // The timber luffing jib holds the tally crate above the stock. Twin cheeks
+    // clamp a brass hoist wheel and the fall descends from a second wheel at the tip.
+    for(const k of [-1,1]){
+      g.box(0.37,5.25,0.32,{at:[0,y+2.62,k*0.43],color:OAK,layer:T.TIMBER,col:'none'});
+      beam(g,[0,y+1.19,k*0.43],[5.42,y+4.15,k*0.24],0.19,OAK,T.TIMBER);
+      beam(g,[0,y+5.14,k*0.43],[5.42,y+4.15,k*0.24],0.055,IRON);
+      beam(g,[-1.39,y+0.16,k*0.43],[0,y+3.15,k*0.43],0.16,OAK,T.TIMBER);
+    }
+    g.at(0,y+3.23,0,0,()=>sheave(g,0.88));
+    g.at(5.4,y+3.9,0,0,()=>sheave(g,0.37));
+    beam(g,[5.4,y+3.72,0],[5.4,y-1.4,0],0.043,IRON);
     if (!crateBox(g, 1.8, 1.8, 1.8, { at: [5.4, y - 3.2, 0], ry: 0.5, color: PAL.crate })) g.box(1.8, 1.8, 1.8, { at: [5.4, y - 2.3, 0], rot: [0, 0.5, 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', col: 'none' });
-    g.sphere(0.36, 8, 6, { at: [0, y + 4.3, 0], color: PAL.amber, emit: 2.8, col: 'none' });
+    g.sphere(0.36, 8, 6, { at: [0, y + 5.42, 0], color: 0xddba79, emit: 0.88, col: 'none' });
     g.push().translate(0, y + 0.2, 0); flagPole(g, 3.6, PAL.orange); g.pop();
     // sign
-    g.push().translate(0, 3.6, 3.8).rotateY(0); g.box(5.4, 1.1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT STACK', 0.075, { color: PAL.amber, emit: 1.6 }); g.pop();
+    g.push().translate(0, 3.6, 3.8).rotateY(0); g.box(5.4, 1.1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT STACK', 0.075, { color: CHALK, emit: 0.20 }); g.pop();
     // climb: crate stairs up the first two tiers
     g.push().translate(-3.2, 0, 4.5).rotateY(0); crateSteps(g, r, 6, 1.5); g.pop();
     g.push().translate(4.3, 6, -1.6).rotateY(Math.PI / 2); crateSteps(g, r, 5, 1.3); g.pop();
     // skirt of smaller crates
     for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + 0.3, d = 5.6 + r.range(-0.3, 0.6); if (Math.cos(a) * d > -4.5 && Math.cos(a) * d < 4 && Math.sin(a) > 0.5) continue; g.push().translate(Math.cos(a) * d, 0, Math.sin(a) * d).rotateY(r.range(0, 3)); crateStack(g, r, r.int(2, 5)); g.pop(); }
   }, { color: 0x8a7658, layer: T.PLANKS });
-  c.info.lamps.push({ x, y: base + 29.6, z, color: PAL.amber });
+  c.info.lamps.push({ x, y: base + 29.82, z, color: PAL.amber });
   const [vx, vz] = rel(x, z, yaw, -2.4, 2.4);
   c.anchor('vista_stack', vx, base + 6.05, vz, yaw);
   const [cx, cz] = rel(x, z, yaw, 1.6, -1.4);
@@ -239,7 +246,7 @@ function docks(c: Ctx) {
       const tip = dockCrane(g, 42);
       const [lx, lz] = rel(x, z, yaw, tip[0], tip[2]);
       c.info.lamps.push({ x: lx, y: y + tip[1], z: lz, color: PAL.red });
-      g.push().translate(0, 0.02, 4.0); g.box(5, 0.9, 0.12, { at: [0, 1.6, 0], color: PAL.slateDeep, col: 'none' }); g.translate(0, 1.6, 0.08); pixelText(g, 'DOCK CRANE 1', 0.07, { color: PAL.cyan, emit: 1.6 }); g.pop();
+      g.push().translate(0, 0.02, 4.0); g.box(5, 0.9, 0.12, { at: [0, 1.6, 0], color: PAL.slateDeep, col: 'none' }); g.translate(0, 1.6, 0.08); pixelText(g, 'DOCK CRANE 1', 0.07, { color: CHALK, emit: 0.20 }); g.pop();
     });
     c.anchor('L2', x, deck, z, yaw);
     c.nook(2, x, z, yaw, 0, 0, { y: deck + 0.05 });
@@ -331,8 +338,11 @@ function greatPlumb(c: Ctx) {
   const base = c.plinth(x, z, 0.3, 12, 12, (g) => {
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * TAU + 0.5, fx = Math.cos(a) * 9, fz = Math.sin(a) * 9;
-      beam(g, [fx, 0, fz], [0, H, 0], 0.56, PAL.orange);
-      legLights(g, [fx, 0, fz], [0, H, 0], 6, PAL.cyan);
+      beam(g, [fx, 0, fz], [0, H, 0], 0.56, OAK, T.TIMBER);
+      g.at(fx,0,fz,0,()=>{
+        g.cylUp(1.05,1.64,4.35,8,{color:ASHLAR,layer:T.BRICK,uvScale:0.55,col:'none'});
+        g.cyl(1.14,1.18,0.31,8,{at:[0,4.39,0],color:IRON,layer:T.METAL,col:'none'});
+      });
       g.box(2, 1.2, 2, { at: [fx, 0.6, fz], color: PAL.concrete, layer: T.CONCRETE, col: true, grad: 0.7 });
       const b2 = ((i + 1) / 3) * TAU + 0.5;
       for (const t of [0.3, 0.58]) beam(g, [fx * (1 - t), H * t, fz * (1 - t)], [Math.cos(b2) * 9 * (1 - t), H * t, Math.sin(b2) * 9 * (1 - t)], 0.14, PAL.slate);
@@ -340,22 +350,27 @@ function greatPlumb(c: Ctx) {
     }
     g.cyl(1.2, 1.4, 1.6, 8, { at: [0, H, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     g.cyl(0.14, 0.3, 8, 5, { at: [0, H + 4.6, 0], color: PAL.slateDark, col: 'none' });
-    for (let i = 0; i < 3; i++) g.cyl(0.5 - i * 0.1, 0.5 - i * 0.1, 0.3, 8, { at: [0, H + 2.4 + i * 2, 0], color: PAL.cyan, emit: 2, col: 'none' });
-    g.sphere(0.8, 8, 6, { at: [0, H + 9, 0], color: PAL.cyan, emit: 3, col: 'none' });
+    // Celestial sight at the head: two open rings and a graduated brass quadrant.
+    for(const angle of [0,Math.PI/2])g.torus(2.74,0.15,7,36,{at:[0,H+3.65,0],rot:[0,angle,0],color:BRASS,layer:T.BRASS,col:'none'});
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12;
+      g.box(0.12,0.39,0.19,{at:[Math.sin(a)*2.60,H+3.65+Math.cos(a)*2.60,0],rot:[0,0,-a],color:CHALK,layer:T.METAL,col:'none'});
+    }
+    g.sphere(0.32,10,7,{at:[0,H+9,0],color:0xd8be87,emit:0.68,col:'none'});
     // the line and the great bob
     g.box(0.1, H - 8.4, 0.1, { at: [0, H - (H - 8.4) / 2, 0], color: 0xe8e2d2, col: 'none' });
     g.cyl(0.9, 2.0, 1.4, 12, { at: [0, 8.2, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
     g.cyl(2.0, 2.0, 1.2, 12, { at: [0, 6.9, 0], color: 0xd8a84a, layer: T.METAL, uvScale: 0.4, col: 'none' });
-    g.cyl(2.04, 2.04, 0.2, 12, { at: [0, 6.9, 0], color: PAL.cyan, emit: 1.6, col: 'none' });
+    g.cyl(2.04, 2.04, 0.2, 12, { at: [0, 6.9, 0], color: VERDIGRIS, layer:T.METAL, col: 'none' });
     g.cone(2.0, 4.2, 12, { at: [0, 4.2, 0], rot: [Math.PI, 0, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
     // dial
-    for (const [rr, col, e] of [[5.2, PAL.orange, 0], [3.4, PAL.white, 0], [1.6, PAL.cyan, 1.6]] as const) g.torus(rr, 0.09, 4, 24, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: col, emit: e, col: 'none' });
+    for (const [rr, col, e] of [[5.2, BRASS, 0], [3.4, CHALK, 0], [1.6, VERDIGRIS, 0]] as const) g.torus(rr, 0.09, 4, 24, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: col, emit: e, col: 'none' });
     for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; g.box(0.12, 0.03, 1.0, { at: [Math.cos(a) * 4.3, 0.03, Math.sin(a) * 4.3], rot: [0, -a + Math.PI / 2, 0], color: PAL.slateDeep, col: 'none' }); }
-    g.cyl(0.25, 0.25, 0.08, 8, { at: [0, 0.05, 0], color: PAL.cyan, emit: 2.6, col: 'none' });
-    g.push().translate(0, 2.2, 6.2); g.box(5.6, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT PLUMB', 0.075, { color: PAL.cyan, emit: 1.6 }); g.pop();
+    g.cyl(0.25, 0.25, 0.08, 8, { at: [0, 0.05, 0], color: BRASS, layer:T.BRASS, col: 'none' });
+    g.push().translate(0, 2.2, 6.2); g.box(5.6, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT PLUMB', 0.075, { color: CHALK, emit: 0.20 }); g.pop();
     for (const sx of [-2.6, 2.6]) g.box(0.14, 2.2, 0.14, { at: [sx, 1.1, 6.2], color: PAL.slateDark, col: 'none' });
   });
-  c.info.lamps.push({ x, y: base + H + 9, z, color: PAL.cyan });
+  c.info.lamps.push({ x, y: base + H + 9, z, color: 0xd8be87 });
   masts.push([x, base + H, z]);
   c.anchor('L3', x, base, z);
   c.anchor('vista_plumb', x - 4.4, base + 0.05, z - 4.6, 0.3);
@@ -448,10 +463,15 @@ function smelter(c: Ctx) {
     deck = y;
     const t1 = smelterStack(g.push().translate(-6.5, 0, -2.5), 56, 3.6); g.pop();
     const t2 = smelterStack(g.push().translate(4.5, 0, -3.5), 39, 2.8); g.pop();
-    // heat bands: after dark the chimneys are drawn in rings of furnace light
-    for (const [lx, lz, h, rb] of [[-6.5, -2.5, 56, 3.6], [4.5, -3.5, 39, 2.8]] as const) {
-      for (const t of [0.3, 0.5, 0.7, 0.88]) { const rr = rb + (rb * 0.62 - rb) * t; g.cyl(rr + 0.07, rr + 0.09, 0.42, 12, { at: [lx, 5.4 + (h - 5.4) * t + 0.5, lz], color: 0xff7a1a, emit: 1.7, col: 'none' }); }
+    // The maintenance bridge meets the two flues above the furnace hall.
+    const bridge:V3[]=[[-6.5,11,-2.5],[4.5,11,-3.5]];
+    for(const side of [-1,1]){
+      const z0=bridge[0][2]+side*0.57, z1=bridge[1][2]+side*0.57;
+      beam(g,[-6.5,11,z0],[4.5,11,z1],0.15,IRON);
+      beam(g,[-6.5,12.04,z0],[4.5,12.04,z1],0.055,IRON);
+      for(let j=0;j<6;j++){const u=j/5,x=-6.5+11*u,z=lerp(z0,z1,u);beam(g,[x,11,z],[x,12.04,z],0.06,IRON);}
     }
+    g.box(11.05,0.23,1.15,{at:[-1,10.98,-3],rot:[0,Math.atan2(1,11),0],color:OAK,layer:T.PLANKS,col:'none'});
     for (const [t, lx, lz] of [[t1, -6.5, -2.5], [t2, 4.5, -3.5]] as const) { const [wx, wz] = rel(x, z, yaw, lx, lz); c.info.stacks.push({ x: wx, y: y + t[1], z: wz }); c.info.lamps.push({ x: wx, y: y + t[1] - 2, z: wz, color: PAL.red }); }
     // furnace hall between the stacks with a sawtooth roof
     g.box(6.4, 6, 5.5, { at: [-1, 3, -4.6], color: 0x8a5040, layer: T.REDBRICK, uvScale: 0.3, col: true, grad: 0.6 });
@@ -576,7 +596,7 @@ function shipyard(c: Ctx) {
       g.push().translate(3, 0, 0); head = hammerhead(g, 13.5, 40, 7); g.pop();
       g.push().translate(-10, 0, 0); gantry(g, 13, 12, { load: 'hook', color: 0x8a939e, depth: 6 }); g.pop();
       g.push().translate(-4, 0, 5.2); scaffold(g, r, 6, 2); g.pop();
-      g.push().translate(15.5, 0.5, 4.4).rotateY(-0.2); g.box(6, 1.1, 0.14, { at: [0, 2.2, 0], color: PAL.slateDeep, col: 'none' }); g.translate(0, 2.2, 0.09); pixelText(g, 'SLIPWAY ONE', 0.08, { color: PAL.amber, emit: 1.6 }); g.pop();
+      g.push().translate(15.5, 0.5, 4.4).rotateY(-0.2); g.box(6, 1.1, 0.14, { at: [0, 2.2, 0], color: PAL.slateDeep, col: 'none' }); g.translate(0, 2.2, 0.09); pixelText(g, 'SLIPWAY ONE', 0.08, { color: CHALK, emit: 0.20 }); g.pop();
     }, { lift: 0.05 });
     for (const [hx, hy, hz] of head) { const [lx, lz] = rel(x, z, yaw, 3 + hx, hz); c.info.lamps.push({ x: lx, y: deck + hy, z: lz, color: PAL.amber }); }
     c.anchor('L5', x, deck, z, yaw);
@@ -689,8 +709,8 @@ function greatCoil(c: Ctx) {
     c.info.pylons.push({ x, y: y + t[1], z });
     c.info.lamps.push({ x, y: y + t[1] + 0.6, z, color: PAL.cyan });
     for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + TAU / 8; beam(g, [Math.cos(a) * 4.2, 0, Math.sin(a) * 4.2], [Math.cos(a) * 1.2, 11, Math.sin(a) * 1.2], 0.16, PAL.slateDark); }
-    g.torus(4.3, 0.12, 5, 24, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.8, col: 'none' });
-    g.push().translate(0, 1.9, 4.7); g.box(5.2, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT COIL', 0.075, { color: PAL.cyan, emit: 1.8 }); g.pop();
+    g.torus(4.3, 0.12, 5, 24, { at: [0, 0.1, 0], rot: [Math.PI / 2, 0, 0], color: VERDIGRIS, layer:T.METAL, col: 'none' });
+    g.push().translate(0, 1.9, 4.7); g.box(5.2, 1, 0.12, { color: PAL.slateDeep, col: 'none' }); g.translate(0, 0, 0.08); pixelText(g, 'THE GREAT COIL', 0.075, { color: CHALK, emit: 0.2 }); g.pop();
     for (const sx of [-2.4, 2.4]) g.box(0.12, 1.9, 0.12, { at: [sx, 0.95, 4.7], color: PAL.slateDark, col: 'none' });
   }, { color: 0x6f8496 });
   const r = new Rng(66);

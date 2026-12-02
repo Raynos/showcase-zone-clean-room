@@ -7,7 +7,8 @@ import { FLORA_KEEPOUT, freeGround } from '../flora';
 import { FLATS, HALF, LAKE, PAL, ROCK } from '../layout';
 import { BEACONS } from '../east';
 import { hasPiece, piece } from '../pieces';
-import { crate, crateBox } from '../props';
+import { ASHLAR, BRASS, IRON, OAK, OXIDE, SLATE, VERDIGRIS, stoneArch } from '../west/millwork';
+import { Raw, crate, crateBox, gableRoof } from '../props';
 import { STORIES } from '../stories';
 
 /** Things the dynamic half (finds, ambience) needs to know about what the static half built. */
@@ -365,32 +366,44 @@ export function container(g: Geo, len = 6, color: number = PAL.orange, o: { col?
 export function dockBay(g: Geo, r: Rng, w = 16, bays = 3, color: number = PAL.slate) {
   const dh = 1.15, d = 6, wh = 6.4;
   // deck
-  g.box(w, dh, d, { at: [0, dh / 2, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.25, col: true, grad: 0.7 });
-  g.box(w, 0.16, 0.2, { at: [0, dh - 0.1, d / 2 + 0.06], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.6, col: 'none' });
+  g.box(w, dh, d, { at: [0, dh / 2, 0], color: ASHLAR, layer: T.BRICK, uvScale: 0.25, col: true, grad: 0.7 });
+  g.box(w, 0.16, 0.2, { at: [0, dh - 0.1, d / 2 + 0.06], color: OAK, layer: T.TIMBER, uv: 'world', uvScale: 0.6, col: 'none' });
   // warehouse wall behind
-  g.box(w + 1.2, wh + dh, 1.2, { at: [0, (wh + dh) / 2, -d / 2 - 0.6], color, layer: T.PANEL, uvScale: 0.22, col: true, grad: 0.65 });
+  g.box(w + 1.2, wh + dh, 1.2, { at: [0, (wh + dh) / 2, -d / 2 - 0.6], color: ASHLAR, layer: T.BRICK, uvScale: 0.22, col: true, grad: 0.65 });
   g.box(w + 1.5, 0.5, 1.5, { at: [0, wh + dh + 0.25, -d / 2 - 0.6], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.box(w + 1.3, 0.5, 1.3, { at: [0, dh + 0.3, -d / 2 - 0.6], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
+  g.box(w + 1.3, 0.5, 1.3, { at: [0, dh + 0.3, -d / 2 - 0.6], color: OAK, layer: T.TIMBER, uv: 'world', uvScale: 0.5, col: 'none' });
   const bw = w / bays;
   for (let i = 0; i < bays; i++) {
     const x = -w / 2 + (i + 0.5) * bw, open = r.chance(0.35);
     // roller door
-    g.box(bw * 0.62, 3.6, 0.16, { at: [x, dh + 1.8, -d / 2 + 0.06], color: open ? 0x14171b : PAL.steel, layer: open ? T.FLAT : T.GRATE, uvScale: 0.6, col: 'none' });
+    g.box(bw * 0.62, 3.6, 0.16, { at: [x, dh + 1.8, -d / 2 + 0.06], color: open ? 0x252620 : OAK, layer: open ? T.FLAT : T.PLANKS, uvScale: 0.6, col: 'none' });
     if (open) g.box(bw * 0.62, 1.0, 0.2, { at: [x, dh + 3.1, -d / 2 + 0.1], color: PAL.steel, layer: T.GRATE, uvScale: 0.6, col: 'none' });
     g.box(bw * 0.7, 0.3, 0.3, { at: [x, dh + 3.8, -d / 2 + 0.1], color: PAL.slateDark, layer: T.METAL, col: 'none' });
     // bay number plate + lamp
     g.box(0.7, 0.7, 0.06, { at: [x, dh + 4.6, -d / 2 + 0.05], color: PAL.slateDeep, col: 'none' });
-    g.box(0.36, 0.44, 0.07, { at: [x, dh + 4.6, -d / 2 + 0.06], color: i % 2 ? PAL.cyan : PAL.amber, emit: 1.6, col: 'none' });
+    g.box(0.36, 0.44, 0.07, { at: [x, dh + 4.6, -d / 2 + 0.06], color: 0xe0b677, emit: 0.55, col: 'none' });
     // rubber bumpers
     for (const sx of [-1, 1]) g.box(0.3, 0.6, 0.22, { at: [x + sx * bw * 0.36, dh - 0.4, d / 2 + 0.1], color: 0x1c1d20, layer: T.RUBBER, col: 'none' });
   }
-  // canopy on brackets
-  g.box(w + 0.6, 0.16, 3.4, { at: [0, dh + 4.15, -d / 2 + 1.9], rot: [0.08, 0, 0], color: PAL.orangeDeep, layer: T.METAL, uvScale: 0.4, col: 'none' });
-  for (let i = 0; i <= bays; i++) g.box(0.12, 0.12, 3.5, { at: [-w / 2 + i * bw, dh + 3.95, -d / 2 + 1.8], rot: [0.3, 0, 0], color: DARK, layer: T.METAL, col: 'none' });
+  // A row of segmental arches carries the clerestory. Oak knee-braces support the
+  // overhanging slate apron while the full dock face stays clear for loading.
+  for(let i=0;i<bays;i++){
+    const x=-w/2+(i+0.5)*bw, span=bw*0.31;
+    g.at(x,dh,-d/2+0.17,0,()=>stoneArch(g,span,0.68,3.6,0.23,0.22,9));
+    for(const side of [-1,1])g.box(0.26,3.64,0.31,{at:[x+side*(span+0.125),dh+1.82,-d/2+0.15],color:ASHLAR,layer:T.BRICK,col:'none'});
+  }
+  g.at(0,wh+dh+0.35,-d/2-0.62,Math.PI/2,()=>gableRoof(g,1.7,w+1.25,0.9,{color:SLATE,trim:OAK,ov:0.25,ovG:0.22}));
+  g.box(w+1.1,0.18,4.15,{at:[0,dh+4.55,-d/2+1.92],rot:[0.13,0,0],color:SLATE,layer:T.ROOF,uvScale:0.64,col:'none'});
+  for(let i=0;i<=bays;i++){
+    const x=-w/2+i*bw;
+    g.box(0.19,3.6,0.22,{at:[x,dh+2.57,-d/2+0.31],color:OAK,layer:T.TIMBER,col:'none'});
+    g.tube([[x,dh+2.77,-d/2+0.34],[x,dh+3.1,-d/2+0.48],[x,dh+3.90,-d/2+1.35],[x,dh+4.27,-d/2+2.63]],0.11,6,{curve:false,div:3,color:OAK,layer:T.TIMBER,col:'none'});
+    g.box(0.18,0.16,4.03,{at:[x,dh+4.38,-d/2+1.92],rot:[0.13,0,0],color:color,layer:T.TIMBER,col:'none'});
+  }
   // ramp on the -X end
   g.box(4.6, 0.24, d * 0.6, { at: [-w / 2 - 2.1, dh / 2 - 0.08, 0.6], rot: [0, 0, Math.atan2(dh, 4.4)], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, col: true });
   // steps on the +X end
-  for (let i = 0; i < 3; i++) g.box(1.0, dh * (3 - i) / 4, d * 0.4, { at: [w / 2 + 0.5 + i * 1.0, (dh * (3 - i) / 4) / 2, 0.8], color: PAL.concrete, layer: T.CONCRETE, col: true, grad: 0.8 });
+  for (let i = 0; i < 3; i++) g.box(1.0, dh * (3 - i) / 4, d * 0.4, { at: [w / 2 + 0.5 + i * 1.0, (dh * (3 - i) / 4) / 2, 0.8], color: ASHLAR, layer: T.BRICK, col: true, grad: 0.8 });
 }
 /** Static roller conveyor on trestles carrying a few parcels. Runs along X. */
 export function conveyor(g: Geo, r: Rng, len = 10, h = 1.0) {
@@ -412,7 +425,7 @@ export function conveyor(g: Geo, r: Rng, len = 10, h = 1.0) {
 }
 /** Portal gantry crane: two A-legs, a box girder, a trolley and a hanging hook/load. Spans along X. */
 export function gantry(g: Geo, span = 14, h = 9, o: { load?: 'container' | 'plate' | 'hook'; color?: number; depth?: number } = {}) {
-  const c = o.color ?? PAL.orange, dp = o.depth ?? 5;
+  const c = o.color ?? OXIDE, dp = o.depth ?? 5;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       g.box(0.45, h + 0.2, 0.45, { at: [sx * span / 2, h / 2, sz * dp * 0.36], rot: [sz * -0.16, 0, 0], color: c, layer: T.METAL, uvScale: 0.5, col: 'none', grad: 0.7 });
@@ -422,19 +435,23 @@ export function gantry(g: Geo, span = 14, h = 9, o: { load?: 'container' | 'plat
     g.box(0.5, 0.5, dp * 0.3, { at: [sx * span / 2, h, 0], color: DARK, layer: T.METAL, col: 'none' });
   }
   g.box(span + 2.4, 1.1, 0.8, { at: [0, h + 0.5, 0], color: c, layer: T.METAL, uvScale: 0.4, col: 'none' });
-  g.box(span + 2.5, 0.2, 0.9, { at: [0, h + 0.06, 0], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
+  g.box(span + 2.5, 0.2, 0.9, { at: [0, h + 0.06, 0], color: IRON, layer: T.METAL, uv: 'world', uvScale: 0.5, col: 'none' });
+  for (const s of [-1,1]) {
+    const x=s*span/2;
+    g.tube([[x,h*0.57,0],[x-s*0.12,h*0.69,0],[x-s*0.53,h*0.84,0],[x-s*1.45,h*0.95,0],[x-s*2.42,h,0]],0.2,6,{curve:false,div:4,color:IRON,layer:T.METAL,col:'none'});
+  }
   // trolley + cab
   const tx = span * 0.18;
   g.box(1.6, 0.7, 1.4, { at: [tx, h - 0.25, 0], color: DARK, layer: T.METAL, col: 'none' });
   g.box(1.3, 1.3, 1.2, { at: [-span * 0.3, h - 0.75, 0.9], color: PAL.slate, layer: T.PANEL, uvScale: 0.5, col: 'none' });
-  g.box(1.0, 0.5, 0.06, { at: [-span * 0.3, h - 0.6, 1.52], color: PAL.cyan, emit: 1.2, col: 'none' });
+  g.box(1.0, 0.5, 0.06, { at: [-span * 0.3, h - 0.6, 1.52], color: 0x837c62, layer:T.TILE, col: 'none' });
   const drop = o.load === 'container' ? h - 4.4 : o.load === 'plate' ? h - 3 : h * 0.45;
   for (const sx of [-0.4, 0.4]) g.box(0.05, drop, 0.05, { at: [tx + sx, h - 0.6 - drop / 2, 0], color: 0x1a1c20, col: 'none' });
   if (o.load === 'container') { g.push().translate(tx, h - 0.6 - drop - 2.6, 0).rotateY(Math.PI / 2); container(g, 6, PAL.teal, { col: false }); g.pop(); }
   else if (o.load === 'plate') g.box(3.2, 0.12, 2.2, { at: [tx, h - 0.6 - drop, 0], rot: [0.05, 0.3, 0.04], color: PAL.steel, layer: T.PLATE, uvScale: 0.4, col: 'none' });
   else { g.box(0.5, 0.4, 0.3, { at: [tx, h - 0.6 - drop, 0], color: PAL.yellow, layer: T.METAL, col: 'none' }); g.torus(0.22, 0.05, 5, 10, { at: [tx, h - 1.0 - drop, 0], arc: Math.PI * 1.4, color: DARK, layer: T.METAL, col: 'none' }); }
   // warning lamps
-  for (const sx of [-1, 1]) g.sphere(0.2, 6, 5, { at: [sx * (span / 2 + 1), h + 1.2, 0], color: PAL.amber, emit: 2.2, col: 'none' });
+  for (const sx of [-1, 1]) g.sphere(0.2, 6, 5, { at: [sx * (span / 2 + 1), h + 1.2, 0], color: 0xe7bc76, emit: 0.84, col: 'none' });
 }
 /** Tall harbour-style crane: lattice tower, machinery house, long jib with a hanging container. ~27 m. */
 export function dockCrane(g: Geo, h = 22): [number, number, number] {
@@ -589,27 +606,28 @@ export function scaffold(g: Geo, r: Rng, w = 5, levels = 2, d = 1.6) {
   // access: stepped crates on one end
   for (let i = 0; i < levels * 2; i++) crateColumn(g, 1.0, 1.1 * (i + 1), 1.0, i + 1, { at: [w / 2 + 0.7 + (levels * 2 - 1 - i) * 1.05, 0, 0], color: cols(r, [PAL.crate, 0xb98548]) });
 }
-/** Smelter chimney: brick base with a furnace mouth, banded steel stack, glowing lip. Returns local top. */
+/** Battered masonry flue with a firebrick jacket and a cut-stone stoking arch. */
 export function smelterStack(g: Geo, h = 26, rb = 3.2): [number, number, number] {
-  g.cyl(rb * 1.15, rb * 1.35, 5, 10, { at: [0, 2.5, 0], color: 0x9a5a42, layer: T.REDBRICK, uvScale: 0.3, col: true, grad: 0.6 });
-  g.cyl(rb * 1.25, rb * 1.25, 0.5, 10, { at: [0, 5.2, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  // the shaft is rusted iron, warm from the furnace under it: five lifts between the bands, each a little
-  // cooler than the one below (slate iron stood black against a dusk sky)
-  for (let i = 0; i < 5; i++) {
-    const t0 = i / 5, t1 = (i + 1) / 5, r0 = rb + (rb * 0.62 - rb) * t0, r1 = rb + (rb * 0.62 - rb) * t1, hh = (h - 5.4) / 5;
-    g.cyl(r1, r0, hh, 12, { at: [0, 5.4 + hh * (i + 0.5), 0], color: 0x8a4e3a, layer: T.METAL, uvScale: 0.25, col: 'none', grad: i ? 1 : 0.8, emit: [0.2, 0.13, 0.08, 0.05, 0.03][i] });
+  const foot=5.4;
+  g.cylUp(rb*1.15,rb*1.35,foot,12,{color:0x9c8970,layer:T.BRICK,uvScale:0.52,col:true,grad:0.68});
+  g.cylUp(rb*1.24,rb*1.17,0.46,12,{at:[0,foot-0.3,0],color:ASHLAR,layer:T.ROCK,col:'none'});
+  const brick=[0x9a775f,0x927461,0x866e60,0x7c695c,0x675b50];
+  for(let i=0;i<5;i++){
+    const y=foot+(h-foot)*i/5, height=(h-foot)/5, r0=rb*(1-0.38*i/5), r1=rb*(1-0.38*(i+1)/5);
+    g.cylUp(r1,r0,height,16,{at:[0,y,0],color:brick[i],layer:T.REDBRICK,uvScale:0.56,col:'none'});
+    if(i)g.cyl(r0+0.08,r0+0.09,0.19,16,{at:[0,y,0],color:IRON,layer:T.METAL,col:'none'});
   }
-  for (let i = 1; i <= 4; i++) { const t = i / 5, r = rb + (rb * 0.62 - rb) * t; g.cyl(r + 0.1, r + 0.12, 0.35, 12, { at: [0, 5.4 + (h - 5.4) * t, 0], color: i % 2 ? PAL.orangeDeep : PAL.slateDark, layer: i % 2 ? T.STRIPE : T.METAL, uv: 'fit', col: 'none' }); }
-  g.cyl(rb * 0.7, rb * 0.62, 0.7, 12, { at: [0, h + 0.3, 0], color: PAL.slateDeep, layer: T.METAL, col: 'none' });
-  g.cyl(rb * 0.55, rb * 0.55, 0.12, 12, { at: [0, h + 0.62, 0], color: 0xff7a1a, emit: 2.6, col: 'none' });
-  // furnace mouth (front, +Z) and glowing tap
-  g.box(2.4, 2.6, 0.9, { at: [0, 1.3, rb * 1.25], color: PAL.slateDeep, layer: T.METAL, col: 'none' });
-  g.box(1.7, 1.8, 0.2, { at: [0, 1.2, rb * 1.25 + 0.42], color: 0xff6a14, emit: 2.4, col: 'none' });
-  for (let i = 0; i < 4; i++) g.box(0.1, 1.9, 0.26, { at: [-0.66 + i * 0.44, 1.2, rb * 1.25 + 0.48], color: 0x18191c, col: 'none' });
-  // ladder + lamp ring
-  g.box(0.5, h - 6, 0.06, { at: [rb * 0.86, 5.4 + (h - 6) / 2, 0], rot: [0, 0, 0.065], color: PAL.steel, layer: T.GRATE, uvScale: 1.2, col: 'none' });
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + 0.4; g.sphere(0.2, 6, 5, { at: [Math.cos(a) * rb * 0.72, h - 1.4, Math.sin(a) * rb * 0.72], color: PAL.red, emit: 2.4, col: 'none' }); }
-  return [0, h + 1, 0];
+  for(const [y,ht,r0,r1] of [[h-1.8,0.30,0.64,0.70],[h-1.5,0.54,0.68,0.71],[h-0.96,0.3,0.70,0.77],[h-0.66,0.66,0.74,0.74]]){
+    g.cylUp(rb*r1,rb*r0,ht,16,{at:[0,y,0],color:0x706758,layer:T.BRICK,uvScale:0.68,col:'none'});
+  }
+  g.cyl(rb*0.6,rb*0.6,0.02,16,{at:[0,h+0.016,0],color:0x252520,col:'none'});
+  const z=rb*1.28;
+  g.at(0,0,z,0,()=>stoneArch(g,1.17,0.89,1.27,0.36,0.72,11));
+  g.box(2.28,1.77,0.18,{at:[0,0.9,z+0.18],color:0x352e27,layer:T.METAL,col:'none'});
+  for(const side of [-1,1])g.box(0.38,1.3,0.73,{at:[side*1.35,0.65,z],color:ASHLAR,layer:T.BRICK,col:'none'});
+  g.box(1.64,0.71,0.08,{at:[0,0.46,z+0.31],color:0xfc872f,emit:1.75,col:'none'});
+  for(let i=0;i<6;i++)g.box(0.075,0.91,0.12,{at:[-0.76+i*0.30,0.53,z+0.36],color:IRON,layer:T.METAL,col:'none'});
+  return [0,h+1,0];
 }
 /** Slag ladle on a rail bogie, tipped slightly, glowing inside. */
 export function ladleCar(g: Geo, r: Rng) {
@@ -692,38 +710,39 @@ export function rivetPile(g: Geo, r: Rng, s = 1) {
   for (let i = 0; i < 9; i++) { const a = r.range(0, TAU), d = r.range(0.2, 1.4) * s; g.cyl(0.045, 0.03, 0.14, 4, { at: [Math.cos(a) * d, Math.max(0.03, 0.55 * s * (1 - d / (1.1 * s))) + 0.03, Math.sin(a) * d], rot: [r.range(0, 3), 0, r.range(0, 3)], color: r.chance(0.3) ? 0xc9973a : 0x9aa4ae, layer: T.METAL, col: 'none' }); }
 }
 /** Ribs of a half-built hull on a slipway. Length along X; returns nothing, draws ~len x 9 m. */
-export function hullFrame(g: Geo, r: Rng, len = 30, ribs = 9, plated = 0.45) {
-  const W = 4.6, H = 7.5;
-  // slipway cradle
-  g.box(len + 4, 0.5, 2.4, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.25, col: true });
-  for (let i = 0; i < 6; i++) g.box(0.5, 1.1, 7.5, { at: [-len / 2 + (i + 0.5) * (len / 6), 0.55, 0], color: 0x8a623a, layer: T.PLANKS, uvScale: 0.6, col: 'none' });
-  // keel
-  g.box(len, 0.7, 0.6, { at: [0, 1.35, 0], color: 0x5a3a2c, layer: T.METAL, col: 'none' });
-  for (let i = 0; i < ribs; i++) {
-    const t = i / (ribs - 1), x = -len / 2 + t * len;
-    const taper = Math.sin(clamp(t * 1.15, 0, 1) * Math.PI) * 0.55 + 0.45, w = W * taper, h = H * (0.72 + 0.28 * taper);
-    for (const s of [-1, 1]) {
-      // rib = 3 straight segments approximating the turn of the bilge
-      const pts: Array<[number, number]> = [[0, 1.4], [w * 0.62, 1.9], [w * 0.95, 1.4 + h * 0.42], [w, 1.4 + h]];
-      for (let k = 0; k < 3; k++) {
-        const [a0, b0] = pts[k], [a1, b1] = pts[k + 1], L = Math.hypot(a1 - a0, b1 - b0);
-        g.box(0.2, L + 0.1, 0.26, { at: [x, (b0 + b1) / 2, s * (a0 + a1) / 2], rot: [s * -Math.atan2(a1 - a0, b1 - b0), 0, 0], color: 0xa8451f, layer: T.METAL, col: 'none', jit: 0.08 });
-      }
-      // plating on the first part of the hull
-      if (t < plated && i < ribs - 1) {
-        const x1 = -len / 2 + ((i + 1) / (ribs - 1)) * len, tp2 = Math.sin(clamp(((i + 1) / (ribs - 1)) * 1.15, 0, 1) * Math.PI) * 0.55 + 0.45;
-        const wa = (w + W * tp2) / 2, seg = x1 - x;
-        g.box(seg + 0.1, h * 0.58, 0.1, { at: [(x + x1) / 2, 1.4 + h * 0.71, s * (wa * 0.985 + 0.1)], rot: [s * -0.03, s * Math.atan2((W * tp2 - w), seg) * -1, 0], color: 0x6e7781, layer: T.PLATE, uvScale: 0.3, col: 'none', jit: 0.08 });
-        g.box(seg + 0.1, h * 0.46, 0.1, { at: [(x + x1) / 2, 1.4 + h * 0.22, s * (wa * 0.8 + 0.1)], rot: [s * -0.62, s * Math.atan2((W * tp2 - w), seg) * -1, 0], color: 0x7b848e, layer: T.PLATE, uvScale: 0.3, col: 'none', jit: 0.08 });
+export function hullFrame(g: Geo, _r: Rng, len = 30, ribs = 9, plated = 0.45) {
+  const W=4.6, H=7.5;
+  g.box(len+4,0.5,2.4,{at:[0,0.25,0],color:ASHLAR,layer:T.BRICK,col:true});
+  for(let i=0;i<6;i++)g.box(0.64,1.1,7.5,{at:[-len/2+(i+0.5)*len/6,0.55,0],color:OAK,layer:T.TIMBER,col:'none'});
+  g.box(len,0.7,0.63,{at:[0,1.35,0],color:IRON,layer:T.METAL,col:'none'});
+  const strakes=[0,0.18,0.37,0.6,0.81,1];
+  type P=[number,number,number];
+  const point=(t:number,k:number,side:number):P=>{
+    const beam=W*(0.07+0.93*Math.pow(Math.sin(t*Math.PI),0.68));
+    const sheer=H*(0.82+0.18*Math.pow(2*t-1,2));
+    return [len*(t-0.5)+1.05*(2*t-1)*k,1.43+sheer*k,side*beam*Math.sin(Math.pow(k,0.68)*1.66)];
+  };
+  const raw=new Raw(g);
+  for(let i=0;i<ribs;i++){
+    const t=i/(ribs-1), next=(i+1)/(ribs-1);
+    for(const side of [-1,1]){
+      const pts=strakes.map(k=>point(t,k,side));
+      g.tube(pts,0.19,7,{curve:false,div:6,color:0x665344,layer:T.TIMBER,col:'none'});
+      if(i===ribs-1)continue;
+      for(const k of [0.37,0.81,1])g.tube([point(t,k,side),point(next,k,side)],k===1?0.145:0.087,6,{curve:false,div:1,color:k===1?OAK:IRON,layer:k===1?T.TIMBER:T.METAL,col:'none'});
+      if(t>=plated)continue;
+      for(let j=0;j<strakes.length-1;j++){
+        const k=strakes[j]+0.009,u=strakes[j+1],corners=[point(t,k,side),point(next,k,side),point(next,u,side),point(t,u,side)];
+        for(const p of corners)p[2]+=side*0.12;
+        if(side<0)corners.reverse();
+        raw.mat((i+j)%2?0x656a62:0x747770,T.PLATE);
+        raw.flatQuad(corners[0],corners[1],corners[2],corners[3],0.61);
+        raw.flatQuad(corners[3],corners[2],corners[1],corners[0],0.61,0.72);
       }
     }
-    // deck beam
-    g.box(0.18, 0.18, w * 2, { at: [x, 1.4 + h, 0], color: 0xa8451f, layer: T.METAL, col: 'none' });
-    void r;
+    if(i%2===0)g.tube([point(t,0.81,-1),point(t,0.81,1)],0.11,6,{curve:false,div:1,color:OAK,layer:T.TIMBER,col:'none'});
   }
-  // stringers
-  for (const s of [-1, 1]) for (const k of [0.45, 1]) g.box(len * 0.96, 0.14, 0.14, { at: [0, 1.4 + H * k * 0.9, s * W * (k === 1 ? 0.92 : 0.86)], color: 0x8a3a1c, layer: T.METAL, col: 'none' });
-  g.colBox(len, 6, W * 2, { at: [0, 4.4, 0] });
+  g.colBox(len,6,W*2,{at:[0,4.4,0]});
 }
 /** Flat rail wagon carrying steel plate. Along X. */
 export function flatcar(g: Geo, r: Rng) {
@@ -740,19 +759,24 @@ export function rails(g: Geo, len: number) {
   const n = Math.round(len / 0.9);
   for (let i = 0; i < n; i++) g.box(0.22, 0.1, 2.1, { at: [-len / 2 + (i + 0.5) * (len / n), 0.06, 0], color: 0x5a4632, layer: T.PLANKS, col: 'none', jit: 0.12 });
 }
-/** Tesla pylon: insulator column, stacked glowing coils, toroid cap. Returns local top. */
+/** A high-voltage bushing with overlapping porcelain sheds and a copper grading ring. */
 export function teslaPylon(g: Geo, h = 9, s = 1): [number, number, number] {
-  g.cyl(1.0 * s, 1.3 * s, 0.8, 8, { at: [0, 0.4, 0], color: PAL.concrete, layer: T.CONCRETE, col: true, grad: 0.7 });
-  g.cyl(0.36 * s, 0.6 * s, h - 0.8, 8, { at: [0, 0.8 + (h - 0.8) / 2, 0], color: 0x56667a, layer: T.METAL, uvScale: 0.4, col: 'none', grad: 0.7 });
-  const n = Math.round((h - 3) / 1.0);
-  for (let i = 0; i < n; i++) {
-    const t = i / n, y = 2 + t * (h - 3.2), r = (0.78 - t * 0.3) * s;
-    g.cyl(r, r, 0.26, 8, { at: [0, y, 0], color: i % 2 ? PAL.cyan : 0xd8e8f2, emit: i % 2 ? 1.5 : 0, layer: i % 2 ? T.FLAT : T.METAL, col: 'none' });
+  g.cylUp(1.0*s,1.3*s,0.8,8,{color:ASHLAR,layer:T.BRICK,col:true,grad:0.74});
+  g.cylUp(0.38*s,0.67*s,h-0.8,12,{at:[0,0.8,0],color:0x77523c,layer:T.METAL,col:'none'});
+  const n=Math.max(4,Math.floor((h-2)/(0.63*s)));
+  for(let i=0;i<n;i++){
+    const t=i/n, y=1.24+t*(h-1.72), radius=(0.92-0.38*t)*s;
+    g.cylUp(radius*0.95,radius*0.64,0.09*s,12,{at:[0,y,0],color:0x96958a,layer:T.TILE,col:'none'});
+    g.cylUp(radius*0.53,radius,0.29*s,12,{at:[0,y+0.08*s,0],color:i%5===0?0xb5ac98:0xc8bea5,layer:T.TILE,col:'none'});
   }
-  g.torus(1.0 * s, 0.34 * s, 5, 10, { at: [0, h, 0], rot: [Math.PI / 2, 0, 0], color: 0xb9c7d4, layer: T.METAL, col: 'none' });
-  g.sphere(0.42 * s, 6, 5, { at: [0, h + 0.5 * s, 0], color: 0x9ff3ff, emit: 2.8, col: 'none' });
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; g.box(0.1, 1.6, 0.1, { at: [Math.cos(a) * 1.0 * s, 0.9, Math.sin(a) * 1.0 * s], rot: [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5], color: PAL.slateDark, layer: T.METAL, col: 'none' }); }
-  return [0, h + 0.5 * s, 0];
+  g.torus(s,0.16*s,8,20,{at:[0,h,0],rot:[Math.PI/2,0,0],color:BRASS,layer:T.BRASS,col:'none'});
+  for(let i=0;i<3;i++){
+    const a=i*TAU/3;
+    g.tube([[0,h-0.45*s,0],[Math.cos(a)*s,h,Math.sin(a)*s]],0.08*s,5,{color:VERDIGRIS,layer:T.METAL,curve:false,div:1,col:'none'});
+  }
+  g.cylUp(0.17*s,0.29*s,0.69*s,8,{at:[0,h-0.25*s,0],color:BRASS,layer:T.BRASS,col:'none'});
+  g.sphere(0.18*s,8,6,{at:[0,h+0.5*s,0],color:0xa2c1b9,emit:0.44,col:'none'});
+  return [0,h+0.5*s,0];
 }
 /** Row of capacitor cans on a skid with a bus bar. Along X. */
 export function capacitorBank(g: Geo, n = 5) {
@@ -761,7 +785,7 @@ export function capacitorBank(g: Geo, n = 5) {
   for (let i = 0; i < n; i++) {
     const x = -len / 2 + (i + 0.5) * 1.15;
     g.cyl(0.4, 0.46, 2.1, 8, { at: [x, 1.35, 0], color: 0x5f7389, layer: T.METAL, uvScale: 0.5, col: 'none', grad: 0.75 });
-    g.cyl(0.47, 0.47, 0.14, 8, { at: [x, 1.25, 0], color: PAL.cyan, emit: 1.6, col: 'none' });
+    g.cyl(0.47, 0.47, 0.14, 8, { at: [x, 1.25, 0], color: VERDIGRIS, layer:T.METAL, col: 'none' });
     g.cyl(0.07, 0.07, 0.4, 5, { at: [x, 2.6, 0], color: 0xd8e8f2, col: 'none' });
   }
   g.box(len, 0.08, 0.08, { at: [0, 2.82, 0], color: 0xc9973a, layer: T.METAL, col: 'none' });
@@ -775,7 +799,7 @@ export function substation(g: Geo, r: Rng) {
     for (let i = 0; i < 6; i++) g.box(0.08, 2.0, 2.5, { at: [sx - 1.1 + i * 0.44, 1.6, 0], color: 0x43556a, layer: T.METAL, col: 'none' });
     for (const sz of [-0.6, 0, 0.6]) {
       for (let k = 0; k < 3; k++) g.cyl(0.18 - k * 0.03, 0.2 - k * 0.03, 0.2, 7, { at: [sx, 3.05 + k * 0.24, sz], color: k % 2 ? 0xd8e8f2 : 0x8a5a3c, col: 'none' });
-      g.sphere(0.09, 5, 4, { at: [sx, 3.75, sz], color: PAL.cyan, emit: 2.2, col: 'none' });
+      g.sphere(0.09, 5, 4, { at: [sx, 3.75, sz], color: BRASS, layer:T.BRASS, col: 'none' });
     }
     g.box(0.8, 0.5, 0.06, { at: [sx, 1.7, 1.14], color: r.chance(0.5) ? PAL.cyan : PAL.amber, emit: 1.5, col: 'none' });
   }
