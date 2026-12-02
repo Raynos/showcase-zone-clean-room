@@ -68,6 +68,10 @@ def leg(m, s, thigh, shin):
     m.strut((0, 0, 0), (0, -0.4, -0.05), 0.22, 0.2, 8)
     m.panel('bottom', texel=1.0)
     m.box(0.42, 0.3, 0.1, at=(0, -0.24, 0.19), rot=(0.1, 0, 0), bevel=0.03)
+    foundry.casting(m)
+    m.cyl(.145,.145,.45,12,at=(0,-.40,-.05),rot=(0,0,PI/2))
+    m.bone('boot'+('L' if s == 1 else 'R'), shin, (0,-.40,-.05))
+    m.push(at=(0,.40,.05))
     # boot: leather upper with a cuff and laces, steel toe cap, a treaded rubber sole
     m.fixed(LEATHER, surf='leather', rough=0.75, texel=1.1)
     m.box(0.52, 0.28, 0.8, at=(0, -0.5, 0.07), bevel=0.08)
@@ -81,6 +85,7 @@ def leg(m, s, thigh, shin):
     m.box(0.56, 0.07, 0.88, at=(0, -0.61, 0.07), bevel=0.02)
     for i in range(4):
         m.box(0.58, 0.035, 0.09, at=(0, -0.625, -0.29 + i * 0.24), bevel=0, lod=1)
+    m.pop()
 
 
 def arm(m, s, name):

@@ -141,7 +141,7 @@ export class Mob implements Hittable {
     this.scale = o.scale ?? o.elite?.scale ?? (bossy ? 1 : V.scale);
     this.rig = g.makeRobot(kind, {
       variant: this.variant, scale: this.scale,
-      groundAt: (kind === 'mite' || kind === 'pallet' || kind === 'welder') && o.floor == null ? (x, z) => g.terrain.h(x, z) : undefined,
+      groundAt: (kind === 'mite' || kind === 'pallet' || kind === 'welder' || kind === 'foreman') && o.floor == null ? (x, z) => g.terrain.h(x, z) : undefined,
     });
     this.radius = this.rig.radius; this.height = this.rig.height;
     this.hover = 0;

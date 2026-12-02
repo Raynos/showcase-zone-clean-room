@@ -19,7 +19,7 @@ export interface RobotLook {
   variant: RobotVariant;
   /** uniform scale multiplier on top of the kind's base size (elites ~1.5) */
   scale?: number;
-  /** Outdoor ground under a mite's feet or a crawler's tracks and tines. Interior floors and preview rigs are level. */
+  /** Outdoor ground under the robot's feet and working equipment. Interior floors and preview rigs are level. */
   groundAt?: (x: number, z: number) => number;
 }
 
