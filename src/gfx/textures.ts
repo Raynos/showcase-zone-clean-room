@@ -529,7 +529,7 @@ const PAINT: Record<number, Paint> = {
   [T.GRAVEL]: { file: 'quarry-trackbed', surface: 'quarry-trackbed-surface', bump: 1.15, rough: 0.86, contrast: 1.1 },
   [T.SAND]: { file: 'sand', bump: 0.8, rough: 0.92 },
   [T.BARK]: { file: 'bark', bump: 1.8, rough: 0.92, contrast: 1.3 },
-  [T.CANVAS]: { file: 'canvas', bump: 0.9, rough: 0.92 },
+  [T.CANVAS]: { file: 'woven-linen', surface: 'woven-linen-surface', bump: 1, rough: .92, hue: .15, contrast: .83 },
   [T.PLATE]: { file: 'plate', bump: 1.6, rough: 0.46, roughK: 0.5, metal: 0.8 },
   [T.TILE]: { file: 'tile', bump: 1.2, rough: 0.42, roughK: 0.5, metal: 0.35 },
   [T.PANEL]: { file: 'panel', bump: 1.3, rough: 0.46, roughK: 0.5, metal: 0.7, rust: true },
