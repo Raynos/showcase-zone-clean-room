@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
+import { kilnWorks, KILN_PASSAGE } from './park-kiln';
 import { grindBar, parkLights, parkPaving } from './parkworks';
 import { Rng, fmtTime } from '../../core/util';
 import type { Game } from '../../game';
@@ -146,6 +147,8 @@ export function build(game: Game) {
     paint(-66, 183.2, 78, 0.12, OXIDE);
   }
 
+  kilnWorks(chunks);
+
   // ---- features ----
   for (const f of PARK.feats) buildFeat(chunks.solid(f.cx, f.cz), f);
 
@@ -172,7 +175,9 @@ export function build(game: Game) {
     for (let x = fx0; x < PARK.gate.x0 - 0.1; x += 12) run(x, fz0, Math.min(12, PARK.gate.x0 - x), 0);
     for (let x = PARK.gate.x1; x < fx1 - 0.1; x += 12) run(x, fz0, Math.min(12, fx1 - x), 0);
     for (let x = fx0; x < fx1 - 0.1; x += 12) run(x, fz1, Math.min(12, fx1 - x), 0);
-    for (let z = fz0; z < fz1 - 0.1; z += 12) { run(fx0, z, Math.min(12, fz1 - z), -PI / 2); run(fx1, z, Math.min(12, fz1 - z), -PI / 2); }
+    for (let z = fz0; z < fz1 - .1; z += 12) run(fx1,z,Math.min(12,fz1-z),-PI/2);
+    for(const [from,to] of [[fz0,KILN_PASSAGE-1.35],[KILN_PASSAGE+1.35,fz1]])
+      for(let z=from;z<to-.1;z+=12)run(fx0,z,Math.min(12,to-z),-PI/2);
     // The kiln flues and open arcade stand on the far side of the coping.
     // Each bay sits on its own piece of terrain outside every board trajectory.
     const z=fz1+2.15;
