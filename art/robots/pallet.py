@@ -42,7 +42,8 @@ def pin(m, x, y, z, radius, width):
 def track(m, side):
     # Rails, continuous belt and individual track shoes. Both return runs are visible.
     x=side*.71
-    m.on('truck')
+    bogie='bogieL' if side>0 else 'bogieR'
+    m.bone(bogie,'bed')
     casting(m)
     m.strut((side*.39,.51,-.33),(x,.25,-.59),.11,.085,8)
     m.strut((side*.40,.46,-.73),(x,.24,-.76),.09,.073,8)
@@ -69,14 +70,20 @@ def track(m, side):
     pitch = 2 * (TRACK_STRAIGHT + PI*TRACK_RADIUS) / TRACK_SHOES
     for i in range(TRACK_SHOES):
         y,z,angle = shoe_station((i+.5)*pitch)
-        m.bone('shoe%s%02d' % ('L' if side > 0 else 'R', i),'truck',(x,y,z))
+        m.bone('shoe%s%02d' % ('L' if side > 0 else 'R', i),bogie,(x,y,z))
         m.push(rot=(angle,0,0))
         m.fixed(0x57564d,surf='metal',metal=.60,rough=.78,texel=1)
         m.box(.286,.025,pitch*.91,bevel=.004)
         m.fixed(0x878478,surf='metal',metal=.72,rough=.61,texel=.8)
-        m.strut((-.128,.014,-.014),(.128,.014,.011),.009,.009,5)
+        # Raised split grousers keep an open joint between shoes. Their
+        # bearing faces lie on the same pitch circle as the original chain.
+        for half in (-1,1):
+            m.box(.129,.014,pitch*.35,at=(half*.076,.017,half*.009),
+                  rot=(0,-.095,0),bevel=0)
+        m.fixed(0x504d43,surf='metal',metal=.68,rough=.69,texel=1)
+        m.cyl(.017,.017,.047,7,at=(side*.137,0,pitch*.39),rot=(0,0,PI/2))
         m.pop()
-    m.on('truck')
+    m.on(bogie)
     # The folded keeper rail sits behind the wheels, below the track's return run.
     # A narrow rail leaves daylight around the reduction hubs.
     casting(m)
@@ -432,7 +439,11 @@ def counterweight(m):
 
 def make():
     m=Model('pallet')
-    m.bone('truck',None,(0,0,0))
+    m.bone('bed')
+    # Cross-axle through the oscillating side frames.
+    casting(m)
+    m.strut((-.64,.322,-.515),(.64,.322,-.515),.094,.094,10)
+    m.bone('truck','bed')
     casting(m)
     m.loft([arch_station(z,w,t,b) for z,w,t,b in
             ((-.88,.32,.67,.36),(-.73,.43,.82,.27),(-.22,.47,.77,.24),(.27,.28,.49,.20))])
@@ -505,13 +516,32 @@ def make():
         m.bone('rod'+('L' if s>0 else 'R'),'truck',(s*.40,.26,.27))
         m.fixed(CHROME,surf='metal',metal=.92,rough=.31,texel=.9)
         m.cyl(.049,.049,1,12,at=(0,.50,0))
+        # Two lower telescoping reach guides resist side load on the lifting rams.
+        # Their rear pins are fixed to the crossmember; their clevises travel with the tines.
+        side='L' if s>0 else 'R'
+        m.on('truck')
+        casting(m)
+        m.box(.13,.21,.18,at=(s*.245,.30,-.365),bevel=.016)
+        m.bone('guide'+side,'truck',(s*.245,.313,-.327))
+        m.darkmetal(texel=1.15)
+        m.box(.092,.38,.109,at=(0,.19,0),bevel=.010)
+        m.paint('body2',texel=.9)
+        m.box(.111,.056,.128,at=(0,.35,0),bevel=.009)
+        m.bone('slide'+side,'truck',(s*.245,.21,.24))
+        m.steel(texel=1.1)
+        m.box(.065,1,.079,at=(0,.5,0),bevel=.004)
+        m.on('forks')
+        casting(m)
+        m.box(.105,.113,.13,at=(s*.245,.144,.247),bevel=.008)
+        pin(m,s*.245,.140,.27,.041,.135)
     for name,z in (('sprocket',-.74),('idler',-.29)):
         for s in (-1,1):
-            m.bone(name+('L' if s>0 else 'R'),'truck',(0,.248,z))
+            m.bone(name+('L' if s>0 else 'R'),'bogieL' if s>0 else 'bogieR',(0,.248,z))
             drive_wheel(m,s,name=='sprocket')
     # Rank is legible in outline and livery; hardware follows the body which carries it.
-    m.bone('opt_elite','truck',(0,0,0))
     for s in (-1,1):
+        side='L' if s>0 else 'R'
+        m.bone('opt_elite_'+side,'bogie'+side)
         # Bent walking-board over the chain: adequate clearance for the upper
         # run, flared return over the idler, open below for servicing both hubs.
         m.mat(slot='body2',surf='paint',metal=.41,rough=.68,emit=0,texel=1.15)
