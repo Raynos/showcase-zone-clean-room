@@ -1023,13 +1023,15 @@ function zipline(c: Ctx) {
   g.cylUp(0.04, 0.05, 1.3, 5, { at: [1.95, Y + 4.5, 2.0], color: IRON, layer: T.METAL, col: 'none' });
   // stair down the west side
   const n = 15, run = 4.6, rise = Y / n, tread = run / n, th = Math.atan2(Y, run), len = Math.hypot(Y, run), sw = 1.7;
-  for (let i = 0; i < n; i++) g.box(tread + 0.06, 0.07, sw, { at: [-2.15 - (i + 0.5) * tread, Y - (i + 1) * rise + 0.2 - 0.035, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.6, col: 'none' });
+  for (let i = 0; i < n; i++) g.box(tread + 0.06, 0.07, sw, { at: [-2.15 - (i + 0.5) * tread, Y - i * rise - 0.035, 0], color: 0xc49052, layer: T.PLANKS, uvScale: 0.6, col: i === 0 });
   for (const sz of [-1, 1]) {
     g.box(len, 0.3, 0.1, { at: [-2.15 - run / 2, Y / 2 - 0.05, sz * (sw / 2)], rot: [0, 0, th], color: TIMBER, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
     g.box(len, 0.09, 0.09, { at: [-2.15 - run / 2, Y / 2 + 1.05, sz * (sw / 2)], rot: [0, 0, th], color: wood, layer: T.PLANKS, uvScale: 0.3, col: 'none' });
     for (let i = 0; i <= 3; i++) { const t = i / 3; g.box(0.1, 1.1, 0.1, { at: [-2.15 - t * run, Y - t * Y + 0.5, sz * (sw / 2)], color: wood, layer: T.PLANKS, col: 'none' }); }
   }
-  g.colBox(len + 0.3, 0.3, sw, { at: [-2.15 - run / 2 + 0.1 - 0.15 * Math.sin(th), Y / 2 + 0.06 - 0.15 * Math.cos(th), 0], rot: [0, 0, th] });
+  // The top face passes through the centres of the nosings and ends flush
+  // with the first tread. A projecting upper end catches a descending capsule.
+  g.colBox(len, 0.3, sw, { at: [-2.15 - (run + tread) / 2 + 0.15 * Math.sin(th), Y / 2 - 0.15 * Math.cos(th), 0], rot: [0, 0, th] });
   g.push().translate(-7.4, 0, 1.5).rotateY(-PI / 2 + 0.3); signPost(g, 'ZIPLINE', { cell: 0.06, h: 2.0 }); g.pop();
   g.pop(); lg.pop();
   c.info.ziplineLanding = { x, y: Y, z };
