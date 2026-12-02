@@ -284,8 +284,16 @@ def make():
         crate(m, 0.92, 1.42, 1.3, at=(s * 2.02, 3.1, 0.18), rot=jit(0.04), tone=1, texel=1.1, braces='f')
         crate(m, 1.6, 0.85, 2.0, at=(s * 0.84, 0.33, 0.0), rot=jit(0.05), tone=(s + 1) // 2, texel=1.0, braces='f')
     # ---- the core: white-hot, in a bolted steel ring held by four clamps ---------------------
-    m.fixed(HOT, surf='glow', rough=0.4, emit=0.95, texel=1.2)
-    m.sphere(1.0, 16, 10, at=CORE)
+    # The pressure door exposes banked fuel behind three heavy firebars. The
+    # opening remains luminous at a distance while the iron bars read up close.
+    m.fixed(HOT, surf='glow', rough=0.54, emit=.58, texel=1.2)
+    m.sphere(1.0, 20, 10, at=CORE,scale=(1,1,.74))
+    for y in (-.52,0,.52):
+        extent=math.sqrt(1.0-y*y)
+        z=CORE[2]+.61+(1-abs(y))*.18
+        foundry.casting(m)
+        m.tube([(-extent,CORE[1]+y,z-.21),(-extent*.53,CORE[1]+y,z-.035),
+                (0,CORE[1]+y,z),(extent*.53,CORE[1]+y,z-.035),(extent,CORE[1]+y,z-.21)],.092,8)
     m.steel(texel=1.4)
     m.lathe([(1.08, 0.0), (1.08, 0.5), (1.2, 0.64), (1.42, 0.64), (1.5, 0.52), (1.5, 0.0)], 24,
             at=(CORE[0], CORE[1], CORE[2] - 0.08), rot=(PI / 2, 0, 0), cap=False)
@@ -368,19 +376,32 @@ def make():
         m.box(4.3, 0.08, 0.05, at=(0, y, 1.23), bevel=0)
 
     m.bone('furnace', 'root', (-40, CHY, 0))
-    m.fixed(FURNACE, surf='glow', rough=0.4, emit=1.2, texel=0.6)
-    m.sphere(1.12, 12, 7, at=CORE)
-    for i in range(11):
-        a, l = (i / 11) * PI * 2, 1.0 + ((i * 7) % 4) * 0.45
-        m.fixed(EMBER if i % 2 else FURNACE, surf='glow', rough=0.4, emit=0.95, texel=0.4)
-        m.cone(0.3, l, 5, at=(math.cos(a) * (1.3 + l / 2), CORE[1] + math.sin(a) * (1.3 + l / 2), 0.85 + (i % 2) * 0.25), rot=(0.25, 0, a - PI / 2))
-    for s in (-1, 1):
-        for i in range(3):
-            m.fixed(EMBER if i % 2 else FURNACE, surf='glow', rough=0.4, emit=0.9, texel=0.4)
-            m.cone(0.34 - i * 0.05, 1.6 + i * 0.5, 5, at=(s * (3.3 + i * 0.4), 4.9 + i * 0.25, -0.4 + i * 0.35), rot=(0, 0, -s * (0.1 + i * 0.16)))
-    m.fixed(FURNACE, surf='glow', rough=0.4, emit=0.9, texel=0.4)
-    for i in range(3):
-        m.cone(0.3, 1.5 + (i % 2) * 0.6, 5, at=(-1.1 + i * 1.1, 4.6, -1.4), rot=(-0.3, 0, 0))
+    # The last stage exposes the hot iron around the gaping fire mouth
+    # and both exhaust manifolds after the shoulder jackets have come off.
+    # Dark joints and burnt lips interrupt the firelight around the breach.
+    m.fixed(0xb34f28,surf='metal',rough=.77,metal=.37,emit=.19,texel=1.1)
+    m.lathe([(.96,-.06),(1.13,.02),(1.18,.17),(1.11,.30),(.90,.34),(.85,.27),(.89,.04)],
+            24,at=(0,CORE[1],.98),rot=(PI/2,0,0),cap=False)
+    m.fixed(0xdb8c43,surf='glow',rough=.38,emit=.63,texel=.7)
+    m.sphere(.88,18,10,at=(0,CORE[1],1.01),scale=(1,1,.26))
+    for i in range(8):
+        a = i * PI / 4 + .12
+        x, y = math.cos(a), math.sin(a)
+        foundry.casting(m)
+        m.strut((x*.84, CORE[1]+y*.84, 1.35), (x*1.11, CORE[1]+y*1.11, 1.32), .071, .15, 7)
+        if i % 2 == 0:
+            m.strut((x*1.08, CORE[1]+y*1.08, 1.30), (x*1.40, CORE[1]+y*1.40, 1.00), .12, .16, 7)
+    for side in (-1,1):
+        m.push(at=(side*3.35,3.55,-.24),rot=(-.12,0,-side*.29))
+        foundry.casting(m)
+        m.lathe([(.36,-.14),(.48,.04),(.49,.19),(.34,.24),(.34,1.33),
+                 (.45,1.39),(.45,1.55),(.32,1.59),(.27,1.50),(.27,1.17)],16,cap=False)
+        m.fixed(0xe59850,surf='glow',rough=.67,emit=.72,texel=.9)
+        m.cyl(.27,.27,.04,16,at=(0,1.24,0))
+        for y in (.57,.93):
+            m.fixed(0xad623c,surf='metal',rough=.66,metal=.48,emit=.14,texel=.7)
+            m.torus(.354,.050,16,5,at=(0,y,0))
+        m.pop()
 
     # ======================================================================================
     m.bone('head', 'root', (0, CHY + 4.25, 0.3))

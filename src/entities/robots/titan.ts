@@ -175,7 +175,7 @@ export function makeTitan(look: RobotLook): RobotRig {
           if (sd >= 1 || _p.y < -9) scale = 0;
         }
       } else if (L.kind === 3) scale = ph >= 2 ? 1 : 0;
-      else if (L.kind === 4) scale = furn * (1 + Math.sin(tm * 23) * 0.03);
+      else if (L.kind === 4) scale = furn * (1 + Math.sin(tm * 14) * 0.003);
       if (col > 0) {
         if (L.kind >= 3) scale *= Math.max(0, 1 - col * 5);
         else {
