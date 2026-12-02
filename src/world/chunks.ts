@@ -505,6 +505,10 @@ export class Chunks {
         const geo = new THREE.BufferGeometry();
         for (const [key, a] of Object.entries(c.mesh.geometry.attributes)) geo.setAttribute(key, a);
         geo.setIndex(new THREE.BufferAttribute(I, 1));
+        // The mirror uses a subset of this room's vertices. Their CPU arrays are released on
+        // first upload, so retain the room's bounds for the renderer's depth sort.
+        geo.boundingBox = c.mesh.geometry.boundingBox;
+        geo.boundingSphere = c.mesh.geometry.boundingSphere;
         const m = new THREE.Mesh(geo, mat);
         m.matrixAutoUpdate = false; m.castShadow = false;
         m.layers.set(MIRROR_LAYER); m.visible = false; m.frustumCulled = false;
