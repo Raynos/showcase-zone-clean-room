@@ -222,7 +222,13 @@ export class Renderer {
         // lit, pale colour is pushed toward its own hue; rich colour and deep shade are left as they are
         float vib = uVib * (1.0 - (mx - mn) / max(mx, 1e-3)) * smoothstep(0.02, 0.3, l);
         col = mix(vec3(l), col, (uSat + vib) * (1.0 - uDesat * 0.75));
-        col = (col - 0.5) * uContrast + 0.5;
+        // Pivot contrast around diffuse grey. An offset in linear RGB clips the
+        // separate channels of dark cloth and iron to zero before display encoding.
+        float grey = 0.18;
+        float value = clamp(l, 1e-5, 1.0 - 1e-5);
+        float odds = pow(value * (1.0 - grey) / ((1.0 - value) * grey), uContrast);
+        float graded = grey * odds / (1.0 - grey + grey * odds);
+        col *= graded / value;
         col *= mix(uShadowTint, uHighTint, smoothstep(0.0, 0.8, l)) * uTint;
         // vignette
         float r2 = dot(cc * vec2(1.0, 1.0 / max(uAspect, 0.6)) , cc * vec2(1.0, 1.0 / max(uAspect, 0.6)));
@@ -234,7 +240,7 @@ export class Renderer {
         col = mix(col, vec3(0.85, 0.05, 0.02), edge * uHurt * mix(0.75, 0.6, uHurtEdge));
         // a screen flash brightens toward its colour without flattening what is already on screen
         col += uFlash.rgb * uFlash.a * (1.0 - clamp(col, 0.0, 1.0)) * 0.6;
-        col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+        col = linearToOutputTexel(vec4(max(col, 0.0), 1.0)).rgb;
         // the toe: the darkest values sit on a coloured floor, so shade keeps its detail and its hue
         { float lg = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0); float k = 1.0 - lg; k *= k; col += uLift.rgb * (uLift.a * k * k); }
         // dither

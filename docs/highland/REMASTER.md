@@ -50,6 +50,8 @@ The seven eastern gates have oak and iron leaves that rise between guide rails. 
 
 The barrel roof visible above the Blast Wall belongs to the wagon works on the north road. Inside, an overhead lifting bridge runs between the stone piers and a spoked wheelset rests on chocks. On both low and medium, Rook walked from town through the side loading arch and out through both end portals. The follow camera kept a clear sightline in all 960 samples. [The approach and repair aisle](wagon-works.jpg)
 
+In the old display pass, the five darkest steps of a daylight grey ramp all rendered as 7 on an 8-bit scale. They now read 7, 14, 25, 35 and 45 on low and medium. Cloth folds, wheel spokes and timber grain stay distinct in shade. The captures use the same lighting and camera in each build. [Four in-game comparisons](shadow-detail.jpg) · [Renderer ramp check](../../tools/highland/check-shadow-detail.mjs)
+
 Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)
 
 A stack of removable iron counterweights sits over the crawler’s rear frame rails. Its battery hatch stays accessible beneath the carrier. Each lift ram has two hose couplings and a rigid return pipe. Across 960 sampled poses the flexible lines kept their cut lengths within 0.03 mm and cleared one another by at least 21 mm. [Rear assembly and raised forks](machines/pallet-service.jpg) · [Track and hose check](../../tools/highland/check-tracks.mjs)
