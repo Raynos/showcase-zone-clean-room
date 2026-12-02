@@ -243,7 +243,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/west-hover-park', hour: 15, title: 'The west: the hoverboard park',
     where: '(-67, 187), south-west of town; the board rack is at (-40, 159).',
     why: 'Kickers, a halfpipe, rails and a bowl for the hoverboard (src/world/west/hover.ts).',
-    async setup(G, g) { await MS.vista(G, g, -50, 190, -70, 188, { pitch: 0.3, zoom: 1.6 }); }, what: "A kick ramp and its handrail break up the long paved deck. The tree line and sheer quarry face rise beyond the park." },
+    async setup(G, g) { await MS.vista(G, g, -50, 190, -70, 188, { pitch: 0.3, zoom: 1.6 }); }, what: "Separate steel plates follow the curved ramp beneath the brass grind rail. Saw-cut concrete slabs lead to two-headed floodlights and a kiln banner at the far fence." },
   { id: 'zone/west-movers-run', hour: 13, title: 'The west: the movers run',
     where: '(-70, 96): moving platforms, lifts and conveyors.',
     why: 'A timed platform course (src/world/west/moversrun.ts).',
@@ -638,7 +638,7 @@ const MEDIA_SHOTS = [
       G.cam(MPI + 0.5, 0.22, 1.0);
       g.input.stick = { active: true, ox: 86, oy: 724, x: 0, y: -1 };
       await G.secs(1.4); G.quiet();
-    }, what: 'On the hoverboard in the board park: the hero crouched on the board, cyan guide lines, a cone, the SOUTH ROAD sign, the distance to the next ring.' },
+    }, what: 'Rook rides past a cone on worn concrete. Painted arrows mark the approach and the South Road sign is visible beyond the fence.' },
   { id: 'features/first-person-rifle', hour: 12.5, title: 'First person: a rifle aimed',
     where: 'Pallet Docks, aiming down the Rivet Rifle sights.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
     async setup(G, g) {

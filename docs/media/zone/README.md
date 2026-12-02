@@ -390,7 +390,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A kick ramp and its handrail break up the long paved deck. The tree line and sheer quarry face rise beyond the park.
+- **What:** Separate steel plates follow the curved ramp beneath the brass grind rail. Saw-cut concrete slabs lead to two-headed floodlights and a kiln banner at the far fence.
 - **Where:** (-67, 187), south-west of town; the board rack is at (-40, 159).
 - **Why:** Kickers, a halfpipe, rails and a bowl for the hoverboard (src/world/west/hover.ts).
 

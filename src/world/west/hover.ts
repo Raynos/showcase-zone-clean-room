@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
+import { grindBar, parkLights, parkPaving } from './parkworks';
 import { Rng, fmtTime } from '../../core/util';
 import type { Game } from '../../game';
 import { playDt } from '../../systems/playclock';
@@ -48,7 +49,7 @@ function buildFeat(g: Geo, f: Feat) {
       side(rectSkirt(xs, zs, f.f, { x0: true, x1: true, z1: true }), PAL.orangeDeep, T.PANEL);
       // lip stripe + side rails so the launch edge reads
       g.box(p.W + 0.1, 0.07, 0.5, { at: [0, p.H * 0.985 - 0.02, f.hz - 0.26], rot: [-Math.atan(1.7 * p.H / p.L), 0, 0], color: PAL.yellow, layer: T.STRIPE, uv: 'fit' });
-      for (const sx of [-1, 1]) g.box(0.12, 0.12, 0.6, { at: [sx * f.hx, p.H + 0.05, f.hz - 0.3], color: PAL.cyan, emit: 1.6 });
+      for (const sx of [-1, 1]) g.box(0.12, 0.12, 0.6, { at: [sx * f.hx, p.H + 0.05, f.hz - 0.3], color: BRASS, layer: T.METAL });
       g.push().translate(0, p.H * 0.5, f.hz + 0.03); pixelText(g, '>>>', 0.12, { color: PAL.cream, emit: 0.5 }); g.pop();
     } else if (f.kind === 'lander') {
       const xs = [-f.hx, f.hx], zs = [...range(-f.hz, -f.hz + p.L * 0.12, 4), ...range(-f.hz + p.L * 0.3, f.hz, 9)];
@@ -58,13 +59,26 @@ function buildFeat(g: Geo, f: Feat) {
       for (let i = 0; i < 3; i++) { const z = -f.hz + p.L * (0.42 + i * 0.15); g.box(p.W * 0.5, 0.03, 0.22, { at: [0, f.f(0, z) + 0.035, z], rot: [Math.atan2(f.f(0, z - 0.3) - f.f(0, z + 0.3), 0.6), 0, 0], color: PAL.orange, emit: 0.35 }); }
     } else if (f.kind === 'funbox') {
       const zs = [...range(-f.hz, -f.hz + p.ramp, 7), ...range(f.hz - p.ramp, f.hz, 7)], xs = [-f.hx, f.hx];
-      top(gridPatch(xs, zs, f.f), DECK, T.PLATE, 0.4);
+      top(gridPatch(xs, zs, f.f), IRON, T.METAL, 0.32);
+      // The deck plates follow the same curved profile as the collision mesh.
+      // Their inset margins expose the frame along each joint.
+      const ends = [-f.hz, -f.hz + p.ramp, 0, f.hz - p.ramp, f.hz];
+      for (let j = 1; j < ends.length; j++) {
+        const z0 = ends[j - 1] + .025, z1 = ends[j] - .025;
+        const samples = [z0, ...zs.filter(z => z > z0 && z < z1), z1];
+        for (const side of [-1, 1]) {
+          const edges = side < 0 ? [-f.hx + .04, -.03] : [.03, f.hx - .04];
+          addPatch(g, gridPatch(edges, samples, (x, z) => f.f(x, z) + .013), {
+            color: j % 2 ? 0x92897d : 0x9b9286, layer: T.PLATE, uvScale: .86,
+          });
+        }
+      }
       side(rectSkirt(xs, zs, f.f, { x0: true, x1: true }), PAL.orangeDeep, T.PANEL);
       for (const sx of [-1, 1]) g.box(0.14, 0.14, p.L - p.ramp * 2, { at: [sx * (f.hx - 0.05), p.H + 0.02, 0], color: PAL.steel, layer: T.METAL });
     } else if (f.kind === 'quarter') {
       const w = f.hx * 2, xs = [...arcNodes(p.R).map((d) => -f.hx + d), f.hx], zs = range(-f.hz, f.hz, 6);
       const nA = xs.length - 1;
-      top(gridPatch(xs.slice(0, nA), zs, f.f), CONCRETE, T.CONCRETE, 0.22);
+      top(gridPatch(xs.slice(0, nA), zs, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
       top(gridPatch(xs.slice(nA - 1), zs, f.f), DECK, T.PLATE, 0.4);
       side(rectSkirt(xs, zs, f.f, { x1: true, z0: true, z1: true }), PAL.slateDark, T.PANEL);
       g.cyl(0.075, 0.075, p.L, 8, { at: [-f.hx + p.run, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: 0xb49a75, layer: T.METAL });
@@ -77,7 +91,7 @@ function buildFeat(g: Geo, f: Feat) {
       const W1 = p.F, W2 = p.F + p.run, W3 = W2 + p.deck, W4 = f.hx, zs = range(-f.hz, f.hz, 14);
       const tr = arcNodes(p.R);
       const mid = [...tr.slice().reverse().map((d) => -W1 - d), ...range(-W1, W1, 4).slice(1, -1), ...tr.map((d) => W1 + d)];
-      top(gridPatch(mid, zs, f.f), CONCRETE, T.ROCK, 0.24);
+      top(gridPatch(mid, zs, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
       for (const sx of [-1, 1]) {
         const dk = sx < 0 ? [-W3, -W2] : [W2, W3], bk = sx < 0 ? [-W4, -W3] : [W3, W4];
         top(gridPatch(dk, zs, f.f), DECK, T.PLATE, 0.4);
@@ -92,14 +106,9 @@ function buildFeat(g: Geo, f: Feat) {
       // painted flat-bottom markings
       g.box(0.12, 0.02, p.L - 2, { at: [0, 0.02, 0], color: 0xada68b, emit: 0.06 });
       for (const sz of [-1, 1]) g.box(W1 * 2, 0.02, 0.3, { at: [0, 0.02, sz * (f.hz - 0.4)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
-      for (const sz of [-1, 1]) {
-        g.push().translate(0, p.H * 0.55, sz * (f.hz + 0.03)); if (sz < 0) g.rotateY(PI);
-        pixelText(g, 'HALFPIPE', 0.16, { color: PAL.amber, emit: 0.9 });
-        g.pop();
-      }
     } else if (f.kind === 'bowl') {
       const r0 = p.F, r1 = p.F + p.run, r2 = r1 + p.deck, r3 = p.Rout, seg = 44;
-      top(polarPatch([0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map((d) => r0 + d)], seg, f.f), CONCRETE, T.ROCK, 0.24);
+      top(polarPatch([0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map((d) => r0 + d)], seg, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
       top(polarPatch([r1, r2], seg, f.f), DECK, T.PLATE, 0.4);
       top(polarPatch([r2, r2 + (r3 - r2) * 0.5, r3], seg, f.f), WOOD, T.PLANKS, 0.5);
       g.torus(r1, 0.08, 6, 44, { at: [0, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: BRASS, layer: T.METAL });
@@ -122,7 +131,9 @@ export function build(game: Game) {
   // ---- slab ----
   {
     const g = chunks.solid(mx, mz), w = PARK.sx1 - PARK.sx0, d = PARK.sz1 - PARK.sz0;
-    g.box(w, 0.5, d, { at: [mx, base - 0.25, mz], color: 0xbdb5a4, layer: T.CONCRETE, uvScale: 0.14, col: true });
+    g.colBox(w, 0.5, d, { at: [mx, base - 0.25, mz] });
+    g.box(w, 0.48, d, { at: [mx, base - 0.26, mz], color: 0x706a60, layer: T.YARD_CONCRETE, uvScale: 0.2, col: 'none' });
+    parkPaving(g);
     // kerb
     for (const [x, z, bw, bd] of [[mx, PARK.sz0, w + 0.6, 0.5], [mx, PARK.sz1, w + 0.6, 0.5], [PARK.sx0, mz, 0.5, d], [PARK.sx1, mz, 0.5, d]] as const)
       g.box(bw, 0.62, bd, { at: [x, base - 0.27, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.5 });
@@ -130,9 +141,9 @@ export function build(game: Game) {
     const paint = (x: number, z: number, pw: number, pd: number, color: number, emit = 0) => g.box(pw, 0.03, pd, { at: [x, base + 0.012, z], color, emit, layer: T.FLAT });
     paint(-66,167.2,64,0.12,CHALK); paint(-66,172.8,64,0.12,CHALK);
     for (let x = -36; x > -100; x -= 8) { if (PARK.feats.some((f) => f.kind !== 'pipe' && f.kind !== 'bowl' && Math.abs(x - f.cx) < f.hz + 1.5 && Math.abs(170 - f.cz) < 4)) continue; g.push().translate(x, base + 0.03, 170).rotateX(-PI / 2).rotateZ(PI / 2); pixelText(g, '>', 0.3, { color: PAL.orange, emit: 0.4, depth: 0.02 }); g.pop(); }
-    g.torus(5.6, 0.1, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: PAL.orange, emit: 0.5 });
-    g.torus(4.8, 0.05, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: PAL.cyan, emit: 0.9 });
-    paint(-66, 183.2, 78, 0.12, PAL.orange, 0.3);
+    g.torus(5.6, 0.1, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: OXIDE });
+    g.torus(4.8, 0.05, 4, 48, { at: [-58.5, base + 0.02, 207], rot: [PI / 2, 0, 0], color: CHALK });
+    paint(-66, 183.2, 78, 0.12, OXIDE);
   }
 
   // ---- features ----
@@ -141,13 +152,7 @@ export function build(game: Game) {
   // ---- rails ----
   for (const rail of PARK.rails) {
     const mid = rail.pts[rail.pts.length >> 1], g = chunks.solid(mid.x, mid.z);
-    const step = Math.max(1, Math.round(rail.pts.length / Math.max(4, rail.len / 1.2)));
-    const pts: Array<[number, number, number]> = [];
-    for (let i = 0; i < rail.pts.length; i += step) pts.push([rail.pts[i].x, rail.pts[i].y, rail.pts[i].z]);
-    const last = rail.pts[rail.pts.length - 1];
-    if (pts[pts.length - 1][0] !== last.x || pts[pts.length - 1][2] !== last.z) pts.push([last.x, last.y, last.z]);
-    g.tube(pts, 0.07, 7, { color: IRON, layer: T.METAL, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
-    g.tube(pts.map((q) => [q[0], q[1] + 0.065, q[2]] as [number, number, number]), 0.022, 5, { color: BRASS,layer:T.METAL, div: pts.length * 3, curve: rail.name === 'Snake' || rail.name === 'Rainbow' });
+    grindBar(g, rail);
     // posts
     const n = Math.max(2, Math.round(rail.len / 2.6));
     for (let i = 0; i <= n; i++) {
@@ -187,14 +192,20 @@ export function build(game: Game) {
     }
     // floodlight masts at the corners and mid-sides
     for (const [x, z] of [[fx0, fz0], [fx1, fz0], [fx0, fz1], [fx1, fz1], [fx0, mz], [fx1, mz], [-58.5, fz1]] as const) {
-      const g = chunks.solid(x, z), ix = Math.sign(mx - x), iz = Math.sign(mz - z);
-      g.at(x, base, z, 0, () => {
-        g.cyl(0.16, 0.24, 9, 8, { at: [0, 4.5, 0], color: PAL.slateDark, layer: T.METAL, col: true, grad: 0.7 });
-        g.box(0.8, 0.6, 0.8, { at: [0, 0.3, 0], color: PAL.concrete, layer: T.CONCRETE });
-        g.box(0.5, 0.4, 0.5, { at: [0, 3.2, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
-        g.box(1.9, 0.9, 0.3, { at: [ix * 0.3, 9.2, iz * 0.3], rot: [0, Math.atan2(ix, iz || 0.001), 0], color: PAL.slateDeep, layer: T.PANEL });
-        for (let k = -1; k <= 1; k++) g.sphere(0.22, 8, 6, { at: [ix * 0.42 + (iz ? k * 0.55 : 0), 9.2, iz * 0.42 + (iz ? 0 : k * 0.55)], color: 0xfff1d0, emit: 2.6 });
-      });
+      const g = chunks.solid(x, z), yaw = Math.atan2(mx - x, mz - z);
+      g.at(x, base, z, yaw, () => parkLights(g));
+      if (x === fx0 || z === fz1) {
+        g.at(x, base, z, yaw, () => {
+          g.cyl(.06, .06, 1.68, 8, { at: [.78, 7.2, 0], rot: [0, 0, PI / 2], color: IRON, layer: T.METAL, col: 'none' });
+          g.tube([[0, 6.35, 0], [1.28, 7.16, 0]], .045, 6, { curve: false, color: IRON, layer: T.METAL, col: 'none' });
+        });
+        const leaf = chunks.leaf(x, z);
+        leaf.at(x, base, z, yaw, () => {
+          leaf.push().translate(.92, 7.2, 0);
+          cloth(leaf, 2.65, 1.24, z === fz0 ? OXIDE : 0x976339, 'banner', .23, CHALK);
+          leaf.pop();
+        });
+      }
     }
   }
   // entrance arch

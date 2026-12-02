@@ -8,9 +8,9 @@ export const T = {
   FLAT: 0, METAL: 1, PLANKS: 2, CRATE: 3, CONCRETE: 4, COBBLE: 5, BRICK: 6, ROOF: 7,
   STRIPE: 8, CANVAS: 9, ROCK: 10, GRASS: 11, DIRT: 12, PLATE: 13, GRATE: 14, BARK: 15,
   GRAVEL: 16, TILE: 17, RUBBER: 18, LEAF: 19, PAVER: 20, PLASTER: 21, CRATE2: 22, PANEL: 23,
-  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29, STRAW: 30, ENDGRAIN: 31,
+  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29, STRAW: 30, ENDGRAIN: 31, YARD_CONCRETE: 32,
 } as const;
-export const LAYER_COUNT = T.ENDGRAIN + 1;
+export const LAYER_COUNT = T.YARD_CONCRETE + 1;
 
 const S = 256; // texel size of each layer
 
@@ -143,6 +143,14 @@ def(T.CONCRETE, 0.9, (u, v, o) => {
   o.h = (0.6 + n * 0.25 - poreMask * 0.4) * (0.6 + 0.4 * seam);
   o.a = (0.8 + n * 0.14 + big * 0.1 - poreMask * 0.2) * (0.8 + 0.2 * seam);
   o.r = 0.86 + n * 0.1;
+});
+// Ground aggregate, with the joints cut into the geometry of the individual pours.
+def(T.YARD_CONCRETE, 1.1, (u, v, o) => {
+  const wear = tfbm(u, v, 5, 4, 919);
+  const grain = tnoise(u * 80, v * 80, 80, 83);
+  o.h = wear * .18 + grain * .11;
+  o.a = .72 + .28 * wear + .13 * grain;
+  o.r = .69 + .21 * wear;
 });
 // COBBLE: rounded stones
 def(T.COBBLE, 2.6, (u, v, o) => {
@@ -522,6 +530,7 @@ const PAINT: Record<number, Paint> = {
   [T.CRATE2]: { file: 'crate2', bump: 1.4, rough: 0.8, roughK: 0.2, contrast: 1.35 },
   [T.PLASTER]: { file: 'plaster', bump: 0.7, rough: 0.9, roughK: 0.1, contrast: 1.4 },
   [T.METAL]: { file: 'metal', bump: 1.0, rough: 0.34, roughK: 0.5, metal: 0.9, rust: true, hue: 1, contrast: 1.2 },
+  [T.YARD_CONCRETE]: { file: 'yard-concrete', surface: 'yard-concrete-surface', bump: 1.0, rough: 0.83, contrast: 1.22, hue: 0.48 },
   [T.CONCRETE]: { file: 'concrete', bump: 0.9, rough: 0.88, roughK: 0.15, contrast: 1.5 },
   [T.ROCK]: { file: 'quarry-limestone', bump: 1.35, rough: 0.92, roughK: 0.12, contrast: 1.16 },
   [T.DIRT]: { file: 'quarry-loam', surface: 'quarry-loam-surface', bump: 0.8, rough: 0.88, contrast: 1.04 },

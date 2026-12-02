@@ -12,6 +12,7 @@ White Sandstone Blocks 02 (Rob Tuytel): https://polyhaven.com/a/white_sandstone_
 Sandstone Cracks (Rob Tuytel): https://polyhaven.com/a/sandstone_cracks
 Weathered Brown Planks (Dimitrios Savva, Rico Cilliers): https://polyhaven.com/a/weathered_brown_planks
 Rough Wood (Rob Tuytel): https://polyhaven.com/a/rough_wood
+Damaged Concrete Floor 01 (Rob Tuytel): https://polyhaven.com/a/concrete_floor_damaged_01
 Rough Linen (colormass, Rico Cilliers): https://polyhaven.com/a/rough_linen
 """
 import sys
@@ -28,6 +29,7 @@ materials = {
     "weathered_brown_planks": "yard-planks",
     "rough_wood": "hewn-timber",
     "rough_linen": "woven-linen",
+    "concrete_floor_damaged_01": "yard-concrete",
 }
 for asset in sys.argv[2:] or materials:
     name = materials[asset]

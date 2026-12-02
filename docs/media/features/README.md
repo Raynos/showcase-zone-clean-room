@@ -251,7 +251,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** On the hoverboard in the board park: the hero crouched on the board, cyan guide lines, a cone, the SOUTH ROAD sign, the distance to the next ring.
+- **What:** Rook rides past a cone on worn concrete. Painted arrows mark the approach and the South Road sign is visible beyond the fence.
 - **Where:** The board rack at (-40, 159); the hoverboard park (-67, 187).
 - **Why:** Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).
 
