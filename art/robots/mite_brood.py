@@ -19,6 +19,12 @@ def rack(m, variant):
     for z in (-.186, .182):
         m.fixed(0x686c62, surf='metal', metal=.71, rough=.55, texel=.8)
         m.box(.435, .025, .025, at=(0, .004, z), bevel=.003)
+    # The red, replaceable keeper bars lean back with the loaded tray.
+    m.fixed(0x9a5036, surf='paint', metal=.45, rough=.58, texel=.9)
+    for x in (-.207, .207):
+        m.strut((x, .015, .182), (x, .098, .177), .012, .010, 6)
+    for y in (.051, .092):
+        m.strut((-.21, y, .180), (.21, y, .180), .009, .009, 7)
 
     # Stagger port and starboard pairs so the rear crowns show above the fronts.
     for i, (x, z) in enumerate(((-.123, .095), (.123, .095), (-.123, -.092), (.123, -.092))):
@@ -40,16 +46,17 @@ def larva(m, i):
     # A jointed survey bug folded into its shoe. The glass sits between two
     # stamped mandibles; the folded legs leave a black seam along its carapace.
     m.darkmetal(texel=.85)
-    m.box(.133, .065, .14, at=(0, .040, -.001), bevel=.021)
-    colors = (0xb5753d, 0x467b80, 0x758b8c, 0xc68c45)
+    m.box(.128, .082, .132, at=(0, .049, -.002), bevel=.018)
+    colors = (0xc28d48, 0x557685, 0x697e8e, 0xaf573a)
     m.fixed(colors[i], surf='paint', metal=.37, rough=.55, texel=1.05)
-    m.sphere(.077, 10, 6, at=(0, .077, -.013), scale=(.94, .94, .95))
-    m.fixed(0xb49d72, surf='metal', metal=.65, rough=.52, texel=.8)
-    m.box(.024, .016, .089, at=(0, .143, -.012), rot=(.1, 0, 0), bevel=.005)
+    for y, radius in ((.040,.060), (.071,.066), (.101,.071)):
+        m.cyl(radius, radius*.93, .028, 10, at=(0,y,-.003), scale=(1,1,.94), bevel=.003)
+    m.fixed(0x506581 if i in (0, 2) else colors[i], surf='paint', metal=.34, rough=.46, texel=1)
+    m.sphere(.074, 10, 6, at=(0, .123, -.008), scale=(1, .73, .96))
     m.fixed(0x293632, surf='metal', metal=.55, rough=.47, texel=.8)
-    m.cyl(.039, .043, .034, 10, at=(0, .083, .050), rot=(PI/2, 0, 0))
-    m.fixed(0xffbb65, surf='glass', metal=.15, rough=.22, emit=.48, texel=.7)
-    m.sphere(.028, 8, 4, at=(0, .084, .067), scale=(1, .78, .38))
+    m.cyl(.030, .034, .022, 10, at=(0, .129, .057), rot=(PI/2, 0, 0))
+    m.fixed(0xe9b876, surf='glass', metal=.18, rough=.24, emit=.30, texel=.7)
+    m.sphere(.019, 8, 4, at=(0, .130, .069), scale=(1, .85, .44))
     for side in (-1, 1):
         m.fixed(0x948468, surf='metal', metal=.69, rough=.48, texel=.8)
         m.strut((side*.047,.096,-.033), (side*.077,.054,.032), .013,.011,5)
