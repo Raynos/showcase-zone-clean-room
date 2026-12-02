@@ -2,6 +2,7 @@ import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import type { Chunks } from '../chunks';
 import { face, Raw, slab, wallLantern } from '../props';
+import { brickColour, kilnBrickwork, stokeSpandrels } from './park-brickwork';
 import { stoneArch } from './millwork';
 
 type Point=[number,number,number];
@@ -10,7 +11,7 @@ const stone={color:0xa9a18c,layer:T.FREESTONE,uvScale:.78,col:true};
 const iron={color:0x525751,layer:T.METAL,uvScale:.76,col:false};
 const rim={...iron,color:0x948a6e};
 const oak={color:0x907955,layer:T.TIMBER,uvScale:.73,col:false};
-const clay={color:0xaca59b,layer:T.REDBRICK,uvScale:.96};
+const clay={color:0x938777,layer:T.FREESTONE,uvScale:.92,firebrick:true};
 const tile={color:0x94634b,layer:T.ROOF,uvScale:.69};
 const tau=pi*2;
 export const KILN={x:-116.70,z:174.8,base:.77};
@@ -18,14 +19,14 @@ const shed={x:-118.45,z:190.28,deck:1.28,bay:4.80,half:3.05};
 
 /** Circular masonry retains a level mortar bed; the shoulder draws in above
  * the iron bonds. The cut at the bottom is the actual open stoking mouth. */
-function shell(g:Geo,y0:number,y1:number,r0:number,r1:number,material:{color:number;layer:number;uvScale:number},open=0) {
+function shell(g:Geo,y0:number,y1:number,r0:number,r1:number,material:{color:number;layer:number;uvScale:number;firebrick?:boolean},open=0) {
   const r=new Raw(g),segments=32,arc=tau-2*open;
   const pt=(a:number,rad:number,y:number):Point=>[rad*Math.sin(a),y,rad*Math.cos(a)];
   const width=.29;
   for(let i=0;i<segments;i++){
     const a=open+arc*i/segments,b=open+arc*(i+1)/segments;
     const a0=pt(a,r0,y0),b0=pt(b,r0,y0),b1=pt(b,r1,y1),a1=pt(a,r1,y1);
-    r.mat(material.color,material.layer);
+    r.mat(material.firebrick?brickColour(0,0,(y0+y1)/2):material.color,material.layer);
     const u=i*arc*(r0+r1)*.5/segments*material.uvScale;
     face(r,[a0,b0,b1,a1],material.uvScale,.98,u,y0*material.uvScale);
     face(r,[pt(b,r0-width,y0),pt(a,r0-width,y0),pt(a,r1-width,y1),pt(b,r1-width,y1)],material.uvScale,.67,u,y0*material.uvScale);
@@ -35,6 +36,7 @@ function shell(g:Geo,y0:number,y1:number,r0:number,r1:number,material:{color:num
       face(r,i===0?pts.reverse():pts,.76,.84);
     }
   }
+  if(material.firebrick)kilnBrickwork(g,y0,y1,r0,r1,open);
   // A course of inclined staves hugs the shell without filling its mouth.
   const sides=16,step=arc/sides,mid=(r0+r1)/2-width/2;
   for(let i=0;i<sides;i++){
@@ -71,16 +73,38 @@ function stokeDoor(g:Geo) {
     slab(g,[[x0,y0,f],[x0,3.45,f],[x1,3.45,f],[x1,y1,f]],[0,0,-.65],clay,clay);
     g.colBox(x0-x1,3.45-(y0+y1)/2,.65,{at:[(x0+x1)/2,(3.45+(y0+y1)/2)/2,f-.325]});
   }
-  // The arched outer recess is deep enough for a worker to stand in it.
-  // The firedoor is at its back, with a closed lower leaf and open dampers.
-  g.box(2.8,2.57,.18,{...iron,at:[0,1.28,-.94],col:true,bevel:.055});
-  for(const x of [-.90,0,.90])g.box(.084,2.23,.12,{...iron,at:[x,1.20,-.78]});
-  for(const y of [.31,.92,1.73,2.30])g.box(2.56,.085,.13,{...rim,at:[0,y,-.78]});
-  for(let k=0;k<7;k++){
-    const x=(k-3)*.31;
-    g.box(.245,.24,.065,{at:[x,1.50,-.829],color:k%3?0xb36338:0xd3904f,emit:.76,col:false});
-    g.beam([x-.09,1.46,-.75],[x+.09,1.57,-.75],.059,.06,iron);
+  stokeSpandrels(g,rx+w,ry+w,spring);
+  // The closed lower firedoor bears against an outer cast frame. Looking
+  // through its slotted damper reveals the hot throat behind the shutter.
+  g.colBox(2.80,2.57,.18,{at:[0,1.28,-.94]});
+  g.box(2.78,2.60,.13,{...iron,at:[0,1.29,-1.10],bevel:.050});
+  for(const side of [-1,1]){
+    g.box(.255,2.58,.31,{...iron,at:[side*1.28,1.29,-.96],bevel:.038});
+    for(const y of [.27,.89,1.76,2.34])g.cyl(.043,.045,.037,6,{...rim,
+      at:[side*1.28,y,-.788],rot:[pi/2,0,0]});
   }
+  g.box(2.48,.20,.30,{...iron,at:[0,2.48,-.96],bevel:.029});
+  g.box(2.29,.84,.18,{...iron,at:[0,.71,-.907],color:0x737066,bevel:.052});
+  g.box(2.28,.66,.18,{...iron,at:[0,1.99,-.907],color:0x696a60,bevel:.041});
+  for(const y of [.41,.97]){
+    g.box(.42,.12,.075,{...rim,at:[-.88,y,-.787],bevel:.019});
+    g.cyl(.073,.073,.24,8,{...iron,at:[-1.055,y,-.748]});
+  }
+  for(const y of [1.19,1.62])g.box(2.35,.12,.28,{...iron,at:[0,y,-.931],bevel:.025});
+  g.box(2.24,.35,.035,{at:[0,1.405,-1.016],color:0x9e4829,emit:.37,col:false});
+  for(let j=0;j<13;j++){
+    const x=(j-6)*.166;
+    g.box(.124,.07+(j%3)*.038,.066,{at:[x,1.27+(j%2)*.025,-.977],color:j%3?0xbf6433:0xd38a42,emit:.67,col:false,bevel:.014});
+    g.box(.059,.335,.088,{...iron,at:[x,1.407,-.861],rot:[0,0,-.22],bevel:.012});
+  }
+  // Quarter-turn catch and the handwheel sit ahead of the hinged leaf.
+  g.cyl(.082,.090,.20,12,{...rim,at:[.72,.84,-.737],rot:[pi/2,0,0]});
+  g.torus(.213,.035,6,18,{...rim,at:[.72,.84,-.628]});
+  for(let i=0;i<3;i++){
+    const a=i*tau/3;
+    g.beam([.72,.84,-.628],[.72+.19*Math.cos(a),.84+.19*Math.sin(a),-.628],.040,.042,iron);
+  }
+  g.box(.335,.071,.07,{...rim,at:[.94,.84,-.782]});
   g.box(3.05,.13,2.25,{...stone,at:[0,.018,-.035],color:0x78766a,bevel:.025});
   for(const x of [-.52,.52])g.box(.072,.045,2.36,{...rim,at:[x,.10,-.03],col:false});
 }
@@ -109,6 +133,26 @@ function bottle(g:Geo) {
   });
 }
 
+// A tile dries on edge across the rack's two laths. The curved pan and
+// raised roll show up in silhouette, especially against the open aisle.
+function pantile(g:Geo,tint:number){
+  const raw=new Raw(g),profile=[[-.27,.020],[-.22,-.013],[-.12,-.039],[0,-.047],[.095,-.036],[.153,-.004],[.19,.056],[.222,.079],[.25,.066],[.273,.034]];
+  const sample=(i:number,y:number,back=false):Point=>[profile[i][1]-(back?.041:0),y,profile[i][0]];
+  for(let k=1;k<profile.length;k++){
+    const a=sample(k-1,0),b=sample(k,0),c=sample(k,.43),d=sample(k-1,.43);
+    raw.mat(tint,T.FREESTONE);
+    face(raw,[b,a,d,c],1.55,.98,k*.067);
+    face(raw,[sample(k-1,0,true),sample(k,0,true),sample(k,.43,true),sample(k-1,.43,true)],1.55,.82,k*.067);
+    face(raw,[d,sample(k-1,.43,true),sample(k,.43,true),c],1.2,1.10);
+    if(k===1||k===profile.length-1){
+      const end=k===1?k-1:k;
+      const q=[sample(end,0),sample(end,0,true),sample(end,.43,true),sample(end,.43)];
+      face(raw,k===1?q.reverse():q,1.25,.88);
+    }
+  }
+  g.box(.075,.075,.11,{at:[-.074,.365,-.07],color:tint,layer:T.FREESTONE,uvScale:1.1,col:false});
+}
+
 function dryingRack(g:Geo,width:number) {
   for(const x of [-width*.46,width*.46])for(const z of [-.47,.47]){
     g.box(.13,2.66,.14,{...oak,at:[x,1.33,z],col:true});
@@ -117,9 +161,14 @@ function dryingRack(g:Geo,width:number) {
   for(const y of [.38,.95,1.52,2.09]){
     for(const z of [-.47,.47])g.box(width,.11,.13,{...oak,at:[0,y,z]});
     for(let j=0;j<7;j++)g.box(.14,.073,.95,{...oak,at:[(j-3)*width/7,y+.080,0]});
-    const n=Math.floor(width/.32)-2,shift=Math.round(y*6)%3;
-    for(let j=0;j<n-shift;j++)g.box(.095,.38,.72,{at:[(j-n*.5+1)*.31,y+.31,0],
-      rot:[0,0,-.18],color:[0xa07d5e,0x996f52,0xb49371][(j+shift)%3],layer:T.FREESTONE,uvScale:1.17,col:false,bevel:.024});
+    const n=Math.floor(width/.31)-1,shift=Math.round(y*6)%3;
+    for(let j=0;j<n-shift;j++){
+      const x=(j-n*.5+.75)*.30;
+      const tint=[0xb18567,0xaf8062,0xb88e6d,0xa9785c][(j+shift)%4];
+      g.push().translate(x,y+.123,0).rotateZ(-.15-(j%3)*.027);
+      g.group(()=>pantile(g,tint));
+      g.pop();
+    }
   }
 }
 
@@ -148,9 +197,10 @@ function dryingHouse(g:Geo) {
     g.box(.28,.32,len+.53,{...oak,at:[s*w,eaves+.004,0]});
     for(let j=0;j<4;j++){
       const za=(j-2)*b-(j===0?.45:0),zb=(j-1)*b+(j===3?.45:0),zc=(za+zb)/2;
-      const from:Point=[0,peak+.13,zc],to:Point=[s*(w+.49),eaves-.14,zc];
+      const opening=j===1||j===2,inner=opening?.75:0,pitch=(peak-eaves+.27)/(w+.49);
+      const from:Point=[s*inner,peak+.13-inner*pitch,zc],to:Point=[s*(w+.49),eaves-.14,zc];
       g.beam(from,to,zb-za,.15,{...tile,color:[0x9b7154,0x9e7658,0x936b50,0xa57c5b][j],col:true});
-      for(let k=0;k<7;k++){
+      for(let k=opening?2:0;k<7;k++){
         const t=k/7;
         g.box(.091,.080,zb-za+.045,{...tile,at:[s*(w+.49)*t,peak+.20-(peak-eaves+.27)*t,zc],
           layer:T.FREESTONE,color:k%3?0xa27c60:0x986f52});
@@ -158,7 +208,20 @@ function dryingHouse(g:Geo) {
     }
     g.box(.12,.18,len+.92,{...iron,at:[s*(w+.51),eaves-.19,0]});
   }
-  g.cyl(.133,.133,len+.99,10,{...tile,at:[0,peak+.23,0],rot:[pi/2,0,0],col:false});
+  for(const s of [-1,1]){
+    g.cyl(.13,.13,b+.46,10,{...tile,at:[0,peak+.23,s*(1.5*b+.23)],rot:[pi/2,0,0]});
+    // Warm air rises through the open middle bays. The louvres throw rain
+    // onto the lower roof and the high clay cap closes the joint at each end.
+    for(const z of [-b,0,b]){
+      g.box(.16,1.26,.18,{...oak,at:[s*.75,peak+.129,z]});
+      g.beam([s*.86,peak+.72,z],[0,peak+1.19,z],.16,.16,oak);
+    }
+    g.box(.18,.15,b*2+.21,{...oak,at:[s*.75,peak+.73,0]});
+    for(let j=0;j<3;j++)g.box(.10,.18,b*2-.13,{...oak,at:[s*.77,peak-.20+j*.29,0],rot:[0,0,s*.36]});
+    g.beam([0,peak+1.24,0],[s*.99,peak+.70,0],b*2+.55,.11,{...tile,col:true});
+    for(const z of [-b,b])g.box(.20,1.04,.21,{...oak,at:[s*.41,peak+.24,z]});
+  }
+  g.cyl(.11,.11,2*b+.63,10,{...tile,at:[0,peak+1.29,0],rot:[pi/2,0,0]});
   // Timber back, open aisle on the park side. Different stock levels leave
   // daylight through the head bay and the kiln-to-rack transfer passage.
   for(const j of [-1.5,-.5,.5,1.5]){
