@@ -1,5 +1,7 @@
 // Native fixtures for the west quarry proof yard. The target pivot is local (0,0,0),
 // its face looks along +Z, and the downstroke parks it on the bed behind the axle.
+import * as THREE from 'three';
+import { dynMesh } from './kitA';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { gableRoof, pixelText } from '../props';
@@ -10,6 +12,38 @@ const oak = { color: OAK, layer: T.TIMBER, uvScale: 0.75 };
 const iron = { color: IRON, layer: T.METAL };
 const bronze = { color: BRASS, layer: T.BRASS };
 
+// The steps rise toward -Z. Each diminishing course bonds across the risers,
+// with separate projecting limestone treads and a continuous handrail on the outside.
+function quarryStair(g: Geo, steps: number, rise: number, going: number, width: number, railSide: number) {
+  const back = -(steps - 0.5) * going;
+  for (let row = 0; row < steps; row++) {
+    const front = (0.5 - row) * going;
+    const span = front - back;
+    const joints = Math.ceil(span / 1.23);
+    for (let joint = 0; joint < joints; joint++) {
+      const length = span / joints;
+      g.box(width, rise - 0.014, length - 0.014, {
+        at: [0, rise * (row + 0.5) - 0.09, back + length * (joint + 0.5)],
+        color: (row + joint) % 3 === 0 ? 0xa49c8a : 0xb1a894, layer: T.BRICK, uvScale: 0.41, bevel: 0.018,
+      });
+    }
+    // The concealed core supplies a single level contact across each tread.
+    const h = (row + 1) * rise;
+    g.box(width - 0.08, h, going, { at: [0, h / 2 - 0.05, -row * going], ...stone, col: true });
+    g.box(width + 0.09, 0.105, going + 0.065, { at: [0, h - 0.055, -row * going], color: 0xbab2a0, layer: T.ROCK, uvScale: 0.52, bevel: 0.022, col: true });
+  }
+  const side = railSide * (width / 2 + 0.035), run = (steps - 1) * going, lift = (steps - 1) * rise;
+  for (const row of [0, Math.floor(steps / 2), steps - 1]) {
+    const base = (row + 1) * rise;
+    g.box(0.21, 0.54, 0.23, { at: [side, base + 0.19, -row * going], ...stone, bevel: 0.03 });
+    g.box(0.11, 0.56, 0.12, { at: [side, base + 0.60, -row * going], ...iron });
+    g.box(0.18, 0.09, 0.18, { at: [side, base + 0.85, -row * going], ...bronze });
+  }
+  g.box(0.12, 0.11, Math.hypot(run, lift) + 0.19, {
+    at: [side, rise + lift / 2 + 0.87, -run / 2], rot: [Math.atan2(lift, run), 0, 0], ...oak, bevel: 0.025,
+  });
+}
+
 export function firingGallery(g: Geo) {
   const span = 4.5, halfWidth = 2.25, pitch = 0.46, plate = 3.18;
   g.box(5.05, 0.16, 18.8, { at: [0, 0.04, 0], ...stone, col: true });
@@ -17,7 +51,8 @@ export function firingGallery(g: Geo) {
     const z = (2 - bay) * span;
     for (const side of [-1, 1]) {
       const x = side * halfWidth;
-      g.box(0.7, 0.48, 0.7, { at: [x, 0.32, z], ...stone, col: true });
+      g.box(0.75, 0.16, 0.75, { at: [x, 0.18, z], color: 0x999383, layer: T.ROCK, bevel: 0.022, col: true });
+      g.box(0.63, 0.36, 0.64, { at: [x, 0.43, z], color: ASHLAR, layer: T.BRICK, uvScale: 0.44, bevel: 0.018, col: true });
       g.box(0.56, 0.18, 0.56, { at: [x, 0.65, z], ...stone });
       g.box(0.34, plate - 0.72, 0.36, { at: [x, (plate + 0.72) / 2, z], ...oak, col: true });
       g.box(0.39, 0.17, 0.41, { at: [x, 0.81, z], ...iron });
@@ -47,15 +82,18 @@ export function firingGallery(g: Geo) {
     g.box(0.14, 0.53, 0.95, { at: [-2.25, 2.77, z], ...iron });
     for (const dz of [-0.34, 0.34]) g.box(0.07, 0.27, 0.06, { at: [-2.25, 3.03, z + dz], ...bronze });
     g.at(-2.17, 2.77, z, Math.PI / 2, () => pixelText(g, String(lane + 1), 0.071, { color: CHALK }));
+    // The tally books sit beyond the padded rests.
+    if (lane === 0 || lane === 2) g.at(-2.02, 1.095, z + 1.27, 0.17, () => {
+      g.box(0.39, 0.048, 0.52, { at: [0, 0.024, 0], color: OXIDE, layer: T.CANVAS });
+      g.box(0.36, 0.039, 0.48, { at: [0, 0.063, 0], color: CHALK, layer: T.FLAT });
+      for (const dz of [-0.15, -0.09, 0.01, 0.07, 0.13]) g.box(0.23, 0.006, 0.013, { at: [-0.02, 0.084, dz], ...oak });
+    });
     // A knee wall on the hillside edge leaves both gable entrances clear.
     g.box(0.32, 0.86, 4, { at: [2.25, 0.51, z], ...stone, col: true });
     g.box(0.43, 0.10, 4.04, { at: [2.25, 0.99, z], ...oak });
   }
   // The stone loading stair meets the south eave. It stands beside the entrance.
-  for (let i = 0; i < 7; i++) {
-    const h = 0.43 * (i + 1);
-    g.box(1.16, h + 0.12, 0.57, { at: [1.94, (h - 0.12) / 2, 13.28 - 0.56 * i], ...stone, col: true });
-  }
+  g.at(1.94, 0, 13.28, 0, () => quarryStair(g, 7, 0.43, 0.56, 1.16, 1));
   g.at(0, 3.11, 9.33, 0, () => {
     g.box(3.75, 0.57, 0.15, { ...oak });
     for (const x of [-1.7, 1.7]) g.box(0.13, 0.63, 0.19, { at: [x, 0, 0], ...bronze });
@@ -71,15 +109,16 @@ export function proofButts(g: Geo) {
   for (let bay = 0; bay < 4; bay++) {
     const x = (bay - 1.5) * 4.5;
     g.box(4.05, 2.92, 0.25, { at: [x, 1.69, 0.65], ...oak });
-    // End grain blocks sit recessed inside the stone arch. Each row breaks its joints.
-    const colors = [0x887453, 0x9c8561, 0x756447, 0x958268];
-    for (let row = 0; row < 5; row++) {
-      const half = row % 2, count = 5 + half;
-      for (let i = 0; i < count; i++) {
-        const start = Math.max(-2, -2 + (i - half / 2) * 0.8);
-        const end = Math.min(2, -2 + (i + 1 - half / 2) * 0.8);
-        g.box(end - start - 0.025, 0.41, 0.14, { at: [x + (start + end) / 2, 0.49 + row * 0.43, 0.79], color: colors[(i + row * 3 + bay) % 4], layer: T.ENDGRAIN });
-      }
+    // Long split timbers span the recess. Short repairs break a few courses.
+    for (let row = 0; row < 8; row++) {
+      const y = 0.42 + row * 0.34, tint = [0x88775d, 0x8c795f, 0x89755a][(row + bay) % 3];
+      const joint = (row + bay) % 3 === 0 ? 0.64 - bay * 0.38 : 2;
+      g.box(joint + 1.99, 0.32, 0.16, { at: [x + (joint - 2) / 2, y, 0.78], color: tint, layer: T.TIMBER, bevel: 0.012 });
+      if (joint < 2) g.box(1.99 - joint, 0.32, 0.16, { at: [x + (joint + 2) / 2, y, 0.78], color: tint, layer: T.TIMBER, bevel: 0.012 });
+    }
+    for (const side of [-1, 1]) {
+      g.box(0.13, 2.58, 0.07, { at: [x + side * 1.47, 1.62, 0.88], ...iron });
+      for (const y of [0.55, 1.60, 2.67]) g.cyl(0.059, 0.063, 0.058, 6, { at: [x + side * 1.47, y, 0.93], rot: [Math.PI / 2, 0, 0], ...bronze });
     }
     g.at(x, 0, 0.80, 0, () => stoneArch(g, 1.88, 1.28, 2.05, 0.30, 0.42));
     g.box(3.85, 0.24, 0.37, { at: [x, 0.25, 0.78], ...iron });
@@ -98,18 +137,49 @@ export function proofButts(g: Geo) {
   g.box(10.65, 0.33, 0.55, { at: [0, 6.39, 0], ...oak });
   g.box(10.88, 0.12, 0.76, { at: [0, 6.61, 0], color: VERDIGRIS, layer: T.METAL });
   for (const x of [-2.25, 2.25]) {
-    g.box(0.25, 0.86, 0.20, { at: [x, 5.92, 0], ...iron });
-    g.at(x, 5.61, 0.18, 0, () => sheave(g, 0.68));
-    for (const s of [-1, 1]) {
-      g.box(0.047, 1.87, 0.047, { at: [x + s * 0.63, 4.70, 0.19], ...iron });
-      g.box(0.37, 0.58, 0.32, { at: [x + s * 0.63, 3.77, 0.77], ...iron });
-    }
+    // A continuous loop passes over the head wheel and around the return idler.
+    g.box(0.30, 0.88, 0.23, { at: [x, 5.96, 0], ...iron });
+    g.cyl(0.13, 0.16, 1.32, 12, { at: [x, 5.61, 0.64], rot: [Math.PI / 2, 0, 0], ...iron });
+    g.at(x, 2.58, 1.20, 0, () => sheave(g, 0.68));
+    g.cyl(0.12, 0.15, 0.57, 12, { at: [x, 2.58, 1.00], rot: [Math.PI / 2, 0, 0], ...iron });
+    for (const side of [-1, 1]) g.box(0.048, 3.03, 0.048, { at: [x + side * 0.63, 4.095, 1.2], ...iron });
   }
-  // Turn the stair into the end of the wall, keeping the 52 m target beds clear.
-  for (let i = 0; i < 10; i++) {
-    const h = 0.40 * (i + 1);
-    g.box(1.28, h + 0.12, 0.52, { at: [-10.35, (h - 0.12) / 2, 5.36 - i * 0.51], ...stone, col: true });
-  }
+  g.at(-10.35, 0, 5.36, 0, () => quarryStair(g, 10, 0.40, 0.51, 1.28, -1));
+}
+
+// Each pair of lanes shares a mechanical hit signal. The ochre paddle and cast
+// counterweight ride opposite sides of the loop and return under gravity.
+export function witnessSignal(scene: THREE.Scene, x: number, y: number, z: number) {
+  const mount = new THREE.Group();
+  mount.position.set(x, y, z);
+  mount.rotation.y = Math.PI / 2;
+  const wheel = dynMesh(g => sheave(g, 0.68));
+  wheel.position.y = 5.61;
+  const paddle = dynMesh(g => {
+    g.box(1.06, 1.25, 0.10, { color: 0xb28348, layer: T.TIMBER, bevel: 0.044 });
+    for (const dy of [-0.53, 0.53]) g.box(1.08, 0.11, 0.13, { at: [0, dy, 0], ...iron });
+    for (const side of [-1, 1]) g.box(0.48, 0.13, 0.038, { at: [side * 0.17, 0, 0.063], rot: [0, 0, -side * 0.63], color: CHALK });
+  });
+  paddle.position.set(-0.63, 3.85, 0.055);
+  const weight = dynMesh(g => {
+    g.cyl(0.19, 0.23, 0.71, 8, { ...iron });
+    g.cyl(0.21, 0.21, 0.09, 8, { at: [0, 0.27, 0], ...bronze });
+  });
+  weight.position.set(0.63, 4.95, 0.055);
+  mount.add(wheel, paddle, weight);
+  scene.add(mount);
+  let hold = 0, lift = 0;
+  return {
+    strike() { hold = 0.78; },
+    update(dt: number) {
+      if (!hold && !lift) return;
+      hold = Math.max(0, hold - dt);
+      lift = hold ? Math.min(0.94, lift + 3.4 * dt) : Math.max(0, lift - 1.8 * dt);
+      paddle.position.y = 3.85 + lift;
+      weight.position.y = 4.95 - lift;
+      wheel.rotation.z = -lift / 0.63;
+    },
+  };
 }
 
 export function distancePost(g: Geo, meters: number) {

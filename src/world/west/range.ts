@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { distancePost, firingGallery, proofButts, proofTarget, targetBed } from './proof-range';
+import { distancePost, firingGallery, proofButts, proofTarget, targetBed, witnessSignal } from './proof-range';
 import { ASHLAR, BRASS, IRON, OAK } from './millwork';
 import { Rng, TAU, clamp, easeOutBack, rand } from '../../core/util';
 import { enemyHp } from '../../data/balance';
@@ -21,7 +21,7 @@ const P = PADS.range, Y = P.y;
 const FIRE_X = -44;                                   // firing line; lanes run toward -X
 const LANES = [-101.75, -106.25, -110.75, -115.25];
 const MARKS = [10, 20, 30, 40, 52];
-const BACK_X = -98.4;
+const BACK_X = -99.45, MID_Z = -108.5;
 export const RING = { x: -56, z: -70.5 };                    // dummy ring centre
 const RUSH = { x: -84, z: -75.5, r: 10.5 };           // target rush arena
 const RUSH_N = 10;
@@ -59,7 +59,7 @@ export function build(game: Game) {
   });
   // The front of the coping clears the full downstroke of the 52 m silhouettes.
   g = chunks.solid(BACK_X, -108.5);
-  g.at(BACK_X - 1.05, Y, -108.5, Math.PI / 2, () => proofButts(g));
+  g.at(BACK_X, Y, MID_Z, Math.PI / 2, () => proofButts(g));
 
   for (const t of LANE_TARGETS) {
     g = chunks.solid(t.x, t.z);
@@ -71,10 +71,10 @@ export function build(game: Game) {
     g.at(t.x, Y, (t.z + t.move) / 2, 0, () => {
       const ties = Math.ceil(travel / 0.85);
       for (let i = 0; i <= ties; i++) {
-        g.box(2.25, 0.10, 0.26, { at: [-0.80, -0.055, (i / ties - 0.5) * (travel + 1.5)], color: OAK, layer: T.TIMBER });
+        g.box(2.25, 0.10, 0.26, { at: [-0.80, -0.028, (i / ties - 0.5) * (travel + 1.5)], color: OAK, layer: T.TIMBER });
       }
       for (const x of [0, -1.6]) {
-        g.box(0.12, 0.08, travel + 1.85, { at: [x, 0.035, 0], color: IRON, layer: T.METAL });
+        g.box(0.12, 0.056, travel + 1.85, { at: [x, 0.047, 0], color: IRON, layer: T.METAL });
         for (const side of [-1, 1]) g.box(0.25, 0.30, 0.18, { at: [x, 0.17, side * (travel / 2 + 0.87)], color: BRASS, layer: T.BRASS });
       }
     });
@@ -383,6 +383,7 @@ export function start(game: Game) {
   for (const d of dummies) game.combat.extras.push(d);
 
   // ---- lane targets ----
+  const signals = [-2.25, 2.25].map(offset => witnessSignal(game.scene, BACK_X + 1.2, Y, MID_Z - offset));
   const lanes = LANE_TARGETS.map((t) => {
     const p = new PopTarget(game, t.x, Y + 0.12, t.z, Math.PI / 2, !!t.bot, t.m);
     p.name = `${t.m} m Target`;
@@ -401,6 +402,7 @@ export function start(game: Game) {
     }
     p.auto = 0.2 + Math.random();
     p.onHit = (h, tt) => {
+      signals[t.z > MID_Z ? 0 : 1].strike();
       onDmg(Math.round(h.dmg), h.crit);
       const d = Math.round(Math.hypot(game.player.pos.x - tt.pos.x, game.player.pos.z - tt.pos.z));
       if (d >= 8) game.hud.damage({ x: tt.pos.x, y: tt.pos.y + 2.6, z: tt.pos.z }, d + ' m', d >= 30 ? 'crit' : '');
@@ -457,6 +459,7 @@ export function start(game: Game) {
       }
       if (!near(game, -69, -90, 90)) return;
       for (const d of dummies) d.update(dt);
+      for (const signal of signals) signal.update(dt);
       for (const t of lanes) t.update(dt, game.time);
       for (const t of rushT) t.update(dt, game.time);
       // damage meter: rolling five second window
@@ -477,7 +480,7 @@ export function start(game: Game) {
   });
 
   // secrets
-  k.cog('cog_range_backstop', BACK_X, Y + 5.6, -98.0, 'Top of the backstop');
+  k.cog('cog_range_backstop', -98.4, Y + 5.6, -98.0, 'Top of the backstop');
   k.cog('cog_range_roof', -41.4, Y + 5.0, -103.5, 'On the firing shed roof');
   game.pois.push({ id: 'range', x: -69, z: -90, icon: 'target', label: 'Weapon Range', color: '#ffb347', big: true });
   game.pois.push({ id: 'range_rush', x: RUSH.x, z: RUSH.z, icon: 'star', label: 'Target Rush', color: '#5ef0ff' });
