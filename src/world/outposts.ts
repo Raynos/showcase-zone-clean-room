@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
+import { benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -342,14 +343,24 @@ export function build(game: Game) {
     put(-4.0, 2.7, 0.15, (g) => bench(g, 2));
     for (const [lx, lz] of [[-2.2, 4.6], [2.6, 4.6]] as const) put(lx, lz, 0, (g) => campLamp(g, 0xeac489));
     // sandbag walls round the back and sides, a floodlight over the yard, the band's own clutter
-    put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
-    put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
+    if (o.band === 3) {
+      const [gx,gz] = wp(o,0,-5.2);
+      benchmarkGate(ctx,gx,gz,o.yaw);
+      benchmarkWalk(ctx);
+    } else put(0, -6.2, 0, (g) => sandbags(g, r, 5, 2));
+    if (o.band === 3) {
+      const [sx,sz]=wp(o,-7.7,-2.9);
+      datumStone(ctx,sx,sz,o.yaw,false);
+    } else put(-7.4, -1.2, Math.PI / 2 - 0.25, (g) => sandbags(g, r, 4, 2));
     put(8.4, -0.6, -Math.PI / 2 + 0.2, (g) => sandbags(g, r, 3.5, 2));
     put(-7.0, -5.0, 0.7, (g) => yardLight(g, 5.4));
     put(-1.9, -4.5, 0.2, (g) => flavour(g, o.band, r));
     // people live here: a fire with seats pulled up, bedrolls under a tarp, water, a crate for a table by the bench
     put(0.8, -2.3, 0, (g) => { brazier(g); g.at(-1.15, 0, -0.5, 0.4, () => crate(g, 0.5)); g.at(1.0, 0, -0.75, -0.3, () => g.cyl(0.24, 0.26, 0.44, 8, { at: [0, 0.22, 0], color: PAL.wood, layer: T.BARK, uvScale: 1, col: true })); });
-    put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
+    if (o.band === 3) {
+      const [bx,bz]=wp(o,5.8,-6.2);
+      ctx.plinth(bx,bz,o.yaw,3.56,2.32,g=>leanTo(g,o.color),{color:0x978575,layer:T.FREESTONE,lift:.035});
+    } else put(2.1, -5.0, 0, (g) => leanTo(g, o.color));
     put(7.1, -3.9, 0.3, (g) => waterButt(g));
     put(-2.4, 2.9, 0.25, (g) => crateTable(g, o.color));
     if (o.band === 4) {
@@ -411,8 +422,9 @@ function buildQuestProps(ctx: Ctx) {
       });
     } else if (s.t === 'sequence') {
       const [lx, lz] = s.lamp;
-      ctx.put(lx, lz, 0, (g) => tripod(g, 0x333333));
-      s.stakes.forEach(([x, z], i) => ctx.put(x, z, r.range(0, TAU), (g) => { rangePole(g, 2.6, s.colors[i]); g.box(0.5, 0.06, 0.5, { at: [0, 0.03, 0], color: s.colors[i], emit: 0.5, col: 'none' }); }));
+      const base=ctx.h(lx,lz);
+      ctx.put(lx,lz,0,g=>fieldTransit(g,(x,z)=>ctx.h(lx+x,lz+z)-base));
+      s.stakes.forEach(([x,z],i)=>ctx.put(x,z,r.range(0,TAU),g=>levellingStaff(g,s.colors[i])));
     } else if (s.t === 'signs') {
       const [a, b, c] = s.pts;
       ctx.put(a[0], a[1], 0, (g) => { for (let i = 0; i < 9; i++) g.prism(0.12 + r.range(0, 0.1), 0.05, 0.2, { at: [r.range(-0.8, 0.8), 0.03, r.range(-0.8, 0.8)], rot: [0, r.range(0, TAU), 0], color: 0x9ff0ff, emit: 0.9, col: 'none' }); });
