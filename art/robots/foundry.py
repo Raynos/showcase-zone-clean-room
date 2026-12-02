@@ -74,15 +74,6 @@ def welder(m):
                 .042,at=(side*.162,.05,.318),rot=(-.13,side*.12,side*.075),bevel=.008)
         bronze(m)
         m.bolt((side*.208,.062,.35),.022,(0,0,1))
-    m.on('head')
-    # The brow folds over the old hinge; temple guards flare down either side of the visor.
-    casting(m)
-    oval_housing(m,[(-.26,.11,.065,.355),(-.14,.245,.103,.355),
-                    (.04,.272,.105,.358),(.20,.253,.074,.358),(.286,.233,.025,.357)])
-    for s in (-1,1):
-        m.paint('body2',texel=1.1)
-        m.prism([(-.095,.24),(.072,.24),(.105,.075),(.047,-.11),(-.073,-.055)],
-                .048,at=(s*.226,.026,.134),rot=(0,s*.96,0),bevel=.012)
 
 
 def riveter(m):

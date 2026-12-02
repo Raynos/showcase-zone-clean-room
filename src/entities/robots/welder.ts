@@ -1,5 +1,6 @@
 import type { RobotLook, RobotRig } from './types';
-import { Rig, legGround, bounceOut, bump, easeOutBack, recoil, ss, strike } from './common';
+import { welderFeet } from './welder-feet';
+import { Rig, bounceOut, bump, easeOutBack, recoil, ss, strike } from './common';
 
 /**
  * Welder Unit: hunched, masked, and very keen to show you its work. The body is the authored
@@ -19,6 +20,7 @@ export function makeWelder(look: RobotLook): RobotRig {
   const all = b.all, hips = b.hips, torso = b.torso, head = b.head;
   const legL = b.legL, legR = b.legR, shinL = b.shinL, shinR = b.shinR;
   const armR = b.armR, armL = b.armL, foreL = b.foreL, clawA = b.clawA, clawB = b.clawB, flame = b.flame;
+  const plant = welderFeet(rig, b, look.groundAt);
   torso.rotation.x = 0.3;
 
   rig.socket('core', torso, 0, 0.6, 0.1);
@@ -95,8 +97,13 @@ export function makeWelder(look: RobotLook): RobotRig {
     hips.position.set(0, 0.95 + c.hy, c.hz);
     hips.rotation.z = c.roll;
     legL.rotation.set(-c.lL, 0, -c.spread * 0.12); legR.rotation.set(-c.lR, 0, c.spread * 0.12);
-    legL.position.y = c.liftL - c.hy + legGround(0.95, 0.22, c.lL); legR.position.y = c.liftR - c.hy + legGround(0.95, 0.22, c.lR);
+    legL.position.y = legR.position.y = 0;
     shinL.rotation.x = c.kL; shinR.rotation.x = c.kR;
+    b.footL.rotation.set(0, 0, 0); b.footR.rotation.set(0, 0, 0);
+    if (a !== 'death' && a !== 'spawn') {
+      plant(legL, shinL, b.footL, c.liftL);
+      plant(legR, shinR, b.footR, c.liftR);
+    }
     torso.rotation.set(c.lean, c.twist, 0);
     head.rotation.set(c.hp, c.hyaw, 0);
     armR.rotation.set(c.aR, 0, -c.aRz); armL.rotation.set(c.aL, 0, -c.aLz);
