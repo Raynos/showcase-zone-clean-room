@@ -134,7 +134,7 @@ const MEDIA_CLIPS = [
       await G.tap('skill1', 3); await G.secs(1.4);
       await CL.taps(G, 'attack', 3, 0.3);
       await G.secs(1);
-    }, what: 'The Gatecrasher at its gate: the cyan shell with larvae, the hero sweeps the larvae, the shell drops, BROKEN, and the gate sealer reads \'Defeat Gatecrasher to open it\'.' },
+    }, what: 'The Gatecrasher holds the freight gate at Pallet Docks. Rook closes on its brood as the protective shell lights up around the machine.' },
   { id: 'clips/warden-exam', secs: 10, hour: 12, poster: 0.3, title: 'The Vault Warden\'s exam',
     where: 'The Training Vault, the Warden\'s hall; phase 3 below a third of its health.',
     why: 'Exam: Final. Three of eight pillar lamps light in order; strike them in that order to break the Warden (docs/COMBAT.md, Vault Warden phase 3).',
@@ -214,7 +214,7 @@ const MEDIA_CLIPS = [
     where: 'Brasswick plaza in the storm; Storm Hour lasts until four beacons are lit.',
     why: 'Rain, lightning, wet ground and thunder across the zone (src/world/environment.ts, src/gfx/rain.ts).',
     async setup(G, g) { G.place(-14, 4, -CPI / 2 - 0.1); G.cam(CPI / 2 - 0.1, 0.06, 1.25); await G.secs(1.2); G.quiet(); },
-    async act(G, g) { await CL.walk(G, g, 0, -1, 7.5); }, what: 'A run through Brasswick in the storm at dusk: rain, warm windows and cyan lamps reflected in the wet cobbles, townsfolk and prompts passing.' },
+    async act(G, g) { await CL.walk(G, g, 0, -1, 7.5); }, what: 'Rain catches the light from shop windows and street lamps as Rook runs across the wet cobbles of Brasswick.' },
   { id: 'clips/town-life', secs: 9, hour: 10.5, poster: 0.5, title: 'Town life in Brasswick',
     where: 'The market street (-45, -24).',
     why: 'A town full of people: townsfolk at their work, smiths, adventurers passing (src/systems/npcs.ts, src/systems/living.ts).',
@@ -229,7 +229,7 @@ const MEDIA_CLIPS = [
       G.place(h.pos.x, h.pos.z + 3, 0); await G.secs(0.3); h.onUse();
       G.cam(CPI + 0.5, 0.22, 1.0); await G.secs(0.4); G.quiet();
     },
-    async act(G, g) { await CL.walk(G, g, 0, -1, 3); await G.tap('jump', 3); await CL.walk(G, g, -0.4, -1, 4.5); }, what: 'The hoverboard along the park\'s lanes: cyan guide lines on the slab, rails, lamps and fences sliding past, the trick points ticking up at the top.' },
+    async act(G, g) { await CL.walk(G, g, 0, -1, 3); await G.tap('jump', 3); await CL.walk(G, g, -0.4, -1, 4.5); }, what: 'Rook rides the concrete lanes, passes a grind rail and takes the board along the park fence.' },
   { id: 'clips/bow-full-draw', secs: 6, shake: true, hour: 12.5, poster: 0.62, title: 'Bow: a full draw',
     where: 'The open berth in Pallet Docks, with a Trainer Bow and a Pallet Jack.',
     why: 'A full draw staggers a common robot. The third-person view shows the string and the impact together.',
@@ -265,7 +265,7 @@ const MEDIA_CLIPS = [
       await G.until(() => g.east.gState === 'fight', 600);
       g.player.invuln = 900; await G.settleMobs(); await G.secs(3.2); G.quiet();
     },
-    async act(G, g) { await CL.taps(G, 'attack', 3, 0.28); g.combat.od = 100; await G.secs(0.2); await G.tap('overdrive', 3); await G.secs(4.5); }, what: 'Bladestorm in the gauntlet: the hero blinks robot to robot, gold rings and numbers everywhere, BROKEN tags, the arena\'s red floor marks.' },
+    async act(G, g) { await CL.taps(G, 'attack', 3, 0.28); g.combat.od = 100; await G.secs(0.2); await G.tap('overdrive', 3); await G.secs(4.5); }, what: 'Inside the gauntlet court, Rook chains sword strikes through a pack of mites as their attack warnings spread across the paving.' },
   { id: 'clips/night-shift', secs: 7, shake: true, hour: 23.5, poster: 0.5, title: 'The night shift',
     where: 'Crate Fields road (40, 6) at 23:30; night-shift robots.',
     why: 'Some robots only come out at night, a little tougher, and must read in the dark (ZONE-DESCRIPTION.md).',
@@ -278,7 +278,7 @@ const MEDIA_CLIPS = [
       await G.settleMobs(); g.combat.target = a;
       G.camTrack(a, 0.14, 1.1, 0.4); await G.secs(0.3); G.quiet();
     },
-    async act(G, g) { for (let i = 0; i < 4; i++) { await CL.taps(G, 'attack', 3, 0.28); await G.secs(0.4); const t = g.mobs.list.find((m) => m.alive); if (t) g.combat.target = t; } }, what: 'A night fight: a Night-Shift Crate Mite and Pallet Jack with running lights, saber arcs and a whirlwind over a wet floor lit cyan.' },
+    async act(G, g) { for (let i = 0; i < 4; i++) { await CL.taps(G, 'attack', 3, 0.28); await G.secs(0.4); const t = g.mobs.list.find((m) => m.alive); if (t) g.combat.target = t; } }, what: 'Headlamps and red attack warnings pick out a Night-Shift Crate Mite and Pallet Jack on the road. Rook closes with the saber.' },
   { id: 'clips/day-cycle', secs: 10, poster: 0.5, title: 'A day in ten seconds',
     where: 'Crate Fields road (30, 6) looking east; the clock run from 05:00 to 23:00.',
     why: 'Light, sky and fog follow the hour (src/world/environment.ts; docs/LOOK.md).',

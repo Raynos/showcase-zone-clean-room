@@ -63,7 +63,7 @@ Highland concepts they are measured against do. A lens framed for an
 upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
-Most HUD and combat takes were captured on `fa98ef4`. The feature captures use the Pallet Docks berth build `2eaeb04`. The riding and Gatecrasher retakes use `fbb171a` with staging from `c09b6a0`. The travelling adventurer was photographed again on `ed3e99b`. The four trailer cuts use the production build of `8458072`. The short gameplay clips and mechanic sheets were captured on `49dccb9`.
+Most HUD and combat takes were captured on `fa98ef4`. The feature captures use the Pallet Docks berth build `2eaeb04`. The riding and Gatecrasher retakes use `fbb171a` with staging from `c09b6a0`. The travelling adventurer was photographed again on `ed3e99b`. The four trailer cuts and all eighteen gameplay clips use the production build of `8458072`. The mechanic sheets were captured on `49dccb9`.
 The right-hand side of the quarry comparison is a frame from the game.
 The left-hand side is the approved concept. Some detail views use higher
 resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540.

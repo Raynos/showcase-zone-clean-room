@@ -29,7 +29,7 @@ Re-shoot: `node tools/media/shoot.mjs clips/` (see `../README.md`). Captions liv
 
 [![The opening shot](opening-shot.jpg)](opening-shot.mp4)
 
-Video: [opening-shot.mp4](opening-shot.mp4), 7 s, portrait 402x874, 3077 KB.
+Video: [opening-shot.mp4](opening-shot.mp4), 7 s, portrait 402x874, 2890 KB.
 
 - **What:** After Start: the letterboxed fly-over of the Crate Fields' stack and chimneys, a cut to Brasswick's rooftops, then control hands over in the plaza and the hero walks toward Yardmaster Odell as his Talk prompt appears.
 - **Where:** A fresh save: Start on the title screen.
@@ -39,39 +39,39 @@ Video: [opening-shot.mp4](opening-shot.mp4), 7 s, portrait 402x874, 3077 KB.
 
 [![Sword string into a finisher](sword-string-finisher.jpg)](sword-string-finisher.mp4)
 
-Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 7 s, portrait 402x874, 2195 KB.
+Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 7 s, portrait 402x874, 1953 KB.
 
-- **What:** The saber string into a shift boss in Rivet Row: hits, BROKEN, the Finish button, the short letterboxed finisher close-up, then the hero standing in the dust with the HUD back.
-- **Where:** Shift Boss Slag's gate, Slagworks (185, -68); level 14, Shop Blade.
+- **What:** A three-hit saber string opens Shift Boss Slag. The Finish prompt calls the close camera for the final blow, then control returns beside the Rivet Row gate.
+- **Where:** Shift Boss Slag outside the Rivet Row gate (185, -68), with a Shop Blade at level 14.
 - **Why:** Lights chain a string, a breaker fills the stagger meter, Broken under a quarter health offers the finisher (docs/COMBAT.md).
 
 ## A rifle, aimed in first person
 
 [![A rifle, aimed in first person](rifle-first-person.jpg)](rifle-first-person.mp4)
 
-Video: [rifle-first-person.mp4](rifle-first-person.mp4), 8 s, portrait 402x874, 739 KB.
+Video: [rifle-first-person.mp4](rifle-first-person.mp4), 8 s, portrait 402x874, 515 KB.
 
-- **What:** First person down the rifle scope across the Crate Fields: two shots, hit sparks on a training board, a slow pan. Weak: no robot crosses the scope, so it shows the aim view more than a fight.
-- **Where:** Crate Fields (52, -16); Rivet Rifle, three Pallet Jacks at 12 m.
-- **Why:** Aiming down sights always goes to first person; a round pierces up to three robots (docs/COMBAT.md, Shooter stance).
+- **What:** Rook sights a crawler on the berth and fires four times. The reticle follows the moving machine.
+- **Where:** Pallet Docks, looking down the open berth at a Pallet Jack.
+- **Why:** A scoped round and its impact can be followed from the same view.
 
 ## A perfect dodge into a counter
 
 [![A perfect dodge into a counter](dodge-counter.jpg)](dodge-counter.mp4)
 
-Video: [dodge-counter.mp4](dodge-counter.mp4), 6 s, portrait 402x874, 2413 KB.
+Video: [dodge-counter.mp4](dodge-counter.mp4), 6 s, portrait 402x874, 936 KB.
 
-- **What:** A Pallet Jack's ram, a dodge to the side (DODGED), and the counter-hit; the hero then stands by the sandbags. Weak: from this camera the dodge is small and quick.
-- **Where:** Crate Fields (52, -16); a Pallet Jack's big attack.
+- **What:** A Pallet Jack charges along the stone road. Rook dodges the forks and lands the counter as the crawler runs through.
+- **Where:** Crate Fields road (55, 4), at the east approach to Brasswick.
 - **Why:** A perfect dodge slows time; an attack within 0.6 s is a counter: a sure critical with x3 stagger (docs/COMBAT.md, Player moves).
 
 ## An elite mechanic and its answer: Gatecrasher
 
 [![An elite mechanic and its answer: Gatecrasher](elite-gatecrasher.jpg)](elite-gatecrasher.mp4)
 
-Video: [elite-gatecrasher.mp4](elite-gatecrasher.mp4), 9 s, portrait 402x874, 2389 KB.
+Video: [elite-gatecrasher.mp4](elite-gatecrasher.mp4), 9 s, portrait 402x874, 2563 KB.
 
-- **What:** The Gatecrasher at its gate: the cyan shell with larvae, the hero sweeps the larvae, the shell drops, BROKEN, and the gate sealer reads 'Defeat Gatecrasher to open it'.
+- **What:** The Gatecrasher holds the freight gate at Pallet Docks. Rook closes on its brood as the protective shell lights up around the machine.
 - **Where:** Gatecrasher at the band 1 gate (65, 74); level 6.
 - **Why:** Gatecrasher is shelled (x0.2 damage) while two or more larvae live; the answer is a sweep that clears them (docs/COMBAT.md, Gate elites).
 
@@ -79,7 +79,7 @@ Video: [elite-gatecrasher.mp4](elite-gatecrasher.mp4), 9 s, portrait 402x874, 23
 
 [![The Vault Warden's exam](warden-exam.jpg)](warden-exam.mp4)
 
-Video: [warden-exam.mp4](warden-exam.mp4), 10 s, portrait 402x874, 1686 KB.
+Video: [warden-exam.mp4](warden-exam.mp4), 10 s, portrait 402x874, 1418 KB.
 
 - **What:** The Vault Warden's exam: red sweep lines cross the floor, the hero answers between them, the Warden is hit and ends BROKEN with the Finish button up.
 - **Where:** The Training Vault, the Warden's hall; phase 3 below a third of its health.
@@ -89,7 +89,7 @@ Video: [warden-exam.mp4](warden-exam.mp4), 10 s, portrait 402x874, 1686 KB.
 
 [![The Crate Titan's planted fist](titan-fist.jpg)](titan-fist.mp4)
 
-Video: [titan-fist.mp4](titan-fist.mp4), 10 s, portrait 402x874, 2518 KB.
+Video: [titan-fist.mp4](titan-fist.mp4), 10 s, portrait 402x874, 2353 KB.
 
 - **What:** The Crate Titan's planted fist: the arena wide, then the fist lands, PLANTED FIST is marked, the hero hits it, the Titan topples (TOPPLED) and gets up.
 - **Where:** The Titan's arena; phase 1.
@@ -99,7 +99,7 @@ Video: [titan-fist.mp4](titan-fist.mp4), 10 s, portrait 402x874, 2518 KB.
 
 [![Riding the horse](riding.jpg)](riding.mp4)
 
-Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 2320 KB.
+Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 2364 KB.
 
 - **What:** Out of the riding course gate at a gallop: the lap timer starts, rings are taken and missed (MISSED RING +2 s), the lake beside the track, low sun.
 - **Where:** The riding course (-125, 82), loaner horse from the stable.
@@ -109,7 +109,7 @@ Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 2320 KB.
 
 [![The zipline into town](zipline-into-town.jpg)](zipline-into-town.mp4)
 
-Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 2177 KB.
+Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 2068 KB.
 
 - **What:** Riding the zipline from the west hill over the wall into Brasswick: autumn trees and the town walls slide past, the drop onto the street at the end.
 - **Where:** The tower at (-52, 30 m up, -159) down into Brasswick.
@@ -119,9 +119,9 @@ Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 2
 
 [![Storm hour](storm.jpg)](storm.mp4)
 
-Video: [storm.mp4](storm.mp4), 8 s, portrait 402x874, 2303 KB.
+Video: [storm.mp4](storm.mp4), 8 s, portrait 402x874, 2231 KB.
 
-- **What:** A run through Brasswick in the storm at dusk: rain, warm windows and cyan lamps reflected in the wet cobbles, townsfolk and prompts passing.
+- **What:** Rain catches the light from shop windows and street lamps as Rook runs across the wet cobbles of Brasswick.
 - **Where:** Brasswick plaza in the storm; Storm Hour lasts until four beacons are lit.
 - **Why:** Rain, lightning, wet ground and thunder across the zone (src/world/environment.ts, src/gfx/rain.ts).
 
@@ -129,7 +129,7 @@ Video: [storm.mp4](storm.mp4), 8 s, portrait 402x874, 2303 KB.
 
 [![Town life in Brasswick](town-life.jpg)](town-life.mp4)
 
-Video: [town-life.mp4](town-life.mp4), 9 s, portrait 402x874, 2405 KB.
+Video: [town-life.mp4](town-life.mp4), 9 s, portrait 402x874, 2339 KB.
 
 - **What:** A slow walk through the market and along the houses: stalls, awnings, a cart, townsfolk walking their routes.
 - **Where:** The market street (-45, -24).
@@ -139,9 +139,9 @@ Video: [town-life.mp4](town-life.mp4), 9 s, portrait 402x874, 2405 KB.
 
 [![The hoverboard](hoverboard.jpg)](hoverboard.mp4)
 
-Video: [hoverboard.mp4](hoverboard.mp4), 8 s, portrait 402x874, 1781 KB.
+Video: [hoverboard.mp4](hoverboard.mp4), 8 s, portrait 402x874, 1741 KB.
 
-- **What:** The hoverboard along the park's lanes: cyan guide lines on the slab, rails, lamps and fences sliding past, the trick points ticking up at the top.
+- **What:** Rook rides the concrete lanes, passes a grind rail and takes the board along the park fence.
 - **Where:** The hoverboard park (-67, 187); the board rack at (-40, 159).
 - **Why:** Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).
 
@@ -149,17 +149,17 @@ Video: [hoverboard.mp4](hoverboard.mp4), 8 s, portrait 402x874, 1781 KB.
 
 [![Bow: a full draw](bow-full-draw.jpg)](bow-full-draw.mp4)
 
-Video: [bow-full-draw.mp4](bow-full-draw.mp4), 6 s, portrait 402x874, 1768 KB.
+Video: [bow-full-draw.mp4](bow-full-draw.mp4), 6 s, portrait 402x874, 1751 KB.
 
-- **What:** The Trainer Bow over the shoulder: draw, the aim ring tightens, release, the arrow hits a Pallet Jack; repeated.
-- **Where:** Crate Fields (52, -16); Trainer Bow, a Pallet Jack at 10 m.
-- **Why:** Hold to draw; a full draw staggers a common robot and carries x2.5 stagger (docs/COMBAT.md).
+- **What:** Rook draws, sights the crawler, and looses two arrows across the berth.
+- **Where:** The open berth in Pallet Docks, with a Trainer Bow and a Pallet Jack.
+- **Why:** A full draw staggers a common robot. The third-person view shows the string and the impact together.
 
 ## Overdrive: Meteor Drive
 
 [![Overdrive: Meteor Drive](meteor-drive.jpg)](meteor-drive.mp4)
 
-Video: [meteor-drive.mp4](meteor-drive.mp4), 6 s, portrait 402x874, 2325 KB.
+Video: [meteor-drive.mp4](meteor-drive.mp4), 6 s, portrait 402x874, 2574 KB.
 
 - **What:** Meteor Drive: the leap, the crater on landing (METEOR DRIVE), robots thrown and Broken, dust settling.
 - **Where:** Crate Fields; Rebar Pike, level 12, Overdrive full.
@@ -169,9 +169,9 @@ Video: [meteor-drive.mp4](meteor-drive.mp4), 6 s, portrait 402x874, 2325 KB.
 
 [![Bladestorm in a crowd](bladestorm-crowd.jpg)](bladestorm-crowd.mp4)
 
-Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 7 s, portrait 402x874, 1807 KB.
+Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 7 s, portrait 402x874, 2251 KB.
 
-- **What:** Bladestorm in the gauntlet: the hero blinks robot to robot, gold rings and numbers everywhere, BROKEN tags, the arena's red floor marks.
+- **What:** Inside the gauntlet court, Rook chains sword strikes through a pack of mites as their attack warnings spread across the paving.
 - **Where:** Gauntlet court A, a wave of mites; level 18, Shop Blade.
 - **Why:** Crowd combat in the gauntlet; the sword's ultimate clears a ring (docs/COMBAT.md).
 
@@ -179,9 +179,9 @@ Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 7 s, portrait 402x874, 1807
 
 [![The night shift](night-shift.jpg)](night-shift.mp4)
 
-Video: [night-shift.mp4](night-shift.mp4), 7 s, portrait 402x874, 2312 KB.
+Video: [night-shift.mp4](night-shift.mp4), 7 s, portrait 402x874, 2097 KB.
 
-- **What:** A night fight: a Night-Shift Crate Mite and Pallet Jack with running lights, saber arcs and a whirlwind over a wet floor lit cyan.
+- **What:** Headlamps and red attack warnings pick out a Night-Shift Crate Mite and Pallet Jack on the road. Rook closes with the saber.
 - **Where:** Crate Fields road (40, 6) at 23:30; night-shift robots.
 - **Why:** Some robots only come out at night, a little tougher, and must read in the dark (ZONE-DESCRIPTION.md).
 
@@ -189,7 +189,7 @@ Video: [night-shift.mp4](night-shift.mp4), 7 s, portrait 402x874, 2312 KB.
 
 [![A day in ten seconds](day-cycle.jpg)](day-cycle.mp4)
 
-Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 2563 KB.
+Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 2288 KB.
 
 - **What:** One fixed shot of the Crate Fields from dawn through noon and dusk to night in ten seconds: the sky, the light on the crates and the gate lamps changing.
 - **Where:** Crate Fields road (30, 6) looking east; the clock run from 05:00 to 23:00.
@@ -199,7 +199,7 @@ Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 2563 KB.
 
 [![A camp fight, phone on its side](fight-landscape.jpg)](fight-landscape.mp4)
 
-Video: [fight-landscape.mp4](fight-landscape.mp4), 8 s, landscape 874x402, 2541 KB.
+Video: [fight-landscape.mp4](fight-landscape.mp4), 8 s, landscape 874x402, 2271 KB.
 
 - **What:** A camp fight with the phone on its side: Crate Mites broken one after another by the Great Stack, the action cluster on the right.
 - **Where:** Crate Fields beside Tallyline Post (80, 0); Crate Mites; landscape 874x402.
