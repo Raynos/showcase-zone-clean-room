@@ -289,7 +289,27 @@ export function barrel(g: Geo, s = 1, o: { color?: number; x?: number; z?: numbe
   g.pop();
 }
 export function sack(g: Geo, s = 1, o: { x?: number; z?: number; y?: number; color?: number } = {}) {
-  g.ico(0.42 * s, 1, { at: [o.x ?? 0, (o.y ?? 0) + 0.26 * s, o.z ?? 0], scale: [1, 0.62, 0.8], lump: 0.12, seed: 3, layer: T.CANVAS, color: o.color ?? 0xd9c8a2, uvScale: 1.5, col: 'none', grad: 0.75 });
+  const x=o.x??0, z=o.z??0;
+  g.push().translate(x,o.y??0,z).rotateY(1.9*Math.sin(x*2.8+z*1.7)).scale(s);
+  const cloth=new Raw(g).mat(o.color??0xb5a183,T.CANVAS);
+  const rings=[[.00,.25,.22],[.06,.38,.29],[.16,.40,.30],[.30,.34,.26],
+    [.40,.23,.19],[.46,.105,.088],[.49,.082,.073],[.54,.14,.105],[.57,.12,.09]];
+  const sides=18;
+  let prev:number[]=[];
+  rings.forEach(([height,rx,rz],row)=>{
+    const strip:number[]=[];
+    for(let i=0;i<=sides;i++){
+      const a=TAU*i/sides,c=Math.cos(a),v=Math.sin(a);
+      const fold=Math.sin(7*a+.7*height)*(.018+.012*height);
+      const y=height+(row===0?0:.025*Math.sin(2*a+height)*height);
+      strip.push(cloth.v((rx+fold)*c+height*.16,y,(rz+fold)*v, c,row===0?-.45:(row>=3?.55:.05),v,i/sides*2.6,height*2.4,.81+.19*Math.min(1,row/3)));
+      if(row && i)cloth.quad(prev[i-1],strip[i-1],strip[i],prev[i]);
+    }
+    prev=strip;
+  });
+  g.torus(.083,.012,5,16,{at:[.079,.485,0],rot:[Math.PI/2,0,0],color:0x70624c,layer:T.TIMBER,col:'none'});
+  g.tube([[.148,.487,.024],[.185,.47,.035],[.19,.405,.06]],.011,5,{color:0x73634a,layer:T.TIMBER,col:'none'});
+  g.pop();
 }
 export function hayBale(g: Geo, o: { x?: number; z?: number; y?: number; ry?: number } = {}) {
   bbox(g, 1.3, 0.75, 0.8, { at: [o.x ?? 0, (o.y ?? 0) + 0.375, o.z ?? 0], rot: [0, o.ry ?? 0, 0], bevel: 0.1, layer: T.CANVAS, color: 0xe9c25c, uvScale: 2.2, col: true, grad: 0.8 });

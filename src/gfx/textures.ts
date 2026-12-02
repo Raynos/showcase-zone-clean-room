@@ -197,15 +197,14 @@ def(T.STRIPE, 0.5, (u, v, o) => {
   o.h = band * 0.15 + n * 0.1;
   o.r = 0.55 + n * 0.2 + wear * 0.2;
 });
-// CANVAS: weave + broad awning stripes
+// Plain woven cloth. Dyed awning panels carry their own colours.
 def(T.CANVAS, 1.0, (u, v, o) => {
   const wx = Math.sin(u * Math.PI * 2 * 48), wy = Math.sin(v * Math.PI * 2 * 48);
   const weave = wx * wy * 0.5 + 0.5;
   const fold = Math.sin(u * Math.PI * 2 * 3 + Math.sin(v * 6.283) * 0.6) * 0.5 + 0.5;
-  const stripe = smooth(0.48, 0.52, Math.abs(((u * 4) % 1) - 0.5) * 2);
   const n = tfbm(u, v, 8, 3, 120);
   o.h = weave * 0.2 + fold * 0.6;
-  o.a = (0.62 + 0.38 * stripe) * (0.86 + weave * 0.06 + n * 0.08) * (0.82 + fold * 0.18);
+  o.a = (0.86 + weave * 0.06 + n * 0.08) * (0.82 + fold * 0.18);
   o.r = 0.92;
 });
 // ROCK: soft layered strata
@@ -495,7 +494,7 @@ const PAINT: Record<number, Paint> = {
   [T.GRAVEL]: { file: 'gravel', bump: 1.5, rough: 0.86, roughK: 0.15, contrast: 1.4 },
   [T.SAND]: { file: 'sand', bump: 0.8, rough: 0.92 },
   [T.BARK]: { file: 'bark', bump: 1.8, rough: 0.92, contrast: 1.3 },
-  [T.CANVAS]: { file: 'canvas', bump: 0.9, rough: 0.92, over: (u) => 0.62 + 0.38 * smooth(0.48, 0.52, Math.abs(((u * 4) % 1) - 0.5) * 2) },
+  [T.CANVAS]: { file: 'canvas', bump: 0.9, rough: 0.92 },
   [T.PLATE]: { file: 'plate', bump: 1.6, rough: 0.46, roughK: 0.5, metal: 0.8 },
   [T.TILE]: { file: 'tile', bump: 1.2, rough: 0.42, roughK: 0.5, metal: 0.35 },
   [T.PANEL]: { file: 'panel', bump: 1.3, rough: 0.46, roughK: 0.5, metal: 0.7, rust: true },

@@ -234,14 +234,14 @@ uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
         .replace('#include <map_fragment>', /* glsl */ `
 vec4 tuft = texture2D(uTuft, vTuft);
 // far cards keep their body as the cut-out thins in the small mips
-diffuseColor.a = tuft.a * (1.0 + vFar * 0.03);
+diffuseColor.a = tuft.a * (1.0 + min(vFar * 0.012, 0.32));
 float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
 // Pigment comes from each blade and flower. Ground cover sets the local soil and moisture tint.
 vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),vec3(1.20));
 float dry = smoothstep(.32,.91,vRnd);
 vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.36) * mix(vec3(.92,.98,.92),vec3(1.12,1.02,.87),dry);
-gc *= mix(.61,1.12,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
+gc *= mix(.46,.89,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
 // lamp light, sampled per vertex (gfx/lighting.ts)
