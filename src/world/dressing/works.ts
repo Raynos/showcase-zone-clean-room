@@ -5,6 +5,7 @@ import { freeGround } from '../flora';
 import { PAL } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
+import { yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
 import { Ctx, container, drum, flatcar, floodlight, rails, rivetPile } from './kit';
@@ -401,40 +402,6 @@ function containerBlock(g: Geo, r: Rng, tiers: number[], len = 6) {
   });
 }
 
-/** A yard crane astride a block: four legs on bogies, twin girders along X, a trolley with a container on four falls. */
-function yardCrane(g: Geo, span: number, h: number, tx: number, color: number): V3 {
-  const dp = 7.6, Y = PAL.yellow;
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      g.box(0.5, h, 0.5, { at: [sx * span / 2, h / 2 + 0.5, sz * dp / 2], color: Y, layer: T.METAL, uvScale: 0.5, col: 'none', grad: 0.7 });
-      g.box(0.9, 0.6, 1.8, { at: [sx * span / 2, 0.42, sz * dp / 2], color: DARK, layer: T.METAL, col: true });
-      for (const dz of [-0.55, 0.55]) g.cyl(0.36, 0.36, 0.3, 10, { at: [sx * span / 2, 0.36, sz * dp / 2 + dz], rot: [0, 0, Math.PI / 2], color: 0x17191c, layer: T.RUBBER, col: 'none' });
-      g.box(0.54, 0.5, 0.54, { at: [sx * span / 2, 1.3, sz * dp / 2], color: Y, layer: T.STRIPE, uv: 'world', uvScale: 0.7, col: 'none' });
-    }
-    g.box(0.36, 0.36, dp, { at: [sx * span / 2, h * 0.5, 0], color: Y, layer: T.METAL, col: 'none' });
-    g.box(0.5, 0.6, dp + 0.6, { at: [sx * span / 2, h + 0.5, 0], color: Y, layer: T.METAL, uvScale: 0.5, col: 'none' });
-    g.box(0.22, dp * 0.74, 0.22, { at: [sx * span / 2, h * 0.75, 0], rot: [0.92, 0, 0], color: Y, layer: T.METAL, col: 'none' });
-    g.sphere(0.2, 6, 5, { at: [sx * span / 2, h + 1.05, 0], color: PAL.amber, emit: 2.2, col: 'none' });
-  }
-  for (const sz of [-1, 1]) {
-    g.box(span + 1.6, 0.9, 0.5, { at: [0, h + 0.55, sz * 1.5], color: Y, layer: T.METAL, uvScale: 0.4, col: 'none' });
-    g.box(span + 1.6, 0.12, 0.54, { at: [0, h + 0.06, sz * 1.5], color: DARK, layer: T.STRIPE, uv: 'world', uvScale: 0.5, col: 'none' });
-  }
-  // work lamps under the girders
-  for (const sx of [-0.28, 0.28]) for (const sz of [-1, 1]) g.box(0.7, 0.14, 0.4, { at: [sx * span, h - 0.08, sz * 1.5], color: 0xffe9bd, emit: 2.6, col: 'none' });
-  // trolley, cab, falls, spreader, box
-  g.box(2.4, 0.6, 3.8, { at: [tx, h + 1.2, 0], color: DARK, layer: T.METAL, col: 'none' });
-  g.box(1.4, 1.5, 1.3, { at: [tx + 1.7, h - 0.6, 2.2], color: PAL.slate, layer: T.PANEL, uvScale: 0.5, col: 'none' });
-  g.box(1.1, 0.6, 0.06, { at: [tx + 1.7, h - 0.5, 2.88], color: PAL.cyan, emit: 1.2, col: 'none' });
-  const fall = h * 0.28, top = h + 0.9;
-  for (const sx of [-0.9, 0.9]) for (const sz of [-2.4, 2.4]) g.box(0.05, fall, 0.05, { at: [tx + sx, top - fall / 2, sz * 0.6], color: CHAIN, col: 'none' });
-  const sy = top - fall;
-  g.box(2.5, 0.22, 6.1, { at: [tx, sy - 0.11, 0], color: Y, layer: T.METAL, uvScale: 0.5, col: 'none' });
-  g.push().translate(tx, sy - 0.22 - 2.6, 0).rotateY(0.03); freightBox(g, 6, color); g.pop();
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.colBox(0.6, h, 0.6, { at: [sx * span / 2, h / 2, sz * dp / 2] });
-  return [0, h + 1.2, 0];
-}
-
 /** A forklift facing +Z, a strapped load on its forks. */
 function forklift(g: Geo, r: Rng, color: number) {
   g.box(1.15, 0.7, 1.7, { at: [0, 0.7, -0.1], color, layer: T.METAL, uvScale: 0.6, col: 'none', grad: 0.75 });
@@ -500,9 +467,9 @@ function palletDocks(c: Ctx) {
       for (const sz of [-1, 1]) g.box(w - 0.8, 0.02, 0.16, { at: [0, 0.012, sz * (d / 2 - 0.3)], color: PAL.yellow, col: 'none' });
       g.push().translate(-5.0, 0, 0); containerBlock(g, r, [3, 2]); g.pop();
       g.push().translate(4.9, 0, 0); containerBlock(g, r, [2, 3]); g.pop();
-      top = yardCrane(g, 17.8, 8.5, 0, PAL.teal);
+      top = yardCrane(g, 17.8, 8.5, BOX[1]);
     }, { lift: 0.05 });
-    c.info.lamps.push({ x: x + top[0], y: deck + top[1] + 0.6, z: z + top[2], color: PAL.amber });
+    c.info.lamps.push({ x: x + top[0], y: deck + top[1], z: z + top[2], color: PAL.amber });
     STORIES.stamp(x, z + 8, 7, { wear: 0.8, stain: 0.5 }, 21, 0.5);
   }
   // the lane to it: lines, a forklift at work, loads waiting, bollards down one side
@@ -525,9 +492,9 @@ function palletDocks(c: Ctx) {
     c.putY(x, mx + 0.05, z, 0, (g) => {
       deck = mx + 0.05;
       for (const sx of [-1, 1]) g.box(1.6, deck - mn + 0.6, 9.4, { at: [sx * span / 2, -(deck - mn + 0.6) / 2, 0], color: PAL.concrete, layer: T.CONCRETE, uvScale: 0.22, col: true, grad: 0.7 });
-      top = yardCrane(g, span, 9.8, 0, PAL.orangeDeep);
+      top = yardCrane(g, span, 9.8, BOX[3]);
     });
-    c.info.lamps.push({ x: x + top[0], y: deck + top[1] + 0.6, z: z + top[2], color: PAL.amber });
+    c.info.lamps.push({ x: x + top[0], y: deck + top[1], z: z + top[2], color: PAL.amber });
   }
   for (const B of [ROADB]) {
     c.paintRect(B.x, B.z, B.w / 2 + 2, B.d / 2 + 2, B.yaw, DOCK_GROUND);
