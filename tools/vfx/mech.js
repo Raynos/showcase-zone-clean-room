@@ -136,7 +136,10 @@
         await G.frames(8);
         C.note = '8 frames after the wall collision: ' + m.state + ', damage multiplier ' + m.stunTaken;
       }],
-      ['after impact: recovery', async (m) => { await G.frames(36); }],
+      ['after impact', async (m) => {
+        await G.frames(36);
+        return m.state === 'stun' ? 'unhorsed: vulnerable' : 'after impact: recovery';
+      }],
       ['fail: lanced', async (m) => { const e = def('sir_nibbles'); C.cx = e.x; C.cz = e.z; m.pos.x = e.x; m.pos.z = e.z; calm(m); stand(C.d); safe(false); force(m, trick(m, 'joust').attacks[0]); await G.until(() => m.state === 'active' && m.fired === 1, 400); await G.frames(5); safe(true); }],
     ] },
     { name: 'hot-mess', near: 5, at: [176, -58], site: () => elite('hot_mess'), states: [
@@ -388,9 +391,13 @@
         C.d = (far || C.near) + m.radius;
         stand(C.d); camOn(m); G.quiet();
         await G.frames(3);
-        try { await fn(m, v === 0); } catch (e) { MECH.notes.push(mc.name + ' / ' + label + ': ' + e); }
+        let caption = label;
+        try {
+          const outcome = await fn(m, v === 0);
+          if (typeof outcome === 'string') caption = outcome;
+        } catch (e) { MECH.notes.push(mc.name + ' / ' + label + ': ' + e); }
         G.quiet();
-        await sh.snap(s, v, label, vn, m, v % 2 === 1);
+        await sh.snap(s, v, caption, vn, m, v % 2 === 1);
         await G.frames(1);
       }
     }
