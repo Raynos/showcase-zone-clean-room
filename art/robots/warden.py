@@ -24,8 +24,8 @@ TEX = 1024
 BUILD = dict(ao_dist=0.55, edge_dist=0.05, edge_w=0.010, scale=2.5, chip=0.7, grime=0.85)
 
 HIP = 1.15
-HULL = 0xa5a69b     # white-grey armour
-HULL2 = 0x727b76    # second-tone plates
+HULL = 0x85877a     # white-grey armour
+HULL2 = 0x626e68    # second-tone plates
 BRASS = 0xa68751
 INK = 0x0b1116
 
@@ -89,7 +89,7 @@ def leg(m, s):
     m.box(0.34, 0.2, 0.12, at=(0, -0.55, 0.31), rot=(0.1, 0, 0), bevel=0.035)
     # shin: the big white block
     hull(m, 1.1)
-    m.box(0.68, 0.44, 0.68, at=(0, -0.8, 0.03), bevel=0.095)
+    m.lathe([(.24,-1.01),(.32,-.98),(.352,-.83),(.35,-.72),(.31,-.61)],12,at=(0,0,.04),scale=(1,1,1.08))
     hull(m, 0.9, HULL2)
     m.box(0.44, 0.3, 0.1, at=(0, -0.8, 0.36), bevel=0.03)
     m.vent(texel=0.9)
@@ -179,7 +179,7 @@ def make():
     m.torus(0.375, 0.062, 20, 6, at=(0, 0.98, FZ + 0.02), rot=(PI / 2, 0, 0))
     m.fixed(INK, surf='dark', rough=0.9, texel=0.5)
     m.cyl(0.33, 0.33, 0.03, 16, at=(0, 0.98, FZ + 0.015), rot=(PI / 2, 0, 0))
-    m.glow(emit=2.0, texel=1.5)
+    m.glow(emit=.80, texel=1.5)
     m.sphere(0.265, 16, 6, at=(0, 0.98, FZ + 0.02), scale=(1, 1, 0.24))
     brass(m)
     for (x, y) in ring_pts(10, 0.415, 0.3):
@@ -193,18 +193,13 @@ def make():
     for s in (-1, 1):
         m.darkmetal(texel=0.6)
         m.box(0.4, 0.34, 0.6, at=(s * 0.93, 1.42, 0), bevel=0.06)
-        # one chunky block that wraps the chest's top corner
-        m.panel('body', texel=1.25)
-        m.push(at=(s * 0.9, 1.58, -0.01), rot=(0, 0, -s * 0.16))
-        m.box(0.66, 0.5, 0.9, bevel=0.1)
-        m.paint('body2', texel=0.8)
-        m.box(0.5, 0.06, 0.66, at=(0, 0.265, 0), bevel=0.02)
-        m.vent(texel=0.8)
-        m.box(0.34, 0.2, 0.04, at=(0.02, 0.02, 0.45), bevel=0)
-        brass(m)
-        for dz in (-0.34, 0.34):
-            for dx in (-0.22, 0.22):
-                m.bolt((dx, 0.25, dz), r=0.028, axis=(0, 1, 0))
+        m.push(at=(s*.93,1.56,-.01),rot=(0,0,-s*.2))
+        m.panel('body',texel=1.32)
+        foundry.oval_housing(m,[(-.50,.25,.14,.02),(-.36,.36,.24,.04),(-.03,.41,.27,.05),
+                                (.29,.37,.22,.04),(.47,.30,.13,.01),(.55,.20,.07,-.03)])
+        for z in (-.23,.19):
+            m.paint('body2',texel=.86)
+            m.tube([(-.31,.15,z),(-.18,.27,z),(0,.31,z),(.18,.27,z),(.31,.16,z)],.033,6)
         m.pop()
     # collar and neck
     m.darkmetal(texel=0.6)
@@ -330,12 +325,19 @@ def make():
     m.darkmetal(texel=0.5)
     for dy in (-0.25, 0.2):
         m.strut((0.0, SY + dy + 0.05, 0.3), (SX, SY + dy, SZ - 0.06), 0.06, 0.06, 6)
-    m.steel(texel=1.0)
-    m.box(1.0, 1.36, 0.14, at=(SX, SY, SZ), bevel=0.05)
-    m.panel('body', texel=1.25)
-    m.box(0.84, 1.0, 0.08, at=(SX, SY + 0.1, SZ + 0.1), bevel=0.03)
-    m.stripe(texel=1.1)
-    m.box(1.04, 0.2, 0.2, at=(SX, SY - 0.6, SZ + 0.02), bevel=0.035)
+    # A section of the strongroom's original leaf. Chamfered lower cheeks
+    # clear the ground and the double arch echoes the locking frame on the chest.
+    m.steel(texel=1.12)
+    arch=[(-.50,.37),(-.40,.57),(-.24,.68),(0,.77),(.24,.68),(.40,.57),(.50,.37),
+          (.49,-.36),(.34,-.61),(0,-.80),(-.34,-.61),(-.49,-.36)]
+    m.prism(arch,.16,at=(SX,SY,SZ),bevel=.035)
+    m.paint('body2',texel=1.32)
+    m.prism([(x*.90,y*.89) for x,y in arch],.065,at=(SX,SY,SZ+.105),bevel=.023)
+    for side in (-1,1):
+        brass(m)
+        m.tube([(SX+side*.39,SY-.29,SZ+.15),(SX+side*.39,SY+.31,SZ+.15),
+                (SX+side*.31,SY+.48,SZ+.15),(SX+side*.19,SY+.57,SZ+.15),(SX,SY+.65,SZ+.15)],.022,6)
+        m.strut((SX+side*.39,SY-.29,SZ+.15),(SX,SY-.66,SZ+.15),.025,.036,6)
     m.darkmetal(texel=0.8)
     m.cyl(0.24, 0.24, 0.08, 14, at=(SX, SY + 0.12, SZ + 0.16), rot=(PI / 2, 0, 0), bevel=0.02)
     brass(m)
@@ -346,10 +348,6 @@ def make():
     for sx in (-1, 1):
         for sy in (-1, 1):
             m.bolt((SX + sx * 0.34, SY + 0.1 + sy * 0.4, SZ + 0.14), r=0.035)
-    m.darkmetal(texel=0.5)
-    for i in range(3):
-        m.cone(0.08, 0.2, 6, at=(SX - 0.32 + i * 0.32, SY + 0.76, SZ))
-
     # ======================================================================================
     # piston arm: the forearm is a ram housing, the fist is its head
     m.bone('armR', 'torso', (-1.3, 1.5, 0))
