@@ -16,12 +16,13 @@ import { instantiate } from '../../gfx/models';
 import { rigidSkin, type RigidPart } from './rigid';
 import { T } from '../../gfx/textures';
 import { horseCycleHz } from './anim';
+import { addHorseBody, addHorseLowerLeg, addHorseNeck, BAY, bindHorseLegs } from './horse-art';
 import { solve2 } from './ik';
 import { cbox } from './shapes';
 import type { HorsePose, HorseRig, HoverboardRig } from './types';
 
 const PI = Math.PI, TAU = PI * 2;
-const BAY = 0x80533d, BAY_D = 0x654434, POINT = 0x372d29, CREAM = 0xcab99a, MANE = 0x41332d, SADDLE_CLOTH = 0x765143, LEATHER = 0x503b2d;
+const CREAM = 0xcab99a, MANE = 0x41332d, SADDLE_CLOTH = 0x765143, LEATHER = 0x503b2d;
 const frac = (v: number) => v - Math.floor(v);
 
 /** Partial surface of revolution about +Z (saddle blanket, straps). */
@@ -58,7 +59,7 @@ function horseSurface(g: Geo, sections: Array<[z: number, width: number, bottom:
 const _a = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _bq = new THREE.Quaternion(), _e = new THREE.Euler();
 
-interface Leg { upper: THREE.Group; lower: THREE.Group; joint: THREE.Vector3; l1: number; l2: number; front: boolean; side: number; z0: number }
+interface Leg { upper: THREE.Bone; lower: THREE.Group; joint: THREE.Vector3; l1: number; l2: number; front: boolean; side: number; z0: number }
 
 export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number } } {
   const mat = new WorldMaterial({ rim: true });
@@ -74,10 +75,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   const body = new THREE.Group(); body.position.set(0, BY, 0); root.add(body);
   const bg = G();
   bg.mat(BAY, T.FLAT);
-  horseSurface(bg,[[-.85,.045,.04,.21],[-.8,.19,-.14,.33],[-.66,.31,-.25,.41],
-    [-.50,.354,-.27,.433],[-.34,.341,-.235,.382],[-.15,.326,-.297,.345],
-    [.07,.341,-.357,.35],[.26,.336,-.36,.393],[.44,.306,-.345,.469],
-    [.57,.257,-.30,.417],[.68,.17,-.21,.309],[.72,.065,-.108,.19]],{grad:.75});
+  const legSkin = addHorseBody(bg);
   // blanket, girth, saddle
   shell(bg, [[0.378, -0.33], [0.384, 0], [0.378, 0.33]], 1.75, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: SADDLE_CLOTH, layer: T.CANVAS, uvScale: 3 });
   shell(bg, [[0.384, -0.36], [0.386, -0.31]], 1.78, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: CREAM, layer: T.CANVAS });
@@ -110,7 +108,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   const neck = new THREE.Group(); neck.position.set(0, 0.17, 0.56); body.add(neck);
   const ng = G();
   ng.mat(BAY, T.FLAT);
-  ng.cyl(0.155, 0.27, 0.86, 10, { at: [0, 0.3, 0], scale: [0.7, 1, 1.05], grad: 0.85 });
+  addHorseNeck(ng);
   add(ng, neck);
   const mane = new THREE.Group(); mane.position.set(0, 0.36, -0.2); neck.add(mane);
   const mg = G();
@@ -162,23 +160,11 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   // ---- legs (IK in root space)
   const legs: Leg[] = [];
   const mkLeg = (front: boolean, side: number) => {
-    const upper = new THREE.Group(), lower = new THREE.Group();
+    const upper = new THREE.Bone(), lower = new THREE.Group();
     const l1 = front ? 0.5 : 0.52, l2 = 0.52;
     root.add(upper); lower.position.set(0, -l1, 0); upper.add(lower);
-    const ug = G(); ug.mat(BAY, T.FLAT);
-    if (front) {
-      ug.sphere(0.17, 7, 4, { at: [side * -0.02, 0.06, 0.0], scale: [0.6, 1.25, 0.95] });
-      ug.cyl(0.07, 0.115, 0.5, 8, { at: [0, -0.25, 0], scale: [0.85, 1, 1], color: BAY_D });
-    } else {
-      ug.sphere(0.23, 7, 4, { at: [side * -0.03, 0.08, 0.04], scale: [0.6, 1.2, 1.05] });
-      ug.cyl(0.07, 0.14, 0.52, 8, { at: [0, -0.26, 0.0], scale: [0.8, 1, 1.1], color: BAY_D });
-    }
-    add(ug, upper);
-    const lg = G(); lg.mat(POINT, T.FLAT);
-    lg.sphere(0.075, 6, 3, { scale: [0.9, 1.1, 1] });
-    lg.cyl(0.052, 0.064, 0.34, 6, { at: [0, -0.19, 0] });
-    lg.cyl(0.088, 0.058, 0.13, 8, { at: [0, -0.385, 0], color: front && side > 0 ? CREAM : BAY_D });
-    lg.cyl(0.098, 0.082, 0.085, 8, { at: [0, -0.478, 0.008], color: 0x26221f, layer: T.RUBBER });
+    const lg = G();
+    addHorseLowerLeg(lg, front, side);
     add(lg, lower);
     const joint = front ? new THREE.Vector3(side * 0.2, -0.2, 0.47) : new THREE.Vector3(side * 0.215, -0.16, -0.5);
     legs.push({ upper, lower, joint, l1, l2, front, side, z0: front ? 0.47 : -0.58 });
@@ -192,7 +178,9 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   let neckLag = 0, neckVel = 0, tailA = 0.4, tailV = 0, tail2A = 0, tail2V = 0, maneA = 0, maneV = 0, maneS = 0, maneSV = 0;
   let lastBob = 0, lastBobV = 0, airK = 0, yaw = 0, started = false, moveK = 0;
 
-  root.add(rigidSkin(parts, mat, new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.6)));
+  const horseMesh = rigidSkin(parts, mat, new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.6));
+  bindHorseLegs(horseMesh, body, legs, legSkin);
+  root.add(horseMesh);
   meshes = 1;
 
   const rig: HorseRig & { stats: { meshes: number; tris: number } } = {
