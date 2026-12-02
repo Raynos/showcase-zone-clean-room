@@ -19,7 +19,7 @@ import type { HitInfo, Hittable } from '../systems/combat';
 import type { Mob } from '../systems/mobs';
 import { TITAN_YARD } from './east';
 import type { InteriorLook } from './environment';
-import { ARENA, PAL } from './layout';
+import { ARENA, HALL_GLAZING, PAL } from './layout';
 import { cloth, crate, crateBox, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
 
@@ -32,7 +32,7 @@ import { addEmitter } from '../systems/emitters';
  *   P3 Core Exposed: core beam (leaves the core open), triple rings, the floor vents fire in wedges.
  */
 const X = ARENA.x, Y = ARENA.y, Z = ARENA.z;
-const N = 32, WR = 59, H = 50;
+const {bays:N, wall:WR, roof:H} = HALL_GLAZING;
 /** player arrival / checkpoint, inside the alcove */
 const SPAWN_Z = Z + WR + 8.5, DOOR_Z = Z + WR + 0.4;
 /** doubled with the phase 4 retune: the player now has heavies, breaks, counters and an ultimate */
@@ -44,10 +44,10 @@ const DROPS = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * TAU + 0.45, r 
 
 interface Look extends InteriorLook { lamp: number }
 const LOOKS: Record<number, Look> = {
-  1: { fog: 0x1c2a36, fogD: 0.0019, hemiSky: 0xcfe6f5, hemiGround: 0xa89c8c, hemiI: 2.7, exposure: 1.05, light: 0xfff0d8, lightI: 3.0, lightDir: [0.3, 1, 0.38], lamp: 0xfff1d0 },
+  1: { fog: 0x1c2a36, fogD: 0.0019, hemiSky: 0xcfe6f5, hemiGround: 0xa89c8c, hemiI: 2.7, exposure: 1.05, light: 0xfff0d8, lightI: 3.0, lightDir: [1.21, 1, .81], lamp: 0xfff1d0 },
   // phase 2 keeps the hall steel-cool in the shade and puts the amber in the key, so the Titan's crates have a lit side and a dark one
-  2: { fog: 0x2a2424, fogD: 0.0021, hemiSky: 0xb4c8e0, hemiGround: 0xa07a52, hemiI: 1.6, exposure: 1.05, light: 0xffc890, lightI: 3.7, lightDir: [0.3, 1, 0.38], lamp: 0xffa53a },
-  3: { fog: 0x2a1820, fogD: 0.0026, hemiSky: 0xc8dcec, hemiGround: 0xb06048, hemiI: 2.5, exposure: 1.06, light: 0xff9c80, lightI: 3.0, lightDir: [0.3, 1, 0.38], lamp: 0xff4a2a },
+  2: { fog: 0x2a2424, fogD: 0.0021, hemiSky: 0xb4c8e0, hemiGround: 0xa07a52, hemiI: 1.6, exposure: 1.05, light: 0xffc890, lightI: 3.7, lightDir: [1.21, 1, .81], lamp: 0xffa53a },
+  3: { fog: 0x2a1820, fogD: 0.0026, hemiSky: 0xc8dcec, hemiGround: 0xb06048, hemiI: 2.5, exposure: 1.06, light: 0xff9c80, lightI: 3.0, lightDir: [1.21, 1, .81], lamp: 0xff4a2a },
 };
 const PHASE_SUB = ['', 'Phase 1 · Stacked', 'Phase 2 · Unpacked', 'Phase 3 · Core Exposed'];
 
@@ -61,7 +61,7 @@ function clerestory(g: Geo, bay: number) {
     for(let i=0;i<=12;i++){const a=i*Math.PI/12;pts.push([r*Math.cos(a),head+r*Math.sin(a)]);}
     return pts;
   };
-  const r=4.12, head=39.0, foot=32.6;
+  const {halfWidth:r, spring:head, sill:foot}=HALL_GLAZING;
   g.extrude(outline(r+0.45,foot-0.34,head),0.5,{at:[0,0,-0.29],color:0x514b40,layer:T.METAL});
   g.extrude(outline(r,foot,head),0.12,{at:[0,0,-0.57],color:bay%8<4?0xacb8ba:0x81959d,emit:0.38,grad:0.61});
   for(const frac of [-0.5,0,0.5]){

@@ -88,6 +88,9 @@ export const TITAN_GATE = { x: 24, z: -118 };
 /** Interiors sit underground inside the cube. */
 export const VAULT = { x: 200, y: -70, z: 0 };
 export const ARENA = { x: 80, y: -180, z: -140, r: 62 };
+/** The masonry and the daylight projection share the test hall's aperture dimensions. */
+export const HALL_GLAZING = { bays:32, wall:59, roof:50, halfWidth:4.12, spring:39, sill:32.6 };
+
 
 // ---------------------------------------------------------------------------------------------
 // Roads (polylines, rasterised into a distance grid)

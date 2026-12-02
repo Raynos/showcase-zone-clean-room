@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ARENA, HALL_GLAZING } from '../world/layout';
 
 /**
  * Zone lighting that three's lights do not give: baked lamp light, baked occlusion, cloud shadows
@@ -132,6 +133,33 @@ float yardCloud(vec3 w) {
   float n = texture2D(uYardMap[1], uv).r;
   return 1.0 - uYard[0].w * smoothstep(uYard[0].z, uYard[0].z + 0.09, n);
 }
+// Project the hall's real apertures along its directional light. Floor, actor and
+// hanging load use their own world positions, so the light crosses them at different heights.
+float hallDaylight(vec3 w) {
+  if (w.y >= ${ARENA_TOP.toFixed(1)}) return 1.0;
+  vec3 local = w - vec3(${ARENA.x.toFixed(1)},${ARENA.y.toFixed(1)},${ARENA.z.toFixed(1)});
+  const float radius = ${HALL_GLAZING.wall.toFixed(1)};
+  vec2 sun = uYard[3].xz / max(uYard[3].y,0.12);
+  vec2 roofAt = local.xz + sun * (${HALL_GLAZING.roof.toFixed(1)} - local.y);
+  float oculus = 1.0 - smoothstep(8.4,9.1,length(roofAt));
+  float aa = max(dot(sun,sun),0.001), bb = dot(local.xz,sun);
+  float discriminant = bb*bb + aa*(radius*radius-dot(local.xz,local.xz));
+  if (discriminant <= 0.0) return 0.45;
+  vec2 hit = local.xz + sun * ((sqrt(discriminant)-bb)/aa);
+  const float pitch = ${(Math.PI*2/HALL_GLAZING.bays).toFixed(8)};
+  float bay = floor(atan(hit.x,hit.y)/pitch + 0.5);
+  vec2 normal = vec2(sin(bay*pitch),cos(bay*pitch));
+  float t = (radius - dot(local.xz,normal)) / max(0.02,dot(sun,normal));
+  vec2 point = local.xz + t*sun;
+  float x = dot(point,vec2(normal.y,-normal.x)), y=local.y+t;
+  const float arch = ${HALL_GLAZING.spring.toFixed(1)}, sill = ${HALL_GLAZING.sill.toFixed(1)}, halfW = ${HALL_GLAZING.halfWidth.toFixed(2)};
+  float feather = clamp(t*.008,.10,.52);
+  float edge = min(y-sill, halfW-length(vec2(x,max(y-arch,0.0))));
+  float pane = smoothstep(-feather,feather,edge)*step(0.5,abs(bay))*step(0.0,t);
+  float bar = min(min(abs(x), abs(abs(x)-halfW*.5)),min(abs(y-sill-2.2),min(abs(y-arch),abs(y-arch-2.2))));
+  pane *= mix(0.36,1.0,smoothstep(.04,.13+feather,bar));
+  return mix(0.45,2.35,max(pane,oculus));
+}
 // a sun shadow's edge runs warm before it goes dark
 vec3 yardShade(float s) { return vec3(s) + uYard[1].rgb * (s * (1.0 - s) * 4.0); }`;
 
@@ -213,7 +241,7 @@ if ( uYard[4].x > 0.0 ) {
 }
 #endif`);
   src = src.replace(sunInfo, `${sunInfo}
-		directLight.color *= yardCloud( gYardW ) * mix( 1.0, gYardAO, uYard[1].w ) * gYardFar;`);
+		directLight.color *= hallDaylight( gYardW ) * yardCloud( gYardW ) * mix( 1.0, gYardAO, uYard[1].w ) * gYardFar;`);
   src = src.replace(sunShadow, 'directLight.color *= ( directLight.visible && receiveShadow ) ? yardShade( getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) ) : vec3( 1.0 );');
   src += /* glsl */ `
 #if defined( RE_Direct ) && !defined( YARD_NO_LAMP )
