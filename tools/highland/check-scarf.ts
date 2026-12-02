@@ -72,4 +72,27 @@ assert.ok(Math.abs(calm-sheltered)<.015,'indoor scarf caught outdoor wind');
 assert.ok(exposed-sheltered>.20,'outdoor breeze failed to displace the hem');
 assert.ok(storm>exposed && Math.abs(storm-extreme)<.001,'storm pressure did not saturate');
 console.log('Hem offset in calm, shelter, open country and storm', [calm,sheltered,exposed,storm].map(x=>x.toFixed(3)));
+// A mounted rider drops almost two metres on landing while still moving at a gallop.
+GU.uWind.value.set(0,0,0,0);
+const ridingScarf = new Ribbon(scarf,material);
+let highest = 0, shortestTrail = Infinity, totalTrail = 0, samples = 0;
+for (let i=0;i<=180;i++) {
+  const t=i/60, z=14*t, jump=Math.max(0,1.9-12*(t-1.5)**2);
+  anchor.set(0,2.2+jump,z);
+  hip.set(0,anchor.y-.6,z+.05);
+  chest.set(0,anchor.y-.25,z+.05);
+  inv.identity();
+  ridingScarf.update(i ? 1/60 : 0,t,anchor,side,back,hip,chest,.155,0,inv,1,undefined,true);
+  if (i<60) continue;
+  const vertices = ridingScarf.mesh.geometry.getAttribute('position');
+  for (let v=0;v<vertices.count;v++) highest=Math.max(highest,vertices.getY(v)-anchor.y);
+  const trail=z-vertices.getZ(vertices.count-1);
+  shortestTrail=Math.min(shortestTrail,trail);
+  totalTrail+=trail;
+  samples++;
+}
+console.log('Mounted scarf maximum lift and minimum trail',highest,shortestTrail);
+assert.ok(highest<.25, 'scarf lifted above the rider on a jump');
+assert.ok(shortestTrail>.2 && totalTrail/samples>.55, 'hem failed to trail behind the galloping rider');
+ridingScarf.dispose();
 material.dispose();

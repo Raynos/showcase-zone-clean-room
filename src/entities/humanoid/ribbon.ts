@@ -127,7 +127,7 @@ export class Ribbon {
    * @param c0,c1  body collision capsule (world), radius r
    * @param inv    world -> mesh-parent matrix
    */
-  update(dt: number, time: number, anchor: THREE.Vector3, side: THREE.Vector3, back: THREE.Vector3, c0: THREE.Vector3, c1: THREE.Vector3, r: number, floorY: number, inv: THREE.Matrix4, scale: number, sword?: CarriedSword) {
+  update(dt: number, time: number, anchor: THREE.Vector3, side: THREE.Vector3, back: THREE.Vector3, c0: THREE.Vector3, c1: THREE.Vector3, r: number, floorY: number, inv: THREE.Matrix4, scale: number, sword?: CarriedSword, riding = false) {
     const s = this.spec, n = s.n, L = s.segLen * scale, heavy = s.heavy ?? 0, ph = s.phase ?? 0;
     const p = this.p, q = this.q;
     if (sword) {
@@ -161,7 +161,14 @@ export class Ribbon {
     const speed = Math.hypot(wx, wz);
     const windPressure = Math.min(speed * speed, 4.84) * (3.4 + 6.4 * (1 - heavy)) / Math.max(speed, 1e-5);
     const drag = 3.2 + 1.8 * heavy;
-    const comp = drag - (1.25 - .35 * heavy);
+    // A rider in a gallop leaves the free cloth in a strong horizontal airstream.
+    // Match the saddle's vertical velocity when damping, so that descent does not
+    // reverse the load and stand the whole scarf upright above the rider's head.
+    const comp = riding ? 0 : drag - (1.25 - .35 * heavy);
+    const gravity = riding ? 22 : 9.8;
+    const rideSpeed = riding ? Math.hypot(this.vel.x,this.vel.z) : 0;
+    const slipstream = THREE.MathUtils.smoothstep(rideSpeed,4,11);
+    const trailX = -this.vel.x/Math.max(rideSpeed,.1), trailZ = -this.vel.z/Math.max(rideSpeed,.1);
     const stiff = 1 - Math.pow(1 - (s.stiff ?? .25), h * 60);
     for (let st = 0; st < steps; st++) {
       const fraction = (st+1)/steps;
@@ -184,9 +191,10 @@ export class Ribbon {
         const fl = (0.35 + sp * 0.75) * (1 - .7 * heavy) * (0.25 + 0.75 * u);
         const f1 = Math.sin(now * (9 + sp * 0.5) - i * 1.25 + ph), f2 = Math.sin(now * (6.3 + sp * 0.35) - i * 0.9 + ph * 2.1 + 1.7);
         const gust = .74 + .22 * Math.sin(now * .9 + ph - u * .85) + .10 * Math.sin(now * 1.71 + anchor.x * .08 + anchor.z * .07);
-        _b.set(wx * windPressure * gust, -9.8 * (.82 + .33 * heavy), wz * windPressure * gust);
+        _b.set(wx * windPressure * gust, -gravity * (.82 + .33 * heavy), wz * windPressure * gust);
         _b.addScaledVector(side, f1 * fl * 6.5).y += f2 * fl * 4;
         _b.x += this.vel.x * comp; _b.z += this.vel.z * comp;
+        if (riding) _b.y += this.vel.y * drag;
         p[i].add(_a).addScaledVector(_b, h * h);
       }
       for (let it = 0; it < 5; it++) {
@@ -204,6 +212,15 @@ export class Ribbon {
           _d.copy(p[i]).sub(_c);
           const dd = _d.length();
           if (dd < r && dd > 1e-5) p[i].addScaledVector(_d, (r - dd) / dd);
+          // Above the rider's shoulder the free end is exposed to the full flow.
+          // Sweep excess lift downstream; the next length solve retains a loose curve.
+          if (slipstream > 0 && i > 1) {
+            const lift = p[i].y - _pin.y - (.065 + .095*i/n)*scale;
+            if (lift > 0) {
+              const blown = lift*slipstream*.62;
+              p[i].x += trailX*blown*.65; p[i].z += trailZ*blown*.65; p[i].y -= blown;
+            }
+          }
           if (sword && i > 1) drapeOverBlade(p[i],_worldToBlade,sword.object.matrixWorld,sword);
           if (p[i].y < floorY + 0.02) p[i].y = floorY + 0.02;
         }

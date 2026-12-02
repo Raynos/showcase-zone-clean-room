@@ -754,7 +754,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         for (const r of ribbons) {
           _anchor.set(r.spec.anchor[0], r.spec.anchor[1], r.spec.anchor[2]).applyMatrix4(cw);
           const stowedSword = r.spec.gathered && weapon?.kind === 'sword' && weapon.object.parent === backMount ? weapon : undefined;
-          r.update(dt, time, _anchor, _side, _back, _c0, _c1, rad, floorY, _inv, sc, stowedSword);
+          r.update(dt, time, _anchor, _side, _back, _c0, _c1, rad, floorY, _inv, sc, stowedSword, pose.locomotion === 'ride');
         }
       }
       if (out) { pose.weapon = pw; pose.drawn = pd; }
