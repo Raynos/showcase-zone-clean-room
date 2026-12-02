@@ -190,6 +190,13 @@
 div.maxed { min-width: 64px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
 .cost { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .part { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 4px; font-size: 12px; background: var(--ink-0); box-shadow: inset 0 1px 2px #000, 0 0 0 1px rgba(255, 255, 255, .08); border-radius: 12px; white-space: nowrap; }
+.inspect-weapon { color: var(--gold); background: transparent; border: 0; padding: 5px 0 2px; font: inherit; cursor: pointer; }
+.inspect-weapon:focus-visible { outline: 1px solid var(--gold); }
+.armoury-study { display: grid; justify-items: center; margin: -6px 0 12px; padding: 7px 12px 12px;
+  background: radial-gradient(ellipse at 50% 43%, #4d504a, #303530 54%, #242825); border: 1px solid #555748; border-radius: 3px; }
+.armoury-turntable { width: min(100%, 280px); aspect-ratio: 1; background-repeat: no-repeat; background-size: 400% 400%; }
+.armoury-study label { width: min(95%, 265px); display: flex; align-items: center; gap: 12px; color: var(--text-2); }
+.armoury-study input { flex: 1; min-width: 40px; accent-color: var(--gold); }
 .fitting { margin-top: 7px; }
 .fitting summary { width: fit-content; color: var(--gold); font-weight: 650; cursor: pointer; }
 .fitting > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; max-width: 300px; margin-top: 6px; }

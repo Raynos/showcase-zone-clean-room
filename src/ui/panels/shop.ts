@@ -26,6 +26,17 @@ export const shopPanel: PanelSpec = {
     // armoury and does not wear its name or its weapons rack.
     const post = OUTPOSTS.find((o) => o.vendor === arg?.from);
     let tab: string = post && arg?.tab === 'weapons' ? 'supplies' : arg?.tab ?? 'weapons', sig = '';
+    let inspecting: WeaponId | null = null, angle = 0;
+    function turn(event: Event) {
+      const dial = event.target;
+      if (!(dial instanceof HTMLInputElement) || dial.name !== 'armoury-angle') return;
+      angle = dial.valueAsNumber;
+      const stage = host.body.querySelector<HTMLElement>('.armoury-turntable');
+      if (stage) stage.style.backgroundPosition = turnPosition();
+      dial.setAttribute('aria-valuetext', Math.round(angle * 22.5) + ' degrees');
+    }
+    const turnPosition = () => (angle % 4) * 100 / 3 + '% ' + Math.floor(angle / 4) * 100 / 3 + '%';
+    host.body.addEventListener('input', turn);
     if (post) host.setTitle(`${post.short} Supplies`, 'kit');
     const signature = () => tab + st.d.scrip + st.d.level + st.d.weapons.length + st.d.loadout.join() + JSON.stringify(st.d.inv);
     const sellList = () => Object.keys(st.d.inv).filter((id) => st.d.inv[id] > 0 && ITEMS[id] && ITEMS[id].value > 0 && ITEMS[id].kind !== 'quest' && ITEMS[id].kind !== 'key')
@@ -48,7 +59,6 @@ export const shopPanel: PanelSpec = {
             const w = WEAPONS[id];
             if (w.kind !== k) continue;
             const owned = st.ownsWeapon(id), locked = st.d.level < w.level, poor = st.d.scrip < w.price;
-            const col = '#' + w.color.toString(16).padStart(6, '0');
             const cur = WEAPONS[st.weaponId].kind === k ? WEAPONS[st.weaponId].power : 0;
             const up = !owned && cur && w.power > cur ? ` <em class="up">(+${w.power - cur} on yours)</em>` : '';
             let right: string;
@@ -57,8 +67,13 @@ export const shopPanel: PanelSpec = {
             else right = btn(`${scripHtml(w.price)}${poor ? `<small class="why">Need ${(w.price - st.d.scrip).toLocaleString('en-US')} more</small>` : ''}`, 'buy', id, 'buy sm' + (poor ? ' off' : ''));
             const reward = !owned && questWeapons.get(id);
             const description = reward ? 'Earn this weapon from “' + reward + '”.' : w.desc;
-            void col;
-            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · Level ${w.level}${owned ? ' · Owned' : ''}</small><p>${description}</p></div>${right}</div>`;
+
+            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · Level ${w.level}${owned ? ' · Owned' : ''}</small><p>${description}</p>
+              <button type="button" class="inspect-weapon" data-inspect="${id}" aria-expanded="${inspecting === id}">${inspecting === id ? 'Close inspection' : 'Inspect model'}</button></div>${right}</div>
+              ${inspecting === id ? `<div class="armoury-study">
+                <div class="armoury-turntable" role="img" aria-label="${w.name}" style="background-image:url('ui/armoury/${id}.webp');background-position:${turnPosition()}"></div>
+                <label>Rotate <input name="armoury-angle" type="range" min="0" max="15" step="1" value="${angle}" aria-valuetext="${Math.round(angle*22.5)} degrees"></label>
+              </div>` : ''}`;
           }
         }
       } else if (tab === 'supplies') {
@@ -84,8 +99,19 @@ export const shopPanel: PanelSpec = {
       host.body.innerHTML = h;
       host.body.scrollTop = top;
     };
+    const inspect = (event: MouseEvent) => {
+      const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-inspect]');
+      if (!trigger) return;
+      const id = trigger.dataset.inspect as WeaponId;
+      inspecting = inspecting === id ? null : id;
+      angle = 0;
+      render();
+      host.body.querySelector<HTMLButtonElement>('button[data-inspect="' + id + '"]')?.focus({ preventScroll:true });
+    };
+    host.body.addEventListener('click', inspect);
     return {
       render,
+      dispose() { host.body.removeEventListener('input', turn); host.body.removeEventListener('click', inspect); },
       update() { if (signature() !== sig) render(); },
       act(a, v) {
         if (a === 'tab') { tab = v; host.body.scrollTop = 0; render(); return; }
