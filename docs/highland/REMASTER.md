@@ -21,6 +21,17 @@ These 24 pairs put the original R1 portrait beside a fresh capture of the same n
 
 No whole region has yet reached the approved quarry artwork’s level of finish. The approved art and current field view are paired at the top of this page.
 
+### Overworld survey
+
+The grid samples **100 locations**, one at the centre of each 50 × 50 m square across the 500 × 500 m footprint. Each pair has original R1 (`26d30fc`) above Highland Foundry (`cc67b3e`). Cameras face the map centre from eight metres above the local terrain at 13:30 in clear weather, with the same lens and roaming enemies suppressed. Every sampled view in each half shows a visible change. One view per square cannot establish the finish of every route, prop or encounter inside it. Some cameras look directly into trees, cliffs or buildings. [Reproduce the survey](../../tools/highland/survey.mjs)
+
+| Territory | Compared views | What the survey shows |
+| --- | --- | --- |
+| [Northwest](survey-west-north.jpg) | 25 / 25 | The ridgeline, trees, Blast Wall and town silhouette have changed. Large uniform pads still surround the range and physics equipment. |
+| [Southwest](survey-west-south.jpg) | 25 / 25 | The lake, riding circuit and Hoverboard Park have visibly changed. The Movers Run vat at (−75, 125) retains a bright cyan surface. |
+| [Northeast](survey-east-north.jpg) | 25 / 25 | The northern courts, signal yard and approach to the Slagworks have new masonry, cliffs and instruments. Rivet Row still has broad empty yards. |
+| [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. Repeated containers dominate several Pallet Docks views and large patches of the Slagworks ground still look uniformly wet. |
+
 ### Hoverboard Park
 
 The latest park capture uses the same entrance camera as the earlier western comparison. Each concrete pour has its own chipped edges, aggregate and joint. The five grind rails follow the paths used by the board, with wear along their crowns. The reflectors pivot in iron yokes above the fence. In a phone-viewport trick session, the rider traveled 38.8 m, held a Flat Bar grind for 1.8 seconds and banked 1,430 points. The western cliff still fills much of the background. [Play view](../media/zone/west-hover-park-p.jpg) · [Target painting](targets/zone--west-hover-park.webp) · [Concrete scan by Rob Tuytel](https://polyhaven.com/a/concrete_floor_damaged_01)
