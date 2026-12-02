@@ -218,7 +218,7 @@ export function startFinds(game: Game, info: DressInfo, plan: FindPlan) {
         rec.hp -= hit.heavy ? 2 : 1; rec.shake = 1; h.hpFrac = Math.max(0, rec.hp / 3);
         _v.set(a.x, a.y + 0.7, a.z);
         game.sfx(rec.hp > 0 ? 'hit_wood' : 'crate_break', { pos: _v });
-        game.fx.chunks(_v, rec.hp > 0 ? 4 : 14, [0x2f6f86, 0xb98a55, 0xffcf3a], rec.hp > 0 ? 4 : 7, 0.2);
+        game.fx.chunks(_v, rec.hp > 0 ? 4 : 14, [0x2f6f86, 0xb98a55, 0xffcf3a], rec.hp > 0 ? 4 : 7, 0.2, T.TIMBER);
         if (rec.hp <= 0) {
           h.alive = false; h.targetable = false;
           game.scene.remove(mesh); game.physics.remove(col as never);

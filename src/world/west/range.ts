@@ -293,7 +293,7 @@ class PopTarget implements Hittable {
     const g = this.game;
     this.drop(); this.auto = this.autoDelay;
     this.center(_v);
-    g.fx.chunks(_v, 6, [0xc49052, 0xf28a2e, 0xf3e3c8], 4, 0.09);
+    g.fx.chunks(_v, 6, [0xc49052, 0xf28a2e, 0xf3e3c8], 4, 0.09, T.TIMBER);
     g.sfx('hit_wood', { pos: this.pos, pitch: rand(0.95, 1.15) });
     g.sfx('ring_pass', { pos: this.pos, vol: 0.6, pitch: 1.2 });
     this.onHit?.(h, this);
@@ -391,12 +391,12 @@ class Dummy implements Hittable {
     this.onDmg(dmg, h.crit);
     g.sfx('hit_wood', { pos: this.pos, pitch: rand(0.85, 1.05), vol: 0.8 });
     this.center(_v);
-    if (h.heavy || h.crit) g.fx.chunks(_v, 4, [0xc49052, 0xd9c8a2], 3.5, 0.08);
+    if (h.heavy || h.crit) g.fx.chunks(_v, 4, [0xc49052, 0xd9c8a2], 3.5, 0.08, T.TIMBER);
     if (this.tier === 3) return dmg;
     this.hp -= dmg;
     if (this.hp <= 0) {
       this.hp = 0; this.alive = false; this.targetable = false; this.downT = 2.2; this.dx = lx; this.dz = lz;
-      g.fx.dust(this.pos, 8, 1.1); g.fx.chunks(_v, 9, [0xc49052, 0xd9c8a2, 0xf28a2e], 5, 0.1);
+      g.fx.dust(this.pos, 8, 1.1); g.fx.chunks(_v, 9, [0xc49052, 0xd9c8a2, 0xf28a2e], 5, 0.1, T.TIMBER);
       g.sfx('crate_break', { pos: this.pos, vol: 0.7 });
       g.hud.damage({ x: this.pos.x, y: this.pos.y + 2.5, z: this.pos.z }, 'FLAT!', 'crit');
       g.state.addKill('dummy');

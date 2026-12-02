@@ -327,7 +327,7 @@ export function startTraffic(game: Game): Cratefall {
     game.fx.ring(pos, 9, 0xffd9a0, 0.6, 1.6);
     game.fx.dust(pos, 30, 3.4);
     game.fx.emit({ x: d.lx, y: d.ly + 0.6, z: d.lz }, { additive: false, count: 14, speed: [1.5, 5], up: 5, life: [1.2, 2.6], size: [1.4, 2.6], grow: 2.4, color: 0xcbb68e, alpha: 0.42, drag: 1.3, gravity: -0.3, sprite: SP.SMOKE, spin: 1.2, radius: 1.2 });
-    game.fx.chunks(pos, 14, [PAL.crate, 0xb98548, 0x4b525c], 9, 0.26);
+    game.fx.chunks(pos, 14, [PAL.crate, 0xb98548, 0x76624a], 9, 0.26, T.TIMBER);
     game.fx.emit(pos, { count: 26, speed: [5, 16], up: 5, life: [0.4, 0.9], size: [0.07, 0.14], color: 0xffb040, color2: 0xffffff, glow: 4, gravity: 18, drag: 1.2, sprite: SP.STREAK, stretch: 0.06 });
     const vol = clamp(1.1 - dist / 300, 0.14, 1), late = dist / 343;
     game.sfx('titan_step', { vol, delay: late, pitch: 0.8 });

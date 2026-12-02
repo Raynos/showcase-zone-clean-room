@@ -7,6 +7,7 @@ import { RARE_TUNE_CHANCE, ROLLED, TRAITS } from '../data/traits';
 import type { RobotKind } from '../entities/robots/types';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game, System } from '../game';
+import { T } from '../gfx/textures';
 import { SP } from '../gfx/fx';
 import { BANDS, BAND_GATES, GATE, GAUNTLET, HALF, TITAN_GATE, VAULT_PORTAL, bandAt, ridgeAt, roadDist, type Band } from '../world/layout';
 import type { Cratefall, CrateDrop } from '../world/vista/traffic';
@@ -341,7 +342,7 @@ export class ZoneEvents implements System {
     // the lid goes
     g.fx.flash(pos, gold ? 0xffe066 : 0xffc46a, 9, 14, 0.6);
     g.fx.ring(_v2.set(e.x, e.y + 0.15, e.z), 7, 0xffd9a0, 0.6, 2);
-    g.fx.chunks(pos, 12, [0xc9955a, 0x8a6a40, 0x4b525c], 8, 0.22);
+    g.fx.chunks(pos, 12, [0xc9955a, 0x8a6a40, 0x76624a], 8, 0.22, T.TIMBER);
     g.fx.emit(pos, { count: 40, speed: [3, 11], up: 7, life: [0.5, 1.2], size: [0.06, 0.14], color: gold ? 0xffe066 : 0xffc46a, color2: 0xffffff, glow: 5, gravity: 12, sprite: SP.STAR });
     g.sfx('chest_open', { vol: 1 }); g.sfx('crate_break', { vol: 0.8, pitch: 0.85 }); g.sfx('loot', { delay: 0.2 });
     g.cameraRig.shake(0.18); g.haptic(40);

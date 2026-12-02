@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FX } from '../fx';
+import type { ChunkShape } from './debris';
 import { T } from '../textures';
 import { RB, SP } from './atlas';
 import type { FollowLook } from './ribbons';
@@ -24,6 +25,11 @@ const DUST: Record<Surf, number> = { grass: 0xd6cca4, dirt: 0xcbbb9a, stone: 0xb
 const GRIT: Record<Surf, number[]> = {
   grass: [0x8a6a3c, 0x6e5530, 0xa98a4e], dirt: [0x9a8460, 0x7a6648, 0xb39a70], stone: [0x9a958c, 0x7d786f, 0x5f5b54],
   metal: [0x6a7078, 0x4e545c, 0x8a9098], wood: [0xb07a45, 0x8a6a40, 0xc9955a],
+};
+const GROUND_CUT: Record<Surf, { layer: number; shape: ChunkShape }> = {
+  grass: { layer: T.DIRT, shape: 'chunk' }, dirt: { layer: T.DIRT, shape: 'chunk' },
+  stone: { layer: T.ROCK, shape: 'chunk' }, metal: { layer: T.METAL, shape: 'plate' },
+  wood: { layer: T.TIMBER, shape: 'plank' },
 };
 const STRAW = [0xe0c060, 0xc9a84a, 0xf0d88a];
 /** what a foot kicks out of grass: cut stalks dark and pale and a clod of earth, so some of it shows on any meadow, green or straw */
@@ -512,7 +518,7 @@ export const RECIPES: Record<string, Recipe> = {
     dustRing(fx, _a, gy, r * 0.3, big ? 14 : 9, big ? 1.5 : 1.1, big ? 6 : 4.5);
     fx.emit({ x: p.x, y: gy + 0.3, z: p.z }, { count: big ? 20 : 12, speed: [3, 9], up: 7, life: [0.2, 0.5], size: [0.06, 0.12], color: c.tint, color2: WHITE, glow: 5, gravity: 14, sprite: SP.STREAK, stretch: 0.08, radius: r * 0.25 });
     // what flies is the ground: slabs and lumps in its own colours
-    fx.chunks({ x: p.x, y: gy + 0.2, z: p.z }, big ? 9 : 5, GRIT[surf], big ? 9 : 6.5, big ? 0.24 : 0.16, T.FLAT, 'plate', big ? 0.5 : 0.2);
+    fx.chunks({ x: p.x, y: gy + 0.2, z: p.z }, big ? 9 : 5, GRIT[surf], big ? 9 : 6.5, big ? 0.24 : 0.16, GROUND_CUT[surf].layer, GROUND_CUT[surf].shape, big ? 0.5 : 0.2);
     fx.chunks({ x: p.x, y: gy + 0.2, z: p.z }, big ? 7 : 3, GRIT[surf], big ? 10 : 7, big ? 0.16 : 0.11, T.FLAT, 'chunk');
     fx.flash({ x: p.x, y: gy + 1, z: p.z }, c.tint, big ? 27 : 16, big ? 9 : 6, 0.16);
   },

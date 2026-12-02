@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { TAU, lerp, rand } from '../core/util';
-import { FLASHL, WorldMaterial } from './material';
+import { FLASHL } from './material';
 import { T } from './textures';
 import { RB, SP, SP_COLS, SP_ROWS, buildSpriteAtlas } from './vfx/atlas';
 import { GroundMarks, TELE_VIEW, type Telegraph } from './vfx/ground';
+import { DebrisBatches, type ChunkShape } from './vfx/debris';
 import { Glints } from './vfx/glints';
 import { Ribbons, TRAIL_LOOKS, Trail, type FollowLook, type TrailLook } from './vfx/ribbons';
 import { RECIPES, SHOT_LOOKS, type Ctx, type Surf } from './vfx/recipes';
@@ -13,7 +14,7 @@ export { RB, SP, TELE_VIEW, TRAIL_LOOKS, Trail };
 export type { Telegraph, TrailLook, Surf };
 
 /**
- * The effects kit. Five batches draw everything, whatever the fight:
+ * The effects kit uses shared batches for each family:
  *
  *   particles (light)   instanced sprites from the painted atlas, additive
  *   particles (paint)   the same sprites alpha-blended: smoke, dust, chips, shells, decals
@@ -257,9 +258,8 @@ const _ba = new THREE.Vector3(), _bb = new THREE.Vector3(), _bd = new THREE.Vect
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0), ZP = new THREE.Vector3(0, 0, 1);
 
-/** What a piece of debris is cut like. */
-export type ChunkShape = 'chunk' | 'plank' | 'plate' | 'strut';
-interface Debris { x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; rz: number; ax: number; ay: number; az: number; life: number; sx: number; sy: number; sz: number; color: number; layer: number; rest: boolean; smoke: number }
+export type { ChunkShape } from './vfx/debris';
+interface Debris { shape: ChunkShape; x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; rz: number; ax: number; ay: number; az: number; life: number; sx: number; sy: number; sz: number; color: number; layer: number; rest: boolean; floor: number; smoke: number }
 const MAXD = 220;
 interface Cue { t: number; name: string; p: THREE.Vector3; d: THREE.Vector3; tint: number; s: number; k: number; paint: number[] | null }
 const MAXCUE = 96;
@@ -269,8 +269,7 @@ export class FX {
   group = new THREE.Group();
   private add: Pool; private alpha: Pool;
   private debris: Debris[] = []; private debrisN = 0;
-  private debrisMesh: THREE.InstancedMesh;
-  private debrisLayer: THREE.InstancedBufferAttribute;
+  private debrisBatches: DebrisBatches;
   private marks = new GroundMarks();
   ribbons = new Ribbons();
   /** flash lights: no scene lights, just the shared FLASHL uniforms every lit material reads */
@@ -315,29 +314,8 @@ export class FX {
     const tex = buildSpriteAtlas();
     this.add = new Pool(tex, true); this.alpha = new Pool(tex, false);
     this.group.add(this.marks.mesh, this.alpha.mesh, this.add.mesh, this.ribbons.mesh, this.glints.mesh);
-    // debris: one irregular block; planks, plates and struts are the same block scaled
-    const dg = new THREE.BoxGeometry(1, 1, 1);
-    const n = dg.attributes.position.count;
-    {
-      // knock the corners about so no chunk is a cube: the same corner moves the same way on each face it belongs to
-      const p = dg.attributes.position.array as Float32Array, jx = [0.86, 1.1, 0.72, 1, 1.12, 0.8, 1, 0.9], jy = [1, 0.7, 1.15, 0.85, 0.75, 1.1, 0.9, 1], jz = [0.8, 1, 1.1, 0.7, 1, 0.9, 1.15, 0.78];
-      for (let i = 0; i < n; i++) { const c = (p[i * 3] > 0 ? 4 : 0) | (p[i * 3 + 1] > 0 ? 2 : 0) | (p[i * 3 + 2] > 0 ? 1 : 0); p[i * 3] *= jx[c]; p[i * 3 + 1] *= jy[c]; p[i * 3 + 2] *= jz[c]; }
-      dg.computeVertexNormals();
-    }
-    // surface layers tile in metres; a chunk's faces are 0..1, so spread them over a few tiles
-    { const uv = dg.attributes.uv.array as Float32Array; for (let i = 0; i < uv.length; i++) uv[i] *= 2.2; }
-    dg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-    // the surface layer is per chunk, so one mesh carries flat scrap and textured planks alike
-    this.debrisLayer = new THREE.InstancedBufferAttribute(new Float32Array(MAXD).fill(T.FLAT), 1);
-    this.debrisLayer.setUsage(THREE.DynamicDrawUsage);
-    dg.setAttribute('aLayer', this.debrisLayer);
-    dg.setAttribute('aEmit', new THREE.Float32BufferAttribute(new Float32Array(n).fill(0), 1));
-    this.debrisMesh = new THREE.InstancedMesh(dg, new WorldMaterial(), MAXD);
-    this.debrisMesh.count = 0; this.debrisMesh.frustumCulled = false; this.debrisMesh.castShadow = true;
-    this.debrisMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.debrisMesh.setColorAt(0, _c1.set(1, 1, 1));
-    this.group.add(this.debrisMesh);
-    for (let i = 0; i < MAXD; i++) this.debris.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, ax: 0, ay: 0, az: 0, life: 0, sx: 1, sy: 1, sz: 1, color: 0, layer: T.FLAT, rest: false, smoke: 0 });
+    this.debrisBatches = new DebrisBatches(this.group, MAXD);
+    for (let i = 0; i < MAXD; i++) this.debris.push({ shape: 'chunk', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, ax: 0, ay: 0, az: 0, life: 0, sx: 1, sy: 1, sz: 1, color: 0, layer: T.FLAT, rest: false, floor: 0, smoke: 0 });
     for (let i = 0; i < MAXCUE; i++) this.cues.push({ t: 0, name: '', p: new THREE.Vector3(), d: new THREE.Vector3(), tint: 0, s: 1, k: 0, paint: null });
     for (let i = 0; i < 6; i++) this.ctx.push({ p: new THREE.Vector3(), d: new THREE.Vector3(), tint: 0xffffff, s: 1, k: 0, paint: null });
     for (let i = 0; i < FLASHL.length / 2; i++) this.lights.push({ color: new THREE.Color(), life: 0, dur: 1, peak: 0 });
@@ -490,7 +468,7 @@ export class FX {
       else { d = this.debris[0]; for (let i = 1; i < MAXD; i++) if (this.debris[i].life < d.life) d = this.debris[i]; }
       const a = Math.random() * TAU, up = rand(0.4, 1.1), sp = rand(0.4, 1) * power;
       const s = size * rand(0.6, 1.5);
-      const sh: ChunkShape = shape ?? (layer !== T.FLAT ? (Math.random() < 0.7 ? 'plank' : 'strut') : 'chunk');
+      const sh: ChunkShape = shape ?? (layer === T.CRATE || layer === T.TIMBER || layer === T.PLANKS ? 'plank' : 'chunk');
       d.x = pos.x + rand(-0.2, 0.2); d.y = pos.y + rand(-0.1, 0.3); d.z = pos.z + rand(-0.2, 0.2);
       d.vx = Math.cos(a) * sp; d.vy = up * power * 1.1; d.vz = Math.sin(a) * sp;
       d.rx = rand(0, TAU); d.ry = rand(0, TAU); d.rz = rand(0, TAU); d.ax = rand(-12, 12); d.ay = rand(-12, 12); d.az = rand(-12, 12);
@@ -499,7 +477,7 @@ export class FX {
       else if (sh === 'plate') { d.sx = s * rand(1.3, 2.2); d.sy = s * rand(0.12, 0.2); d.sz = s * rand(1.0, 1.7); }
       else if (sh === 'strut') { d.sx = s * rand(1.8, 3.2); d.sy = s * rand(0.18, 0.3); d.sz = s * rand(0.18, 0.3); }
       else { d.sx = s * rand(0.7, 1.6); d.sy = s * rand(0.4, 1); d.sz = s * rand(0.7, 1.3); }
-      d.color = colors[Math.floor(Math.random() * colors.length)]; d.layer = layer;
+      d.shape = sh; d.color = colors[Math.floor(Math.random() * colors.length)]; d.layer = layer;
     }
   }
   flash(pos: THREE.Vector3 | { x: number; y: number; z: number }, color: number, intensity: number, radius: number, dur: number) {
@@ -617,6 +595,7 @@ export class FX {
     }
     // debris
     let w = 0;
+    this.debrisBatches.begin();
     const D = this.debris;
     for (let i = 0; i < this.debrisN; i++) {
       const d = D[i];
@@ -626,16 +605,23 @@ export class FX {
         d.vy -= 26 * dt;
         d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
         d.rx += d.ax * dt; d.ry += d.ay * dt; d.rz += d.az * dt;
-        const gy = this.groundY(d.x, d.z, d.y) + Math.min(d.sx, d.sy, d.sz) * 0.5;
-        if (d.y < gy) {
-          d.y = gy;
+        _q.setFromEuler(_e.set(d.rx, d.ry, d.rz));
+        const floor = this.groundY(d.x, d.z, d.y);
+        const close = d.y - floor < Math.hypot(d.sx, d.sy, d.sz);
+        const foot = close ? this.debrisBatches.foot(d.shape, _q, d.sx, d.sy, d.sz) : 0;
+        if (d.y < floor + foot) {
+          d.y = floor + foot;
           if (d.vy < -1.5) {
             if (d.vy < -5 && d.sx > 0.2) this.play('debris.land', d, UP, -1, Math.min(1.4, d.sx));
             d.vy *= -0.38; d.vx *= 0.6; d.vz *= 0.6; d.ax *= 0.5; d.ay *= 0.5; d.az *= 0.5;
           } else {
             d.vy = 0; d.vx *= 0.8; d.vz *= 0.8; d.ax *= 0.8; d.ay *= 0.8; d.az *= 0.8;
             // come to rest lying flat
-            if (Math.abs(d.vx) + Math.abs(d.vz) < 0.15) { d.rest = true; d.rx = 0; d.rz = 0; }
+            if (Math.abs(d.vx) + Math.abs(d.vz) < 0.15) {
+              d.rest = true; d.floor = floor; d.rx = 0; d.rz = 0;
+              _q.setFromEuler(_e.set(0, d.ry, 0));
+              d.y = floor + this.debrisBatches.foot(d.shape, _q, d.sx, d.sy, d.sz);
+            }
           }
         } else if (d.smoke > 0) {
           // a piece torn off hot drags smoke behind it while it flies
@@ -646,21 +632,14 @@ export class FX {
       let k = Math.min(1, d.life / 0.45);
       // from the eyes a piece flying at the lens shrinks as it comes and is gone before it gets there
       if (this.eye > 0) { const nd = Math.hypot(d.x - this.camPos.x, d.y - this.camPos.y, d.z - this.camPos.z); k *= 1 - this.eye * (1 - Math.min(1, Math.max(0, (nd - 0.45) / 2.0))); }
-      _m.compose(_v.set(d.x, d.y, d.z), _q.setFromEuler(_e.set(d.rx, d.ry, d.rz)), _s.set(d.sx * k, d.sy * k, d.sz * k));
-      this.debrisMesh.setMatrixAt(w, _m);
-      this.debrisMesh.setColorAt(w, _c1.setHex(d.color));
-      (this.debrisLayer.array as Float32Array)[w] = d.layer;
+      const y = d.rest ? d.floor + (d.y - d.floor) * k : d.y;
+      _m.compose(_v.set(d.x, y, d.z), _q.setFromEuler(_e.set(d.rx, d.ry, d.rz)), _s.set(d.sx * k, d.sy * k, d.sz * k));
+      this.debrisBatches.put(d.shape, _m, d.color, d.layer);
       if (w !== i) { D[i] = D[w]; D[w] = d; }
       w++;
     }
     this.debrisN = w;
-    this.debrisMesh.count = w;
-    this.debrisMesh.visible = w > 0;
-    if (w > 0) {
-      this.debrisMesh.instanceMatrix.needsUpdate = true;
-      this.debrisLayer.needsUpdate = true;
-      if (this.debrisMesh.instanceColor) this.debrisMesh.instanceColor.needsUpdate = true;
-    }
+    this.debrisBatches.end();
     this.marks.update(dt);
     if (this.weakHit.t > 0) this.weakHit.t -= dt;
     this.glints.update(dt, (camera as THREE.PerspectiveCamera).aspect ?? 1);
