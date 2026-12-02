@@ -137,20 +137,24 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore): THR
           if (d <= 0.0) discard;
           // broad swell plus two drifting ripple fields, calmer in the shallows
           vec2 sw = vec2(cos(p.x * 0.21 + p.y * 0.13 + uTime * 0.6), cos(p.y * 0.17 - p.x * 0.09 + uTime * 0.45)) * 0.05;
-          vec2 rp = (n1.rg + n2.gb - 1.0) * 0.5 + sw;
+          float ripple = sin(dot(p, vec2(11.2,4.9)) + uTime*1.7 + n1.g*4.0);
+          vec2 rp = (n1.rg + n2.gb - 1.0)*0.20 + sw + vec2(.025,.012)*ripple;
           vec3 N = normalize(vec3(rp.x, 1.0, rp.y));
           float fres = pow(1.0 - max(dot(N, V), 0.0), 5.0);
           vec3 R = reflect(-V, N);
           vec3 S = normalize(uSun);
-          // body colour: the bed shows turquoise through the shallows, then the lake closes over it
-          float deep = 1.0 - exp(-d * 0.95);
-          vec3 body = mix(uA, uB, clamp(0.5 + (n1.r + n2.b - 1.0) * 1.4, 0.0, 1.0));
-          vec3 shallow = mix(uA, vec3(0.42, 0.86, 0.8), 0.55) * (0.75 + 0.5 * dot(uSky, vec3(0.3, 0.5, 0.2)));
-          vec3 c = mix(shallow, body, deep);
-          float alpha = mix(0.18, 0.8, deep);
-          // the sky it mirrors is held under the sky itself, so the glitter has something to sit on
-          c = mix(c, min(uSky * vec3(0.5, 0.6, 0.74), vec3(0.75)), fres * 0.7);
-          alpha = mix(alpha, 0.97, fres);
+          // Suspended sediment and the bed supply the local colour. Skylight controls its
+          // intensity, so a sheltered lake goes dark with its banks at night.
+          float deep = 1.0 - exp(-d * .79);
+          float skyLight = clamp(dot(uSky,vec3(.21,.72,.07)),.025,1.2);
+          vec3 c = mix(uA,uB,deep) * (.15+.85*skyLight) * (.94+.10*n1.g);
+          float alpha = mix(.16,.87,deep);
+          float reflectance = .025 + .975*fres;
+          vec3 reflected = mix(uFogC,uSky,clamp(R.y*1.7,0.,1.));
+          float skyPatch = texture2D(uNoise,R.xz/(max(.16,R.y)+.15)*.19).b;
+          reflected *= .82 + .22*skyPatch;
+          c = mix(c,reflected,reflectance);
+          alpha = mix(alpha,1.0,reflectance);
           // sun: a tight core, and a broad path of glitter where ripples catch the light
           float rs = max(dot(R, S), 0.0);
           float spec = pow(rs, 220.0);
@@ -176,7 +180,7 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore): THR
           vec3 foamC = (uSky * 0.45 + uSunCol * 0.5 + 0.12);
           c = mix(c, foamC, foam * 0.85);
           alpha = max(alpha, foam * 0.85);
-          c += sun * (1.0 - foam * 0.6);
+          c += sun * (0.72 - foam * 0.42);
           alpha = max(alpha, clamp(glint + spec, 0.0, 1.0));
           // nothing but a soft fade where the water runs out
           alpha *= smoothstep(0.0, 0.07, d);

@@ -3,7 +3,7 @@ import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { bush, reeds } from '../flora';
 import { LAKE, PADS, PAL, ROADS, ROAD_SAMPLES, inTown, roadDist } from '../layout';
-import { bench, cart, fence, hayBale, lampPost, pixelText, sack, trough, well } from '../props';
+import { Raw, bench, cart, fence, hayBale, lampPost, pixelText, sack, trough, well } from '../props';
 import { hasPiece, piece } from '../pieces';
 import { Ctx, scareDummy, tripod } from './kit';
 
@@ -18,13 +18,71 @@ export const jettyPoint = (r: number, side = 0): [number, number] => {
 };
 
 function rowboat(g: Geo, color: number) {
-  g.box(2.6, 0.08, 0.9, { at: [0, 0.1, 0], color: WOOD_D, layer: T.PLANKS, uvScale: 0.9, col: 'none' });
-  for (const s of [-1, 1]) g.box(2.7, 0.5, 0.07, { at: [0, 0.34, s * 0.55], rot: [s * 0.32, 0, 0], color, layer: T.PLANKS, uvScale: 0.9, col: 'none' });
-  g.box(0.07, 0.5, 1.1, { at: [-1.33, 0.34, 0], color, layer: T.PLANKS, col: 'none' });
-  for (const s of [-1, 1]) g.box(1.1, 0.5, 0.07, { at: [1.75, 0.34, s * 0.3], rot: [s * 0.32, s * -0.52, 0], color, layer: T.PLANKS, col: 'none' });
-  for (const x of [-0.5, 0.6]) g.box(0.22, 0.05, 1.1, { at: [x, 0.4, 0], color: WOOD, layer: T.PLANKS, col: 'none' });
-  for (const s of [-1, 1]) { g.box(1.9, 0.045, 0.045, { at: [0.1, 0.5, s * 0.5], rot: [0, s * 0.12, 0.05], color: 0xd6a66a, col: 'none' }); g.box(0.4, 0.03, 0.16, { at: [1.1, 0.53, s * 0.61], rot: [0, s * 0.12, 0.05], color: 0xd6a66a, col: 'none' }); }
-  g.box(2.72, 0.07, 0.09, { at: [0, 0.58, 0.62], color: PAL.cream, col: 'none' }); g.box(2.72, 0.07, 0.09, { at: [0, 0.58, -0.62], color: PAL.cream, col: 'none' });
+  type Point = [number, number, number];
+  // The transom is broad and upright. The strakes rise as they meet the narrow stem.
+  const stations = [[-1.55, .37, .60], [-1.18, .57, .55], [-.67, .66, .52],
+    [0, .69, .51], [.68, .63, .54], [1.18, .46, .60], [1.59, .21, .68], [1.86, .018, .77]];
+  const skin = new Raw(g);
+  const point = (i: number, height: number, side: number): Point => {
+    const [x, beam, sheer] = stations[i];
+    return [x, .018 + height * sheer, side * beam * (.09 + .91 * Math.sin(height ** .66 * 1.52))];
+  };
+  const oak = 0x9c805d;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < stations.length - 1; i++) {
+      for (let j = 0; j < 5; j++) {
+        const lap = Math.max(0, (j - .15) / 5);
+        const a = point(i, lap, side), b = point(i + 1, lap, side);
+        const c = point(i + 1, (j + 1) / 5, side), d = point(i, (j + 1) / 5, side);
+        // The lower edge overlaps its neighbour by one plank thickness.
+        a[2] += side * .018; b[2] += side * .018;
+        const face = side > 0 ? [a,b,c,d] : [d,c,b,a];
+        skin.mat(j === 4 ? color : [0x785943,0x927153,0x9f805e,0xa18462][j], T.TIMBER);
+        skin.flatQuad(face[0],face[1],face[2],face[3],.8);
+        skin.mat(oak, T.TIMBER);
+        skin.flatQuad(face[3],face[2],face[1],face[0],.8,.88);
+      }
+    }
+    const rail = stations.map((_, i) => point(i,1,side));
+    g.tube(rail,.029,7,{color:oak,layer:T.TIMBER,curve:false,div:rail.length-1,col:'none'});
+    for (const i of [1,2,3,4,5]) {
+      const rib = [.08,.28,.52,.76,.95].map(h => {
+        const p = point(i,h,side); p[2] -= side*.021; return p;
+      });
+      g.tube(rib,.024,5,{color:0x785d44,layer:T.TIMBER,curve:false,div:4,col:'none'});
+    }
+  }
+  skin.mat(oak,T.TIMBER);
+  for (let j = 0; j < 5; j++) {
+    const a = point(0,j/5,-1), b = point(0,j/5,1);
+    const c = point(0,(j+1)/5,1), d = point(0,(j+1)/5,-1);
+    skin.flatQuad(a,b,c,d,.9); skin.flatQuad(d,c,b,a,.9);
+  }
+  // Limber boards cover the bilge above the waterline all the way to the stem.
+  for (let i=0; i<stations.length-1; i++) {
+    const rim = (n: number, side: number): Point => {
+      const p = point(n,.17/stations[n][2],side);
+      return [p[0],.189,p[2]];
+    };
+    skin.mat(0x796044,T.TIMBER);
+    skin.flatQuad(rim(i,-1),rim(i,1),rim(i+1,1),rim(i+1,-1),.8);
+  }
+  for (const z of [-.26,-.13,0,.13,.26]) {
+    g.box(2.24,.055,.119,{at:[-.18,.192,z],color:oak,layer:T.TIMBER,bevel:.009,col:'none'});
+  }
+  for (const i of [2,4]) {
+    const width = Math.abs(point(i,.76,1)[2])*2;
+    g.box(.25,.061,width,{at:[stations[i][0],point(i,.76,1)[1],0],color:oak,layer:T.TIMBER,bevel:.017,col:'none'});
+  }
+  for (const side of [-1,1]) {
+    g.push().translate(.03,.475,side*.42).rotateZ(.011).rotateY(side*.11);
+    g.tube([[-1.15,0,0],[.63,0,0]],.024,7,{color:oak,layer:T.TIMBER,curve:false,div:1,col:'none'});
+    g.sphere(1,10,5,{at:[.89,0,0],scale:[.34,.025,.082],color:oak,layer:T.TIMBER,col:'none'});
+    g.pop();
+  }
+  g.tube([point(7,0,1),point(7,.5,1),point(7,1,1)],.026,7,{color:oak,layer:T.TIMBER,curve:false,div:2,col:'none'});
+  g.torus(.049,.012,6,12,{at:[-1.55,.5,0],rot:[0,Math.PI/2,0],color:0x615a4b,layer:T.METAL,col:'none'});
+
 }
 
 function lake(c: Ctx) {
@@ -59,7 +117,11 @@ function lake(c: Ctx) {
     g.colBox(0.2, 9, 6.4, { at: [len / 2 + 4.6, 0.2, 0] });
     // moored boat
     g.push().translate(len / 2 + 1.6, L.level - deckY - 0.12, -4.0).rotateY(0.15); rowboat(g, PAL.orangeDeep); g.pop();
-    g.tube([[len / 2 + 0.3, 0.1, -2.9], [len / 2 + 0.5, L.level - deckY + 0.3, -3.5]], 0.02, 4, { color: 0xd9c8a2, col: 'none', curve: false });
+    const pileX = len / 2 + .2, rope = 0xb4a17e;
+    for (const y of [.38,.42]) g.torus(.14,.018,5,14,{at:[pileX,y,-2.9],rot:[Math.PI/2,0,0],color:rope,col:'none'});
+    const eyeY = L.level - deckY - .12 + .5;
+    g.tube([[pileX,.38,-3.04],[pileX+.05,eyeY+.08,-3.38],
+      [len/2+1.6-1.55*Math.cos(.15),eyeY,-4+1.55*Math.sin(.15)]],.019,6,{color:rope,col:'none'});
   });
   const [tx, tz] = jettyPoint(JETTY.r1 - 3.2);
   c.anchor('vista_lake', tx, deckY + 0.02, tz, yaw);

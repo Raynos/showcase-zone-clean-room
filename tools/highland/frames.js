@@ -59,5 +59,13 @@ window.GOLDEN.scenes = [
     g.cameraRig.startCine({pos:()=>lens,look:()=>center,fov:44,letterbox:false}, true);
     await G.secs(2.2); G.quiet();
     document.querySelectorAll('#hud, #dev').forEach(el=>el.style.visibility='hidden');
+  }},
+  { id: 'hf5', n: 85, name: 'lakeshore-skiff', hour: 10.1, async setup(G,g) {
+    G.noCamps(); G.clearMobs(); G.place(-143,130,2.2);
+    const target = g.player.pos.clone().set(-153.68,-.56,137.86);
+    const lens = target.clone().add(g.player.pos.clone().set(-2.9,2.25,2.65));
+    g.cameraRig.startCine({pos:()=>lens,look:()=>target,fov:52,letterbox:false},true);
+    await G.secs(1.8); G.quiet();
+    document.querySelectorAll('#hud, #dev').forEach(el=>el.style.visibility='hidden');
   }}
 ];

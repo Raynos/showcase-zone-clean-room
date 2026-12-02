@@ -35,7 +35,7 @@ export function startAmbient(game: Game, info: DressInfo) {
   }
   const depthTex = new THREE.DataTexture(dh, DN, DN, THREE.RedFormat, THREE.HalfFloatType);
   depthTex.minFilter = depthTex.magFilter = THREE.LinearFilter; depthTex.needsUpdate = true;
-  const water = liquidMat(0, 0x3d9aa6, 0x1c5670, { depth: depthTex, x0: LAKE.x - LR, z0: LAKE.z - LR, size: LR * 2 });
+  const water = liquidMat(0, 0x687965, 0x28474d, { depth: depthTex, x0: LAKE.x - LR, z0: LAKE.z - LR, size: LR * 2 });
   const lake = new THREE.Mesh(new THREE.CircleGeometry(LR, 56).rotateX(-Math.PI / 2), water);
   lake.position.set(LAKE.x, LAKE.level, LAKE.z); lake.renderOrder = 2;
   group.add(lake);
