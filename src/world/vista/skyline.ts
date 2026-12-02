@@ -1,8 +1,8 @@
 import { OUTPOSTS, POSTS_OFF } from '../../data/outposts';
 import * as THREE from 'three';
 import type { Game } from '../../game';
-import type { Geo } from '../../gfx/geo';
-import { GU } from '../../gfx/material';
+import { Geo } from '../../gfx/geo';
+import { GU, worldMat } from '../../gfx/material';
 import { T } from '../../gfx/textures';
 import { PAL } from '../layout';
 import { strut } from './beyond';
@@ -91,74 +91,127 @@ export function legLights(g: Geo, a: [number, number, number], b: [number, numbe
 }
 
 // ---------------------------------------------------------------------------------------------
-// After dark: a shaft of light over each landmark, in its own colour
+// After dark: a signal optic on each landmark's highest lamp, in its own colour and rhythm
 // ---------------------------------------------------------------------------------------------
-const BEAMS: Array<[string, number]> = [['L1', 0xffb040], ['L2', 0xff4a3a], ['L3', 0x3fe3ff], ['L4', 0xff6a14], ['L5', 0xfff0c8], ['L6', 0xa48cff]];
+/** name, colour, turn rate (rad/s) and phase: each landmark is known by its colour and by how often it flashes */
+const BEAMS: Array<[string, number, number, number]> = [
+  ['L1', 0xffb040, 0.52, 0.0], ['L2', 0xff4a3a, 0.66, 1.9], ['L3', 0x3fe3ff, 0.42, 3.7],
+  ['L4', 0xff6a14, 0.58, 0.8], ['L5', 0xfff0c8, 0.36, 2.6], ['L6', 0xa48cff, 0.74, 4.9],
+];
+/** how far a landmark's two lens beams carry through the night haze before they are lost (m), and the bloom round its lantern */
+const REACH = 30, BLOOM = 5.5, CAMP_BLOOM = 1.9;
 
 /**
- * One mesh for all six shafts. Each is a card that turns about its own axis to face the camera,
- * fades out upward and only shows once the lamps come on. Returns null if the dressing did not build.
+ * A turning lantern on a mast head: a railed gallery, a lens drum between four glazing bars and a
+ * vented cap, standing round the lamp that was already there. Its base sits on the lamp point.
+ */
+function lantern(g: Geo, color: number) {
+  g.cylUp(0.16, 0.2, 0.7, 6, { at: [0, -0.9, 0], color: DARK, layer: T.METAL, col: 'none' });
+  g.cylUp(1.0, 0.86, 0.14, 10, { at: [0, -0.26, 0], color: DARK, layer: T.METAL, col: 'none' });
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.box(0.05, 0.42, 0.05, { at: [Math.cos(a) * 0.95, 0.09, Math.sin(a) * 0.95], color: DARK, col: 'none' }); }
+  g.torus(0.95, 0.03, 4, 16, { at: [0, 0.3, 0], rot: [Math.PI / 2, 0, 0], color: DARK, col: 'none' });
+  g.cylUp(0.56, 0.56, 1.1, 10, { at: [0, -0.12, 0], color, emit: 2.4, col: 'none' });
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; g.box(0.07, 1.14, 0.07, { at: [Math.cos(a) * 0.6, 0.43, Math.sin(a) * 0.6], color: DARK, col: 'none' }); }
+  g.cylUp(0.3, 0.74, 0.46, 10, { at: [0, 0.98, 0], color: DARK, layer: T.METAL, col: 'none' });
+  g.cylUp(0.08, 0.14, 0.3, 6, { at: [0, 1.44, 0], color: DARK, col: 'none' });
+}
+
+/**
+ * One mesh for every signal light, plus the six lantern housings as its child. Each landmark gets a
+ * bloom round its lantern and two short lens beams that turn level with the horizon, so it flashes
+ * as a beam crosses the eye; each camp mast gets a small steady bloom. Nothing reaches into the sky.
+ * All of it shows only once the lamps come on. Returns null if the dressing did not build.
  */
 export function buildBeams(game: Game): THREE.Mesh | null {
   const info = (game as any).dressing?.info as { anchors: Record<string, { x: number; y: number; z: number }>; lamps: Array<{ x: number; y: number; z: number }> } | undefined;
   if (!info) return null;
-  const pos: number[] = [], side: number[] = [], col: number[] = [], idx: number[] = [];
+  const pos: number[] = [], side: number[] = [], spin: number[] = [], col: number[] = [], idx: number[] = [];
   const c = new THREE.Color();
-  for (const [name, hex] of BEAMS) {
+  // kind 0 is a bloom (corner in aSide.xy), kind 1 a lens beam (across in x, along in y, signed by its lobe)
+  const quad = (x: number, y: number, z: number, kind: number, size: number, rate: number, phase: number, lobe = 1) => {
+    const v = pos.length / 3;
+    for (const t of kind ? [0, 1] : [-1, 1]) for (const sd of [-1, 1]) { pos.push(x, y, z); side.push(sd, t, kind ? lobe : 0, size); spin.push(rate, phase); col.push(c.r, c.g, c.b); }
+    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+  };
+  const housings = new Geo();
+  for (const [name, hex, rate, phase] of BEAMS) {
     const a = info.anchors[name];
     if (!a) continue;
-    // the shaft starts at the landmark's highest lamp
-    let top = a.y + 20;
-    for (const l of info.lamps) if (Math.hypot(l.x - a.x, l.z - a.z) < 34) top = Math.max(top, l.y);
-    let lx = a.x, lz = a.z, best = -1e9;
-    for (const l of info.lamps) if (Math.hypot(l.x - a.x, l.z - a.z) < 34 && l.y > best) { best = l.y; lx = l.x; lz = l.z; }
+    // the optic stands on the landmark's highest lamp
+    let top = a.y + 20, lx = a.x, lz = a.z, best = -1e9;
+    for (const l of info.lamps) if (Math.hypot(l.x - a.x, l.z - a.z) < 34 && l.y > best) { best = l.y; top = l.y; lx = l.x; lz = l.z; }
     c.setHex(hex);
-    const v = pos.length / 3;
-    for (const t of [0, 1]) for (const sd of [-1, 1]) { pos.push(lx, top + t * 110, lz); side.push(sd, t, 1); col.push(c.r, c.g, c.b); }
-    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+    housings.at(lx, top, lz, phase, () => lantern(housings, hex));
+    const y = top + 0.43;
+    quad(lx, y, lz, 0, BLOOM, rate, phase);
+    quad(lx, y, lz, 1, REACH, rate, phase, 1); quad(lx, y, lz, 1, REACH, rate, phase, -1);
   }
-  // each camp's signal mast throws a thin shaft of its band's colour, a third the height of a landmark's: the
-  // mark you steer by across the band after dark
+  // each camp's signal mast keeps a small steady bloom of its band's colour: the mark you steer by across the band after dark
   if (!POSTS_OFF) for (const o of OUTPOSTS) {
     let best: { x: number; y: number; z: number } | null = null;
     for (const l of info.lamps) if (Math.hypot(l.x - o.x, l.z - o.z) < 9 && (!best || l.y > best.y)) best = l;
     if (!best) continue;
     c.setHex(o.color).multiplyScalar(0.8);
-    const v = pos.length / 3;
-    for (const t of [0, 1]) for (const sd of [-1, 1]) { pos.push(best.x, best.y + 0.6 + t * 38, best.z); side.push(sd, t, 0.3); col.push(c.r, c.g, c.b); }
-    idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+    quad(best.x, best.y, best.z, 0, CAMP_BLOOM, 0, o.x * 0.37);
   }
   if (!idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 3));
+  g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 4));
+  g.setAttribute('aSpin', new THREE.Float32BufferAttribute(spin, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   const mat = new THREE.ShaderMaterial({
     uniforms: { uEmitBoost: GU.uEmitBoost, uTime: GU.uTime },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
-      attribute vec3 aSide; attribute vec3 color;
-      varying vec3 vCol; varying vec2 vS;
+      uniform float uTime;
+      attribute vec4 aSide; attribute vec2 aSpin; attribute vec3 color;
+      varying vec3 vCol; varying vec3 vS;
       void main() {
         vec3 toCam = cameraPosition - position;
-        vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x));
-        vec3 p = position + right * aSide.x * mix(2.2, 6.5, aSide.y) * aSide.z;
-        vCol = color; vS = aSide.xy;
+        float th = uTime * aSpin.x + aSpin.y;
+        vec3 d = vec3(cos(th), 0.0, sin(th));
+        // how squarely a lens beam looks at the eye: the flash
+        float look = abs(dot(d, normalize(vec3(toCam.x, 0.0, toCam.z))));
+        float flash = aSpin.x > 0.0 ? 0.42 + 1.5 * pow(look, 22.0) : 0.8 + 0.12 * sin(uTime * 1.3 + aSpin.y);
+        vec3 p;
+        if (aSide.z == 0.0) {
+          vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+          vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+          // glare is an angle in the eye, not a size on the mast: past 70 m the bloom holds its apparent width
+          float far = clamp(length(toCam) / 70.0, 1.0, 4.0);
+          p = position + (right * aSide.x + up * aSide.y) * aSide.w * far * (0.8 + 0.3 * flash);
+        } else {
+          vec3 along = d * aSide.z;
+          vec3 c = position + along * (0.5 + aSide.y * aSide.w);
+          vec3 across = normalize(cross(along, cameraPosition - c));
+          p = c + across * aSide.x * mix(0.45, 2.3, aSide.y);
+        }
+        vCol = color; vS = vec3(aSide.xy, aSide.z == 0.0 ? flash : -1.0);
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uEmitBoost, uTime;
-      varying vec3 vCol; varying vec2 vS;
+      uniform float uEmitBoost;
+      varying vec3 vCol; varying vec3 vS;
       void main() {
         float night = smoothstep(2.0, 3.0, uEmitBoost);
-        float across = 1.0 - vS.x * vS.x;
-        float up = pow(1.0 - vS.y, 1.7);
-        float a = across * across * up * night * (0.5 + 0.04 * sin(uTime * 1.7 + vCol.r * 9.0));
-        gl_FragColor = vec4(vCol * a, 1.0);
+        float a;
+        if (vS.z >= 0.0) {
+          float r = length(vS.xy);
+          float glow = max(0.0, 1.0 - r);
+          a = (glow * glow * glow * 0.55 + smoothstep(0.24, 0.0, r) * 0.6) * vS.z;
+        } else {
+          float across = 1.0 - vS.x * vS.x;
+          a = across * across * pow(1.0 - vS.y, 1.6) * 0.3;
+        }
+        gl_FragColor = vec4(vCol * a * night, 1.0);
       }`,
   });
   const m = new THREE.Mesh(g, mat);
   m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1010; m.name = 'skyline-beams';
+  const cage = housings.mesh(worldMat(), false);
+  cage.name = 'skyline-lanterns'; cage.matrixAutoUpdate = false;
+  m.add(cage);
   return m;
 }
