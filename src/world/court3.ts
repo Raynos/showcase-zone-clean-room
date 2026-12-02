@@ -35,11 +35,19 @@ function pier(g: Geo, x: number, z: number, w: number, d: number, top: number) {
   g.colBox(w, top - FLOOR, d, { at: [x, (top + FLOOR) / 2, z] });
 }
 
-function brazier(g: Geo, x: number, y: number, z: number) {
-  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5; g.tube([[x + Math.cos(a) * 0.36, y, z + Math.sin(a) * 0.36], [x + Math.cos(a) * 0.2, y + 0.95, z + Math.sin(a) * 0.2]], 0.035, 4, { curve: false, div: 1, ...IRON }); }
-  g.cyl(0.46, 0.24, 0.34, 10, { at: [x, y + 1.1, z], ...IRON });
-  g.torus(0.46, 0.035, 4, 12, { at: [x, y + 1.27, z], rot: [Math.PI / 2, 0, 0], ...IRON });
-  g.sphere(0.33, 8, 5, { at: [x, y + 1.24, z], color: 0xe08a45, emit: 0.9, col: 'none' });
+/** An iron fire basket on three legs: upright bars in two hoops, and a bed of coal with a few live embers low inside it. */
+export function fireBasket(g: Geo, x: number, y: number, z: number, r = 0.4) {
+  for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5; g.tube([[x + Math.cos(a) * r * 0.95, y, z + Math.sin(a) * r * 0.95], [x + Math.cos(a) * r * 0.6, y + 0.9, z + Math.sin(a) * r * 0.6]], 0.035, 4, { curve: false, div: 1, ...IRON }); }
+  g.cyl(r * 0.62, r * 0.5, 0.06, 10, { at: [x, y + 0.9, z], ...IRON });
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; g.tube([[x + Math.cos(a) * r * 0.6, y + 0.9, z + Math.sin(a) * r * 0.6], [x + Math.cos(a) * r, y + 1.42, z + Math.sin(a) * r]], 0.022, 4, { curve: false, div: 1, ...IRON }); }
+  g.torus(r * 0.8, 0.028, 4, 12, { at: [x, y + 1.16, z], rot: [Math.PI / 2, 0, 0], ...IRON });
+  g.torus(r, 0.035, 4, 12, { at: [x, y + 1.42, z], rot: [Math.PI / 2, 0, 0], ...IRON });
+  // coal: dark lumps heaped in the basket, the live ones buried among them
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, d = (i % 3) * r * 0.24, live = i % 4 === 1;
+    g.ico(r * (live ? 0.2 : 0.27), 0, { at: [x + Math.cos(a) * d, y + 1.02 + (i % 4) * 0.075 - (live ? 0.03 : 0), z + Math.sin(a) * d], lump: 0.35, seed: i + 3, flat: true,
+      color: live ? 0xd8662a : 0x1c1b19, emit: live ? 0.7 : 0, col: 'none' });
+  }
 }
 
 /** The gateway into the final court: ashlar piers, a keyed arch over the portcullis, banners and a brass sill. */
@@ -69,15 +77,32 @@ export function court3Backdrop(g: Geo) {
   g.box(15.6, 0.9, 1.5, { at: [0, FLOOR + 0.45, z - 0.2], ...STONE_D, bevel: 0.05, col: true });
   g.box(11.4, 0.16, 1.66, { at: [0, FLOOR + 0.98, z - 0.2], ...STONE, bevel: 0.03, col: 'none' });
   g.box(10.4, 5.6, 0.7, { at: [0, WALL_TOP + 2.6, 0.2], ...STONE_D, col: 'none' });
-  g.box(11.0, 0.34, 0.9, { at: [0, WALL_TOP + 5.55, 0.2], ...STONE, bevel: 0.05, col: 'none' });
-  for (const [w, y] of [[7.2, 6.0], [3.6, 6.5]] as const) g.box(w, 0.52, 0.8, { at: [0, WALL_TOP + y, 0.2], ...(y > 6.2 ? STONE : STONE_D), bevel: 0.04, col: 'none' });
+  // the cap: a cornice, a pediment with a sunk tympanum and raking mouldings, ball finials, and the two furnace flues behind
+  const eave = WALL_TOP + 5.4, rise = 2.3, hw = 5.75, rake = Math.atan2(rise, hw), run = Math.hypot(rise, hw);
+  g.box(2 * hw + 0.3, 0.3, 1.1, { at: [0, eave + 0.15, 0.25], ...STONE, bevel: 0.05, col: 'none' });
+  g.box(2 * hw - 0.2, 0.16, 0.95, { at: [0, eave - 0.1, 0.22], ...STONE_D, bevel: 0.03, col: 'none' });
+  g.extrude([[-hw, eave + 0.3], [hw, eave + 0.3], [0, eave + 0.3 + rise]], 0.6, { at: [0, 0, 0.15], ...STONE_D, col: 'none' });
+  g.extrude([[-hw + 1.5, eave + 0.62], [hw - 1.5, eave + 0.62], [0, eave + rise - 0.3]], 0.2, { at: [0, 0, 0.42], color: 0x8f8673, layer: T.FREESTONE, uvScale: 0.42, col: 'none' });
+  for (const s of [-1, 1]) {
+    g.box(run + 0.5, 0.3, 1.05, { at: [s * hw / 2, eave + 0.42 + rise / 2, 0.25], rot: [0, 0, -s * rake], ...STONE, bevel: 0.05, col: 'none' });
+    g.box(0.7, 0.5, 0.9, { at: [s * (hw + 0.05), eave + 0.55, 0.25], ...STONE_D, bevel: 0.04, col: 'none' });
+    g.sphere(0.34, 10, 7, { at: [s * (hw + 0.05), eave + 1.12, 0.25], ...STONE, col: 'none' });
+    // a riveted iron flue from the furnace behind, banded, with a rain cap
+    const fx = s * 3.3, base = eave + 0.9;
+    g.cylUp(0.42, 0.52, 3.4, 10, { at: [fx, base, -0.75], color: 0x4a4740, layer: T.PLATE, uvScale: 0.5, col: 'none' });
+    for (const dy of [0.5, 1.7, 3.1]) g.cyl(0.52 - dy * 0.025, 0.52 - dy * 0.025, 0.12, 10, { at: [fx, base + dy, -0.75], ...IRON });
+    for (let k = 0; k < 4; k++) g.box(0.05, 0.36, 0.05, { at: [fx + Math.cos(k * Math.PI / 2 + 0.7) * 0.36, base + 3.56, -0.75 + Math.sin(k * Math.PI / 2 + 0.7) * 0.36], ...IRON });
+    g.cone(0.66, 0.34, 10, { at: [fx, base + 3.9, -0.75], ...IRON });
+  }
+  g.box(0.62, 0.42, 0.9, { at: [0, eave + 0.4 + rise + 0.05, 0.25], ...STONE_D, bevel: 0.04, col: 'none' });
+  g.sphere(0.4, 10, 7, { at: [0, eave + 1.0 + rise, 0.25], ...STONE, col: 'none' });
   for (const s of [-1, 1]) {
     pier(g, s * (half + 0.75), z, 1.3, 1.1, spring - 0.3);
     g.box(1.46, 0.4, 1.26, { at: [s * (half + 0.75), spring - 0.1, z], ...STONE_D, bevel: 0.04, col: 'none' });
     // long shift banners outside the piers, and a brazier at each end of the stage
     g.box(1.5, 0.08, 0.08, { at: [s * 6.05, 9.3, 0.74], ...IRON });
     g.at(s * 6.05, 9.26, 0.74, 0, () => cloth(g, 5.6, 1.3, CRIMSON, 'banner', 0.1, GOLD));
-    brazier(g, s * 7.1, FLOOR + 0.9, z - 0.1);
+    fireBasket(g, s * 7.1, FLOOR + 0.9, z - 0.1);
   }
   voussoirs(g, spring + 0.1, half + 0.1, half + 1.45, 13, 1.0, z, 0.45);
   // the furnace door: two riveted iron leaves in a stone reveal, strap hinges, a bar across both
@@ -91,10 +116,35 @@ export function court3Backdrop(g: Geo) {
   }
   g.box(2 * half - 0.5, 0.26, 0.2, { at: [0, 3.45, 1.0], color: 0x5b4a38, layer: T.TIMBER, col: 'none', bevel: 0.02 });
   for (const s of [-1, 1]) g.box(0.2, 0.5, 0.26, { at: [s * (half - 0.5), 3.45, 0.98], ...IRON });
-  // the fanlight: firelight behind a radial iron grille with a brass boss
-  g.cyl(half + 0.05, half + 0.05, 0.12, 24, { at: [0, spring + 0.1, 0.6], rot: [Math.PI / 2, 0, 0], color: 0xa9582a, emit: 0.42, col: 'none' });
-  for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 8; g.box(half, 0.11, 0.1, { at: [Math.cos(a) * half / 2, spring + 0.1 + Math.sin(a) * half / 2, 0.74], rot: [0, 0, a], ...IRON }); }
-  for (const r of [1.15, 2.2]) g.torus(r, 0.05, 4, 20, { at: [0, spring + 0.1, 0.76], ...IRON, arc: Math.PI });
+  // the fanlight, set back in two orders: the outer arch, an inner ring of darker stone, then the glazing 0.9 m behind
+  // the wall face. Sixteen leaded panes of furnace glass, no two alike, sooted from the top down, between deep iron bars.
+  const cy = spring + 0.1, R = half + 0.08, GZ = 0.58;
+  voussoirs(g, cy, half - 0.42, half + 0.12, 15, 0.5, 0.86, 0);
+  g.box(2 * R, R + 0.2, 0.06, { at: [0, cy + R / 2, GZ - 0.06], color: 0x16130f, col: 'none' });
+  const wedge = (a0: number, a1: number, r0: number, r1: number): Array<[number, number]> => {
+    const pts: Array<[number, number]> = [];
+    for (let k = 0; k <= 3; k++) { const a = a0 + (a1 - a0) * k / 3; pts.push([Math.cos(a) * r1, cy + Math.sin(a) * r1]); }
+    for (let k = 3; k >= 0; k--) { const a = a0 + (a1 - a0) * k / 3; pts.push([Math.cos(a) * r0, cy + Math.sin(a) * r0]); }
+    return pts;
+  };
+  const GLASS = [0xb86a2c, 0x9c5424, 0xc47a34, 0x7e4a22, 0xa8602a, 0x8c4f25];
+  for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 8; i++) {
+    const a0 = i * Math.PI / 8 + 0.012, a1 = (i + 1) * Math.PI / 8 - 0.012, r0 = ring ? 1.2 : 0.46, r1 = ring ? R - 0.42 : 1.1;
+    const k = (i * 5 + ring * 3) % 6, up = Math.sin((a0 + a1) / 2), soot = ring ? 0.25 + 0.6 * up : 0.1 + 0.25 * up, dull = (i * 7 + ring) % 5 === 0;
+    const c = GLASS[k], sh = 1 - soot * 0.72;
+    const col = ((((c >> 16) & 255) * sh) << 16) | ((((c >> 8) & 255) * sh) << 8) | ((c & 255) * sh * 0.9);
+    // each pane sits at its own slight depth in the leading; the dull ones are replaced plate, unlit
+    g.extrude(wedge(a0, a1, r0, r1), 0.03, { at: [0, 0, GZ + ((i + ring) % 3) * 0.012], color: dull ? 0x3a3128 : col, emit: dull ? 0 : 0.3 * (1 - soot) + 0.05, col: 'none' });
+    // soot runs: dark streaks down from the upper lead of the outer panes
+    if (ring && !dull) for (let j = 0; j < 2; j++) {
+      const a = a0 + (a1 - a0) * (0.3 + j * 0.4), rr = r1 - 0.2 - j * 0.1;
+      g.box(0.07 + j * 0.03, 0.5 - j * 0.14, 0.012, { at: [Math.cos(a) * rr, cy + Math.sin(a) * rr - 0.06, GZ + 0.045], color: 0x1b1612, col: 'none' });
+    }
+  }
+  // glazing bars: radial bars 0.2 deep so they shade the glass beside them, two rings, and the hub
+  for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 8; g.box(R - 0.4, 0.09, 0.2, { at: [Math.cos(a) * (R - 0.4) / 2, cy + Math.sin(a) * (R - 0.4) / 2, GZ + 0.1], rot: [0, 0, a], ...IRON }); }
+  for (const r of [1.15, R - 0.4]) g.torus(r, 0.055, 4, 24, { at: [0, cy, GZ + 0.14], ...IRON, arc: Math.PI });
+  g.torus(0.46, 0.07, 4, 12, { at: [0, cy, GZ + 0.16], ...IRON, arc: Math.PI });
   g.box(2 * half + 0.3, 0.3, 0.34, { at: [0, spring + 0.02, 0.8], ...STONE, bevel: 0.03, col: 'none' });
-  g.cyl(0.42, 0.42, 0.14, 12, { at: [0, spring + 0.32, 0.86], rot: [Math.PI / 2, 0, 0], ...BRASS });
+  g.cyl(0.4, 0.4, 0.12, 12, { at: [0, spring + 0.3, 0.9], rot: [Math.PI / 2, 0, 0], ...BRASS });
 }

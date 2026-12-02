@@ -15,7 +15,7 @@ import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGa
 import { TransferLift } from './transferlift';
 import { freightGateFrame, freightGateLift } from './freightgate';
 import { ShiftBell, shiftBellFrame } from './shiftbell';
-import { court3Backdrop, court3Threshold } from './court3';
+import { court3Backdrop, court3Threshold, fireBasket } from './court3';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
@@ -190,7 +190,8 @@ export function buildEast(game: Game) {
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
           if (ci > 0 && sx === 1) continue;
           g.box(2, wallH + 2.4, 2, { at: [sx * hs, (wallH + 2.4) / 2 + 0.6, sz * hs], color: PAL.concrete, layer: T.CONCRETE, col: true, bevel: 0.12, grad: 0.7 });
-          g.sphere(0.35, 8, 6, { at: [sx * hs, wallH + 3.5, sz * hs], color: 0xc99758, emit:0.65 });
+          if (ci === 2) fireBasket(g, sx * hs, wallH + 3.0, sz * hs, 0.42);
+          else g.sphere(0.35, 8, 6, { at: [sx * hs, wallH + 3.5, sz * hs], color: 0xc99758, emit:0.65 });
         }
         // spawn pads in the corners
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.5, 1.5, 0.08, 12, { at: [sx * (hs - 3.4), 0.68, sz * (hs - 3.4)], color: PAL.slateDeep, layer: T.GRATE });
@@ -458,7 +459,9 @@ export class East implements System {
   }
   private clampCourt(pos: THREE.Vector3, r: number) {
     const w = this.gWave < 0 ? 0 : WAVES[Math.min(this.gWave, WAVES.length - 1)].court, c = GAUNTLET.courts[w], h = GAUNTLET.size / 2 - 0.8 - r;
-    pos.x = Math.min(c.x + h, Math.max(c.x - h, pos.x)); pos.z = Math.min(c.z + h, Math.max(c.z - h, pos.z));
+    // Court III's west wall carries a stage 1.6 m deep: robots keep off it
+    const west = w === 2 ? 0.85 : 0;
+    pos.x = Math.min(c.x + h, Math.max(c.x - h + west, pos.x)); pos.z = Math.min(c.z + h, Math.max(c.z - h, pos.z));
   }
   private spawnWave(i: number) {
     const g = this.game, w = WAVES[i], c = GAUNTLET.courts[w.court], hs = GAUNTLET.size / 2 - 3.4;
