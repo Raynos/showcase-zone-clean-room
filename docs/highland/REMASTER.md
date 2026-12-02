@@ -28,9 +28,9 @@ The grid samples **100 locations**, one at the centre of each 50 × 50 m square 
 | Territory | Compared views | What the survey shows |
 | --- | --- | --- |
 | [Northwest](survey-west-north.jpg) | 25 / 25 | The ridgeline, trees, Blast Wall and town silhouette have changed. Large uniform pads still surround the range and physics equipment. |
-| [Southwest](survey-west-south.jpg) | 25 / 25 | The lake, riding circuit and Hoverboard Park have visibly changed. The Movers Run vat at (−75, 125) retains a bright cyan surface. |
+| [Southwest](survey-west-south.jpg) | 25 / 25 | The lake, riding circuit and Hoverboard Park have visibly changed. This survey predates the Movers Run coolant and machinery pass shown below. |
 | [Northeast](survey-east-north.jpg) | 25 / 25 | The northern courts, signal yard and approach to the Slagworks have new masonry, cliffs and instruments. Rivet Row still has broad empty yards. |
-| [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. Repeated containers dominate several Pallet Docks views and large patches of the Slagworks ground still look uniformly wet. |
+| [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. This survey predates the Pallet Docks berth rebuild shown below. Large patches of the Slagworks still look uniformly wet. |
 
 ### Hoverboard Park
 
@@ -41,6 +41,12 @@ The latest park capture uses the same entrance camera as the earlier western com
 The approach now has fitted limestone paving, a lettered timber sign and two caged lamps. Five masonry arches carry the coolant return pipe between the far tanks. Sliders carry oak decks on steel rollers, a telescoping ram raises the lift, and the two rotating decks meet the arms of the turntable through vertical bearings. The finish bell swings when the fourth checkpoint and final landing register. [R1, previous build, current game and concept](movers-run.jpg) · [Full crossing in play, silent](film/movers-run.mp4)
 
 The filmed run starts at the foot of the stairs. The player crosses the counterflow belt, falls into the vat after checkpoint one, returns there at full health and finishes in **26.07 seconds** on touch inputs. All five arches were also walked through at ground level on the low and medium presets. Medium reflects the machinery in a 256-pixel render target. Low uses the daylight and night sky. The medium reflection also loaded after a cold offline launch and rendered in mobile-sized WebKit. The course walls and distant cliff still show repeated stone at phone size.
+
+### Pallet Docks
+
+A curved railway siding leads across dressed stone to the loading berth. The trolley winds its ropes, lifts a freight box, traverses the timber bridge and sets all four corner castings on the boxes below. Its 49-second cycle serves both stacks. On the gate road the second trolley is parked. On the tower crane a travelling block and a four-leg sling carry a third box. Cargo on the ground sits on timber skids with channels for the forklift. The warehouse backdrop, repeated stacks and distant terrain still lack the variety in the painting. [Original R1, previous build, current game and art target](pallet-docks.jpg) · [One hoist cycle in play, silent at 3× speed](film/pallet-docks.mp4) · [Berth at night](captures/pallet-docks-night.jpg)
+
+The moving box’s feet range from 3.56 to 5.63 m above the berth. Both landings register at 5.20 m. A phone-viewport walk passed beneath the load in both directions. A separate walk passed the quest freight on the west side of the gate crane. On medium, the cargo also lifted in WebKit. [Repeat the hoist check](../../tools/highland/check-dock-hoist.mjs) · [Playable camera](../media/zone/pallet-docks-p.jpg) · [Hob’s escort at the gate road](../media/features/field-escort-p.jpg)
 
 ### Plumb Heights
 

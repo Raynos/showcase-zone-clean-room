@@ -161,7 +161,7 @@ const MEDIA_SHOTS = [
     why: 'Some enemies only come out at night; night variants are a little tougher and must stay readable (ZONE-DESCRIPTION.md).', what: "Two night-shift machines occupy the wet road beneath the Great Stack. Their working lamps and the red attack warning remain visible on the dark paving." },
   { id: 'zone/pallet-docks', use: 'golden:pallet-docks', title: 'Band 2: the Pallet Docks (L4-6)',
     where: 'North-east, hero at (46, 184) looking south over the cranes; 11:00.',
-    why: 'Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.', what: "Stacked containers flank the loading lane. A suspended green freight box hangs beneath the gantry and the DOCK CRANE 1 sign sits at the far end." },
+    why: 'Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.', what: "An inset rail curves through the stone loading yard. An oak bridge crane lifts a green freight box between two stacks, with the tower crane beyond it." },
   { id: 'zone/pallet-docks-night', hour: 22.5, title: 'Band 2 at night',
     where: 'Pallet Docks at (70, 150) looking north-east; 22:30.',
     why: 'Floodlights and lamp heads carry the docks at night (docs/LOOK.md, Light).',

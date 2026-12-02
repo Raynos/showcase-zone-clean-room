@@ -170,7 +170,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Stacked containers flank the loading lane. A suspended green freight box hangs beneath the gantry and the DOCK CRANE 1 sign sits at the far end.
+- **What:** An inset rail curves through the stone loading yard. An oak bridge crane lifts a green freight box between two stacks, with the tower crane beyond it.
 - **Where:** North-east, hero at (46, 184) looking south over the cranes; 11:00.
 - **Why:** Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.
 - **Staged by:** `golden:pallet-docks` in `tools/media/shots.js`.
