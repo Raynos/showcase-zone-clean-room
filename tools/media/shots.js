@@ -9,10 +9,19 @@
 // `why` the design reason and the doc or code that holds it.
 // Conventions (tools/golden/scenes.js): x east, z south, yaw 0 faces +z; G.cam(yaw) puts the camera
 // at bearing yaw from the hero; G.camBehind(x, z) looks from behind the hero toward (x, z).
+// Three views: every still is shot in portrait, landscape and desktop unless it carries
+// `views` and `single: '<reason>'`. A take that frames badly gets a lens: `lens: { l: {...}, d: {...} }`
+// on the item is laid over the camera hold for that view (keys yaw, dyaw, pitch, zoom, off, shoulder,
+// fov; lib.js), and the helpers below take p, l and d keys in their options (vista: at, pitch, zoom,
+// off; camp: turn, d, pitch, zoom, off; duel and robot: their own keys).
 const MPI = Math.PI;
+/** a helper's options for the view being shot: p, l and d keys override the rest (lib.js, G.per) */
+const per = (G, o) => (G.per ? G.per(o) : o);
 const MS = {
   /** hero at (x, z) looking toward (tx, tz), camera behind, no robots */
   async vista(G, g, x, z, tx, tz, o = {}) {
+    o = per(G, o);
+    if (o.at) [x, z] = o.at;
     G.noCamps(); G.clearMobs(); if (o.level) G.level(o.level);
     G.place(x, z, Math.atan2(tx - x, tz - z), o.y ?? null);
     G.camBehind(tx, tz, o.pitch ?? 0.1, o.zoom ?? 1.25, o.off ?? 0);
@@ -20,6 +29,7 @@ const MS = {
   },
   /** a field outpost seen from `d` metres on bearing `from`, the mast in frame */
   async camp(G, g, px, pz, from, o = {}) {
+    o = per(G, o); from += o.turn ?? 0;
     G.noCamps(); G.clearMobs(); G.level(o.level ?? 6);
     const x = px + Math.sin(from) * (o.d ?? 18), z = pz + Math.cos(from) * (o.d ?? 18);
     G.place(x, z, from + MPI);
@@ -29,6 +39,7 @@ const MS = {
   arm(G, g, lvl, weapon) { G.noCamps(); G.clearMobs(); G.level(lvl); G.weapon(weapon); g.player.invuln = 600; },
   /** hero at (52,-16) facing a robot `dist` m away, camera behind and to one side (tools/vfx/scenes.js) */
   async duel(G, g, kind, o = {}) {
+    o = per(G, o);
     const yaw = o.yaw ?? 1.2, d = o.dist ?? 3.2, cx = o.x ?? 52, cz = o.z ?? -16;
     G.place(cx, cz, yaw);
     const m = G.spawn(kind, cx + Math.sin(yaw) * d, cz + Math.cos(yaw) * d, { level: o.level ?? 3, hpMul: o.hpMul ?? 30, ...(o.opts || {}) });
@@ -55,6 +66,7 @@ const MS = {
   skills(g, kind, ids) { g.state.d.skills = g.state.d.skills || {}; g.state.d.skills[kind] = ids; },
   /** a robot of `kind` posed for a portrait: idle, facing the camera */
   async robot(G, g, kind, o = {}) {
+    o = per(G, o);
     G.noCamps(); G.clearMobs(); G.level(o.heroLevel ?? 20); g.player.invuln = 600; g.mobs.playerHostile = false;
     const positions = {
       mite: [50, -15, 1.18], pallet: [80, 141, 2.25],
@@ -215,7 +227,9 @@ const MEDIA_SHOTS = [
   { id: 'zone/west-physics-yard', hour: 11, title: 'The west: the physics yard',
     where: '(-145, -100). Pressure plates, crates, see-saws, a ball run; lever at (-125, -117).',
     why: 'A toy box for the physics engine (Rapier): plates open a gate, crates tumble (src/world/west/physics.ts).',
-    async setup(G, g) { await MS.vista(G, g, -128, -92, -150, -104, { pitch: 0.18, zoom: 1.3 }); }, what: "Loose crates sit on the stone and iron paving. The Lock-up gate and its mechanical scale stand at left, with a seesaw and ramps in the yard." },
+    async setup(G, g) { await MS.vista(G, g, -128, -92, -150, -104, { pitch: 0.18, zoom: 1.3,
+      // the yard's sign stood beside the camera and filled a quarter of a wide frame: step past it
+      l: { at: [-134, -95.3] }, d: { at: [-134, -95.3] } }); }, what: "Loose crates sit on the stone and iron paving. The Lock-up gate and its mechanical scale stand at left, with a seesaw and ramps in the yard." },
   { id: 'zone/west-zipline', use: 'golden:zipline-into-town', title: 'The west: the long zipline into town',
     where: 'From the tower at (-52, 30 m up, -159) down into Brasswick; 16:30.',
     why: 'Golden frame 20: speed and a composed view of the town on the way in.', what: "Rook hangs from the cable above Brasswick. Slate and clay roofs, lit workshop signs and crenellated walls pass underneath." },
@@ -260,8 +274,6 @@ const MEDIA_SHOTS = [
   { id: 'zone/map', use: 'pn:map', title: 'The zone map',
     where: 'Menu tray, Map (or M on a desktop).',
     why: 'The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).', what: 'The map panel as a bottom sheet in portrait: Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player\'s surroundings; pinch or the +/- buttons show the whole zone.' },
-  { id: 'zone/map-desktop', use: 'pn:map', views: ['d'], title: 'The zone map on a desktop',
-    where: 'M on a desktop.', why: 'The same map in the desktop window frame (docs/HUD.md, Panels).', what: 'The same map in the desktop window: Brasswick with its named NPCs and gates, the stable paddock, the west courses, and simulated adventurers marked in the Crate Fields.' },
 
   // ================================================================ hud
   { id: 'hud/exploring', use: 'hm:town-idle', views: ['p', 'l', 'd'], title: 'Exploring',
@@ -287,7 +299,7 @@ const MEDIA_SHOTS = [
     where: 'Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.',
     async setup(G, g) { await MS.scopeMachine(G, g, true); },
     why: 'Aiming down sights always goes to first person, from either view (owner\'s ruling, docs/AAA-PLAN.md section 2).', what: "The Rivet Rifle scope frames the dock crawler’s eye and lifting forks. The target bar sits above the scope. The touch layouts keep the fire, aim and reload controls within reach." },
-  { id: 'hud/first-person', views: ['p', 'l'], hour: 12.5, title: 'First person, sword drawn',
+  { id: 'hud/first-person', hour: 12.5, title: 'First person, sword drawn',
     where: 'Crate Fields (52, -16), a Pallet Jack ahead. Settings, Camera, View, or the V key.',
     why: 'The whole game plays in first person too: the hero\'s own body, hands and weapon in view (docs/FIRST-PERSON.md).',
     async setup(G, g) {
@@ -300,7 +312,9 @@ const MEDIA_SHOTS = [
   { id: 'hud/mounted', use: 'golden:riding-course', title: 'Riding',
     where: 'On the loaner horse at the riding course (-125, 82), lap timer running.',
     why: 'Riding is its own HUD context: no fight buttons, a dismount, the sprint (docs/HUD.md, Principle 6).', what: 'On the horse on the riding course: the action cluster collapses to stick, dismount and jump; the lap timer and the ring count sit under the bars.' },
-  { id: 'hud/quick-wheel', use: 'hm:wheel-open', views: ['p', 'l'], title: 'The quick wheel',
+  { id: 'hud/quick-wheel', use: 'hm:wheel-open', views: ['p', 'l'],
+    single: 'The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).',
+    title: 'The quick wheel',
     where: 'Long-press the weapon chip.',
     why: 'Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).', what: 'The quick wheel opened from the cluster: Heal kit, Mount, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.' },
   { id: 'hud/menu-tray', use: 'hm:tray-open', views: ['p', 'l', 'd'], title: 'The menu tray',
@@ -315,7 +329,8 @@ const MEDIA_SHOTS = [
   { id: 'hud/busy-fight', use: 'hm:busy-fight', title: 'A busy fight',
     where: 'Toasts, a level, a zone name, a streak and a tip raised at once.',
     why: 'The notice lane shows one thing at a time and the feed two, so a busy moment never stacks text over the fight (src/ui/notices.ts).', what: 'A Crate Mite and a Pallet Jack at once, the LEVEL 3 banner (\'Health and energy restored\') over the fight. The banner sits high so it does not cover the robots.' },
-  { id: 'hud/lefty', use: 'hm:lefty-fight', views: ['l'], title: 'Left-handed, landscape',
+  { id: 'hud/lefty', use: 'hm:lefty-fight', views: ['p', 'l'], title: 'Left-handed',
+    single: 'Left-handed controls are a touch setting (Settings, Touch): a desktop has keys and a mouse, with no stick or thumb cluster to mirror.',
     where: 'Settings, Controls, Left-handed.',
     why: 'Every slot mirrors; the stick and the cluster trade corners (docs/HUD.md, Left-handed).', what: 'The left-handed layout in landscape: the action cluster on the left, the stick on the right, the minimap moved to match; a Crate Mite in its red ring.' },
   { id: 'hud/bag', use: 'pn:bag-items', views: ['p', 'l', 'd'], title: 'Panel: the pack',
@@ -329,7 +344,7 @@ const MEDIA_SHOTS = [
     where: 'Character, Loadout.', why: 'Two weapons and three skill slots each; skill names live here, not on the buttons (docs/HUD.md, Principle 3).', what: 'The loadout tab for the Bandsaw Saber: five skills with cost and cooldown, each put on button 1, 2 or 3; Bladestorm shown as the Overdrive.' },
   { id: 'hud/perks', use: 'pn:char-perks', title: 'Panel: perks',
     where: 'Character, Perks.', why: 'Perk trees with points from levels, Field Training and the Tally Book (docs/AAA-PLAN.md, Perk points).', what: 'The perks tab: 11 points to spend, the Vanguard tree (Breakpoint, Shoulder Check, Riposte, Iron Stance, Second Wind, Last Stand) with Learn buttons and the point cost of the locked rows.' },
-  { id: 'hud/quests', use: 'pn:quests-active', views: ['p', 'd'], title: 'Panel: quests',
+  { id: 'hud/quests', use: 'pn:quests-active', title: 'Panel: quests',
     where: 'Menu tray, Quests (L on a desktop).', why: 'Active quests, one tracked; the tracked one drives the waypoint.', what: 'The quest log: First Day on the Yard tracked, its step (Crate Mites broken 0/5), the reward (XP, scrip, two repair kits) and Tracking, Map and Abandon.' },
   { id: 'hud/map-travel', use: 'pn:map-travel', title: 'Panel: fast travel over the map',
     where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.' },
@@ -624,7 +639,7 @@ const MEDIA_SHOTS = [
       g.input.stick = { active: true, ox: 86, oy: 724, x: 0, y: -1 };
       await G.secs(1.4); G.quiet();
     }, what: 'On the hoverboard in the board park: the hero crouched on the board, cyan guide lines, a cone, the SOUTH ROAD sign, the distance to the next ring.' },
-  { id: 'features/first-person-rifle', views: ['p'], hour: 12.5, title: 'First person: a rifle aimed',
+  { id: 'features/first-person-rifle', hour: 12.5, title: 'First person: a rifle aimed',
     where: 'Pallet Docks, aiming down the Rivet Rifle sights.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
     async setup(G, g) {
       await MS.scopeMachine(G, g);
@@ -646,6 +661,36 @@ const MEDIA_SHOTS = [
   { id: 'features/weather-storm', hour: 19.4, weather: 'storm', title: 'Weather: storm', where: 'As above, Storm Hour.',
     why: 'The storm quest turns the whole zone to an evening storm until four beacons are lit.',
     async setup(G, g) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 19:24 in the storm: a dark sky, heavy rain, the lamps reflected in the wet road.' },
+
+  // ================================================================ golden
+  // the golden frames, "now": each borrows its scene from tools/golden/scenes.js with that scene's
+  // own seed, so a take frames the moment tools/golden.sh frames. The HUD is on, as in the start and
+  // target columns they are measured against; golden/README.md is written from scenes.js.
+  { id: 'golden/now/01-title-screen', use: 'golden:01-title-screen', seed: 1, dev: false, title: 'Golden frame 1: Title screen' },
+  { id: 'golden/now/02-first-frame', use: 'golden:02-first-frame', seed: 2, dev: false, title: 'Golden frame 2: First frame after Start' },
+  { id: 'golden/now/03-town-square-morning', use: 'golden:03-town-square-morning', seed: 3, title: 'Golden frame 3: Town square, morning' },
+  { id: 'golden/now/04-market-street', use: 'golden:04-market-street', seed: 4, title: 'Golden frame 4: Market street and stalls' },
+  { id: 'golden/now/05-dialogue-closeup', use: 'golden:05-dialogue-closeup', seed: 5, title: 'Golden frame 5: Dialogue close-up' },
+  { id: 'golden/now/06-town-night', use: 'golden:06-town-night', seed: 6, title: 'Golden frame 6: Town at night' },
+  { id: 'golden/now/07-blast-wall-gate', use: 'golden:07-blast-wall-gate', seed: 7, title: 'Golden frame 7: Blast Wall gate, looking east' },
+  { id: 'golden/now/08-crate-fields-fight', use: 'golden:08-crate-fields-fight', seed: 8, title: 'Golden frame 8: Crate Fields fight, midday' },
+  { id: 'golden/now/09-sword-finisher', use: 'golden:09-sword-finisher', seed: 9, title: 'Golden frame 9: Sword finisher, impact frame' },
+  { id: 'golden/now/10-pallet-docks', use: 'golden:10-pallet-docks', seed: 10, title: 'Golden frame 10: Pallet Docks landmark' },
+  { id: 'golden/now/11-plumb-heights-vista', use: 'golden:11-plumb-heights-vista', seed: 11, title: 'Golden frame 11: Plumb Heights vista' },
+  { id: 'golden/now/12-slagworks-dusk', use: 'golden:12-slagworks-dusk', seed: 12, title: 'Golden frame 12: Slagworks at dusk' },
+  { id: 'golden/now/13-rivet-row', use: 'golden:13-rivet-row', seed: 13, title: 'Golden frame 13: Rivet Row' },
+  { id: 'golden/now/14-arc-field', use: 'golden:14-arc-field', seed: 14, title: 'Golden frame 14: Arc Field' },
+  { id: 'golden/now/15-gate-elite-fight', use: 'golden:15-gate-elite-fight', seed: 15, title: 'Golden frame 15: Gate elite fight (Shift Boss Slag)' },
+  { id: 'golden/now/16-night-shift-fields', use: 'golden:16-night-shift-fields', seed: 16, title: 'Golden frame 16: Night shift in the fields' },
+  { id: 'golden/now/17-storm-beacon', use: 'golden:17-storm-beacon', seed: 17, title: 'Golden frame 17: Storm hour at a beacon' },
+  { id: 'golden/now/18-rock-lookout', use: 'golden:18-rock-lookout', seed: 18, title: 'Golden frame 18: Rock lookout bench' },
+  { id: 'golden/now/19-riding-course', use: 'golden:19-riding-course', seed: 19, title: 'Golden frame 19: Riding course, on horseback' },
+  { id: 'golden/now/20-zipline-into-town', use: 'golden:20-zipline-into-town', seed: 20, title: 'Golden frame 20: Zipline into town' },
+  { id: 'golden/now/21-vault-warden', use: 'golden:21-vault-warden', seed: 21, title: 'Golden frame 21: Training Vault, Warden' },
+  { id: 'golden/now/22-gauntlet-wave', use: 'golden:22-gauntlet-wave', seed: 22, title: 'Golden frame 22: Gauntlet court, mid-wave' },
+  { id: 'golden/now/23-crate-titan-phase2', use: 'golden:23-crate-titan-phase2', seed: 23, title: 'Golden frame 23: Crate Titan, phase 2' },
+  { id: 'golden/now/24-hud-bag-panel', use: 'golden:24-hud-bag-panel', seed: 24, title: 'Golden frame 24: HUD and bag panel' },
+  { id: 'golden/now/24b-hud-controls', use: 'golden:24b-hud-controls', seed: 24, title: 'Golden frame 24b: HUD and controls in play' },
 ];
 if (typeof window !== 'undefined') window.MS = MS;   // clips.js uses the same helpers
 if (typeof module !== 'undefined' && module.exports) module.exports = MEDIA_SHOTS;
