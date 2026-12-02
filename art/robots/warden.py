@@ -331,13 +331,29 @@ def make():
     arch=[(-.50,.37),(-.40,.57),(-.24,.68),(0,.77),(.24,.68),(.40,.57),(.50,.37),
           (.49,-.36),(.34,-.61),(0,-.80),(-.34,-.61),(-.49,-.36)]
     m.prism(arch,.16,at=(SX,SY,SZ),bevel=.035)
+    # Beneath the replaceable facing are ribs and a dial spindle anchored
+    # directly to the door leaf. They become visible when the facing sheds.
+    m.darkmetal(texel=.95)
+    for side in (-1, 1):
+        for dy in (-.40,.39):
+            m.strut((SX+side*.33,SY+dy,SZ+.088),(SX+side*.10,SY+.12,SZ+.088),.032,.044,6)
+    # The split facing and perimeter trim have their own pivot inside the leaf.
+    m.bone('shieldFace','armL',(SX,SY,SZ))
+    m.apart = ['shieldFace']
+    m.push(at=(-SX,-SY,-SZ))
     m.paint('body2',texel=1.32)
-    m.prism([(x*.90,y*.89) for x,y in arch],.065,at=(SX,SY,SZ+.105),bevel=.023)
+    for side in (-1,1):
+        cheek=[(.012,-.70),(.28,-.52),(.43,-.31),(.44,.31),(.33,.49),(.19,.59),(.012,.665)]
+        m.prism([(side*x,y) for x,y in cheek],.065,at=(SX,SY,SZ+.105),bevel=.016)
     for side in (-1,1):
         brass(m)
         m.tube([(SX+side*.39,SY-.29,SZ+.15),(SX+side*.39,SY+.31,SZ+.15),
                 (SX+side*.31,SY+.48,SZ+.15),(SX+side*.19,SY+.57,SZ+.15),(SX,SY+.65,SZ+.15)],.022,6)
         m.strut((SX+side*.39,SY-.29,SZ+.15),(SX,SY-.66,SZ+.15),.025,.036,6)
+    m.pop()
+    m.on('armL')
+    m.steel(texel=1.2)
+    m.cyl(.20,.22,.066,14,at=(SX,SY+.12,SZ+.105),rot=(PI/2,0,0),bevel=.008)
     m.darkmetal(texel=0.8)
     m.cyl(0.24, 0.24, 0.08, 14, at=(SX, SY + 0.12, SZ + 0.16), rot=(PI / 2, 0, 0), bevel=0.02)
     brass(m)
@@ -347,7 +363,11 @@ def make():
     brass(m)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            m.bolt((SX + sx * 0.34, SY + 0.1 + sy * 0.4, SZ + 0.14), r=0.035)
+            x,y=SX+sx*.34,SY+.1+sy*.4
+            m.steel(texel=1)
+            m.cyl(.027,.030,.068,8,at=(x,y,SZ+.111),rot=(PI/2,0,0))
+            brass(m)
+            m.bolt((x,y,SZ+.148),r=.035)
     # ======================================================================================
     # piston arm: the forearm is a ram housing, the fist is its head
     m.bone('armR', 'torso', (-1.3, 1.5, 0))

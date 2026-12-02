@@ -40,7 +40,7 @@ export interface RobotPose {
   charge: number;
   /** 0..1 damage state: sparks/smoke/limp below ~0.4 health -> higher value */
   damage: number;
-  /** Titan only: fight phase 1..3 */
+  /** Boss phase 1..3, including the Warden’s breakaway shield facing */
   phase?: number;
   /**
    * What kind of attack a 'windup' is building to, when the rig has a pose of its own for it:

@@ -27,6 +27,7 @@ export function makeWarden(look: RobotLook): RobotRig {
 
   let dialA = 0, tick = 0;
   rig.animate = (dt, pose) => {
+    b.shieldFace.scale.setScalar((pose.phase ?? 1) >= 3 ? .0001 : 1);
     const t = pose.t, tm = pose.time, a = pose.action;
     if (a === 'move') rig.gait += Math.min(7, 1.5 + pose.speed * 1.3) * dt;
     const g = rig.gait;

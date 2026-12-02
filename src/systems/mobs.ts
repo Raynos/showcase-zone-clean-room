@@ -291,7 +291,7 @@ export class Mob implements Hittable {
     this.mech?.onHit(h, dmg);
     if (this.def.boss && this.kind !== 'foreman') {
       const want = this.hp / this.maxHp < 0.34 ? 3 : this.hp / this.maxHp < 0.67 ? 2 : 1;
-      if (want > this.phase) { this.phase = want; this.pose.phase = want; this.onPhase?.(want); }
+      if (want > this.phase) { this.phase = want; this.onPhase?.(want); }
     }
     return dmg;
   }
@@ -589,6 +589,7 @@ export class Mob implements Hittable {
     this.pos.y = this.ground();
     if (face !== null && !this.locked) this.yaw = dampAngle(this.yaw, face, turn, dt);
     else if (this.locked && this.state === 'windup') this.yaw = this.lockYaw;
+    this.pose.phase = this.phase;
     this.pose.speed = Math.hypot(this.vx, this.vz);
     this.pose.aimYaw = clamp(angleDiff(this.yaw, toPlayer), -1.2, 1.2) * (this.aggro ? 1 : 0);
     this.pose.aimPitch = this.aggro ? clamp(Math.atan2(pl.pos.y + 1 - (this.pos.y + this.height * 0.7), Math.max(1, dist)), -0.8, 0.8) : 0;

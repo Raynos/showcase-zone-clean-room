@@ -564,8 +564,11 @@ export class Vault implements System {
         // the final: the shield plates blow off and the core runs hot. It hits harder and faster
         // (sweeping beam that the pillars stop, triple rings, a slam that chases, lines across the
         // hall) and only a right answer on the lamps puts it down for a real beating.
-        const c = m.center(new THREE.Vector3());
-        g.fx.chunks(c, 22, [0x5b6470, 0x383e47, 0xf28a2e], 12, 0.4); g.fx.explosion(c, 1.4, 0x7ff0ff);
+        const shield = m.rig.sockets.shield.getWorldPosition(new THREE.Vector3());
+        g.fx.chunks(shield, 7, [0x696960, 0x555855, 0x9a825a], 6.8, .23, T.METAL, 'plate', .2);
+        g.fx.chunks(shield, 4, [0x59564c, 0x4c514e], 5.2, .13, T.METAL, 'strut');
+        const outward = shield.clone().sub(m.center(new THREE.Vector3())).normalize();
+        g.fx.hitSparks(shield, outward, 0xffbd77, 1.2);
         m.dmgTakenMul = 0.85;
         this.exam.start(m);
       }
