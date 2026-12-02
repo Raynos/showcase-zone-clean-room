@@ -64,19 +64,41 @@ def gauntlets(m):
 
 
 def shoulder_plates(m):
-    """A domed plate over each shoulder with a lame under it: arm bones hang half a turn round, so outside is -k X here."""
+    """Hammered shoulder cops with overlapping lames. The inner rim clears the collarbone."""
     for s, k in SIDES:
         m.on('armU_' + s)
-        m.fixed(PLATE, surf='paint', metal=0.55, rough=0.45, texel=1.3)
-        m.push(at=(-k * 0.026, -0.004, 0), rot=(0, 0, k * 0.38))
-        m.lathe([(0.1, -0.026), (0.117, -0.03), (0.121, -0.02), (0.112, 0.02), (0.086, 0.054), (0.042, 0.074), (0.0, 0.078)], 16, scale=(1.04, 1, 1.12), cap=False)
-        m.lathe([(0.097, -0.088), (0.108, -0.09), (0.112, -0.08), (0.112, -0.032), (0.102, -0.028)], 16, scale=(1.04, 1, 1.12), cap=False)
-        m.lathe([(0.082,-0.124),(0.099,-0.124),(0.105,-0.114),(0.11,-0.082),(0.099,-0.079)],16,scale=(1.01,1,1.1),cap=False)
-        B.leather(m, 'leather', 0.8)
-        m.lathe([(0.114, -0.092), (0.1155, -0.084), (0.105, -0.084)], 16, scale=(1.04, 1, 1.12), cap=False)
-        m.steel(texel=0.7)
-        for a in (-0.6, 0.6):
-            m.sphere(0.011, 5, 3, at=(-k * 0.116 * math.cos(a) * 1.04, -0.056, 0.116 * math.sin(a) * 1.12))
+        # The sword-side cop is cut shorter for an overhead stroke.
+        scale = 0.93 if s == 'R' else 1.0
+        m.push(at=(-k*.022,-.004,0), rot=(0,0,k*.28), scale=scale)
+        def ring(radius, height, cut):
+            out=[]
+            for i in range(28):
+                a=2*PI*i/28
+                outside=(1-k*math.cos(a))*.5
+                lip=math.sin(a)**2
+                # A raised median ridge and swept edges break up the hemispherical highlight.
+                y=height + cut*(1-outside)**2 - .008*lip + .008*outside**6
+                out.append((radius*math.cos(a),y,1.12*radius*math.sin(a)))
+            return out
+
+        for tier in (3,2,1,0):
+            h=-.036*tier
+            r=.121-.004*tier
+            m.fixed(0x616365 if tier%2==0 else 0x585b5c,surf='metal',metal=.78,rough=.58,texel=1.55)
+            if tier:
+                rings=[ring(r-.004,h+.020,.034),ring(r+.002,h+.003,.035),
+                       ring(r,h-.016,.043),ring(r-.004,h-.020,.043)]
+            else:
+                rings=[ring(.009,.074,0),ring(.052,.066,0),ring(.090,.045,.006),
+                       ring(.113,.017,.014),ring(.122,-.010,.032),ring(.119,-.020,.037)]
+            m.loft(rings, close_start=tier==0, close_end=False)
+            if tier in (0,3):
+                m.fixed(0x77684f,surf='metal',metal=.66,rough=.56,texel=1.4)
+                m.tube(rings[-1]+[rings[-1][0]],.0024,seg=5)
+            m.fixed(0x938575,surf='metal',metal=.78,rough=.49,texel=1.1)
+            for sign in (-1,1):
+                a=sign*PI*.30+(PI if k>0 else 0)
+                m.sphere(.0045,7,4,at=(r*math.cos(a),h,1.12*r*math.sin(a)))
         m.pop()
         # a navy band stitched round the upper sleeve
         with At(m, 'armU_' + s):
@@ -116,9 +138,10 @@ def field_kit(m):
         for j in range(36):
             a = 2 * math.pi * j / 36
             left = (1 - math.cos(a)) / 2
+            back = max(0, -math.sin(a))
             width = 0.098 + t * (0.125 + 0.045 * left)
-            depth = 0.097 + t * (0.073 + 0.01 * math.sin(7 * a))
-            y = 0.265 - t * (0.095 + 0.18 * left + 0.013 * math.sin(5 * a))
+            depth = 0.097 + t * (0.073 + 0.027*back + 0.016 * math.sin(7 * a + t))
+            y = 0.265 - t * (0.095 + 0.14 * left + 0.19*back + 0.018 * math.sin(5 * a))
             ring.append((width * math.cos(a), y, depth * math.sin(a) - 0.012))
         rings.append(ring)
     m.fixed(0x884c36, surf='cloth', rough=0.98, texel=1.3)
@@ -276,7 +299,7 @@ def make():
     B.arms(m, sleeve='top', fore='top', cuff=False, texel=1.5, cap='cloth2')
     gauntlets(m)
     B.hands(m, 'glove', texel=2.6, seg=8)
-    B.boots(m, 'boots', cuff=('fixed', GREY), toe=('fixed', 0x7b838d), welt='accent', strap=True)
+    B.boots(m, 'boots', cuff=('fixed', 0x625042), toe=('fixed', 0x646160), welt='leather', strap=True)
     jacket_extras(m)
     shoulder_plates(m)
     field_kit(m)
@@ -290,7 +313,7 @@ def make():
     return B.remember(m)
 
 
-from people import complexion
+from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
@@ -313,4 +336,4 @@ def post(rgba, gb, cover):
     stitch = back & (np.abs(d - 0.007) < 0.0013) & (np.sin(y * (2 * PI / 0.011)) > -0.15)
     out[..., :3] = np.where(seam[..., None], out[..., :3] * 0.62, out[..., :3])
     out[..., :3] = np.where(stitch[..., None], np.clip(out[..., :3] * 1.22 + 0.03, 0, 1), out[..., :3])
-    return complexion.paint(out,gb,cover,'rook')
+    return complexion.paint(workwear.paint(out,gb,cover,'rook'),gb,cover,'rook')

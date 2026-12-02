@@ -51,16 +51,6 @@ def tab(K, a):
     return H._lerp_tab([k[0] for k in K], [k[1] for k in K], abs(a))
 
 
-def face_layer(m, tag, keep, grow, brush):
-    """A patch of the face's own surface as an optional piece, weighted like the skin it lies on (people/head.py patch)."""
-    names = {'head': opt(m, tag, 'head')}
-    for b in ('jaw', 'cheek', 'nose'): names[b] = opt(m, tag, b, '_' + b)
-    m.on(names['head']); brush()
-    V, F, W = H.patch(keep, grow)
-    rng = m.mesh(B.lift(V), F, recalc=False)
-    _weigh(m, rng, W, names)
-
-
 def _weigh(m, rng, W, names):
     if m.weights is None: m.weights = {}
     for v, w in zip(rng, W):
@@ -332,12 +322,12 @@ def hats(m):
     # straw hat: a wide brim with an underside, a dented crown, a band
     opt(m, 'hatStrawhat', 'head')
     m.fixed(STRAW, surf='knit', rough=0.9, texel=1.0, lod=1)
-    m.lathe([(0.176, 0.006), (0.34, -0.02), (0.372, -0.016), (0.365, -0.004), (0.19, 0.018), (0.178, 0.086), (0.124, 0.132), (0.05, 0.126), (0.0, 0.12)], 16,
+    m.lathe([(0.176, 0.006), (0.286, -0.02), (0.307, -0.016), (0.301, -0.004), (0.19, 0.018), (0.178, 0.086), (0.124, 0.132), (0.05, 0.126), (0.0, 0.12)], 16,
             at=(0, HC + 0.056, -0.005), rot=(0.08, 0, 0), cap=False)
     B.cloth(m, 'accent', 0.8)
     m.cyl(0.181, 0.19, 0.034, 14, at=(0, HC + 0.092, -0.003), rot=(0.08, 0, 0), cap=False)
     m.fixed(STRAW, surf='knit', rough=0.9, texel=0.5, lod=2)
-    m.lathe([(0.37, -0.016), (0.19, 0.018), (0.178, 0.086), (0.0, 0.13)], 8, at=(0, HC + 0.056, -0.005), rot=(0.08, 0, 0), cap=False)
+    m.lathe([(0.307, -0.016), (0.19, 0.018), (0.178, 0.086), (0.0, 0.13)], 8, at=(0, HC + 0.056, -0.005), rot=(0.08, 0, 0), cap=False)
 
     # bandana: tied tight over the crown, knotted behind with two tails
     opt(m, 'hatBandana', 'head')
@@ -484,8 +474,8 @@ def kit(m):
     full_d = lambda aa, v: (-0.042 * math.exp(-(aa / 0.6) ** 2) * B.sm(0.3, 0.75, v) * (1 - B.sm(0.86, 1.0, v)), 0.014 * math.exp(-(aa / 0.6) ** 2) * B.sm(0.3, 0.75, v) * (1 - B.sm(0.86, 1.0, v)))
     FULL = [-1.42, -1.2, -0.95, -0.7, -0.48, -0.3, -0.15, 0.0, 0.15, 0.3, 0.48, 0.7, 0.95, 1.2, 1.42]
     t_top = lambda aa: -0.0655 - 0.006 * B.sm(0.2, 0.42, aa)
-    t_bot = lambda aa: -0.0895 - 0.016 * B.sm(0.16, 0.42, aa)
-    t_g = lambda aa, v: 0.0008 + 0.0105 * math.sin(v * PI) ** 0.7 * (1 - 0.55 * B.sm(0.24, 0.42, aa)) * (0.6 + 0.4 * B.sm(0.0, 0.07, aa))
+    t_bot = lambda aa: -0.0845 - 0.012 * B.sm(0.16, 0.42, aa)
+    t_g = lambda aa, v: 0.0008 + 0.0055 * math.sin(v * PI) ** 0.7 * (1 - 0.55 * B.sm(0.24, 0.42, aa)) * (0.6 + 0.4 * B.sm(0.0, 0.07, aa))
     TACHE = [-0.42, -0.31, -0.2, -0.1, -0.03, 0.03, 0.1, 0.2, 0.31, 0.42]
     chin = lambda aa: -0.108 + 0.016 * (aa / 0.46) ** 2
     goat_g = lambda aa, v: 0.0008 + B.sm(0.0, 0.3, v) * B.sm(1.0, 0.82, v) * 0.017 * B.sm(0.46, 0.2, aa)
@@ -499,11 +489,6 @@ def kit(m):
     for lod, A, rows in ((1, GOAT, 5), (2, GOAT[::2], 4)):
         face_mass(m, 'goatee', lod, A, chin, under, rows, goat_g, goat_d)
     face_mass(m, 'goatee', 1, TACHE, t_top, t_bot, 3, t_g)
-    tache = lambda y, a, x: abs(a) < 0.36 and -0.0925 < y < -0.066
-    face_layer(m, 'lines', lambda y, a, x: abs(a) < 1.25 and ((0.058 < y < 0.14 and abs(x) < 0.095) or (-0.112 < y < -0.024 and 0.008 < abs(x) < 0.1) or (-0.03 <= y < 0.014 and abs(x) > 0.086)), 0.0006,
-               lambda: m.mat(slot='skin', surf='skin', color=B.MARK_LINES, metal=0.0, rough=0.74, emit=0.0, texel=2.0, lod=1))
-    m.mat(lod=0)
-
     opt(m, 'glasses', 'head')
     m.fixed(0x22262c, surf='dark', metal=0.3, rough=0.4, texel=0.8, lod=1)
     ez = 0.16
@@ -642,8 +627,9 @@ def make():
     return B.remember(m)
 
 
-from people import complexion
+from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    return complexion.paint(B.face_post(B.people_post(rgba, gb, cover), gb, cover),gb,cover,'folk')
+    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover)
+    return complexion.paint(workwear.paint(out,gb,cover,'folk'),gb,cover,'folk')

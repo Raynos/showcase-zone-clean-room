@@ -18,7 +18,7 @@ import math
 import numpy as np
 
 from lib.kit import Model, PI
-from people import base as B
+from people import base as B, workwear
 from people.base import At, SK, SIDES, Y_SHOULDER, HAND, FING_REST, FINGERS
 
 TEX = 1024
@@ -83,7 +83,7 @@ def sleeves(m):
                 # the wrist computer: a dark case on the splint, its screen lit
                 m.darkmetal(texel=2.2)
                 m.box(0.012, 0.05, 0.04, at=(cx - k * 0.06, Y_SHOULDER - 0.497, -0.012), rot=(0, 0, -k * 0.105), bevel=0.003)
-                m.glow(emit=1.2, texel=1.6)
+                m.fixed(0x93856a, surf='metal', metal=.67, rough=.44, texel=1.6)
                 m.box(0.004, 0.034, 0.027, at=(cx - k * 0.0668, Y_SHOULDER - 0.4965, -0.012), rot=(0, 0, -k * 0.105), bevel=0.001)
                 m.steel(texel=2.2)
                 for dz in (-0.014, 0.0, 0.014):
@@ -209,4 +209,4 @@ def make():
 
 
 def post(rgba, gb, cover):
-    return B.people_post(rgba, gb, cover)
+    return workwear.paint(B.people_post(rgba, gb, cover), gb, cover, 'rook')

@@ -6,6 +6,7 @@ import { browserUrl, connect } from '../media/cdp.mjs';
 
 const [base, output] = process.argv.slice(2);
 if (!base || !output) throw new Error('Usage: node tools/highland/cast.mjs <build-url> <output-dir>');
+const only = process.argv.slice(4).filter(id=>!id.startsWith('--'));
 const session = process.env.MEDIA_SESSION || 'highland-cast';
 const p = await connect(browserUrl(session));
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -27,7 +28,7 @@ try {
   await load();
   const cast=await p.eval('game.npcs.list.map(({id,name})=>({id,name}))');
   writeFileSync(join(output,'cast.json'),JSON.stringify(cast,null,2)+'\n');
-  for(const [i,actor] of cast.entries()) {
+  for(const [i,actor] of cast.filter(a=>only.length===0 || only.includes(a.id)).entries()) {
     if(process.argv.includes('--resume') && existsSync(join(output,actor.id+'.jpg'))) continue;
     if(i) await load();
     await p.eval(`GOLDEN.scenes=[{n:71,name:'cast',hour:10.1,async setup(G,g){

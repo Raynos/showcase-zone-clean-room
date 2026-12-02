@@ -110,7 +110,7 @@ export function fitLook(look: HumanLook): Fit {
       hide: () => false,
       bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.80,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
-      ribbons: [{ n: 12, segLen: 0.071, w0: 0.111, w1: 0.067, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.83, stiff: 0.10, phase: 0 }],
+      ribbons: [{ n: 12, segLen: 0.071, w0: 0.143, w1: 0.088, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.83, stiff: 0.16, phase: 0 }],
       face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
     };
   }
@@ -125,7 +125,6 @@ export function fitLook(look: HumanLook): Fit {
   }
   if (hat !== 'none') wears.add('hat' + cap(hat));
   for (const e of ex) wears.add(e);
-  if (age === 'elder') wears.add('lines');
   const outfit = look.outfit ?? 'shirt';
   if (outfit !== 'shirt') wears.add(outfit);
   // the shirt's tail hangs over the belt unless a bib tucks it in
@@ -199,7 +198,7 @@ export function applyFit(inst: ModelInstance, f: Fit) {
   for (const n of ['hips', 'spine', 'chest']) shape[n] = [f.bw, 1, f.bz];
   for (const s of ['L', 'R']) {
     for (const n of ['armU', 'armF', 'thigh', 'shin']) shape[`${n}_${s}`] = [f.limb, 1, f.limb];
-    if (f.model === 'odell') for (const n of ['armU','armF']) shape[`${n}_${s}`] = [f.limb * 0.82,1,f.limb * 0.87];
+    if (f.model === 'odell' || f.model === 'folk') for (const n of ['armU','armF']) shape[`${n}_${s}`] = [f.limb * 0.82,1,f.limb * 0.87];
     const ext = 1 + (f.limb - 1) * 0.6;
     for (const n of ['hand', 'fingA', 'fingB', 'fingC', 'thumb', 'foot']) shape[`${n}_${s}`] = [ext, 1, ext];
   }

@@ -435,57 +435,57 @@ function buildQuestProps(ctx: Ctx) {
 // ------------------------------------------------------------------ the people
 const LOOK = (o: Partial<HumanLook>): HumanLook => ({ kind: 'townsfolk', ...o });
 const FIELD_FOLK: Record<string, FolkDef> = {
-  quest_b1: { name: 'Tally Brock', title: 'Stock Clerk', look: LOOK({ skin: 0xe6ae86, hair: 0xd9b25e, hairStyle: 'swept', top: 0xf3e3c8, top2: 0xffa53a, bottom: 0x4a525e, boots: 0x3a2a1e, accent: 0xffa53a, hat: 'none', extra: ['glasses', 'toolbelt'], height: 0.93, build: 0.86 }), lines: [
+  quest_b1: { name: 'Tally Brock', title: 'Stock Clerk', look: LOOK({ skin: 0xe6ae86, hair: 0xd9b25e, hairStyle: 'swept', top: 0xb0a38b, top2: 0x94724b, bottom: 0x4a525e, boots: 0x3a2a1e, accent: 0x94724b, hat: 'none', extra: ['glasses', 'toolbelt'], height: 0.93, build: 0.86 }), lines: [
     'Four hundred and twelve crates. Four hundred and eleven. Something is eating my inventory.',
     'If a number is not written down, it did not happen. Write things down.',
     'The signal mast lets you jump between camps. I log every jump. Nobody asked me to.',
   ] },
-  vend_b1: { name: 'Dobbs', title: 'Quartermaster', look: LOOK({ skin: 0xa56e48, hair: 0x25201e, hairStyle: 'short', top: 0x6e7884, bottom: 0x383e47, accent: 0xffcf3a, hat: 'cap', extra: ['apron', 'moustache'], build: 1.15 }), lines: [
+  vend_b1: { name: 'Dobbs', title: 'Quartermaster', look: LOOK({ skin: 0xa56e48, hair: 0x25201e, hairStyle: 'short', top: 0x6e7884, bottom: 0x383e47, accent: 0x9c7845, hat: 'cap', extra: ['apron', 'moustache'], build: 1.15 }), lines: [
     'Kits and bolts. Same price as town and a lot less walking.',
     'Brock counts my stock twice a day. I let him. Keeps him off the mites.',
   ] },
-  quest_b2: { name: 'Marlo Venn', title: 'Dock Boss', look: LOOK({ skin: 0x7a4a30, hair: 0xa9a7a2, hairStyle: 'bald', top: 0x2b7f8c, bottom: 0x3a3330, accent: 0xffe066, boots: 0x2a2624, hat: 'hardhat', extra: ['beard', 'toolbelt'], height: 1.04, build: 1.2, age: 'elder' }), lines: [
+  quest_b2: { name: 'Marlo Venn', title: 'Dock Boss', look: LOOK({ skin: 0x7a4a30, hair: 0xa9a7a2, hairStyle: 'bald', top: 0x506870, bottom: 0x3a3330, accent: 0x9b8052, boots: 0x2a2624, hat: 'hardhat', extra: ['beard', 'toolbelt'], height: 1.04, build: 1.2, age: 'elder' }), lines: [
     'Berth Nine works. The rest of the docks belong to the forklifts now.',
     'Short shifts, hard hats, no heroes. Except you. You are allowed.',
     'Hob is good people. Slow to anger, fast on his feet.',
   ] },
-  vend_b2: { name: 'Jessa Pike', title: 'Chandler', look: LOOK({ skin: 0xcf9466, hair: 0x7a3b1e, hairStyle: 'ponytail', top: 0xffb35c, bottom: 0x2f3640, accent: 0x3fe3ff, hat: 'bandana', extra: ['scarf'], height: 0.95 }), lines: [
+  vend_b2: { name: 'Jessa Pike', title: 'Chandler', look: LOOK({ skin: 0xcf9466, hair: 0x7a3b1e, hairStyle: 'ponytail', top: 0x9a7852, bottom: 0x2f3640, accent: 0x5a777d, hat: 'bandana', extra: ['scarf'], height: 0.95 }), lines: [
     'Everything a dock hand needs. Mostly kits. Dock hands need a lot of kits.',
     'Blast bolts make short work of pallets. I hear. From the people who come back.',
   ] },
-  quest_b3: { name: 'Ilse Marrow', title: 'Surveyor', look: LOOK({ skin: 0xf0c4a2, hair: 0x4a3122, hairStyle: 'bun', top: 0x5b6470, top2: 0xff7a3a, bottom: 0x6e4a2a, boots: 0x4a3626, accent: 0xff6a2a, hat: 'strawhat', extra: ['glasses', 'backpack'], height: 1.0, build: 0.88 }), lines: [
+  quest_b3: { name: 'Ilse Marrow', title: 'Surveyor', look: LOOK({ skin: 0xf0c4a2, hair: 0x4a3122, hairStyle: 'bun', top: 0x5b6470, top2: 0x945d40, bottom: 0x6e4a2a, boots: 0x4a3626, accent: 0x925538, hat: 'strawhat', extra: ['glasses', 'backpack'], height: 1.0, build: 0.88 }), lines: [
     'Everything up here is slightly out of level. It keeps me employed.',
     'The drones measure too. Badly. They round.',
     'I have surveyed this hill eleven times. It is still a hill.',
   ] },
-  vend_b3: { name: 'Fennick', title: 'Supplies', look: LOOK({ skin: 0xe6ae86, hair: 0x2b7f8c, hairStyle: 'mohawk', top: 0x9a6cff, bottom: 0x23272e, accent: 0x3fe3ff, hat: 'goggles', extra: ['backpack', 'bracers'], height: 0.9, build: 0.85 }), lines: [
+  vend_b3: { name: 'Fennick', title: 'Supplies', look: LOOK({ skin: 0xe6ae86, hair: 0x506870, hairStyle: 'mohawk', top: 0x62596b, bottom: 0x23272e, accent: 0x5a777d, hat: 'goggles', extra: ['backpack', 'bracers'], height: 0.9, build: 0.85 }), lines: [
     'I carry everything up the hill myself. Prices reflect the hill.',
     'Drones drop lenses. I do not buy lenses. Ilse does.',
   ] },
-  quest_b4: { name: 'Okoro Hale', title: 'Foundry Steward', look: LOOK({ skin: 0x5a3523, hair: 0x25201e, hairStyle: 'short', top: 0xa8451f, bottom: 0x383e47, accent: 0xb98aff, boots: 0x2a2624, hat: 'weldmask', extra: ['apron', 'goatee'], height: 1.06, build: 1.15 }), lines: [
+  quest_b4: { name: 'Okoro Hale', title: 'Foundry Steward', look: LOOK({ skin: 0x5a3523, hair: 0x25201e, hairStyle: 'short', top: 0xa8451f, bottom: 0x383e47, accent: 0x786e80, boots: 0x2a2624, hat: 'weldmask', extra: ['apron', 'goatee'], height: 1.06, build: 1.15 }), lines: [
     'A foundry is a promise kept at fourteen hundred degrees.',
     'Slag was a shift boss before he was a robot. Some things carry over.',
     'Rest on the bench if you need the dark. The night shift here is worth seeing once.',
   ] },
-  vend_b4: { name: 'Cass Ember', title: 'Supplies', look: LOOK({ skin: 0xcf9466, hair: 0xb5482a, hairStyle: 'curly', top: 0x3a414b, bottom: 0x6e4a2a, accent: 0xffa53a, hat: 'goggles', extra: ['toolbelt', 'kneepads'], height: 0.96 }), lines: [
+  vend_b4: { name: 'Cass Ember', title: 'Supplies', look: LOOK({ skin: 0xcf9466, hair: 0xb5482a, hairStyle: 'curly', top: 0x3a414b, bottom: 0x6e4a2a, accent: 0x94724b, hat: 'goggles', extra: ['toolbelt', 'kneepads'], height: 0.96 }), lines: [
     'Kits, bolts, and a bucket of sand for anything on fire.',
     'Pierce bolts go straight through a welder\'s plate. Tell nobody I said so.',
   ] },
-  quest_b5: { name: 'Pell Quarry', title: 'Signal Warden', look: LOOK({ skin: 0xa56e48, hair: 0xe6e2da, hairStyle: 'short', top: 0x3f5f8c, bottom: 0x2f3640, accent: 0x6fb4ff, boots: 0x2a2624, hat: 'hardhat', extra: ['toolbelt', 'stubble'], height: 1.0, build: 1.0, age: 'elder' }), lines: [
+  quest_b5: { name: 'Pell Quarry', title: 'Signal Warden', look: LOOK({ skin: 0xa56e48, hair: 0xe6e2da, hairStyle: 'short', top: 0x3f5f8c, bottom: 0x2f3640, accent: 0x617990, boots: 0x2a2624, hat: 'hardhat', extra: ['toolbelt', 'stubble'], height: 1.0, build: 1.0, age: 'elder' }), lines: [
     'Copy. Line\'s quiet. Too quiet. Over.',
     'Riveters walk their fire. Keep moving and they walk it into the dirt.',
     'Mast\'s lit. You can jump home from here. Out.',
   ] },
-  vend_b5: { name: 'Old Tamsy', title: 'Spares', look: LOOK({ skin: 0xf0c4a2, hair: 0xe6e2da, hairStyle: 'long', top: 0x8a6a3a, bottom: 0x4a525e, accent: 0x7ed957, hat: 'cap', extra: ['scarf', 'glasses'], height: 0.9, build: 0.9, age: 'elder' }), lines: [
+  vend_b5: { name: 'Old Tamsy', title: 'Spares', look: LOOK({ skin: 0xf0c4a2, hair: 0xe6e2da, hairStyle: 'long', top: 0x8a6a3a, bottom: 0x4a525e, accent: 0x727a56, hat: 'cap', extra: ['scarf', 'glasses'], height: 0.9, build: 0.9, age: 'elder' }), lines: [
     'I have sold kits to three generations of linemen. Two of them came back.',
     'You look like you need bolts. Everybody out here looks like they need bolts.',
   ] },
-  quest_b6: { name: 'Sorrel Vey', title: 'Arc Tech', look: LOOK({ skin: 0xe6ae86, hair: 0xe6e2da, hairStyle: 'bob', top: 0x23272e, top2: 0x5ef0ff, bottom: 0x2f3640, accent: 0x5ef0ff, boots: 0x15171a, hat: 'goggles', extra: ['bracers', 'bandolier'], height: 0.98, build: 0.9 }), lines: [
+  quest_b6: { name: 'Sorrel Vey', title: 'Arc Tech', look: LOOK({ skin: 0xe6ae86, hair: 0xe6e2da, hairStyle: 'bob', top: 0x23272e, top2: 0x557a80, bottom: 0x2f3640, accent: 0x557a80, boots: 0x15171a, hat: 'goggles', extra: ['bracers', 'bandolier'], height: 0.98, build: 0.9 }), lines: [
     'Everything out here is charged, angry, or both. Mostly both.',
     'The Titan is down that road. Do not go yet. Go when you are bored of living.',
     'My hair stood up in the spring and never came down. Occupational.',
   ] },
-  vend_b6: { name: 'Wick', title: 'Supplies', look: LOOK({ skin: 0x7a4a30, hair: 0x25201e, hairStyle: 'braid', top: 0x2b7f8c, bottom: 0x23272e, accent: 0x5ef0ff, hat: 'hood', extra: ['backpack', 'pauldron'], height: 1.02, build: 1.05 }), lines: [
+  vend_b6: { name: 'Wick', title: 'Supplies', look: LOOK({ skin: 0x7a4a30, hair: 0x25201e, hairStyle: 'braid', top: 0x506870, bottom: 0x23272e, accent: 0x557a80, hat: 'hood', extra: ['backpack', 'pauldron'], height: 1.02, build: 1.05 }), lines: [
     'Last stop before the Titan. Prices are final. So are some customers.',
     'Kits. Buy kits. I am not saying it twice. I am saying it once, loudly.',
   ] },

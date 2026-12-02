@@ -770,8 +770,9 @@ def make():
     return B.remember(m)
 
 
-from people import complexion
+from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    return complexion.paint(B.face_post(B.people_post(rgba, gb, cover), gb, cover),gb,cover,'adv')
+    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover)
+    return complexion.paint(workwear.paint(out,gb,cover,'adv'),gb,cover,'adv')

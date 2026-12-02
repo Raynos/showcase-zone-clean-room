@@ -529,6 +529,18 @@ def boots(m, slot='boots', cuff=('fixed', 0x8b939d), toe=None, welt=None, seg=10
             else: m.steel(slot=toe[0], texel=texel)
             R = [(0.125, 0.079, 0.036, -0.047), (0.135, 0.086, 0.046, -0.044), (0.2, 0.077, 0.041, -0.05), (0.244, 0.036, 0.024, -0.058)]
             m.loft([ell_xy(z, rx, ry, cy=cy, seg=seg, p=2.4, flat=fl) for z, rx, ry, cy in R], close_start=False)
+        if m.name == 'rook':
+            # Stacked leather follows the last around the toe and narrows at the instep.
+            outline = [(-.050,-.096),(-.072,-.056),(-.069,.018),(-.057,.073),
+                       (-.075,.135),(-.073,.183),(-.050,.222),(-.021,.240),
+                       (.021,.243),(.052,.223),(.076,.182),(.077,.135),
+                       (.061,.071),(.068,.018),(.071,-.056),(.050,-.096)]
+            sole_y = -SK['ankle']
+            for colour, lo, hi, spread in [(0x302b28,.006,.021,1.02),(0x534539,.021,.033,1.04)]:
+                m.fixed(colour,surf='leather',rough=.90,texel=1.1)
+                m.loft([[(x*spread,sole_y+y,z) for x,z in outline] for y in (lo,hi)])
+            leather(m, slot, texel)
+            continue
         if welt:
             m.mat(slot=welt, surf='rubber', metal=0.0, rough=0.8, emit=0.0, texel=0.8)
             m.box(0.168, 0.014, 0.335, at=(0, -SK['ankle'] + 0.034, 0.066), bevel=0.006)
@@ -541,7 +553,12 @@ def boots(m, slot='boots', cuff=('fixed', 0x8b939d), toe=None, welt=None, seg=10
 # ---- head ------------------------------------------------------------------------------------
 def skull_point(dx, dy, dz, grow=0.0):
     """The smooth skull (no face) along unit direction d, relative to the neck joint, pushed out by `grow`."""
-    x, y, z = H.skull_dir(dx, dy, dz, grow)
+    d = np.array((dx, dy, dz))
+    hit = anatomy.skin_surface()[2].ray_cast(tuple(.45*d), tuple(-d), .54)[0]
+    if hit is None:
+        x, y, z = H.skull_dir(dx, dy, dz, grow)
+    else:
+        x, y, z = np.asarray(hit) + d * (grow + .003)
     return (x, y + HC, z)
 
 
@@ -584,16 +601,11 @@ def head(m, texel=2.4, ears=True, lod=0):
     """The skull and face (people/head.py), the inside of the mouth, and the ears."""
     m.on('head')
     skin(m, texel).mat(lod=lod)
-    if lod == 2:
-        V, F, _, _ = H.head_mesh(H.ROWS_FAR, H.COLS_FAR, slit=False)
-        m.mesh(lift(V), F, recalc=False)
-        m.mat(lod=0)
-        return
     import sys
     anatomy.build(m, sys.modules[__name__], texel, lod)
     # A dark oral cavity sits behind the weighted lips during speech.
     m.on('head')
-    m.fixed(0x372523,surf='flat',rough=0.96,texel=0.8)
+    m.fixed(0x372523,surf='flat',rough=0.96,texel=0.8,lod=lod)
     m.sphere(0.032,12,8,at=(0,HC+H.Y_MOUTH-0.007,0.145),scale=(1.3,0.46,0.39))
     m.on('head')
     m.mat(lod=0)
@@ -659,7 +671,7 @@ def hairline(a, fringe=0.42, nape=-0.52, burn=-0.1, ear=0.16):
     return H._lerp_tab([k[0] for k in K], [k[1] for k in K], abs(a))
 
 
-def cap(m, line, grow=0.011, edge=0.002, A=None, rows=(0.0, 0.1, 0.3, 0.58, 0.82), roll=0.0, **kw):
+def cap(m, line, grow=0.011, edge=0.002, A=None, rows=(0.0, 0.1, 0.3, 0.58, 0.82, 0.94), roll=0.0, **kw):
     """
     Part of the skull grown outward, with a clean lower edge: a scalp of hair, a cap, a hood, a bandana.
     line(a) is the height of the edge at each angle round the head; the surface runs from it to the crown,
@@ -800,18 +812,12 @@ def face_grid(A, y_top, y_bot, rows, grow, drop=None, kind=STRAND_BEARD):
     each point moves) and strand coordinates.
     """
     V, Wt, across, along = [], [], [], []
-    e = 0.004
     for j in range(rows):
         v = j / (rows - 1)
         for a in A:
             aa = abs(a) if abs(a) > 1e-6 else 1e-6
             y = y_top(aa) + (y_bot(aa) - y_top(aa)) * v
-            p = np.asarray(H.face_pt(a, y))
-            # the skin's normal here, from its neighbours
-            pu = np.asarray(H.face_pt(a + e * 4, y)) - np.asarray(H.face_pt(a - e * 4, y))
-            pv = np.asarray(H.face_pt(a, y + e)) - np.asarray(H.face_pt(a, y - e))
-            nn = np.cross(pu, pv); nn = nn / max(np.linalg.norm(nn), 1e-9)
-            if nn.dot(p - np.array([0.0, y, 0.0])) < 0: nn = -nn
+            p,nn=anatomy.face_point(a,y)
             q = p + nn * grow(aa, v)
             if drop:
                 dy, dz = drop(aa, v)
