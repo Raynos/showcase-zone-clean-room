@@ -371,6 +371,23 @@ def legs(m, slot='bottom', seg=10, texel=1.0, lod=0):
     region(m, 'none'); m.mat(lod=0)
 
 
+def tailored_sleeve(y, radius, depth, cx, side, segments):
+    """A set-in sleeve falls from the shoulder seam and gathers at the bent elbow.
+    The arm rotates half a turn from bind, so +side is the collar side here."""
+    crown = sm(-.16, .04, y)
+    elbow = math.exp(-((y + .27) / .09)**2)
+    ring = []
+    for j in range(segments):
+        a = 2 * PI * j / segments
+        across, along = math.sin(a), math.cos(a)
+        tuck = .003 * math.cos(3 * a + y * 13) + .004 * elbow * math.cos(4 * a + y * 24)
+        x = cx + side * .016 * crown + (radius + tuck) * across
+        fall = .021 * across * side * crown
+        z = depth + (radius * .97 + tuck) * along
+        ring.append((x, Y_SHOULDER + y + fall, z))
+    return ring
+
+
 def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=None):
     """
     Sleeve from the shoulder to the elbow, where it is rolled into a thick cuff, then the forearm: a deltoid
@@ -386,7 +403,10 @@ def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=
                  (-0.23, 0.077, -0.002), (-0.275, 0.075, 0.002), (-0.315, 0.077, 0.0), (-0.35, 0.078, 0.0)]
             if lod == 2: R = [R[0], R[1], R[3], R[5], R[7], R[9]]
             W = [blend(U, F, sm(-0.225, -0.335, y)) for y, *_ in R]
-            rings = [ell(Y_SHOULDER + y, r, r * 1.03, cx=cx, cz=cz, seg=seg) for y, r, cz in R]
+            if m.name in ('folk', 'adv'):
+                rings = [tailored_sleeve(y - .012 * sm(-.07,.052,y), r, cz, cx, k, seg) for y,r,cz in R]
+            else:
+                rings = [ell(Y_SHOULDER + y, r, r * 1.03, cx=cx, cz=cz, seg=seg) for y,r,cz in R]
             if cap:
                 # the shoulder cap takes the yoke's colour, down to the seam
                 c = 3 if lod != 2 else 2

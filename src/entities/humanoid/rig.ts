@@ -192,6 +192,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
     }
   }
   const jaw = B.jaw, corner = side((s) => B[`corner_${s}`]);
+  const halfEyeSpacing = Math.abs(eye[L].position.x-eye[R].position.x) * .5 * fit.headScale * H;
+  let vergence = 0, gazeYaw = 0;
   const browY = brow[0].position.y + fit.face.browY, cornerAt = corner[0].position.clone();
   for (let s = 0; s < 2; s++) {
     const k = s === L ? 1 : -1;
@@ -692,13 +694,17 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       glanceIn -= dt;
       if (glanceIn <= 0) { glance = (Math.random() - 0.5) * 0.5; glanceIn = 1.5 + Math.random() * 3.5; }
       // (the eyeball is large and shallow, so a small turn carries the iris a long way)
-      const ey = THREE.MathUtils.clamp(pose.lookYaw * 0.42 + (Math.abs(pose.lookYaw) < 0.08 ? glance * 0.7 * (1 - effort) * (1 - talk) : 0), -0.36, 0.36);
+      const wandering = pose.focusDistance === undefined && Math.abs(pose.lookYaw) < .08;
+      const ey = THREE.MathUtils.clamp(pose.lookYaw * .42 + (wandering ? glance*.55*(1-effort)*(1-talk) : 0), -.36, .36);
+      const focus = Math.atan2(halfEyeSpacing, Math.max(.70, pose.focusDistance ?? 16));
+      gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
+      vergence += (focus - vergence) * (1 - Math.exp(-dt*12));
       const ep = THREE.MathUtils.clamp(pose.lookPitch * 0.4, -0.25, 0.25);
       const surprise = act === 'cheer' || act === 'wave' ? 1 : 0;
       const F = fit.face;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
-        eye[s].rotation.set(-ep, ey, 0);
+        eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + effort * 0.1 - ep * 0.6 - surprise * 0.08);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;

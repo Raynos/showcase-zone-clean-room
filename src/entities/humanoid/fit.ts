@@ -142,6 +142,8 @@ export function fitLook(look: HumanLook): Fit {
   for (const e of ex) wears.add(e);
   const outfit = look.outfit ?? 'shirt';
   if (outfit !== 'shirt') wears.add(outfit);
+  wears.add('shirtThroat');
+  if (!ex.has('apron') && outfit === 'shirt') wears.add('shirtFront');
   // the shirt's tail hangs over the belt unless a bib tucks it in
   if (outfit !== 'overalls') wears.add('hem');
   if (look.sleeves === 'long') wears.add('sleeves');
@@ -153,7 +155,7 @@ export function fitLook(look: HumanLook): Fit {
       iris: look.eyes ?? EYES[seed % EYES.length], leather: LEATHER, steel: STEEL, dark: DARK, glow: accent, glow2: CYAN,
     },
     hide: (bone) => bone.startsWith('opt_') && !wears.has(bone.split('_')[1]),
-    bw: b, bz, limb: 1 + (b - 1) * 0.6, headScale: look.head ?? 0.84,
+    bw: b, bz, limb: 1 + (b - 1) * 0.6, headScale: look.head ?? (age === 'young' ? .79 : .76),
     shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5),
     backDepth: (ex.has('backpack') ? 0.3 : 0.165) * bz, headY: 0.15,
     ribbons: [],
@@ -197,7 +199,7 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
       glow: tier === 3 ? shade(glow, 0.55) : tier === 2 ? shade(glow, 0.24) : 0x14171b, glow2: tier === 1 ? 0x84543c : 0xba8152,
     },
     hide: (bone) => bone.startsWith('opt_') && !wears.has(bone.split('_')[1]),
-    bw: o.b, bz: o.bz, limb: 1 + (o.b - 1) * 0.6, headScale: look.head ?? 0.84,
+    bw: o.b, bz: o.bz, limb: 1 + (o.b - 1) * 0.6, headScale: look.head ?? .76,
     shoulderX: SK.shX * (1 + (o.b - 1) * 0.8), hipX: SK.hipX * (1 + (o.b - 1) * 0.5),
     backDepth: (pack ? 0.31 : sway.length ? 0.25 : wears.has('quiver') ? 0.27 : 0.2) * o.bz, headY: 0.15,
     ribbons: kit.scarf ? [{ n: 7, segLen: 0.1, w0: 0.04, w1: 0.07, color: o.accent, stripe: CREAM, anchor: [-0.06, 0.25, -0.13], stiff: 0.22, phase: (o.seed % 97) / 10 }] : [],
@@ -238,6 +240,7 @@ export function applyFit(inst: ModelInstance, f: Fit) {
   const b = inst.bones;
   b.armU_L.position.x = f.shoulderX; b.armU_R.position.x = -f.shoulderX;
   if (f.model === 'rook') b.head.position.y += .030;
+  else if (f.model !== 'odell') b.head.position.y += .020;
   if (f.headScale !== 1) b.head.scale.setScalar(f.headScale);
   // ears have nothing hanging off them: size and set are plain bone transforms
   b.ear_L.scale.setScalar(F.ear); b.ear_R.scale.setScalar(F.ear);

@@ -280,7 +280,7 @@ export class Npcs implements System {
   private bake(n: Npc) {
     const rig = n.rig as HumanoidRig & { anim?: { phase: number } }, p = n.pose, keep = { ...p };
     const loop = !n.path && (n.idle === 'hammer' || n.idle === 'sweep' || n.idle === 'talk');
-    p.action = n.idle === 'carry' ? 'carry' : null; p.actionT = 0; p.speed = 0; p.moveZ = 0; p.lookYaw = 0; p.lookPitch = 0;
+    p.action = n.idle === 'carry' ? 'carry' : null; p.actionT = 0; p.speed = 0; p.moveZ = 0; p.focusDistance = undefined; p.lookYaw = 0; p.lookPitch = 0;
     p.locomotion = n.idle === 'sit' && !n.path ? 'sit' : 'ground';
     const settle = (dt: number) => { p.time += dt; rig.update(dt, p); if (n.prop && n.idle === 'carry') this.holdCrate(n); };
     settle(0.3); settle(0.3);
@@ -720,12 +720,14 @@ export class Npcs implements System {
 
     // eyes on the player (or a lazy glance about)
     let ly = 0, lp = 0;
+    p.focusDistance = undefined;
     if (lookAtPlayer && d > 0.4) {
       // in conversation they look into the dialogue camera: that is where the player is looking from
       const cam = n.mode === 'dialog' ? this.game.camera.position : null;
       const rel = angleDiff(n.yaw, cam ? Math.atan2(cam.x - n.x, cam.z - n.z) : Math.atan2(dx, dz));
       if (Math.abs(rel) < 2.0) {
         ly = clamp(rel, -1.05, 1.05);
+        p.focusDistance = cam ? Math.hypot(cam.x - n.x, cam.z - n.z) : d;
         lp = cam ? clamp((cam.y - n.y - n.height * 0.9) / Math.max(1, Math.hypot(cam.x - n.x, cam.z - n.z)), -0.3, 0.3) : clamp((1.6 - n.height * 0.92) / Math.max(1, d), -0.3, 0.3);
       }
     } else if (!action && p.locomotion === 'ground' && !n.path) {

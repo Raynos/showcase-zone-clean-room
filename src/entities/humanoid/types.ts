@@ -79,6 +79,8 @@ export interface HumanPose {
   rollT: number;
   /** head look offsets (radians) relative to body, for looking at speakers / targets */
   lookYaw: number; lookPitch: number;
+  /** Distance in metres to the person holding this actor’s attention. */
+  focusDistance?: number;
   /**
    * conversation (action 'talk'): `talkK` 0..1 how much the hands are gesturing (0 listens, hands at rest; default 1),
    * `gesture` which set (0 open-handed, 1 firm: one hand at the belt, the other chopping, 2 reserved: hands together,

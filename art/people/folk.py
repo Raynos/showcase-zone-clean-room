@@ -408,13 +408,43 @@ def kit(m):
     # apron: a leather bib on a neck strap, a skirt to the knee with a pocket, tied at the back
     opt(m, 'apron', 'chest')
     m.fixed(APRON, surf='leather', rough=0.75, texel=1.0, lod=1)
-    slab(m, [-0.115, -0.06, 0.0, 0.06, 0.115], [-0.17, -0.08, 0.02, 0.1], 0.012)
-    for k in (1, -1):
-        B.strap(m, [(k * (0.1 - 0.16 * max(0.0, y - 0.1)), y) for y in (0.09, 0.14, 0.19, 0.22, 0.245, 0.262)], 0.026, over=[(k * 0.07, y) for y in (0.262, 0.24)])
-    m.fixed(0x5e3e28, surf='leather', rough=0.75, texel=0.9)
-    slab(m, [-0.06, 0.0, 0.06], [-0.04, 0.03], 0.02)
-    m.fixed(APRON, surf='leather', rough=0.75, texel=0.5, lod=2)
-    B.panel(m, [-0.115, 0.0, 0.115], [-0.17, 0.1], 0.012)
+    # The bib narrows under the arms. Its rolled lip and brass eyes take the
+    # load of the neck strap. Follow each side of the belt up over the yoke.
+    for far in (False, True):
+        m.fixed(APRON, surf='leather', rough=.79, texel=.6 if far else 1.3, lod=2 if far else 1)
+        rows = []
+        for y, width in ((-.175,.143),(-.09,.142),(.0,.129),(.068,.111),(.103,.094),(.109,.094)):
+            row = []
+            for u in (-1.,-.65,0.,.65,1.):
+                x = u*width
+                turn = .004 if y==.103 else 0.
+                z = B.chest_z(Y_CHEST+y,x)+.017+turn+.003*(1.-u*u)
+                row.append((x,y,z))
+            rows.append(row)
+        B.grid(m, rows, (0,0,0))
+        if far: continue
+        for sign in (-1,1):
+            rows = []
+            for y,x,back in ((.085,.077,False),(.111,.077,False),(.155,.09,False),
+                             (.188,.1,False),(.218,.098,False),(.244,.085,False),
+                             (.261,.065,False),(.262,.064,True),(.238,.076,True),
+                             (.202,.081,True),(.158,.087,True)):
+                across = []
+                for side in (-1,0,1):
+                    px = sign*x+side*.010
+                    z = B.chest_z(Y_CHEST+y,px,back)
+                    across.append((px,y,z+(-1 if back else 1)*(.015+(.002 if side==0 else 0))))
+                rows.append(across)
+            m.fixed(0x694c35,surf='leather',rough=.72,texel=1.3)
+            B.grid(m,rows,(0,.18,0))
+            y=.098
+            m.fixed(0xa48652,surf='metal',metal=.67,rough=.49,texel=.8)
+            m.cyl(.0045,.005,.0035,9,at=(sign*.077,y,B.chest_z(Y_CHEST+y,.077)+.024),rot=(PI/2,0,0))
+        m.fixed(0x684831,surf='leather',rough=.78,texel=1.2)
+        pocket = []
+        for y,w,bulge in ((-.083,.046,.001),(-.072,.065,.004),(-.014,.067,.013),(-.009,.067,.015)):
+            pocket.append([(x*w,y,B.chest_z(Y_CHEST+y,x*w)+.021+bulge*(1.-abs(x)*.65)) for x in (-1.,-.60,0.,.60,1.)])
+        B.grid(m,pocket,(0,-.04,0))
     opt(m, 'apron', 'hips', '_skirt')
     m.fixed(APRON, surf='leather', rough=0.75, texel=1.0, lod=0)
     rows = []
@@ -652,12 +682,23 @@ def outfits(m):
 
 def placket(m):
     """The strip the shirt buttons through, from the open collar to the belt (the collar itself is part of the shirt: base.torso)."""
-    m.on('chest')
-    B.cloth(m, 'top2', 0.9); B.region(m, 'none')
-    B.strap(m, [(0.0, y) for y in (-0.19, -0.12, -0.04, 0.04, 0.11, 0.17, 0.215, 0.24)], 0.034, out=0.005)
-    m.fixed(CREAM, surf='flat', rough=0.5, texel=0.6)
-    for y in (0.15, 0.05, -0.05, -0.15):
-        m.cyl(0.009, 0.009, 0.006, 5, at=(0, y, B.chest_z(Y_CHEST + y, 0.0) + 0.008), rot=(PI / 2, 0, 0))
+    # A bib covers the lower fasteners. Each visible run follows the edge of
+    # the overlapping shirt fronts instead of cutting the front of the apron.
+    for tag, levels, buttons in (
+        ('shirtFront',(-.19,-.12,-.04,.04,.08,.11),(-.146,-.058,.03)),
+        ('shirtThroat',(.11,.13,.168,.2,.226,.24),(.147,.207)),
+    ):
+        opt(m,tag,'chest')
+        B.cloth(m,'top',1.25); B.region(m,'band')
+        rows = []
+        for y in levels:
+            xs = (-.013,.004,.012,.016)
+            rows.append([(x,y,B.chest_z(Y_CHEST+y,x)+out) for x,out in zip(xs,(.010,.0115,.013,.009))])
+        B.grid(m,rows,(0,.1,0))
+        m.fixed(0x796754,surf='wood',rough=.48,texel=.8)
+        for y in buttons:
+            m.cyl(.0065,.0068,.0035,10,at=(.004,y,B.chest_z(Y_CHEST+y,.004)+.014),rot=(PI/2,0,0))
+    B.region(m,'none')
 
 
 def make():
@@ -678,7 +719,7 @@ def make():
     B.boots(m, 'boots', cuff=('leather',), toe=None, welt=None, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)
     m.mat(lod=1); placket(m); m.mat(lod=0)
     B.head(m, lod=1); B.head(m, texel=0.7, lod=2)
-    B.eyes(m, lod=1); B.eyes(m, lod=2)
+    B.eyes(m, lod=1, iris_radius=.0117); B.eyes(m, lod=2, iris_radius=.0117)
     
     hair(m)
     hats(m)
@@ -693,7 +734,7 @@ from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover)
+    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover,iris_radius=.0117)
     # Undyed warp shows through the faded green of the hood's weather side.
     hood=cover & (np.rint(gb['pinfo'][...,1])==7)
     if hood.any():

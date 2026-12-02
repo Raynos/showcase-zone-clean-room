@@ -919,7 +919,7 @@ def make():
     B.hands(m, 'glove', seg=5)
     B.boots(m, 'boots', cuff=('leather',), toe=None, welt=None, strap=True, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)
     B.head(m, lod=1); B.head(m, texel=0.7, lod=2)
-    B.eyes(m, lod=1); B.eyes(m, lod=2)
+    B.eyes(m, lod=1, iris_radius=.0117); B.eyes(m, lod=2, iris_radius=.0117)
     
     F.hair(m)
     F.hats(m)
@@ -942,5 +942,5 @@ from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover)
+    out = B.face_post(B.people_post(rgba,gb,cover),gb,cover,iris_radius=.0117)
     return complexion.paint(workwear.paint(out,gb,cover,'adv'),gb,cover,'adv')
