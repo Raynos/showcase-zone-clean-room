@@ -20,8 +20,6 @@ from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.45, grime=0.35, ao_min=0.42, edge_other=0.25, quality=80)
 
-PACK = 0x655644
-PACK_LID = 0x806c55
 PLATE = 0x586363
 GREY = 0x8b939d
 
@@ -119,16 +117,6 @@ def jacket_extras(m):
     B.cloth(m, 'cloth2', 0.9)
     m.box(0.088, 0.07, 0.014, at=(-0.098, -0.05, B.chest_z(Y_CHEST - 0.05, 0.098) + 0.004), rot=(-0.08, -0.45, 0), bevel=0.006)
     m.box(0.092, 0.024, 0.018, at=(-0.098, -0.02, B.chest_z(Y_CHEST - 0.02, 0.098) + 0.006), rot=(-0.08, -0.45, 0), bevel=0.006)
-    # pack straps: over the shoulders and down to the belt, with a strap across the chest and buckles
-    B.leather(m, 'leather', 0.9)
-    for k in (1, -1):
-        B.strap(m, [(k * (0.128 - 0.07 * max(0.0, y - 0.05)), y) for y in (-0.16, -0.08, 0.0, 0.08, 0.15, 0.2, 0.235, 0.255, 0.265)], 0.042, out=0.008,
-                over=[(k * 0.108, y) for y in (0.265, 0.25, 0.22, 0.17)])
-    B.strap(m, [(x, 0.105 + 0.004 * math.cos(x * 12)) for x in (-0.125, -0.06, 0.0, 0.06, 0.125)], 0.026, out=0.011)
-    m.steel(texel=1.0)
-    for k in (1, -1):
-        m.box(0.05, 0.03, 0.014, at=(k * 0.118, 0.14, B.chest_z(Y_CHEST + 0.14, 0.118) + 0.012), rot=(-0.05, k * 0.5, 0), bevel=0)
-    m.box(0.034, 0.036, 0.014, at=(0.0, 0.105, B.chest_z(Y_CHEST + 0.105, 0.0) + 0.016), bevel=0)
 
 
 def field_kit(m):
@@ -153,23 +141,74 @@ def field_kit(m):
     m.fixed(0x795139, surf='cloth', rough=0.95, texel=1)
     m.tube(rings[-1] + [rings[-1][0]], 0.0038, seg=5)
 
-    # The studded shoulder sling follows the back under the mantle.
-    B.leather(m, 'leather', 1.0)
-    path = [(0.15, 0.215, -0.113), (0.105, 0.146, -0.158),
-            (0.041, 0.060, -0.183), (-0.041, -0.036, -0.178),
-            (-0.102, -0.12, -0.167), (-0.159, -0.187, -0.132)]
-    for a, b in zip(path, path[1:]):
-        dx, dy = b[0]-a[0], b[1]-a[1]
-        m.box(0.042, math.hypot(dx, dy)+0.012, 0.013,
-              at=tuple((i+j)/2 for i,j in zip(a,b)), rot=(0,0,-math.atan2(dx,dy)), bevel=0.004)
-    m.fixed(PACK, surf='cloth', rough=0.94, texel=1.3)
-    m.loft([B.ell(y, rx, rz, cx=-0.145, cz=-0.122, seg=14, p=3)
-            for y,rx,rz in [(-0.3,0.084,0.042),(-0.28,0.105,0.057),
-                            (-0.17,0.106,0.063),(-0.13,0.08,0.043)]])
-    m.fixed(PACK_LID, surf='cloth', rough=0.91, texel=1.1)
-    m.box(0.197,0.079,0.039,at=(-0.144,-0.17,-0.169),rot=(0.18,0,-0.1),bevel=0.014,seg=2)
-    m.fixed(0xb49a68,surf='metal',metal=0.72,rough=0.44,texel=0.9)
-    m.box(0.029,0.025,0.013,at=(-0.141,-0.201,-0.194),bevel=0.004)
+    dispatch_bag(m)
+
+
+def dispatch_bag(m):
+    """A gusseted courier bag with a rolled flap and one continuous cross-body sling."""
+    m.on('chest')
+    cx, cz = -.145, -.135
+    m.fixed(0x594331, surf='leather', rough=.77, texel=2.1)
+    shell = []
+    for y, width, depth in [(-.313,.066,.031),(-.304,.096,.053),(-.280,.113,.063),
+                            (-.226,.119,.067),(-.172,.111,.059),(-.144,.099,.045)]:
+        row = B.ell(y,width,depth,cx=cx,cz=cz,seg=28,p=2.6)
+        # The loaded base sags between the two side tabs.
+        shell.append([(x,h+.06*(x-cx)-.009*(1-((x-cx)/width)**2),z) for x,h,z in row])
+    m.loft(shell)
+
+    m.fixed(0x725039, surf='leather', rough=.69, texel=2.6)
+    flap = []
+    for h, z, width in [(-.168,-.098,.094),(-.144,-.106,.102),(-.137,-.133,.105),
+                        (-.145,-.169,.111),(-.167,-.190,.114),(-.196,-.201,.112),
+                        (-.227,-.206,.104),(-.246,-.205,.090)]:
+        row = []
+        for j in range(13):
+            u = j/6-1
+            row.append((cx+u*width,h+.008*u+.013*u*u,z+.023*u*u-.004*math.cos(3*u)))
+        flap.append(row)
+    B.grid(m,flap,(cx,-.22,cz))
+    # A turned edge follows the same cut as the flap, including the two bottom corners.
+    rim=[row[0] for row in flap[2:]]+flap[-1][1:]+[row[-1] for row in reversed(flap[2:-1])]
+    m.fixed(0x88654a,surf='leather',rough=.73,texel=1.4)
+    m.tube(rim,.0019,seg=5)
+
+    # Front and back legs of the sling pass over the right shoulder and terminate at
+    # opposite gussets. The strap is a single loft with a finished edge on either side.
+    path=[(-.241,-.172,-.143),(-.209,-.115,-.153),(-.145,-.064,-.171),
+          (-.067,.022,-.188),(.019,.098,-.183),(.096,.173,-.159),
+          (.133,.231,-.108),(.135,.246,-.046),(.130,.247,.018),
+          (.117,.224,.080),(.095,.170,.151),(.053,.102,.181),
+          (.003,.040,.184),(-.060,-.028,.175),(-.117,-.084,.146),
+          (-.158,-.127,.086),(-.183,-.144,.018),(-.185,-.158,-.055),
+          (-.176,-.163,-.094)]
+    sections=[]
+    for i,point in enumerate(path):
+        p=np.asarray(point)
+        t=np.asarray(path[min(i+1,len(path)-1)])-path[max(0,i-1)]
+        n=np.array([p[0]*.63,max(0,p[1]-.199)*4.5,p[2]])
+        side=np.cross(t,n)
+        side*=.019/max(.0001,np.linalg.norm(side))
+        norm=np.cross(side,t)
+        norm*=.0026/max(.0001,np.linalg.norm(norm))
+        sections.append([p-side-norm,p+side-norm,p+side+norm,p-side+norm])
+    m.fixed(0x604731,surf='leather',rough=.71,texel=2)
+    m.loft(sections)
+
+    # The keeper is stitched to the lower panel. A narrow tongue on the flap
+    # passes through the bronze frame and under its bar.
+    x=cx+.011
+    m.fixed(0x533c2c,surf='leather',rough=.72,texel=2)
+    tongue=[[(x-w,y,z+.002),(x+w,y,z+.002),(x+w,y,z-.002),(x-w,y,z-.002)]
+            for y,z,w in [(-.224,-.211,.012),(-.242,-.214,.012),(-.259,-.210,.010),
+                          (-.278,-.205,.009),(-.285,-.202,.003)]]
+    m.loft(tongue)
+    m.fixed(0x977c52,surf='metal',metal=.8,rough=.46,texel=1.5)
+    rim=[(x-.016,-.262,-.212),(x-.016,-.248,-.215),(x-.013,-.245,-.215),
+         (x+.013,-.245,-.215),(x+.016,-.248,-.215),(x+.016,-.262,-.212),
+         (x+.013,-.265,-.211),(x-.013,-.265,-.211),(x-.016,-.262,-.212)]
+    m.tube(rim,.0022,seg=6)
+    m.strut((x,-.264,-.211),(x+.001,-.248,-.217),.0018,.0013,seg=6)
 
 
 def toolbelt(m, bone='hips', lod=0):
