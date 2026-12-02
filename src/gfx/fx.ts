@@ -534,30 +534,31 @@ export class FX {
   follow(key: object, pos: { x: number; y: number; z: number }, color: number, look: FollowLook) { if (this.inReach(pos)) return; this.ribbons.follow(key, pos.x, pos.y, pos.z, color, look); }
   /** A tail of a named kind behind something that moves (call every frame it moves): 'loot' flying to the hero, 'hover' behind a board. */
   tail(key: object, pos: { x: number; y: number; z: number }, color: number, kind: keyof typeof TAILS) { this.follow(key, pos, color, TAILS[kind]); }
-  /**
-   * The light standing on a dropped item, for this frame: a thin column in the item's rarity colour with the
-   * light running up it, taller and wider with `rank` (0 has none), and a mote let go now and then.
-   * `t`: seconds it has lain there (it rises in over the first half second).
-   */
-  lootBeam(x: number, y: number, z: number, color: number, rank: number, t: number) {
-    if (rank <= 0) return;
-    const c = this.camPos, rb = this.ribbons;
-    let sx = z - c.z, sz = -(x - c.x); const sl = Math.hypot(sx, sz);
-    if (sl < this.reach || sl > 90) return;
-    sx /= sl; sz /= sl;
+  /** A small enamel survey lozenge identifies valuable salvage beyond pickup range. */
+  lootMarker(x: number, y: number, z: number, color: number, rank: number, t: number) {
+    const dx = x-this.camPos.x, dz = z-this.camPos.z;
+    const distance = Math.hypot(dx,dz);
+    if (rank < 1 || distance < this.reach || distance > 90 || t <= 0) return;
+    const sideX = dz/distance, sideZ = -dx/distance;
+    // Keep the mark legible on a phone beyond the height of the meadow.
+    const size = Math.min(4.8,Math.max(1,distance/15));
+    const centre = y + .69 + .13*size;
+    const opacity = Math.min(1,t*4,(90-distance)/9);
     _c1.setHex(color);
-    // (far off, a beam keeps the width on screen it has at fourteen metres, and stands a little taller: it is there to be found)
-    const far = Math.min(4, Math.max(1, sl / 14));
-    const up = Math.min(1, Math.max(0, t) * 2), h = (1.7 + rank * 0.9) * up * (2 - up) * (0.7 + 0.3 * far), w = (0.1 + rank * 0.035) * (0.9 + 0.1 * Math.sin(this.time * 3 + x)) * far, u0 = -this.time * 0.9;
-    for (let pass = 0; pass < 2; pass++) {
-      const ww = pass ? w * 0.3 : w, g = (pass ? 1.1 : 0.9 + rank * 0.1) * (0.75 + 0.25 * far), r = pass ? 1 : _c1.r, gg = pass ? 1 : _c1.g, b = pass ? 1 : _c1.b, hh = pass ? h * 0.6 : h;
+    const rb = this.ribbons;
+    const diamond = (width: number,height: number,r: number,g: number,b: number) => {
       rb.imBegin();
-      for (let i = 0; i < 4; i++) {
-        const k = i / 3, a = Math.pow(1 - k, 1.3), yy = y + hh * k;
-        rb.imPoint(x - sx * ww, yy, z - sz * ww, x + sx * ww, yy, z + sz * ww, u0 + k * hh / 1.6, r * g * a, gg * g * a, b * g * a, a, RB.BEAM, 0, pass ? 1 : 0.3, 1);
+      for (let row = -1; row <= 1; row++) {
+        const half = row === 0 ? width*size : .002;
+        const yy = centre + row*height*size;
+        rb.imPoint(x-sideX*half,yy,z-sideZ*half,x+sideX*half,yy,z+sideZ*half,
+          .25+(row+1)*.2,r,g,b,opacity,RB.GAUGE,0,0,0);
       }
-    }
-    if (Math.random() < 0.06 * rank) this.play('loot.mote', _ba.set(x, y, z), UP, color, h);
+    };
+    diamond(.18,.23,.09,.074,.05);
+    diamond(.134,.18,.52+_c1.r*.37,.46+_c1.g*.39,.31+_c1.b*.44);
+    diamond(.085,.12,.07+_c1.r*.24,.07+_c1.g*.24,.06+_c1.b*.24);
+    if (rank >= 2) diamond(.031,.06,.89,.74,.46);
   }
   private inReach(p: { x: number; y: number; z: number }) { const c = this.camPos; return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) < this.reach; }
   /**

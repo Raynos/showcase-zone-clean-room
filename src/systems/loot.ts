@@ -5,10 +5,11 @@ import type { Game } from '../game';
 import { WorldMaterial } from '../gfx/material';
 import { salvageGeometry } from '../entities/salvage';
 
-interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number; settled: boolean; marker?: 'strongbox' }
+interface Orb { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; kind: 'scrip' | 'item'; id: string; n: number; color: number; spin: number; settled: boolean; rest?: THREE.Quaternion; marker?: 'strongbox' }
 const MAX = 96;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
+const UP = new THREE.Vector3(0, 1, 0), contactNormal = new THREE.Vector3();
 const RANK = Object.keys(RARITY_COLOR);
 
 /** Loot that bursts out of kills and chests, bounces, then flies to the player. */
@@ -68,12 +69,20 @@ export class Loot {
       const magnet = o.t > 0.55 && d < 9 && !g.player.dead;
       if (magnet) {
         const sp = Math.min(30, 7 + o.t * 22);
-        o.settled = false;
+        o.settled = false; o.rest = undefined;
         o.vx = (dx / (d || 1)) * sp; o.vy = (dy / (d || 1)) * sp; o.vz = (dz / (d || 1)) * sp;
-      } else {
+      } else if (!o.settled) {
         o.vy -= 24 * dt;
         const gy = g.groundY(o.x, o.z, o.y + 0.5) + this.clearance(o);
-        if (o.y < gy) { o.y = gy; o.vy = Math.abs(o.vy) > 2 ? -o.vy * 0.45 : 0; o.vx *= 0.6; o.vz *= 0.6; o.settled = o.vy === 0; }
+        if (o.y < gy) {
+          o.y = gy;
+          o.vy = Math.abs(o.vy) > 2 ? -o.vy * 0.45 : 0;
+          o.vx *= 0.6; o.vz *= 0.6;
+          if (o.vy === 0) {
+            o.settled = true; o.vx = o.vz = 0;
+            this.seat(o);
+          }
+        }
       }
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
       if (magnet && d < 0.9) {
@@ -92,8 +101,8 @@ export class Loot {
         if (magnet) g.fx.tail(o, o, o.color, 'loot');
         else if (o.settled) {
           const rank = RANK.indexOf(ITEMS[o.id].rarity);
-          const close = o.marker === 'strongbox' && g.camera.position.distanceToSquared(_p.set(o.x, o.y, o.z)) < 14 * 14;
-          if (!close) g.fx.lootBeam(o.x, o.y, o.z, o.color, rank, o.t - .6);
+          const close = g.camera.position.distanceToSquared(_p.set(o.x, o.y, o.z)) < 14 * 14;
+          if (!close) g.fx.lootMarker(o.x, o.y, o.z, o.color, rank, o.t - .6);
           else if (rank > 0) {
             // Under inspection the salvage model carries the read, with one short glint in its rarity colour.
             // Offset by position so separate pieces catch the light at different moments.
@@ -107,7 +116,7 @@ export class Loot {
       }
       if (!o.settled) o.spin += dt * 4;
       const roll = o.settled ? 0 : o.spin;
-      _m.compose(_p.set(o.x, o.y, o.z), _q.setFromEuler(_e.set(roll, o.spin, 0)), _s.setScalar(1));
+      _m.compose(_p.set(o.x, o.y, o.z), o.rest ?? _q.setFromEuler(_e.set(roll, o.spin, 0)), _s.setScalar(1));
       const mesh = this.batch(o.id || 'scrip');
       mesh.setMatrixAt(mesh.count++, _m);
       this.orbs[w++] = o;
@@ -117,6 +126,20 @@ export class Loot {
       mesh.visible = mesh.count > 0;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     }
+  }
+  private seat(o: Orb) {
+    const probe = .14, rayY = o.y + .35;
+    const h = (dx: number,dz: number) => this.game.groundY(o.x+dx,o.z+dz,rayY);
+    const centre = h(0,0);
+    // At a ledge, use the face supporting the piece. Ignore the drop past its edge.
+    const sample = (dx: number,dz: number) => {
+      const y = h(dx,dz);
+      return Math.abs(y-centre) < probe ? y : centre;
+    };
+    contactNormal.set(sample(-probe,0)-sample(probe,0),2*probe,sample(0,-probe)-sample(0,probe)).normalize();
+    o.rest = new THREE.Quaternion().setFromUnitVectors(UP,contactNormal)
+      .multiply(_q.setFromAxisAngle(UP,o.spin));
+    o.y = centre + this.clearance(o)/contactNormal.y;
   }
   private clearance(o: Orb) {
     const bounds = this.batch(o.id || 'scrip').geometry.boundingBox!;
