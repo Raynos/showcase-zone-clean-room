@@ -30,8 +30,12 @@ export function chargingSkip(g: Geo) {
   }
   const angle = Math.atan2(-rise, run);
   g.push().translate(6.45, yAt(6.45), z).rotateZ(angle);
-  for (const x of [-0.65, 0.65]) for (const side of [-1, 1])
-    g.cyl(0.26, 0.26, 0.13, 12, { at: [x, 0.36, side * 0.85], rot: [Math.PI / 2, 0, 0], ...iron });
+  const axle = 0.26 + 0.045 + 0.04 * Math.cos(angle);
+  for (const x of [-0.65, 0.65]) {
+    g.cyl(0.09, 0.09, 1.82, 10, { at: [x, axle, 0], rot: [Math.PI / 2, 0, 0], ...iron });
+    for (const side of [-1, 1])
+      g.cyl(0.26, 0.26, 0.13, 12, { at: [x, axle, side * 0.85], rot: [Math.PI / 2, 0, 0], ...iron });
+  }
   g.box(1.92, 0.22, 1.96, { at: [0, 0.55, 0], ...iron });
   g.cylUp(1.18, 0.82, 1.15, 8, { at: [0, 0.66, 0], color: OXIDE, layer: T.METAL, col: 'none' });
   for (const x of [-0.55, 0, 0.52]) g.ico(0.39, 0, { at: [x, 1.80, x * 0.46], scale: [1.25, 0.71, 0.9], color: 0x49443c, layer: T.ROCK, col: 'none' });
@@ -43,7 +47,7 @@ export function chargingSkip(g: Geo) {
   }
   g.cyl(0.13, 0.13, 2.12, 10, { at: [1.45, 9.55, z], rot: [Math.PI / 2, 0, 0], ...iron });
   g.at(1.45, 9.55, z, 0, () => sheave(g, 0.46));
-  g.tube([[6.15, yAt(6.45) + 0.91, z], [1.76, 9.85, z], [1.35, 9.96, z], [0.99, 9.6, z], [0.90, 1.06, z]], 0.046, 5, { ...iron, curve: false, div: 5 });
+  g.tube([[6.15, yAt(6.45) + 0.91, z], [1.76, 9.85, z], [1.35, 9.96, z], [0.99, 9.6, z], [0.54, 1.0, z]], 0.046, 5, { ...iron, curve: false, div: 5 });
   g.box(0.79, 0.64, 1.1, { at: [0.90, 0.32, z], ...masonry });
   g.cyl(0.36, 0.36, 0.83, 12, { at: [0.90, 1.0, z], rot: [Math.PI / 2, 0, 0], ...iron });
   g.beam([1.45, 8.60, z], [0.4, 6.94, -1.90], 1.75, 0.13, { ...iron, color: OXIDE });

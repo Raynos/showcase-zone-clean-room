@@ -5,6 +5,7 @@ import type { Chunks } from './chunks';
 import { HALF, PAL, ROADS, ROAD_SAMPLES, bandAt, inTown } from './layout';
 import { Raw, bbox, cloth, pixelText, wallLantern } from './props';
 import type { Terrain } from './terrain';
+import { slagRoad } from './dressing/slag-road';
 
 const _n = new THREE.Vector3();
 
@@ -49,7 +50,8 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
       const g = chunks.solid(mx, mz);
       // a trail takes the colour of the ground it crosses: dark trodden cinder through the Slagworks and Rivet Row
       const band = paved || track ? 0 : bandAt(mx, mz)?.id ?? 0;
-      const r = new Raw(g, false).mat(band === 4 || band === 5 ? 0x6f655c : band === 6 ? 0x8e8c86 : colHex, layer);
+      const haul = ri === 1 && mx >= 125 && mx < 222;
+      const r = new Raw(g, false).mat(haul ? 0x51483d : band === 4 || band === 5 ? 0x6f655c : band === 6 ? 0x8e8c86 : colHex, haul ? T.GRAVEL : layer);
       const row: number[][] = [[], []];
       for (let e = 0; e < 2; e++) {
         const p = e === 0 ? a : b;
@@ -60,7 +62,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
           const wob = paved ? 0 : (vnoise(p.d * 0.21, j * 7.3, 31 + ri) - 0.5) * (edge ? 1.1 : 0.25);
           const off = t * hw + (edge ? wob * Math.sign(t) : wob * 0.3);
           const x = p.x + p.nx * off, z = p.z + p.nz * off;
-          const y = terrain.h(x, z) + (edge && !paved ? -0.05 : lift);
+          const y = terrain.h(x, z) + (haul ? 0.007 : edge && !paved ? -0.05 : lift);
           terrain.normal(x, z, _n);
           const wear = 0.9 + 0.16 * vnoise(x * 0.35, z * 0.35, 77) - (paved ? 0.1 * Math.abs(t) * Math.abs(t) : 0.12 * Math.abs(t))
             + (track ? -0.07 * (Math.abs(Math.abs(t) - 0.45) < 0.18 ? 1 : 0) : 0);
@@ -68,6 +70,8 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
         }
       }
       for (let j = 0; j < strips; j++) r.quad(row[0][j], row[1][j], row[1][j + 1], row[0][j + 1]);
+
+      if (haul) slagRoad(g, terrain, a, b, hw, i);
 
       if (paved) {
         // kerbs: a raised dressed-stone lip both sides
