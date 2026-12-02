@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { distancePost, firingGallery, proofButts, proofTarget, targetBed, witnessSignal } from './proof-range';
+import { distancePost, firingGallery, proofButts, proofTarget, targetBed, targetCarriage, witnessSignal } from './proof-range';
 import { ASHLAR, BRASS, IRON, OAK } from './millwork';
 import { Rng, TAU, clamp, easeOutBack, rand } from '../../core/util';
 import { enemyHp } from '../../data/balance';
@@ -74,8 +74,8 @@ export function build(game: Game) {
         g.box(2.25, 0.10, 0.26, { at: [-0.80, -0.028, (i / ties - 0.5) * (travel + 1.5)], color: OAK, layer: T.TIMBER });
       }
       for (const x of [0, -1.6]) {
-        g.box(0.12, 0.056, travel + 1.85, { at: [x, 0.047, 0], color: IRON, layer: T.METAL });
-        for (const side of [-1, 1]) g.box(0.25, 0.30, 0.18, { at: [x, 0.17, side * (travel / 2 + 0.87)], color: BRASS, layer: T.BRASS });
+        g.box(0.12, 0.056, travel + 2.13, { at: [x, 0.047, 0], color: IRON, layer: T.METAL });
+        for (const side of [-1, 1]) g.box(0.25, 0.30, 0.18, { at: [x, 0.17, side * (travel / 2 + 0.94)], color: BRASS, layer: T.BRASS });
       }
     });
   }
@@ -390,12 +390,7 @@ export function start(game: Game) {
     if (t.move !== undefined) {
       p.z1 = t.move;
       p.name = 'Moving Target';
-      p.carriage = dynMesh(g => {
-        targetBed(g);
-        for (const x of [-0.43, 0.43]) for (const z of [0, -1.6]) {
-          g.cyl(0.105, 0.105, 0.16, 12, { at: [x, 0.18, z], rot: [Math.PI / 2, 0, 0], color: BRASS, layer: T.BRASS });
-        }
-      });
+      p.carriage = dynMesh(targetCarriage);
       p.carriage.rotation.y = p.yaw;
       p.carriage.position.set(t.x, Y, t.z);
       game.scene.add(p.carriage);
