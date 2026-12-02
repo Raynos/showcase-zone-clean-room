@@ -10,6 +10,7 @@ import {
   wallLantern, well, windowUnit, workbench, wpos,
 } from './props';
 import { buildGuildCourt } from './guildcourt';
+import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
 import type { HouseOut, HouseSpec } from './props';
@@ -455,6 +456,11 @@ function blastWall(c: Ctx) {
     g.box(6, H + 2, L, { at: [0, H / 2 - 1, 0], color: CONC, layer: T.BRICK, uvScale: 0.38, col: true, grad: 0.86 });
     g.box(6.5, 0.55, L, { at: [0, H - 0.3, 0], color: STONE_L, layer: T.PAVER, uvScale: 0.4, col: 'none' });
     g.box(4.9, 0.05, L, { at: [0, H + 0.03, 0], color: STONE, layer: T.PAVER, uvScale: 0.8, col: 'none' });
+    if (Math.abs(zc) < 88) {
+      // The road exposes the rough outer skin. Keep the structural core and
+      // the service stair on the town side continuous between chunks.
+      quarryCourses(g, 3.015, -L / 2, L / 2, H - 0.52, i * 173 + 85);
+    }
     // parapets (the west one opens for the service stair)
     g.box(0.5, 1.1, L, { at: [2.75, H + 0.55, 0], color: CONC, layer: T.BRICK, uvScale: 0.3, col: true });
     const pieces: Array<[number, number]> = [];
@@ -483,7 +489,18 @@ function blastWall(c: Ctx) {
         }
       }
     }
-    if(full) for(let k=0;k<3;k++){
+    if (full && Math.abs(zc) < 88) {
+      const primary = i % 3 !== 1;
+      quarryButtress(g, -L / 2, primary ? H + 0.84 : H - 1.02, primary);
+      g.box(0.69, 0.22, L, { at: [2.82, H + 1.14, 0], color: 0xb8af9b, layer: T.ROCK, col: 'none' });
+      if (primary) {
+        // Broad shoulders rise over alternate piers, between the lower lengths of coping.
+        bbox(g, 0.94, 0.77, 3.23, { at: [2.85, H + 1.56, -L / 2], bevel: 0.09,
+          color: 0xb2a790, layer: T.ROCK, col: 'none' });
+        bbox(g, 1.09, 0.23, 3.40, { at: [2.90, H + 2.00, -L / 2], bevel: 0.06,
+          color: 0xc7bca5, layer: T.ROCK, col: 'none' });
+      }
+    } else if(full) for(let k=0;k<3;k++){
       const z=-L/2+(k+.5)*L/3;
       g.box(.52,.78,1.88,{at:[2.75,H+1.47,z],color:CONC,layer:T.BRICK,uvScale:.46,col:'none'});
       g.box(.62,.14,1.99,{at:[2.75,H+1.92,z],color:0xc5bba5,layer:T.PAVER,col:'none'});
@@ -520,7 +537,7 @@ function blastWall(c: Ctx) {
 }
 
 function eastGate(c: Ctx) {
-  const gx = GATE.east.x, H = BLAST_WALL.h, CONC = 0xbab5a9, LB = 8.8; // lintel underside
+  const gx = GATE.east.x, H = BLAST_WALL.h, CONC = 0xbab5a9, LB = 12.45; // raised grille head
   const g = c.chunks.solid(gx, 1), lg = c.chunks.leaf(gx, 1);
   g.push().translate(gx, 0, 0); lg.push().translate(gx, 0, 0);
   for (const s of [-1, 1]) {
@@ -542,10 +559,11 @@ function eastGate(c: Ctx) {
       for (const sz of [-1, 1]) bbox(g, 1.3, 3.5, 1.3, { at: [sx * 4.85, H + 1.75, tz + sz * 2.35], bevel: 0.08, color: 0x6b737e, layer: T.METAL, uvScale: 0.4, col: true });
     }
     g.box(12.0, 0.6, 7.0, { at: [0, H + 3.8, tz], color: PAL.slate, layer: T.METAL, uvScale: 0.4, col: true });
-    g.box(12.04, 0.22, 7.04, { at: [0, H + 3.62, tz], color: 0x8b7959, layer: T.BRASS, col: 'none' });
+    g.box(12.04, 0.22, 7.04, { at: [0, H + 3.62, tz], color: 0xa69b83, layer: T.ROCK, col: 'none' });
     g.push().translate(0, H + 4.1, tz);
-    hipRoof(g, 11.4, 6.4, 2.7, { color: 0x5a5c58, ridge: 5.4, ov: 0.5 });
+    hipRoof(g, 10.82, 6.04, s < 0 ? 3.45 : 2.68, { color: 0x696b64, ridge: 4.95, ov: 0.32, trim: 0x656157 });
     g.pop();
+    gateTowerFront(g, lg, tz, H);
     // Vertical guides leave the raised grille clear of the loaded wagons below.
     g.box(0.43,LB,0.26,{at:[-3.3,LB/2,s*4.91],color:IRON,layer:T.METAL,col:'none'});
     // bollards
@@ -555,48 +573,20 @@ function eastGate(c: Ctx) {
       g.cylUp(0.1, 0.1, 0.1, 6, { at: [bx, 1.27, s * 5.7], color: PAL.amber, emit: 1.0, col: 'none' });
     }
   }
-  // A barrel vault carries the parapet across the passage. Its soffit follows the arch
-  // all the way through, so the exterior stone courses turn into the tunnel overhead.
-  g.colBox(11,H-LB,10,{at:[0,(H+LB)/2,0]});
-  for (let sector=0;sector<21;sector++) {
-    const a=PI*sector/21,b=PI*(sector+1)/21;
-    const z1=5.01*Math.cos(a),z2=5.01*Math.cos(b);
-    const y1=5.65+3.14*Math.sin(a),y2=5.65+3.14*Math.sin(b);
-    const front:P3[]=[[5.50,y1,z1],[5.50,y2,z2],[5.50,H,z2],[5.50,H,z1]];
-    slab(g,front,[-11,0,0],{color:CONC,layer:T.BRICK,uvScale:0.50},{color:0xa79d8a,layer:T.BRICK});
-    // Raised iron ribs are bolted where they meet the tie at each springing point.
-    for(const x of [-5.66,0,5.66]) {
-      const r1=4.99,r2=5.23;
-      const arc:P3[]=[[x,5.65+3.11*Math.sin(a),r1*Math.cos(a)],
-        [x,5.65+3.11*Math.sin(b),r1*Math.cos(b)],
-        [x,5.65+3.44*Math.sin(b),r2*Math.cos(b)],
-        [x,5.65+3.44*Math.sin(a),r2*Math.cos(a)]];
-      slab(g,arc,[x>0?-0.22:0.22,0,0],{color:0x605a50,layer:T.METAL},{color:IRON,layer:T.METAL});
-    }
-    for(const side of [-1,1]){
-      const stone=(angle:number,outer:boolean):P3=>[side*5.64,5.65+Math.sin(angle)*(outer?4.15:3.48),Math.cos(angle)*(outer?5.98:5.28)];
-      const wedge=[stone(a+0.002,false),stone(b-0.002,false),stone(b-0.002,true),stone(a+0.002,true)];
-      if(side<0)wedge.reverse();
-      slab(g,wedge,[-side*0.42,0,0],{color:[0xc0b5a0,0xcac1b1,0xbbad96][sector%3],layer:T.PAVER},{color:STONE_D,layer:T.BRICK});
-    }
-  }
-  for(const side of [-1,1]){
-    g.box(0.48,1.05,10.2,{at:[side*5.25,H+0.52,0],color:STONE_L,layer:T.BRICK,col:true});
-    for(const jamb of [-1,1])for(let row=0;row<7;row++){
-      g.box(0.78,0.79,row%2?0.76:1.0,{at:[side*5.43,(row+0.5)*0.81,jamb*5.62],color:row%2?STONE_L:STONE,layer:T.PAVER,uvScale:0.5,col:'none'});
-    }
+  foundryPortal(g, H);
+  for (const side of [-1, 1]) {
+    g.box(0.48, 1.05, 10.2, { at: [side * 5.25, H + 0.52, 0], color: STONE_L, layer: T.BRICK, col: true });
   }
   // raised portcullis
   for (let pz = -4.4; pz <= 4.41; pz += 0.8) {
-    g.box(0.14, 1.5, 0.14, { at: [-3.3, LB - 0.5, pz], color: IRON, layer: T.METAL, col: 'none' });
-    g.cone(0.13, 0.36, 4, { at: [-3.3, LB - 1.43, pz], rot: [PI, 0, 0], color: IRON, layer: T.METAL, col: 'none' });
+    const head = 6.55 + 6.1 * Math.sqrt(1 - (pz / 5.01) ** 2);
+    g.box(0.14, 1.12, 0.14, { at: [-3.3, head - 0.42, pz], color: IRON, layer: T.METAL, col: 'none' });
+    g.cone(0.13, 0.35, 4, { at: [-3.3, head - 1.14, pz], rot: [PI, 0, 0], color: IRON, layer: T.METAL, col: 'none' });
   }
-  for (const yy of [LB - 0.3, LB - 0.95]) g.box(0.1, 0.14, 9.4, { at: [-3.3, yy, 0], color: IRON, layer: T.METAL, col: 'none' });
+  g.box(0.14, 0.14, 9.4, { at: [-3.3, LB - 0.72, 0], color: IRON, layer: T.METAL, col: 'none' });
   // threshold of the field
   g.box(0.9, 0.05, 9.5, { at: [3.2, 0.07, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.6, col: 'none' });
   g.box(0.18, 0.05, 9.4, { at: [3.2, 0.09, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
-  g.box(0.5, 0.2, 9.5, { at: [3.2, LB - 0.1, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.box(0.14, 0.06, 9.4, { at: [3.2, LB - 0.22, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });
   // banners on the town-facing tower fronts
   for (const s of [-1, 1]) {
     g.box(0.1, 0.1, 2.0, { at: [-5.7, 12.3, s * 8], color: IRON, layer: T.METAL, col: 'none' });

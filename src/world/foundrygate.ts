@@ -1,0 +1,220 @@
+import { Rng } from '../core/util';
+import type { Geo } from '../gfx/geo';
+import { T } from '../gfx/textures';
+import { bbox, cloth, Raw, slab } from './props';
+
+type Point = [number, number, number];
+const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
+const iron = 0x655e52, shadow = 0x776f62;
+const spring = 6.55, rise = 6.1, radius = 5.01;
+
+/** Sample the unbroken mineral grain inside a flagstone. The masonry joints
+ * are already modelled around the perimeter of each block. */
+function dressFace(g: Geo, firstUV: number, vertices: number) {
+  const end = firstUV + vertices * 2;
+  let minU = Infinity, minV = Infinity;
+  for (let i = firstUV; i < end; i += 2) {
+    minU = Math.min(minU, g.uv[i]);
+    minV = Math.min(minV, g.uv[i + 1]);
+  }
+  const start = 0.15 + ((firstUV % 43) / 43) * 0.055;
+  for (let i = firstUV; i < end; i += 2) {
+    g.uv[i] = start + (g.uv[i] - minU) * 0.13;
+    g.uv[i + 1] = 0.13 + (g.uv[i + 1] - minV) * 0.11;
+  }
+}
+
+/** Thin quarry-face ashlar over the wall core. Course heights are shared between
+ * bays, while each mason's run has its own stretcher lengths and weathering. */
+export function quarryCourses(g: Geo, x: number, z0: number, z1: number, top: number, seed: number) {
+  const courses = new Rng(1127), stones = new Rng(seed);
+  const r = new Raw(g);
+  let y = 0.86;
+  while (y < top - 0.16) {
+    const height = Math.min(top - y, courses.range(0.55, 0.92));
+    let z = z0;
+    while (z < z1 - 0.12) {
+      let width = Math.min(z1 - z, stones.range(1.0, 2.76));
+      if (z1 - z - width < 0.56) width = z1 - z;
+      const retreat = stones.range(0.02, 0.095);
+      const bevel = stones.range(0.030, 0.066), slant = stones.range(-0.042, 0.042);
+      const zL = z + 0.017, zR = z + width - 0.017, y0 = y + 0.016, y1 = y + height - 0.020;
+      const faceX = x + retreat;
+      const ll: Point = [faceX, y0 + bevel, zL + bevel];
+      const lr: Point = [faceX, y0 + bevel, zR - bevel];
+      const hl: Point = [faceX, y1 - bevel, zL + bevel + slant];
+      const hr: Point = [faceX, y1 - bevel, zR - bevel + slant];
+      // Split faces survive low on the revetment. The masons dressed the exposed stretchers.
+      const split = y < 2.3 || stones.chance(0.24);
+      r.mat(stones.pick(limestone), split ? T.ROCK : T.PAVER);
+      const firstUV = g.uv.length;
+      r.flatQuad(lr, ll, hl, hr, 0.32);
+      if (!split) dressFace(g, firstUV, 6);
+      r.layer = T.ROCK;
+      r.flatQuad(hr, hl, [x, y1, zL + slant], [x, y1, zR + slant], 0.32);
+      r.flatQuad(ll, [x, y0, zL], [x, y1, zL + slant], hl, 0.32);
+      z += width;
+    }
+    y += height;
+  }
+}
+
+/** A battered pier built against the field face, with projecting water tables
+ * at the changes of section. Its toe sits within the existing buttress footprint. */
+export function quarryButtress(g: Geo, z: number, height: number, primary: boolean) {
+  const r = new Raw(g), bat = primary ? 1 : 0.81;
+  const levels = [
+    [-0.24, 5.04, 1.02], [2.10, 5.01, 0.97], [2.43, 4.83, 0.92],
+    [6.09, 4.61, 0.81], [6.39, 4.35, 0.73], [9.74, 4.11, 0.63],
+    [10.11, 3.91, 0.58], [height, 3.56, 0.50],
+  ];
+  for (let i = 0; i < levels.length - 1; i++) {
+    const [y0, x0, w0] = levels[i], [y1, x1, w1] = levels[i + 1];
+    const loX = 3 + (x0 - 3) * bat, hiX = 3 + (x1 - 3) * bat;
+    const lowL: Point = [loX, y0, z - w0], lowR: Point = [loX, y0, z + w0];
+    const highL: Point = [hiX, y1, z - w1], highR: Point = [hiX, y1, z + w1];
+    r.mat(i % 2 === 0 ? 0xbcb29d : 0xc6bda9, T.ROCK);
+    r.flatQuad(lowR, lowL, highL, highR, 0.34);
+    r.flatQuad(lowL, [2.98, y0, z - w0], [2.98, y1, z - w1], highL, 0.34);
+    r.flatQuad([2.98, y0, z + w0], lowR, highR, [2.98, y1, z + w1], 0.34);
+    if (i % 2 === 0) {
+      g.box(hiX - 2.92, 0.18, 2 * w1 + 0.18, { at: [(hiX + 3.12) / 2, y1 - 0.13, z],
+        color: 0xb6ac96, layer: T.ROCK, uvScale: 0.34, col: 'none' });
+    }
+  }
+}
+
+function archPoint(x: number, angle: number, width: number, height: number): Point {
+  return [x, spring + height * Math.sin(angle), width * Math.cos(angle)];
+}
+
+/** The open leaf describes half of the carriage arch. Its gooseneck hinge
+ * lets it fold against the outside of the tower, clear of the vaulted passage. */
+function openLeaf(g: Geo, side: number) {
+  const width = 4.81;
+  const hingeZ = side * 5.08;
+  g.push().translate(6.62, 0, hingeZ).rotateY(side * Math.PI * 0.544);
+  const topAt = (u: number) => spring - 0.32 + (rise - 0.22) * Math.sqrt(1 - (1 - u / width) ** 2);
+  const metal = { color: iron, layer: T.METAL, col: 'none' } as const;
+  // Oak lower panels take the wagon wear. The wrought openwork above them lets
+  // the guards see through a closed leaf.
+  for (let i = 0; i < 12; i++) {
+    const u = width * (i + 0.5) / 12;
+    g.box(width / 12 - 0.018, 2.15, 0.18, { at: [-u, 1.27, 0],
+      color: i % 4 === 1 ? 0x665540 : 0x60503c, layer: T.TIMBER, uvScale: 0.58, col: 'none' });
+  }
+  for (const y of [0.44, 2.23, 4.36, 6.0]) {
+    g.box(width, y < 4 ? 0.28 : 0.19, 0.29, { at: [-width / 2, y, 0], ...metal });
+  }
+  // The diagonal transfers the weight of the free stile to the lower hinge.
+  const braceRise = 4.36 - 0.44;
+  g.box(Math.hypot(width, braceRise), 0.22, 0.32, { at: [-width / 2, 0.44 + braceRise / 2, 0],
+    rot: [0, 0, -Math.atan2(braceRise, width)], ...metal });
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const u = width * i / n, h = topAt(u);
+    g.box(i === 0 || i === n ? 0.22 : 0.105, h - 0.17, 0.24, { at: [-u, (h + 0.17) / 2, 0], ...metal });
+    if (!i) continue;
+    const last = width * (i - 1) / n, prev = topAt(last);
+    g.box(Math.hypot(u - last, h - prev), 0.22, 0.30, { at: [-(u + last) / 2, (h + prev) / 2, 0],
+      rot: [0, 0, -Math.atan2(h - prev, u - last)], ...metal });
+    g.box(Math.hypot(u - last, h - prev), 0.11, 0.22, { at: [-(u + last) / 2, (h + prev) / 2 - 0.68, 0],
+      rot: [0, 0, -Math.atan2(h - prev, u - last)], ...metal });
+  }
+  g.colBox(width, 2.32, 0.23, { at: [-width / 2, 1.23, 0] });
+  g.pop();
+  for (const y of [0.44, 2.23, 6.0]) {
+    g.box(0.88, 0.34, 0.55, { at: [6.26, y, side * 5.24], ...metal });
+    g.cyl(0.15, 0.15, 0.58, 10, { at: [6.62, y, hingeZ], ...metal });
+  }
+}
+
+export function foundryPortal(g: Geo, wallHeight: number) {
+  // The existing wall walk crosses the bridge. Give the camera and projectiles
+  // a matching curved underside as well as the walkable deck on top.
+  const spans = 16, span = 10 / spans;
+  for (let i = 0; i < spans; i++) {
+    const z = -5 + (i + 0.5) * span;
+    const head = spring + rise * Math.sqrt(1 - (z / radius) ** 2);
+    g.colBox(11, wallHeight - head, span, { at: [0, (wallHeight + head) / 2, z] });
+  }
+  const sectors = 23;
+  const stoneEdge = { color: 0xafa38c, layer: T.ROCK };
+  for (let i = 0; i < sectors; i++) {
+    const a = Math.PI * i / sectors, b = Math.PI * (i + 1) / sectors;
+    const innerA = archPoint(5.5, a, radius, rise), innerB = archPoint(5.5, b, radius, rise);
+    slab(g, [innerA, innerB, [5.5, wallHeight, innerB[2]], [5.5, wallHeight, innerA[2]]], [-11, 0, 0],
+      { color: 0xb6ac96, layer: T.BRICK, uvScale: 0.36 }, { color: 0xa99f8e, layer: T.BRICK });
+    for (const x of [-3.42, 2.73]) {
+      const rib = [archPoint(x, a, radius - 0.13, rise - 0.15), archPoint(x, b, radius - 0.13, rise - 0.15),
+        archPoint(x, b, radius + 0.04, rise + 0.04), archPoint(x, a, radius + 0.04, rise + 0.04)];
+      slab(g, rib, [-0.19, 0, 0], { color: iron, layer: T.METAL }, { color: iron, layer: T.METAL });
+    }
+    for (const side of [-1, 1]) {
+      // Three depths give the springing and crown a readable shadow from the field.
+      const archBand = (x: number, innerWidth: number, innerHeight: number, outerWidth: number, outerHeight: number,
+        depth: number, col: number, layer: number, joint: number) => {
+        const p = [archPoint(side * x, a + joint, innerWidth, innerHeight), archPoint(side * x, b - joint, innerWidth, innerHeight),
+          archPoint(side * x, b - joint, outerWidth, outerHeight), archPoint(side * x, a + joint, outerWidth, outerHeight)];
+        if (side < 0) p.reverse();
+        const firstUV = g.uv.length;
+        slab(g, p, [-side * depth, 0, 0], { color: col, layer, uvScale: 0.45 }, stoneEdge);
+        if (layer === T.PAVER) dressFace(g, firstUV, 4);
+      };
+      archBand(5.74, 4.98, 6.07, 5.42, 6.48, 0.78, iron, T.METAL, 0);
+      const key = i === 11;
+      archBand(key ? 6.58 : 6.19, 5.43, 6.47, key ? 7.38 : 6.87, key ? 8.70 : 8.10, 1.08,
+        key ? 0xd2c9b6 : limestone[(i * 3) % limestone.length], T.PAVER, 0.0046);
+      // The extrados has a projecting rain hood on the exposed field side.
+      if (side > 0) archBand(6.42, 6.85, 8.08, 7.14, 8.38, 0.73, 0x9d9583, T.ROCK, 0.0014);
+    }
+  }
+  for (const side of [-1, 1]) {
+    // Stone jambs directly support the segmental arch instead of disappearing into the facade.
+    for (const xSide of [-1, 1]) {
+      for (let row = 0; row < 8; row++) {
+        const w = row % 2 ? 1.61 : 1.87, h = spring / 8;
+        bbox(g, 1.32, h - 0.023, w, { at: [xSide * 5.64, (row + 0.5) * h, side * (5.00 + w / 2)],
+          bevel: 0.047, color: limestone[row % limestone.length], layer: T.ROCK, uvScale: 0.21, col: 'none' });
+      }
+      bbox(g, 1.65, 0.38, 2.08, { at: [xSide * 5.75, spring - 0.17, side * 6.03],
+        bevel: 0.07, color: 0xc5baa5, layer: T.ROCK, col: 'none' });
+    }
+    openLeaf(g, side);
+  }
+}
+
+/** The roof is carried on masonry shoulders with an open, arched bell chamber.
+ * Leave the town-facing side open to the existing wall-walk. */
+export function gateTowerFront(g: Geo, flags: Geo, z: number, wallHeight: number) {
+  quarryCourses(g, 5.54, z - 2.95, z + 2.95, wallHeight - 0.42, 1301 + z);
+  const center = wallHeight + 1.72, span = 1.28;
+  for (const flank of [-1, 1]) {
+    const zz = z + flank * 2.22;
+    bbox(g, 1.95, 3.76, 1.86, { at: [4.93, wallHeight + 1.83, zz], bevel: 0.10,
+      color: 0xc1b69e, layer: T.ROCK, uvScale: 0.32, col: 'none' });
+  }
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * i / 11, b = Math.PI * (i + 1) / 11;
+    const p = (t: number, r: number): Point => [5.94, center + Math.sin(t) * r, z + Math.cos(t) * r];
+    const firstUV = g.uv.length;
+    slab(g, [p(a + 0.004, span), p(b - 0.004, span), p(b - 0.004, 2.04), p(a + 0.004, 2.04)], [-1.82, 0, 0],
+      { color: limestone[(i + 2) % limestone.length], layer: T.PAVER, uvScale: 0.38 }, { color: shadow, layer: T.ROCK });
+    dressFace(g, firstUV, 4);
+  }
+  bbox(g, 2.30, 0.43, 6.58, { at: [4.94, wallHeight + 3.88, z], bevel: 0.085, color: 0xc9bda7, layer: T.ROCK, col: 'none' });
+  if (z < 0) {
+    g.box(0.45, 0.42, 3.28, { at: [4.60, center + 0.84, z], color: 0x68553f, layer: T.TIMBER, col: 'none' });
+    const bell = { color: 0x8e7958, layer: T.BRASS, col: 'none' } as const;
+    g.cyl(0.29, 0.47, 0.72, 16, { at: [4.60, center + 0.29, z], ...bell });
+    g.cyl(0.47, 0.65, 0.28, 16, { at: [4.60, center - 0.21, z], ...bell });
+    g.cyl(0.65, 0.70, 0.11, 16, { at: [4.60, center - 0.40, z], ...bell });
+    g.ico(0.13, 1, { at: [4.60, center - 0.51, z], color: iron, layer: T.METAL, col: 'none' });
+  }
+  // The cast iron hanger sits on stone brackets; a long oxide-red pennon is visible from the road.
+  g.box(0.42, 0.37, 2.98, { at: [5.94, wallHeight - 1.58, z], color: 0xafa994, layer: T.ROCK, col: 'none' });
+  g.box(0.18, 0.16, 2.78, { at: [6.2, wallHeight - 1.71, z], color: iron, layer: T.METAL, col: 'none' });
+  flags.push().translate(6.18, wallHeight - 1.75, z).rotateY(Math.PI / 2);
+  cloth(flags, 5.9, 2.12, 0x914f34, 'banner', 0.26);
+  flags.pop();
+}
