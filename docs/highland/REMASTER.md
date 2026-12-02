@@ -38,6 +38,10 @@ The firing gallery has slate roofing, timber firing bays and a stone stair up to
 
 In Chromium at desktop and phone viewport sizes, rifle shots registered on all nine targets, including the moving carriage. Both runs awarded the long-shot credit, raised and reset both signals and registered ten hits in Target Rush in 14.75 seconds. The runs used staged starting positions and aim. Both stair routes reached their collectible cogs. The standard phone overview still crops the firing gallery. [Phone overview](../media/zone/west-range-p.jpg) · [Desktop overview](../media/zone/west-range-d.jpg)
 
+### Summit Climb
+
+The scramble rises over fractured quarry ledges to three timber sills bearing the deck. From the crown the player can cross the bridge, sound the bell and descend the nest ladder. The fresh-save runs on desktop and an emulated phone each cleared both checkpoints in **18.73 seconds**, collected both cogs and opened the summit cache. Nine probes on the eastern climbing face fell within 18 cm of the grab plane. [R1, target and matched climbing views](summit-climb.jpg)
+
 ### Lakeside riding circuit
 
 A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
@@ -68,6 +72,8 @@ Red shale and pale sandstone run through the eastern rim. Gullies between the ne
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
 
+Benchmark Camp has a survey gateway, a stone walk and an optical transit on three adjustable feet. A level-eight player walked to Ilse, accepted True North, reset the three coloured stakes and struck a camp Pallet Jack’s eye. The return walk reached Ilse’s reward dialogue and the saved quest read complete. [Camp approach, instrument and reward](benchmark-transit.jpg)
+
 ### Slagworks and Cinder Gate
 
 The cast house overlooks a pitched haul road of 858 freestone flags. Six grated inlets drain the verges. In clear weather the crown dries while water remains at the sumps and quench outlet. The collision surface follows the camber across the mortar and grates. On a level-11 run the player walked from Okoro through all four Hot Delivery checkpoints and finished with 400 of 400 HP. Of 3,432 stone samples, the middle 90% fell within 6 mm of the collision surface. The sunset still casts a pronounced violet tint over the district. [Daylight, dusk and delivery](slagworks-road.jpg)
@@ -77,6 +83,10 @@ The cast house overlooks a pitched haul road of 858 freestone flags. Six grated 
 Rook crosses the plate-wagon spur on setts laid between the rails. Three frames sit in assembly jigs beneath a hoist runway. A finishing press occupies the last bay. The approach walk from Pell crossed the rails and reached the camp over 67.8 m. A level-14 character struck a camp Riveter’s drum and then its eye. Calibration advanced from zero to one of two at the second hit. The character finished at 347 of 484 HP. Repeating the drum hit and finishing with a body shot gave no additional credit. The foreground crossing and press have changed considerably. The cliffs and broad yard still lack the depth of the target. [R1, current yard, target and both hits](rivet-works.jpg)
 
 A subsequent level-14 run took on two naturally spawned level-13 Riveters in separate camps. Landing a drum shot followed by an eye shot on each brought Calibration to **2/2, ready to turn in**. The player survived the second fight with 14 of 484 HP. [The two targets and final quest progress](rivet-calibration.jpg)
+
+### Arc Field and Last Light
+
+Eight wound copper sections rise from the Great Coil’s stone switching chamber. The feeder cables sit in a race with covers at the crossings. Last Light’s signal room and relay desk face the rider’s approach. A mounted Charge Run crossed all four gates in **11.42 seconds** with 568/568 HP. A storm fight ended at 277/568 HP after a lens hit and two follow-up shots. A later fight on the narrowed approach landed a coil hit and ended in player death. The brightest lamps still wash out some ground detail in the storm frame. [Switchyard, Last Light and storm fight](arc-switchyard.jpg)
 
 ### Gauntlet, Court III
 
@@ -89,6 +99,8 @@ The approach was also tested from inside Court II at both gateposts during waves
 On a successful melee hit, the game tests the blade against the posed robot mesh to place the metal filings. When a wide swing scores beside the blade, it looks from the guard toward the target for the surface facing the player. On a staged Pallet Jack fight, the six sampled contacts from a three-hit sword string, charged sword blow and two spear thrusts landed 6–18 mm from the rendered triangles. [Sword combination](../media/combat/sword-string-d.jpg) · [Charged sword hit](../media/combat/sword-heavy-p.jpg) · [Spear thrust](../media/combat/spear-poke-p.jpg) · [Rivet Row finisher in motion](../media/clips/sword-string-finisher.mp4)
 
 ### Training Vault
+
+Two freestone arch faces line the shared passage from the receiving hall to Chamber I. The dark bronze name boards face into their respective rooms. On desktop and an emulated phone the player walked through in both directions, passed along both jambs and stopped against the right pier when walking directly at it. [Receiving hall before and after, and the return view](vault-receiving-hall.jpg)
 
 All four chamber pairs use the same lens and player position across builds. The sequence regulator displays one color per drum. Each matching pressure tread has an engraved count and travels 53 mm underfoot. Dry flagstones replace the mirror finish downstairs. In the shaft, bogies run on parallel rails and pinions on the two vertical lifts engage wall racks. The examination hall keeps a polished floor beneath the timber gallery. The slender supports and repeating wall courses still give the rooms less depth and architectural variety than the art target. [Four chamber comparisons](vault-chambers.jpg) · [Warden in play](../media/zone/vault-warden-hall-d.jpg)
 
@@ -159,6 +171,8 @@ Pallet and Big Pallet carry fork rollers inside the tines and tracked running ge
 A stack of removable iron counterweights sits over the crawler’s rear frame rails. Its battery hatch stays accessible beneath the carrier. Each lift ram has two hose couplings and a rigid return pipe. Across 960 sampled poses the flexible lines kept their cut lengths within 0.03 mm and cleared one another by at least 21 mm. [Rear assembly and raised forks](machines/pallet-service.jpg) · [Track and hose check](../../tools/highland/check-tracks.mjs)
 
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
+
+An outdoor Pallet Jack presses its track shoes into soft ground and lays the grass along its path. Both tracks follow the posed undercarriage, including when the robot turns. In a staged 11.2 m charge, the running surface carried 33 four-shoe strips averaging 0.338 m wide. The vegetation rises as the prints fade over 48 seconds. The two close views hold the simulation still and toggle the soil and grass response. [The charge, the ground and the approved target](crawler-wake.jpg)
 
 Grass survives between the paired crawler ruts and between the paths through each robot camp. Wear follows the tracks and resting places. At the Crate Fields approach, both the ground-level view and the overhead view show the two runs through the meadow. [Crate Fields before and after](field-runs.jpg)
 

@@ -19,6 +19,10 @@ The coordinator and two Astra builders use the three Codex CLI slots. Fable has 
 | Riding circuit | `e0d7c8a`, `0a1a46f` | [Pickup, start and first bell](riding-circuit.jpg). A mounted lap crossed all 12 rings in 27.92 seconds. A missed first checkpoint added three seconds and left the bell still. |
 | Rivet Row | `8071c90`, `6a97e87` | [Yard, approach and calibration](rivet-works.jpg). A drum hit followed by an eye hit advanced Pell’s quest. A second run followed both camp fights to 2/2 ready. |
 | Slagworks | `34c5a02`, `f7f3caf`, `1ce0b2a` | [Cast house and haul road](slagworks-road.jpg). Hot Delivery reached all four gates at 400/400 HP. The east builder has moved on to Arc Field. |
+| Summit Climb | `19644f4`, `416c792` | [Climbing face, nest and timber bearing](summit-climb.jpg). Both fresh-save runs reached the summit in 18.73 seconds. |
+| Arc Field and Last Light | `3819021`, `e5b474b`, `efd12c5`, `498e09b` | [Feeder beds, relay room and Charge Run](arc-switchyard.jpg). All four gates registered in 11.42 seconds. |
+| Benchmark Camp | `3934b28`, `4cd6f38`, `903582c` | [Survey transit and True North](benchmark-transit.jpg). Ilse issued the quest and paid the reward after the three resets. |
+| Vault receiving hall | `ad4a73e`, `9fa71b1` | [Both sides of the passage](vault-receiving-hall.jpg). Centre and flank approaches passed on desktop and an emulated phone. |
 | Court III | `6b0d7c6`, `e98a4e6`, `939f4e5`, `6239c5a` | [Passage, bell and final wave](court-three.jpg). The Court II approach was also tested in waves three and four. Holding west carried the player through the opening and started wave five at 3.8 seconds. |
 | Crate Titan | `8b2ba70`, `d1d9a44` | [Five matched game views](machines/titan-firebox.jpg). The test exercised two, three and four vent sectors and checked damage on either side of a sector boundary. |
 
