@@ -21,6 +21,16 @@ const CLIENTS = 'cratefall:clients';
 const INDEX = '__index__';
 const BASE = new URL('./', self.location.href).href;
 
+/**
+ * A response that was redirected (showcase.wildshard.io answers index.html with a 307 to the
+ * directory) must never be handed to a page load: the browser refuses it and shows ERR_FAILED on
+ * every launch after the first. Store and serve a plain copy instead.
+ */
+async function plain(res) {
+  if (!res.redirected) return res;
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
@@ -42,7 +52,7 @@ self.addEventListener('install', (event) => {
         // no-cache: revalidate, so a copy in the HTTP cache from the previous deploy is never reused
         const res = await fetch(url, { cache: 'no-cache' });
         if (!res.ok) throw new Error(`precache ${p}: ${res.status}`);
-        await cache.put(url, res);
+        await cache.put(url, await plain(res));
       }
     };
     await Promise.all(Array.from({ length: 6 }, next));
@@ -85,12 +95,15 @@ async function pruneClients() {
   for (const id of m.keys()) if (!live.has(id)) m.delete(id);
   await saveClients();
 }
-/** the caches to look in for a request from this page: its own deploy first */
+/**
+ * The one cache to look in for a request from this page: its own deploy's. Never another deploy's:
+ * the textures and models keep their paths across deploys, so a miss answered from an older cache
+ * mixes two builds in one page ("not the layer set this build expects").
+ */
 async function cachesFor(clientId) {
   const mine = clientId ? (await clientDeploys()).get(clientId) : null;
-  const names = (await caches.keys()).filter((k) => k.startsWith(PREFIX)).reverse();
-  const order = mine && names.includes(mine) ? [mine, ...names.filter((n) => n !== mine)] : names.includes(CACHE) ? [CACHE, ...names.filter((n) => n !== CACHE)] : names;
-  return order;
+  const names = await caches.keys();
+  return mine && names.includes(mine) ? [mine] : names.includes(CACHE) ? [CACHE] : [];
 }
 
 self.addEventListener('fetch', (event) => {
@@ -99,12 +112,14 @@ self.addEventListener('fetch', (event) => {
   // every page in scope is the one game page, whatever its query (?dev, ?q=...): a launch gets the newest deploy
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE);
-      const hit = (await cache.match(INDEX)) && ((await cache.match(BASE + 'index.html')) ?? (await cache.match(BASE)));
-      if (hit) {
-        if (event.resultingClientId) { (await clientDeploys()).set(event.resultingClientId, CACHE); void saveClients(); }
-        return hit;
-      }
+      try {
+        const cache = await caches.open(CACHE);
+        const hit = (await cache.match(INDEX)) && ((await cache.match(BASE + 'index.html')) ?? (await cache.match(BASE)));
+        if (hit) {
+          if (event.resultingClientId) { (await clientDeploys()).set(event.resultingClientId, CACHE); void saveClients(); }
+          return await plain(hit);
+        }
+      } catch { /* a broken cache never blocks the launch: load from the network */ }
       return fetch(req);
     })());
     return;
