@@ -137,7 +137,12 @@ function clump(g: Geo, q: Rng, c: V3, o: ClumpOpts) {
       const up: V3 = [(ux * cs - rx * sn) * hs, uy * cs * hs * tall, (uz * cs - rz * sn) * hs];
       const top = d[1] * 0.5 + 0.5;
       const col = mix3(o.col, o.hi, Math.max(0, d[1]) * 0.55 + q.range(0, 0.12));
-      const k = k0 * (0.62 + 0.5 * top) * q.range(0.92, 1.08);
+      // Interior leaf area sees less sky. Peripheral sprays get the full seasonal pigment.
+      const radial = Math.hypot(p[0] - o.crown[0], p[2] - o.crown[2]) / R;
+      const exposure = Math.min(1, Math.max(0, 0.32 * radial + 0.37 * (p[1] - o.crown[1]) / R + 0.34));
+      const k = k0 * (0.47 + 0.47 * top + 0.26 * exposure) * q.range(0.90, 1.10);
+      col[0] *= 0.86 + 0.21 * exposure;
+      col[2] *= 0.80 + 0.17 * (1 - exposure);
       const sw = o.sway * q.range(0.85, 1.2);
       const cell = q.pick(o.cells), flip = q.chance(0.5);
       if (i % 2 === 0) card(g, p, right, up, cell, flip, col, k * 1.06, k * 0.9, nc, 0.35, sw, sw * 0.8);
@@ -153,7 +158,7 @@ function clump(g: Geo, q: Rng, c: V3, o: ClumpOpts) {
 }
 
 /** Broad rowan and aspen crowns on irregular scaffold boughs. */
-export function emberTree(g: Geo, r: Rng, s = 1, palette: [number, number, number] = [0x797441, 0xa2964e, 0xb2a467]) {
+export function emberTree(g: Geo, r: Rng, s = 1, palette: [number, number, number] = [0x716634, 0xa38c37, 0xb79c46]) {
   const h = (4.2 + r.range(0, 2.2)) * s, tr = (0.26 + r.range(0, 0.1)) * s;
   const lean = r.range(-0.07, 0.07), lean2 = r.range(-0.07, 0.07);
   const kink = r.range(-0.2, 0.2);
@@ -212,6 +217,15 @@ export function emberTree(g: Geo, r: Rng, s = 1, palette: [number, number, numbe
     const side = i%2 ? -1 : 1;
     stem(g,[[...elbow,tk*0.18],[wrist[0]-sa*side*R*0.43,wrist[1]+R*0.17,wrist[2]+ca*side*R*0.43,tk*0.075],
       [c[0]-sa*side*R*0.65,c[1]+R*0.30,c[2]+ca*side*R*0.65,tk*0.018]],4,twig,b.a);
+    // A forked terminal shoot carries the outer leaves past the bearing limb.
+    const tip: V3 = [c[0]+ca*R*.32, c[1]+R*.2, c[2]+sa*R*.32];
+    for (const flank of [-1,1]) {
+      const reachOut = R * (flank === side ? .74 : .51);
+      const endX = tip[0] + ca*reachOut - sa*flank*R*.24;
+      const endZ = tip[2] + sa*reachOut + ca*flank*R*.24;
+      stem(g, [[...tip,tk*.046],[(tip[0]+endX)*.5,tip[1]+R*.21,(tip[2]+endZ)*.5,tk*.028],
+        [endX,tip[1]+R*(flank===side ? .38 : .28),endZ,tk*.009]],3,twig,b.a);
+    }
     const col = rgb(b.col);
     clump(g, q, c, { R, col, hi: mix3(col, gold, 0.6), cells: [CELL.leafA, CELL.leafA, CELL.leafB], cards: 10, sway: b.sway, crown, k: 0.9 + 0.2 * Math.min(1, Math.max(0, (c[1] - cy) / cr + 0.5)) });
   }

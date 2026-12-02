@@ -367,15 +367,7 @@ ${!wind && !rim ? /* glsl */ `  normal = normalize(normal + (viewMatrix * vec4(g
   #endif
   outgoingLight += diffuseColor.rgb * uCharFill * (0.6 + 0.4 * saturate(normal.y * 0.5 + 0.5));
 }` : ''}
-${wind ? /* glsl */ `#if NUM_SUN_LIGHTS > 0
-if (gLeaf > 0.5) {
-  // sun coming through the leaves: the far side of a crown glows instead of going flat dark
-  vec3 sunD = sunLights[0].direction;
-  float thru = saturate(-dot(normal, sunD)) * 0.3 + pow(saturate(-dot(normalize(vViewPosition), sunD)), 3.0) * 0.35;
-  outgoingLight += diffuseColor.rgb * sunLights[0].color * (thru * RECIPROCAL_PI);
-}
-#endif
-` : ''}outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
+outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
 #include <opaque_fragment>`);
     };
   }

@@ -213,6 +213,11 @@ if ( uYard[4].x > 0.0 ) {
   // (the light it no longer scatters is the light it mirrors); puddles stand in patches on the
   // ground itself, flat and dark, and show the lamps and the sky cleanly.
   float yGl = uYard[4].x * smoothstep( 0.6, 0.92, gYardN.y );
+  #ifdef LEAF_CONE
+    // The wet-pavement reflection pass is for hard ground. Rain on cuticle is
+    // already carried by the foliage material's own roughness response.
+    if (gLeaf > 0.5) yGl = 0.0;
+  #endif
   #ifdef YARD_SOIL
     // turf never shines; bare earth and gravel do
     yGl *= YARD_SOIL;
@@ -267,6 +272,20 @@ if ( uYard[4].x > 0.0 ) {
   src = src.replace(sunInfo, `${sunInfo}
 		directLight.color *= hallDaylight( gYardW ) * yardCloud( gYardW ) * mix( 1.0, gYardAO, uYard[1].w ) * gYardFar;`);
   src = src.replace(sunShadow, 'directLight.color *= ( directLight.visible && receiveShadow ) ? yardShade( getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) ) : vec3( 1.0 );');
+  const sunEnd = src.indexOf('RE_Direct( directLight', src.indexOf(sunInfo));
+  src = src.slice(0, sunEnd) + `
+    #ifdef LEAF_CONE
+      // Sample transmission from the same shaded light that hits this leaf.
+      if (gLeaf > 0.5) {
+        float back = saturate(-dot(geometryNormal, directLight.direction));
+        float towardsSun = saturate(-dot(geometryViewDir, directLight.direction));
+        float thinLeaf = vWUv.y < 0.5 ? 1.0 : 0.58;
+        vec3 pigment = vec3(1.0, 0.82, 0.45);
+        reflectedLight.directDiffuse += material.diffuseColor * pigment * directLight.color *
+          (RECIPROCAL_PI * thinLeaf * (0.15 + 0.48 * towardsSun * towardsSun) * back);
+      }
+    #endif
+    ` + src.slice(sunEnd);
   src += /* glsl */ `
 #if defined( RE_Direct ) && !defined( YARD_NO_LAMP )
   if ( uYard[2].x > 0.0 ) {
