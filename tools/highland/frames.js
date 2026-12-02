@@ -27,20 +27,22 @@ window.GOLDEN.scenes = [
     g.player.invuln=60;
     await G.settleMobs();
     m.pos.copy(m.home);
-    m.yaw=Math.atan2(g.player.pos.x-m.pos.x,g.player.pos.z-m.pos.z);
+    // Catch the tracked machine as it slews toward the approaching player.
+    m.yaw=Math.atan2(g.player.pos.x-m.pos.x,g.player.pos.z-m.pos.z)-1.55;
     m.gcd=9; g.combat.target=m; g.player.sinceCombat=0; g.hideHud=true;
     G.face(m.pos.x,m.pos.z);
     const hero=g.player.pos;
     const forward=m.pos.clone().sub(hero); forward.y=0; forward.normalize();
     const right=forward.clone().set(-forward.z,0,forward.x);
-    const lens=hero.clone().addScaledVector(forward,-3.2).addScaledVector(right,1.62);
+    const lens=hero.clone().addScaledVector(forward,-2.70).addScaledVector(right,2.20);
     lens.y=G.ground(lens.x,lens.z)+1.47;
-    const subject=hero.clone().addScaledVector(forward,5.2).addScaledVector(right,-.46);
+    const subject=hero.clone().addScaledVector(forward,4.8).addScaledVector(right,.30);
     subject.y=hero.y+1.04;
     g.cameraRig.startCine({pos:()=>lens,look:()=>subject,fov:51,letterbox:false},true);
-    await G.secs(.42);
+    await G.frames(8);
     G.quiet();
-    document.querySelectorAll('#hud, #dev').forEach(el=>el.style.visibility='hidden');
+    // Auxiliary HUD roots animate independently while combat is active.
+    document.querySelector('#ui').style.display='none';
   }},
   { id: 'hf4', n: 84, name: 'freight-salvage', hour: 14.4, async setup(G,g) {
     G.noCamps(); G.clearMobs(); G.place(65, 20, 0);

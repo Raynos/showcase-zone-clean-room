@@ -48,6 +48,8 @@ Fescue grows in crowns among barley, wild oats and small white flowers. Near ste
 
 The close meadow draws individual leaf shapes from four photographed grasses alongside barley, wild oats and meadow flowers. Each plant keeps its orientation in the ground as Rook walks past. The field loads a small atlas for first control, then resolves the leaf texture in the full atlas. The game reuses these cutouts across the zone. [Grass Medium 01 by Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/grass_medium_01) · [Source bake](../../tools/tex/grass_impostors.py)
 
+Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
+
 The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)
 
 At the western farms and on the hay carts, two cords press into each bale. Cut stems, sheaths and their surface normals are generated from a fixed seed. The field scarecrows wear a tied work shirt and a slouched straw hat. [Western harvest yard](harvest-yard.jpg) · [Straw material generator](../../tools/tex/baled-straw.py)

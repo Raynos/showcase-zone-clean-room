@@ -171,11 +171,11 @@ export class Ctx {
     this.info.tris += (g.idx.length - v0) / 3;
   }
   /** Like put, but origin at an explicit height. */
-  putY(x: number, y: number, z: number, yaw: number, f: (g: Geo) => void, leaf = false) {
+  putY(x: number, y: number, z: number, yaw: number, f: (g: Geo) => void, leaf = false, clearance = 2.4) {
     if (this.mute || (this.kept.length && this.onKept(x, z, 1))) { const b = this.bin(); b.at(x, y, z, yaw, () => f(b)); this.gone.push([x, z]); return; }
     const ch = this.game.chunks, g = leaf ? ch.leaf(x, z) : ch.solid(x, z);
     const v0 = g.idx.length;
-    if (!leaf) FLORA_KEEPOUT.push([x, z, 2.4]);
+    if (!leaf && clearance > 0) FLORA_KEEPOUT.push([x, z, clearance]);
     g.at(x, y, z, yaw, () => f(g));
     this.info.tris += (g.idx.length - v0) / 3;
   }

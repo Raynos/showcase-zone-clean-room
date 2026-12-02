@@ -4,6 +4,7 @@ import { BEACONS } from '../east';
 import { T } from '../../gfx/textures';
 import { BAND_GATES, BANDS, PAL, ROADS, ROAD_SAMPLES, bandAt, ridgeAt } from '../layout';
 import { STORIES } from '../stories';
+import { FLORA_KEEPOUT } from '../flora';
 import { Raw } from '../props';
 import { pallet, type Ctx } from './kit';
 
@@ -30,6 +31,9 @@ export function buildGround(c: Ctx) {
   for(let j=1;j<freightRun.length;j++) {
     const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
     const dx=x-px,dz=z-pz, length=Math.hypot(dx,dz) || 1;
+    // Trees and boulders clear the running track. Spilled chips can share
+    // its shoulders with meadow plants and the exposed limestone bed.
+    FLORA_KEEPOUT.push([x,z,1.25]);
     for(const side of [-1,1]) {
       S.stamp(x+side*.85*dz/length,z-side*.85*dx/length,.78,{wear:.95},187+side);
       // Flat fragments shed by the loads collect off the running surface.
@@ -53,7 +57,7 @@ export function buildGround(c: Ctx) {
             raw.flatQuad(lower[k],lower[next],upper[next],upper[k],1.1);
             raw.flatTri(upper[k],upper[next],[.06*radius,height,0],1.1);
           }
-        });
+        },false,0);
       }
     }
   }

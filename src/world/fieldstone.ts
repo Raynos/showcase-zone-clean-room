@@ -77,6 +77,12 @@ export function placeFieldstone(game: Game) {
       place(cx+offset*Math.cos(a),cz+offset*Math.sin(a),size*rng.range(.16,.48),a);
     }
   }
+  // A shallow bed emerges on the east bank of the worn freight trace.
+  // Lower fragments run out toward the road and keep the fork approach open.
+  for (const [x,z,size] of [[51.20,14.90,1.52],[52.20,14.58,1.04],[53.33,14.35,.59],
+    [53.70,14.07,.32],[51.43,16.03,.44],[52.42,15.65,.26]]) {
+    place(x,z,size,.87);
+  }
   // Render and collide the same registered shapes. Each occupied cell has one broad-phase
   // entry and two instanced levels of detail, regardless of how many fragments it contains.
   const p = far.getAttribute('position'), index = far.index!, v = new THREE.Vector3();
