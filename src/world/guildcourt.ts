@@ -6,12 +6,12 @@ import { anvil, barrel, cloth, gableRoof, hipRoof, slab } from './props';
 const OAK = 0x51483b, IRON = 0x494943, STONE = 0xb8ae99, SLATE = 0x62686a;
 type Point = [number, number, number];
 
-function beam(g: Geo, a: Point, b: Point, width: number, depth = width) {
+function beam(g: Geo, a: Point, b: Point, width: number, depth = width, color = OAK) {
   const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
   const length=Math.hypot(dx,dy,dz);
   g.push().translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)
     .rotateY(Math.atan2(dx,dz)).rotateX(-Math.atan2(dy,Math.hypot(dx,dz)));
-  g.box(width,depth,length,{color:OAK,layer:T.TIMBER,uvScale:0.65,col:'none'});
+  g.box(width,depth,length,{color,layer:T.TIMBER,uvScale:0.65,col:'none'});
   g.pop();
 }
 
@@ -80,7 +80,170 @@ export function aqueduct(g:Geo) {
   }
 }
 
+const ROPE = 0xcdb88a, CAST = 0x565d5c, LIME = 0xc6bca4, BRONZE = 0xb39a5c;
+// Weathered green-grey paint on the wrought iron; pale seasoned oak for the mast.
+const JIB = 0x86958c, MAST = 0x9a8259;
+
+function rod(g: Geo, a: Point, b: Point, r: number, color = JIB, layer: number = T.METAL) {
+  g.tube([a, b], r, 6, { curve: false, div: 1, color, layer, uvScale: 0.8, col: 'none' });
+}
+/** A disc or shaft whose axle runs across the derrick (local z). */
+function wheel(g: Geo, x: number, y: number, z: number, r: number, w: number, color: number, layer: number = T.METAL, seg = 16) {
+  g.cyl(r, r, w, seg, { at: [x, y, z], rot: [Math.PI / 2, 0, 0], color, layer, uvScale: 0.7, col: 'none' });
+}
+
+/**
+ * The gate's cargo derrick, on the verge south of the freight apron. Local +x is the jib's reach and
+ * heights are world heights: the verge climbs from 0.02 m at the wall side of the footing to 0.65 m
+ * at its east side, so the footing course starts below the lowest ground and stands proud all round.
+ */
+function cargoDerrick(g: Geo) {
+  // ---- load-bearing masonry: a spread footing, a battered drum, buttresses under the curb
+  g.cylUp(2.45, 2.56, 1.9, 16, { at: [0, -0.6, 0], color: 0x9c9483, layer: T.BRICK, uvScale: 0.4, grad: 0.8, col: 'none' });
+  g.cylUp(2.13, 2.45, 0.22, 16, { at: [0, 1.3, 0], color: LIME, layer: T.PAVER, uvScale: 0.5, col: 'none' });
+  g.cylUp(1.93, 2.13, 2.5, 16, { at: [0, 1.52, 0], color: STONE, layer: T.BRICK, uvScale: 0.42, col: 'none' });
+  for (let j = 0; j < 8; j++) {
+    g.push().rotateY(j * Math.PI / 4 + Math.PI / 8);
+    g.box(0.66, 2.3, 0.46, { at: [0, 2.45, 2.07], rot: [0.075, 0, 0], color: j % 2 ? 0xbfb59e : 0xb2a892, layer: T.PAVER, uvScale: 0.6, col: 'none' });
+    g.box(0.66, 0.34, 0.3, { at: [0, 3.72, 1.96], rot: [0.5, 0, 0], color: LIME, layer: T.PAVER, uvScale: 0.6, col: 'none' });
+    g.pop();
+  }
+  g.cylUp(2.15, 2.05, 0.3, 16, { at: [0, 4.02, 0], color: LIME, layer: T.PAVER, uvScale: 0.5, col: 'none' });
+  g.cylUp(1.98, 2.0, 0.1, 16, { at: [0, 2.72, 0], color: JIB, layer: T.METAL, uvScale: 0.6, col: 'none' });
+  g.colCyl(2.35, 5.4, { at: [0, 1.9, 0] });
+  // the slewing curb, its pintle and the rollers the carriage turns on
+  g.torus(1.55, 0.07, 6, 28, { at: [0, 4.36, 0], rot: [Math.PI / 2, 0, 0], color: JIB, layer: T.METAL, col: 'none' });
+  g.cylUp(0.4, 0.5, 0.34, 12, { at: [0, 4.32, 0], color: CAST, layer: T.METAL, col: 'none' });
+  for (let j = 0; j < 6; j++) {
+    const a = j * Math.PI / 3 + 0.4;
+    g.cyl(0.11, 0.11, 0.16, 10, { at: [1.55 * Math.cos(a), 4.52, 1.55 * Math.sin(a)], rot: [Math.PI / 2, -a, 0], color: BRONZE, layer: T.BRASS, col: 'none' });
+  }
+
+  // ---- the carriage: two iron girders, cross beams, a chequer deck and the kentledge at the tail
+  const DECK = 4.92;
+  for (const s of [-1, 1]) g.box(4.4, 0.3, 0.2, { at: [-0.8, 4.73, s * 0.96], color: JIB, layer: T.METAL, uvScale: 0.7, col: 'none' });
+  for (const x of [-2.88, -1.75, -0.55, 0.6, 1.3]) g.box(0.22, 0.26, 2.1, { at: [x, 4.71, 0], color: CAST, layer: T.METAL, uvScale: 0.7, col: 'none' });
+  g.box(4.3, 0.06, 2.0, { at: [-0.8, DECK - 0.03, 0], color: 0x565752, layer: T.PLATE, uvScale: 0.8, col: 'none' });
+  for (let k = 0; k < 4; k++) g.box(0.86 - k * 0.03, 0.2, 1.72 - k * 0.05, { at: [-2.42, DECK + 0.1 + k * 0.215, 0], color: k % 2 ? 0x4a5050 : CAST, layer: T.METAL, uvScale: 0.9, col: 'none' });
+  for (const s of [-1, 1]) rod(g, [-2.42, DECK, s * 0.5], [-2.42, DECK + 1.0, s * 0.5], 0.03);
+
+  // ---- the king post: an iron-banded oak mast in a cast shoe, stayed back to the tail
+  const MX = -0.55, TOP = 13.6;
+  g.box(0.74, 0.52, 0.74, { at: [MX, DECK + 0.26, 0], color: CAST, layer: T.METAL, uvScale: 0.8, col: 'none' });
+  g.box(0.48, TOP - DECK, 0.48, { at: [MX, (TOP + DECK) / 2, 0], color: MAST, layer: T.TIMBER, uvScale: 0.75, col: 'none' });
+  for (const y of [6.9, 8.9, 10.9, 12.75]) g.box(0.53, 0.13, 0.53, { at: [MX, y, 0], color: JIB, layer: T.METAL, col: 'none' });
+  g.box(0.6, 0.3, 0.6, { at: [MX, TOP - 0.25, 0], color: CAST, layer: T.METAL, col: 'none' });
+  for (const s of [-1, 1]) {
+    rod(g, [MX - 0.2, 12.75, s * 0.22], [-2.86, DECK, s * 0.92], 0.035);
+    beam(g, [-2.05, DECK, s * 0.84], [MX - 0.12, 9.0, s * 0.3], 0.2, 0.22, MAST);
+    beam(g, [MX, DECK, s * 0.92], [MX, DECK + 2.1, s * 0.27], 0.17, 0.19, MAST);
+    rod(g, [-1.42, 6.87, s * 0.63], [MX, 8.9, s * 0.27], 0.028);
+  }
+  rod(g, [-1.42, 6.87, -0.63], [-1.42, 6.87, 0.63], 0.03);
+
+  // ---- the jib: twin fish-bellied iron ribs on a trunnion, sweeping up and out over the apron
+  const PY = DECK + 0.78, RX = 8.0, RY = 7.4, N = 14;
+  const low: Array<[number, number]> = [], high: Array<[number, number]> = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, th = t * 1.35;
+    const x = 0.8 + RX * (1 - Math.cos(th)), y = PY + RY * Math.sin(th);
+    const tx = RX * Math.sin(th), ty = RY * Math.cos(th), tl = Math.hypot(tx, ty);
+    const depth = 0.12 + 1.2 * Math.sin(Math.PI * Math.pow(t, 0.7)) * (1 - 0.25 * t);
+    low.push([x, y]); high.push([x - ty / tl * depth, y + tx / tl * depth]);
+  }
+  const half = (i: number) => 0.4 - 0.22 * i / N;
+  for (const s of [-1, 1]) {
+    const at = (c: Array<[number, number]>, i: number): Point => [c[i][0], c[i][1], s * half(i)];
+    g.tube(low.map((_, i) => at(low, i)), 0.075, 6, { color: JIB, layer: T.METAL, uvScale: 0.8, col: 'none' });
+    g.tube(high.map((_, i) => at(high, i)), 0.065, 6, { color: JIB, layer: T.METAL, uvScale: 0.8, col: 'none' });
+    for (let i = 1; i < N; i++) rod(g, at(low, i), at(high, i), 0.034);
+    for (let i = 0; i < N; i++) {
+      if (i % 2) rod(g, at(high, i), at(low, i + 1), 0.03); else rod(g, at(low, i), at(high, i + 1), 0.03);
+    }
+    for (let i = 1; i < N; i++) for (const c of [low, high]) g.sphere(0.085, 6, 4, { at: at(c, i), color: CAST, layer: T.METAL, col: 'none' });
+    // the trunnion cheek: an A of flat bar under a bearing block
+    rod(g, [0.1, DECK, s * 0.72], [0.8, PY, s * 0.72], 0.07, CAST);
+    rod(g, [1.38, DECK, s * 0.72], [0.8, PY, s * 0.72], 0.07, CAST);
+    rod(g, [0.42, DECK + 0.36, s * 0.72], [1.1, DECK + 0.36, s * 0.72], 0.04, CAST);
+    g.box(0.4, 0.3, 0.17, { at: [0.8, PY, s * 0.72], color: CAST, layer: T.METAL, col: 'none' });
+    wheel(g, 0.8, PY, s * 0.4, 0.2, 0.11, CAST);
+    // topping ties hold the jib off the masthead
+    rod(g, [MX + 0.22, 12.75, s * 0.2], [high[N][0], high[N][1], s * half(N)], 0.032);
+    rod(g, [MX + 0.22, 12.75, s * 0.2], [high[9][0], high[9][1], s * half(9)], 0.028);
+  }
+  for (let i = 0; i <= N; i++) {
+    const z = half(i);
+    if (i) rod(g, [low[i][0], low[i][1], -z], [low[i][0], low[i][1], z], 0.03);
+    rod(g, [high[i][0], high[i][1], -z], [high[i][0], high[i][1], z], 0.03);
+    if (i < N) { const s = i % 2 ? 1 : -1; rod(g, [high[i][0], high[i][1], s * z], [high[i + 1][0], high[i + 1][1], -s * half(i + 1)], 0.024); }
+  }
+  wheel(g, 0.8, PY, 0, 0.095, 1.72, BRONZE, T.BRASS, 10);
+
+  // ---- sheaves at the masthead and the jib head
+  const MS: [number, number] = [MX, TOP + 0.3], JS: [number, number] = [high[N][0] + 0.2, high[N][1] + 0.4];
+  for (const s of [-1, 1]) {
+    g.box(0.46, 0.8, 0.035, { at: [MS[0], MS[1] - 0.12, s * 0.085], color: CAST, layer: T.METAL, col: 'none' });
+    g.box(0.34, 0.86, 0.035, { at: [JS[0] - 0.06, JS[1] - 0.16, s * 0.085], rot: [0, 0, 0.3], color: CAST, layer: T.METAL, col: 'none' });
+  }
+  wheel(g, MS[0], MS[1], 0, 0.3, 0.1, BRONZE, T.BRASS);
+  wheel(g, JS[0], JS[1], 0, 0.32, 0.1, BRONZE, T.BRASS);
+  wheel(g, MS[0], MS[1], 0, 0.05, 0.3, JIB, T.METAL, 8);
+  wheel(g, JS[0], JS[1], 0, 0.05, 0.3, JIB, T.METAL, 8);
+
+  // ---- the winch: a lagged drum between cast cheeks, spur gear, pinion shaft and cranks
+  const WX = -1.55, WY = DECK + 0.62;
+  for (const s of [-1, 1]) {
+    g.box(0.84, 0.5, 0.07, { at: [WX, DECK + 0.25, s * 0.6], color: CAST, layer: T.METAL, col: 'none' });
+    g.box(0.5, 0.5, 0.07, { at: [WX, DECK + 0.72, s * 0.6], color: CAST, layer: T.METAL, col: 'none' });
+    wheel(g, WX, WY, s * 0.5, 0.4, 0.05, JIB);
+    rod(g, [WX + 0.62, DECK + 0.36, s * 0.86], [WX + 0.62, DECK + 0.7, s * 0.86], 0.03);
+    rod(g, [WX + 0.62, DECK + 0.7, s * 0.86], [WX + 0.62, DECK + 0.7, s * 1.14], 0.036, MAST, T.TIMBER);
+  }
+  wheel(g, WX, WY, 0, 0.26, 0.98, MAST, T.TIMBER, 14);
+  wheel(g, WX, WY, 0.68, 0.44, 0.07, JIB, T.METAL, 22);
+  wheel(g, WX, WY, 0.68, 0.33, 0.09, CAST, T.METAL, 22);
+  wheel(g, WX + 0.62, DECK + 0.36, 0.68, 0.16, 0.09, BRONZE, T.BRASS, 10);
+  wheel(g, WX + 0.62, DECK + 0.36, 0, 0.04, 1.76, JIB, T.METAL, 8);
+  for (let k = 0; k < 9; k++) g.torus(0.285, 0.03, 6, 16, { at: [WX, WY, -0.36 + k * 0.058], color: ROPE, layer: T.CANVAS, col: 'none' });
+
+  // ---- one hoist rope: off the drum, over both sheaves, down to the block
+  const rope = (pts: Point[]) => g.tube(pts, 0.03, 6, { color: ROPE, layer: T.CANVAS, uvScale: 1.4, col: 'none' });
+  const arc = (c: [number, number], r: number, a0: number, a1: number): Point[] =>
+    [0, 1, 2, 3, 4, 5].map((k) => { const a = a0 + (a1 - a0) * k / 5; return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a), 0] as Point; });
+  const over = arc(MS, 0.33, Math.PI, 1.42), head = arc(JS, 0.35, 1.5, 0);
+  const BY = 5.55, LX = head[5][0];
+  rope([[WX - 0.31, WY + 0.02, 0.1], [WX - 0.3, WY + 0.5, 0.06], over[0]]);
+  rope(over); rope([over[5], head[0]]); rope(head);
+  rope([head[5], [LX, BY + 0.34, 0]]);
+  // the block and its hook
+  for (const s of [-1, 1]) g.box(0.26, 0.5, 0.03, { at: [LX, BY + 0.14, s * 0.075], color: CAST, layer: T.METAL, col: 'none' });
+  wheel(g, LX, BY + 0.18, 0, 0.16, 0.09, BRONZE, T.BRASS, 12);
+  rod(g, [LX, BY - 0.08, 0], [LX, BY - 0.3, 0], 0.04, CAST);
+  g.torus(0.13, 0.04, 6, 14, { at: [LX, BY - 0.42, 0], rot: [0, Math.PI / 2, 2.2], arc: Math.PI * 1.45, color: CAST, layer: T.METAL, col: 'none' });
+
+  // ---- the load: five squared oak baulks in two rope slings gathered on the hook
+  const LY = 3.45, HY = BY - 0.5;
+  const baulks: Array<[number, number, number, number, number]> = [
+    [-0.37, 0, 4.5, 0.06, 0xa58a5c], [0, 0, 4.7, -0.1, 0xb0956a], [0.37, 0, 4.4, 0.12, 0x9c8257],
+    [-0.19, 0.355, 4.6, -0.05, 0xb89d6e], [0.19, 0.355, 4.3, 0.1, 0xa88d60],
+  ];
+  for (const [z, y, len, dx, color] of baulks) {
+    g.box(len, 0.34, 0.35, { at: [LX + dx, LY + y, z], color, layer: T.TIMBER, uvScale: 0.7, col: 'none' });
+    for (const e of [-1, 1]) g.box(0.012, 0.3, 0.31, { at: [LX + dx + e * len / 2, LY + y, z], color: 0xd8c193, layer: T.PLANKS, uvScale: 1.5, col: 'none' });
+  }
+  for (const e of [-1, 1]) {
+    const x = LX + e * 1.3, b = LY - 0.2, t = LY + 0.2;
+    const loop: Point[] = [[LX, HY, 0], [x, t, -0.58], [x, b, -0.58], [x, b, 0.58], [x, t, 0.58], [LX, HY, 0]];
+    for (let k = 1; k < loop.length; k++) rod(g, loop[k - 1], loop[k], 0.028, ROPE, T.CANVAS);
+  }
+  // a tag line steadies the swing from a ring bolt in the footing
+  g.tube([[LX - 2.3, LY - 0.05, 0.37], [5.0, 2.55, 0.9], [3.2, 1.75, 1.2], [2.3, 1.62, 1.15]], 0.018, 5, { color: ROPE, layer: T.CANVAS, col: 'none' });
+  g.torus(0.07, 0.02, 5, 10, { at: [2.33, 1.62, 1.15], rot: [0, 0.5, 0], color: JIB, layer: T.METAL, col: 'none' });
+}
+
 export function buildGuildCourt(chunks:Chunks) {
+  const derrick=chunks.solid(15.6,15.6);
+  derrick.at(15.6,0,15.6,1.671,()=>cargoDerrick(derrick));
   const g=chunks.solid(-62,-12);
   g.at(-62.6,10.55,-12.2,0,()=>{
     g.box(12.36,5.7,6.36,{at:[0,2.7,0],color:STONE,layer:T.BRICK,uvScale:0.44,col:'none'});
