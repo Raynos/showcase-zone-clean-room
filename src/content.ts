@@ -34,7 +34,7 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
   // each module's geometry is packed into the chunk stores as soon as the module is done with it,
   // so boot never holds more than one module's worth of loose vertex arrays
   const roads = await opt('./world/roads.ts');
-  roads?.buildRoads?.(game.chunks, game.terrain);
+  roads?.buildRoads?.(game.chunks, game.terrain, game.physics);
   game.chunks.flush();
   const town = await opt('./world/town.ts');
   if (town?.buildTown) game.town = town.buildTown(game.chunks, game.terrain);

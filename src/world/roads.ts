@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import type { Physics } from '../core/physics';
 import { Rng, vnoise } from '../core/util';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
 import { HALF, PAL, ROADS, ROAD_SAMPLES, bandAt, inTown } from './layout';
 import { Raw, bbox, cloth, pixelText, wallLantern } from './props';
 import type { Terrain } from './terrain';
-import { slagRoad } from './dressing/slag-road';
+import { slagRoad, type HaulSurface } from './dressing/slag-road';
 
 const _n = new THREE.Vector3();
 
@@ -31,8 +32,9 @@ function centreline(S: Array<[number, number]>, step: number): Pt[] {
  * Drapes ribbon meshes over the terrain for every road, trail and the riding track, then raises
  * the four zone-edge arches where the main roads leave the cube.
  */
-export function buildRoads(chunks: Chunks, terrain: Terrain): void {
+export function buildRoads(chunks: Chunks, terrain: Terrain, physics?: Physics): void {
   const rng = new Rng(9091);
+  const haulSurface: HaulSurface = { vertices: [], indices: [] };
   for (let ri = 0; ri < ROADS.length; ri++) {
     const road = ROADS[ri];
     const P = centreline(ROAD_SAMPLES[ri], 1.45);
@@ -71,7 +73,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
       }
       for (let j = 0; j < strips; j++) r.quad(row[0][j], row[1][j], row[1][j + 1], row[0][j + 1]);
 
-      if (haul) slagRoad(g, terrain, a, b, hw, i);
+      if (haul) slagRoad(g, terrain, a, b, hw, i, haulSurface);
 
       if (paved) {
         // kerbs: a raised dressed-stone lip both sides
@@ -151,6 +153,7 @@ export function buildRoads(chunks: Chunks, terrain: Terrain): void {
   buildExit(chunks, terrain, HALF - 7, 0, 1, 0, 'EAST ROAD');
   buildExit(chunks, terrain, 0, -HALF + 7, 0, -1, 'NORTH ROAD');
   buildExit(chunks, terrain, 0, HALF - 7, 0, 1, 'SOUTH ROAD');
+  physics?.addTrimesh(new Float32Array(haulSurface.vertices), new Uint32Array(haulSurface.indices));
 }
 
 /** Open toll gates beneath the lettered iron road truss. Local +Z points out of the zone. */
