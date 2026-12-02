@@ -91,9 +91,12 @@ vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
 uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vMR; varying float vModelSlot;`)
+        // The atlas alpha is paint coverage. Apply the palette here once so a
+        // worn-through texel shows its baked steel and intact pigment keeps its dye.
+        .replace('#include <color_fragment>', 'diffuseColor.a *= vColor.a;')
         .replace(/gTA = texture\(uTexA[^;]*;/, /* glsl */ `vec4 mt = texture2D(uModelMap, vWUv);
   float mPaint = smoothstep(0.02, 0.9, mt.a);
-  diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, mPaint);
+  diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, mPaint);
   // Exposed alloy takes the smith's finish. Recesses retain their patina.
   float dressed = uForgeFinish*smoothstep(.65,.9,vMR.x)*smoothstep(.045,.37,dot(mt.rgb,vec3(.21,.72,.07)));
   vec3 alloy = mt.rgb + dressed*(vec3(.13,.14,.14) + mt.rgb*.09);

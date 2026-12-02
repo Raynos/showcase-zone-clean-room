@@ -9,7 +9,8 @@ export function makePallet(look: RobotLook): RobotRig {
   const rig = new Rig('pallet', look, 1.5, 0.85);
   const v = look.variant;
   // body: art/robots/pallet.py. The bones are the parts this file has always animated.
-  const look2 = v === 'normal' ? { body: 0xa67b43, body2: 0x535952, glow: 0xe1bb83, glow2: 0xf29443 }
+  const look2 = v === 'normal' ? { body: 0xa3814d, body2: 0x51594e, glow: 0xe1bb83, glow2: 0xf29443 }
+    : v === 'elite' ? { body: 0xa98b59, body2: 0x595b4e }
     : v === 'rare' ? { body: 0xd7d2bd, body2: 0x998d6f }
     : {};
   const b = rig.useModel('pallet', look2);
@@ -56,7 +57,7 @@ export function makePallet(look: RobotLook): RobotRig {
     const rev = a === 'windup' ? 26 : 0;
     spin += (pose.speed / 0.2 + rev) * dt;
     const tg = {
-      y: 0, x: 0, pitch: 0, roll: 0, lift: 0.1 + Math.sin(tm * 1.4) * 0.03, tilt: -0.04, eyeYaw: pose.aimYaw * 0.9 + Math.sin(tm * 0.6) * 0.25, eyePitch: -pose.aimPitch + Math.sin(tm * 0.9) * 0.05,
+      y: 0, x: 0, pitch: 0, roll: 0, lift: 0.035 + Math.sin(tm * 1.4) * 0.012, tilt: -0.04, eyeYaw: pose.aimYaw * 0.9 + Math.sin(tm * 0.6) * 0.25, eyePitch: -pose.aimPitch + Math.sin(tm * 0.9) * 0.05,
       eyeRoll: 0, til: -0.25 + Math.sin(tm * 1.1) * 0.12, tilZ: Math.sin(tm * 0.8) * 0.2, shake: 0.004, sink: 0, forkRoll: 0,
     };
     if (a === 'move') {
@@ -95,7 +96,7 @@ export function makePallet(look: RobotLook): RobotRig {
     forks.rotation.set(c.tilt, 0, c.forkRoll);
     eye.rotation.set(c.eyePitch, c.eyeYaw, c.eyeRoll);
     tiller.rotation.set(c.til * 0.12, 0, c.tilZ * 0.08);
-    wheelsR.rotation.x = spin; wheelsF.rotation.x = spin * 1.54;
+    wheelsR.rotation.x = spin; wheelsF.rotation.x = spin;
     poseRams();
     const revs = Math.min(1, pose.speed * 0.12 + (a === 'windup' || a === 'roar' ? 0.8 : 0) + (a === 'attack' ? 1 : 0.12));
     flap.rotation.x = a === 'death' ? 0 : -revs * (0.5 + Math.sin(tm * 43) * 0.3);

@@ -17,7 +17,7 @@ export function foundryFinish(mat: ModelMaterial, metres: number) {
       .replace('#include <common>', `#include <common>
         varying vec2 vCasting;
         float flake, pitting, foundryMetal, castRelief;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
         vec4 deposit = texture2D(uNoise,vCasting*.74);
         vec4 grain = texture2D(uNoise,vCasting*2.31+vec2(.24,.61));
         float paint = smoothstep(.12,.29,vMR.x)*(1.0-smoothstep(.60,.81,vMR.x));

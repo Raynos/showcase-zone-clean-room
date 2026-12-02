@@ -1,7 +1,10 @@
 """Brasswick freight crawler. Axle, fork carriage and work-light sockets are used in combat."""
 import math
 
-from lib.kit import Model, PI
+import numpy as np
+
+from lib.kit import Model, PI, SLOTS, SURF
+from lib.paint import smooth, vnoise
 from robots.foundry import bronze, casting
 
 TEX = 1024
@@ -40,34 +43,96 @@ def track(m, side):
             m.darkmetal(texel=.9)
             m.box(.289,.027,length/count*.83,at=(x,y+(yy-y)*t,z+(zz-z)*t),
                   rot=(-math.atan2(yy-y,zz-z),0,0),bevel=.005)
-    # A recessed side frame occludes the solid low-detail belt's end cap.
-    m.panel('body2',texel=1.15)
-    m.prism([(-.407,-.112),(-.313,-.169),(.322,-.169),(.426,-.05),(.386,.123),(.214,.151),(-.279,.148),(-.413,.068)],
-            .035,at=(x+side*.146,.248,-.52),rot=(0,PI/2,0),bevel=.012)
-    for z,r in ((-.745,.161),(-.52,.101),(-.29,.161)):
-        casting(m)
-        m.cyl(r,r,.042,16,at=(x+side*.172,.248,z),rot=(0,0,PI/2),bevel=.013)
-        bronze(m)
-        m.torus(r*.83,.011,16,5,at=(x+side*.195,.248,z),rot=(0,0,PI/2))
-        pin(m,x+side*.205,.248,z,r*.36,.045)
+    # The folded keeper rail sits behind the wheels, below the track's return run.
+    # A narrow rail leaves daylight around the reduction hubs.
+    casting(m)
+    m.prism([(-.37,-.05),(-.25,-.09),(.29,-.084),(.39,.038),(.34,.071),(-.30,.076)],
+            .038,at=(x+side*.146,.256,-.52),rot=(0,PI/2,0),bevel=.009)
+    m.strut((x+side*.169,.30,-.73),(x+side*.168,.386,-.40),.032,.044,8)
+    m.strut((x+side*.169,.386,-.40),(x+side*.169,.279,-.28),.044,.032,8)
+    pin(m,x+side*.181,.386,-.40,.044,.064)
+    m.fixed(0x575a53,surf='metal',metal=.71,rough=.67)
+    m.cyl(.092,.096,.07,12,at=(x+side*.164,.229,-.52),rot=(0,0,PI/2),bevel=.008)
+    pin(m,x+side*.183,.229,-.52,.039,.07)
+
+
+def drive_wheel(m, side, driven):
+    # The keyed sprocket and dished idler turn on their real axle bones.
+    x=side*.857
+    m.push(at=(x,0,0),rot=(0,0,-side*PI/2))
+    m.fixed(0x55594f,surf='metal',metal=.73,rough=.59)
+    m.lathe([(.141,0),(.16,.007),(.162,.031),(.15,.041),(.123,.041),
+             (.117,.021),(.084,.015),(.065,.042),(.055,.053)],18)
+    if driven:
+        # Teeth enter the chain, leaving the outer lip exposed.
+        for j in range(9):
+            a=j*2*PI/9
+            m.box(.044,.040,.043,at=(.159*math.cos(a),.009,.159*math.sin(a)),
+                  rot=(0,-a,0),bevel=.006)
+    bronze(m)
+    m.torus(.142,.007,18,4,at=(0,.041,0))
+    m.fixed(0x878373,surf='metal',metal=.76,rough=.59)
+    m.cyl(.051,.058,.032,8,at=(0,.056,0),bevel=.005)
+    for j in range(5):
+        a=j*2*PI/5
+        # Webs carry rim load into the hub; their lit edges describe rotation.
+        m.strut((.056*math.cos(a),.041,.056*math.sin(a)),
+                (.122*math.cos(a+.17),.035,.122*math.sin(a+.17)),.017,.010,5,lod=1)
+        m.bolt((.088*math.cos(a+.46),.029,.088*math.sin(a+.46)),.011,(0,1,0))
+    m.pop()
+
+
+def pressed_sections(m, rings):
+    # These right/left mirrored concave sections lie in ascending Z planes.
+    # The surface winding is known; asking the modeller to infer "inside"
+    # independently on each sliver of a folded sheet can invert its lit face.
+    first=rings[0]
+    n=len(first)
+    area=sum(first[i][0]*first[(i+1)%n][1]-first[(i+1)%n][0]*first[i][1] for i in range(n))
+    if area<0:
+        rings=[row[::-1] for row in rings]
+    faces=[tuple(reversed(range(n)))]
+    for k in range(len(rings)-1):
+        for i in range(n):
+            j=(i+1)%n
+            faces.append((k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i))
+    faces.append(tuple(range((len(rings)-1)*n,len(rings)*n)))
+    m.mesh([point for row in rings for point in row],faces,smooth=False,recalc=False)
 
 
 def shoe(m, x):
-    # Constant bearing surface and a drawn-down nose, forged in one length.
-    m.fixed(0x8d8272,surf='metal',metal=.72,rough=.58,texel=1.5)
-    m.loft([[(x+w*px,y,z) for px,y in ((-1,h),(1,h),(1,-.016),(-1,-.016))]
-             for z,w,h in ((.17,.104,.13),(.36,.096,.103),(.64,.092,.091),
-                           (1.19,.099,.064),(1.42,.088,.014))],smooth=False)
+    # One folded U-section around a through-slot for the fork's load roller.
+    # Each station gives the outside width, inner opening and top bearing height.
+    stations=((.19,.101,0,.130),(.31,.102,0,.142),(.39,.099,0,.115),
+              (.65,.092,0,.084),(.733,.094,.043,.083),(.77,.096,.055,.084),
+              (.927,.092,.055,.078),(.97,.089,.039,.071),(1.01,.089,0,.064),
+              (1.21,.08,0,.044),(1.365,.068,0,.017),(1.43,.049,0,-.002))
+    for side in (-1,1):
+        m.fixed(0x787b71,surf='metal',metal=.72,rough=.63,texel=1.55)
+        rings=[]
+        for z,w,gap,h in stations:
+            bevel=min(.015,(h+.025)*.33)
+            # Slightly truncate the center-facing bevel where the two halves meet.
+            inner_bevel=min(gap,.007)
+            cross=((gap,-.019),(w-.009,-.025),(w,-.008),(w,h-bevel),
+                   (w-bevel,h),(gap+inner_bevel,h),(gap,h-inner_bevel-.001))
+            rings.append([(x+side*px,y,z) for px,y in cross])
+        pressed_sections(m,rings)
+    m.fixed(0x5c5547,surf='metal',metal=.64,rough=.67)
+    m.cyl(.075,.075,.099,12,at=(x,.004,.848),rot=(0,0,PI/2),bevel=.009)
+    m.fixed(0x8e9083,surf='metal',metal=.79,rough=.48)
+    m.strut((x-.10,.011,.848),(x+.10,.011,.848),.021,.021,8)
+    # Forged heel and keyed pivot support the carriage.
     casting(m)
-    m.prism([(-.112,.015),(.112,.015),(.094,.225),(.04,.277),(-.076,.24)],
+    m.prism([(-.112,.016),(.122,.016),(.103,.195),(.051,.268),(-.063,.248),(-.116,.143)],
             .17,at=(x,0,.29),rot=(0,PI/2,0),bevel=.016)
     pin(m,x,.189,.30,.057,.235)
-    m.paint('body',texel=1.15)
-    m.box(.159,.013,.29,at=(x,.092,.615),rot=(.052,0,0),bevel=.003)
-    casting(m)
-    for z,h in ((.4,.105),(.72,.091),(1.10,.074)):
-        for s in (-1,1):
-            m.bolt((x+s*.061,h,z),.013,(0,1,0))
+    for side in (-1,1):
+        m.mat(slot='body',surf='paint',metal=.35,rough=.66,emit=0,texel=1.25)
+        m.prism([(-.120,.008),(.164,.009),(.098,.053),(-.072,.117),(-.12,.096)],
+                .018,at=(x+side*.096,.070,.394),rot=(0,-PI/2,0),bevel=.003)
+        m.darkmetal()
+        m.bolt((x+side*.107,.140,.335),.016,(side,0,0))
 
 
 def arch_station(z,width,top,bottom):
@@ -80,17 +145,28 @@ def shell(m):
     # Four overlapping pressed plates step down from the rear counterweight to the nose.
     spans=[(-.85,-.53,.47,.52,1.08,1.12),(-.56,-.23,.51,.49,1.14,1.07),
            (-.26,.12,.485,.385,1.07,.88),(.085,.39,.37,.22,.90,.54)]
+    def skirt(z,w,h,hem,side,flare):
+        # This half-shell is hollow. The folded edge ends above the ram and the
+        # split down the bonnet opens onto the center spine and its mounting frame.
+        return [(side*w*u,hem+(h-hem)*v,z) for u,v in
+                ((.19,.991),(.35,1),(.62,.92),(.84,.71),(flare,.45),
+                 (flare+.015,.08),(flare-.003,0),(flare-.065,.065),
+                 (flare-.06,.43),(.79,.68),(.59,.865),(.34,.94),(.19,.93))]
     for k,(z0,z1,w0,w1,h0,h1) in enumerate(spans):
-        m.panel('body' if k in (0,2) else 'body2',texel=1.55)
-        m.loft([arch_station(z0,w0*.94,h0-.045,.36),arch_station(z0+.032,w0,h0,.35),
-                arch_station(z1-.037,w1,h1,.28),arch_station(z1,w1*.97,h1-.026,.30)])
         for s in (-1,1):
-            casting(m)
-            m.tube([(s*w0*.55,h0-.083,z0+.015),(s*w0*.57,h0-.052,z0+.075),
-                    (s*w1*.55,h1-.065,z1-.025)],.017,6)
+            # Folded enamel over an iron return flange. The cutouts get deeper
+            # toward the fork bearing; looking through exposes the linkage below.
+            mat='body2' if k==0 else 'body'
+            m.mat(slot=mat,surf='panel',metal=.34,rough=.72,emit=0,texel=1.8)
+            low0=[.59,.69,.62,.48][k]
+            low1=[.66,.64,.51,.40][k]
+            pressed_sections(m,[skirt(z0,w0*.98,h0-.035,low0+.035,s,.95),
+                    skirt(z0+.025,w0,h0,low0,s,.99),
+                    skirt(z1-.070,w1,h1,low1,s,1.01),
+                    skirt(z1,w1*.97,h1-.017,low1+.065,s,.91)])
             bronze(m)
-            for z,w,h in ((z0+.065,w0,h0),(z1-.063,w1,h1)):
-                m.bolt((s*w*.70,h-.109,z),.021,(s*.48,.87,0))
+            for z,w,h,low in ((z0+.06,w0,h0,low0),(z1-.086,w1,h1,low1)):
+                m.bolt((s*w*.72,low+(h-low)*.836,z),.019,(s*.48,.87,0))
     # Structural cheeks are open below the cowl.
     for s in (-1,1):
         casting(m)
@@ -117,6 +193,58 @@ def shell(m):
             casting(m)
             m.box(.041,.025,.12,at=(s*(.414+i*.009),.784-i*.046,-.43),rot=(0,0,-s*.57),bevel=.005)
 
+
+
+def post(rgba, gb, cover):
+    # Atlas-space wear follows the stamped part in all poses and at both LODs.
+    # The panel station boundaries are real overlapping hems; their uphill side
+    # retains dirt while the exposed outward corner loses paint under load.
+    pos=gb['pos']
+    x,y,z=pos.transpose(2,0,1)
+    nx,ny,_=gb['nor'].transpose(2,0,1)
+    surf,slot=(np.rint(gb['ids'][...,i]).astype(int) for i in range(2))
+    enamel=(surf==SURF['panel']) & np.isin(slot,[SLOTS.index('body'),SLOTS.index('body2')])
+    hood=enamel & (y>.40) & (np.abs(x)<.57) & (z>-.87) & (z<.40)
+    grain=vnoise(pos,(43,32,41),12)
+    speck=vnoise(pos,(118,72,64),39)
+    rub=vnoise(pos,(69,18,8),17)
+    seam=np.min(np.stack([abs(z-end) for end in (-.53,-.23,.12,.386)]),axis=0)
+    contact=(1-smooth(.004,.065,seam))*(.58+.50*np.abs(nx)) + .48*smooth(.66,.96,abs(nx))
+    chip=hood*smooth(.61,.77,contact*(.54*grain+.46*rub)+.32*speck)
+    # Chipped enamel reveals neutral metal through the same alpha-as-coverage
+    # convention as the shared painter. Preserve baked contact shadows.
+    ao=.45+.55*np.minimum(gb['ao'][...,0],gb['ao'][...,1]*.5+.5)
+    # Folded stock is thinner than the shared bevel probe. On such panels
+    # its inside-AO test describes sheet thickness, not missing paint.
+    # Recover enamel across the field and wear it only along real load paths.
+    guard=(surf==SURF['paint']) & (abs(x)>.55) & (y>.35) & (z<-.10)
+    heel=(surf==SURF['paint']) & (abs(x)>.40) & (y<.28) & (z>.18)
+    sheet=hood | guard | heel
+    broad=vnoise(pos,(7,4,7),11)
+    old_chip=sheet*(1-rgba[...,3])
+    pigment=(.84+.09*broad+.055*grain-.07*(1-ny))*ao
+    rgba[...,:3]=rgba[...,:3]*(1-old_chip[...,None])+pigment[...,None]*old_chip[...,None]
+    rim_rub=smooth(.61,.76,grain*.62+rub*.38+.12*abs(nx))
+    chip=np.maximum(chip,(guard | heel)*rim_rub)
+    bare=(.38+.16*grain+.07*speck)*ao
+    rgba[...,:3]=rgba[...,:3]*(1-chip[...,None]) + bare[...,None]*np.array([1.04,1.015,.94])*chip[...,None]
+    rgba[...,3]=np.where(sheet,1-.96*chip,rgba[...,3])
+    # Paired worn inventory marks stamped across the crown of the second plate.
+    ax=np.abs(x)
+    stamp=(smooth(.173,.18,ax)*(1-smooth(.276,.283,ax))*smooth(.73,.9,ny)*
+           ((abs(z+.423)<.014)|(abs(z+.475)<.009))*hood*
+           smooth(.19,.59,grain*.65+speck*.35)*(1-chip))
+    rgba[...,:3]=rgba[...,:3]*(1-stamp[...,None]) + np.array([.78,.755,.67])*ao[...,None]*stamp[...,None]
+    rgba[...,3]*=1-stamp*.91
+    # The fork nose and two longitudinal load paths stay rubbed bright. Scale
+    # sits between those tracks, especially at the heel where the load stops.
+    lateral=abs(abs(x)-.4)
+    fork=(surf==SURF['metal']) & (z>.32) & (z<1.405) & (y<.22) & (lateral<.108) & (ny>.60)
+    face=(smooth(.042,.082,lateral)*.62 + smooth(.92,1.38,z)*.53 + rub*.34)
+    abrasion=fork*smooth(.42,.95,face)*(.55+.35*speck)
+    steel=(.56+.12*rub+.06*speck)*ao
+    rgba[...,:3]=rgba[...,:3]*(1-abrasion[...,None])+steel[...,None]*np.array([1.015,1.005,.961])*abrasion[...,None]
+    return rgba
 
 def make():
     m=Model('pallet')
@@ -181,16 +309,24 @@ def make():
     for name,z in (('wheelsR',-.74),('wheelsF',-.29)):
         m.bone(name,'truck',(0,.248,z))
         for s in (-1,1):
-            m.steel(texel=.65)
-            for j in range(3):
-                a=j*2*PI/3
-                m.bolt((s*.949,.074*math.sin(a),.074*math.cos(a)),.018,(s,0,0))
+            drive_wheel(m,s,name=='wheelsR')
     # Rank is legible in outline and livery; hardware follows the body which carries it.
     m.bone('opt_elite','truck',(0,0,0))
     for s in (-1,1):
-        m.panel('body2',texel=1.1)
-        m.prism([(-.3,-.08),(.20,-.11),(.32,-.005),(.23,.12),(-.22,.14)],.055,
-                at=(s*.88,.448,-.53),rot=(0,PI/2,0),bevel=.015)
+        # Bent walking-board over the chain: adequate clearance for the upper
+        # run, flared return over the idler, open below for servicing both hubs.
+        m.mat(slot='body2',surf='paint',metal=.41,rough=.68,emit=0,texel=1.15)
+        pressed_sections(m,[[(s*(.71+w*u),top-drop,z) for u,drop in
+                             ((-.95,.022),(-.91,0),(.73,0),(1,.028),(1,.078),
+                              (.95,.083),(.92,.039),(.70,.015),(-.89,.016))]
+                            for z,top,w in ((-.92,.408,.14),(-.79,.519,.158),
+                                            (-.69,.534,.168),(-.365,.534,.166),
+                                            (-.226,.506,.15),(-.15,.419,.136))])
+        for z in (-.735,-.345):
+            casting(m)
+            m.strut((s*.856,.385,z),(s*.837,.511,z),.018,.023,6)
+            m.steel()
+            m.bolt((s*.840,.502,z),.016,(s,0,0))
     m.bone('opt_rare','truck',(0,0,0))
     bronze(m)
     for s in (-1,1):
