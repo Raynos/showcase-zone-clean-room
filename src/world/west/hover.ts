@@ -9,6 +9,7 @@ import { kilnWorks, KILN_PASSAGE } from './park-kiln';
 import { boardShopMechanism, chargingRack, timingStand } from './park-boardshop';
 import { cartwayArch } from './park-gate';
 import { weighbridgeYard, startWeighbridge } from './park-weighhouse';
+import { bowlTransition, pouredTransition, returnWall } from './park-transitions';
 import { parkFloor } from './park-apron';
 import { jumpDeck, pipeAbutments } from './park-ramps';
 import { grindBar, parkLights } from './parkworks';
@@ -24,7 +25,7 @@ import { B, PARK, PI, TAU, Tri, addPatch, arcRun, courseSign, featToWorld, gridP
 const HP = PADS.hover;
 const tri = new Tri();
 const SESSION = 60;
-const CONCRETE = 0xb9b09a, DECK = 0x847e6b, WOOD = 0xa48361;
+const DECK = 0x847e6b, WOOD = 0xa48361;
 
 /** Transition node offsets from the flat (denser where it curves most). */
 function arcNodes(R: number, n = 11): number[] {
@@ -46,7 +47,8 @@ function rectSkirt(xs: number[], zs: number[], f: (x: number, z: number) => numb
 
 function buildFeat(g: Geo, f: Feat) {
   const base = PARK.base, p = f.p;
-  const top = (patch: Patch, color: number, layer: number, uvScale = 0.3) => { addPatch(g, patch, { color, layer, uvScale }); tri.add(patch, f.cx, base, f.cz, f.yaw); };
+  const contact = (patch: Patch) => tri.add(patch, f.cx, base, f.cz, f.yaw);
+  const top = (patch: Patch, color: number, layer: number, uvScale = 0.3) => { addPatch(g, patch, { color, layer, uvScale }); contact(patch); };
   const side = (patch: Patch, color: number = PAL.slateDark, layer: number = T.PANEL) => { addPatch(g, patch, { color, layer, uvScale: 0.4, grad: 0.75 }); tri.add(patch, f.cx, base, f.cz, f.yaw); };
   g.at(f.cx, base, f.cz, f.yaw, () => {
     if (f.kind === 'kicker') {
@@ -80,22 +82,21 @@ function buildFeat(g: Geo, f: Feat) {
       side(rectSkirt(xs, zs, f.f, { x0: true, x1: true }), PAL.orangeDeep, T.PANEL);
       for (const sx of [-1, 1]) g.box(0.14, 0.14, p.L - p.ramp * 2, { at: [sx * (f.hx - 0.05), p.H + 0.02, 0], color: PAL.steel, layer: T.METAL });
     } else if (f.kind === 'quarter') {
-      const w = f.hx * 2, xs = [...arcNodes(p.R).map((d) => -f.hx + d), f.hx], zs = range(-f.hz, f.hz, 6);
+      const xs = [...arcNodes(p.R).map((d) => -f.hx + d), f.hx], zs = range(-f.hz, f.hz, 6);
       const nA = xs.length - 1;
-      top(gridPatch(xs.slice(0, nA), zs, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
+      const curve = xs.slice(0, nA);
+      contact(gridPatch(curve, zs, f.f));
+      pouredTransition(g, f, curve);
       top(gridPatch(xs.slice(nA - 1), zs, f.f), DECK, T.PLATE, 0.4);
-      side(rectSkirt(xs, zs, f.f, { x1: true, z0: true, z1: true }), PAL.slateDark, T.PANEL);
+      side(rectSkirt(xs, zs, f.f, { x1: true, z0: true, z1: true }), 0x827e72, T.CONCRETE);
       g.cyl(0.075, 0.075, p.L, 8, { at: [-f.hx + p.run, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: 0xb49a75, layer: T.METAL });
-      // back rail with a banner panel
-      for (let i = 0; i <= 4; i++) g.box(0.1, 1.1, 0.1, { at: [f.hx - 0.08, p.H + 0.55, -f.hz + (i / 4) * p.L], color: PAL.slateDark, layer: T.METAL });
-      g.box(0.08, 0.1, p.L, { at: [f.hx - 0.08, p.H + 1.1, 0], color: PAL.slateDark, layer: T.METAL });
-      g.box(0.06, 0.7, p.L - 0.6, { at: [f.hx - 0.08, p.H + 0.6, 0], color: PAL.orange, layer: T.CANVAS, uvScale: 0.6 });
-      void w;
+      returnWall(g, f);
     } else if (f.kind === 'pipe') {
       const W1 = p.F, W2 = p.F + p.run, W3 = W2 + p.deck, W4 = f.hx, zs = range(-f.hz, f.hz, 14);
       const tr = arcNodes(p.R);
       const mid = [...tr.slice().reverse().map((d) => -W1 - d), ...range(-W1, W1, 4).slice(1, -1), ...tr.map((d) => W1 + d)];
-      top(gridPatch(mid, zs, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
+      contact(gridPatch(mid, zs, f.f));
+      pouredTransition(g, f, mid);
       for (const sx of [-1, 1]) {
         const dk = sx < 0 ? [-W3, -W2] : [W2, W3], bk = sx < 0 ? [-W4, -W3] : [W3, W4];
         top(gridPatch(dk, zs, f.f), DECK, T.PLATE, 0.4);
@@ -113,7 +114,9 @@ function buildFeat(g: Geo, f: Feat) {
       for (const sz of [-1, 1]) g.box(W1 * 2, 0.02, 0.3, { at: [0, 0.02, sz * (f.hz - 0.4)], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
     } else if (f.kind === 'bowl') {
       const r0 = p.F, r1 = p.F + p.run, r2 = r1 + p.deck, r3 = p.Rout, seg = 44;
-      top(polarPatch([0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map((d) => r0 + d)], seg, f.f), CONCRETE, T.YARD_CONCRETE, 0.2);
+      const radii = [0, r0 * 0.5, r0, ...arcNodes(p.R).slice(1).map(d => r0 + d)];
+      contact(polarPatch(radii, seg, f.f));
+      bowlTransition(g, f, radii);
       top(polarPatch([r1, r2], seg, f.f), DECK, T.PLATE, 0.4);
       top(polarPatch([r2, r2 + (r3 - r2) * 0.5, r3], seg, f.f), WOOD, T.PLANKS, 0.5);
       g.torus(r1, 0.08, 6, 44, { at: [0, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: BRASS, layer: T.METAL });
