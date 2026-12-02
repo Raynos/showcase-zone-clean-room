@@ -32,6 +32,12 @@ The grid samples **100 locations**, one at the centre of each 50 × 50 m square 
 | [Northeast](survey-east-north.jpg) | 25 / 25 | The northern courts, signal yard and approach to the Slagworks have new masonry, cliffs and instruments. Rivet Row still has broad empty yards. |
 | [Southeast](survey-east-south.jpg) | 25 / 25 | The gate, dock approaches and survey heights show changes to the landscape. This survey predates the Pallet Docks berth rebuild shown below. Large patches of the Slagworks still look uniformly wet. |
 
+### Western proof range
+
+The firing gallery has slate roofing, timber firing bays and a stone stair up to the wall walk. At the butts, a weighted signal shows a registered hit. The moving target runs on two rails. The gallery, bench and butts are shown from matched player-height cameras, alongside the earlier R1 overview and concept. [Proof range comparison](proof-range.jpg)
+
+In Chromium at desktop and phone viewport sizes, rifle shots registered on all nine targets, including the moving carriage. Both runs awarded the long-shot credit, raised and reset both signals and registered ten hits in Target Rush in 14.75 seconds. The runs used staged starting positions and aim. Both stair routes reached their collectible cogs. The standard phone overview still crops the firing gallery. [Phone overview](../media/zone/west-range-p.jpg) · [Desktop overview](../media/zone/west-range-d.jpg)
+
 ### Hoverboard Park
 
 The latest park capture uses the same entrance camera as the earlier western comparison. Each concrete pour has its own chipped edges, aggregate and joint. The five grind rails follow the paths used by the board, with wear along their crowns. The reflectors pivot in iron yokes above the fence. In a phone-viewport trick session, the rider traveled 38.8 m, held a Flat Bar grind for 1.8 seconds and banked 1,430 points. The western cliff still fills much of the background. [Play view](../media/zone/west-hover-park-p.jpg) · [Target painting](targets/zone--west-hover-park.webp) · [Concrete scan by Rob Tuytel](https://polyhaven.com/a/concrete_floor_damaged_01)
@@ -55,6 +61,14 @@ Forklift Union uses the same eight Pallet Jacks over three waves. Their former e
 Red shale and pale sandstone run through the eastern rim. Gullies between the nearer ribs reveal six tableland summits beyond the boundary. Dry grass and flowers follow the soil around the survey path. On the approach, a small timber tripod suspends a brass bob over the dial. Beyond it the Great Plumb stands on three masonry piers, with banded spars and two hanging survey standards. [Survey approach in play](../media/zone/plumb-heights-p.jpg) · [Benchmark Camp](../media/zone/outpost-benchmark-d.jpg) · [Survey concept](targets/zone--plumb-heights.webp)
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
+
+### Rivet Row
+
+Rook crosses the plate-wagon spur on setts laid between the rails. Three frames sit in assembly jigs beneath a hoist runway. A finishing press occupies the last bay. The approach walk from Pell crossed the rails and reached the camp over 67.8 m. A level-14 character struck a camp Riveter’s drum and then its eye. Calibration advanced from zero to one of two at the second hit. The character finished at 347 of 484 HP. Repeating the drum hit and finishing with a body shot gave no additional credit. The foreground crossing and press have changed considerably. The cliffs and broad yard still lack the depth of the target. [R1, current yard, target and both hits](rivet-works.jpg)
+
+### Gauntlet, Court III
+
+Through the arch from Court II, a recessed fanlight and iron doors face the player across the final court. The shift bell hangs above the north wall. Its clapper sounds a positional toll when it strikes the moving bell. The fifth wave and victory both start a ringing sequence. The camera stays on the fight, so the player hears the bell and can look up to see it. During a 27-second night test at the stage and entrance, all ten final-wave enemies moved and stayed clear of the stage. The run used scripted clears of earlier waves and an invulnerable player to hold the camera position. Court I is the closest R1 camera. The Court III comparison uses matched player positions at the entrance and west wall. [Court III approach, bell and night fight](court-three.jpg)
 
 ### Training Vault
 

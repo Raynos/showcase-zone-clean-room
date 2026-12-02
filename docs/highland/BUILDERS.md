@@ -11,6 +11,15 @@ The [approved quarry](approved-quarry.webp) sets the art direction. The [regiona
 
 The coordinator and two Astra builders use the three Codex CLI slots. Fable has the Gauntlet assignment. Each builder works in a separate Git worktree of this repository. The coordinator keeps the overall weekly Codex reserve at 1%.
 
+## Integrated batch
+
+| Delivery | Branch commits in main | Play evidence |
+| --- | --- | --- |
+| Western proof range | `e7ddd5e`, `67f3e6a`, `284f1f6` | [R1 and three matched player views](proof-range.jpg). All nine targets and ten Target Rush hits registered in both tested viewports. The west builder has moved to the riding circuit. |
+| Rivet Row | `8071c90`, `6a97e87` | [Yard, approach and calibration](rivet-works.jpg). A drum hit followed by an eye hit advanced Pell’s quest. The east builder has moved to the Slagworks. |
+| Court III | `6b0d7c6`, `e98a4e6`, `939f4e5`, `6239c5a` | [Passage, bell and final wave](court-three.jpg). The follow-up checks the gateway from the Court II side. |
+| Crate Titan | `8b2ba70`, `d1d9a44` | [Five matched game views](machines/titan-firebox.jpg). The test exercised two, three and four vent sectors and checked damage on either side of a sector boundary. |
+
 ## Following the first deliveries
 
 - **West.** Inspect the routes between the range, riding circuit and lake at player height. Carry the next rebuild into the sparsest approach seen on that walk.
