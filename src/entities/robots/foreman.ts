@@ -88,6 +88,8 @@ export function makeForeman(look: RobotLook): RobotRig {
       tg.liftL = Math.max(0, s) * 0.14; tg.liftR = Math.max(0, -s) * 0.14; tg.blast = 0.5 + Math.sin(tm * 9) * 0.3;
       tg.kL = Math.max(0, s) * 0.3; tg.kR = Math.max(0, -s) * 0.3; tg.eL = -0.4; tg.jaw = 0.22 + Math.sin(tm * 26) * 0.04;
     }
+    b.deadlineHand.rotation.z = (1 - 2 * (pose.deadline ?? 0)) * 132 * Math.PI / 180;
+    b.overtimeFlag.rotation.x = pose.overtime ? Math.PI : 0;
     const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' ? 26 : 13);
     all.rotation.x = c.fall * 1.5;
     all.position.y = -c.sink + c.fall * 0.45;

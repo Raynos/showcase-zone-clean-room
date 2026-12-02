@@ -23,7 +23,7 @@ Palette extras set by foreman.ts: top = jacket, top2 = hard hat, bottom = trouse
 import math
 
 from lib.kit import Model, PI
-from robots import foundry
+from robots import foreman_instruments, foundry
 
 TEX = 1024
 BUILD = dict(ao_dist=0.7, edge_dist=0.06, edge_w=0.009, scale=3.0, chip=0.8)
@@ -152,14 +152,7 @@ def make():
         for x,y in ((.19,.45),(.48,.57),(.45,1.12),(.20,1.19)):
             foundry.bronze(m)
             m.bolt((side*x,y,.49-.13*x),.028,(0,0,1))
-    # A small mechanical pressure gauge below the neck has an independent
-    # ivory dial, pointer and aged brass rim.
-    foundry.bronze(m)
-    m.cyl(.131,.131,.086,16,at=(0,1.13,.486),rot=(PI/2,0,0))
-    foundry.ceramic(m)
-    m.cyl(.104,.104,.008,16,at=(0,1.13,.532),rot=(PI/2,0,0))
-    foundry.casting(m)
-    m.strut((0,1.13,.540),(.040,1.203,.540),.012,.004,5)
+    foreman_instruments.deadline_clock(m)
     for y in (.54,.64,.74,.84):
         m.paint('body2',texel=.7)
         m.box(.20,.042,.11,at=(0,y,.423),rot=(-.19,0,0),bevel=.012)
@@ -215,17 +208,8 @@ def make():
     m.bone('head', 'torso', (0, 1.46, 0.06))
     m.mat(slot='steel', surf='panel', metal=0.6, rough=0.45, emit=0, texel=1.4)
     m.box(0.66, 0.56, 0.6, at=(0, 0.3, 0), bevel=0.13)
-    # Protective one-piece smoked visor under the brim. Only one slit
-    # and the little glass lens behind it catch the light.
-    foundry.casting(m)
-    m.prism([(-.33,.46),(-.23,.53),(.26,.53),(.34,.46),(.25,.31),(-.25,.31)],
-            .069,at=(0,0,.288),bevel=.021)
-    m.fixed(0x27332e,surf='glass',rough=.22,metal=.38,texel=.8)
-    m.box(.47,.099,.035,at=(0,.412,.339),rot=(-.12,0,0),bevel=.021)
-    m.glow(emit=.39,texel=.7)
-    m.cyl(.043,.043,.021,10,at=(-.139,.41,.359),rot=(PI/2,0,0))
-    foundry.bronze(m)
-    m.torus(.046,.008,12,5,at=(-.139,.41,.374),rot=(PI/2,0,0))
+    foreman_instruments.visor(m)
+    foreman_instruments.whistle(m)
     for side in (-1,1):
         foundry.casting(m)
         m.cyl(.087,.106,.09,12,at=(side*.21,.224,.335),rot=(PI/2,0,0))
@@ -279,11 +263,6 @@ def make():
     m.steel(texel=0.5)
     for s in (-1, 1):
         m.cyl(0.07, 0.07, 0.04, 8, at=(s * 0.385, 0.2, -0.1), rot=(0, 0, PI / 2), lod=1)
-    m.fixed(BRASS, surf='metal', metal=0.9, rough=0.3, texel=0.7)
-    m.cyl(0.07, 0.07, 0.22, 8, at=(0, 0.12, 0.43), rot=(PI / 2, 0, 0))
-    m.cyl(0.1, 0.1, 0.11, 10, at=(0, 0.14, 0.52), rot=(0, 0, PI / 2), bevel=0.015)
-    m.fixed(0x15181d, surf='flat', rough=0.7, texel=0.2)
-    m.box(0.06, 0.02, 0.05, at=(0, 0.235, 0.52), bevel=0, lod=1)
     m.pop()
 
     # ---- beacon: an amber lamp with a spinning reflector -------------------------------------------
