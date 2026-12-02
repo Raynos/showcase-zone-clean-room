@@ -1,6 +1,8 @@
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import type { Chunks } from './chunks';
+import { wagonEntrances } from './wagon-entrances';
+import { wagonTracks } from './wagon-track';
 import { wagonRoof } from './wagon-roof';
 import { buildWagonCrane } from './wagon-crane';
 import { WAGON_HALL } from './layout';
@@ -95,16 +97,16 @@ function repairBay(g: Geo) {
   for (const side of [-1,1]) {
     const x=side*(halfWidth-.86);
     for(let i=0;i<=bays;i++) masonry(g,1.7,.55,1.20,[side*(halfWidth-.42),8.74,-halfLength+bay*i],sill);
-    g.box(.38,.58,2*halfLength+.66,{at:[x,9.29,0],color:iron,layer:T.METAL,col:false});
+    g.box(.38,.58,2*halfLength+.66,{at:[x,9.29,0],color:iron,layer:T.METAL,col:true});
     g.box(.57,.12,2*halfLength+.66,{at:[x,9.62,0],color:iron,layer:T.METAL,col:false});
   }
   const z=-bay;
   for(const offset of [-.65,.65]) {
-    g.box(2*(halfWidth-.86),.72,.22,{at:[0,10.27,z+offset],color:iron,layer:T.METAL,col:false});
+    g.box(2*(halfWidth-.86),.72,.22,{at:[0,10.27,z+offset],color:iron,layer:T.METAL,col:true});
     for(const side of [-1,1]) g.cyl(.24,.24,.14,12,{at:[side*(halfWidth-.86),9.92,z+offset],rot:[0,0,Math.PI/2],color:iron,layer:T.METAL,col:false});
   }
   // The lifting belt runs from the trolley down around a spare axle on cribbing.
-  const loadX=3.05;
+  const loadX=-3.34;
   g.box(1.4,.39,1.65,{at:[loadX,10.65,z],color:0x77684c,layer:T.PLATE,col:false});
   for(const d of [-.43,.43]) g.box(.20,.66,1.30,{at:[loadX+d,10.21,z],color:iron,layer:T.METAL,col:false});
   g.cyl(.43,.43,.76,16,{at:[loadX,10.07,z],rot:[0,0,Math.PI/2],color:iron,layer:T.METAL,col:false});
@@ -140,8 +142,8 @@ export function buildWagonHall(chunks: Chunks) {
   const g=chunks.solid(cx,cz);
   g.at(cx,pad.y,cz,0,()=>{
     g.box(halfWidth*2+.92,.13,halfLength*2+1.22,{at:[0,.035,0],color:0xa79d85,layer:T.PAVER,uvScale:.76,col:true});
+    wagonTracks(g,halfLength);
     for(const side of [-1,1]) {
-      g.box(.105,.055,halfLength*2+1.14,{at:[side*.83,.115,0],color:0x78776d,layer:T.METAL,col:false});
       for(let i=0;i<=bays;i++) {
         const x=side*halfWidth,z=-halfLength+bay*i;
         const pierTop=i>=coverStart&&i<=coverEnd?eave:13.23;
@@ -152,12 +154,13 @@ export function buildWagonHall(chunks: Chunks) {
       for(let i=0;i<bays;i++) g.at(side*halfWidth,0,-halfLength+(i+.5)*bay,side*Math.PI/2,
         ()=>wallBay(g,side<0 && i===2,i>=coverStart && i<coverEnd));
       g.at(0,0,side*halfLength,side>0?0:Math.PI,()=>endWall(g));
-      g.at(side*(halfWidth-1.38),.10,side<0?-4.6:6.4,-side*Math.PI/2,()=>workbench(g,2.85));
+      g.at(side*(halfWidth-1.38),.10,side<0?-2.75:6.4,-side*Math.PI/2,()=>workbench(g,2.85));
       g.at(side*(halfWidth-.47),3.65,bay*1.5,-side*Math.PI/2,()=>wallLantern(g,0xd6b67e,.95));
     }
     crate(g,1.02,{x:4.8,y:.10,z:10.2,col:true});
     repairBay(g);
     wagonRoof(g,backCut,frontCut,bay);
     buildWagonCrane(g);
+    wagonEntrances(g,halfLength,halfWidth);
   });
 }

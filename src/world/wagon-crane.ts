@@ -80,9 +80,7 @@ function mast(g: Geo) {
 
 function receivingWagon(g: Geo) {
   const deck=WAGON_CRANE.wagonTop;
-  for(const x of [-.68,.68]){
-    g.box(.17,.083,4.90,{...cast,at:[x,.16,0]});
-    g.box(.096,.10,4.90,{...edge,at:[x,.24,0]});
+  for(const x of [-.83,.83]){
     for(const z of [-1.23,1.23]){
       g.cyl(.35,.35,.16,16,{...cast,col:true,at:[x,.64,z],rot:[0,0,pi/2]});
       g.cyl(.39,.39,.043,16,{...steel,at:[x-Math.sign(x)*.08,.64,z],rot:[0,0,pi/2]});
@@ -90,13 +88,12 @@ function receivingWagon(g: Geo) {
     }
     g.box(.22,.34,3.64,{...steel,col:true,at:[x,1.02,0]});
   }
-  for(const z of [-1.23,1.23])g.cyl(.09,.09,1.65,12,{...edge,at:[0,.64,z],rot:[0,0,pi/2]});
+  for(const z of [-1.23,1.23])g.cyl(.09,.09,2.01,12,{...edge,at:[0,.64,z],rot:[0,0,pi/2]});
   for(const z of [-1.52,0,1.52])g.box(2.57,.19,.28,{...cast,at:[0,1.20,z]});
   for(let i=0;i<8;i++)g.box(2.62,.185,.438,{...oak,at:[0,deck-.093,(i-3.5)*.445],bevel:.015});
   for(const x of [-1.30,1.30])g.box(.080,.20,3.59,{...steel,at:[x,deck-.11,0]});
   g.colBox(2.69,.185,3.57,{at:[0,deck-.093,0]});
-  for(const z of [-2.24,2.24])for(const x of [-.68,.68])
-    g.box(.24,.27,.24,{...cast,at:[x,.364,z],rot:[.15*Math.sign(z),0,0]});
+
 }
 
 function settingBed(g: Geo) {
@@ -106,6 +103,45 @@ function settingBed(g: Geo) {
     g.box(2.76,.18,.71,{...oak,at:[0,WAGON_CRANE.bedTop-.09,z],col:true});
     for(const x of [-1.20,1.20])g.box(.075,.19,.75,{...cast,at:[x,.774,z]});
   }
+}
+
+/** A fitter can reach the deck from the wheelwright's floor while the
+ * travelling block is high. Its landing bears on the east-wall sill. */
+function inspectionStair(g: Geo, x: number, z: number) {
+  const w=1.14, top=WAGON_CRANE.wagonTop, start=z+4.25, tread=.35, count=7;
+  const landing=start-count*tread, end=z-1.53, rise=(top-.10)/count;
+  for(let i=0;i<count;i++){
+    const y=.10+(i+1)*rise, zz=start-(i+.5)*tread;
+    g.box(w,.116,tread+.006,{...oak,at:[x,y-.058,zz],bevel:.014,col:true});
+    g.box(w+.016,.06,.055,{...edge,at:[x,y-.031,zz+tread/2-.014]});
+  }
+  for(const side of [-1,1]){
+    const xx=x+side*(w*.5-.075);
+    g.beam([xx,.135,start+.04],[xx,top-.11,landing],.14,.22,{...steel,col:true});
+    g.box(.16,.21,landing-end+.18,{...steel,at:[xx,top-.185,(landing+end)/2]});
+  }
+  const boards=9;
+  for(let i=0;i<boards;i++){
+    const d=(landing-end)/boards;
+    g.box(w,.146,d-.011,{...oak,at:[x,top-.073,landing-(i+.5)*d],bevel:.010,col:true});
+  }
+  const inner=x-w*.5, outer=x+w*.5;
+  for(const zz of [landing+.026,z-.17,end+.075]){
+    g.box(.14,.53,.28,{...cast,at:[6.44,top-.45,zz],bevel:.023});
+    g.beam([6.44,top-.21,zz],[inner+.045,top-.21,zz],.14,.18,steel);
+    g.beam([6.42,.70,zz],[inner+.10,top-.23,zz],.11,.13,steel);
+  }
+  // Leave the long west edge clear where the flatbed meets the landing.
+  for(const [zz,y] of [[start-.15,.10+rise],[landing,top],[end+.03,top]]){
+    g.box(.083,.94,.083,{...steel,at:[outer-.050,y+.45,zz],col:true});
+    g.box(.165,.06,.17,{...cast,at:[outer-.050,y+.028,zz]});
+  }
+  const xx=outer-.050;
+  g.beam([xx,.10+rise+.91,start-.15],[xx,top+.91,landing],.080,.080,edge);
+  g.beam([xx,top+.91,landing],[xx,top+.91,end-.03],.080,.080,edge);
+  g.box(.081,.93,.081,{...steel,at:[inner+.032,top+.445,end+.03],col:true});
+  g.box(w,.075,.075,{...edge,at:[x,top+.91,end+.03],col:true});
+  g.box(w,.095,.064,{...steel,at:[x,top+.056,end+.03],col:true});
 }
 
 function controls(g: Geo) {
@@ -126,6 +162,7 @@ export function buildWagonCrane(g: Geo) {
   g.at(c.x,0,c.z,0,()=>mast(g));
   const [wx,wz]=landingPoint(c.wagonAngle),[bx,bz]=landingPoint(c.bedAngle);
   g.at(wx,0,wz,0,()=>receivingWagon(g));
+  inspectionStair(g,wx+1.91,wz);
   g.at(bx,0,bz,0,()=>settingBed(g));
   g.at(c.panelX,0,c.panelZ,0,()=>controls(g));
 }
