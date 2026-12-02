@@ -9,7 +9,8 @@ import { T } from '../../gfx/textures';
 import { Course } from '../../systems/world';
 import { PADS, PAL } from '../layout';
 import { barrel, bench, cloth, crate, crateStack, hayBale, lampPost, pixelText } from '../props';
-import { accessLadder as ladder, landing, landingRail as rail, nestFrame, quarryFace, ropeAnchor, scrambleHolds, wallHead, windingTower, yardBoard } from './climb-works';
+import { accessLadder as ladder, landing, landingRail as rail, nestFrame, ropeAnchor, wallHead, windingTower, yardBoard } from './climb-works';
+import { crestSills, quarryFace, scrambleHolds } from './quarry-rock';
 import { arch, dynMesh, kit, near, placePlayer } from './kitA';
 
 /**
@@ -44,19 +45,20 @@ export function build(game: Game) {
 
   // ---- practice boulder ----
   g.at(BOULDER.x, Y, BOULDER.z, 0, () => {
-    quarryFace(g, BOULDER.d, BOULDER.w, BOULDER.h + 0.12, rng);
+    quarryFace(g, game.physics, true, BOULDER.h + 0.12);
     g.at(BOULDER.d / 2 + 0.07, 0, 0, Math.PI / 2, () => scrambleHolds(g, BOULDER.w - 0.2, BOULDER.h, rng));
-    g.at(-BOULDER.d / 2 - 0.03, 2.2, 0, -Math.PI / 2, () => {
-      g.box(2.14, 0.48, 0.20, { color: OAK, layer: T.TIMBER });
-      g.at(0, 0, 0.11, 0, () => pixelText(g, 'WARM-UP', 0.056, { color: PAL.cream }));
+    g.at(-2.4, 0, -2.25, -Math.PI / 2 + 0.3, () => {
+      g.box(0.18, 1.31, 0.16, { at: [0, 0.63, 0], color: OAK, layer: T.TIMBER, col: true });
+      g.box(1.57, 0.36, 0.12, { at: [0, 1.12, 0.10], color: OAK, layer: T.TIMBER });
+      g.at(0, 1.12, 0.17, 0, () => pixelText(g, 'WARM-UP', 0.037, { color: PAL.cream }));
     });
-    g.at(-2.3, 0, -1.4, 0.3, () => { hayBale(g); hayBale(g, { x: 0.2, z: 1.2, ry: 0.5 }); hayBale(g, { y: 0.75, z: 0.5, ry: 0.2 }); });
   });
 
   // ---- Tower A: scramble wall on the east face, ladder on the south face ----
   g = chunks.solid(A.x, A.z);
   g.at(A.x, Y, A.z, 0, () => {
-    quarryFace(g, A.half * 2, A.half * 2, A.h - 0.18, rng);
+    quarryFace(g, game.physics, false, A.h - 0.55);
+    crestSills(g, A.h);
     g.at(A.half + 0.02, 0, 0, Math.PI / 2, () => scrambleHolds(g, A.half * 2 - 0.3, A.h - 0.18, rng));
     g.push().translate(0, 0, A.half + 0.0); ladder(g, A.h); g.pop();
     // top deck with openings: east (wall top), south (ladder), north (bridge)
