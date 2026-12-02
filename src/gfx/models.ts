@@ -42,12 +42,9 @@ export const MODEL_NAMES = [
   'swords', 'spears', 'bows', 'guns', 'board',
 ] as const;
 export type ModelName = (typeof MODEL_NAMES)[number];
-/**
- * Staged download: the two bosses (a third of the model bytes) are met only inside the vault and
- * the arena, which are entered through Game.travel. They load after the first frame, and travel
- * waits for them, so the loading screen never waits on them.
- */
-export const LATE_MODELS: readonly ModelName[] = ['titan', 'warden'];
+/** Residents and the player load before play. Roaming adventurers get their bodies on the
+ * existing simulation queue. Travel waits for the two interior bosses before entry. */
+export const LATE_MODELS: readonly ModelName[] = ['adv', 'titan', 'warden'];
 export const BOOT_MODELS: readonly ModelName[] = MODEL_NAMES.filter((n) => !LATE_MODELS.includes(n));
 
 interface Asset {
