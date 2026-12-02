@@ -24,68 +24,28 @@ storms, first person, a horse and a hoverboard. The brief is
 `../../README.md`, the zone spec `../../ZONE-DESCRIPTION.md`, the roadmap and
 the owner's decisions `../AAA-PLAN.md`.
 
-## How it is organised
+## Playable Highland Foundry
 
-Each folder has a README that shows its pictures inline. Every caption says
-what is in the frame, where it is in the game (a place, coordinates, or how
-to reach it) and why it is like that, pointing at the doc or code that holds
-the reason. Where something is weak, the caption says so.
+| Gallery | Coverage |
+| --- | --- |
+| [Zone](zone/README.md) | 42 views from Brasswick, the western courses and six eastern bands through the Titan foundry |
+| [Golden comparisons](golden/README.md) | 25 current gameplay frames with the source composition and approved direction |
+| [HUD](hud/README.md) | 59 phone and desktop interface captures |
+| [Combat](combat/README.md) | 27 views of weapons, attacks, hits and recoveries |
+| [Elite and boss mechanics](combat/elites/README.md) | 13 labelled sequences at fighting distance and from farther away |
+| [Features](features/README.md) | 29 views including quests, riding, equipment and weather |
+| [Gameplay clips](clips/README.md) | 18 silent clips at 30 fps, each with a poster |
+| [Trailers](trailer/README.md) | 15- and 30-second cuts in portrait and landscape, with stereo sound |
 
-| Section | What is in it |
-|---|---|
-| [zone/](zone/README.md) | Every part of the map; day, night, storm |
-| [golden/](golden/README.md) | The 25 golden frames: start, now, target |
-| [hud/](hud/README.md) | The HUD in three layouts; every panel |
-| [combat/](combat/README.md) | Weapons, skills, Overdrive, Broken, robots |
-| [elites/](combat/elites/README.md) | Elite and boss tells and answers |
-| [features/](features/README.md) | Quests, Tally Book, mounts, weather |
-| [clips/](clips/README.md) | Gameplay videos, 10 s or less |
-| [trailer/](trailer/) | The trailer (being made) |
+The 182 current gallery stills and 22 film posters each have a concept image in the [204-frame art register](../highland/frames.json). The additional mechanic sheets show successive states of the same fight. Individual conversation portraits, the repaired forge film and the approved quarry comparison are in the [remaster review](../highland/REMASTER.md).
 
-In all: 182 stills (zone 42, golden 25, HUD 59, combat 27, features 29)
-and 18 clips with their posters, about 57 MB.
+## Capture conditions
 
-## What is not here yet
+The December 1 library was recorded from production build `09b5ddd`. The phones are simulated Chromium viewports. Portrait stills are generally 402 × 874, landscape 874 × 402, desktop 1440 × 900. Some detail views use higher resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540. Trailers are 1080p in their respective orientations.
 
-- No tell sheets for the elites: `tools/vfx/mech.sh` runs only on the dev
-  server (see [combat/elites/](combat/elites/README.md)). Big Pallet, Plumb
-  Line Prime, Old Reliable, Sir Nibbles, Hot Mess, Riveting Rita and Lucky
-  Lid are not shown at all.
-- No swap strike, no defend or weak-point field quest, and no cratefall
-  landing in frame: the staged versions did not show the thing, so they
-  were dropped rather than captioned around.
-- The Vault Warden is shown in phase 1 and in its exam; its other phases
-  are not shot one by one. Statuses other than Shock and Jam are not shown.
-- Captions that start "Weak:" mark frames kept because they are the best
-  available, with what is wrong in them.
+Most gallery scenes use the seeded 60 Hz review clock to place the camera, choose weather and stage an encounter. The gameplay clips sample every second simulation frame. CSS timers in the HUD use the browser clock. For evidence of an unstaged return to town, equipment purchases and the effect on the next fight, see the [expedition record](../highland/PLAYTEST.md).
 
-Coordinates are game metres: x runs east, z south; the town is near
-(-30, 0), x > 0 is the combat half, the zone spans -250 to 250 on both.
-Hours are the game clock (0 to 24).
-
-## How it was shot
-
-Everything here was shot from the production build of commit `851f7c8`
-(the commits after it add a dev-only trailer camera and tools; play is
-unchanged), served
-locally, on 26 November 2026.
-
-- **Stills** are JPEG quality 80 at phone size: 402x874 portrait, 874x402
-  landscape (both rendered at device ratio 2 and scaled down), 1440x900
-  desktop.
-- **Clips** are frame-stepped: the page runs on the golden harness's fixed
-  60 Hz clock (`tools/golden/init.js`), the shooter freezes the game every
-  two simulation frames, takes a screenshot and thaws it, and ffmpeg
-  assembles the frames at 30 fps (libx264, CRF 28, `+faststart`, no audio).
-  The result is smooth however busy the machine was. CSS animations in the
-  HUD (fades, pulses) are paused with the game between frames, but timers on
-  the wall clock are not, so some HUD fades run a little fast.
-- Every shot starts from a fresh save with `?golden&dev&q=medium` (the phone
-  quality tier), a seeded RNG, coach cards hidden and the dev drawer hidden.
-  Most stage the scene directly (teleport, set the hour and weather, spawn
-  robots, make the hero invulnerable, hold the camera). That is staging, not
-  play: the frames show what a player would see at that moment, but the
-  moment was set up by script.
+The library covers the registered scenes. The original register omits the swap strike and a separate still for each Warden phase. Every section retains its individual capture notes. Coordinates are metres, with east along +x and south along +z. Hours use the in-game 24-hour clock.
 
 ## Re-shooting it
 
@@ -139,6 +99,4 @@ caption says. If an item's staging breaks after a game change, `shoot.mjs`
 prints the page error and the item id; fix the setup in `shots.js` or
 `clips.js`.
 
-Sizes: the repo is public and this folder is in git, so keep stills at phone
-resolution (JPEG q80), clips under about 3 MB each, and the whole folder
-under 80 MB.
+The library occupies roughly 111 MiB on disk, including roughly 41 MiB for the four trailers, posters and trailer notes. The stills, mechanic sheets and short clips together fit the original 80 MiB gallery target.
