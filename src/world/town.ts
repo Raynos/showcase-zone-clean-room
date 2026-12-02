@@ -16,6 +16,7 @@ import { marketLanding } from './market-landing';
 import { civicRoof } from './civic-roof';
 import { civicPorch } from './civic-porch';
 import { clockHouse, CLOCK_EAVES } from './clock-house';
+import { armouryHouse } from './armoury-house';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -598,15 +599,18 @@ function eastGate(c: Ctx) {
 // =============================================================================================
 // Buildings
 // =============================================================================================
+function registerHouse(c: Ctx, g: Geo, out: HouseOut) {
+  for (const l of out.lanterns) addLantern(c, g, l[0], l[1], l[2]);
+  if (out.chimney) { const p = wpos(g, out.chimney[0], out.chimney[1], out.chimney[2]); c.info.chimneys.push({ x: p[0], y: p[1], z: p[2] }); }
+  c.info.windows += out.windows;
+}
 function placeHouse(c: Ctx, x: number, z: number, ry: number, sp: HouseSpec, extras?: (g: Geo, lg: Geo, out: HouseOut) => void): HouseOut {
   const g = c.chunks.solid(x, z), lg = c.chunks.leaf(x, z);
   g.push().translate(x, 0, z).rotateY(ry); lg.push().translate(x, 0, z).rotateY(ry);
   const slate = [0x485559, 0x63584d, 0x565b5c, 0x715344];
   const roofCol = slate[Math.abs(Math.round(x * 3 + z * 7)) % slate.length];
   const out = house(g, c.r, { ...sp, roofCol });
-  for (const l of out.lanterns) addLantern(c, g, l[0], l[1], l[2]);
-  if (out.chimney) { const p = wpos(g, out.chimney[0], out.chimney[1], out.chimney[2]); c.info.chimneys.push({ x: p[0], y: p[1], z: p[2] }); }
-  c.info.windows += out.windows;
+  registerHouse(c, g, out);
   extras?.(g, lg, out);
   g.pop(); lg.pop();
   return out;
@@ -627,11 +631,10 @@ function swordProp(g: Geo, x: number, y: number, z: number, rz: number, len = 1.
 }
 
 function weaponsShop(c: Ctx) {
-  const x = -48, w = 10, d = 10, z = -FRONT - d / 2;
-  placeHouse(c, x, z, 0, {
-    w, d, floors: 2, h0: 3.3, base: 'stone', wall: 0xf0dfc2, roof: 'side', roofCol: 0xd9641a, dormers: 2, open: 2.7, awning: PAL.orange,
-    sign: 'sword', signCol: PAL.rust, chimney: [3.4, -2.5], wins: 3, shutters: 0x2b7f8c, lit: 0.8, tiles: true,
-  }, (g) => {
+  const x = -48, d = 10, z = -FRONT - d / 2;
+  const g = c.chunks.solid(x, z);
+  g.at(x, 0, z, 0, () => {
+    registerHouse(c, g, armouryHouse(g, c.r));
     const zf = d / 2, zb = zf - 2.7;
     // counter
     g.box(6.6, 1.0, 0.75, { at: [-1.2, 0.62, zf - 0.75], color: 0xb07a45, layer: T.PLANKS, uvScale: 1.1, col: true, grad: 0.8 });
@@ -662,8 +665,6 @@ function weaponsShop(c: Ctx) {
     bbox(g, 0.75, 0.8, 0.42, { at: [3.6, 1.55, zb + 0.6], bevel: 0.1, color: PAL.steel, layer: T.METAL, uvScale: 1, col: 'none' });
     g.ico(0.2, 1, { at: [3.6, 2.2, zb + 0.6], color: PAL.steel, layer: T.METAL, col: 'none' });
     g.box(0.8, 0.14, 0.44, { at: [3.6, 1.2, zb + 0.6], color: PAL.orangeDeep, layer: T.CANVAS, col: 'none' });
-    lanternBody(g, -1.2, 3.1, zf - 1.5, PAL.amber, 1.4);
-    addLantern(c, g, -1.2, 2.7, zf - 1.5, PAL.amber);
     const p = wpos(g, -1.2, 0, zf - 1.75);
     npc(c, 'weapons', 'Weaponsmith', p[0], p[2], 0);
   });
