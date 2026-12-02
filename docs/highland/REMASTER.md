@@ -31,6 +31,8 @@ The seven eastern gates have oak and iron leaves that rise between guide rails. 
 
 Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)
 
+Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
+
 The ground along the freight route blends scanned dry loam and stony gravel. The light responds to the stones’ recorded surface normals and roughness. The tracks follow the distance travelled along each road and around its turns. [In-game road surface](captures/quarry-soil.jpg) · [Brown Mud Dry by Rob Tuytel](https://polyhaven.com/a/brown_mud_dry) · [Stony Dirt Path by eye-candy.xyz](https://polyhaven.com/a/stony_dirt_path) · [CC0 licence](https://polyhaven.com/license)
 
 | Collect the spoils | Return to the west lake |
@@ -47,7 +49,7 @@ A fresh character accepted Odell’s contract, earned scrap, came back and level
 
 Chromium sampled 192 camera positions along the Rock passage and 5,088 in Rivet Row. Each retained the sightline to the player. The weighhouse pressure plates opened the gate. The Titan fit inside both a portrait and landscape camera. These checks used a desktop browser with a phone-sized viewport. A separate headless WebKit run loaded the title, tapped Start and drew the outdoor WebGL2 scene on medium at 402 × 874 without console or page errors. Sustained frame time on a physical phone, touch feel and uncoached discovery still need a device and player session. [Camera and navigation check](../../tools/highland/check-navigation.mjs) · [Encounter check](../../tools/highland/check-encounters.mjs)
 
-The release check on `306efec` passed all 25 assertions, including entrance to the Vault and the Titan arena. On medium, downloads before play fell from 13.43 to 8.04 MiB. After installation, a cold offline reload recovered the 2,048-pixel Rook and mountain textures and 1,024-pixel resident paint. [Release test](../../tools/release/check.mjs) · [Offline paint test](../../tools/highland/check-paint.mjs)
+The release check on `5f37a2b` passed all 28 assertions, including the clean build, four phone-sized quality tiers and entrance to the Vault and Titan arena. Medium downloaded 8.40 MiB before play, against 13.43 MiB before progressive loading. After installation, a cold offline reload recovered the 2,048-pixel Rook and mountain textures and 1,024-pixel resident paint. [Release test](../../tools/release/check.mjs) · [Offline paint test](../../tools/highland/check-paint.mjs)
 
 The HUD material study covers the title, combat controls, dialogue and equipment. Ambient conversation stays in the full chat log. A reply addressed to Rook raises the badge. A tuning left in the pack can be compared and fitted after reload. [HUD study](hud-materials.jpg) · [Quiet-HUD check](../../tools/highland/check-quiet-hud.mjs) · [Salvage check](../../tools/highland/check-salvage.mjs)
 
