@@ -493,7 +493,7 @@ const PAINT: Record<number, Paint> = {
   [T.ROCK]: { file: 'quarry-limestone', bump: 1.35, rough: 0.92, roughK: 0.12, contrast: 1.16 },
   [T.DIRT]: { file: 'quarry-loam', surface: 'quarry-loam-surface', bump: 0.8, rough: 0.88, contrast: 1.04 },
   [T.GRASS]: { file: 'grassground', bump: 0.8, rough: 0.9, contrast: 1.2 },
-  [T.GRAVEL]: { file: 'gravel', bump: 1.5, rough: 0.86, roughK: 0.15, contrast: 1.4 },
+  [T.GRAVEL]: { file: 'quarry-trackbed', surface: 'quarry-trackbed-surface', bump: 1.15, rough: 0.86, contrast: 1.1 },
   [T.SAND]: { file: 'sand', bump: 0.8, rough: 0.92 },
   [T.BARK]: { file: 'bark', bump: 1.8, rough: 0.92, contrast: 1.3 },
   [T.CANVAS]: { file: 'canvas', bump: 0.9, rough: 0.92 },
@@ -506,9 +506,9 @@ const PAINT: Record<number, Paint> = {
   [T.TIMBER]: { file: 'timber', bump: 1.3, rough: 0.82, roughK: 0.2, contrast: 1.5 },
 };
 
-/** Writes one painted tile (sRGB RGBA bytes, S×S) into layer `layer` of the two arrays. */
 type TilePixels = Uint8ClampedArray | Uint8Array;
 
+/** Write colour, roughness and normals into their matching array slices. */
 function paintLayer(src: TilePixels, S: number, p: Paint, A: Uint8Array, N: Uint8Array, layer: number,
   target: number, surface?: TilePixels | null) {
   const n = S * S, base = layer * n * 4;
