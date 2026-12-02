@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
-import { benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
+import { benchmarkGallery, benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
@@ -54,6 +54,7 @@ function rod(g: Geo, a: P3, b: P3, r: number, color: number, layer: number = T.M
 function signalMast(g: Geo, H: number, color: number, band = 0): number {
   const dyed = new THREE.Color(color).lerp(new THREE.Color(OAK), 0.52).getHex();
   const foot = 3.1, head = H - 2.3;
+  if (band === 3) benchmarkGallery(g,foot,head);
   if (band === 6) {
     g.push().scale(.72,1,.90);
     signalRoom(g);
