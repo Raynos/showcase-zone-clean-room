@@ -146,7 +146,13 @@ ${STORY_GLSL}`)
   vec4 cm = texture2D(uColorMap, muv);
   vec4 sp = texture2D(uSplat, muv);
   // ground stories (world/stories.ts): trodden ground is bare packed earth with the grass's shade gone
-  vec4 st = storyAt(vWPos);
+  // Exposures occupy steep rock outside the freight routes and camps. Use
+  // their two texture units for the scan in place of the track and stain maps.
+  #ifdef HIGHLAND_EXPOSURE
+    vec4 st = vec4(0.0);
+  #else
+    vec4 st = storyAt(vWPos);
+  #endif
   float wearN = smoothstep(0.22, 0.55, st.r + (texture2D(uNoise, vWPos.xz * 0.15).b - 0.5) * 0.4);
   sp.r = max(sp.r, wearN); sp.b *= 1.0 - wearN * 0.6;
   cm.rgb = mix(cm.rgb, cm.rgb * vec3(0.95, 0.88, 0.8), wearN * 0.6); cm.a *= 1.0 - wearN;
@@ -251,8 +257,10 @@ ${STORY_GLSL}`)
     alb = mix(alb, ga, glass);
     gTerrR = mix(gTerrR, mix(0.38, 0.85, max(drift, crack)), glass);
   }
-  vec2 stTilt;
-  storyGround(st, vWPos, alb, gTerrR, stTilt, 1.0 - rw, length(vWPos - cameraPosition));
+  vec2 stTilt = vec2(0.0);
+  #ifndef HIGHLAND_EXPOSURE
+    storyGround(st, vWPos, alb, gTerrR, stTilt, 1.0 - rw, length(vWPos - cameraPosition));
+  #endif
   diffuseColor.rgb *= alb * mix(1.0, 0.78, uWet);
   gTerrR *= mix(1.0, 0.55, uWet);
   gTerrSoil = (1.0 - cm.a) * (1.0 - 0.5 * rw);
