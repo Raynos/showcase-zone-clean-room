@@ -370,7 +370,10 @@ export function defend(c: StepCtx, s: S<'defend'>): Ctl {
         g.hud.setTimer(`Wave ${wave + 1}/${s.waves.length}`, `${Math.max(0, gap).toFixed(0)}s`, away > 0 ? `Back to the stack: ${Math.ceil(8 - away)}s` : `${s.label} ${Math.round((hp / s.hp) * 100)}%`, hp / s.hp);
         if (gap <= 0) {
           const w = s.waves[wave]; state = 'wave'; live = [];
-          for (let n = 0; n < w.n; n++) { const a = (n / w.n) * Math.PI * 2 + wave * 1.3, r = 22; live.push(c.spawn(w, x + Math.cos(a) * r, z + Math.sin(a) * r, true)); }
+          for (let n = 0; n < w.n; n++) {
+            const [entryX, entryZ] = s.entries[(wave + n) % s.entries.length];
+            live.push(c.spawn(w, entryX, entryZ, true));
+          }
           g.sfx('wave_start');
         }
         return;

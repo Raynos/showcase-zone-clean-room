@@ -48,6 +48,8 @@ A curved railway siding leads across dressed stone to the loading berth. The tro
 
 The moving box’s feet range from 3.56 to 5.63 m above the berth. Both landings register at 5.20 m. A phone-viewport walk passed beneath the load in both directions. A separate walk passed the quest freight on the west side of the gate crane. On medium, the cargo also lifted in WebKit. [Repeat the hoist check](../../tools/highland/check-dock-hoist.mjs) · [Playable camera](../media/zone/pallet-docks-p.jpg) · [Hob’s escort at the gate road](../media/features/field-escort-p.jpg)
 
+Forklift Union uses the same eight Pallet Jacks over three waves. Their former east and west starting positions left the first two robots chasing behind obstructions while the player waited by the freight. The attackers now approach on the surveyed north and south lanes. A level-eight character with a Bandsaw Saber held all three waves on movement and attack inputs, ending at 190 of 316 HP. The test started from a checkpoint with Hob’s escort credited.
+
 ### Plumb Heights
 
 Red shale and pale sandstone run through the eastern rim. Gullies between the nearer ribs reveal six tableland summits beyond the boundary. Dry grass and flowers follow the soil around the survey path. On the approach, a small timber tripod suspends a brass bob over the dial. Beyond it the Great Plumb stands on three masonry piers, with banded spars and two hanging survey standards. [Survey approach in play](../media/zone/plumb-heights-p.jpg) · [Benchmark Camp](../media/zone/outpost-benchmark-d.jpg) · [Survey concept](targets/zone--plumb-heights.webp)

@@ -38,7 +38,7 @@ export type FieldStep =
   /** walk someone along `path`; they wait for the player, ambushes fire at path fractions */
   | { t: 'escort'; who: string; path: P[]; speed: number; hp: number; ambush: Array<{ at: number; from: P; wave: Wave }> }
   /** hold within `r` of a point through timed waves; robots at the point wear down its `hp` */
-  | { t: 'defend'; at: P; r: number; hp: number; label: string; waves: Wave[] }
+  | { t: 'defend'; at: P; entries: P[]; r: number; hp: number; label: string; waves: Wave[] }
   /** through every gate in order before the clock runs out; foot runs fail when mounted, horse runs need the saddle */
   | { t: 'run'; start: P; gates: P[]; time: number; mode: 'foot' | 'horse'; label: string }
   /** examine signs in order (objective n = signs) */
@@ -92,7 +92,9 @@ export const FIELD_QUESTS: FieldQuest[] = [
     mid: 'Hold the freight stack east of the berth through three waves, then decertify Big Pallet at the far gate.',
     outro: ['Stack is whole and Big Pallet is scrap. The crews will be leaderless for a week. Best week this dock has had.'],
     objectives: [{ on: k('b2_union', 0), n: 3, text: 'Hold the freight stack' }, { on: k('b2_union', 1), n: 1, text: 'Decertify Big Pallet' }],
-    steps: [{ t: 'defend', at: [59, 118], r: 15, hp: 100, label: 'Freight stack', waves: [{ kind: 'pallet', n: 2, level: 5 }, { kind: 'pallet', n: 3, level: 5 }, { kind: 'pallet', n: 3, level: 6 }] }, { t: 'elite', id: 'big_pallet' }] }),
+    steps: [{ t: 'defend', at: [59, 118], r: 15, hp: 100, label: 'Freight stack',
+      entries: [[53.1, 100.1], [56.3, 135.9], [50, 135.4], [55.4, 96.9]],
+      waves: [{ kind: 'pallet', n: 2, level: 5 }, { kind: 'pallet', n: 3, level: 5 }, { kind: 'pallet', n: 3, level: 6 }] }, { t: 'elite', id: 'big_pallet' }] }),
   // ------------------------------------------------------------------ Plumb Heights: Surveyor Ilse Marrow
   F({ id: 'b3_north', band: 3, name: 'True North', giver: 'quest_b3', level: 7, min: 1.5, scrip: 180,
     intro: ['My survey stakes have been knocked out of true. Red, gold and blue, around the camp. The lamp on my theodolite flashes the order they must be reset in.', 'Watch it, then touch the stakes in that order. Get it wrong and the line jumps; you will feel it. Then watch again.'],
