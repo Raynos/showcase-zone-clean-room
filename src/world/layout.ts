@@ -228,7 +228,15 @@ function rimAt(x: number, z: number): number {
   const notch = smooth(1.5, 12, rd);
   const n = 0.6 + 0.8 * ridged(x * 0.035, z * 0.035, 3, 5);
   const t = smooth(34, 3, de);
-  return t * t * (16 + 22 * n) * notch + t * 3 * (1 - notch) * smooth(0, 6, rd);
+  let crest = 16 + 22*n;
+  if (x>234 && z>94) {
+    // Incised gullies behind the survey camp open views between the closer
+    // sandstone ribs. Only the upper east rim recedes; road passes use notch.
+    const upper = smooth(234,248,x)*smooth(94,118,z)*smooth(247,212,z);
+    const wash = .5 + .5*Math.cos(.104*z + .78*Math.sin(z*.037));
+    crest *= 1 - upper*(.15 + .53*wash);
+  }
+  return t*t*crest*notch + t*3*(1-notch)*smooth(0,6,rd);
 }
 
 function rockAt(x: number, z: number): number {
@@ -332,7 +340,16 @@ export function groundAt(x: number, z: number, slope: number, h: number): Ground
   if (b) {
     if (b.id === 1) { mixRGB(o, 0x979469, 0.35); }
     else if (b.id === 2) { mixRGB(o, 0x8f8272, 0.88); o.grass = smooth(0.5, 0.72, n) * 0.22 + smooth(0.6, 0.85, n2) * 0.12; o.dirt = 0.9; }
-    else if (b.id === 3) { mixRGB(o, 0xc8703a, 0.7); o.grass = smooth(0.5, 0.75, n2) * 0.5; o.dirt = 0.5; }
+    else if (b.id === 3) {
+      // Bunchgrass occupies the pockets between the gravel fans. The paths
+      // and the surveyed pads thin it later, using their actual footprints.
+      const cover = smooth(.34, .66, .54*n + .46*n2 + .055*Math.sin(.08*z + .038*x));
+      mixRGB(o, 0xab815e, .88);
+      mixRGB(o, 0x999066, cover*.82);
+      o.grass = .08 + .86*cover;
+      o.dirt = .86 - .66*cover;
+      o.gravel = .71*smooth(.51, .76, n2)*(1-cover*.54);
+    }
     else if (b.id === 4) { mixRGB(o, 0x4a474a, 0.88); o.grass = 0; o.gravel = 0.8; mixRGB(o, 0x7a3a1c, smooth(0.6, 0.85, n2) * 0.5); }
     else if (b.id === 5) { mixRGB(o, 0x77808a, 0.8); o.grass = smooth(0.62, 0.8, n) * 0.3; o.gravel = 0.9; }
     // (the Arc Field's ground is its own surface, drawn by the terrain: no turf and no earth show through it)
@@ -372,7 +389,7 @@ export function groundAt(x: number, z: number, slope: number, h: number): Ground
   const rk = Math.max(smooth(0.2, 0.42, slope), smooth(1.5, 5, ridgeAt(x, z)), smooth(4, 12, HALF - Math.max(Math.abs(x), Math.abs(z)) < 34 ? h : 0));
   if (rk > 0) {
     const east = b ? b.id : 0;
-    const rockCol = east === 3 ? 0xb8683a : east === 4 ? 0x3e3d42 : east === 6 ? 0x74889a : 0x7b828c;
+    const rockCol = east === 3 ? 0x9b7868 : east === 4 ? 0x3e3d42 : east === 6 ? 0x74889a : 0x7b828c;
     mixRGB(o, rockCol, rk);
     o.rock = rk; o.grass *= 1 - smooth(0.0, 0.6, rk);
   }

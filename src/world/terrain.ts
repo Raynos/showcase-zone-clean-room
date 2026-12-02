@@ -225,6 +225,18 @@ ${STORY_GLSL}`)
   float topP = smoothstep(0.62, 0.8, wn.y);
   rA.rgb *= mix(0.86, 1.07, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.16 * (1.0 - topP));
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.13, 1.10, 1.04) + 0.01, topP);
+  // The exposed survey basin cuts through alternating shale and resistant
+  // sandstone. Map the dip in world space so outcrops across a ravine agree.
+  float survey = smoothstep(120.0,140.0,vWPos.x)*smoothstep(80.0,101.0,vWPos.z)*rw;
+  if (survey > .001) {
+    float strike = vWPos.y + .048*vWPos.z + 1.5*sin(vWPos.z*.064) + .65*macro2;
+    float cycle = fract(strike/6.8), split = fract(strike/2.25+.16*macro);
+    float cap = smoothstep(.55,.62,cycle)*(1.0-smoothstep(.91,.96,cycle));
+    float shale = 1.0-smoothstep(.08,.25,cycle);
+    vec3 sediment = mix(vec3(.77,.77,.82),vec3(1.31,1.18,1.01),cap);
+    sediment *= (1.0-.32*shale)*(.83+.17*smoothstep(.03,.16,split));
+    rA.rgb *= mix(vec3(1.0),sediment,survey);
+  }
   vec3 alb = cm.rgb * mix(sA.rgb * 1.25, rA.rgb * 1.2, rw);
   alb *= (0.86 + 0.3 * macro + 0.1 * macro2) * mix(1.0, 0.62, cm.a * (1.0 - rw));
   // Earth takes its hue from the soil map. Rain and the directional sun provide the colour shifts.

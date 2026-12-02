@@ -89,6 +89,22 @@ function meadow(game:Game, load:THREE.TextureLoader) {
     }
     stand(stems);
   }
+  // Drier stands around the survey benches. The grass map already contains
+  // clearings for the pads, dial, road and existing camps.
+  for(let x0=130;x0<233;x0+=24) for(let z0=97;z0<237;z0+=24){
+    const stems:Array<[number,number,number,number,number]>=[];
+    for(let island=0;island<18;island++){
+      const cx=x0+rng.range(0,21), cz=z0+rng.range(0,21);
+      if(game.terrain.grassAt(cx,cz)<.34 || game.terrain.slope(cx,cz)>.18)continue;
+      const species=rng.chance(.7)?2:1;
+      for(let j=0;j<12;j++){
+        const x=cx+rng.range(-2,2), z=cz+rng.range(-1.4,1.4);
+        if(game.terrain.grassAt(x,z)<.27 || roadDist(x,z)<2)continue;
+        stems.push([x,game.terrain.h(x,z)-.025,z,rng.range(.23,.56),species]);
+      }
+    }
+    stand(stems);
+  }
   game.scene.add(patch);
   game.addSystem({update(){wind.value=game.time;patch.visible=!game.interior;}});
 }

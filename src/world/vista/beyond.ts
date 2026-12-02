@@ -76,6 +76,30 @@ function northernScarp(x: number, z: number, ground: number) {
   return ground + weight * Math.max(0, (elevation - 1400) * 0.112 - ground);
 }
 
+// Remnant mesas above the east rim. A shared sequence of ledges cuts both
+// sides of each spur, with wider talus below the two resistant cap beds.
+const SURVEY_BUTTES = [
+  [299,105,24,37,79,-.32], [306,145,17,17,73,.44], [325,162,28,20,63,-.56],
+  [288,194,18,24,60,.58], [297,218,25,16,65,-.27], [340,63,33,25,84,.31],
+] as const;
+
+function butteHeight(x: number, z: number, floor: number) {
+  let highest = floor;
+  for (const [cx,cz,rx,rz,top,skew] of SURVEY_BUTTES) {
+    const dz = (z-cz)/rz, dx = (x-cx)/rx + dz*skew;
+    if (Math.abs(dx)>1.55 || Math.abs(dz)>1.55) continue;
+    const radius = Math.pow(Math.pow(Math.abs(dx),2.65) + Math.pow(Math.abs(dz),2.65),1/2.65);
+    const cut = .20*(fbm(x*.07,z*.07,2,187)-.5) + .082*Math.sin(z*.23+x*.06);
+    const depth = 1.41-radius+cut;
+    if (depth<=0) continue;
+    const section = .32*smooth(0,.57,depth) + .27*smooth(.48,.59,depth)
+      + .19*smooth(.67,.78,depth) + .22*smooth(.91,1,depth);
+    const crest = top + .08*(z-cz) + 4*(fbm(x*.067,z*.067,2,409)-.5);
+    highest = Math.max(highest,20+(crest-20)*section);
+  }
+  return highest;
+}
+
 /** Height of the land outside the zone. On the edge it is exactly the terrain's own height. */
 export function beyondH(x: number, z: number): number {
   const cx = clamp(x, -HALF, HALF), cz = clamp(z, -HALF, HALF);
@@ -98,7 +122,7 @@ export function beyondH(x: number, z: number): number {
     table += smooth(0.68, 0.76, f) * (1 - smooth(0.84, 0.99, f)) * 4;
     const canyon = smooth(0.035, 0.13, Math.abs(fbm(x * 0.0068, z * 0.0068, 2, 113) - 0.5));
     table = 10 + d * 0.06 + (table - 10) * (0.18 + 0.82 * canyon);
-    m += (table - m) * mesa;
+    m += (butteHeight(x, z, table) - m) * mesa;
   }
   // the yard is a levelled apron; only low spoil hills close it off at the back
   const apron = 1.5 + (fbm(x * 0.03, z * 0.03, 2, 53) - 0.5) * 1.2 + smooth(128, 218, d) * (9 + 24 * fbm(x * 0.009, z * 0.009, 2, 29));
@@ -258,7 +282,7 @@ function buildLand(game: Game): THREE.Mesh {
       c.setRGB(g.r, g.g, g.b, THREE.SRGBColorSpace);
       // (red rock keeps its red out to the far range, paling as it goes)
       const mesa = mesaAt(x, z) * (1 - 0.5 * smooth(110, 210, d)), yard = yardAt(x, z) * smooth(8, 40, d);
-      if (mesa > 0) c.lerp(_c2.setHex(0xc06a3a), mesa * 0.6);
+      if (mesa > 0) c.lerp(_c2.setHex(0xa07e70), mesa * 0.6);
       if (yard > 0) c.lerp(_c2.setHex(0x8f8777), yard);
       c.lerp(_c2.setHex(0x9a9088), smooth(30, 150, d) * 0.7 * (1 - mesa) * (1 - yard));
       col.push(c.r, c.g, c.b);

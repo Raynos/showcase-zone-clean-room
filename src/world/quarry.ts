@@ -23,6 +23,19 @@ export function plantQuarry(game: Game, loader: THREE.TextureLoader) {
     node.updateMatrix();
     trees[species].push(node.matrix.clone());
   }
+  // Small, wind-exposed pines mark shelves on the eastern sandstone rim.
+  // Leave the toe open for the drone camps. Each trunk stands on terrain.
+  for(let z0=101;z0<238;z0+=3.4) for(let x0=237;x0<249;x0+=3.3){
+    const x=x0+random.range(-1.1,1.1), z=z0+random.range(-1.1,1.1);
+    const slope=game.terrain.slope(x,z);
+    if(slope>.28 || !freeGround(x,z,1.3) || fbm(x*.043,z*.071,2,905)<.43)continue;
+    const h=random.range(2.5,5.8)*(1-slope);
+    node.position.set(x,game.terrain.h(x,z)-.15,z);
+    node.rotation.set(0,random.range(0,Math.PI),0);
+    node.scale.set(.53*h,h,.53*h);
+    node.updateMatrix();
+    trees[1].push(node.matrix.clone());
+  }
   const atlas = loader.load('tex/quarry-pines.webp');
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = 4;
