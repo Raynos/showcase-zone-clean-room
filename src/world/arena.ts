@@ -7,6 +7,7 @@ import type { Game, System } from '../game';
 import { overloadSwitch, switchSignal, SWITCH_LIVE, SWITCH_REST } from './titan-switch';
 import { receivingPassage, roofPrincipal, suspendedStock, testGate } from './titan-hall';
 import { furnaceFloor } from './titan-floor';
+import { stoneArch } from './west/millwork';
 import { TransferLift } from './transferlift';
 import { barrierMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
@@ -117,7 +118,7 @@ export function build(game: Game) {
         for(const y of [13.6,24,34,42]) g.box(0.68,0.24,0.65,{at:[W/2-0.25,y,-1.42],color:0x49493f,layer:T.METAL});
         // gantry ring at 16 m
         g.box(W, 0.35, 3.4, { at: [0, 16, -1.7], color: PAL.slateDark, layer: T.GRATE, uv: 'world', uvScale: 0.4 });
-        g.box(W, 0.55, 0.4, { at: [0, 15.65, -3.3], color: PAL.orange, layer: T.METAL });
+        g.box(W, 0.55, 0.4, { at: [0, 15.65, -3.3], color: 0x766652, layer: T.METAL });
         g.box(W, 0.12, 0.12, { at: [0, 17.25, -3.3], color: PAL.steel, layer: T.METAL });
         g.box(W, 0.1, 0.1, { at: [0, 16.75, -3.3], color: PAL.steel, layer: T.METAL });
         for (const px of [-4, 0, 4]) g.box(0.12, 1.3, 0.12, { at: [px, 16.6, -3.3], color: PAL.slateDeep, layer: T.METAL });
@@ -126,14 +127,23 @@ export function build(game: Game) {
         g.box(W, 0.76, 0.65, { at: [0, 31.8, -0.28], color: 0x998f7a, layer: T.BRICK, uvScale: 0.30 });
         g.box(W, 0.6, 0.6, { at: [0, 45, -0.3], color: PAL.slateDeep, layer: T.METAL });
         if (k === 0) {
+          for(const x of [-5.04,-2.86]){
+            g.box(.22,.61,.16,{at:[x,24,-.06],color:0x525047,layer:T.METAL});
+            g.beam([x,24,0],[x,24,-1.61],.14,.15,{color:0x625e52,layer:T.METAL});
+            g.beam([x,23.46,0],[x,24,-1.34],.085,.085,{color:0x625e52,layer:T.METAL});
+          }
+          g.cyl(.11,.11,2.69,8,{at:[-3.95,24,-1.59],rot:[0,0,Math.PI/2],color:0x927e5c,layer:T.METAL});
           g.at(-3.95,24,-1.59,0,()=>cloth(g,6.0,2.05,0x6d4337,'banner',0,0xbda170));
           // cargo bay door
           g.box(10.2, 14, 1.0, { at: [0, 7, -0.5], color: PAL.slateDeep, layer: T.METAL, col: true });
           g.box(8.6, 12.6, 0.5, { at: [0, 6.4, -1.05], color: PAL.slate, layer: T.PANEL, uvScale: 0.3, grad: 0.6 });
           for (let r = 0; r < 6; r++) g.box(8.6, 0.24, 0.22, { at: [0, 2.6 + r * 1.9, -1.36], color: PAL.slateDark, layer: T.METAL });
           g.box(8.6, 1.3, 0.58, { at: [0, 0.75, -1.08], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.5 });
-          for (const sx of [-1, 1]) g.sphere(0.42, 8, 6, { at: [sx * 4.7, 14.5, -1.15], color: PAL.amber, emit: 2.6 });
-          g.push().translate(0, 20.5, -0.12).rotateY(Math.PI); pixelText(g, `BAY 0${bay++}`, 0.34, { color: PAL.amber, emit: 1.7 }); g.pop();
+          g.at(0,0,-1.12,Math.PI,()=>stoneArch(g,4.32,1.82,11.15,.62,.63));
+          for(const side of [-1,1])for(let j=0;j<7;j++)g.box(.68,1.55,.65,
+            {at:[side*4.64,.81+1.59*j,-1.12],color:0xa59c88,layer:T.FREESTONE,uvScale:.32});
+          g.box(4.88,1.13,.30,{at:[0,13.98,-.58],color:0x71644d,layer:T.TIMBER});
+          g.at(0,14,-.75,Math.PI,()=>pixelText(g,`BAY 0${bay++}`,.14,{color:0xddd0b2}));
         } else {
           g.box(W, 5, 1.8, { at: [0, 2.5, -0.9], color: PAL.concrete, layer: T.CONCRETE, grad: 0.6, uv: 'world', uvScale: 0.2, col: true });
           g.box(W, 0.8, 1.9, { at: [0, 5.3, -0.9], color: PAL.orange, layer: T.STRIPE, uv: 'world', uvScale: 0.35 });
@@ -146,7 +156,7 @@ export function build(game: Game) {
           g.torus(4.3, 0.16, 6, 28, { at: [0, 28, -0.72], color: 0x9a8162, layer: T.METAL });
           for (const rr of [1.9, 3.3]) g.torus(rr, 0.07, 5, 24, { at: [0, 28, -1.16], color: PAL.slateDark, layer: T.METAL });
           for (let b = 0; b < 4; b++) g.box(9.6, 0.12, 0.12, { at: [0, 28, -1.16], rot: [0, 0, (b / 4) * Math.PI + 0.2], color: PAL.slateDark, layer: T.METAL });
-          g.torus(5.1, 0.5, 8, 28, { at: [0, 28, -0.7], color: PAL.orange, layer: T.METAL });
+          g.torus(5.1, 0.5, 8, 28, { at: [0, 28, -0.7], color: 0x796c58, layer: T.METAL });
           for (let b = 0; b < 6; b++) { const ba = (b / 6) * TAU + i; g.box(1.1, 4.3, 0.16, { at: [-Math.sin(ba) * 2.4, 28 + Math.cos(ba) * 2.4, -0.85], rot: [0, 0.35, ba], color: PAL.slateDark, layer: T.METAL }); }
           g.cyl(0.9, 0.9, 0.5, 10, { at: [0, 28, -0.95], rot: [Math.PI / 2, 0, 0], color: PAL.orangeDeep, layer: T.METAL });
           for (const sx of [-1, 1]) g.box(0.5, 20, 0.5, { at: [sx * 3.6, 8 + 10, -0.3], color: PAL.orangeDeep, layer: T.METAL });
@@ -254,7 +264,7 @@ export class Arena implements System {
   private door!: { mesh: THREE.Mesh; col: RAPIER.Collider | null; open: number; want: boolean };
   private exitGate = new THREE.Group(); private exitLift: TransferLift; private entryLift: TransferLift; private exitRise = 0;
   // look
-  private look: Look = { ...LOOKS[1], lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
+  private look: Look = { ...LOOKS[1], floorFinish: () => .16, lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
   private lookPhase = 1;
   private lookC = { fog: new THREE.Color(LOOKS[1].fog), hemiSky: new THREE.Color(LOOKS[1].hemiSky), hemiGround: new THREE.Color(LOOKS[1].hemiGround), light: new THREE.Color(LOOKS[1].light) };
   private lamps!: THREE.MeshBasicMaterial; private shaftM!: THREE.ShaderMaterial; private lampCol = new THREE.Color(LOOKS[1].lamp); private lampFlick = 0;
@@ -839,7 +849,7 @@ export class Arena implements System {
     }
     if (this.openT > 0) {
       this.openT -= dt;
-      if (Math.random() < dt * 14) { this.core(_v); fx.emit(_v, { count: 2, speed: [2, 8], life: [0.2, 0.5], size: [0.1, 0.25], color: 0x7ff0ff, glow: 4, sprite: SP.STREAK, stretch: 0.1, radius: 4 }); }
+      if (Math.random() < dt * 14) { this.core(_v); fx.emit(_v, { count: 2, speed: [2, 8], life: [0.2, 0.5], size: [0.1, 0.25], color: 0xc2d5c6, glow: 1.8, sprite: SP.STREAK, stretch: 0.1, radius: 4 }); }
       if (this.openT <= 0 && m.alive) m.dmgTakenMul = 1;
     }
     this.tether.visible = this.shieldOn && this.lit >= 0;
@@ -851,7 +861,7 @@ export class Arena implements System {
       this.boltM.uniforms.uK.value = 0.9 + 1.6 * e;
     }
     // shell follows the Titan; dim it when the camera is close so it never floods the screen
-    { const cam = g.camera.position; (this.shieldMat.uniforms.uColor.value as THREE.Color).setHex(0x5ef0ff).multiplyScalar(0.16 + 0.42 * smooth(9, 34, Math.hypot(cam.x - m.pos.x, cam.z - m.pos.z))); }
+    { const cam = g.camera.position; (this.shieldMat.uniforms.uColor.value as THREE.Color).setHex(0x9ab6ab).multiplyScalar(0.16 + 0.42 * smooth(9, 34, Math.hypot(cam.x - m.pos.x, cam.z - m.pos.z))); }
     this.shieldK = lerp(this.shieldK, this.shieldOn ? 1 : 0, 1 - Math.exp(-dt * (this.shieldOn ? 5 : 9)));
     this.shieldMat.uniforms.uOpen.value = 1 - this.shieldK;
     this.shield.visible = this.shieldK > 0.02;
@@ -862,7 +872,7 @@ export class Arena implements System {
       this.core(_v2); this.span(this.tether, p.top, _v2, .105 + Math.sin(this.t * 7) * .018);
       this.tetherMat.uniforms.uK.value = .66 + Math.sin(this.t * 5) * .10;
       this.shieldHint += dt;
-      if (this.shieldHint > 9) { this.shieldHint = 0; g.hud.toast('The Titan is shielded', 'warn', 'Run to the glowing pylon and overload it', 'bolt'); }
+      if (this.shieldHint > 9) { this.shieldHint = 0; g.hud.toast('The Titan is shielded', 'warn', 'Find the raised signal arm and overload its pylon', 'bolt'); }
     }
     for (const p of this.pylons) {
       p.cool = Math.max(0, p.cool - dt / 20); p.flash = Math.max(0, p.flash - dt * 1.5);
