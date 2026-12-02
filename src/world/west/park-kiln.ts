@@ -170,8 +170,8 @@ function dryingHouse(g:Geo) {
   for(const z of [-b,b])g.at(w-.20,3.37,z,pi/2,()=>wallLantern(g,0xe5bf87,.80));
 }
 
-export const KILN_PASSAGE=185.06;
-export function kilnWorks(chunks:Chunks) {
+export const KILN_PASSAGE=shed.z-1.5*shed.bay;
+export function kilnWorks(chunks:Chunks, ground:(x:number,z:number)=>number) {
   const k=KILN;
   const g=chunks.solid(k.x,k.z);
   g.at(k.x,k.base,k.z,pi/2,()=>bottle(g));
@@ -190,8 +190,29 @@ export function kilnWorks(chunks:Chunks) {
   const d=shed;
   const shop=chunks.solid(d.x,d.z);
   shop.at(d.x,d.deck,d.z,0,()=>dryingHouse(shop));
-  // Four broad stone treads connect the finished-floor datum to the existing
-  // west verge. Slab and terrain heights on the riding side are untouched.
-  for(let j=0;j<4;j++)shop.box(.37,.18*(j+1),2.05,{...stone,
-    at:[d.x+d.half+1.47-j*.35,d.deck-.72+.09*(j+1),d.z-5.22],bevel:.019});
+  // The three nosed treads meet the open centre of the first bay. The top
+  // course covers the join at the floor and the bottom lands on the flags.
+  const floorEdge=d.x+d.half+.285;
+  for(let j=0;j<3;j++){
+    const x=floorEdge+1.18-j*.45,top=d.deck-.29+j*.145;
+    shop.box(.48,top-.61,2.22,{...stone,at:[x,(top+.61)/2,KILN_PASSAGE],bevel:.016});
+  }
+  shop.box(.30,.16,2.22,{...stone,at:[floorEdge+.10,d.deck-.08,KILN_PASSAGE]});
+  // The transfer turn and the return to the kiln follow the existing verge.
+  // Each flag spans four surveyed corners, with its own thin physical bed.
+  function flag(x0:number,x1:number,z0:number,z1:number,tint:number) {
+    const a=(x:number,z:number):Point=>[x,ground(x,z)+.043,z];
+    slab(shop,[a(x0,z0),a(x0,z1),a(x1,z1),a(x1,z0)],[0,-.12,0],{...stone,color:tint},stone);
+    const xc=(x0+x1)/2,zc=(z0+z1)/2;
+    shop.colBox(x1-x0,.10,z1-z0,{at:[xc,ground(xc,zc)-.006,zc]});
+  }
+  const hues=[0xaba08a,0xb1a78e,0x9f9985,0xaca38c],lo=KILN_PASSAGE-1.10;
+  for(let j=0;j<3;j++)for(let i=0;i<4;i++) {
+    const x0=-113.85+i*.758,z0=lo+j*.735;
+    flag(x0+.01,x0+.747,z0+.01,z0+.724,hues[(i+2*j)%4]);
+  }
+  for(let j=0;j<8;j++)for(let i=0;i<2;i++){
+    const x0=-113.25+i*.675,z0=lo-(j+1)*.96;
+    flag(x0+.01,x0+.663,z0+.01,z0+.949,hues[(i+j)%4]);
+  }
 }
