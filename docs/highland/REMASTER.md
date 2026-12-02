@@ -44,6 +44,10 @@ The scramble rises over fractured quarry ledges to three timber sills bearing th
 
 The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A 245.77 m round-trip walk on the combined build left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. The player was grounded at all 944 sampled positions. The route test used scripted stick input with enemies cleared. [Four matched views along the cartway](climb-cartway.jpg)
 
+### Grapple course
+
+The last landing tops out under a timber wire station. From the north trail, the desktop and phone-sized runs took all five aimed hooks, released and landed in sequence, then rode the trolley into Brasswick. On the combined build the phone-sized run finished in 12.93 seconds. Both sheave grooves met the cable at the three measured positions along the descent. [The landing, cable and arrival in town](grapple-return.jpg)
+
 ### Lakeside riding circuit
 
 A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
@@ -59,6 +63,10 @@ The latest park capture uses the same entrance camera as the earlier western com
 The approach now has fitted limestone paving, a lettered timber sign and two caged lamps. Five masonry arches carry the coolant return pipe between the far tanks. Sliders carry oak decks on steel rollers, a telescoping ram raises the lift, and the two rotating decks meet the arms of the turntable through vertical bearings. The finish bell swings when the fourth checkpoint and final landing register. [R1, previous build, current game and concept](movers-run.jpg) · [Full crossing in play, silent](film/movers-run.mp4)
 
 The filmed run starts at the foot of the stairs. The player crosses the counterflow belt, falls into the vat after checkpoint one, returns there at full health and finishes in **26.07 seconds** on touch inputs. All five arches were also walked through at ground level on the low and medium presets. Medium reflects the machinery in a 256-pixel render target. Low uses the daylight and night sky. The medium reflection also loaded after a cold offline launch and rendered in mobile-sized WebKit. The course walls and distant cliff still show repeated stone at phone size.
+
+### Tallyline
+
+Brock keeps the tally under a roofed counter. Each of the three dunnage nests has a numbered sight bar on the approach. A level-two character leaving East Gate reached Brock, took his offer and scoped the nests from 22.0, 25.7 and 26.5 m. All three counts registered on the first hold. The player fought a patrol on the way back and handed in the count at 125 HP. [Counting counter, field scope and reward](count-the-holes.jpg)
 
 ### Pallet Docks
 
