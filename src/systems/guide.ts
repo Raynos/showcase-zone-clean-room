@@ -27,6 +27,7 @@ export class Guide implements System {
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
   private goal: Target | null = null; private rest = 0; private router: WalkingRoute;
+  private viaGate = '';
   /** the objective on the maps (ui/map.ts): `r` rings an area, `moving` says it walks (an escort) */
   private poi = { id: 'quest_target', x: 0, z: 0, icon: 'star', label: 'Objective', color: '#ffcf3a', big: true, r: 0, moving: false, show: () => !!this.goal };
   private movedT = 0;
@@ -53,10 +54,11 @@ export class Guide implements System {
 
   /** Through the gates: the Blast Wall, the town walls and the band ridges are only crossed at their gates. */
   private route(goal: Target | null): Target | null {
-    this.rest = 0;
+    this.rest = 0; this.viaGate = '';
     const g = this.game, p = g.player.pos;
     if (!goal || g.interior) return goal;
     const hop = this.router.next(goal.x,goal.z);
+    if (hop.gate) this.viaGate = hop.label;
     if (!hop.gate && !hop.detour) return goal;
     this.rest = Math.max(0, hop.left - Math.hypot(hop.x - p.x, hop.z - p.z));
     return { x: hop.x, z: hop.z, label: hop.label };
@@ -192,7 +194,10 @@ export class Guide implements System {
     this.mark.classList.toggle('edge', edge);
     this.mark.classList.add('on');
     this.mark.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    const txt = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+    const range = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+    // The distance covers the whole trip. Name the entrance while the arrow
+    // is directing the player to that intermediate gate.
+    const txt = this.viaGate ? `via ${this.viaGate} · ${range}` : range;
     if (this.dist.textContent !== txt) this.dist.textContent = txt;
     void QUESTS;
   }
