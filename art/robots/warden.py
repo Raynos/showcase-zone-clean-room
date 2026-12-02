@@ -116,7 +116,6 @@ def make():
     m.bone('hips', 'all', (0, HIP, 0))
 
     # ======================================================================================
-    m.bone('torso', 'hips', (0, 0, 0))
     # ---- pelvis --------------------------------------------------------------------------
     m.darkmetal(texel=0.8)
     m.box(0.9, 0.34, 0.58, at=(0, -0.02, 0), bevel=0.07)
@@ -127,20 +126,30 @@ def make():
     m.box(0.56, 0.3, 0.12, at=(0, -0.02, -0.3), rot=(0.1, 0, 0), bevel=0.04)
     m.stripe(texel=0.9)
     m.box(0.3, 0.09, 0.04, at=(0, 0.03, 0.385), rot=(-0.12, 0, 0), bevel=0)
+    # The axle carrier stands on the legs. A thrust bearing takes the weight
+    # of the rotating chest, with a bronze seating ring between its races.
+    m.darkmetal(texel=1)
+    m.lathe([(.43,.15),(.515,.18),(.515,.218),(.49,.228)],24)
+    brass(m)
+    m.cyl(.485,.485,.019,24,at=(0,.23,0))
+    m.bone('bearing','hips',(0,0,0))
+    m.steel(texel=1)
+    m.lathe([(.483,.239),(.505,.247),(.505,.272),(.447,.289)],24)
+    m.bone('torso','bearing',(0,0,0))
     # ---- waist: bellows over the spine, two rams in front, hoses behind ----------------------
     m.rubber(texel=0.6)
-    prof = [(0.38, 0.12)]
+    prof = [(0.38, 0.26)]
     for i in range(4):
-        y = 0.15 + i * 0.075
-        prof += [(0.45, y), (0.45, y + 0.035), (0.39, y + 0.055)]
+        y = 0.27 + i * 0.054
+        prof += [(0.43, y), (0.43, y + 0.021), (0.37, y + 0.042)]
     m.lathe(prof, 14, cap=False)
     for s in (-1, 1):
         m.darkmetal(texel=0.5)
-        m.strut((s * 0.3, 0.04, 0.3), (s * 0.33, 0.26, 0.36), 0.062, 0.062, 8)
+        m.strut((s * 0.3, 0.26, 0.28), (s * 0.33, 0.38, 0.36), 0.062, 0.062, 8)
         m.steel(texel=0.5)
-        m.strut((s * 0.33, 0.24, 0.355), (s * 0.36, 0.5, 0.4), 0.04, 0.04, 6)
+        m.strut((s * 0.33, 0.36, 0.35), (s * 0.36, 0.5, 0.4), 0.04, 0.04, 6)
         m.rubber(texel=0.5)
-        m.tube([(s * 0.38, 0.02, -0.26), (s * 0.58, 0.16, -0.34), (s * 0.66, 0.36, -0.4), (s * 0.6, 0.56, -0.44)], 0.045, 6)
+        m.tube([(s * 0.34, 0.265, -0.26), (s * 0.51, 0.30, -0.34), (s * 0.66, 0.39, -0.4), (s * 0.6, 0.56, -0.44)], 0.045, 6)
 
     # ---- chest: a barrel of armour plates hung on a dark frame, gaps left so the frame reads ---
     m.darkmetal(texel=0.5)

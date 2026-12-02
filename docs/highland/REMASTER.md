@@ -40,6 +40,8 @@ The yard cases use skids, end battens and weathered board grain cut to the dimen
 
 The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg) · [Open the strongbox](captures/titan-strongbox.jpg)
 
+In the Vault, the Warden plants its feet and turns its upper body on a thrust bearing. The projector on its dial traces the sweep. The red floor warning ends at the first pillar in its path. A check with first- and third-person cameras sampled 155 active frames in each direction, including a pass within 6 cm of the lens. [Sweep crossing the camera](machines/warden-sweep.jpg) · [Playable attack check](../../tools/highland/check-sweep.mjs)
+
 The seven eastern gates have oak and iron leaves that rise between guide rails. Their colliders move with the leaves. Tests at 0.9, 2.1 and 4 metres cleared in that order at all seven crossings. Look up from either approach to see the cables pay off the drums. [Day](captures/road-gate.jpg) · [Night](captures/road-gate-night.jpg) · [Gate checks](../../tools/highland/check-freight-gates.mjs)
 
 Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)

@@ -352,6 +352,7 @@ export class Mob implements Hittable {
       // mending: a slow rise of green sparks, so a robot getting its health back reads at a glance
       this.mobs.game.fx.emit(this.center(_v), { count: 1, speed: [0.3, 0.8], up: 1.2, life: [0.6, 1], size: [0.08, 0.14], color: 0x7dffb0, glow: 3, gravity: -2, sprite: SP.STAR, radius: this.radius * 0.8 });
     }
+    this.pose.sweepYaw = undefined;
     const jamK = this.status.moveMul;
     let turn = this.def.turn * jamK;
     // A mite can catch a jog inside its own yard. Once in striking distance
@@ -600,6 +601,10 @@ export class Mob implements Hittable {
     // a jammed robot moves like it is wading through glue: the whole rig runs slow and stutters
     const jam = this.status.t.jam > 0;
     this.rig.update(jam ? dt * (Math.sin(this.pose.time * 11) > 0.55 ? 0.05 : 0.45) : dt, this.pose);
+    if (this.pose.sweepYaw !== undefined && this.sweepEnd) {
+      const lens = this.rig.sockets.weak.getWorldPosition(_v);
+      wardenSweep(g.fx, lens, this.sweepEnd, this.atk?.color ?? 0x9abcb6);
+    }
   }
   private wts = new Map<AttackDef, number>();
   private leanX = 0; private squash = 0; private cueT = 0;
@@ -654,7 +659,8 @@ export class Mob implements Hittable {
     this.cueT -= dt;
     if (this.cueT > 0) return;
     this.cueT = a.type === 'melee' || a.type === 'leap' ? 0.18 : 0.10;
-    const src = (this.rig.sockets.muzzle ?? this.rig.sockets.core).getWorldPosition(_v);
+    const emitter = a.type === 'spin' ? this.rig.sockets.weak : this.rig.sockets.muzzle;
+    const src = (emitter ?? this.rig.sockets.core).getWorldPosition(_v);
     const col = a.color ?? this.def.glow;
     const s = (0.25 + 0.55 * t) * (this.isBoss ? 2.5 : 0.7 + this.radius * 0.4);
     if (a.type !== 'leap' && a.type !== 'melee') {
@@ -893,6 +899,7 @@ export class Mob implements Hittable {
   summoner: Mob | null = null;
   shoulderT = -9;
   private spinYaw = 0;
+  private sweepEnd?: THREE.Vector3;
 
   private updateActive(a: AttackDef, dt: number, t: number, dist: number, toPlayer: number) {
     const g = this.mobs.game, pl = g.player, fx = g.fx;
@@ -981,9 +988,8 @@ export class Mob implements Hittable {
         // a beam swung round the room: roll through it or be somewhere else
         const k = t * t * (3 - 2 * t);
         const yaw = this.spinYaw + (a.angle ?? TAU) * k * (this.flank > 0 ? 1 : -1);
-        this.yaw = yaw;
+        this.pose.sweepYaw = yaw - this.yaw;
         const sy = Math.sin(yaw), cy = Math.cos(yaw);
-        const lens = (this.rig.sockets.weak ?? this.rig.sockets.core).getWorldPosition(_v);
         // the beam stops at anything solid: the Warden's hall pillars are cover from it
         _d.set(sy, 0, cy);
         const r0 = this.radius + 0.2;
@@ -991,7 +997,7 @@ export class Mob implements Hittable {
         const block = g.physics.raycast(_v2, _d, a.length! - r0, RAY_WORLD);
         const reach = block ? r0 + block.dist : a.length!;
         _v2.set(this.pos.x + sy * reach, this.pos.y + 1.0, this.pos.z + cy * reach);
-        wardenSweep(fx, lens, _v2, a.color ?? 0x9abcb6);
+        (this.sweepEnd ??= new THREE.Vector3()).copy(_v2);
         if (block && Math.random() < dt * 30) fx.emit(_v2, { count: 2, speed: [2, 5], life: [0.1, 0.3], size: [0.06, 0.12], color: a.color ?? 0x7ff0ff, glow: 5, sprite: SP.STREAK, stretch: 0.07 });
         if (this.tele) {
           const lane = this.tele.mesh, half = reach / 2;

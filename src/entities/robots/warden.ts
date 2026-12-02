@@ -25,7 +25,7 @@ export function makeWarden(look: RobotLook): RobotRig {
     dial.rotation.z += Math.sin(tm * 23) * 0.3 * k;
   };
 
-  let dialA = 0, tick = 0;
+  let dialA = 0, tick = 0, bearing = 0;
   rig.animate = (dt, pose) => {
     b.shieldFace.scale.setScalar((pose.phase ?? 1) >= 3 ? .0001 : 1);
     const t = pose.t, tm = pose.time, a = pose.action;
@@ -41,6 +41,11 @@ export function makeWarden(look: RobotLook): RobotRig {
       const s = Math.sin(g), c = Math.cos(g);
       tg.lL = s * 0.4; tg.lR = -s * 0.4; tg.liftL = Math.max(0, c) * 0.12; tg.liftR = Math.max(0, -c) * 0.12; tg.hy = Math.abs(c) * 0.07 - 0.05; tg.roll = c * 0.06; tg.twist = -s * 0.14; tg.lean = 0.1;
       tg.aR = s * 0.3; tg.aL = -0.2 - s * 0.1; tg.hyaw = pose.aimYaw * 0.5; tg.dsp = 0.6;
+    } else if (pose.sweepYaw !== undefined || (a === 'windup' && pose.cue === 'spin')) {
+      // Keep both feet planted while the chest and dial turn on the waist race.
+      tg.lean = .095; tg.twist = 0; tg.hyaw = 0; tg.hp = .10;
+      tg.aL = -.30; tg.sL = .21; tg.aR = -.19; tg.sR = .24;
+      tg.dsp = pose.sweepYaw !== undefined ? 8 : 2 + 6*t;
     } else if (a === 'windup') {
       tg.lean = -0.1 - t * 0.05; tg.hy = -0.06; tg.aR = 0.5 + t * 0.2; tg.sR = 0.3; tg.aL = -0.3; tg.dsp = 6 + t * 16; tg.hyaw = 0; tg.hp = 0.15; tg.twist = 0.15;
     } else if (a === 'attack') {
@@ -83,6 +88,9 @@ export function makeWarden(look: RobotLook): RobotRig {
     const comp = Math.asin(Math.max(-0.6, Math.min(0.6, c.hz / HIP)));
     legL.rotation.x = -c.lL + comp; legR.rotation.x = -c.lR + comp;
     legL.position.y = c.liftL - c.hy + legGround(HIP, 0.4, -c.lL + comp); legR.position.y = c.liftR - c.hy + legGround(HIP, 0.4, -c.lR + comp);
+    if (pose.sweepYaw !== undefined) bearing = pose.sweepYaw;
+    else bearing = Math.atan2(Math.sin(bearing), Math.cos(bearing)) * Math.exp(-dt * 5);
+    b.bearing.rotation.y = bearing;
     torso.rotation.set(c.lean, c.twist + spin, 0);
     head.rotation.set(c.hp, c.hyaw, 0);
     armL.rotation.set(c.aL, 0, c.sL); armR.rotation.set(c.aR, 0, -c.sR);

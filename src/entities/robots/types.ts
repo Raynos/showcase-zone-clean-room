@@ -42,6 +42,8 @@ export interface RobotPose {
   damage: number;
   /** Boss phase 1..3, including the Warden’s breakaway shield facing */
   phase?: number;
+  /** Bearing angle of a rotating upper carriage while its feet hold station. */
+  sweepYaw?: number;
   /**
    * What kind of attack a 'windup' is building to, when the rig has a pose of its own for it:
    * 'channel' (a held beam: the Plumb Drone locks on and hangs dead still) or 'spin' (a sweeping
