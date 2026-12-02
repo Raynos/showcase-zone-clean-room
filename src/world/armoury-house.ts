@@ -164,7 +164,7 @@ function hoistGable(g: Geo, lit: boolean) {
     for(const side of [-1,1])g.beam([side*.81,7.27,front+.10],[0,8.46,front+.82],.145,.16,oak);
     g.box(.32,.31,.106,{...iron,at:[0,8.57,front+1.12]});
     for(const side of [-1,1])g.box(.07,.40,.18,{...iron,at:[side*.103,8.41,front+1.12],bevel:.016});
-    g.cyl(.161,.161,.13,16,{...bronze,at:[0,8.30,front+1.12],rot:[0,0,pi/2]});
+    g.cyl(.161,.161,.13,16,{...bronze,at:[0,8.30,front+1.12],rot:[0,0,pi/2],col:true});
     for(const [z,h] of [[front+.965,3.98],[front+1.275,.52]]){
       g.cylUp(.022,.022,h,6,{at:[0,8.30-h,z],color:0xa08c67,layer:T.CANVAS,col:false});
     }
@@ -188,6 +188,13 @@ function shopAwning(g: Geo) {
   function at(x:number,t:number,bay:number):Point{
     const u=(x-arms[bay])/(arms[bay+1]-arms[bay]);
     return [x,3.16-.40*t-.095*Math.sin(pi*u)*(.27+.73*t)-.07*Math.sin(pi*t),root+(end-root)*t];
+  }
+  for(let bay=0;bay<3;bay++)for(let section=0;section<3;section++){
+    const w=(arms[bay+1]-arms[bay])/3, x=arms[bay]+(section+.5)*w;
+    for(let j=0;j<2;j++){
+      const a=at(x,j/2,bay),b=at(x,(j+1)/2,bay),dy=a[1]-b[1],dz=b[2]-a[2];
+      g.colBox(w,.036,Math.hypot(dy,dz),{at:[x,(a[1]+b[1])/2-.02,(a[2]+b[2])/2],rot:[Math.atan2(dy,dz),0,0]});
+    }
   }
   for(let bay=0;bay<3;bay++)for(let k=0;k<7;k++){
     const a=arms[bay]+(arms[bay+1]-arms[bay])*k/7,b=arms[bay]+(arms[bay+1]-arms[bay])*(k+1)/7;
