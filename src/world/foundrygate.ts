@@ -1,7 +1,7 @@
 import { Rng } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
-import { bbox, gableRoof, Raw, slab } from './props';
+import { bbox, face, gableRoof, Raw, slab } from './props';
 
 type Point = [number, number, number];
 const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
@@ -100,7 +100,7 @@ const wrought = { color: 0x65615a, layer: T.METAL, col: 'none' } as const;
 
 // The strip has flat faces like rolled iron. Sweep its two edges as a continuous
 // outline so curved crowns have neither gaps nor overlapping segment caps.
-function gateStrip(g: Geo, points: LeafPoint[], breadth: number, depth: number, z = 0, color = wrought.color as number) {
+function gateStrip(g: Geo, points: LeafPoint[], breadth: number, depth: number, z = 0, color: number = wrought.color) {
   const left: LeafPoint[] = [], right: LeafPoint[] = [];
   for (let i = 0; i < points.length; i++) {
     const [u, y] = points[i];
@@ -205,6 +205,34 @@ function openLeaf(g: Geo, side: number) {
 // are in gate-local space. The wall walk runs north/south on the field side.
 const gateX = -3.30, slotHalf = .29;
 const barrelRuns = [[-5.5, gateX-slotHalf], [gateX+slotHalf, 5.5]];
+
+// Each transverse course terminates at the portcullis slot. Adjacent courses
+// break joint by half a stone. The existing vault core beds the backs of the stones.
+function layVaultSoffit(g: Geo, lo: number, hi: number, seed: number) {
+  const mason = new Rng(seed), mesh = new Raw(g);
+  const courses = Math.round((hi - lo) / .86), pitch = Math.PI / 17;
+  for (let row = 0; row < courses; row++) {
+    const x0 = lo + row * (hi - lo) / courses + .009;
+    const x1 = lo + (row + 1) * (hi - lo) / courses - .009;
+    for (let j = 0; j < 17 + (row % 2); j++) {
+      const start = (j - (row % 2) * .5) * pitch;
+      const a = Math.max(0, start) + .0018, b = Math.min(Math.PI, start + pitch) - .0018;
+      const depth = mason.range(.048, .085), bevel = mason.range(.014, .032);
+      const corners = (x: number, y: number, angle0: number, angle1: number, inset: number) => [
+        archPoint(x, angle0, radius - inset, rise - inset), archPoint(x, angle1, radius - inset, rise - inset),
+        archPoint(y, angle1, radius - inset, rise - inset), archPoint(y, angle0, radius - inset, rise - inset),
+      ];
+      const front = corners(x0 + bevel, x1 - bevel, a + bevel / rise, b - bevel / rise, depth);
+      const bed = corners(x0, x1, a, b, -.016);
+      mesh.mat(mason.pick(limestone), T.FREESTONE);
+      face(mesh, front, .43, 1, mason.next(), mason.next());
+      for (let k = 0; k < 4; k++) {
+        const n = (k + 1) % 4;
+        mesh.flatQuad(bed[k], bed[n], front[n], front[k], .45, .84);
+      }
+    }
+  }
+}
 
 function raisedGrille(g: Geo, deck: number) {
   const steel = { color: 0x514f48, layer: T.METAL, col: 'none' } as const;
@@ -329,6 +357,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
       g.colBox(hi-lo, wallHeight-head, span, { at: [(hi+lo)/2, (wallHeight+head)/2, z] });
     }
   }
+  for (const [lo, hi] of barrelRuns) layVaultSoffit(g, lo, hi, Math.round(1219 + hi * 10));
   const sectors = 23;
   const stoneEdge = { color: 0xafa38c, layer: T.ROCK };
   for (let i = 0; i < sectors; i++) {
@@ -336,7 +365,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
     for (const [lo, hi] of barrelRuns) {
       const innerA = archPoint(hi, a, radius, rise), innerB = archPoint(hi, b, radius, rise);
       slab(g, [innerA, innerB, [hi, wallHeight, innerB[2]], [hi, wallHeight, innerA[2]]], [lo-hi, 0, 0],
-        { color: 0xb6ac96, layer: T.BRICK, uvScale: 0.36 }, { color: 0xa99f8e, layer: T.BRICK });
+        { color: 0xa39984, layer: T.FREESTONE, uvScale: .41 }, { color: 0x887f70, layer: T.FREESTONE });
     }
     for (const x of [gateX-slotHalf-.025,gateX+slotHalf+.21,2.73]) {
       const rib = [archPoint(x, a, radius - 0.13, rise - 0.15), archPoint(x, b, radius - 0.13, rise - 0.15),

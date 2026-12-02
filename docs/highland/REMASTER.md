@@ -143,6 +143,8 @@ All 38 residents of Brasswick and the field posts were photographed through thei
 
 The outer wall exposes separate dressed and split stones. Broken corners and all four bevels catch light as you walk along it. The forge and gate passage share a scanned masonry material. [Matched wall and forge views](masonry.jpg) · [White Sandstone Blocks 02 by Rob Tuytel](https://polyhaven.com/a/white_sandstone_blocks_02) · [Sandstone Cracks by Rob Tuytel](https://polyhaven.com/a/sandstone_cracks)
 
+The East Gate’s oak leaves hang from three pairs of masonry lugs. Forged fans meet at the crown when the doors are drawn shut in plan. Inside the passage, the stone courses break joint across the arch and stop on either side of the portcullis slot. A phone-sized traversal crossed the gate both ways and took the service stair to the 13 m wall walk. [The field approach and stone soffit at player height](freight-gate-ironwork.jpg)
+
 The cargo derrick stands on the verge beside the freight apron. Two working lights pick out its mast and winch at night. Seven walks around the base cleared the 2.35 m collider. The closest measured approach of the player centre was 2.74 m. A charging mite now stops at the same obstruction. Its centre stayed 2.82 m from the drum, and its open-ground control landed within 3 cm of the target. [Day](derrick/day.jpg) · [Night](derrick/night.jpg)
 
 ## Beyond the gate
