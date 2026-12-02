@@ -27,20 +27,36 @@ const frac = (v: number) => v - Math.floor(v);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _bq = new THREE.Quaternion(), _e = new THREE.Euler();
 
-interface Leg { upper: THREE.Bone; lower: THREE.Group; joint: THREE.Vector3; l1: number; l2: number; front: boolean; side: number; z0: number }
+interface Leg { upper: THREE.Bone; lower: THREE.Bone; joint: THREE.Vector3; l1: number; l2: number; front: boolean; side: number; z0: number }
 
-export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number } } {
-  const mat = horseMaterial();
-  const root = new THREE.Group();
-  let tris = 0, meshes = 0;
-  // every part is bound whole to the group it hangs from and the lot is drawn as one skinned mesh
+interface HorseBones {
+  body: THREE.Bone; neck: THREE.Bone; mane: THREE.Bone; head: THREE.Bone;
+  tail1: THREE.Bone; tail2: THREE.Bone;
+}
+interface HorseShape {
+  geometry: THREE.BufferGeometry;
+  order: number[];
+  inverses: THREE.Matrix4[];
+}
+let horseShape: HorseShape | null = null;
+const horseBounds = new THREE.Sphere(new THREE.Vector3(0,1.1,0),2.6);
+
+/** The loaner and NPCs share one immutable skin. Each rider gets independent joint
+ * matrices and material uniforms; equipping a second horse needn't rebuild its surfaces. */
+function horseMesh(bones: HorseBones, legs: Leg[], mat: THREE.Material) {
+  const {body,neck,mane,head,tail1,tail2} = bones;
+  const joints = [body,neck,mane,head,tail1,tail2,...legs.flatMap(leg => [leg.upper,leg.lower])];
+  if (horseShape) {
+    const mesh = new THREE.SkinnedMesh(horseShape.geometry,mat);
+    const skeleton = new THREE.Skeleton(horseShape.order.map(i => joints[i]), horseShape.inverses.map(m => m.clone()));
+    mesh.bind(skeleton,new THREE.Matrix4());
+    mesh.boundingSphere = horseBounds.clone();
+    mesh.castShadow = mesh.receiveShadow = true;
+    return mesh;
+  }
   const parts: RigidPart[] = [];
-  const add = (g: Geo, parent: THREE.Object3D) => { const m = g.mesh(mat, true); m.updateMatrix(); parts.push({ geo: m.geometry.applyMatrix4(m.matrix), node: parent }); tris += m.geometry.index!.count / 3; };
-  const G = () => { const g = new Geo(); g.uvScale(1.6); return g; };
-  const BY = 1.2;
-
-  // ---- body
-  const body = new THREE.Group(); body.position.set(0, BY, 0); root.add(body);
+  const add = (g: Geo, parent: THREE.Bone) => parts.push({geo:g.build(),node:parent});
+  const G = () => new Geo().uvScale(1.6);
   const bg = G();
   const legSkin = addHorseBody(bg);
   // blanket, girth, saddle
@@ -48,8 +64,6 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   bg.sphere(0.23, 8, 4, { at: [0, 0.345, -0.03], scale: [0.95, 0.36, 1.25], color: LEATHER, layer: T.FLAT });
   bg.sphere(0.075, 6, 4, { at: [0, 0.43, 0.22], scale: [1, 1.1, 0.8], color: 0x624735, layer: T.FLAT });
   bg.sphere(0.15, 6, 4, { at: [0, 0.41, -0.27], scale: [1.25, 0.6, 0.45], color: 0x624735, layer: T.FLAT });
-  // stirrup leathers
-  for (const k of [-1, 1]) bg.box(0.02, 0.4, 0.06, { at: [k * 0.36, 0.12, 0.06], rot: [0, 0, k * -0.12], color: LEATHER, layer: T.FLAT });
   // Soft panniers and a rolled wool blanket secured behind the cantle.
   for (const k of [-1, 1]) {
     cbox(bg, 0.12, 0.27, 0.32, 0.03, { at: [k * 0.375, 0.07, -0.4], rot: [0, 0, k * -0.14], color: 0x75634c, layer: T.CANVAS, uvScale: .9 });
@@ -65,56 +79,53 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
       [x,-.165,.112],[x,-.15,.127],[x,-.075,.095],[x,-.06,.06]],.008,6,{color:0x766e5e,layer:T.METAL});
   }
   add(bg, body);
-
-  const saddle = new THREE.Object3D(); saddle.position.set(0, 0.425, -0.03); body.add(saddle);
-
-  // ---- neck / head / mane
-  const neck = new THREE.Bone(); neck.position.set(0, 0.17, 0.56); body.add(neck);
-  const mane = new THREE.Group(); mane.position.set(0, 0.36, -0.2); neck.add(mane);
-  const mg = G();
-  addHorseMane(mg);
-  add(mg, mane);
-  const head = new THREE.Group(); head.position.set(0, 0.74, 0.03); neck.add(head);
-  const hg = G();
-  addHorseHead(hg);
-  add(hg, head);
-
-  // ---- tail
-  const tail1 = new THREE.Group(); tail1.position.set(0, 0.2, -0.8); body.add(tail1);
-  const tg1 = G();
-  const tailFirst = parts.reduce((n,p) => n + p.geo.getAttribute('position').count, 0);
-  const tailRows = addHorseTail(tg1, tailFirst);
-  add(tg1, tail1);
-  const tail2 = new THREE.Bone(); tail2.position.set(0, -.4, 0); tail1.add(tail2);
-
-  // ---- legs (IK in root space)
-  const legs: Leg[] = [];
-  const mkLeg = (front: boolean, side: number) => {
-    const upper = new THREE.Bone(), lower = new THREE.Group();
-    const l1 = front ? 0.5 : 0.52, l2 = 0.52;
-    root.add(upper); lower.position.set(0, -l1, 0); upper.add(lower);
+  const mg = G(); addHorseMane(mg); add(mg,mane);
+  const hg = G(); addHorseHead(hg); add(hg,head);
+  const tg = G();
+  const tailFirst = parts.reduce((n,p) => n+p.geo.getAttribute('position').count,0);
+  const tailRows = addHorseTail(tg,tailFirst);
+  add(tg,tail1);
+  for (const leg of legs) {
     const lg = G();
-    addHorseLowerLeg(lg, front, side);
-    add(lg, lower);
-    const joint = front ? new THREE.Vector3(side * 0.2, -0.2, 0.47) : new THREE.Vector3(side * 0.215, -0.16, -0.5);
-    legs.push({ upper, lower, joint, l1, l2, front, side, z0: front ? 0.47 : -0.58 });
-  };
-  // order: LH, LF, RH, RF  (left = +X)
-  mkLeg(false, 1); mkLeg(true, 1); mkLeg(false, -1); mkLeg(true, -1);
+    addHorseLowerLeg(lg,leg.front,leg.side);
+    add(lg,leg.lower);
+  }
+  const mesh = rigidSkin(parts,mat,horseBounds.clone());
+  bindHorseSkin(mesh,body,legs,neck,legSkin,tail1,tail2,tailRows);
+  horseShape = {geometry:mesh.geometry, order:mesh.skeleton.bones.map(b => joints.indexOf(b)),
+    inverses:mesh.skeleton.boneInverses};
+  return mesh;
+}
 
+export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number } } {
+  const mat = horseMaterial(), root = new THREE.Group(), BY = 1.2;
+  const joint = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+    const bone = new THREE.Bone();
+    bone.position.set(x,y,z); parent.add(bone);
+    return bone;
+  };
+  const body = joint(root,0,BY,0), neck = joint(body,0,.17,.56);
+  const mane = joint(neck,0,.36,-.2), head = joint(neck,0,.74,.03);
+  const tail1 = joint(body,0,.2,-.8), tail2 = joint(tail1,0,-.4,0);
+  const saddle = new THREE.Object3D(); saddle.position.set(0,.425,-.03); body.add(saddle);
+
+  // Gait order: LH, LF, RH, RF (left is +X). solve2 positions the upper joints in root space.
+  const legs: Leg[] = [];
+  for (const side of [1,-1]) for (const front of [false,true]) {
+    const l1 = front ? .5 : .52, upper = joint(root,0,0,0), lower = joint(upper,0,-l1,0);
+    legs.push({upper,lower,front,side,l1,l2:.52,z0:front?.47:-.58,
+      joint:front ? new THREE.Vector3(side*.2,-.2,.47) : new THREE.Vector3(side*.215,-.16,-.5)});
+  }
+  const mesh = horseMesh({body,neck,mane,head,tail1,tail2},legs,mat);
+  root.add(mesh);
   // gait footfall offsets [LH, LF, RH, RF]
   const WALK = [0, 0.25, 0.5, 0.75], TROT = [0, 0.5, 0.5, 1.0], GALLOP = [0, 0.42, 0.12, 0.56];
   let phase = Math.random(), time = 0;
   let neckLag = 0, neckVel = 0, tailA = 0.4, tailV = 0, tail2A = 0, tail2V = 0, maneA = 0, maneV = 0, maneS = 0, maneSV = 0;
   let lastBob = 0, lastBobV = 0, airK = 0, yaw = 0, started = false, moveK = 0;
 
-  const horseMesh = rigidSkin(parts, mat, new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.6));
-  bindHorseSkin(horseMesh, body, legs, neck, legSkin, tail1, tail2, tailRows);
-  root.add(horseMesh);
-  meshes = 1;
-
   const rig: HorseRig & { stats: { meshes: number; tris: number } } = {
-    root, saddle, materials: [mat], stats: { meshes, tris },
+    root, saddle, materials: [mat], stats: { meshes: 1, tris: mesh.geometry.index!.count/3 },
     update(dt: number, pose: HorsePose) {
       time += dt;
       const v = Math.max(0, pose.speed);
