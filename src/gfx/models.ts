@@ -16,6 +16,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadstats } from '../core/loadstats';
 import { WorldMaterial } from './material';
+import { makeModelGrain } from './modelgrain';
 import type { WorldMatOpts } from './material';
 
 /** Palette slots, in the order art/lib/kit.py writes them. Keep both in step. */
@@ -67,6 +68,7 @@ const ROOT = import.meta.env.DEV ? '/' : new URL('./', document.baseURI).href;
  *   texture a    paint coverage; where it falls to 0 the paint has chipped to bare metal
  */
 export class ModelMaterial extends WorldMaterial {
+  private static grain = makeModelGrain();
   palette = { value: new Float32Array(PAL_N * 3).fill(1 / HEADROOM) };
   map2 = { value: null as THREE.Texture | null };
   constructor(texture: THREE.Texture, o: WorldMatOpts = {}) {
@@ -75,27 +77,37 @@ export class ModelMaterial extends WorldMaterial {
     const base = this.onBeforeCompile;
     this.onBeforeCompile = (sh, renderer) => {
       base.call(this, sh, renderer);
+      sh.uniforms.uGrain = { value: ModelMaterial.grain };
       sh.uniforms.uModelMap = this.map2; sh.uniforms.uPal = this.palette;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', /* glsl */ `#include <common>
-attribute vec3 aMRE; attribute float aSlot; uniform vec3 uPal[${PAL_N}]; varying vec2 vMR;`)
+attribute vec3 aMRE; attribute float aSlot; uniform vec3 uPal[${PAL_N}]; varying vec2 vMR; varying float vModelSlot;`)
         .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
-vMR = aMRE.xy; vEmit = aMRE.z; vColor.rgb = uPal[int(mod(aSlot + 0.5, 32.0))];`);
+vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor.rgb = uPal[int(mod(aSlot + 0.5, 32.0))];`);
       const f0 = sh.fragmentShader;
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
-uniform sampler2D uModelMap; varying vec2 vMR;`)
+uniform sampler2D uModelMap, uGrain; varying vec2 vMR; varying float vModelSlot;`)
         .replace(/gTA = texture\(uTexA[^;]*;/, /* glsl */ `vec4 mt = texture2D(uModelMap, vWUv);
   float mPaint = smoothstep(0.02, 0.9, mt.a);
   diffuseColor.rgb = mix(vec3(1.0), diffuseColor.rgb, mPaint);
   gTA = vec4(mt.rgb, mix(0.42, vMR.y, mPaint));`)
-        .replace(/gTN = texture\(uTexN[^;]*;/, 'gTN = vec4(0.5, 0.5, max(vMR.x, 1.0 - mPaint), 1.0);');
+        .replace(/gTN = texture\(uTexN[^;]*;/, /* glsl */ `// Only close surfaces need grain. The material slots keep eyes and skin smooth.
+  vec2 relief = vec2(0.0);
+  float metal = max(vMR.x,1.0-mPaint);
+  float woven = (vModelSlot>=12.9 && vModelSlot<=18.1 || abs(vModelSlot-20.0)<.1) ? 1.0 : 0.0;
+  float range = 1.0-smoothstep(2.0,10.0,length(vViewPosition));
+  if (range>0.0 && (woven>.5 || metal>.35)) {
+    vec4 tile=texture2D(uGrain,vWUv*18.0);
+    relief=range*mix((tile.ba-.5)*.30,(tile.rg-.5)*.32,woven);
+  }
+  gTN = vec4(.5+relief,metal,1.0);`);
       // a hit lights the rim and lifts the model; it never whites it out (docs/LOOK.md, Robots)
       sh.fragmentShader = sh.fragmentShader.replace('outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);', /* glsl */ `{
   float hitRim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
   outgoingLight = mix(outgoingLight, outgoingLight * 1.3 + uFlash.rgb * (0.04 + 0.8 * hitRim), uFlash.a);
 }`);
-      if (!sh.fragmentShader.includes('mPaint), 1.0)')) console.warn('ModelMaterial: world shader changed shape; model textures are not applied');
+      if (!sh.fragmentShader.includes('gTN = vec4(.5+relief,metal,1.0)')) console.warn('ModelMaterial: world shader changed shape; model textures are not applied');
     };
   }
   override customProgramCacheKey() { return super.customProgramCacheKey() + '|model'; }

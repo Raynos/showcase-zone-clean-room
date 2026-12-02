@@ -73,10 +73,28 @@ export class Sky {
         precision highp float;
         varying vec2 vUv;
         uniform vec4 uPuff[192];
+        // Erode the soft union at three scales in the atlas bake, once for all views and hours.
+        float hashCloud(vec2 p) {
+          vec3 h = fract(p.xyx * vec3(.1031,.1030,.0973));
+          h += dot(h,h.yzx+33.33);
+          return fract((h.x+h.y)*h.z);
+        }
+        float cloudNoise(vec2 p) {
+          vec2 i=floor(p), f=fract(p);
+          f=f*f*(3.0-2.0*f);
+          return mix(mix(hashCloud(i),hashCloud(i+vec2(1,0)),f.x),
+                     mix(hashCloud(i+vec2(0,1)),hashCloud(i+1.0),f.x),f.y);
+        }
+        float eddies(vec2 p) {
+          return .52*cloudNoise(p)+.32*cloudNoise(2.13*p+15.0)+.16*cloudNoise(4.77*p-21.0);
+        }
         void main() {
           vec2 t = vUv * 2.0, cell = floor(t), f = fract(t);
           int v = int(cell.x + cell.y * 2.0);
           vec2 p = vec2((f.x - 0.5) * 3.0, f.y * 1.5 - 0.15);
+          vec2 field=p*6.5+float(v)*32.0;
+          vec2 billow=vec2(eddies(field),eddies(field+48.5))-.5;
+          p+=billow*.16;
           float wsum = 0.0, wmax = 0.0, cover = 0.0; vec3 n = vec3(0.0);
           for (int i = 0; i < 48; i++) {
             vec4 sp = uPuff[v * 48 + i];
@@ -89,14 +107,15 @@ export class Sky {
             cover = max(cover, clamp((r - sqrt(d2)) / 0.014, 0.0, 1.0));
           }
           if (wsum <= 0.0) { gl_FragColor = vec4(0.5, 0.5, 0.0, 0.0); return; }
-          vec3 nn = normalize(n);
+          vec2 slope=vec2(eddies(field+vec2(.06,0)),eddies(field+vec2(0,.06)))-billow.x-.5;
+          vec3 nn = normalize(normalize(n)+vec3(slope*2.2,0));
           float ao = 1.0 - (1.0 - wmax / wsum) * 1.1;
           // the flat base: its underside faces the ground and sits in the cloud's own shade
           float by = p.y - 0.02 * sin(p.x * 7.0 + float(v) * 2.0) - 0.012 * sin(p.x * 19.0 + float(v));
           float under = 1.0 - smoothstep(0.02, 0.3, by);
           nn = normalize(nn + vec3(0.0, -1.7, 0.0) * under);
           ao *= 0.4 + 0.6 * smoothstep(0.0, 0.62, by);
-          gl_FragColor = vec4(nn.xy * 0.5 + 0.5, clamp(ao, 0.0, 1.0), cover * smoothstep(0.0, 0.07, by));
+          gl_FragColor = vec4(nn.xy * 0.5 + 0.5, clamp(ao, 0.0, 1.0), cover * smoothstep(-.025, .10, by+billow.y*.13));
         }`,
     }));
     atlasQuad.frustumCulled = false;

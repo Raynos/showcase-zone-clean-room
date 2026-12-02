@@ -569,7 +569,7 @@ export class Environment {
       * smooth(-0.02, 0.06, this.sunDir.y);
     p.sunScreen.set(this.tmp.x * 0.5 + 0.5, this.tmp.y * 0.5 + 0.5, clamp01(vis));
     // (a low sun at the top of an upright frame lays its shafts over everything: they are kept from washing it out)
-    p.godrays = 0.36 + k.sunset * 0.3;
+    p.godrays = 0.074 + k.sunset * 0.18 + this.w.rain * 0.05;
 
     this.sky.mesh.position.copy(camera.position);
     this.sky.mesh.scale.setScalar(camera.far * 0.9);

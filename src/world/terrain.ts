@@ -204,6 +204,8 @@ ${STORY_GLSL}`)
   // Earth takes its hue from the soil map. Rain and the directional sun provide the colour shifts.
   float soilLuma = dot(alb, vec3(.27,.56,.17));
   alb = mix(alb, mix(vec3(soilLuma),alb,.85),dW*(1.0-rw));
+  // The exposed loam loses the green tint of the surrounding meadow as freight wears through it.
+  alb = mix(alb, soilLuma*vec3(.84,.65,.47),wearN*dW*(1.0-rw)*.74);
   gTerrR = mix(sA.a, rA.a, rw);
   // leaf litter under the crowns: the painted litter tile, keeping only its leaves, thinning to the rim
   if (st.a > 0.02) {

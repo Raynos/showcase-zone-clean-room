@@ -4,6 +4,7 @@ import { BEACONS } from '../east';
 import { T } from '../../gfx/textures';
 import { BAND_GATES, BANDS, PAL, ROADS, ROAD_SAMPLES, bandAt, ridgeAt } from '../layout';
 import { STORIES } from '../stories';
+import { Raw } from '../props';
 import { pallet, type Ctx } from './kit';
 
 /**
@@ -21,6 +22,41 @@ export function buildGround(c: Ctx) {
     if (pts[0][0] < 12 && pts[pts.length - 1][0] < 12) return;
     S.line(pts.filter((p) => p[0] > 12));
   });
+  // The apron unloads toward the southern crate beds. Two worn track runs leave
+  // a narrow, intermittently grassy crown between them across the meadow.
+  const freightRun = smoothLine([[18,9],[26,10],[37,12],[46,16],[50,22],[56,29],[64,31]],.9);
+  S.line(freightRun,.52);
+  const verge = new Rng(7429);
+  for(let j=1;j<freightRun.length;j++) {
+    const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
+    const dx=x-px,dz=z-pz, length=Math.hypot(dx,dz) || 1;
+    for(const side of [-1,1]) {
+      S.stamp(x+side*.85*dz/length,z-side*.85*dx/length,.78,{wear:.95},187+side);
+      // Flat fragments shed by the loads collect off the running surface.
+      if (!verge.chance(.42)) continue;
+      const off=side*verge.range(2.1,4.1);
+      const cx=x+off*dz/length, cz=z-off*dx/length;
+      if(!c.free(cx,cz,.45,false)) continue;
+      for(let n=verge.int(2,5);n>0;n--) {
+        const sx=cx+verge.range(-.58,.58), sz=cz+verge.range(-.55,.55);
+        const radius=verge.range(.07,.37), height=radius*verge.range(.24,.48);
+        c.putY(sx,c.h(sx,sz)-.025,sz,verge.range(0,TAU),g=>{
+          const raw=new Raw(g).mat(verge.pick([0x979083,0xa49b86,0x837d70]),T.ROCK);
+          const lower:Array<[number,number,number]>=[], upper:Array<[number,number,number]>=[];
+          for(let k=0;k<7;k++){
+            const a=-k*TAU/7, r=radius*verge.range(.72,1.14);
+            lower.push([r*Math.cos(a),-.05,r*.67*Math.sin(a)]);
+            upper.push([r*.82*Math.cos(a),height*verge.range(.59,1),r*.62*Math.sin(a)]);
+          }
+          for(let k=0;k<7;k++) {
+            const next=(k+1)%7;
+            raw.flatQuad(lower[k],lower[next],upper[next],upper[k],1.1);
+            raw.flatTri(upper[k],upper[next],[.06*radius,height,0],1.1);
+          }
+        });
+      }
+    }
+  }
   // docks: lorries between the loading bays and the crane, and the turning circles they leave
   const docks: Array<Array<[number, number]>> = [
     [[20, 214], [27, 202], [35, 190], [40, 178], [43, 166]],

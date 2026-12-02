@@ -51,11 +51,15 @@ function cellHeights(terrain: Terrain): THREE.DataTexture {
 
 const CELLS = 4;
 let tuftTex: THREE.Texture | null = null;
+let stemsTex: THREE.Texture | null = null;
 function tuftAtlas(): THREE.Texture {
   if (!tuftTex) {
     tuftTex = new THREE.TextureLoader().load('tex/foundry-grasses.webp');
     tuftTex.colorSpace = THREE.SRGBColorSpace;
     tuftTex.anisotropy = 4;
+    stemsTex = new THREE.TextureLoader().load('tex/meadow-stems.webp');
+    stemsTex.colorSpace = THREE.SRGBColorSpace;
+    stemsTex.anisotropy = 4;
   }
   return tuftTex;
 }
@@ -147,13 +151,14 @@ class Layer {
     g.setAttribute('aTile', this.aTile); g.setAttribute('aTileRnd', this.aTileRnd);
     g.instanceCount = 0;
 
-    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
+    const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, alphaTest: 0.36, alphaToCoverage: true });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uCam = grassU.uCam; sh.uniforms.uPush = grassU.uPush; sh.uniforms.uPushN = grassU.uPushN; sh.uniforms.uEyeK = grassU.uEyeK;
       sh.uniforms.uSunDir = grassU.uSunDir; sh.uniforms.uSunCol = grassU.uSunCol;
       sh.uniforms.uTime = GU.uTime; sh.uniforms.uWind = GU.uWind; sh.uniforms.uNoise = GU.uNoise;
       sh.uniforms.uColorMap = { value: terrain.colorMap }; sh.uniforms.uCellH = { value: cellHeights(terrain) };
       sh.uniforms.uTuft = { value: tuftAtlas() };
+      sh.uniforms.uStems = { value: stemsTex };
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', /* glsl */ `#include <common>
 attribute vec2 aOff; attribute vec4 aRnd;
@@ -184,7 +189,8 @@ float fade = (1.0 - smoothstep(S * 0.36, S * 0.49, dist)) * smoothstep(${(fadeIn
 float alive = smoothstep(rnd.x * 0.92, rnd.x * 0.92 + 0.08, cm.a) * fade * step(abs(wxz.x), ${(HALF - 1).toFixed(1)}) * step(abs(wxz.y), ${(HALF - 1).toFixed(1)});
 float clump = texture2D(uNoise, wxz * 0.045).g;
 float bh = ${bladeH.toFixed(3)} * (0.5 + 0.7 * rnd.y + 0.6 * clump) * alive * (0.7 + 0.5 * cm.a);
-bh *= smoothstep(0.9, 3.4, length(vec3(wxz.x, uCam.y - 1.0, wxz.y) - uCam));
+// Keep grass under the third-person camera full height until it actually reaches the lens.
+bh *= mix(smoothstep(.20,.92,dist),smoothstep(.45,2.2,dist),uEyeK);
 // from the eyes: lower round the hero, so what stands in the grass a few strides off can be seen over it
 bh *= mix(1.0, ${EYE.low.toFixed(2)} + ${(1 - EYE.low).toFixed(2)} * smoothstep(${EYE.near.toFixed(1)}, ${EYE.far.toFixed(1)}, dist), uEyeK);
 // thin cover is separate narrow tufts on bare ground, not a mown lawn with holes in it
@@ -192,7 +198,8 @@ float bw = ${bladeW.toFixed(3)} * (0.75 + 0.5 * rnd.w) * step(1e-4, bh) * mix(0.
 // which painted tuft: mostly plain and short, seed heads in drifts, flowers now and then
 float pick = fract(rnd.w * 7.31 + rnd.x * 3.7);
 float seedy = smoothstep(0.42, 0.62, clump);
-float cellI = pick < ${(0.022 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.05 + 0.3 * seedy ? 1.0 : pick < 0.5 ? 2.0 : 0.0;
+float cellI = pick < ${(0.022 * flowers).toFixed(4)} * (1.0 + 2.0 * seedy) ? 3.0 : pick < 0.05 + 0.3 * seedy ? 1.0 : pick < 0.15 + 0.3 * seedy ? 2.0 : 0.0;
+if (cellI == 2.0) { bh *= 0.70; bw *= 0.68; }
 float flip = rnd.x > 0.5 ? 1.0 : -1.0;
 vTuft = vec2((cellI + 0.5 + position.x * flip * 0.96) / ${CELLS}.0, position.y);
 float y = position.y;
@@ -218,7 +225,7 @@ if (aTileRnd.x < 0.0) {
     dp -= tc / dc * clamp(dot(dp, tc) / dc, 0.0, lane);
     float pd = length(dp);
     float k = 1.0 - smoothstep(uPush[i].w * 0.35, uPush[i].w, pd);
-    p.xz += normalize(dp + 1e-4) * k * y * bh * 0.85;
+    p.xz += normalize(dp + 1e-4) * k * y * bh * (i == 0 ? 0.54 : 0.85);
     p.y *= 1.0 - k * mix(0.72, ${EYE.flat.toFixed(2)}, uEyeK);
   }
 }
@@ -230,13 +237,16 @@ vGCol = cm.rgb; vTip = y; vWave = gust; vGW = transformed; vRnd = rnd.w; vFar = 
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', /* glsl */ `#include <common>
 varying vec3 vGCol; varying float vTip; varying float vWave; varying vec3 vGW; varying float vRnd; varying vec2 vTuft; varying float vFar; varying vec3 vLamp;
-uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft;`)
+uniform vec3 uSunDir; uniform vec3 uSunCol; uniform sampler2D uTuft, uStems;`)
         .replace('#include <map_fragment>', /* glsl */ `
-vec4 tuft = texture2D(uTuft, vTuft);
+
 // far cards keep their body as the cut-out thins in the small mips
 vec2 patchUV = vec2(fract(vTuft.x * 4.0), vTuft.y);
 float edge = smoothstep(.025,.12,min(patchUV.x,1.0-patchUV.x));
 float variety = floor(vTuft.x * 4.0);
+vec4 tuft = variety < 2.0
+  ? texture2D(uStems,vec2((variety+patchUV.x)*.5,patchUV.y))
+  : texture2D(uTuft, vTuft);
 // Keep overhanging oat seed heads out of the neighboring tussock's sample.
 if (variety == 2.0) edge *= 1.0 - smoothstep(.54,.68,patchUV.y);
 if (variety == 1.0) edge *= smoothstep(.04,.21,1.0-patchUV.x + patchUV.y*.18);
@@ -342,7 +352,7 @@ export class Grass {
     grassU.uSunDir.value.copy(sunDir);
     grassU.uSunCol.value.copy(sunCol).multiplyScalar(sunAmt);
     const P = grassU.uPush.value;
-    P[0].set(playerPos.x, playerPos.y, playerPos.z, 1.5);
+    P[0].set(playerPos.x, playerPos.y, playerPos.z, 0.80);
     for (let i = 1; i < MAXPUSH; i++) P[i].w = 0;
     this.pushIdx = 1; grassU.uPushN.value = 1;
     this.hook();
