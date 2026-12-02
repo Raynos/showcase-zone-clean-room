@@ -23,27 +23,19 @@ def oval_housing(m, stations, n=12):
 
 
 def mite(m):
-    # Three overlapping beetle-shaped armour courses track the jaw hinge.
-    # The centre ridge takes impact while the timber crate still shows below.
-    m.on('lid')
-    for z,w,h in ((0.10,0.31,0.15),(0.24,0.335,0.175),(0.39,0.32,0.15)):
-        m.paint('body2',texel=1.25)
-        oval_housing(m, [(z-.12,w*.68,h*.64,.064),(z-.052,w,h,.068),
-                         (z+.07,w*.95,h*.79,.067),(z+.115,w*.85,h*.48,.065)])
-    bronze(m)
-    m.tube([(0,.185,.026),(0,.227,.14),(0,.253,.215),(0,.23,.32),(0,.18,.48)],.017,6)
-    for side in (-1,1):
+    # Each hinged crate dog can open around a load, then bite into its sides.
+    for side, jaw in ((-1, 'jawL'), (1, 'jawR')):
         m.on('chassis')
-        # Curved two-stage mandibles with replaceable chisel tips.
         casting(m)
-        m.tube([(side*.21,-.02,.18),(side*.32,-.045,.265),
-                (side*.34,-.035,.398),(side*.292,.012,.463)],.042,7)
-        m.steel()
-        m.strut((side*.296,.003,.454),(side*.22,.064,.505),.047,.005,6)
-        m.on('lid')
+        m.cyl(.064, .068, .084, 10, at=(side*.23, -.024, .194))
+        m.bone(jaw, 'chassis', (side*.23, -.014, .194))
+        casting(m)
+        m.tube([(0, 0, 0), (side*.075, -.012, .055), (side*.102, -.005, .175),
+                (side*.085, .034, .259)], .047, 7)
+        m.steel(slot='trim')
+        m.strut((side*.085, .034, .246), (-side*.006, .095, .308), .051, .010, 6)
         bronze(m)
-        for z in (.13,.28,.42):
-            m.bolt((side*.27,.143,z),.018,(side*.5,.86,0))
+        m.bolt((0, .041, 0), .039, (0, 1, 0))
 
 
 def drone(m):

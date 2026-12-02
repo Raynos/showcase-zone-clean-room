@@ -4,7 +4,8 @@ Crate Mite: a shipping crate that grew six legs and an appetite. Knee-high, 0.7 
 Bones (driven by src/entities/robots/mite.ts):
   chassis            body pivot at the crate's centre
     lid              hinged along the back top edge; it is the upper jaw
-    legsA, legsB     the two alternating tripods
+    hip0..5, knee0..5  pinned links driven in alternating tripods
+    jawL, jawR         pivoted crate dogs below the visor
     opt_rare / opt_elite / opt_night / opt_nightElite   variant dressing, collapsed when unused
 """
 import math
@@ -55,13 +56,14 @@ def make():
     # One offset survey objective and a separate slit rangefinder. The bronze
     # housing survives at field distance; its aperture only lights at the centre.
     m.darkmetal(texel=.9)
-    m.cyl(.061,.067,.051,12,at=(-.091,.12,.258),rot=(PI/2,0,0),bevel=.006)
+    # The projecting glass sits inside the front MAW hit sphere.
+    m.cyl(.079, .087, .083, 12, at=(-.078, .122, .274), rot=(PI/2, 0, 0), bevel=.007)
     foundry.bronze(m)
-    m.torus(.046,.008,12,5,at=(-.091,.12,.289),rot=(PI/2,0,0))
-    m.fixed(0x324846,surf='glass',rough=.22,metal=.46,texel=.9)
-    m.sphere(.043,10,5,at=(-.091,.12,.279),scale=(1,1,.41))
-    m.glow(emit=.48,texel=.4)
-    m.sphere(.017,7,4,at=(-.093,.123,.294),scale=(1,1,.36))
+    m.torus(.062, .009, 14, 5, at=(-.078, .122, .319), rot=(PI/2, 0, 0))
+    m.fixed(0x254d50, surf='glass', rough=.22, metal=.36, texel=.9)
+    m.sphere(.058, 12, 6, at=(-.078, .122, .313), scale=(1, 1, .38))
+    m.glow(emit=.88, texel=.5)
+    m.sphere(.036, 10, 5, at=(-.078, .122, .329), scale=(1, 1, .33))
     m.darkmetal(texel=.7)
     m.box(.129,.049,.041,at=(.094,.12,.264),rot=(0,0,.07),bevel=.008)
     m.glow(emit=.50,texel=.5)
@@ -148,10 +150,16 @@ def make():
         m.box(0.42, 0.014, 0.03, at=(0, -0.006, i * 0.14 - 0.02), bevel=0)
     m.wood(texel=1.15)
     for i in range(4):
-        m.box(0.127, 0.045, 0.54, at=(-0.2025 + i * 0.135, 0.04, 0), bevel=0.007)
-    m.steel(texel=0.9)
-    for z in (-0.17, 0.17):
-        m.box(0.565, 0.02, 0.052, at=(0, 0.064, z), bevel=0.006)
+        m.box(.139, .064, .555, at=((i-1.5)*.145, .045, 0), bevel=.008)
+    # Folded ends carry the straps down over the timber. Leave the centre boards exposed.
+    for z in (-.186, .186):
+        m.steel(texel=1.05)
+        m.box(.612, .024, .055, at=(0, .088, z), bevel=.005)
+        for side in (-1, 1):
+            m.paint('body2', texel=.9)
+            m.box(.034, .092, .085, at=(side*.292, .05, z), bevel=.006)
+            m.steel(slot='trim')
+            m.bolt((side*.213, .101, z), .018, (0, 1, 0))
     # upper teeth, latch, hinges
     m.fixed(BONE, surf='flat', rough=0.5, texel=0.5)
     for i in range(4):
@@ -208,25 +216,31 @@ def make():
         m.sphere(0.07 - i * 0.008, 6, 5, at=(0, 0.32 + i * 0.035 - i * i * 0.012, -0.07 - i * 0.085))
     m.pop()
 
-    # ---- legs: two tripods; each leg is a braced thigh, a hub knee and a bladed shin ------
-    zs = (0.17, 0.0, -0.17)
-    for name, setn in (('legsA', 0), ('legsB', 1)):
-        m.bone(name, 'chassis', (0, 0, 0))
-        for i in range(3):
-            s = 1 if (i + setn) % 2 == 0 else -1
-            z = zs[i]
-            hip = (s * 0.268, -0.09, z); knee = (s * 0.47, 0.09, z * 1.35); foot = (s * 0.53, -0.42, z * 1.6)
-            m.steel(texel=0.8)
-            m.strut(hip, knee, 0.042, 0.034, 6)
-            # hydraulic ram from the crate wall to the knee
-            m.steel(texel=0.4)
-            m.strut((s * 0.255, 0.07, z), (s * 0.43, 0.115, z * 1.3), 0.012, 0.012, 5)
-            m.paint('body', texel=0.9)
-            m.cyl(0.05, 0.05, 0.075, 10, at=knee, rot=(PI / 2, 0, 0), bevel=0.009)
-            m.steel(texel=0.9)
-            m.strut(knee, (foot[0], foot[1] + 0.035, foot[2]), 0.036, 0.014, 6)
-            m.rubber(texel=0.4)
-            m.sphere(0.021, 5, 3, at=(foot[0], foot[1] + 0.02, foot[2]), scale=(1, 1.1, 1))
+    # Six pinned links. The foot pad's lower face is the neutral ground contact.
+    for i in range(6):
+        side = 1 if i < 3 else -1
+        z = (.17, 0, -.17)[i % 3]
+        hip = 'hip' + str(i)
+        m.bone(hip, 'chassis', (side*.268, -.088, z))
+        knee = (side*.21, .14, 0)
+        m.paint('body2', texel=.9)
+        m.strut((0, 0, 0), knee, .068, .052, 6, bevel=.004)
+        m.steel(texel=.8)
+        m.strut((side*.029, -.034, 0), (side*.176, .055, 0), .032, .027, 8)
+        m.strut((side*.176, .055, 0), (side*.212, .112, 0), .016, .016, 8)
+        m.bone('knee' + str(i), hip, knee)
+        m.paint('body', texel=1.0)
+        m.cyl(.066, .066, .094, 10, rot=(PI/2, 0, 0), bevel=.007)
+        foundry.bronze(m)
+        m.cyl(.032, .029, .103, 8, rot=(PI/2, 0, 0))
+        # Broad pressed cheek above a narrow runner, with a replaceable shoe.
+        m.paint('body2', texel=.95)
+        m.prism([(-.043, -.035), (.043, -.035), (.035, -.172), (-.016, -.279), (-.043, -.20)],
+                .071, at=(side*.017, 0, 0), rot=(0, 0, side*.16), bevel=.006)
+        m.steel(texel=.9)
+        m.strut((side*.021, -.098, 0), (side*.075, -.445, 0), .041, .024, 6)
+        m.rubber(texel=.65)
+        m.box(.084, .044, .112, at=(side*.075, -.45, 0), bevel=.009)
     m.mat(lod=0)
     foundry.mite(m)
     m.thin_far(0.13)
