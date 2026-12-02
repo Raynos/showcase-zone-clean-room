@@ -126,6 +126,9 @@ export class ShiftBell {
     if (Math.abs(this.vel) < 0.05) this.vel += 0.5;      // the first heave
   }
 
+  /** The ringer lets go of the rope: the bell swings itself down. */
+  hush() { this.drive = 0; }
+
   update(dt: number) {
     if (this.still) return;
     const W2 = 3.9, CW2 = 5.1;                            // bell and clapper as pendulums (period about 3.2 s and 2.8 s)
@@ -168,7 +171,7 @@ export class ShiftBell {
 
   private strike(force: number) {
     this.strikes++;
-    // the zone has no single bell stroke of its own yet: a low bronze dyad stands in for it
-    this.game.sfx('medal_bronze', { vol: 0.35 + 0.5 * force, pitch: 0.42, pos: this.pos });
+    // one toll per blow of the clapper, heard from where the bell hangs
+    this.game.sfx('clock_strike', { vol: 0.45 + 0.55 * force, pitch: 1.12, pos: this.pos });
   }
 }
