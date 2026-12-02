@@ -8,6 +8,19 @@ The approved quarry scene is the visual target. The game images below come from 
 
 To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
 
+## Regional coverage
+
+These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The four rooms of the Training Vault and the routes between these views still need individual visual assessment against the concept.
+
+| Area | First pass visible in play | Main gap visible in the frames |
+| --- | --- | --- |
+| [Eight western views](coverage-west.jpg) | The weapon range has a terrain backdrop, the riding course has a worn trail, and practice signs and fixtures use a quieter palette. | Hoverboard Park and Movers Run still read as bare slabs with equipment. |
+| [Six eastern bands](coverage-east.jpg) | Changed gates, tracks, field vegetation and machinery appear across all six bands. | Plumb Heights has sparse ground around the survey equipment. The Pallet Docks approach still relies on stacked rectangular containers. |
+| [Six eastern outposts](coverage-outposts.jpg) | Tallyline through Last Light use physical signal lamps, with working lanterns after dark. | Similar tower silhouettes dominate multiple outposts. The purpose of each settlement needs to read from its layout and buildings. |
+| [Vault, Titan, Gauntlet and Brasswick](coverage-encounters.jpg) | The Warden's hall uses masonry, the Titan stands in a glazed foundry, and the town square has a working armillary. | Broad uniform wall and floor surfaces remain conspicuous in the Vault and Gauntlet. |
+
+No whole region has yet reached the approved quarry artwork’s level of finish. The approved art and current field view are paired at the top of this page.
+
 ## Brasswick
 
 | Review | In the game |
