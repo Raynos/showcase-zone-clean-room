@@ -461,6 +461,8 @@ export function buildTextureArrays(maxAniso: number): TexArrays {
  */
 interface Paint {
   file: string;
+  /** Registered scan of tangent normals (RG) and measured roughness (B). */
+  surface?: string;
   /** normal strength, read from the painting's own light and dark */
   bump: number;
   /** roughness at mean brightness; `roughK` adds roughness to darker paint and takes it from lighter */
@@ -489,7 +491,7 @@ const PAINT: Record<number, Paint> = {
   [T.METAL]: { file: 'metal', bump: 1.0, rough: 0.34, roughK: 0.5, metal: 0.9, rust: true, hue: 1, contrast: 1.2 },
   [T.CONCRETE]: { file: 'concrete', bump: 0.9, rough: 0.88, roughK: 0.15, contrast: 1.5 },
   [T.ROCK]: { file: 'quarry-limestone', bump: 1.35, rough: 0.92, roughK: 0.12, contrast: 1.16 },
-  [T.DIRT]: { file: 'dirt', bump: 1.1, rough: 0.93, roughK: 0.1, contrast: 1.3 },
+  [T.DIRT]: { file: 'quarry-loam', surface: 'quarry-loam-surface', bump: 0.8, rough: 0.88, contrast: 1.04 },
   [T.GRASS]: { file: 'grassground', bump: 0.8, rough: 0.9, contrast: 1.2 },
   [T.GRAVEL]: { file: 'gravel', bump: 1.5, rough: 0.86, roughK: 0.15, contrast: 1.4 },
   [T.SAND]: { file: 'sand', bump: 0.8, rough: 0.92 },
@@ -505,14 +507,17 @@ const PAINT: Record<number, Paint> = {
 };
 
 /** Writes one painted tile (sRGB RGBA bytes, S×S) into layer `layer` of the two arrays. */
-function paintLayer(src: Uint8ClampedArray, S: number, p: Paint, A: Uint8Array, N: Uint8Array, layer: number, target: number) {
+type TilePixels = Uint8ClampedArray | Uint8Array;
+
+function paintLayer(src: TilePixels, S: number, p: Paint, A: Uint8Array, N: Uint8Array, layer: number,
+  target: number, surface?: TilePixels | null) {
   const n = S * S, base = layer * n * 4;
   let mr = 0, mg = 0, mb = 0;
   for (let i = 0; i < n; i++) { mr += src[i * 4]; mg += src[i * 4 + 1]; mb += src[i * 4 + 2]; }
   mr /= n * 255; mg /= n * 255; mb /= n * 255;
   const ml = 0.3 * mr + 0.55 * mg + 0.15 * mb;
   const hue = p.hue ?? 1, con = p.contrast ?? 1, gain = target * (p.gain ?? 1), rk = p.roughK ?? 0, metal = p.metal ?? 0;
-  const hb = new Float32Array(n);
+  const hb = surface ? null : new Float32Array(n);
   // highlights roll off instead of clipping
   const knee = (x: number) => (x < 0.8 ? x : 0.8 + 0.2 * (1 - Math.exp(-(x - 0.8) / 0.2)));
   for (let i = 0; i < n; i++) {
@@ -537,8 +542,15 @@ function paintLayer(src: Uint8ClampedArray, S: number, p: Paint, A: Uint8Array, 
     }
     A[o + 3] = Math.round(clamp01(rough) * 255);
     N[o + 2] = Math.round(clamp01(mt) * 255); N[o + 3] = 255;
-    hb[i] = l;
+    if (surface) {
+      N[o] = surface[i * 4];
+      N[o + 1] = surface[i * 4 + 1];
+      A[o + 3] = surface[i * 4 + 2];
+    } else {
+      hb![i] = l;
+    }
   }
+  if (!hb) return;
   // normals from the painting's light and dark, taken over a 3×3 neighbourhood so brush texture
   // does not turn into grit
   const k = p.bump * 0.55;
@@ -582,11 +594,9 @@ function resample(src: Uint8Array, S0: number, dst: Uint8Array, S1: number, laye
   }
 }
 
-/** Painted tile file (under public/tex, no extension) per layer id; layers not listed keep their code-generated look. */
-export function paintedFiles(): Record<number, string> {
-  const out: Record<number, string> = {};
-  for (const id in PAINT) out[id] = PAINT[id].file;
-  return out;
+/** Colour and optional normal/roughness tiles under public/tex, indexed by layer. */
+export function paintedFiles(): Readonly<Record<number, Readonly<Paint>>> {
+  return PAINT;
 }
 
 /**
@@ -594,8 +604,9 @@ export function paintedFiles(): Record<number, string> {
  * scaled to `size`. Shared by the in-page loader and the offline bake (tools/tex/ktx.ts), so the
  * compressed arrays hold exactly what the page would have built.
  */
-export function composeLayer(A0: Uint8Array, N0: Uint8Array, S0: number, A: Uint8Array, N: Uint8Array, size: number, layer: number, tile: Uint8ClampedArray | Uint8Array | null) {
-  if (tile) paintLayer(tile as Uint8ClampedArray, size, PAINT[layer], A, N, layer, layerMean(A0, S0, layer));
+export function composeLayer(A0: Uint8Array, N0: Uint8Array, S0: number, A: Uint8Array, N: Uint8Array, size: number, layer: number,
+  tile: TilePixels | null, surface?: TilePixels | null) {
+  if (tile) paintLayer(tile, size, PAINT[layer], A, N, layer, layerMean(A0, S0, layer), surface);
   else { resample(A0, S0, A, size, layer); resample(N0, S0, N, size, layer); }
 }
 
@@ -676,15 +687,16 @@ export async function loadPaintedArrays(base: TexArrays, size: number, swap: (t:
   const ids = Object.keys(PAINT).map(Number);
   let got = 0;
   const tiles = await Promise.all(ids.map(async (id) => {
-    const d = await loadTile(PAINT[id].file, size);
+    const { file, surface } = PAINT[id];
+    const maps = await Promise.all([loadTile(file, size), surface ? loadTile(surface, size) : null]);
     progress?.(++got / ids.length * 0.8);
-    return d;
+    return maps;
   }));
   const A0 = base.albedo.image.data as Uint8Array, N0 = base.normal.image.data as Uint8Array, S0 = base.size;
   const A = new Uint8Array(size * size * 4 * LAYER_COUNT), N = new Uint8Array(size * size * 4 * LAYER_COUNT);
   for (let layer = 0; layer < LAYER_COUNT; layer++) {
-    const k = ids.indexOf(layer), tile = k >= 0 ? tiles[k] : null;
-    composeLayer(A0, N0, S0, A, N, size, layer, tile);
+    const maps = tiles[ids.indexOf(layer)];
+    composeLayer(A0, N0, S0, A, N, size, layer, maps?.[0] ?? null, maps?.[1]);
     // a layer at a time, so a swap that lands during play does not stall a frame for long
     if (layer % 2 === 1) await new Promise((r) => setTimeout(r, 0));
   }

@@ -88,7 +88,11 @@ async function main() {
   const files = paintedFiles();
   for (const [S, NS] of SIZES) {
     const A = new Uint8Array(S * S * 4 * LAYER_COUNT), N = new Uint8Array(S * S * 4 * LAYER_COUNT);
-    for (let layer = 0; layer < LAYER_COUNT; layer++) composeLayer(A0, N0, base.size, A, N, S, layer, files[layer] ? tile(files[layer], S) : null);
+    for (let layer = 0; layer < LAYER_COUNT; layer++) {
+      const maps = files[layer];
+      composeLayer(A0, N0, base.size, A, N, S, layer, maps ? tile(maps.file, S) : null,
+        maps?.surface ? tile(maps.surface, S) : null);
+    }
     let Nn = N, s = S;
     while (s > NS) { Nn = half(Nn, s); s /= 2; }
     for (const [name, data, size, srgb] of [['albedo', A, S, true], ['normal', Nn, NS, false]] as Array<[string, Uint8Array, number, boolean]>) {

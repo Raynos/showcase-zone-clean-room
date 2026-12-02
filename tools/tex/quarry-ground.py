@@ -1,0 +1,32 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow"]
+# ///
+"""Prepare the two CC0 quarry soils from their original 1K Poly Haven downloads.
+
+Run uv run tools/tex/quarry-ground.py /path/to/downloads, then npx tsx tools/tex/ktx.ts.
+The input directory may contain extracted Poly Haven archives, or asset-role.png files.
+Brown Mud Dry (Rob Tuytel): https://polyhaven.com/a/brown_mud_dry
+Stony Dirt Path (eye-candy.xyz): https://polyhaven.com/a/stony_dirt_path
+"""
+import sys
+from pathlib import Path
+from PIL import Image, ImageOps
+
+source = Path(sys.argv[1])
+dest = Path(__file__).resolve().parents[2] / "public/tex"
+for asset, name in [("brown_mud_dry", "quarry-loam"), ("stony_dirt_path", "quarry-trackbed")]:
+    def read(role, suffix):
+        for pattern in (f"{asset}-{role}.*", f"{asset}_{suffix}_1k.*"):
+            for p in sorted(source.rglob(pattern)):
+                if p.suffix.lower() in (".jpg", ".png"):
+                    with Image.open(p) as image:
+                        return image.convert("RGB").resize((512,512), Image.Resampling.LANCZOS)
+        raise FileNotFoundError(f"{asset} {role}")
+    color = read("Diffuse", "diff")
+    color.save(dest / (name + ".webp"), quality=91, method=6)
+    # Row zero is v=0 in the game's texture array, the opposite of the scanned GL normal's v.
+    nx, ny, _ = read("nor_gl", "nor_gl").split()
+    rough = read("Rough", "rough").getchannel("R")
+    packed = Image.merge("RGB", (nx, ImageOps.invert(ny), rough))
+    packed.save(dest / (name + "-surface.webp"), lossless=True, method=6)

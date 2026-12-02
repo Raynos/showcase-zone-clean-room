@@ -156,15 +156,22 @@ ${STORY_GLSL}`)
   float macro = texture2D(uNoise, vWPos.xz * 0.011).r;
   float macro2 = texture2D(uNoise, vWPos.xz * 0.063 + 0.4).g;
   // each layer has its own scale and heading so no two repeat on the same grid
-  vec2 uvG = mat2(0.92, 0.39, -0.39, 0.92) * vWPos.xz * 0.39;
-  vec2 uvD = mat2(0.80, -0.60, 0.60, 0.80) * vWPos.xz * 0.43;
-  vec2 uvV = mat2(0.97, 0.26, -0.26, 0.97) * vWPos.xz * 0.52;
+  mat2 grassBasis = mat2(0.92, 0.39, -0.39, 0.92);
+  vec2 uvG = grassBasis * vWPos.xz * 0.39;
+  mat2 dirtBasis = mat2(0.80, -0.60, 0.60, 0.80);
+  vec2 uvD = dirtBasis * vWPos.xz * 0.70;
+  mat2 stoneBasis = mat2(0.97, 0.26, -0.26, 0.97);
+  vec2 uvV = stoneBasis * vWPos.xz * 0.47;
   vec4 gA = texture(uTexA, vec3(uvG, ${T.GRASS}.0));
   vec4 gN = texture(uTexN, vec3(uvG, ${T.GRASS}.0));
   vec4 dA = texture(uTexA, vec3(uvD, ${T.DIRT}.0));
   vec4 dN = texture(uTexN, vec3(uvD, ${T.DIRT}.0));
   vec4 vA = texture(uTexA, vec3(uvV, ${T.GRAVEL}.0));
   vec4 vN = texture(uTexN, vec3(uvV, ${T.GRAVEL}.0));
+  // Return each ground normal from the tile's rotated UV basis to world XZ.
+  gN.xy = .5 + (gN.xy - .5) * grassBasis;
+  dN.xy = .5 + (dN.xy - .5) * dirtBasis;
+  vN.xy = .5 + (vN.xy - .5) * stoneBasis;
   vec4 nA = texture(uTexA, vec3(uvD.yx * 0.9, ${T.SAND}.0));
   // ragged edges: a mid-scale noise and each layer's own light and dark decide who wins near a
   // boundary, so paths fray into the turf in tongues and islands instead of a soft gradient
