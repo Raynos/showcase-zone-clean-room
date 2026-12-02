@@ -119,9 +119,9 @@ const MEDIA_SHOTS = [
     why: 'The one way across into the combat half, framed as a threshold with the bands beyond (ZONE-DESCRIPTION.md, Shape).',
     what: "Rook stands beneath the deep limestone vault of the east gate. The teeth of the raised portcullis frame the Great Stack and paired smelter chimneys across the road." },
   { id: 'zone/skyline-from-town', hour: 17.2, title: 'The skyline from town',
-    where: 'Brasswick plaza (-30, 0), camera low and pitched up toward the north-east.',
+    where: 'Brasswick’s eastern wall walk at (7, -25), reached by the service stair from the north wall.',
     why: 'Sky traffic, the freighter lanes and far landmarks make the zone feel part of a bigger world (src/world/vista/, AAA-PLAN phase 7).',
-    async setup(G, g) { await MS.vista(G, g, -30, 0, 40, -40, { pitch: -0.4, zoom: 1.2 }); }, what: 'Looking up from Brasswick\'s plaza in late afternoon: the orrery fountain\'s brass ring, rooftops and a stair, clouds, and a sky freighter crossing the sun. The sky traffic reads; the far skyline of the combat half does not show from this spot.' },
+    async setup(G, g) { await MS.vista(G, g, 7,-25, 104,-6, { y:13.06,pitch:0.0,zoom:1.07 }); }, what: "From the eastern parapet, Rook can see the paired chimney stacks and raised freight jib in the valley. Cargo hangs from the flying carriers crossing the evening sky." },
 
   // the six bands
   { id: 'zone/crate-fields', hour: 10.5, title: 'Band 1: the Crate Fields (L1-3)',
@@ -133,7 +133,7 @@ const MEDIA_SHOTS = [
     why: 'Golden frame 8: grass, robots and the HUD in a fight (docs/AAA-PLAN.md section 3).', what: 'A level 1 hero fighting a Crate Mite beside a crate stack on the field road; a red attack ring on the ground, the target frame (1 Crate Mite) at the top, the quest tracker and minimap.' },
   { id: 'zone/crate-fields-night', use: 'golden:night-shift-fields', title: 'Band 1 at night: the night shift',
     where: 'Field road at (40, 6) looking east; 23:30. Night-shift robots spawn after dark.',
-    why: 'Some enemies only come out at night; night variants are a little tougher and must stay readable (ZONE-DESCRIPTION.md).', what: 'The night shift: a Night-Shift Crate Mite and a Night-Shift Pallet Jack with pink and cyan running lights in front of the hero, the starry sky, the Great Stack and gate lit. The notice reads \'The night shift has clocked on. Tougher robots\'.' },
+    why: 'Some enemies only come out at night; night variants are a little tougher and must stay readable (ZONE-DESCRIPTION.md).', what: "Two night-shift machines occupy the wet road beneath the Great Stack. Their working lamps and the red attack warning remain visible on the dark paving." },
   { id: 'zone/pallet-docks', use: 'golden:pallet-docks', title: 'Band 2: the Pallet Docks (L4-6)',
     where: 'North-east, hero at (46, 184) looking south over the cranes; 11:00.',
     why: 'Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.', what: "Stacked containers flank the loading lane. A suspended green freight box hangs beneath the gantry and the DOCK CRANE 1 sign sits at the far end." },
@@ -160,7 +160,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/arc-field-storm', use: 'golden:arc-field', hour: 19.5, weather: 'storm', title: 'Band 6 in a storm',
     where: 'Arc Field, hero at (80, -178) looking west, Storm Hour.',
     why: 'Shock chains further in rain and storm (docs/COMBAT.md), and the coils read best against a dark sky.',
-    what: 'The same Arc Field view in the storm at 19:30: rain, a wet floor, and the nearest coil\'s cyan glow washing over the right half of the frame. Weak: the coil\'s light overwhelms the hero; it shows the storm\'s effect on the coils more than the place.' },
+    what: "Rain cuts across the porcelain bushings and cable trenches at Arc Field. The electrical discharge lights the wet yard beneath a dark cloud bank." },
   { id: 'zone/storm-beacon', use: 'golden:storm-beacon', title: 'Storm Hour at a beacon',
     where: 'Beacon 1 on the northern causeway (-11, 146), one beacon lit; 19:24, storm.',
     why: 'Golden frame 17: the storm quest lights four beacons across the zone to end it.', what: 'Storm Hour on the northern causeway: rain across a lit lighthouse-like beacon, wet boards, a dark storm sky with sun breaking low.' },
@@ -243,7 +243,7 @@ const MEDIA_SHOTS = [
     async setup(G, g) { G.level(20); g.state.setFlag?.('gauntlet_clear'); await MS.vista(G, g, 27, -120.6, 20.3, -114.9, { pitch: 0.05, zoom: 1.1 }); }, what: 'Inside the Titan yard: the boss portal\'s orange ring filling the frame, the hero in front of it. The portal opens once the gauntlet is cleared.' },
   { id: 'zone/titan-arena', use: 'golden:crate-titan-phase2', title: 'The Crate Titan\'s arena',
     where: 'The arena interior at (80, -179, -120), phase 2 of the fight.',
-    why: 'Golden frame 23: boss scale. A 15 m giant of crates in a vast hall (src/world/arena.ts).', what: 'The Crate Titan in its arena in phase 2 (Unpacked): a 15 m body of crates and girders with a glowing core, hanging crates, the boss bar at the top.' },
+    why: 'Phase two strips the chest shutters from the Titan and exposes the working firebox.', what: "In the Unpacked phase the Titan sheds its chest armour. Its exposed firebox and heavy iron fists stand out against the hanging freight in the arena." },
   { id: 'zone/map', use: 'pn:map', title: 'The zone map',
     where: 'Menu tray, Map (or M on a desktop).',
     why: 'The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).', what: 'The map panel as a bottom sheet in portrait: Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player\'s surroundings; pinch or the +/- buttons show the whole zone.' },
@@ -390,7 +390,7 @@ const MEDIA_SHOTS = [
     async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'Arrow Rain: white arrow streaks falling on a mite and a Pallet Jack, a red marker on the ground where they land.' },
   { id: 'combat/skill-concussion', hour: 12.5, title: 'Rifle skill: Concussion Round',
     where: 'As above, Rivet Rifle.', why: 'A blast round that knocks a group back.',
-    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2, x: 34, z: -26 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: 'Concussion Round from the rifle in open ground: the hero on a wooden deck, the robots small in the distance. Weak: the robots are too far away for the blast and knock-back to read.' },
+    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 5.2, extra: 2, x: 49, z: -14, zoom: 0.85 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: 'Concussion Round from the rifle in open ground: the hero on a wooden deck, the robots small in the distance. Weak: the robots are too far away for the blast and knock-back to read.' },
   { id: 'combat/overdrive-bladestorm', hour: 12.5, title: 'Overdrive: Bladestorm (sword)',
     where: 'As above, level 12, meter full.',
     why: 'One shared meter from damage, perfect dodges and breaks; each weapon spends it on its own ultimate (docs/COMBAT.md, Overdrive).',
@@ -411,19 +411,20 @@ const MEDIA_SHOTS = [
       await G.secs(0.8); G.quiet(); m.forceBreak(); await G.secs(0.6);
     }, what: 'A Broken shift boss: the BROKEN label and the PLATE CRACKED tag on the target frame, the robot knocked down on its side and the hero standing over it, with the cue to strike now.' },
   { id: 'combat/finisher', hour: 14, title: 'A finisher',
-    where: 'As above, the elite Broken under a quarter health; the context prompt offers it.',
+    where: 'Open yard in the Slagworks. Approach the broken elite below a quarter health and choose Finish.',
     why: 'A 1.45 s invulnerable kill; +25 Overdrive and full energy (docs/COMBAT.md, As tuned).',
     async setup(G, g) {
       MS.arm(G, g, 12, 'shop_blade');
       const e = MS.elite(g, 'slag_boss');
-      G.place(e.x + Math.sin(0.25) * 3.2, e.z + Math.cos(0.25) * 3.2, 0.25 - MPI);
-      const m = G.spawn(e.kind, e.x, e.z, { level: e.level, variant: e.variant, elite: e, hpMul: e.hpMul, aggro: true });
+      const x = 146, z = -3, yaw = 1.4;
+      G.place(x-Math.sin(yaw)*2.8,z-Math.cos(yaw)*2.8,yaw);
+      const m = G.spawn(e.kind, x, z, { level: e.level, variant: e.variant, elite: e, hpMul: e.hpMul, aggro: true });
       G.camTrack(m, 0.08, 1, -0.3);
       await G.settleMobs(); g.combat.target = m;
       m.hp = m.maxHp * 0.15; m.forceBreak();
       await G.secs(0.5); G.quiet(); G.camFree();
       const f = g.interact.list.find((i) => i.id === 'finisher'); if (f && f.enabled()) f.onUse(); else G.note('no finisher offered');
-      await G.secs(0.6);
+      await G.secs(0.91);
     }, what: 'The finisher\'s short cinematic: letterboxed, the camera low behind the robot under the RIVET ROW sign. Weak: the frame is mostly the sign and the robot\'s plating; the clip clips/sword-string-finisher shows the move.' },
   { id: 'combat/statuses-shock-rain', hour: 13, weather: 'rain', title: 'Status: Shock chaining in rain',
     where: 'Crate Fields in rain; a Shock Arrow into a camp.',
@@ -448,7 +449,7 @@ const MEDIA_SHOTS = [
     why: 'Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).',
     async setup(G, g) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: "The Mite stands in the Crate Fields on four jointed legs. A recessed sight and an iron hood sit above its timber cargo box." },
   { id: 'combat/robot-pallet', title: 'Pallet Jack (band 2, L4-6)', where: 'Pallet Docks.',
-    why: 'A forklift brawler with a ram.', async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: "The Pallet Jack stands on its tracked undercarriage in the loading yard. Overlapping armour covers the lifting mechanism between the tracks." },
+    why: 'A forklift brawler with a ram.', async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: "The Pallet Jack freight crawler rests on its tracks in the loading yard. Low lifting forks run beneath the overlapping armour of the hood." },
   { id: 'combat/robot-drone', title: 'Plumb Drone (band 3, L7-9)', where: 'Plumb Heights.',
     why: 'A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).', async setup(G, g) { await MS.robot(G, g, 'drone', { level: 8, dist: 3 }); }, what: "The Plumb Drone hovers against the red survey bluffs. A brass wheel projects above its curved housing, with the pointed plumb bob suspended below." },
   { id: 'combat/robot-welder', title: 'Welder Unit (band 4, L10-12)', where: 'Slagworks.',
@@ -456,7 +457,7 @@ const MEDIA_SHOTS = [
   { id: 'combat/robot-riveter', title: 'Riveter (band 5, L13-15)', where: 'Rivet Row.',
     why: 'An armoured gunner.', async setup(G, g) { await MS.robot(G, g, 'riveter', { level: 14, dist: 3.9 }); }, what: "The Riveter faces the camera on a rail siding. Its rivet gun, optical sight and two compact legs read against the gantries behind." },
   { id: 'combat/robot-sentry', title: 'Arc Sentry (band 6, L16-18)', where: 'Arc Field.',
-    why: 'Storm caster: arcs from range.', async setup(G, g) { await MS.robot(G, g, 'sentry', { level: 17, dist: 4.1 }); }, what: "The Arc Sentry stands on three splayed legs beside the cable trench. Its electrode and insulated head echo the yard’s larger porcelain bushings." },
+    why: 'Storm caster: arcs from range.', async setup(G, g) { await MS.robot(G, g, 'sentry', { level: 17, dist: 4.1 }); }, what: "The Arc Sentry balances on three legs beside the cable trench. Wound steel coils and ceramic insulators carry the exposed top electrode." },
   { id: 'combat/robot-night', hour: 23.5, title: 'A night-shift variant', where: 'Any band after dark.',
     why: 'Night variants of each kind, a little tougher, with their own colours (ZONE-DESCRIPTION.md).',
     async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, opts: { variant: 'night' } }); }, what: "The night-shift Pallet Jack waits in the dark loading yard. Its lamps cast coloured reflections across the wet ground." },
@@ -464,7 +465,7 @@ const MEDIA_SHOTS = [
     why: 'Named rares carry one trick each (docs/COMBAT.md, Elites and bosses).',
     async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 6, dist: 3.8, opts: { variant: 'rare', name: 'Pallet Royale', scale: 1.35 } }); }, what: "The Pallet Royale wears pale painted armour over its tracked chassis. The elite’s optics and lamps pick it out from the ordinary dock machines." },
   { id: 'combat/titan-intro', title: 'The Crate Titan', dev: true, where: 'The arena, after the boss portal.',
-    why: 'A 15 m giant of crates (src/world/arena.ts).',
+    why: 'The loading hall is scaled for the 15 m walking foundry.',
     async setup(G, g) {
       G.level(20); g.hooks.enterArena();
       await G.until(() => g.interior === 'arena' && !g.travelling && g.arena.titan, 600);
@@ -475,7 +476,7 @@ const MEDIA_SHOTS = [
       g.player.teleport(titan.pos.x,titan.pos.y,titan.pos.z+6.8,MPI);
       g.combat.target=titan; g.mobs.inCombat=6; titan.aggro=true;
       G.camTrack(titan, 0.12, 1.04, 0.04); await G.secs(1.5); G.quiet();
-    }, what: "Rook stands at the Titan’s feet in the arena. The boss fills most of the frame, with its head, gauntlets, feet and target bar visible at melee distance." },
+    }, what: "Rook stands at the feet of the Crate Titan. The boiler’s barred firebox faces the player between the steel gauntlets and exhaust stacks." },
 
   // ================================================================ features
   { id: 'features/opening-shot', use: 'golden:first-frame', dev: false, title: 'The first frame after Start',
@@ -520,9 +521,9 @@ const MEDIA_SHOTS = [
     async setup(G, g) {
       G.noCamps(); G.clearMobs(); G.level(7);
       g.quests.accept('b3_north'); await G.secs(0.5);
-      G.place(168, 132, Math.atan2(178 - 168, 141 - 132)); G.camBehind(178, 141, 0.14, 1.3, 0.2);
+      G.place(179.5, 145.6, Math.atan2(-1.5,-4.6)); G.camBehind(178,141,0.10,0.91,0.13);
       await G.secs(2); G.quiet();
-    }, what: 'True North at Benchmark Camp: \'Reset the stakes in lamp order 0/3\' with the banner \'Theodolite lamp: watch, it flashes the stake order\', the surveyor Ilse Marrow and a striped stake.' },
+    }, what: "Rook watches the theodolite at Benchmark Camp. The lamp sequence and True North objective appear on the HUD, with survey gear and the striped supply stall against the red bluffs." },
   { id: 'features/field-timed', hour: 13, title: 'Field quest: a timed foot run',
     where: 'Hot Delivery, band 4: run an ingot from (202, -9) through four gates in 14 s.',
     why: 'A timer step with gates in the world (src/systems/objectives/steps.ts).',
@@ -536,7 +537,7 @@ const MEDIA_SHOTS = [
     where: 'Out in the bands: a bounty line in the tracker column.',
     why: 'Bounties are priced in kills (at most 3.5 kills\' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).', what: 'A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.' },
   { id: 'features/contracts', use: 'pn:board', title: 'The kill-contract board',
-    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: 'The contract board in Brasswick: three kill contracts with their XP and scrip, the field record, and tabs for bounties, hunts and wanted.' },
+    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: "The board lists three contracts with progress counters, XP and scrip. The staged slate asks for Slagworks camp clears, guard breaks and Welder Units." },
   { id: 'features/tally-book', use: 'pn:tally-finds', title: 'The Tally Book',
     where: 'Menu tray, Tally.', why: '155 entries in twelve kinds, read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book: 63 of 155 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.' },
   { id: 'features/cog-exchange', use: 'pn:tally-trade', title: 'Old Bram\'s cog exchange',
@@ -549,18 +550,31 @@ const MEDIA_SHOTS = [
     why: 'The vault or the Titan at level 20, one of four rules a day, medals against par (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault door: Start Overtime under today\'s rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.' },
   { id: 'features/after-hours-long-shift', use: 'pn:choice-longshift', title: 'After hours: the Long Shift',
     where: 'The gauntlet start post (88, -203).', why: 'Endless waves at level 20 in court A, medals by waves.', what: 'The Gauntlet\'s choice: Start the Long Shift (\'wave after wave of level 20 robots until you drop or walk out\', with 15, 10 and 3 wave medals) or the normal Gauntlet.' },
-  { id: 'features/long-shift-wave', use: 'hm:wave-timer-tip', title: 'The Long Shift running',
-    where: 'Gauntlet court A.', why: 'Its wave timer in the timer slot (docs/HUD.md).', what: 'The Long Shift running: WAVE 3 with 4 left and a best of 11 under the bars, a Waste Not quest and a Cratefall in the tracker, the hint about skill buttons.' },
+  { id: 'features/long-shift-wave', hour: 13, title: 'The Long Shift running',
+    where: 'Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.',
+    why: 'The endless shift runs in the first court. Its timer counts live enemies in the current wave.',
+    async setup(G, g) {
+      G.noCamps(); G.clearMobs(); G.level(20); g.state.setFlag('titan_dead');
+      G.place(88,-197.3,MPI,0.83); G.camBehind(88,-214,0.10,1.06);
+      g.player.invuln=90; g.overtime.shift.start();
+      await G.until(() => g.overtime.shift.wave === 1 && g.mobs.list.length >= 3, 420);
+      await G.secs(1.5); G.quiet();
+    }, what: "Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter." },
   { id: 'features/adventurers', hour: 11, title: 'Simulated adventurers',
     where: 'Crate Fields near (38, -10), where the adventurer Pip works the mites.',
     why: 'Other adventurers fight, travel and chat in the open world as ambient life; they never join the player\'s party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).',
     async setup(G, g) {
-      G.level(3); G.place(30, -2, 0); await G.secs(4);
-      const L = g.living.advs.list.filter((a) => a.x > 10 && Math.hypot(a.x - 30, a.z + 2) < 120);
-      const a = L.sort((p, q) => Math.hypot(p.x - 30, p.z + 2) - Math.hypot(q.x - 30, q.z + 2))[0];
-      if (a) { G.place(a.x - 7, a.z - 5, Math.atan2(7, 5)); G.cam(Math.atan2(-7, -5) + 0.35, 0.12, 1.1); G.note('adventurer ' + (a.def?.name || a.def?.id)); } else G.note('no adventurer near');
-      await G.secs(3); G.quiet();
-    }, what: 'Crate Fields at 11:00: a fight with a Crate Mite by an autumn tree, the adventurer Pip Tumbler nearby. Weak: the adventurer is hard to pick out at this size; clips/town-life and the desktop map show adventurers better.' },
+      G.noCamps(); G.clearMobs(); G.level(3); G.place(30,-2,0); await G.secs(2);
+      const nearest = g.living.advs.list.filter((a) => a.x>10)
+        .sort((a,b) => Math.hypot(a.x-30,a.z+2)-Math.hypot(b.x-30,b.z+2))[0];
+      if(!nearest) throw new Error('No adventurer in the eastern bands');
+      const facing = nearest.yaw+0.36;
+      G.place(nearest.x+Math.sin(facing)*3.55,nearest.z+Math.cos(facing)*3.55,facing+MPI);
+      g.view.apply('first',true); await G.frames(18);
+      const eye=g.camera.position;
+      G.cam(Math.atan2(eye.x-nearest.x,eye.z-nearest.z),Math.atan2(eye.y-nearest.y-1.10,Math.hypot(eye.x-nearest.x,eye.z-nearest.z)));
+      G.note('adventurer '+nearest.def.name); await G.frames(8); G.quiet();
+    }, what: "Pip Tumbler, a simulated adventurer, stands in the Crate Fields meadow with a sword. The wooded approach and Pallet Docks sign sit behind him." },
   { id: 'features/zone-chat', hour: 11, title: 'Zone chat',
     where: 'The chat glyph, bottom corner.',
     why: 'The player cannot type: quick replies and emotes, and the zone\'s adventurers answer (src/ui/chat.ts, src/systems/chat/).',

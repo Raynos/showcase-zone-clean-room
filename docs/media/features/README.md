@@ -40,7 +40,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![The first frame after Start](opening-shot.jpg)
 
-- **What:** The first frame after Start: Brasswick's plaza, the hero, Oskar's line in chat, and the first hint 'A yellow ! means a job. Walk up and tap the prompt'.
+- **What:** Rook arrives in Brasswick beside the orrery fountain. The clock tower frames the broad street to the east gate, and a brass waypoint marks the next objective.
 - **Where:** Title, Start, on a fresh save.
 - **Why:** The brief asks for a wow from the very first frame (README.md; golden frame 2).
 - **Staged by:** `golden:first-frame` in `tools/media/shots.js`.
@@ -49,7 +49,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Install and loading](loading.jpg)
 
-- **What:** The loading screen on a slow first visit: CRATEFALL, a stack-the-crates mini game to pass the time, a tip, and the install list (engine, cast and robots, painted surfaces, building the zone) with sizes and a progress bar.
+- **What:** The Highland Foundry loading screen includes a playable crate stack, a rotating tip and progress for the engine, character models, painted surfaces and world construction.
 - **Where:** The first visit, before the zone is built (throttled network here so the stages show).
 - **Why:** Tens of megabytes are acceptable if staged, with an informative, interactive loading screen and PWA caching (AAA-PLAN section 2; src/ui/loading.ts, tools/release/sw.js).
 
@@ -57,7 +57,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Field quest: scope the nests (first person)](field-scope.jpg)
 
-- **What:** Count the Holes, step one: 'Mite nest: scope it, first person or aim, then hold on the nest', in the Crate Fields by the Tally board. The scope step itself is not shown here.
+- **What:** Rook sights a mite nest in first person. The Mite Nest timer records a partial survey while the player holds the nest in view.
 - **Where:** Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14); a nest at (82, -24).
 - **Why:** Fifteen field quests, none a kill count; this one is played through the scope in first person (docs/AAA-PLAN.md, Field outposts and quests; src/data/quests-field.ts).
 
@@ -65,7 +65,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Field quest: sabotage a burrow at night](field-sabotage.jpg)
 
-- **What:** Count the Holes at night: the hero beside a mite burrow by a pond, the night-shift notice in chat, Tallyline's lamps behind.
+- **What:** Rook sets a charge by the water after dark. The charge timer runs above the field while the Lid on It tracker counts sealed burrows.
 - **Where:** Lid on It, band 1: seal three burrows, the first at (92, -30).
 - **Why:** A channel that a hit breaks; a charge set next to an awake mite brings the family up (src/systems/objectives/steps.ts).
 
@@ -73,7 +73,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Field quest: escort](field-escort.jpg)
 
-- **What:** Dead Freight at Berth Nine: 'Walk Hob to the north crane', the camp stall and board, the giver's waypoint. Weak: Hob is not clearly in frame.
+- **What:** Hob sets off through the loading yard with Rook behind him. His health and Moving status appear above the suspended freight.
 - **Where:** Dead Freight, band 2: walk Hob from (70, 104) up the trail to the north crane.
 - **Why:** An escort with two ambushes; if Hob goes down the step resets, the quest stays in hand (docs/AAA-PLAN.md).
 
@@ -81,7 +81,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Field quest: the lamp-order puzzle](field-puzzle.jpg)
 
-- **What:** True North at Benchmark Camp: 'Reset the stakes in lamp order 0/3' with the banner 'Theodolite lamp: watch, it flashes the stake order', the surveyor Ilse Marrow and a striped stake.
+- **What:** Rook watches the theodolite at Benchmark Camp. The lamp sequence and True North objective appear on the HUD, with survey gear and the striped supply stall against the red bluffs.
 - **Where:** True North, band 3: watch the theodolite lamp at (178, 141), then reset the stakes in its order.
 - **Why:** A puzzle step in the open world; the wrong stake resets it (src/systems/objectives/steps.ts).
 
@@ -89,7 +89,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Field quest: a timed foot run](field-timed.jpg)
 
-- **What:** Hot Delivery in the Slagworks: 'Run a hot ingot to the sluice', the furnace chimney, the road and the sluice gate ahead. The run's timer is not yet running in this frame.
+- **What:** The ingot timer counts down as the hot freight leaves Cinder Gate. The first pair of striped gateposts marks the route across the cobbles.
 - **Where:** Hot Delivery, band 4: run an ingot from (202, -9) through four gates in 14 s.
 - **Why:** A timer step with gates in the world (src/systems/objectives/steps.ts).
 
@@ -106,7 +106,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![The kill-contract board](contracts.jpg)
 
-- **What:** The contract board in Brasswick: three kill contracts with their XP and scrip, the field record, and tabs for bounties, hunts and wanted.
+- **What:** The board lists three contracts with progress counters, XP and scrip. The staged slate asks for Slagworks camp clears, guard breaks and Welder Units.
 - **Where:** Brasswick plaza (-11, -12).
 - **Why:** Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).
 - **Staged by:** `pn:board` in `tools/media/shots.js`.
@@ -160,16 +160,15 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![The Long Shift running](long-shift-wave.jpg)
 
-- **What:** The Long Shift running: WAVE 3 with 4 left and a best of 11 under the bars, a Waste Not quest and a Cratefall in the tracker, the hint about skill buttons.
-- **Where:** Gauntlet court A.
-- **Why:** Its wave timer in the timer slot (docs/HUD.md).
-- **Staged by:** `hm:wave-timer-tip` in `tools/media/shots.js`.
+- **What:** Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter.
+- **Where:** Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.
+- **Why:** The endless shift runs in the first court. Its timer counts live enemies in the current wave.
 
 ## Simulated adventurers
 
 ![Simulated adventurers](adventurers.jpg)
 
-- **What:** Crate Fields at 11:00: a fight with a Crate Mite by an autumn tree, the adventurer Pip Tumbler nearby. Weak: the adventurer is hard to pick out at this size; clips/town-life and the desktop map show adventurers better.
+- **What:** Pip Tumbler, a simulated adventurer, stands in the Crate Fields meadow with a sword. The wooded approach and Pallet Docks sign sit behind him.
 - **Where:** Crate Fields near (38, -10), where the adventurer Pip works the mites.
 - **Why:** Other adventurers fight, travel and chat in the open world as ambient life; they never join the player's party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).
 
@@ -193,7 +192,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Zone event: a cratefall](zone-event.jpg)
 
-- **What:** A cratefall landing: CRATEFALL 0:32, 15 m, landing in the tracker, a Crate Mite targeted nearby. Weak: the crate and its beam are out of frame; the timer is the only sign of the event.
+- **What:** Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event.
 - **Where:** Anywhere in the bands: a freighter pass drops a crate, marked by a beam over the zone.
 - **Why:** The event the game is named for: a fight to open, a short channel, better loot; gold and booby-trapped variants (src/systems/events.ts).
 
@@ -201,7 +200,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![Mounts: the horse](horse.jpg)
 
-- **What:** The loaner horse on the riding course: lap timer and ring count, cyan rings over the lake, low sun.
+- **What:** Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run.
 - **Where:** Borrowed from the stable; the riding course (-125, 82).
 - **Why:** A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).
 - **Staged by:** `golden:riding-course` in `tools/media/shots.js`.
@@ -218,8 +217,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ![First person: a rifle aimed](first-person-rifle.jpg)
 
-- **What:** First person, rifle aimed: the scope circle over the Crate Fields with its reticle, the world outside it dimmed, a hit marker on a board. No robot in the scope.
-- **Where:** Crate Fields; aim with a rifle in hand.
+- **What:** The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle.
+- **Where:** Pallet Docks, aiming down the Rivet Rifle sights.
 - **Why:** Aiming down sights always goes to first person (owner's ruling; docs/FIRST-PERSON.md).
 
 ## Fast travel
