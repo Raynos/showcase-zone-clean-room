@@ -4,6 +4,7 @@ import type { RAPIER } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, lerp, rand, smooth } from '../core/util';
 import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
+import { furnaceFloor } from './titan-floor';
 import { TransferLift } from './transferlift';
 import { barrierMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
@@ -86,24 +87,7 @@ export function build(game: Game) {
     }
   };
   g.at(X, Y, Z, 0, () => {
-    // ---------------- floor: matte mid-grey so additive telegraphs read ----------------
-    g.cyl(62, 62, 2, 48, { at: [0, -1, 0], color: 0x88847b, layer: T.PAVER, uv: 'world', uvScale: 0.34 });
-    g.colBox(128, 4, 128, { at: [0, -2, 0] });   // a slab, not a 62 m cylinder: cheap and robust under the character controller
-    g.cyl(10, 10, 0.06, 40, { at: [0, 0.0, 0], color: 0x4a515a, layer: T.PLATE, uv: 'world', uvScale: 0.18 });
-    ringLine(g, 10.2, 0.7, 0.04, 0.07, { color: 0x9f7954, layer:T.METAL }, 40);
-    ringLine(g, 26, 0.5, 0.035, 0.07, { color: 0xc4c9cf });
-    ringLine(g, 42, 1.3, 0.035, 0.07, { color: 0x9a8668, layer: T.PLATE, uvScale: 0.5 }, 96);
-    ringLine(g, 56.6, 0.9, 0.035, 0.07, { color: 0x99734e, layer: T.METAL }, 96);
-    for (let k = 0; k < 8; k++) {
-      // wedge boundaries (paint) and vent strips down each wedge's centre line
-      const ab = Math.PI / 8 + k * Math.PI / 4, av = k * Math.PI / 4;
-      g.box(0.35, 0.07, 45, { at: [Math.sin(ab) * 33.5, 0.035, Math.cos(ab) * 33.5], rot: [0, ab, 0], color: 0xc4c9cf });
-      g.box(2.0, 0.08, 40, { at: [Math.sin(av) * 34, 0.03, Math.cos(av) * 34], rot: [0, av, 0], color: 0x343a42, layer: T.GRATE, uv: 'world', uvScale: 0.5 });
-      g.box(0.3, 0.09, 39, { at: [Math.sin(av) * 34, 0.035, Math.cos(av) * 34], rot: [0, av, 0], color: 0x8a4a2a });
-      // range numerals so the rings read as a test target
-      g.push().translate(Math.sin(ab) * 24.2, 0.05, Math.cos(ab) * 24.2).rotateY(ab + Math.PI).rotateX(-Math.PI / 2);
-      pixelText(g, String((k + 1) * 10), 0.22, { color: 0xc4c9cf, depth: 0.04 }); g.pop();
-    }
+    furnaceFloor(g);
     // ---------------- overload pylons (bases) ----------------
     for (const a of PYLON_A) {
       const px = Math.sin(a) * PYLON_R, pz = Math.cos(a) * PYLON_R;
