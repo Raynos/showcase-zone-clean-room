@@ -140,7 +140,7 @@ def shoe(m, x):
     stations=((.19,.101,0,.130),(.31,.102,0,.142),(.39,.099,0,.115),
               (.65,.092,0,.084),(.733,.094,.043,.083),(.77,.096,.055,.084),
               (.927,.092,.055,.078),(.97,.089,.039,.071),(1.01,.089,0,.064),
-              (1.21,.08,0,.044),(1.365,.068,0,.017),(1.43,.049,0,-.002))
+              (1.21,.09,0,.047),(1.365,.084,0,.023),(1.43,.074,0,.002))
     for side in (-1,1):
         m.fixed(0x787b71,surf='metal',metal=.72,rough=.63,texel=1.55)
         rings=[]
@@ -206,18 +206,40 @@ def shell(m):
         casting(m)
         m.tube([(s*.20,.39,.40),(s*.41,.57,.15),(s*.50,.81,-.30),
                 (s*.47,.84,-.69)],.055,8)
-    # The sacrificial spine is a row of replaceable overlapping cast shoes. Each
-    # segment follows the bonnet rake. Strap bolts and oil channels sit between plates.
-    stations=[(-.83,1.104),(-.58,1.166),(-.345,1.122),(-.12,1.037),
-              (.102,.919),(.258,.736),(.398,.571)]
-    for i,((za,ya),(zb,yb)) in enumerate(zip(stations,stations[1:])):
-        w=.126 if i<4 else .105
+    # Twin rolled bridge plates pick up the nose and the engine carrier. The opening
+    # between them exposes the cross shafts; the lifting eye can pass around either rail.
+    crown=[(-.86,1.09,.22),(-.76,1.28,.186),(-.58,1.36,.166),(-.33,1.33,.153),
+           (-.08,1.20,.146),(.13,1.025,.14),(.29,.83,.13),(.41,.71,.12)]
+    for s in (-1,1):
+        rings=[]
+        for z,h,offset in crown:
+            rings.append([(s*(offset+x),h+y,z) for x,y in
+                          ((-.041,-.057),(.041,-.057),(.054,-.045),(.054,.029),
+                           (.041,.043),(-.041,.043),(-.054,.029),(-.054,-.044))])
+        m.fixed(0x655f54,surf='metal',metal=.72,rough=.61,texel=1.3)
+        m.loft(rings,smooth=False)
+        for z,h,offset in crown[1:-1]:
+            m.steel(texel=.9)
+            m.bolt((s*offset,h+.042,z),.025,(0,1,0))
+    for z,h,offset in (crown[1],crown[3],crown[5]):
         casting(m)
-        m.loft([[(s*w*width,y+h,z) for s,h in ((-1,0),(-.82,.028),(0,.044),(.82,.028),(1,0),(.86,-.022),(-.86,-.022))]
-                for z,y,width in ((za,ya,1.03),(za+.025,ya+(yb-ya)*.1,1.05),(zb-.012,yb,.91))],smooth=False)
-        for s in (-1,1):
-            m.steel(texel=.7)
-            m.bolt((s*w*.71,ya+(yb-ya)*.22+.035,za+(zb-za)*.22),.018,(0,1,0))
+        m.strut((-offset,h-.016,z),(offset,h-.016,z),.031,.031,10)
+    # Segmented shields arch over each clevis. Their hollow returns leave the
+    # cylinder, hose pair and the edge of the track visible from the fork end.
+    for side in (-1,1):
+        for z0,z1,cap in ((-.68,-.43,1.12),(-.39,-.12,1.04)):
+            rings=[]
+            for z,rise,width in ((z0,.93,.94),(z0+.034,1,1),(z1-.029,1,1),(z1,.90,.93)):
+                rings.append([(side*(.405+x*width),cap+y*rise,z) for x,y in
+                              ((-.164,-.083),(-.136,.001),(-.075,.062),(.018,.078),
+                               (.115,.048),(.184,-.039),(.194,-.144),(.173,-.168),
+                               (.151,-.150),(.151,-.062),(.092,.012),(.015,.042),
+                               (-.056,.031),(-.113,-.015),(-.134,-.095))])
+            m.panel('body',texel=1.65)
+            pressed_sections(m,rings)
+            for x in (-.083,.107):
+                bronze(m)
+                m.bolt((side*(.405+x),cap+.050,(z0+z1)*.5),.022,(side*x,1,0))
     for s in (-1,1):
         # Recessed side louvres vent the cylinder manifold, alongside tapered shoulders.
         for i in range(4):
@@ -275,6 +297,14 @@ def post(rgba, gb, cover):
     abrasion=fork*smooth(.42,.95,face)*(.55+.35*speck)
     steel=(.56+.12*rub+.06*speck)*ao
     rgba[...,:3]=rgba[...,:3]*(1-abrasion[...,None])+steel[...,None]*np.array([1.015,1.005,.961])*abrasion[...,None]
+    # Old ochre diagonal bars survive beside the bearing strips. The central
+    # roller slot has no painted bridge, and the polished toe is almost bare.
+    phase=np.mod(z*4.45 + x*3.2,.999)
+    bars=smooth(.16,.20,phase)*(1-smooth(.61,.65,phase))
+    retained=(smooth(.17,.65,grain*.6+speck*.4) * (1-.76*smooth(.055,.081,lateral))
+              * (1-.86*smooth(1.23,1.40,z)))
+    marking=(fork*bars*retained*.84)[...,None]
+    rgba[...,:3]=rgba[...,:3]*(1-marking)+np.array([.74,.51,.21])*ao[...,None]*marking
     return rgba
 
 def hydraulic_circuit(m, side, arm):
@@ -425,12 +455,32 @@ def make():
     counterweight(m)
     m.bone('eye','truck',(0,.61,.31))
     # An inset optical unit under the upper nose, with one hood and recessed glass lens.
-    m.darkmetal(texel=.7)
-    m.cyl(.049,.063,.095,12,at=(0,.01,.06),rot=(PI/2,0,0),bevel=.008)
+    casting(m)
+    m.cyl(.109,.117,.12,14,at=(0,.019,.060),rot=(PI/2,0,0),bevel=.009)
     bronze(m)
-    m.torus(.045,.009,14,5,at=(0,.01,.108),rot=(PI/2,0,0))
-    m.glow(emit=.28)
-    m.sphere(.039,12,6,at=(0,.01,.107),scale=(1,1,.30))
+    m.torus(.078,.013,14,5,at=(0,.019,.126),rot=(PI/2,0,0))
+    m.fixed(0x334b48,surf='glass',metal=.38,rough=.24,texel=.9)
+    m.sphere(.071,14,6,at=(0,.019,.122),scale=(1,1,.36))
+    m.glow(emit=.74)
+    m.sphere(.040,10,5,at=(0,.020,.143),scale=(1,1,.32))
+    m.on('truck')
+    # Two cheeks flank the optic. Their bolted brow covers a recessed front
+    # panel and leaves the lower fork carriage and the field of view clear.
+    for side in (-1,1):
+        casting(m)
+        m.prism([(-.055,-.103),(.041,-.091),(.097,.062),(.056,.112),(-.04,.096)],
+                .079,at=(side*.112,.62,.364),rot=(0,side*.14,side*.13),bevel=.011)
+    m.panel('body',texel=1.5)
+    m.loft([[(x*w,h+dy,z) for x,dy in ((-1,-.045),(-.75,.024),(0,.044),(.75,.024),
+                                           (1,-.045),(.93,-.069),(.66,-.009),(0,.011),
+                                           (-.66,-.009),(-.93,-.069))]
+            for z,h,w in ((.325,.793,.147),(.393,.780,.182),(.474,.744,.167))],smooth=False)
+    m.panel('body2',texel=1.3)
+    m.prism([(-.136,-.10),(.136,-.10),(.158,.06),(.129,.093),(-.129,.093),(-.158,.06)],
+            .043,at=(0,.422,.397),rot=(-.12,0,0),bevel=.012)
+    for x in (-.114,.114):
+        bronze(m)
+        m.bolt((x,.471,.424),.019,(0,0,1))
     m.bone('beacon','eye',(.16,.115,-.16))
     bronze(m)
     m.cyl(.026,.035,.031,8)
