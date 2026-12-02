@@ -30,10 +30,10 @@ function casement(g: Geo, width: number, columns: number, lit: boolean) {
   g.box(width, high - low, .13, { ...oak, at: [0, (low + high) / 2, -.035], color: 0x39382f });
   for (let i = 0; i < columns; i++) {
     const x = -width / 2 + (i + .5) * step;
-    const glow = lit && (i + columns) % 3 !== 0;
+    const emission = lit ? (columns === 6 ? [0, .16, .48, .36, .15, .04][i] : .19) : 0;
     g.box(step - .08, high - low - .13, .045, {
-      at: [x, (high + low) / 2, .05], color: glow ? 0x7b8178 : 0x566764,
-      layer: T.TILE, emit: glow ? -.63 : -.13, grad: .75, uv: 'fit', col: false,
+      at: [x, (high + low) / 2, .05], color: emission ? 0x7b8178 : 0x566764,
+      layer: T.TILE, emit: -emission, grad: .75, uv: 'fit', col: false,
     });
     g.box(.027, high - low - .12, .033, { ...iron, at: [x, (low + high) / 2, .092] });
   }
@@ -63,6 +63,7 @@ function patternLoft(g: Geo) {
     const [x1,z1] = corners[i], [x2,z2] = corners[i+1];
     const length = Math.hypot(x2-x1,z2-z1);
     g.at((x1+x2)/2, 0, (z1+z2)/2, -Math.atan2(z2-z1,x2-x1), () => {
+      g.colBox(length,2.74,.23,{at:[0,5.30,.025]});
       g.box(length + .08, .34, .30, { ...oak, at: [0, 4.24, .01], bevel: .025 });
       g.box(length + .11, .085, .32, { ...oak, at: [0, 4.43, .07] });
       casement(g, length - .20, i === 1 ? 6 : 2, i !== 0);
@@ -82,6 +83,18 @@ function patternLoft(g: Geo) {
   slab(g,[front[0], front[1], left],[0,-.13,0],slate,oak);
   slab(g,[front[1],front[2],right,left],[0,-.13,0],slate,oak);
   slab(g,[front[2],front[3],right],[0,-.13,0],slate,oak);
+  // Slate cheeks close the two ends where the pitch changes at the tower.
+  for (const side of [-1,1]) {
+    const hip = side < 0 ? left : right, tip = side < 0 ? front[0] : front[3];
+    const foot: Point = [hip[0],eave-.10,back];
+    const cheek = side < 0 ? [hip,foot,tip] : [tip,foot,hip];
+    slab(g,cheek,[-side*.10,0,0],{color:0x66655b,layer:T.ROOF,uvScale:.79},oak);
+    g.beam(tip,hip,.15,.14,oak);
+  }
+  const pitch = Math.atan2(ridge-eave,front[1][2]-back);
+  g.colBox(5.40,.13,Math.hypot(ridge-eave,front[1][2]-back),{
+    at:[0,(ridge+eave)/2-.065*Math.cos(pitch),(front[1][2]+back)/2-.065*Math.sin(pitch)],rot:[pitch,0,0],
+  });
   for (const [a,b] of [[front[1],left],[front[2],right]]) g.beam(a,b,.10,.10,iron);
   g.box(5.70, .24, .14, { ...iron, at: [0, ridge + .048, back] });
   for (let i=0;i<3;i++) g.beam(front[i],front[i+1],.12,.17,oak);
