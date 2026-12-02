@@ -109,6 +109,10 @@ export class Ribbon {
     const h = steps ? elapsed / steps : 0;
     const wind = GU.uWind.value as THREE.Vector4;
     const wx = wind ? wind.x * (wind.z ?? 1) : 0, wz = wind ? wind.y * (wind.z ?? 1) : 0;
+    // A broad piece of cloth takes a higher load in a gust. Cap the
+    // pressure for severe weather, so the tip can still settle under gravity.
+    const speed = Math.hypot(wx, wz);
+    const windPressure = Math.min(speed * speed, 4.84) * (3.4 + 6.4 * (1 - heavy)) / Math.max(speed, 1e-5);
     const drag = 3.2 + 1.8 * heavy;
     const comp = drag - (1.25 - .35 * heavy);
     const stiff = 1 - Math.pow(1 - (s.stiff ?? .25), h * 60);
@@ -132,8 +136,8 @@ export class Ribbon {
         // gravity, breeze, and speed-driven flutter
         const fl = (0.35 + sp * 0.75) * (1 - .7 * heavy) * (0.25 + 0.75 * u);
         const f1 = Math.sin(now * (9 + sp * 0.5) - i * 1.25 + ph), f2 = Math.sin(now * (6.3 + sp * 0.35) - i * 0.9 + ph * 2.1 + 1.7);
-        const gust = 0.6 + 0.4 * Math.sin(now * 0.9 + ph + i * 0.2);
-        _b.set(wx * 1.3 * gust, -9.8 * (.82 + .33 * heavy), wz * 1.3 * gust);
+        const gust = .74 + .22 * Math.sin(now * .9 + ph - u * .85) + .10 * Math.sin(now * 1.71 + anchor.x * .08 + anchor.z * .07);
+        _b.set(wx * windPressure * gust, -9.8 * (.82 + .33 * heavy), wz * windPressure * gust);
         _b.addScaledVector(side, f1 * fl * 6.5).y += f2 * fl * 4;
         _b.x += this.vel.x * comp; _b.z += this.vel.z * comp;
         p[i].add(_a).addScaledVector(_b, h * h);

@@ -512,7 +512,7 @@ export class Environment {
     YARD[4] = 0.24 * edge; YARD[5] = 0.045 * edge; YARD[6] = -0.09 * edge;
 
     // wind + wetness
-    GU.uWind.value.z = damp(GU.uWind.value.z, this.w.wind, 0.5, dt);
+    GU.uWind.value.z = damp(GU.uWind.value.z, this.w.wind * (1 - .94 * im), 0.5, dt);
     {
       const tw = this.w.wet, raining = this.w.rain > 0.05;
       this.wetness = damp(this.wetness, tw, tw > this.wetness ? 0.15 : 0.012, dt);

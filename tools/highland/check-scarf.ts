@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Ribbon, type RibbonSpec } from '../../src/entities/humanoid/ribbon';
+import { GU } from '../../src/gfx/material';
 const scarf: RibbonSpec = {
-  n: 14, segLen: .062, w0: .105, w1: .072, heavy: .83, stiff: .16,
+  n: 14, segLen: .070, w0: .092, w1: .080, heavy: .50, stiff: .20,
   color: 0x884c36, anchor: [0,0,0],
 };
 const material = new THREE.MeshBasicMaterial();
@@ -47,4 +48,23 @@ for(const timing of [[8],[2],[3,8,2,5]]) {
   console.log('Frame durations in 240 Hz ticks',timing,'max vertex deviation',error.toFixed(4),'m');
   assert.ok(error<.025,'frame-rate dependent scarf swing');
 }
+// Let the same scarf settle while the wearer stands still. Measure the hem in
+// the wind direction using the middle vertices of its front and back faces.
+function settledHem(wind: number) {
+  GU.uWind.value.set(1,0,wind,0);
+  const ribbon = new Ribbon(scarf,material);
+  anchor.set(0,1.40,-.15);
+  hip.set(0,.77,-.08); chest.set(0,1.15,-.08); inv.identity();
+  for (let i=0;i<=600;i++) ribbon.update(i===0 ? 0 : 1/60,i/60,anchor,side,back,hip,chest,.155,0,inv,1);
+  const verts = ribbon.mesh.geometry.getAttribute('position');
+  const tip = .5*(verts.getX(scarf.n*10+2)+verts.getX(scarf.n*10+7));
+  ribbon.dispose();
+  return tip;
+}
+const calm = settledHem(0), sheltered = settledHem(.06), exposed = settledHem(1);
+const storm = settledHem(3), extreme = settledHem(8);
+assert.ok(Math.abs(calm-sheltered)<.015,'indoor scarf caught outdoor wind');
+assert.ok(exposed-sheltered>.20,'outdoor breeze failed to displace the hem');
+assert.ok(storm>exposed && Math.abs(storm-extreme)<.001,'storm pressure did not saturate');
+console.log('Hem offset in calm, shelter, open country and storm', [calm,sheltered,exposed,storm].map(x=>x.toFixed(3)));
 material.dispose();
