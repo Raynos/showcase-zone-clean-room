@@ -3,14 +3,15 @@
  * jumps), a missed ring costs three seconds. Course id `riding`.
  */
 import * as THREE from 'three';
-import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, trussCrown } from './millwork';
+import { BRASS } from './millwork';
+import { buildFirstGate, buildRidingYard, lapBell } from './riding-yard';
 import { Rng } from '../../core/util';
 import type { Game } from '../../game';
 import { T } from '../../gfx/textures';
 import { Course } from '../../systems/world';
 import { PAL } from '../layout';
-import { barrel, cloth, crate, fence, hayBale, lampPost, pixelText, trough } from '../props';
-import { B, HORSE_HOME, PI, TRACK, TRACK_LEN, courseSign, hdr, hiddenCog, trackAt } from './kitB';
+import { cloth, crate, fence, hayBale, pixelText } from '../props';
+import { B, PI, TRACK_LEN, hdr, hiddenCog, trackAt } from './kitB';
 
 const START_S = 8, RING_R = 2.3, PENALTY = 3;
 interface RingDef { s: number; x: number; y: number; z: number; dx: number; dz: number; jump: boolean; lat: number }
@@ -34,56 +35,17 @@ export function build(game: Game) {
   const { chunks, terrain } = game, r = new Rng(881);
   const yawOf = (dx: number, dz: number) => Math.atan2(dx, dz);
 
-  // ---- start / finish arch ----
-  {
-    const p = trackAt(START_S), y = terrain.h(p.x, p.z) - 0.1, g = chunks.solid(p.x, p.z), lg = chunks.leaf(p.x, p.z);
-    g.at(p.x, y, p.z, yawOf(p.dx, p.dz), () => {
-      const hw = 4.4, H = 6.2;
-      for (const sx of [-1, 1]) {
-        g.box(1.1, H, 1.1, { at: [sx * hw, H / 2, 0], color: PAL.woodDark, layer: T.PLANKS, col: true, bevel: 0.08, grad: 0.75 });
-        g.box(1.5, 0.7, 1.5, { at: [sx * hw, 0.35, 0], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.06 });
-        g.box(1.2, 0.26, 1.2, { at: [sx * hw, H - 1.5, 0], color: IRON, layer: T.METAL });
-        g.box(0.14, 2.6, 0.14, { at: [sx * (hw - 0.62), 2.2, 0], color: BRASS, layer:T.METAL });
-        g.cylUp(0.34,0.59,0.29,8,{at:[sx*hw,0.65,0],color:ASHLAR,layer:T.ROCK,col:'none'});
-        g.cyl(0.18, 0.24, 0.5, 8, { at: [sx * hw, H + 0.5, 0], color: PAL.slateDark, layer: T.METAL });
-      }
-      g.box(hw * 2 + 1.6, 0.7, 0.9, { at: [0, H + 0.1, 0], color: PAL.woodDark, layer: T.PLANKS, bevel: 0.06 });
-      g.box(hw * 2 - 1.2, 1.5, 0.3, { at: [0, H + 1.2, 0], color: OAK, layer: T.TIMBER, bevel: 0.05 });
-      for(const s of [-1,1])g.box(0.38,1.7,0.56,{at:[s*hw,H+1.1,0],color:OAK,layer:T.TIMBER,col:'none'});
-      trussCrown(g,hw*2+0.35,H+1.98,0.88,2.20);
-      g.push().translate(0, H + 1.2, -0.17).rotateY(PI); pixelText(g, 'RIDING COURSE', 0.13, { color: CHALK, emit: 0.18 }); g.pop();
-      g.push().translate(0, H + 1.2, 0.17); pixelText(g, 'FINISH', 0.16, { color: CHALK, emit: 0.18 }); g.pop();
-      // chequered ground line
-      for (let i = -4; i < 4; i++) g.box(1, 0.06, 0.7, { at: [i + 0.5, 0.14, 0], color: i & 1 ? PAL.cream : PAL.slateDeep, layer: T.FLAT });
-    });
-    for (const sx of [-1, 1]) {
-      lg.push().translate(p.x - p.dz * sx * 4.4, y + 7.6, p.z + p.dx * sx * 4.4).rotateY(yawOf(p.dx, p.dz) + PI / 2);
-      cloth(lg, 1.6, 0.85, sx > 0 ? OXIDE : VERDIGRIS, 'flag', 0.5, CHALK);
-      lg.pop();
-    }
-  }
-
-  // ---- hitching post where the loaner waits, sign, a bit of yard ----
-  {
-    const H = HORSE_HOME, y = terrain.h(H.x, H.z) - 0.05, g = chunks.solid(H.x, H.z);
-    g.at(H.x, y, H.z, H.yaw, () => {
-      // rail the horse is tied to (the horse stands at the origin facing local +x)
-      g.push().translate(1.9, 0, -1.6); fence(g, 3.2, { h: 1.15, rails: 1, solid: true }); g.pop();
-      g.push().translate(3.2, 0, 1.2).rotateY(PI / 2); trough(g, 2.0); g.pop();
-      hayBale(g, { x: -2.6, z: -2.4, ry: 0.3 }); hayBale(g, { x: -2.9, z: -1.1, ry: -0.2 }); hayBale(g, { x: -2.7, z: -1.8, y: 0.75, ry: 0.9 });
-      barrel(g, 1, { x: 4.4, z: -2.2 }); crate(g, 0.9, { x: 5.3, z: -1.4, ry: 0.4 });
-      g.push().translate(-4.6, 0, 2.4); lampPost(g, 3.8, PAL.amber); g.pop();
-      g.push().translate(0.6, 0, -4.4).rotateY(PI);
-      courseSign(g, ['RIDING COURSE', 'ONE LAP OF THE LAKE', '12 RINGS - A MISS ADDS 3S', 'RIDE THROUGH THE ARCH'], pixelText, 5.6);
-      g.pop();
-    });
-  }
+  buildRidingYard(game, trackAt(START_S));
 
   // ---- rings: twin pylons that cradle each hoop, a jump under every third ----
   RINGS.forEach((rg, i) => {
     const g = chunks.solid(rg.x, rg.z), gy = terrain.h(rg.x, rg.z) - 0.05;
     g.at(rg.x, gy, rg.z, yawOf(rg.dx, rg.dz), () => {
       const cy = rg.y - gy;
+      if (i === 0) {
+        buildFirstGate(game, g, gy, cy, RING_R);
+        return;
+      }
       for (const sx of [-1, 1]) {
         const px = sx * (RING_R + 0.55);
         g.box(0.34, cy + 0.2, 0.34, { at: [px, (cy + 0.2) / 2, 0], color: PAL.slateDark, layer: T.METAL, bevel: 0.04, grad: 0.7 });
@@ -163,6 +125,8 @@ export function start(game: Game) {
   });
   const CY = hdr(0xf0ecdb, 1.0), NEXT = hdr(0xffc076, 1.46), MISS = hdr(0xba5746, 1.0);
   const start = trackAt(START_S);
+  const bell = lapBell(g, RINGS[0], RING_R);
+  let bellTime = 0;
   let idx = START_S, prog = 0, taken = 0, missed = 0, hintT = 0;
   const prev = new THREE.Vector3().copy(g.player.pos);
   const nearestIdx = (x: number, z: number, around: number, span: number) => {
@@ -180,6 +144,10 @@ export function start(game: Game) {
     update: (dt: number) => {
       const p = g.player.pos, riding = B.mounts?.state() === 'horse';
       const time = g.time;
+      if (bellTime > 0) {
+        bellTime = Math.max(0, bellTime - dt);
+        bell.rotation.x = Math.sin((1.6 - bellTime) * 10) * (bellTime / 1.6) ** 2 * 0.68;
+      }
       // ring looks
       const next = rings.find((r) => r.state === 0);
       for (const r of rings) {
@@ -214,6 +182,7 @@ export function start(game: Game) {
               _v.copy(prev).lerp(p, t); _v.y += 1.55;
               if (Math.hypot(_v.x - q.x, _v.z - q.z, _v.y - q.y) < RING_R + 0.15) {
                 r.state = 1; r.pop = 0.35; taken++;
+                if (r === rings[0]) bellTime = 1.6;
                 course.checkpoint();
                 g.sfx('ring_pass', { pitch: 1 + taken * 0.035 }); g.haptic(14); g.cameraRig.punch(1.5);
                 _v.set(q.x, q.y, q.z);
