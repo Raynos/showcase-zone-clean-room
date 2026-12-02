@@ -49,100 +49,15 @@ function cellHeights(terrain: Terrain): THREE.DataTexture {
   return t;
 }
 
-const ATLAS_W = 1024, ATLAS_H = 256, CELLS = 4;
-let tuftTex: THREE.DataTexture | null = null;
-/**
- * The painted tufts every grass card shows, four to a row: a plain fan of blades, the same with
- * seed heads, a short dense clump, and one with small flowers. Red is the tone of each blade
- * (roots-to-tip shading is done in the shader), green marks seed heads, blue marks petals,
- * alpha is the cut-out. The root is at v = 0.
- */
-function tuftAtlas(): THREE.DataTexture {
-  if (tuftTex) return tuftTex;
-  const cv = document.createElement('canvas');
-  cv.width = ATLAS_W; cv.height = ATLAS_H;
-  const c = cv.getContext('2d', { willReadFrequently: true })!;
-  const rng = new Rng(9917);
-  const CW = ATLAS_W / CELLS, H = ATLAS_H;
-  const blade = (x0: number, h: number, lean: number, w: number, tone: number, mask = 0) => {
-    // a tapered, gently curved stroke from the root (x0, H) to its tip
-    const tx = x0 + lean, ty = H - h, cx = x0 + lean * 0.25, cy = H - h * 0.62;
-    c.fillStyle = `rgb(${Math.round(tone * 255)},${Math.round(mask * 255)},0)`;
-    c.beginPath();
-    c.moveTo(x0 - w / 2, H + 1);
-    c.quadraticCurveTo(cx - w * 0.4, cy, tx, ty);
-    c.quadraticCurveTo(cx + w * 0.4, cy, x0 + w / 2, H + 1);
-    c.closePath(); c.fill();
-    return [tx, ty] as const;
-  };
-  for (let cell = 0; cell < CELLS; cell++) {
-    const mid = cell * CW + CW / 2;
-    c.save(); c.beginPath(); c.rect(cell * CW + 3, 0, CW - 6, H); c.clip();
-    const short = cell === 2;
-    const n = short ? 26 : 20;
-    // back blades first and darker, front blades last and lighter
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), a = rng.range(-1, 1);
-      const x0 = mid + a * CW * (short ? 0.3 : 0.22) + rng.range(-6, 6);
-      const h = H * (short ? rng.range(0.3, 0.62) : rng.range(0.45, 0.9)) * (1 - Math.abs(a) * 0.25);
-      const lean = a * CW * rng.range(0.1, 0.24) + rng.range(-10, 10);
-      blade(x0, h, lean, rng.range(4.5, 8), 0.62 + t * 0.3 + rng.range(-0.06, 0.06));
-    }
-    if (cell === 1) {
-      // seed heads: a thin stalk carrying a wheat-like ear of alternating grains
-      for (let i = 0; i < 4; i++) {
-        const a = (i - 1.5) / 1.5, x0 = mid + a * CW * 0.16 + rng.range(-5, 5), h = H * rng.range(0.78, 0.9), lean = a * CW * 0.2 + rng.range(-8, 8);
-        const [tx, ty] = blade(x0, h, lean, 3.4, 0.9, 0.35);
-        const dx = (lean * 0.75) / h, len = rng.range(30, 42);
-        c.fillStyle = 'rgb(255,255,0)';
-        for (let k = 0; k < 9; k++) {
-          const yy = ty + len - k * (len / 9), xx = tx - dx * (len - k * (len / 9)) + (k % 2 ? 2.6 : -2.6);
-          c.beginPath(); c.ellipse(xx, yy, 2.9, 5.2, (k % 2 ? 0.5 : -0.5) + dx, 0, Math.PI * 2); c.fill();
-        }
-        c.beginPath(); c.ellipse(tx - dx * 2, ty - 2, 2.2, 5, dx, 0, Math.PI * 2); c.fill();
-      }
-    }
-    if (cell === 3) {
-      // small flowers on thin stems
-      for (let i = 0; i < 5; i++) {
-        const a = (i - 2) / 2, x0 = mid + a * CW * 0.2 + rng.range(-6, 6), h = H * rng.range(0.42, 0.8), lean = a * CW * 0.16 + rng.range(-8, 8);
-        const [tx, ty] = blade(x0, h, lean, 2.6, 0.85);
-        c.fillStyle = 'rgb(255,0,255)';
-        for (let k = 0; k < 5; k++) {
-          const an = (k / 5) * Math.PI * 2 + i;
-          c.beginPath(); c.ellipse(tx + Math.cos(an) * 4.4, ty + Math.sin(an) * 4.4, 3.4, 2.4, an, 0, Math.PI * 2); c.fill();
-        }
-        c.fillStyle = 'rgb(140,200,255)';
-        c.beginPath(); c.arc(tx, ty, 2.3, 0, Math.PI * 2); c.fill();
-      }
-    }
-    c.restore();
+const CELLS = 4;
+let tuftTex: THREE.Texture | null = null;
+function tuftAtlas(): THREE.Texture {
+  if (!tuftTex) {
+    tuftTex = new THREE.TextureLoader().load('tex/foundry-grasses.webp');
+    tuftTex.colorSpace = THREE.SRGBColorSpace;
+    tuftTex.anisotropy = 4;
   }
-  const src = c.getImageData(0, 0, ATLAS_W, ATLAS_H).data;
-  const d = new Uint8Array(ATLAS_W * ATLAS_H * 4);
-  // flip so the root is row 0, and un-darken antialiased edges (canvas colour there is blended with nothing)
-  for (let y = 0; y < ATLAS_H; y++) d.set(src.subarray((ATLAS_H - 1 - y) * ATLAS_W * 4, (ATLAS_H - y) * ATLAS_W * 4), y * ATLAS_W * 4);
-  // grow colour out into the transparent surround so filtering and mips do not fringe dark
-  let solid = new Uint8Array(ATLAS_W * ATLAS_H);
-  for (let i = 0; i < solid.length; i++) solid[i] = d[i * 4 + 3] > 8 ? 1 : 0;
-  for (let pass = 0; pass < 8; pass++) {
-    const next = solid.slice();
-    for (let y = 0; y < ATLAS_H; y++) for (let x = 0; x < ATLAS_W; x++) {
-      const i = y * ATLAS_W + x;
-      if (solid[i]) continue;
-      let r = 0, g = 0, b = 0, k = 0;
-      for (const j of [x > 0 ? i - 1 : -1, x < ATLAS_W - 1 ? i + 1 : -1, y > 0 ? i - ATLAS_W : -1, y < ATLAS_H - 1 ? i + ATLAS_W : -1]) {
-        if (j >= 0 && solid[j]) { r += d[j * 4]; g += d[j * 4 + 1]; b += d[j * 4 + 2]; k++; }
-      }
-      if (k) { d[i * 4] = r / k; d[i * 4 + 1] = g / k; d[i * 4 + 2] = b / k; next[i] = 1; }
-    }
-    solid = next;
-  }
-  const t = new THREE.DataTexture(d, ATLAS_W, ATLAS_H, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-  return (tuftTex = t);
+  return tuftTex;
 }
 
 /** A square tile of tufts: one upright card each, every vertex carrying the tuft's offset and randoms. */
@@ -322,19 +237,11 @@ vec4 tuft = texture2D(uTuft, vTuft);
 diffuseColor.a = tuft.a * (1.0 + vFar * 0.03);
 float tip = clamp(vTip, 0.0, 1.0);
 vec3 base = vGCol;
-// per-blade drift: some rust, some pale straw
-base = mix(base, base * vec3(1.05, 0.96, 0.80), smoothstep(0.7, 1.0, vRnd) * 0.7);
-base = mix(base, vec3(dot(base, vec3(0.4, 0.5, 0.1))) * vec3(1.15, 1.08, 0.8), smoothstep(0.3, 0.0, vRnd) * 0.55);
-vec3 gc = base * vec3(0.97, 1.01, 0.90) * mix(0.4, 1.34, pow(tip, 0.6));
-gc += vec3(0.07, 0.05, 0.02) * tip * tip * tip;
-gc *= 0.92 + 0.3 * smoothstep(0.4, 0.8, vWave) * tip;
-// each painted blade has its own tone; seed heads are pale straw, petals white to lilac
-gc *= 0.55 + 0.6 * tuft.r;
-float seedM = smoothstep(0.55, 0.9, tuft.g) * (1.0 - tuft.b);
-gc = mix(gc, (base * 0.9 + vec3(0.16, 0.14, 0.07)) * (0.8 + 0.3 * tuft.r), seedM);
-float petal = smoothstep(0.5, 0.9, tuft.b);
-gc = mix(gc, mix(vec3(0.85, 0.82, 0.76), vec3(0.6, 0.5, 0.8), step(0.5, vRnd)), petal);
-gc = mix(gc, vec3(1.0, 0.78, 0.2), petal * smoothstep(0.5, 0.75, tuft.g));
+// Pigment comes from each blade and flower. Ground cover sets the local soil and moisture tint.
+vec3 soilTint = clamp(base / max(0.10,dot(base,vec3(0.28,0.54,0.18))),vec3(.76),vec3(1.20));
+float dry = smoothstep(.32,.91,vRnd);
+vec3 gc = tuft.rgb * mix(vec3(1.0),soilTint,.36) * mix(vec3(.92,.98,.92),vec3(1.12,1.02,.87),dry);
+gc *= mix(.61,1.12,pow(tip,.64)) * (.95 + .10 * smoothstep(.4,.8,vWave)*tip);
 diffuseColor.rgb = gc;`)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
 // lamp light, sampled per vertex (gfx/lighting.ts)

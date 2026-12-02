@@ -105,7 +105,11 @@ export function startHighland(game:Game){
   // At the western end of the map the summits are still hundreds of metres behind the village.
   const west=new THREE.Mesh(rangeGeometry(554,220,Math.PI-0.08),relief);
   const north=new THREE.Mesh(rangeGeometry(571,173,Math.PI*1.74),relief);
-  ranges.add(west,north);
+  const scarpMap=load.load('tex/highland-escarpment.webp');
+  scarpMap.colorSpace=THREE.SRGBColorSpace;
+  const scarpMaterial=new THREE.MeshBasicMaterial({map:scarpMap,alphaTest:0.44,side:THREE.DoubleSide,fog:true});
+  const east=new THREE.Mesh(rangeGeometry(605,149,0.48),scarpMaterial);
+  ranges.add(west,north,east);
   game.scene.add(ranges);
   // Maintain a single world-space grain across all the original clock inlays.
   const flags=load.load('tex/highland-flags.webp');
@@ -153,5 +157,6 @@ export function startHighland(game:Game){
     ranges.visible=!game.interior;
     const dusk=game.env.nightAmt, cloud=game.env.w.dim;
     relief.color.setRGB(Math.max(0.045,0.91-0.80*dusk-0.25*cloud),Math.max(0.055,0.94-0.79*dusk-0.23*cloud),0.98-0.72*dusk-0.17*cloud);
+    scarpMaterial.color.copy(relief.color);
   }});
 }
