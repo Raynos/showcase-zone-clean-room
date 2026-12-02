@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
 import { kilnWorks, KILN_PASSAGE } from './park-kiln';
+import { boardShopMechanism, chargingRack, timingStand } from './park-boardshop';
 import { parkFloor } from './park-apron';
 import { jumpDeck, pipeAbutments } from './park-ramps';
 import { grindBar, parkLights } from './parkworks';
@@ -148,7 +149,7 @@ export function build(game: Game) {
     paint(-66, 183.2, 78, 0.12, OXIDE);
   }
 
-  kilnWorks(chunks);
+  kilnWorks(chunks, PARK.ground);
 
   // ---- features ----
   for (const f of PARK.feats) buildFeat(chunks.solid(f.cx, f.cz), f);
@@ -237,40 +238,9 @@ export function build(game: Game) {
   // board rack, session console, how-to sign, benches and clutter along the north edge
   {
     const R = PARK.rack, g = chunks.solid(R.x, R.z);
-    g.at(R.x, base, R.z, R.yaw, () => {
-      g.box(4.2, 0.2, 1.2, { at: [0, 0.1, 0], color: PAL.slateDark, layer: T.PLATE, col: true });
-      for (const sx of [-1, 1]) g.box(0.16, 2.2, 0.16, { at: [sx * 2.0, 1.1, -0.35], color: PAL.slateDark, layer: T.METAL, col: true });
-      g.box(4.2, 0.14, 0.14, { at: [0, 2.2, -0.35], color: PAL.orange, layer: T.METAL });
-      g.box(4.2, 0.1, 0.1, { at: [0, 1.25, -0.35], color: PAL.slateDark, layer: T.METAL });
-      g.box(4.4, 0.5, 0.08, { at: [0, 2.6, -0.35], color: PAL.slateDeep, layer: T.PANEL });
-      g.push().translate(0, 2.6, -0.3); pixelText(g, 'BOARDS', 0.09, { color: PAL.cyan, emit: 1.4 }); g.pop();
-      g.push().translate(0, 2.6, -0.4).rotateY(PI); pixelText(g, 'BOARDS', 0.09, { color: PAL.cyan, emit: 1.4 }); g.pop();
-      const cols = [PAL.orange, PAL.cyanDeep, PAL.yellow, PAL.red, PAL.purple];
-      for (let i = 0; i < 5; i++) {
-        const x = -1.6 + i * 0.8;
-        g.box(0.34, 1.5, 0.07, { at: [x, 1.0, -0.12], rot: [-0.24, 0, 0], color: cols[i], layer: T.FLAT, bevel: 0.03 });
-        g.box(0.3, 0.3, 0.09, { at: [x, 1.5, -0.2], rot: [-0.24, 0, 0], color: PAL.cream, layer: T.STRIPE, uv: 'fit' });
-        for (const sy of [0.6, 1.35]) g.cyl(0.13, 0.11, 0.07, 8, { at: [x, sy, -0.03 - (sy - 0.3) * 0.24], rot: [PI / 2 - 0.24, 0, 0], color: PAL.cyan, emit: 0.5 });
-      }
-    });
-    const C = PARK.console, g2 = chunks.solid(C.x, C.z);
-    g2.at(C.x, base, C.z, PI, () => {
-      g2.cyl(0.9, 1.0, 0.16, 12, { at: [0, 0.08, 0], color: PAL.slateDark, layer: T.PLATE });
-      g2.cyl(0.24, 0.34, 1.05, 8, { at: [0, 0.6, 0], color: PAL.slate, layer: T.METAL, col: true });
-      g2.box(1.2, 0.12, 0.8, { at: [0, 1.2, 0.05], rot: [-0.5, 0, 0], color: PAL.slateDeep, layer: T.PANEL });
-      g2.box(0.9, 0.03, 0.5, { at: [0, 1.27, 0.08], rot: [-0.5, 0, 0], color: PAL.cyan, emit: 1.6 });
-      g2.cyl(0.14, 0.14, 0.08, 10, { at: [0.36, 1.32, 0.22], rot: [-0.5, 0, 0], color: PAL.red, emit: 2 });
-      // scoreboard behind it
-      for (const sx of [-1, 1]) g2.box(0.2, 4.4, 0.2, { at: [sx * 2.3, 2.2, -1.6], color: PAL.slateDark, layer: T.METAL, col: true });
-      g2.box(5.2, 2.2, 0.24, { at: [0, 3.5, -1.6], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
-      g2.box(5.4, 0.16, 0.3, { at: [0, 4.66, -1.6], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
-      g2.push().translate(0, 4.05, -1.46); pixelText(g2, 'TRICK SESSION', 0.1, { color: 0xe4bd86, emit: 0.35 }); g2.pop();
-      g2.push().translate(0, 3.4, -1.46); pixelText(g2, '60 SECONDS', 0.075, { color: PAL.cyan, emit: 1.6 }); g2.pop();
-      g2.push().translate(0, 2.85, -1.46); pixelText(g2, 'CHAIN TRICKS - BANK THE COMBO', 0.045, { color: PAL.cream, emit: 0.9 }); g2.pop();
-      // the park side reads too
-      g2.push().translate(0, 3.85, -1.74).rotateY(PI); pixelText(g2, 'TRICK SESSION', 0.1, { color: PAL.amber, emit: 1.6 }); g2.pop();
-      g2.push().translate(0, 3.1, -1.74).rotateY(PI); pixelText(g2, 'START AT THE CONSOLE', 0.055, { color: PAL.cyan, emit: 1.3 }); g2.pop();
-    });
+    g.at(R.x, base, R.z, 0, () => chargingRack(g));
+    const C = PARK.console, stand = chunks.solid(C.x, C.z);
+    stand.at(C.x, base, C.z, 0, () => timingStand(stand));
     const g3 = chunks.solid(-62, 157);
     g3.at(-64, base, PARK.sz0 + 1.8, 0, () => courseSign(g3, ['HOW TO RIDE', 'JUMP - OLLIE', 'DODGE - BACKFLIP', 'SKILLS - KICKFLIP AND GRAB', 'STEER IN THE AIR TO SPIN', 'LAND ON A RAIL TO GRIND'], pixelText, 6.2));
     // spectators' corner
@@ -299,10 +269,13 @@ export function start(game: Game) {
 
   // ---- session state ----
   let running = false, left = 0, score = 0, tricks = 0, best = 0, bestLabel = '';
+  const setShopTime = boardShopMechanism(g, SESSION);
+  setShopTime(SESSION, false);
   const pb = () => st.d.pbs.hover_score ?? 0;
   const endSession = (cancel: boolean, silent = false) => {
     if (!running) return;
     running = false;
+    setShopTime(SESSION, false);
     if (g.activeCourse === session) g.activeCourse = null;
     g.hud.clearTimer(session);
     if (cancel) {
@@ -322,6 +295,7 @@ export function start(game: Game) {
     g.activeCourse?.cancel(true);
     g.activeCourse = session;
     running = true; left = SESSION; score = 0; tricks = 0; best = 0; bestLabel = '';
+    setShopTime(left, true);
     g.hud.banner('TRICK SESSION', pb() ? `Beat ${pb().toLocaleString()} pts` : '60 seconds · go!', '');
     g.sfx('course_start'); g.cameraRig.punch(4);
   };
@@ -355,6 +329,7 @@ export function start(game: Game) {
       }
       // a play clock (systems/playclock.ts): it waits out a cutscene, a conversation or Settings
       left -= playDt(g, dt);
+      setShopTime(left, true);
       g.hud.setTimer('Trick Session', fmtTime(Math.max(0, left)), `${score.toLocaleString()} pts`, undefined, session);
       if (left <= 10 && Math.floor(left + dt) !== Math.floor(left) && left > 0) g.sfx('ui_tab', { pitch: 1.4 });
       if (left <= 0) endSession(false);
