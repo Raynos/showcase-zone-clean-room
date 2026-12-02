@@ -184,6 +184,8 @@ A stack of removable iron counterweights sits over the crawler’s rear frame ra
 
 Fescue grows in crowns among barley, wild oats and small white flowers. Near stems keep their bearing when the camera orbits and a joint lets the taller cards bow in the wind. The trail, dawn and night pairs use matching lenses. [Meadow comparisons](meadow.jpg)
 
+The sun lights both sides of each tuft. Blade tips transmit more light than their thick bases, and ripe seed heads catch warmer light across the west meadow and the Crate Fields. Cast shadows from trees and robots attenuate that light. [Same cameras at midday, afternoon and dusk](sunlit-meadow.jpg)
+
 An outdoor Pallet Jack presses its track shoes into soft ground and lays the grass along its path. Both tracks follow the posed undercarriage, including when the robot turns. In a staged 11.2 m charge, the running surface carried 33 four-shoe strips averaging 0.338 m wide. The vegetation rises as the prints fade over 48 seconds. The two close views hold the simulation still and toggle the soil and grass response. [The charge, the ground and the approved target](crawler-wake.jpg)
 
 Grass survives between the paired crawler ruts and between the paths through each robot camp. Wear follows the tracks and resting places. At the Crate Fields approach, both the ground-level view and the overhead view show the two runs through the meadow. [Crate Fields before and after](field-runs.jpg)
