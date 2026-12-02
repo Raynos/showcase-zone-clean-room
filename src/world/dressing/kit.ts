@@ -9,6 +9,7 @@ import { BEACONS } from '../east';
 import { hasPiece, piece } from '../pieces';
 import { ASHLAR, BRASS, IRON, OAK, OXIDE, SLATE, VERDIGRIS, stoneArch } from '../west/millwork';
 import { Raw, crate, crateBox, gableRoof } from '../props';
+import { freightBox } from './dock-freight';
 import { STORIES } from '../stories';
 
 /** Things the dynamic half (finds, ambience) needs to know about what the static half built. */
@@ -616,11 +617,23 @@ export function dockCrane(g: Geo, h = 22): [number, number, number] {
     g.tube([[px,py,side],[tx,ty,side*.39]],.046,6,{curve:false,color:0x393c38,col:'none'});
   }
   g.cyl(.53,.53,1.06,16,{at:[tx-.10,ty,0],rot:[Math.PI/2,0,0],color:DARK,layer:T.METAL,col:'none'});
-  // hoist cable + spreader + hanging container
-  const drop = ty - 8.5;
-  g.box(0.07, drop, 0.07, { at: [tx - 0.5, ty - drop / 2, 0], color: 0x1a1c20, col: 'none' });
-  g.box(2.6, 0.3, 1.0, { at: [tx - 0.5, ty - drop, 0], color: PAL.yellow, layer: T.METAL, col: 'none' });
-  g.push().translate(tx - 0.5, ty - drop - 2.8, 0).rotateY(Math.PI / 2 + 0.25); container(g, 6, PAL.cyanDeep, { col: false }); g.pop();
+  // The two falls leave the head sheave at its tangents and meet a travelling block.
+  const blockY = 11.55, hookX = tx - .10;
+  for (const side of [-1, 1]) {
+    g.tube([[hookX + side*.50,ty,0],[hookX + side*.27,blockY,0]],.058,6,{color:0x494538,layer:T.METAL,col:'none'});
+    g.box(.67,.62,.09,{at:[hookX,blockY,side*.18],color:0x7b705a,layer:T.METAL,col:'none'});
+  }
+  g.cyl(.29,.29,.32,12,{at:[hookX,blockY,0],rot:[Math.PI/2,0,0],color:DARK,layer:T.METAL,col:'none'});
+  g.push().translate(hookX,8.5,0).rotateY(Math.PI/2+.25);
+  for(const side of [-1,1]){
+    g.box(.20,.22,5.8,{at:[side*.76,0,0],color:DARK,layer:T.METAL,col:'none'});
+    for(const end of [-1,1])g.tube([[0,blockY-8.5-.22,0],[side*.76,.09,end*2.35]],.044,6,{color:0x625a48,layer:T.METAL,col:'none'});
+  }
+  for(const end of [-1,1]) {
+    g.box(2.36,.22,.23,{at:[0,0,end*2.9],color:0x9c8257,layer:T.METAL,col:'none'});
+    for(const side of [-1,1])g.box(.15,.15,.15,{at:[side*1.10,-.17,end*2.9],color:DARK,layer:T.METAL,col:'none'});
+  }
+  g.push().translate(0,-.245-2.60,0); freightBox(g,6,0x557167); g.pop(); g.pop();
   // beacon lamps
   g.sphere(0.32, 8, 6, { at: [tx, ty + 0.5, 0], color: PAL.red, emit: 2.6, col: 'none' });
   g.sphere(0.28, 8, 6, { at: [px, py + 0.4, 0], color: PAL.amber, emit: 2.4, col: 'none' });

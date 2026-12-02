@@ -5,6 +5,7 @@ import { freeGround } from '../flora';
 import { PAL } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
+import { dockApron } from './dock-apron';
 import { yardCrane } from './berth-crane';
 import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
@@ -470,7 +471,8 @@ function palletDocks(c: Ctx) {
       top = yardCrane(g, 17.8, 8.5, BOX[1]);
     }, { lift: 0.05 });
     c.info.lamps.push({ x: x + top[0], y: deck + top[1], z: z + top[2], color: PAL.amber });
-    STORIES.stamp(x, z + 8, 7, { wear: 0.8, stain: 0.5 }, 21, 0.5);
+    dockApron(c, deck);
+    STORIES.stamp(x, z + 8, 7, { wear: 0.62 }, 21, 0.5);
   }
   // the lane to it: lines, a forklift at work, loads waiting, bollards down one side
   laneLine(c, 44.6, 169.4, 171); laneLine(c, 44.6, 177.6, 182); laneLine(c, 48.6, 169.4, 182);
