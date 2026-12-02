@@ -2,9 +2,10 @@
 
 These two trailers follow Rook from Brasswick to the Crate Titan. Each has
 a landscape master and a portrait cut filmed with its own camera. All four
-use live gameplay from Highland Foundry commit `8458072`, production build
-`483a1a9ae823`, at the `high` tier. They retain the original game score and
-sound effects.
+were recorded at the high tier. The crawler sequence uses the counterweight
+and hydraulic model from `5b05ce2`. The Warden sequence uses the rotating
+projector from `f240688`. The other gameplay shots come from `8458072`.
+Each cut retains its original score and sound effects.
 
 | File                           | Format          | Length | Size    |
 |--------------------------------|-----------------|--------|---------|
