@@ -1,3 +1,5 @@
+import { CAMPS } from '../data/enemies';
+import { OUTPOSTS } from '../data/outposts';
 import { clamp01, fbm, ridged, smooth, vnoise, lerp } from '../core/util';
 
 /** The zone is a 500 m cube: x east(+)/west(-), z south(+)/north(-), y up, road level y=0. */
@@ -283,6 +285,20 @@ function eastShape(x: number, z: number, base: number): number {
   return h;
 }
 
+// Only camps near a dividing ridge can touch the new relief. Leave their
+// whole encounter radius and a terrain cell of apron at the original height.
+const ridgeClearings = [...CAMPS, ...OUTPOSTS.map(p => ({x:p.x, z:p.z, r:p.safe}))]
+  .filter(p => Math.min(Math.abs(p.x - 120), Math.abs(Math.abs(p.z) - 80)) < p.r + 25);
+function clearingWeight(x: number, z: number) {
+  let weight = 1;
+  for (const p of ridgeClearings) {
+    const margin = p.r + 3;
+    if (Math.abs(x-p.x) > margin+5 || Math.abs(z-p.z) > margin+5) continue;
+    weight = Math.min(weight, smooth(margin, margin+5, Math.hypot(x-p.x, z-p.z)));
+  }
+  return weight;
+}
+
 /** Raw analytic terrain height. */
 export function heightRaw(x: number, z: number): number {
   const n = fbm(x * 0.011, z * 0.011, 4, 11);
@@ -315,7 +331,22 @@ export function heightRaw(x: number, z: number): number {
     if (w > 0) h = lerp(h, p.y, w);
   }
   h += rockAt(x, z);
-  h += ridgeAt(x, z);
+  const ridge = ridgeAt(x, z);
+  h += ridge;
+  if (ridge > 2 && rd > 5) {
+    // Massive limestone ribs stand above thinner beds that break back into
+    // shelves. Use the strike of the outcrop so each buttress continues up
+    // the whole face. The pass floor, ridge toe and road shoulders keep their grade.
+    const northSouth = Math.abs(x - 120) < Math.abs(Math.abs(z) - 80);
+    const along = northSouth ? z : x, across = northSouth ? x - 120 : z - Math.sign(z) * 80;
+    const joints = vnoise(along * .033, .32 + across * .011, 621);
+    const rib = smooth(.28, .72, joints);
+    const band = ridge + .035 * along + 1.2 * Math.sin(along * .08);
+    const course = band / 5.3, fraction = course - Math.floor(course);
+    const bench = (smooth(.25, .69, fraction) - fraction) * 4.1;
+    const crest = smooth(7, 16, ridge) * (7.2 * rib - 1.4);
+    h += smooth(2, 8, ridge) * smooth(5, 12, rd) * clearingWeight(x, z) * (bench + crest);
+  }
   h += rimAt(x, z);
   return h;
 }
