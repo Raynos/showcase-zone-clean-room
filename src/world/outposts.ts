@@ -389,7 +389,13 @@ function buildQuestProps(ctx: Ctx) {
     if (s.t === 'sabotage') for (const [x, z] of s.pts) ctx.put(x, z, r.range(0, TAU), (g) => burrow(g, r, 1.25));
     else if (s.t === 'defend') {
       const [x, z] = s.at;
-      ctx.put(x, z, 0.3, (g) => { crateStack(g, r, 6); g.at(2.2, 0, 0.6, 0.5, () => palletStack(g, r, 3)); g.at(-1.9, 0, -0.5, 0, () => tarpPile(g, r, 1.2, PAL.yellow)); });
+      const yaw = 0.3;
+      FLORA_KEEPOUT.push([x,z,6]);
+      ctx.paint(x,z,4.9,{grass:0.035,gravel:0.64,dirt:0.32,k:0.32});
+      ctx.put(x,z,yaw,g=>crateStack(g,r,6));
+      const [px,pz]=wp({x,z,yaw},2.2,0.6),[tx,tz]=wp({x,z,yaw},-1.9,-0.5);
+      ctx.put(px,pz,yaw+0.5,g=>palletStack(g,r,3));
+      ctx.put(tx,tz,yaw,g=>tarpPile(g,r,1.2,0xab9254));
     } else if (s.t === 'run') {
       const [x, z] = s.start;
       if (s.mode === 'foot') ctx.put(x, z, 0.6, (g) => ladleCar(g, r));

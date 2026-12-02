@@ -51,3 +51,8 @@ Run the [encounter checks](../../tools/highland/check-encounters.mjs) with `node
 A normal-XP expedition earned the first drum-then-eye sequence in Rivet Row at level 13. After a supply trip the guide sent the player to level 17–18 riveters in the Arc Field. The test driver repeatedly stopped on the opposite side of the Blast Wall and failed to score a hit across it. Two stalls were recorded.
 
 The waypoint now selects common riveters in the quest's own band, including camps that are still unloaded. Other eligible hits still count. With the same save at 1/2, the player returned to Rivet Row, landed the remaining sequence and handed the quest in at level 13. The driver used the normal crosshair to line up the named component and withheld skills while taking the shot. The saved quest recorded 2/2 and `done`.
+
+
+## Forklift Union freight berth
+
+The old defence target at (94, 90) intersected the dividing ridge. The new berth at (59, 118) lies under the dock loading crane. The stack, pallets and lashed load sit on their own sampled ground. The field quest driver accepted both dock jobs in conversation, left the defence radius until the hold failed, restarted at the stack, registered three waves, advanced the elite objective and handed in to Marlo Venn. The hand-in awarded 320 XP and 140 scrip. The driver steps and dispatches combatants for this interaction check. [The two sites in game](freight-berth.jpg)
