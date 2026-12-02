@@ -80,9 +80,7 @@ function mast(g: Geo) {
 
 function receivingWagon(g: Geo) {
   const deck=WAGON_CRANE.wagonTop;
-  for(const x of [-.68,.68]){
-    g.box(.17,.083,4.90,{...cast,at:[x,.16,0]});
-    g.box(.096,.10,4.90,{...edge,at:[x,.24,0]});
+  for(const x of [-.83,.83]){
     for(const z of [-1.23,1.23]){
       g.cyl(.35,.35,.16,16,{...cast,col:true,at:[x,.64,z],rot:[0,0,pi/2]});
       g.cyl(.39,.39,.043,16,{...steel,at:[x-Math.sign(x)*.08,.64,z],rot:[0,0,pi/2]});
@@ -90,13 +88,12 @@ function receivingWagon(g: Geo) {
     }
     g.box(.22,.34,3.64,{...steel,col:true,at:[x,1.02,0]});
   }
-  for(const z of [-1.23,1.23])g.cyl(.09,.09,1.65,12,{...edge,at:[0,.64,z],rot:[0,0,pi/2]});
+  for(const z of [-1.23,1.23])g.cyl(.09,.09,2.01,12,{...edge,at:[0,.64,z],rot:[0,0,pi/2]});
   for(const z of [-1.52,0,1.52])g.box(2.57,.19,.28,{...cast,at:[0,1.20,z]});
   for(let i=0;i<8;i++)g.box(2.62,.185,.438,{...oak,at:[0,deck-.093,(i-3.5)*.445],bevel:.015});
   for(const x of [-1.30,1.30])g.box(.080,.20,3.59,{...steel,at:[x,deck-.11,0]});
   g.colBox(2.69,.185,3.57,{at:[0,deck-.093,0]});
-  for(const z of [-2.24,2.24])for(const x of [-.68,.68])
-    g.box(.24,.27,.24,{...cast,at:[x,.364,z],rot:[.15*Math.sign(z),0,0]});
+
 }
 
 function settingBed(g: Geo) {
