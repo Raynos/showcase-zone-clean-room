@@ -32,8 +32,8 @@ const KEYS: Key[] = [
   { t: 10.5, ...DAY },
   { t: 15.2, ...DAY },
   { t: 17.0, zenith: 0x3070cc, horizon: 0xffd2a2, haze: 0xeac292, light: 0xffbe72, lightI: 3.2, hemiSky: 0x9fb8e8, hemiGround: 0x82664c, hemiI: 0.86, fog: 0xeecaa2, fogSun: 0xffc282, fogD: 0.00055, exposure: 1.0, sunset: 0.5, night: 0, cloudLit: 0xffeaca, cloudDark: 0x8c86a2 },
-  { t: 18.15, zenith: 0x34409c, horizon: 0xff8e58, haze: 0xca8a6a, light: 0xff8742, lightI: 4.2, hemiSky: 0x7478d0, hemiGround: 0x5c423a, hemiI: 0.74, fog: 0x9a70a0, fogSun: 0xff9252, fogD: 0.00200, exposure: 1.1, sunset: 1, night: 0.05, cloudLit: 0xffb282, cloudDark: 0x5c4c6a },
-  { t: 19.1, zenith: 0x121c48, horizon: 0x8c526a, haze: 0x423a4e, light: 0xa2aaff, lightI: 0.75, hemiSky: 0x42528c, hemiGround: 0x241e26, hemiI: 0.85, fog: 0x423a5c, fogSun: 0xa26272, fogD: 0.00244, exposure: 1.25, sunset: 0.6, night: 0.6, cloudLit: 0xa27292, cloudDark: 0x1e1e36 },
+  { t: 18.15, zenith: 0x506987, horizon: 0xe7ba8e, haze: 0xc69f82, light: 0xffb475, lightI: 3.4, hemiSky: 0x8b9aa8, hemiGround: 0x675849, hemiI: 0.74, fog: 0xb2a59b, fogSun: 0xf6bd89, fogD: 0.00200, exposure: 1.1, sunset: 1, night: 0.05, cloudLit: 0xf3ceac, cloudDark: 0x646574 },
+  { t: 19.1, zenith: 0x24354f, horizon: 0x988278, haze: 0x565861, light: 0xb2bfd5, lightI: 0.75, hemiSky: 0x42528c, hemiGround: 0x241e26, hemiI: 0.85, fog: 0x535b6c, fogSun: 0xad8c7b, fogD: 0.00244, exposure: 1.25, sunset: 0.6, night: 0.6, cloudLit: 0xa99a94, cloudDark: 0x333947 },
   { t: 20.2, ...NIGHT },
   { t: 24, ...NIGHT },
 ];
@@ -71,7 +71,7 @@ export const GRADE = {
 };
 
 /** Knobs of the sky's look that are not colours of the hour. */
-export const SKYLOOK = { cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.0003 };
+export const SKYLOOK = { cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.00072 };
 
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm';
 interface WeatherParams { cover: number; fogMul: number; sunMul: number; rain: number; wind: number; wet: number; dim: number }
@@ -90,7 +90,7 @@ export interface InteriorLook {
 }
 
 const cA = new THREE.Color(), cB = new THREE.Color();
-function mixHex(out: THREE.Color, a: number, b: number, t: number) { cA.setHex(a); cB.setHex(b); return out.copy(cA).lerp(cB, t); }
+function mixHex(out: THREE.Color, a: number, b: number, t: number) { return out.setHex(a).lerp(cA.setHex(b), t); }
 
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();
 
@@ -369,9 +369,9 @@ export class Environment {
     // (less greyed after dark: moonlit shade is blue, and warm wood under it goes slate, not brown)
     { const l = (this.hemi.color.r + this.hemi.color.g + this.hemi.color.b) / 3; this.hemi.color.lerp(cA.setRGB(l, l, l), 0.3 - 0.2 * k.night); }
     {
-      // shade is the sky's blue leaning violet, and sunlit ground throws its warmth back up at what stands on it
+      // Sky fill cools open shade; the ground bounces a warmer light underneath.
       const day = sunUp * (1 - k.night) * (1 - Math.min(1, this.w.dim * 2.4));
-      this.hemi.color.lerp(cA.setHex(0x8f9cf2), 0.42 * day);
+      this.hemi.color.lerp(cA.setHex(0xa3bfce), 0.22 * day);
       cA.copy(this.lightColor).multiply(cB.setRGB(0.86, 0.66, 0.44));
       this.hemi.groundColor.lerp(cA, 0.5 * day * Math.min(1, this.sunDir.y * 2.5 + 0.25));
     }

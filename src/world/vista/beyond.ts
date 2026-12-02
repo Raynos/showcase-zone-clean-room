@@ -197,10 +197,10 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
   alb *= 0.84 + 0.34 * macro;
   // Folded beds of pale limestone emerge through meadow and scree on the uplands.
   float upland = vBiome.x * smoothstep(14.0, 58.0, wp.y);
-  vec3 stone = mix(diffuseColor.rgb * alb, vec3(0.55, 0.55, 0.50) * (0.35 + rk * 0.85) *
+  vec3 stone = mix(diffuseColor.rgb * alb, vec3(0.55, 0.515, 0.43) * (0.35 + rk * 0.85) *
     (0.84 + 0.32 * bedT) * (0.86 + 0.25 * macro2), upland * 0.88);
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
-  float turf = bench * (1.0 - smoothstep(65.0, 119.0, wp.y + (macro2 - 0.5) * 22.0));
+  float turf = bench * (1.0 - smoothstep(91.0, 135.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);
   vec3 col = mix(stone, grass * (0.82 + 0.33 * macro2), turf * vBiome.x * 0.86);
   // Snow lasts in sheltered high gullies. Sunward faces keep their exposed strata.
@@ -217,7 +217,7 @@ varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
     float recess = 1.0-smoothstep(.055,.22,bedHeight);
     float joints = abs(fract((wp.x+.22*wp.z)/15.0+.24*macro2+floor(datum/8.8)*.38)-.5);
     float crevice = 1.0-smoothstep(.015,.085,joints);
-    vec3 bedrock = mix(vec3(.080,.100,.130),vec3(.25,.26,.25),rk.g);
+    vec3 bedrock = mix(vec3(.13,.125,.108),vec3(.31,.29,.245),rk.g);
     bedrock *= (.68+.55*macro2)*(1.0-.27*recess)*mix(1.0,1.0-.25*crevice,smoothstep(.3,.58,macro));
     float soil = smoothstep(.65,.86,wn.y+(macro2-.5)*.28);
     vec3 sod = mix(vec3(.042,.073,.040),vec3(.105,.155,.062),macro);
