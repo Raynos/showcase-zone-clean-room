@@ -5,6 +5,7 @@ import { freeGround } from '../flora';
 import { PAL } from '../layout';
 import { pixelText } from '../props';
 import { STORIES } from '../stories';
+import { freightBox } from './dock-freight';
 import { fulgurite } from './bands';
 import { Ctx, container, drum, flatcar, floodlight, rails, rivetPile } from './kit';
 
@@ -384,37 +385,19 @@ function rivetRow(c: Ctx) {
 // ---------------------------------------------------------------------------------------------
 // Pallet Docks
 // ---------------------------------------------------------------------------------------------
-const BOX = [PAL.rust, PAL.teal, 0xd9c8a2, PAL.orangeDeep, 0x3f6a4a, PAL.cyanDeep, 0xc8a83a, 0x8a3b3b, PAL.slate, PAL.orange];
+const BOX = [0x984e3d, 0x42645b, 0xb0a18a, 0x975d41, 0x48614d, 0x576671, 0x9b8354, 0x82463a, 0x697477, 0x9e654a];
 
-/** A shipping container drawn in a few boxes (doors on +Z): for the upper tiers of a block, which nobody gets close to. */
-function containerLite(g: Geo, len: number, color: number) {
-  const w = 2.4, h = 2.6, dark = shade(color, 0.5);
-  g.box(w - 0.1, h - 0.08, len - 0.1, { at: [0, h / 2, 0], color, layer: T.PANEL, uvScale: 0.4, col: 'none', grad: 0.72 });
-  const n = Math.round(len / 0.6);
-  for (let i = 0; i < n; i++) g.box(w, h - 0.4, 0.3, { at: [0, h / 2, -len / 2 + (i + 0.5) * (len / n)], color, layer: T.PANEL, uvScale: 0.4, col: 'none', grad: 0.8, jit: 0.06 });
-  for (const sx of [-1, 1]) {
-    for (const y of [0.07, h - 0.07]) g.box(0.14, 0.14, len, { at: [sx * (w / 2 - 0.03), y, 0], color: dark, layer: T.METAL, col: 'none' });
-    for (const sz of [-1, 1]) g.box(0.16, h, 0.16, { at: [sx * (w / 2 - 0.03), h / 2, sz * (len / 2 - 0.04)], color: dark, layer: T.METAL, col: 'none' });
-    g.box(0.05, h - 0.3, 0.05, { at: [sx * 0.62, h / 2, len / 2 + 0.01], color: PAL.steel, layer: T.METAL, col: 'none' });
-  }
-  g.box(w - 0.3, h - 0.2, 0.04, { at: [0, h / 2, len / 2 - 0.03], color: shade(color, 0.86), layer: T.PANEL, uvScale: 0.4, col: 'none' });
-  g.box(0.9, 0.34, 0.03, { at: [-0.5, h * 0.72, len / 2 + 0.01], color: PAL.cream, col: 'none' });
-}
-
-/**
- * A block of containers, `cols` side by side along X, doors on +Z, each column `tiers[i]` high. The
- * bottom tier of the first `real` columns is the kit's container, the rest are the few-box kind.
- */
-function containerBlock(g: Geo, r: Rng, tiers: number[], real = 0, len = 6) {
+function containerBlock(g: Geo, r: Rng, tiers: number[], len = 6) {
   const pitch = 2.62, x0 = -((tiers.length - 1) * pitch) / 2;
   tiers.forEach((n, i) => {
+    const x = x0 + i * pitch;
     for (let k = 0; k < n; k++) {
-      g.push().translate(x0 + i * pitch + (k ? r.range(-0.06, 0.06) : 0), k * 2.6, k ? r.range(-0.12, 0.12) : 0).rotateY(k ? r.range(-0.02, 0.02) : 0);
-      const color = r.pick(BOX);
-      if (k === 0 && i < real) container(g, len, color, { col: false }); else containerLite(g, len, color);
-      g.pop();
+      // Keep the yard's seeded stock selection while registering all four corner castings.
+      if (k) { r.next(); r.next(); r.next(); }
+      g.push().translate(x, k * 2.6, 0);
+      freightBox(g, len, r.pick(BOX)); g.pop();
     }
-    if (n) g.colBox(2.4, n * 2.6, len, { at: [x0 + i * pitch, n * 1.3, 0] });
+    if (n) g.colBox(2.4, n * 2.6, len, { at: [x, n * 1.3, 0] });
   });
 }
 
@@ -447,7 +430,7 @@ function yardCrane(g: Geo, span: number, h: number, tx: number, color: number): 
   for (const sx of [-0.9, 0.9]) for (const sz of [-2.4, 2.4]) g.box(0.05, fall, 0.05, { at: [tx + sx, top - fall / 2, sz * 0.6], color: CHAIN, col: 'none' });
   const sy = top - fall;
   g.box(2.5, 0.22, 6.1, { at: [tx, sy - 0.11, 0], color: Y, layer: T.METAL, uvScale: 0.5, col: 'none' });
-  g.push().translate(tx, sy - 0.22 - 2.6, 0).rotateY(0.03); containerLite(g, 6, color); g.pop();
+  g.push().translate(tx, sy - 0.22 - 2.6, 0).rotateY(0.03); freightBox(g, 6, color); g.pop();
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.colBox(0.6, h, 0.6, { at: [sx * span / 2, h / 2, sz * dp / 2] });
   return [0, h + 1.2, 0];
 }
@@ -515,8 +498,8 @@ function palletDocks(c: Ctx) {
     c.plinth(x, z, 0, w, d, (g, y) => {
       deck = y;
       for (const sz of [-1, 1]) g.box(w - 0.8, 0.02, 0.16, { at: [0, 0.012, sz * (d / 2 - 0.3)], color: PAL.yellow, col: 'none' });
-      g.push().translate(-5.0, 0, 0); containerBlock(g, r, [3, 2], 0); g.pop();
-      g.push().translate(4.9, 0, 0); containerBlock(g, r, [2, 3], 0); g.pop();
+      g.push().translate(-5.0, 0, 0); containerBlock(g, r, [3, 2]); g.pop();
+      g.push().translate(4.9, 0, 0); containerBlock(g, r, [2, 3]); g.pop();
       top = yardCrane(g, 17.8, 8.5, 0, PAL.teal);
     }, { lift: 0.05 });
     c.info.lamps.push({ x: x + top[0], y: deck + top[1] + 0.6, z: z + top[2], color: PAL.amber });
@@ -525,7 +508,10 @@ function palletDocks(c: Ctx) {
   // the lane to it: lines, a forklift at work, loads waiting, bollards down one side
   laneLine(c, 44.6, 169.4, 171); laneLine(c, 44.6, 177.6, 182); laneLine(c, 48.6, 169.4, 182);
   const put = (wx: number, wz: number, rad: number, yaw: number, f: (g: Geo) => void, search = 4) => { const s = c.spot(wx, wz, rad, search, 1.2); if (s) c.put(s[0], s[1], yaw, f); return s; };
-  c.put(43.2, 174.2, 0.06, (g) => container(g, 6, PAL.rust));
+  c.put(43.2, 174.2, 0.06, (g) => {
+    freightBox(g, 6, BOX[0]);
+    g.colBox(2.4, 2.6, 6, { at: [0, 1.3, 0] });
+  });
   c.put(49.5, 172.6, -2.6, (g) => forklift(g, r, PAL.yellow));
   c.put(48.9, 177.2, 0.2, (g) => { strappedLoad(g, r); g.push().translate(0.2, 0, 1.25).rotateY(0.1); strappedLoad(g, r); g.pop(); });
   put(41.2, 180.4, 1.4, 1.57, (g) => bollards(g, 3, 2.2));
@@ -547,7 +533,7 @@ function palletDocks(c: Ctx) {
     c.paintRect(B.x, B.z, B.w / 2 + 2, B.d / 2 + 2, B.yaw, DOCK_GROUND);
     c.plinth(B.x, B.z, B.yaw, B.w, B.d, (g) => {
       for (const sz of [-1, 1]) g.box(B.w - 0.8, 0.02, 0.16, { at: [0, 0.012, sz * (B.d / 2 - 0.3)], color: PAL.yellow, col: 'none' });
-      containerBlock(g, r, [3, 2], 0);
+      containerBlock(g, r, [3, 2]);
     }, { lift: 0.05 });
   }
   // working kit through the rest of the band, wherever there is room for it
