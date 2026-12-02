@@ -537,7 +537,7 @@ function blastWall(c: Ctx) {
 }
 
 function eastGate(c: Ctx) {
-  const gx = GATE.east.x, H = BLAST_WALL.h, CONC = 0xbab5a9, LB = 12.45; // raised grille head
+  const gx = GATE.east.x, H = BLAST_WALL.h, CONC = 0xbab5a9;
   const g = c.chunks.solid(gx, 1), lg = c.chunks.leaf(gx, 1);
   g.push().translate(gx, 0, 0); lg.push().translate(gx, 0, 0);
   for (const s of [-1, 1]) {
@@ -564,8 +564,6 @@ function eastGate(c: Ctx) {
     hipRoof(g, 10.82, 6.04, s < 0 ? 3.45 : 2.68, { color: 0x696b64, ridge: 4.95, ov: 0.32, trim: 0x656157 });
     g.pop();
     gateTowerFront(g, lg, tz, H);
-    // Vertical guides leave the raised grille clear of the loaded wagons below.
-    g.box(0.43,LB,0.26,{at:[-3.3,LB/2,s*4.91],color:IRON,layer:T.METAL,col:'none'});
     // bollards
     for (const bx of [-7.4, 7.4]) {
       g.cylUp(0.24, 0.28, 1.15, 8, { at: [bx, 0, s * 5.7], color: 0x7d7566, layer: T.METAL, uvScale: 1.2, col: true });
@@ -577,13 +575,6 @@ function eastGate(c: Ctx) {
   for (const side of [-1, 1]) {
     g.box(0.48, 1.05, 10.2, { at: [side * 5.25, H + 0.52, 0], color: STONE_L, layer: T.BRICK, col: true });
   }
-  // raised portcullis
-  for (let pz = -4.4; pz <= 4.41; pz += 0.8) {
-    const head = 6.55 + 6.1 * Math.sqrt(1 - (pz / 5.01) ** 2);
-    g.box(0.14, 1.12, 0.14, { at: [-3.3, head - 0.42, pz], color: IRON, layer: T.METAL, col: 'none' });
-    g.cone(0.13, 0.35, 4, { at: [-3.3, head - 1.14, pz], rot: [PI, 0, 0], color: IRON, layer: T.METAL, col: 'none' });
-  }
-  g.box(0.14, 0.14, 9.4, { at: [-3.3, LB - 0.72, 0], color: IRON, layer: T.METAL, col: 'none' });
   // threshold of the field
   g.box(0.9, 0.05, 9.5, { at: [3.2, 0.07, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.6, col: 'none' });
   g.box(0.18, 0.05, 9.4, { at: [3.2, 0.09, 0], color: 0x8b7959, layer: T.BRASS, col: 'none' });

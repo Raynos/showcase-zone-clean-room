@@ -1,7 +1,7 @@
 import { Rng } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
-import { bbox, cloth, Raw, slab } from './props';
+import { bbox, cloth, gableRoof, Raw, slab } from './props';
 
 type Point = [number, number, number];
 const limestone = [0xcec6b3, 0xbab39f, 0xc2bba8, 0xb5b1a1, 0xc8bdab];
@@ -136,6 +136,123 @@ function openLeaf(g: Geo, side: number) {
   }
 }
 
+// The portcullis passes between two independent barrel vaults. All dimensions
+// are in gate-local space. The wall walk runs north/south on the field side.
+const gateX = -3.30, slotHalf = .29;
+const barrelRuns = [[-5.5, gateX-slotHalf], [gateX+slotHalf, 5.5]];
+
+function raisedGrille(g: Geo, deck: number) {
+  const steel = { color: 0x514f48, layer: T.METAL, col: 'none' } as const;
+  const oak = { color: 0x68543f, layer: T.TIMBER, col: 'none' } as const;
+  const rope = { color: 0x958461, layer: T.CANVAS, col: 'none' } as const;
+  const foot = 7.18, crown = foot + 12.43, track = 4.38;
+  const shaftX = gateX + .38, shaftY = crown + 1.33, eave = shaftY + .93;
+  const axle = (x: number, y: number, z: number, radius: number, length: number, color: number) =>
+    g.cyl(radius,radius,length,18,{at:[x,y,z],rot:[Math.PI/2,0,0],...steel,color});
+  for (const sign of [-1,1]) {
+    // A masonry rebate and two cheek irons guide each end continuously. The
+    // lintels bridge the slot. The posts stand on stone on either side of it.
+    const z = sign*track;
+    bbox(g,1.13,deck,.59,{at:[gateX,deck/2,sign*4.73],bevel:.035,
+      color:0xada48e,layer:T.FREESTONE,col:true});
+    for (const face of [-1,1]) {
+      g.box(.10,crown+.18,.31,{at:[gateX+face*.226,(crown+.18)/2,z],...steel});
+    }
+    for (const x of [gateX-1.02,gateX+1.20]) {
+      const postZ = sign*4.02, stoneTop=deck+1.16;
+      bbox(g,.67,1.16,.73,{at:[x,deck+.58,postZ],bevel:.046,color:0xb4aa93,layer:T.ROCK,col:true});
+      bbox(g,.74,.18,.80,{at:[x,stoneTop-.07,postZ],bevel:.032,color:0xc1b59e,layer:T.FREESTONE,col:true});
+      g.box(.42,eave-stoneTop,.48,{at:[x,(eave+stoneTop)/2,postZ],...oak,col:true});
+      for (const h of [stoneTop+.16,shaftY-.67]) {
+        g.box(.445,.14,.505,{at:[x,h,postZ],...steel});
+      }
+      g.beam([x,deck+1.2,postZ],[x,deck+3.48,sign*2.37],.17,.22,oak);
+    }
+    for (const h of [deck+.60,deck+3.47,crown-.19]) {
+      for (const face of [-1,1]) {
+        const postX = face < 0 ? gateX-1.02 : gateX+1.20;
+        const trackX = gateX+face*.226;
+        g.beam([postX,h,sign*4.17],[trackX,h,sign*(track+.065)],.13,.14,steel);
+      }
+    }
+    g.box(2.77,.40,.50,{at:[gateX+.09,shaftY-.50,sign*4.02],...oak});
+    bbox(g,.67,.48,.38,{at:[shaftX,shaftY-.11,sign*4.02],bevel:.055,...steel});
+    axle(shaftX,shaftY,sign*4.02,.232,.42,0x8b795c);
+    g.box(2.72,.28,.35,{at:[gateX+.09,eave-.08,sign*4.02],...oak});
+    for (const x of [gateX-1.02,gateX+1.20]) {
+      g.beam([x,eave,sign*4.02],[gateX+.09,eave+1.18,sign*4.02],.15,.18,oak);
+    }
+  }
+  for (const x of [gateX-1.02,gateX+1.20]) {
+    g.box(.25,.28,8.46,{at:[x,deck+3.48,0],...oak});
+    g.box(.37,.34,8.54,{at:[x,eave-.11,0],...oak});
+  }
+
+  // Each iron drops to the same sill. Paired transverse straps meet the
+  // uprights face to face. The two end stiles ride in the cheek irons.
+  const bars=13;
+  for (let i=0;i<bars;i++) {
+    const z=track*(2*i/(bars-1)-1), outer=i===0||i===bars-1;
+    g.box(.15,crown-foot,outer ? .22 : .11,{at:[gateX,(foot+crown)/2,z],...steel,col:true});
+    const r=outer ? .133 : .094;
+    g.cone(r,.37,4,{at:[gateX,foot-.185,z],rot:[Math.PI,Math.PI/4,0],...steel});
+  }
+  for (const h of [foot+.49,foot+2.39,foot+4.31,foot+6.24,foot+8.19,foot+10.17,crown-.12]) {
+    for (const face of [-1,1]) {
+      g.box(.062,.19,2*track+.19,{at:[gateX+face*.106,h,0],...steel,col:true});
+      for (let i=0;i<bars;i+=2) {
+        const z=track*(2*i/(bars-1)-1);
+        g.cyl(.046,.046,.039,8,{at:[gateX+face*.15,h,z],rot:[0,0,Math.PI/2],
+          ...steel,color:0x786c58});
+      }
+    }
+  }
+
+  // Two falls leave their drums at the tangent above the lifting eyes.
+  // Each drum has a continuous helical wrap terminating in the loaded fall.
+  axle(shaftX,shaftY,0,.14,8.52,0x5f5b50);
+  for (const side of [-1,1]) {
+    const z=side*2.19, turns=7, pitch=.066;
+    axle(shaftX,shaftY,z+side*turns*pitch/2,.342,.62,0x756853);
+    for (const flange of [-.08,.54]) axle(shaftX,shaftY,z+side*flange,.44,.072,0x59584e);
+    const pts: Point[]=[];
+    for (let j=turns*12;j>=0;j--) {
+      const t=j/12,a=t*Math.PI*2;
+      pts.push([shaftX-.38*Math.cos(a),shaftY+.38*Math.sin(a),z+side*t*pitch]);
+    }
+    pts.push([gateX,crown+.20,z]);
+    g.tube(pts,.032,6,{curve:false,div:pts.length-1,...rope});
+    g.torus(.12,.035,7,14,{at:[gateX,crown+.12,z],rot:[0,Math.PI/2,0],...steel});
+    g.box(.18,.19,.20,{at:[gateX,crown-.012,z],...steel});
+  }
+  // A winding chain is reachable from the walk. Its wheel keys to a small
+  // pinion below the shaft. Both journals sit in the same oak end frame.
+  const gearZ=3.65, pitch=.49, pinion=.18, pinionX=shaftX+.61, pinionY=shaftY-Math.sqrt((pitch+pinion)**2-.61**2);
+  for (const [x,y,rad,teeth] of [[shaftX,shaftY,pitch,22],[pinionX,pinionY,pinion,8]]) {
+    axle(x,y,gearZ,rad-.033,.15,0x635c4e);
+    for (let i=0;i<teeth;i++) {
+      const a=Math.atan2(pinionX-shaftX,pinionY-shaftY)+(i+(teeth===8 ? .5 : 0))*2*Math.PI/teeth;
+      g.box(.065,.083,.135,{at:[x+Math.sin(a)*rad,y+Math.cos(a)*rad,gearZ],rot:[0,0,-a],...steel});
+    }
+  }
+  bbox(g,.39,.36,.36,{at:[pinionX,pinionY,4.02],bevel:.04,...steel});
+  axle(pinionX,pinionY,3.73,.079,.86,0x84785e);
+  axle(pinionX,pinionY,3.34,.36,.11,0x665e50);
+  const chain: Point[]=[];
+  for (let i=0;i<=12;i++) {
+    const a=Math.PI*i/12;
+    chain.push([pinionX+.375*Math.cos(a),pinionY+.375*Math.sin(a),3.34]);
+  }
+  const pull=deck+1.06;
+  for (let i=0;i<=10;i++) {
+    const a=Math.PI*i/10;
+    chain.push([pinionX-.375*Math.cos(a),pull-.24*Math.sin(a),3.34]);
+  }
+  chain.push(chain[0]);
+  g.tube(chain,.025,6,{curve:false,div:chain.length-1,...steel});
+  g.at(gateX+.09,eave,0,0,()=>gableRoof(g,2.66,8.48,1.43,{ov:.28,tiles:true,color:0x65665f,trim:0x544c3c}));
+}
+
 export function foundryPortal(g: Geo, wallHeight: number) {
   // The existing wall walk crosses the bridge. Give the camera and projectiles
   // a matching curved underside as well as the walkable deck on top.
@@ -143,16 +260,20 @@ export function foundryPortal(g: Geo, wallHeight: number) {
   for (let i = 0; i < spans; i++) {
     const z = -5 + (i + 0.5) * span;
     const head = spring + rise * Math.sqrt(1 - (z / radius) ** 2);
-    g.colBox(11, wallHeight - head, span, { at: [0, (wallHeight + head) / 2, z] });
+    for (const [lo, hi] of barrelRuns) {
+      g.colBox(hi-lo, wallHeight-head, span, { at: [(hi+lo)/2, (wallHeight+head)/2, z] });
+    }
   }
   const sectors = 23;
   const stoneEdge = { color: 0xafa38c, layer: T.ROCK };
   for (let i = 0; i < sectors; i++) {
     const a = Math.PI * i / sectors, b = Math.PI * (i + 1) / sectors;
-    const innerA = archPoint(5.5, a, radius, rise), innerB = archPoint(5.5, b, radius, rise);
-    slab(g, [innerA, innerB, [5.5, wallHeight, innerB[2]], [5.5, wallHeight, innerA[2]]], [-11, 0, 0],
-      { color: 0xb6ac96, layer: T.BRICK, uvScale: 0.36 }, { color: 0xa99f8e, layer: T.BRICK });
-    for (const x of [-3.42, 2.73]) {
+    for (const [lo, hi] of barrelRuns) {
+      const innerA = archPoint(hi, a, radius, rise), innerB = archPoint(hi, b, radius, rise);
+      slab(g, [innerA, innerB, [hi, wallHeight, innerB[2]], [hi, wallHeight, innerA[2]]], [lo-hi, 0, 0],
+        { color: 0xb6ac96, layer: T.BRICK, uvScale: 0.36 }, { color: 0xa99f8e, layer: T.BRICK });
+    }
+    for (const x of [gateX-slotHalf-.025,gateX+slotHalf+.21,2.73]) {
       const rib = [archPoint(x, a, radius - 0.13, rise - 0.15), archPoint(x, b, radius - 0.13, rise - 0.15),
         archPoint(x, b, radius + 0.04, rise + 0.04), archPoint(x, a, radius + 0.04, rise + 0.04)];
       slab(g, rib, [-0.19, 0, 0], { color: iron, layer: T.METAL }, { color: iron, layer: T.METAL });
@@ -187,6 +308,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
     }
     openLeaf(g, side);
   }
+  raisedGrille(g, wallHeight);
 }
 
 /** The roof is carried on masonry shoulders with an open, arched bell chamber.
