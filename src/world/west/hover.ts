@@ -283,10 +283,15 @@ export function start(game: Game) {
   // ---- session state ----
   let running = false, left = 0, score = 0, tricks = 0, best = 0, bestLabel = '';
   const pb = () => st.d.pbs.hover_score ?? 0;
-  const endSession = (cancel: boolean) => {
+  const endSession = (cancel: boolean, silent = false) => {
     if (!running) return;
     running = false;
-    if (cancel) { g.hud.toast('Trick Session', 'warn', 'Session abandoned'); return; }
+    if (g.activeCourse === session) g.activeCourse = null;
+    g.hud.clearTimer(session);
+    if (cancel) {
+      if (!silent) g.hud.toast('Trick Session', 'warn', 'Session abandoned');
+      return;
+    }
     const old = pb(), isPb = score > old;
     if (isPb) { st.d.pbs.hover_score = score; st.touch(); st.save(); }
     g.hud.banner(isPb ? 'NEW HIGH SCORE' : 'SESSION OVER', `${score.toLocaleString()} pts${!isPb && old ? ` · best ${old.toLocaleString()}` : ''}${bestLabel ? ` · ${bestLabel}` : ''}`, isPb ? 'level' : '');
@@ -296,14 +301,15 @@ export function start(game: Game) {
     st.events.emit('course', { id: 'hover', time: SESSION, pb: isPb });
   };
   const beginSession = () => {
-    if (!B.mounts?.rideBoard()) return;
+    if (g.player.dead || g.travelling || !B.mounts?.rideBoard()) return;
     g.activeCourse?.cancel(true);
+    g.activeCourse = session;
     running = true; left = SESSION; score = 0; tricks = 0; best = 0; bestLabel = '';
     g.hud.banner('TRICK SESSION', pb() ? `Beat ${pb().toLocaleString()} pts` : '60 seconds · go!', '');
     g.sfx('course_start'); g.cameraRig.punch(4);
   };
   B.onBank = (pts, label) => { if (!running) return; score += pts; tricks++; if (pts > best) { best = pts; bestLabel = label; } };
-  B.onBoardStow = () => endSession(true);
+  B.onBoardStow = () => endSession(true, g.player.dead || g.travelling);
 
   // ---- rack + console ----
   const R = PARK.rack, C = PARK.console;
@@ -323,15 +329,19 @@ export function start(game: Game) {
   { const [x, z] = featToWorld(pipe, -(pipe.p.F + arcRun(pipe.p.R) + 1.1), pipe.hz - 1.2); hiddenCog(g, 'cog_hover_deck', x, base + pipe.p.H + 0.9, z); }
   hiddenCog(g, 'cog_hover_bowl', bowl.cx, base + 0.9, bowl.cz);
 
-  g.addSystem({
+  const session = {
+    id: 'hover',
+    cancel: (silent = false) => endSession(true, silent),
     update: (dt: number) => {
-      if (!running) return;
+      if (g.player.mode?.name !== 'board') {
+        endSession(true); return;
+      }
       // a play clock (systems/playclock.ts): it waits out a cutscene, a conversation or Settings
       left -= playDt(g, dt);
-      g.hud.setTimer('Trick Session', fmtTime(Math.max(0, left)), `${score.toLocaleString()} pts`);
+      g.hud.setTimer('Trick Session', fmtTime(Math.max(0, left)), `${score.toLocaleString()} pts`, undefined, session);
       if (left <= 10 && Math.floor(left + dt) !== Math.floor(left) && left > 0) g.sfx('ui_tab', { pitch: 1.4 });
       if (left <= 0) endSession(false);
     },
-  });
+  };
   void TAU; void hdr;
 }

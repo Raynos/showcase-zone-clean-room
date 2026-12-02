@@ -356,6 +356,10 @@ export function start(game: Game) {
   game.addSystem({
     update(dt: number) {
       const pl = game.player, pp = pl.pos;
+      // The machinery stays live from the Rock's grotto. Only someone inside the
+      // marked yard can start or continue its timed run.
+      const inYard = pp.x >= P.x0 - 3 && pp.x <= P.x1 + 3 && pp.z >= P.z0 - 3 && pp.z <= P.z1 + 3;
+      if (!inYard && course.running) course.cancel(true);
       const isNear = near(game, CX, CZ, 75);
       if (!isNear) {
         if (wasNear) { wasNear = false; for (const d of dyns) d.body.sleep(); if (anyMoved || solved) resetAll(); course.cancel(true); }
@@ -403,7 +407,7 @@ export function start(game: Game) {
           p.down = down;
           game.sfx('plate_click', { pos: p.cap.position, pitch: down ? 1 : 0.8 });
           (p.glow.material as THREE.MeshBasicMaterial).color.setRGB(down ? 0.3 : 0.2, down ? 3.4 : 0.1, down ? 4.0 : 0.05);
-          if (down) { game.fx.ring(p.cap.position, 2.2, 0x3fe3ff, 0.4, 2); if (!solved && !course.running) course.start(); if (!solved) course.checkpoint(); }
+          if (down) { game.fx.ring(p.cap.position, 2.2, 0x3fe3ff, 0.4, 2); if (inYard && !solved && !course.running) course.start(); if (!solved) course.checkpoint(); }
         }
         p.depth = damp(p.depth, down ? 1 : 0, 16, dt);
         p.cap.position.y = YS + 0.05 - p.depth * 0.06;

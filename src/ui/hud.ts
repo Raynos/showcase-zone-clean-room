@@ -120,6 +120,7 @@ export class Hud {
   readonly notices: Notices;
   private streakEl!: HTMLElement; private streakSig = ''; private streakTier = 0; private pointed: HTMLElement | null = null;
   private floatEl!: HTMLElement; private reticle!: HTMLElement; private lowHp!: HTMLElement;
+  private timerOwner?: object;
   private timerEl!: HTMLElement; private timerT = 0; private timerSig = ''; private timerWard = -1;
   private plates = new Map<string, Plate>();
   private plateList: Plate[] = []; private plateBoxes: number[] = [];
@@ -1022,7 +1023,8 @@ export class Hud {
    * The timer slot's line: a label, the figure, a line under it. `ward` (0 to 1) adds the health of what the player
    * is keeping alive (an escort, a stack under attack) as an ally's bar: green, red under a third.
    */
-  setTimer(label: string, time: string, sub = '', ward?: number) {
+  setTimer(label: string, time: string, sub = '', ward?: number, owner?: object) {
+    this.timerOwner = owner;
     this.timerT = 0.3;
     this.timerEl.classList.add('on');
     const w = ward === undefined ? -1 : Math.round(clamp(ward, 0, 1) * 100);
@@ -1035,6 +1037,12 @@ export class Hud {
     (this.timerEl.children[1] as HTMLElement).textContent = time;
     const sig = label + '|' + sub;
     if (sig !== this.timerSig) { this.timerSig = sig; (this.timerEl.children[0] as HTMLElement).textContent = label; (this.timerEl.children[2] as HTMLElement).textContent = sub; }
+  }
+  clearTimer(owner: object) {
+    if (this.timerOwner !== owner) return;
+    this.timerOwner = undefined;
+    this.timerT = 0;
+    this.timerEl.classList.remove('on');
   }
   setBoss(name: string | null, frac = 1, sub = '') {
     this.bossOn = !!name;

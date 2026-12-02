@@ -513,14 +513,14 @@ export function start(game: Game) {
 
   game.addSystem({
     update(dt: number) {
-      if (!near(game, -69, -90, 90)) return;
-      for (const d of dummies) d.update(dt);
-      for (const t of lanes) t.update(dt, game.time);
-      for (const t of rushT) t.update(dt, game.time);
       if (rush.active) {
         if (!course.running) endRush();
         else if (Math.hypot(game.player.pos.x - RUSH.x, game.player.pos.z - RUSH.z) > RUSH.r + 9) { course.cancel(); endRush(); }
       }
+      if (!near(game, -69, -90, 90)) return;
+      for (const d of dummies) d.update(dt);
+      for (const t of lanes) t.update(dt, game.time);
+      for (const t of rushT) t.update(dt, game.time);
       // damage meter: rolling five second window
       const now = game.time;
       while (hits.length && now - hits[0].t > 5) { hits.shift(); meter.dirty = true; }

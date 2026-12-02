@@ -76,7 +76,7 @@ export class Game {
   grind!: Grind;
   movers!: Movers;
   triggers!: Triggers;
-  activeCourse: Course | null = null;
+  activeCourse: Pick<Course, 'id' | 'cancel' | 'update'> | null = null;
   /** the freighter's crate drops (world/vista/traffic.ts): schedule, landings, events; set once the world starts */
   cratefall: import('./world/vista/traffic').Cratefall | null = null;
   systems: System[] = [];
@@ -465,7 +465,8 @@ export class Game {
       this.mobs.update(dt);
       this.triggers.update(dt);
       for (const s of this.systems) s.update(dt, rdt);
-      this.activeCourse?.update(dt);
+      if (pl.dead) this.activeCourse?.cancel(true);
+      else this.activeCourse?.update(dt);
       this.physics.step(Math.max(dt, 1e-4));
       this.loot.update(dt);
       this.interact.update();
@@ -587,6 +588,7 @@ export class Game {
   async travel(o: { x: number; y: number; z: number; yaw: number; interior: string | null; look?: import('./world/environment').InteriorLook | null; onArrive?: () => void; sound?: string }) {
     if (this.travelling) return;
     this.travelling = true;
+    this.activeCourse?.cancel(true);
     // the vault and arena bosses are part of the late download: never enter without them
     if (o.interior) await this.lateAssets();
     const pl = this.player;
@@ -594,7 +596,6 @@ export class Game {
     this.sfx(o.sound ?? 'portal_enter');
     await wait(480);
     this.mobs.clear(); this.combat.clearShots(); this.combat.target = null;
-    this.activeCourse?.cancel(true);
     pl.setMode(null);
     this.interior = o.interior;
     this.env.interior = o.look ?? null;

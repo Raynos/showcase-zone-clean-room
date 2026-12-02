@@ -93,7 +93,7 @@ export class Course {
   constructor(private game: Game, public id: string, public name: string, private total = 0) {}
   get pb(): number { return this.game.state.d.pbs[this.id] ?? Infinity; }
   start() {
-    if (this.running) return;
+    if (this.running || this.game.player.dead || this.game.travelling) return;
     this.running = true; this.time = 0; this.marks = 0;
     this.game.activeCourse?.cancel(true);
     this.game.activeCourse = this;
@@ -110,12 +110,14 @@ export class Course {
     if (!this.running) return;
     this.running = false;
     if (this.game.activeCourse === this) this.game.activeCourse = null;
+    this.game.hud.clearTimer(this);
     if (!silent) this.game.hud.toast(this.name, 'warn', 'Run abandoned');
   }
   finish(): boolean {
     if (!this.running) return false;
     this.running = false;
     if (this.game.activeCourse === this) this.game.activeCourse = null;
+    this.game.hud.clearTimer(this);
     const g = this.game, t = this.time, old = this.pb, pb = t < old;
     if (pb) { g.state.d.pbs[this.id] = t; g.state.touch(); g.state.save(); }
     g.hud.banner(pb ? 'NEW BEST' : 'FINISHED', `${this.name} · ${fmtTime(t)}${isFinite(old) && !pb ? ` · best ${fmtTime(old)}` : ''}`, pb ? 'level' : '');
@@ -130,6 +132,6 @@ export class Course {
     if (!this.running) return;
     // a play clock: from the first frame of control, never through a cutscene or a menu that stops play
     this.time += playDt(this.game, dt);
-    this.game.hud.setTimer(this.name, fmtTime(this.time), this.total ? `${this.marks}/${this.total}` : isFinite(this.pb) ? `best ${fmtTime(this.pb)}` : '');
+    this.game.hud.setTimer(this.name, fmtTime(this.time), this.total ? `${this.marks}/${this.total}` : isFinite(this.pb) ? `best ${fmtTime(this.pb)}` : '', undefined, this);
   }
 }
