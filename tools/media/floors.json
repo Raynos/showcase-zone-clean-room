@@ -3,9 +3,9 @@
   "sections": {
     "zone": { "kind": "stills", "min": 30, "views": { "p": 30, "l": 30, "d": 30 } },
     "golden": { "kind": "stills", "min": 15, "views": { "p": 15, "l": 15, "d": 15 } },
-    "hud": { "kind": "stills", "min": 15, "asShot": "three views for zone and golden only; HUD, combat and features stay one view (round two)" },
-    "combat": { "kind": "stills", "min": 20, "asShot": "three views for zone and golden only; HUD, combat and features stay one view (round two)" },
-    "features": { "kind": "stills", "min": 20, "asShot": "three views for zone and golden only; HUD, combat and features stay one view (round two)" },
+    "hud": { "kind": "stills", "min": 15, "views": { "p": 15, "l": 15, "d": 15 } },
+    "combat": { "kind": "stills", "min": 20, "views": { "p": 20, "l": 20, "d": 20 } },
+    "features": { "kind": "stills", "min": 20, "views": { "p": 20, "l": 20, "d": 20 } },
     "clips": { "kind": "clips", "min": 15 },
     "trailer": { "kind": "trailers", "min": 4 }
   },

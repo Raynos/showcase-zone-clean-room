@@ -30,29 +30,18 @@ the owner's decisions `../AAA-PLAN.md`.
 | --- | --- |
 | [Zone](zone/README.md) | 41 views from Brasswick, the western courses and six eastern bands through the Titan foundry, each in portrait, landscape and desktop |
 | [Golden comparisons](golden/README.md) | 25 current gameplay frames in portrait, landscape and desktop, with the source composition and approved direction |
-| [HUD](hud/README.md) | 36 interface states in 59 phone and desktop captures |
-| [Combat](combat/README.md) | 27 views of weapons, attacks, hits and recoveries |
+| [HUD](hud/README.md) | 36 interface states in 106 captures |
+| [Combat](combat/README.md) | 27 scenes of weapons, attacks, hits and recoveries in 81 captures |
 | [Elite and boss mechanics](combat/elites/README.md) | 13 labelled sequences at fighting distance and from farther away |
-| [Features](features/README.md) | 29 views including quests, riding, equipment and weather |
+| [Features](features/README.md) | 29 scenes of quests, riding, equipment and weather in 87 captures |
 | [Gameplay clips](clips/README.md) | 18 silent clips at 30 fps, each with a poster |
 | [Trailers](trailer/README.md) | 15- and 30-second cuts in portrait and landscape, with stereo sound |
 
-**Which sections have three views.** The zone and the golden frames are
-shot three times, once per layout: portrait, landscape and desktop. The
-HUD, combat and features are kept as they were shot before the library
-moved to three views: combat and features in portrait only, the HUD in
-the layouts where it differs (see each section's README). `floors.json`
-marks those three sections `asShot`, so `check.mjs` asks one file per
-shot of them, not three. A re-shoot of any section takes all three views.
-
-In all: 158 shots. Zone 41 and golden 25 are 66 shots in 198 takes (about
-29 MB); the HUD's 36 shots are 59 captures, combat 27 and features 29
-one each. With the 13 mechanic sheets, 18 clips and 4 trailers, the
-library is about 131 MB (125 MiB).
+The 158 gameplay and interface scenes have 472 captures across portrait, landscape and desktop. The quick wheel and left-handed controls each have two touch captures. Each row in a gallery links directly to the full-size images.
 
 The [204-frame art register](../highland/frames.json) pairs each gallery
 still and film poster with a concept image. Its `source` paths for the
-zone and golden frames name the one-view stills those sections had
+original stills name the images the galleries carried
 before they were shot in three views (`<name>.jpg`, kept in the history
 at `8aab767`, where `tools/highland/package-review.py` reads them); the
 portrait take (`<name>-p.jpg`) is the same view. The additional mechanic
@@ -74,10 +63,7 @@ Highland concepts they are measured against do. A lens framed for an
 upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
-The HUD, combat, features, the mechanic sheets, the clips and the
-trailers are the December 1 Highland remaster of the original register,
-captured on production build `49dccb9`. The landscape title and loading
-images were refreshed after the small-screen layout fix in `9e5f0c9`.
+Most HUD and combat takes were captured on `fa98ef4`. The feature captures use the Pallet Docks berth build `2eaeb04`. The riding and Gatecrasher retakes use `fbb171a` with staging from `c09b6a0`. The original Highland films and mechanic sheets were captured on `49dccb9`.
 The right-hand side of the quarry comparison is a frame from the game.
 The left-hand side is the approved concept. Some detail views use higher
 resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540.
@@ -95,8 +81,6 @@ the in-game 24-hour clock.
 
 ## What is not here yet
 
-- The HUD, combat and features in all three views: they keep the views
-  they were shot in (see "Which sections have three views" above).
 - The original register omits the swap strike and a separate still for
   each Warden phase.
 - Two wide takes are weak: on the riding course (`zone/west-riding-course`
@@ -108,9 +92,7 @@ the in-game 24-hour clock.
 
 ## Single-view shots
 
-Every still shot in three views has all three takes, except these two,
-which show controls the game has on touch only (both are in the HUD,
-which is kept as shot; a re-shoot takes them in portrait and landscape):
+The two touch-only HUD states have portrait and landscape captures.
 
 - `hud/quick-wheel`: The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).
 - `hud/lefty`: Left-handed controls are a touch setting (Settings, Touch): a desktop has keys and a mouse, with no stick or thumb cluster to mirror.
@@ -183,13 +165,9 @@ caption says. If an item's staging breaks after a game change, `shoot.mjs`
 prints the page error and the item id; fix the setup in `shots.js` or
 `clips.js`.
 
-When a section kept as shot is re-shot in three views, delete its
-one-view `<name>.jpg` files and drop its `asShot` line from `floors.json`
-(and give it per-view floors): `check.mjs` then fails on any one-view
-file left behind, and on any still missing a take.
+The media check validates every required layout against the shot list and the per-view floors.
 
 Sizes: the repo is public and this folder is in git, so keep stills at
 phone resolution (JPEG q80; a desktop take is 1440x900), clips under
-about 3 MB each, and the whole folder under 120 MB. It is over that now,
-at about 131 MB: a desktop take of this zone's busy scenes averages
+about 3 MB each, and the whole folder under 120 MB. The full gallery is above that target: a desktop take of this zone's busy scenes averages
 about 280 KB, and the clips and trailers alone are about 85 MB.

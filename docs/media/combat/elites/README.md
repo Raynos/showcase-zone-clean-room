@@ -12,7 +12,7 @@ Capture the same states with `MECH_URL=<build-url> tools/vfx/mech.sh <out-dir> -
 
 Shelled (x0.2 damage) while two or more of its larvae live. Tell: it unpacks, rings rise, larvae come down columns of light. Answer: a sweep that clears the larvae.
 
-Related views include [hud/elite-shield](../../hud/elite-shield.jpg), [clip](../../clips/elite-gatecrasher.mp4).
+Related views include [hud/elite-shield](../../hud/elite-shield-p.jpg), [clip](../../clips/elite-gatecrasher.mp4).
 
 ## Big Pallet (band 2 gate, L6)
 
@@ -32,7 +32,7 @@ A tracking laser with a 1.3 s lock. Tell: a line that fattens from the emitter, 
 
 Plated: x0.2 damage and no stagger. Answer: a breaker or a full-draw arrow, bolt or rifle round cracks the plate for 9 s.
 
-Related views include [combat/broken](../broken.jpg), [clip](../../clips/sword-string-finisher.mp4).
+Related views include [combat/broken](../broken-p.jpg), [clip](../../clips/sword-string-finisher.mp4).
 
 ## Old Reliable (band 5 gate, L15)
 
@@ -78,7 +78,7 @@ Plays dead with a gold glint. Answer: hit it while it lies there.
 
 A fork lunge that pins and throws. Answer: a perfect roll through the forks opens a finisher whatever its health.
 
-Related views include [combat/robot-rare](../robot-rare.jpg).
+Related views include [combat/robot-rare](../robot-rare-p.jpg).
 
 ## Vault Warden, phase 3: Exam: Final
 
@@ -94,4 +94,4 @@ Related views include [zone/vault-warden-hall](../../zone/vault-warden-hall-p.jp
 
 A slam leaves the fist planted for 2.6 s, glowing amber; it takes x1.3 damage and x3 stagger, so a full punish topples the Titan. Near and far rows.
 
-Related views include [combat/titan-intro](../titan-intro.jpg), [zone/titan-arena](../../zone/titan-arena-p.jpg), [clip](../../clips/titan-fist.mp4).
+Related views include [combat/titan-intro](../titan-intro-p.jpg), [zone/titan-arena](../../zone/titan-arena-p.jpg), [clip](../../clips/titan-fist.mp4).

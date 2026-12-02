@@ -1,6 +1,6 @@
 # The HUD
 
-The HUD in its contexts and every panel. These frames were shot before the library moved to three views and are kept as shot: the contexts whose layout differs in portrait (402x874), landscape (874x402) and desktop (1440x900), the panels mostly in one view. A re-shoot takes every frame in all three views, except the two touch-only controls (the quick wheel, left-handed), in portrait and landscape. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.
+The HUD in its contexts and every panel. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.
 
 Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -78,9 +78,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A gate elite in its shell
 
-<a href="elite-shield.jpg"><img src="elite-shield.jpg" height="180" alt="A gate elite in its shell, portrait 402x874"></a>
+<a href="elite-shield-p.jpg"><img src="elite-shield-p.jpg" height="180" alt="A gate elite in its shell, portrait 402x874"></a> <a href="elite-shield-l.jpg"><img src="elite-shield-l.jpg" height="180" alt="A gate elite in its shell, landscape 874x402"></a> <a href="elite-shield-d.jpg"><img src="elite-shield-d.jpg" height="180" alt="A gate elite in its shell, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them.
 - **Where:** Gatecrasher staged in the Crate Fields with its larvae out.
@@ -110,9 +110,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## First person, sword drawn
 
-<a href="first-person-p.jpg"><img src="first-person-p.jpg" height="180" alt="First person, sword drawn, portrait 402x874"></a> <a href="first-person-l.jpg"><img src="first-person-l.jpg" height="180" alt="First person, sword drawn, landscape 874x402"></a>
+<a href="first-person-p.jpg"><img src="first-person-p.jpg" height="180" alt="First person, sword drawn, portrait 402x874"></a> <a href="first-person-l.jpg"><img src="first-person-l.jpg" height="180" alt="First person, sword drawn, landscape 874x402"></a> <a href="first-person-d.jpg"><img src="first-person-d.jpg" height="180" alt="First person, sword drawn, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** First person with a sword in the Crate Fields: the blade crosses the lower half of the frame toward a Pallet Jack, and the HUD does not change. The sword is the only part of the hero you see.
 - **Where:** Crate Fields (52, -16), a Pallet Jack ahead. Settings, Camera, View, or the V key.
@@ -120,9 +120,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Riding
 
-<a href="mounted.jpg"><img src="mounted.jpg" height="180" alt="Riding, portrait 402x874"></a>
+<a href="mounted-p.jpg"><img src="mounted-p.jpg" height="180" alt="Riding, portrait 402x874"></a> <a href="mounted-l.jpg"><img src="mounted-l.jpg" height="180" alt="Riding, landscape 874x402"></a> <a href="mounted-d.jpg"><img src="mounted-d.jpg" height="180" alt="Riding, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** On the horse on the riding course: the action cluster collapses to stick, dismount and jump; the lap timer and the ring count sit under the bars.
 - **Where:** On the loaner horse at the riding course (-125, 82), lap timer running.
@@ -153,9 +153,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The cluster at its peak
 
-<a href="peak-cluster.jpg"><img src="peak-cluster.jpg" height="180" alt="The cluster at its peak, portrait 402x874"></a>
+<a href="peak-cluster-p.jpg"><img src="peak-cluster-p.jpg" height="180" alt="The cluster at its peak, portrait 402x874"></a> <a href="peak-cluster-l.jpg"><img src="peak-cluster-l.jpg" height="180" alt="The cluster at its peak, landscape 874x402"></a> <a href="peak-cluster-d.jpg"><img src="peak-cluster-d.jpg" height="180" alt="The cluster at its peak, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A fight with every button lit: skills, dash, the Overdrive button glowing gold because the meter is full, a Crate Mite inside its red attack ring.
 - **Where:** Level 12 melee, hurt with kits left and Overdrive full.
@@ -164,9 +164,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Level 1: what is locked is not drawn
 
-<a href="level-1.jpg"><img src="level-1.jpg" height="180" alt="Level 1: what is locked is not drawn, portrait 402x874"></a>
+<a href="level-1-p.jpg"><img src="level-1-p.jpg" height="180" alt="Level 1: what is locked is not drawn, portrait 402x874"></a> <a href="level-1-l.jpg"><img src="level-1-l.jpg" height="180" alt="Level 1: what is locked is not drawn, landscape 874x402"></a> <a href="level-1-d.jpg"><img src="level-1-d.jpg" height="180" alt="Level 1: what is locked is not drawn, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A level 1 player at the Great Stack: no skill buttons, no Overdrive, no dash, because nothing locked is drawn. The cluster grows as the player levels.
 - **Where:** A fresh level 1 hero in the Crate Fields.
@@ -175,9 +175,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A busy fight
 
-<a href="busy-fight.jpg"><img src="busy-fight.jpg" height="180" alt="A busy fight, portrait 402x874"></a>
+<a href="busy-fight-p.jpg"><img src="busy-fight-p.jpg" height="180" alt="A busy fight, portrait 402x874"></a> <a href="busy-fight-l.jpg"><img src="busy-fight-l.jpg" height="180" alt="A busy fight, landscape 874x402"></a> <a href="busy-fight-d.jpg"><img src="busy-fight-d.jpg" height="180" alt="A busy fight, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A Crate Mite and a Pallet Jack at once, the LEVEL 3 banner ('Health and energy restored') over the fight. The banner sits high so it does not cover the robots.
 - **Where:** Toasts, a level, a zone name, a streak and a tip raised at once.
@@ -186,9 +186,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Left-handed
 
-<a href="lefty.jpg"><img src="lefty.jpg" height="180" alt="Left-handed, landscape 874x402"></a>
+<a href="lefty-p.jpg"><img src="lefty-p.jpg" height="180" alt="Left-handed, portrait 402x874"></a> <a href="lefty-l.jpg"><img src="lefty-l.jpg" height="180" alt="Left-handed, landscape 874x402"></a>
 
-(landscape 874x402. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402. Single view: Left-handed controls are a touch setting (Settings, Touch): a desktop has keys and a mouse, with no stick or thumb cluster to mirror.)
 
 - **What:** The left-handed layout in landscape: the action cluster on the left, the stick on the right, the minimap moved to match; a Crate Mite in its red ring.
 - **Where:** Settings, Controls, Left-handed.
@@ -208,9 +208,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: weapons compared
 
-<a href="bag-gear.jpg"><img src="bag-gear.jpg" height="180" alt="Panel: weapons compared, portrait 402x874"></a>
+<a href="bag-gear-p.jpg"><img src="bag-gear-p.jpg" height="180" alt="Panel: weapons compared, portrait 402x874"></a> <a href="bag-gear-l.jpg"><img src="bag-gear-l.jpg" height="180" alt="Panel: weapons compared, landscape 874x402"></a> <a href="bag-gear-d.jpg"><img src="bag-gear-d.jpg" height="180" alt="Panel: weapons compared, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The pack's gear tab: five weapons in a row, the Rebar Pike selected and compared with the Bandsaw Saber in hand (-10 power), with Equip slot 1 and Equip slot 2.
 - **Where:** Pack, a weapon selected.
@@ -230,9 +230,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: loadout
 
-<a href="loadout.jpg"><img src="loadout.jpg" height="180" alt="Panel: loadout, portrait 402x874"></a>
+<a href="loadout-p.jpg"><img src="loadout-p.jpg" height="180" alt="Panel: loadout, portrait 402x874"></a> <a href="loadout-l.jpg"><img src="loadout-l.jpg" height="180" alt="Panel: loadout, landscape 874x402"></a> <a href="loadout-d.jpg"><img src="loadout-d.jpg" height="180" alt="Panel: loadout, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The loadout tab for the Bandsaw Saber: five skills with cost and cooldown, each put on button 1, 2 or 3; Bladestorm shown as the Overdrive.
 - **Where:** Character, Loadout.
@@ -241,9 +241,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: perks
 
-<a href="perks.jpg"><img src="perks.jpg" height="180" alt="Panel: perks, portrait 402x874"></a>
+<a href="perks-p.jpg"><img src="perks-p.jpg" height="180" alt="Panel: perks, portrait 402x874"></a> <a href="perks-l.jpg"><img src="perks-l.jpg" height="180" alt="Panel: perks, landscape 874x402"></a> <a href="perks-d.jpg"><img src="perks-d.jpg" height="180" alt="Panel: perks, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The perks tab: 11 points to spend, the Vanguard tree (Breakpoint, Shoulder Check, Riposte, Iron Stance, Second Wind, Last Stand) with Learn buttons and the point cost of the locked rows.
 - **Where:** Character, Perks.
@@ -252,9 +252,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: quests
 
-<a href="quests-p.jpg"><img src="quests-p.jpg" height="180" alt="Panel: quests, portrait 402x874"></a> <a href="quests-d.jpg"><img src="quests-d.jpg" height="180" alt="Panel: quests, desktop 1440x900"></a>
+<a href="quests-p.jpg"><img src="quests-p.jpg" height="180" alt="Panel: quests, portrait 402x874"></a> <a href="quests-l.jpg"><img src="quests-l.jpg" height="180" alt="Panel: quests, landscape 874x402"></a> <a href="quests-d.jpg"><img src="quests-d.jpg" height="180" alt="Panel: quests, desktop 1440x900"></a>
 
-(portrait 402x874; desktop 1440x900)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The quest log: First Day on the Yard tracked, its step (Crate Mites broken 0/5), the reward (XP, scrip, two repair kits) and Tracking, Map and Abandon.
 - **Where:** Menu tray, Quests (L on a desktop).
@@ -263,9 +263,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: fast travel over the map
 
-<a href="map-travel.jpg"><img src="map-travel.jpg" height="180" alt="Panel: fast travel over the map, portrait 402x874"></a>
+<a href="map-travel-p.jpg"><img src="map-travel-p.jpg" height="180" alt="Panel: fast travel over the map, portrait 402x874"></a> <a href="map-travel-l.jpg"><img src="map-travel-l.jpg" height="180" alt="Panel: fast travel over the map, landscape 874x402"></a> <a href="map-travel-d.jpg"><img src="map-travel-d.jpg" height="180" alt="Panel: fast travel over the map, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.
 - **Where:** Map, Travel; or a signal post terminal.
@@ -274,9 +274,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: the Tally Book
 
-<a href="tally-book.jpg"><img src="tally-book.jpg" height="180" alt="Panel: the Tally Book, portrait 402x874"></a>
+<a href="tally-book-p.jpg"><img src="tally-book-p.jpg" height="180" alt="Panel: the Tally Book, portrait 402x874"></a> <a href="tally-book-l.jpg"><img src="tally-book-l.jpg" height="180" alt="Panel: the Tally Book, landscape 874x402"></a> <a href="tally-book-d.jpg"><img src="tally-book-d.jpg" height="180" alt="Panel: the Tally Book, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Tally Book on its finds tab: 63 of 155 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.
 - **Where:** Menu tray, Tally.
@@ -285,9 +285,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: Tally Book sets
 
-<a href="tally-sets.jpg"><img src="tally-sets.jpg" height="180" alt="Panel: Tally Book sets, portrait 402x874"></a>
+<a href="tally-sets-p.jpg"><img src="tally-sets-p.jpg" height="180" alt="Panel: Tally Book sets, portrait 402x874"></a> <a href="tally-sets-l.jpg"><img src="tally-sets-l.jpg" height="180" alt="Panel: Tally Book sets, landscape 874x402"></a> <a href="tally-sets-d.jpg"><img src="tally-sets-d.jpg" height="180" alt="Panel: Tally Book sets, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Tally Book's sets: 3 of 18 paid, bars for 'Every cog in the yard', 'Every elite and boss', 'Every vista', 'A medal on every course', each with its title, perk point and scrip reward.
 - **Where:** Tally, Sets.
@@ -296,9 +296,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: settings
 
-<a href="settings.jpg"><img src="settings.jpg" height="180" alt="Panel: settings, portrait 402x874"></a>
+<a href="settings-p.jpg"><img src="settings-p.jpg" height="180" alt="Panel: settings, portrait 402x874"></a> <a href="settings-l.jpg"><img src="settings-l.jpg" height="180" alt="Panel: settings, landscape 874x402"></a> <a href="settings-d.jpg"><img src="settings-d.jpg" height="180" alt="Panel: settings, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Settings on the Touch tab: left-handed controls, vibration, and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).
 - **Where:** Menu tray, Settings.
@@ -307,9 +307,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: comfort settings
 
-<a href="settings-comfort.jpg"><img src="settings-comfort.jpg" height="180" alt="Panel: comfort settings, portrait 402x874"></a>
+<a href="settings-comfort-p.jpg"><img src="settings-comfort-p.jpg" height="180" alt="Panel: comfort settings, portrait 402x874"></a> <a href="settings-comfort-l.jpg"><img src="settings-comfort-l.jpg" height="180" alt="Panel: comfort settings, landscape 874x402"></a> <a href="settings-comfort-d.jpg"><img src="settings-comfort-d.jpg" height="180" alt="Panel: comfort settings, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Comfort tab: reduce motion, screen shake, head bob and its amount, and flash strength. Each slider says what it changes.
 - **Where:** Settings, Comfort.
@@ -318,9 +318,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: the armourer
 
-<a href="shop.jpg"><img src="shop.jpg" height="180" alt="Panel: the armourer, portrait 402x874"></a>
+<a href="shop-p.jpg"><img src="shop-p.jpg" height="180" alt="Panel: the armourer, portrait 402x874"></a> <a href="shop-l.jpg"><img src="shop-l.jpg" height="180" alt="Panel: the armourer, landscape 874x402"></a> <a href="shop-d.jpg"><img src="shop-d.jpg" height="180" alt="Panel: the armourer, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The armourer's weapons tab: Shop Blade and Bandsaw Saber owned with slot buttons, Arc Cutter locked until level 15, Rebar Pike, and a Jackhammer Lance for 1,400 scrip.
 - **Where:** Armourer Voss, Brasswick (-49, -8).
@@ -329,9 +329,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: the tinker
 
-<a href="tinker.jpg"><img src="tinker.jpg" height="180" alt="Panel: the tinker, portrait 402x874"></a>
+<a href="tinker-p.jpg"><img src="tinker-p.jpg" height="180" alt="Panel: the tinker, portrait 402x874"></a> <a href="tinker-l.jpg"><img src="tinker-l.jpg" height="180" alt="Panel: the tinker, landscape 874x402"></a> <a href="tinker-d.jpg"><img src="tinker-d.jpg" height="180" alt="Panel: the tinker, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Pim's workshop: permanent upgrades (Forge Tier, Plate Lining, Energy Cell, Crit Lens, Servo Boots), each with its tier, its effect, the parts it needs and its price.
 - **Where:** Pim the Tinker, Brasswick (-47, 8).
@@ -340,9 +340,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: an outpost stall
 
-<a href="outpost-stall.jpg"><img src="outpost-stall.jpg" height="180" alt="Panel: an outpost stall, portrait 402x874"></a>
+<a href="outpost-stall-p.jpg"><img src="outpost-stall-p.jpg" height="180" alt="Panel: an outpost stall, portrait 402x874"></a> <a href="outpost-stall-l.jpg"><img src="outpost-stall-l.jpg" height="180" alt="Panel: an outpost stall, landscape 874x402"></a> <a href="outpost-stall-d.jpg"><img src="outpost-stall-d.jpg" height="180" alt="Panel: an outpost stall, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Tallyline Post's supply stall: repair kits and crossbow bolt types (shock, blast, piercing) with prices; the hint explains how to cycle bolts in a fight.
 - **Where:** Any field outpost's stall.
@@ -351,9 +351,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: the contract board
 
-<a href="contract-board.jpg"><img src="contract-board.jpg" height="180" alt="Panel: the contract board, portrait 402x874"></a>
+<a href="contract-board-p.jpg"><img src="contract-board-p.jpg" height="180" alt="Panel: the contract board, portrait 402x874"></a> <a href="contract-board-l.jpg"><img src="contract-board-l.jpg" height="180" alt="Panel: the contract board, landscape 874x402"></a> <a href="contract-board-d.jpg"><img src="contract-board-d.jpg" height="180" alt="Panel: the contract board, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The contract board: three kill contracts (drop 8 robots with a ranged weapon, scrap 12 Welder Units, break 16 robots in the Slagworks) with XP and scrip, and the field record below.
 - **Where:** Brasswick plaza (-11, -12).
@@ -362,9 +362,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Panel: the trophy wall
 
-<a href="trophies.jpg"><img src="trophies.jpg" height="180" alt="Panel: the trophy wall, portrait 402x874"></a>
+<a href="trophies-p.jpg"><img src="trophies-p.jpg" height="180" alt="Panel: the trophy wall, portrait 402x874"></a> <a href="trophies-l.jpg"><img src="trophies-l.jpg" height="180" alt="Panel: the trophy wall, landscape 874x402"></a> <a href="trophies-d.jpg"><img src="trophies-d.jpg" height="180" alt="Panel: the trophy wall, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The trophy wall: 0 of 19, one tile per robot kind and elite with its band and a count to break; elites not yet broken are greyed.
 - **Where:** Brasswick plaza (-11, 12).
@@ -384,9 +384,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A job offered
 
-<a href="conversation-offer.jpg"><img src="conversation-offer.jpg" height="180" alt="A job offered, portrait 402x874"></a>
+<a href="conversation-offer-p.jpg"><img src="conversation-offer-p.jpg" height="180" alt="A job offered, portrait 402x874"></a> <a href="conversation-offer-l.jpg"><img src="conversation-offer-l.jpg" height="180" alt="A job offered, landscape 874x402"></a> <a href="conversation-offer-d.jpg"><img src="conversation-offer-d.jpg" height="180" alt="A job offered, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A job offered: Odell's line, then the card for The Grand Tour (level 1) with its steps (physics yard, climb yard, movers run, hoverboard park, grapple course, the Rock lookout) and reward, Accept and Not now.
 - **Where:** A quest giver's last beat.
@@ -395,9 +395,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Level up
 
-<a href="level-up.jpg"><img src="level-up.jpg" height="180" alt="Level up, portrait 402x874"></a>
+<a href="level-up-p.jpg"><img src="level-up-p.jpg" height="180" alt="Level up, portrait 402x874"></a> <a href="level-up-l.jpg"><img src="level-up-l.jpg" height="180" alt="Level up, landscape 874x402"></a> <a href="level-up-d.jpg"><img src="level-up-d.jpg" height="180" alt="Level up, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** LEVEL 5 over the field: 'Health and energy restored'. Big and brief, then gone.
 - **Where:** Any level gained.
@@ -406,9 +406,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Down
 
-<a href="death.jpg"><img src="death.jpg" height="180" alt="Down, portrait 402x874"></a>
+<a href="death-p.jpg"><img src="death-p.jpg" height="180" alt="Down, portrait 402x874"></a> <a href="death-l.jpg"><img src="death-l.jpg" height="180" alt="Down, landscape 874x402"></a> <a href="death-d.jpg"><img src="death-d.jpg" height="180" alt="Down, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Down: the world drains to grey, 'Systems down, returning to safety, nothing is lost'. A soft failure for a single-player zone.
 - **Where:** Health to zero.
@@ -428,9 +428,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The Overtime choice
 
-<a href="overtime-choice.jpg"><img src="overtime-choice.jpg" height="180" alt="The Overtime choice, portrait 402x874"></a>
+<a href="overtime-choice-p.jpg"><img src="overtime-choice-p.jpg" height="180" alt="The Overtime choice, portrait 402x874"></a> <a href="overtime-choice-l.jpg"><img src="overtime-choice-l.jpg" height="180" alt="The Overtime choice, landscape 874x402"></a> <a href="overtime-choice-d.jpg"><img src="overtime-choice-d.jpg" height="180" alt="The Overtime choice, desktop 1440x900"></a>
 
-(portrait 402x874. One view, as shot before the library moved to three views)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Training Vault's door choice: Start Overtime (today's rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.
 - **Where:** The vault or arena door after the first Titan kill.

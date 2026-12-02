@@ -9,8 +9,7 @@
 // of one height, so they show as one row; each links to its full-size file. --height sets that
 // height in CSS pixels; at 180 the three takes are about 770 px wide, inside a README's column.
 //
-// A section still in one view (a <name>.jpg from before the three-view shoot: the HUD, combat and
-// features, see floors.json "asShot") shows the files it has: its tagged takes if any, else the
+// Historic one-view sections show the files they contain: tagged takes if any, else the
 // one-view file, labelled by its size. Links to a portrait take fall back to the one-view file.
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -61,11 +60,11 @@ const SECTIONS = {
   zone: ['The zone, segment by segment',
     'Every part of the 500 x 500 m map: Brasswick, the six combat bands east of the Blast Wall, the six field outposts, the peaceful west with its courses, the Training Vault, the gauntlet and the Crate Titan\'s arena, plus the map panel. Day unless the title says otherwise; a few at night or in a storm. Coordinates are game metres (x east, z south; the town is near (-30, 0), x > 0 is the combat half). Every frame is the phone tier (`?q=medium`), shot three times: portrait (402x874), landscape (874x402) and desktop (1440x900), each with that layout\'s HUD as a player sees it.'],
   hud: ['The HUD',
-    'The HUD in its contexts and every panel. These frames were shot before the library moved to three views and are kept as shot: the contexts whose layout differs in portrait (402x874), landscape (874x402) and desktop (1440x900), the panels mostly in one view. A re-shoot takes every frame in all three views, except the two touch-only controls (the quick wheel, left-handed), in portrait and landscape. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.'],
+    'The HUD in its contexts and every panel. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.'],
   combat: ['Combat',
-    'Weapons, skills, Overdrive, stagger and Broken, finishers, statuses, telegraphs, the robots and the bosses. The design contract with every number is `docs/COMBAT.md`. Each elite\'s signature mechanic and its tell, state by state, is in the tell sheets under `elites/`. Frames are staged with the hero made invulnerable and the camera held, so they show the move, not a real fight\'s chaos; the clips show it moving. These frames were shot before the library moved to three views and are kept as shot, in portrait (402x874); a re-shoot takes each in portrait, landscape and desktop.'],
+    'Weapons, skills, Overdrive, stagger and Broken, finishers, statuses, telegraphs, the robots and the bosses. The design contract with every number is `docs/COMBAT.md`. Each elite\'s signature mechanic and its tell, state by state, is in the tell sheets under `elites/`. Frames are staged with the hero made invulnerable and the camera held, so they show the move, not a real fight\'s chaos; the clips show it moving. Each scene has portrait, landscape and desktop captures.'],
   features: ['Features',
-    'One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`. These frames were shot before the library moved to three views and are kept as shot, in portrait (402x874); a re-shoot takes each in portrait, landscape and desktop.'],
+    'One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`. Each scene has portrait, landscape and desktop captures.'],
   clips: ['Clips',
     'Short gameplay videos, each 10 s or less, H.264 MP4 at 30 fps with no sound. Each is frame-stepped: the game runs on a fixed 60 Hz clock and is frozen for a screenshot every two simulation frames, so motion is smooth whatever the machine was doing. The poster frame links to the video. Portrait clips are 540 wide; landscape ones 540 high. Note that HUD fades and other CSS animations run on the wall clock and may look slightly faster than the game.'],
 };
