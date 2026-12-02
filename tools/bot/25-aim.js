@@ -47,13 +47,20 @@
     // the look point the base bot steers toward stays on the robot (its own pitch logic is replaced below)
     B.look(m.pos.x, m.pos.z);
     B.aimPt = B.aimPoint(m);
+    const wanted = B.wantZone?.m === m ? B.wantZone.zone : null;
+    const zoneInSight = !wanted || sh.aim?.zone?.def.name === wanted;
     // move: hold the band, strafe across the robot's aim, switch sides every few seconds
     if (!B.evading) {
-      const side = (Math.floor(now / 2.6) & 1) ? 1 : -1;
+      let side = (Math.floor(now / 2.6) & 1) ? 1 : -1;
+      if (!zoneInSight) {
+        // Work around to the exposed side of the part instead of firing through the casing.
+        const ox = B.aimPt.x - m.pos.x, oz = B.aimPt.z - m.pos.z;
+        side = (-dz * ox + dx * oz) >= 0 ? 1 : -1;
+      }
       let mx = -dz / d * side, mz = dx / d * side;
       if (d < band[0]) { mx -= dx / d * 1.6; mz -= dz / d * 1.6; } else if (d > band[1]) { mx += dx / d * 1.6; mz += dz / d * 1.6; }
       // aimed with a rifle: stand to steady it
-      const still = k === 'rifle' && sh.adsK > 0.9 && d >= band[0] && d <= band[1];
+      const still = k === 'rifle' && sh.adsK > 0.9 && zoneInSight && d >= band[0] && d <= band[1];
       if (still) B.stop(); else B.move(mx, mz, sh.adsK > 0.5 ? 0.6 : 1, false);
     }
     // aim down sights past close range: hold, or tap to toggle, as the setting says
@@ -69,12 +76,12 @@
     // fire when the crosshair is on (or close enough for the weapon's spread)
     const err = B.aimErr(B.aimPt), r = Math.max(0.12, m.radius * 0.5);
     const tol = Math.atan2(r, Math.max(1, d)) + sh.spreadNow() * 0.5;
-    const on = err < tol && sh.aim && sh.aim.h === m;
+    const on = err < tol && sh.aim && sh.aim.h === m && zoneInSight;
     const ok = !B.noAttack && !pl.rolling && !sh.reloading && d < band[1] + 14;
     if (k === 'bow') {
       // draw, then loose at full draw with the crosshair on
       if (!sh.drawing) { if (ok && err < tol * 4) B.setAttack(true); else B.setAttack(false); }
-      else if (sh.draw >= 1 && (on || sh.draw >= 1 && now - (B.fullSince || now) > 0.8)) { B.setAttack(false); B.fullSince = 0; }
+      else if (sh.draw >= 1 && (on || !wanted && now - (B.fullSince || now) > 0.8)) { B.setAttack(false); B.fullSince = 0; }
       else if (sh.draw >= 1 && !B.fullSince) B.fullSince = now;
       if (!ok) B.setAttack(false);
     } else if (k === 'crossbow') B.setAttack(ok && on);
@@ -83,7 +90,7 @@
       else if (ok && on && sh.fireCd <= 0 && (sh.steady || sh.adsK < 0.5 || now - (B.onSince || now) > 0.7)) B.tapBtn('attack', 0.05);
     }
     B.onSince = on ? (B.onSince || now) : 0;
-    if (ok && on) B.useSkills(m, d, B.hostiles(5.5).length);
+    if (ok && on && !wanted) B.useSkills(m, d, B.hostiles(5.5).length);
   };
 
   B.engage = (m) => (G().combat.stance === 'shooter' ? B.shoot(m) : engage0(m));
