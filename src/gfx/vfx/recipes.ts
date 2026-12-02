@@ -707,14 +707,14 @@ export const RECIPES: Record<string, Recipe> = {
 interface ShotLike { x: number; y: number; z: number; color: number; radius: number; crit?: boolean; status?: string; life: number }
 export const SHOT_LOOKS: Record<string, { tail?: FollowLook; fly?: (fx: FX, c: Ctx, s: ShotLike) => void }> = {
   arrow: {
-    tail: { row: RB.TRACER, width: 0.2, life: 0.17, glow: 1.5, core: 0.9 },
+    tail: { row: RB.TRACER, width: 0.055, life: 0.075, glow: 0.72, core: 0.46 },
     fly: (fx, c, s) => {
       if (s.status === 'shock' && Math.random() < 0.6) { _b.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); fx.emit(c.p, { count: 1, dir: _b, align: true, speed: [0, 0], life: [0.05, 0.1], size: [0.5, 0.9], aspect: 0.6, color: CYAN, color2: WHITE, glow: 3, sprite: SP.BOLT, core: 1 }); }
       else if (s.crit && Math.random() < 0.5) fx.emit(c.p, { count: 1, speed: [0, 0.5], life: [0.15, 0.25], size: [0.1, 0.18], color: c.tint, color2: WHITE, glow: 3, sprite: SP.STAR });
     },
   },
   bolt: {
-    tail: { row: RB.TRACER, width: 0.16, life: 0.12, glow: 1.8, core: 1 },
+    tail: { row: RB.TRACER, width: 0.055, life: 0.068, glow: 0.90, core: 0.55 },
     fly: (fx, c, s) => {
       if (s.status === 'shock' && Math.random() < 0.6) { _b.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); fx.emit(c.p, { count: 1, dir: _b, align: true, speed: [0, 0], life: [0.05, 0.1], size: [0.4, 0.8], aspect: 0.6, color: CYAN, color2: WHITE, glow: 3, sprite: SP.BOLT, core: 1 }); }
     },
@@ -744,13 +744,9 @@ export const SHOT_LOOKS: Record<string, { tail?: FollowLook; fly?: (fx: FX, c: C
       if (Math.random() < 0.7) { const gy = fx.groundY(c.p.x, c.p.z, c.p.y); if (c.p.y - gy < 2) { const k = Math.random() < 0.5 ? 1 : -1; fx.emit({ x: c.p.x + _r.x * k * 1.4, y: gy + 0.15, z: c.p.z + _r.z * k * 1.4 }, { count: 2, speed: [2, 6], up: 4, life: [0.15, 0.35], size: [0.05, 0.09], color: c.tint, color2: WHITE, glow: 4, gravity: 14, sprite: SP.STREAK, stretch: 0.08 }); } }
     },
   },
-  /** Javelin: a lance of light with rings of broken air left along its line */
+  // The thrown lance itself is shaded steel. A narrow wake follows its path.
   javelin: {
-    tail: { row: RB.SPEAR, width: 0.8, life: 0.34, glow: 2.2, core: 1, tile: 0.35 },
-    fly: (fx, c) => {
-      fx.emit(c.p, { count: 1, dir: c.d, align: true, speed: [0, 0], life: [0.035, 0.05], size: [3.4, 3.8], aspect: 0.3, color: c.tint, color2: WHITE, glow: 3.2, sprite: SP.SPARKLE, core: 1 });
-      if (Math.random() < 0.12) fx.emit(c.p, { count: 1, speed: [0, 0], life: [0.2, 0.24], size: [0.4, 0.4], grow: 2.6, color: c.tint, glow: 1.2, sprite: SP.RING2, erode: 0.9 });
-    },
+    tail: { row: RB.SPEAR, width: 0.14, life: 0.12, glow: 0.90, core: 0.42, tile: 0.35 },
   },
 };
 SHOT_LOOKS.orb = SHOT_LOOKS.shell = SHOT_LOOKS.enemy;

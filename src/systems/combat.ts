@@ -12,6 +12,8 @@ import type { WeaponKind } from '../entities/humanoid/types';
 import type { Game } from '../game';
 import { RB, SP, TRAIL_LOOKS, type Trail } from '../gfx/fx';
 import { WorldMaterial } from '../gfx/material';
+import { Geo } from '../gfx/geo';
+import { FlightModels } from '../gfx/vfx/flight-models';
 import { T } from '../gfx/textures';
 import { HurtArc } from '../ui/hurtarc';
 import type { Mob } from './mobs';
@@ -120,7 +122,7 @@ export class Combat {
   private shots: Shot[] = [];
   private strikes: Strike[] = [];
   private zones: Zone[] = [];
-  private shotMesh: THREE.InstancedMesh;
+  private flight: FlightModels;
   private crateMesh: THREE.InstancedMesh;
   /** the plain box is tinted crate-brown; the authored crate carries its own colours */
   private crateTint = 0xc9955a;
@@ -177,19 +179,15 @@ export class Combat {
   readonly weak: WeakPoints;
 
   constructor(private game: Game) {
-    const mk = (geo: THREE.BufferGeometry, emit: number, layer: number) => {
-      const n = geo.attributes.position.count;
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
-      geo.setAttribute('aLayer', new THREE.Float32BufferAttribute(new Float32Array(n).fill(layer), 1));
-      geo.setAttribute('aEmit', new THREE.Float32BufferAttribute(new Float32Array(n).fill(emit), 1));
-      const m = new THREE.InstancedMesh(geo, new WorldMaterial(), MAXS);
-      m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      m.setColorAt(0, _col.set(1, 1, 1));
-      game.scene.add(m);
-      return m;
-    };
-    this.shotMesh = mk(new THREE.BoxGeometry(0.05, 0.05, 1), 2.2, T.FLAT);
-    this.crateMesh = mk(new THREE.BoxGeometry(1, 1, 1), 0, T.CRATE);
+    this.flight = new FlightModels(game.scene, MAXS);
+    const crate = new Geo();
+    crate.mat(0xffffff, T.CRATE).box(1, 1, 1);
+    this.crateMesh = new THREE.InstancedMesh(crate.build(), new WorldMaterial(), MAXS);
+    this.crateMesh.count = 0;
+    this.crateMesh.frustumCulled = false;
+    this.crateMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.crateMesh.setColorAt(0, _col.setRGB(1, 1, 1));
+    game.scene.add(this.crateMesh);
     this.crateMesh.castShadow = true;
     // what is thrown is a haul crate, once the world kit has landed (a plain box until then, and without it)
     void loadPieces().then(() => { const geo = crateGeometry(); if (geo) { this.crateMesh.geometry.dispose(); this.crateMesh.geometry = geo; this.crateTint = 0xffffff; } });
@@ -1502,6 +1500,7 @@ export class Combat {
   // ------------------------------------------------------------------ projectile sim
   private updateShots(dt: number) {
     const g = this.game, pl = g.player;
+    this.flight.clear();
     let w = 0;
     for (let i = 0; i < this.shots.length; i++) {
       const s = this.shots[i];
@@ -1566,16 +1565,13 @@ export class Combat {
       s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       // visuals: the tail, the head, and for the Arc Wave the crescent itself (gfx/vfx/recipes.ts SHOT_LOOKS)
       g.fx.shot(s, _d);
-      if (s.kind === 'wave') _s.set(0, 0, 0); else if (s.kind === 'javelin') _s.set(2.4, 2.4, 2.8); else _s.set(s.enemy ? 2.5 : 1.2, s.enemy ? 2.5 : 1.2, s.enemy ? 0.9 : 1.1);
-      _m.compose(_v.set(s.x, s.y, s.z), _q.setFromUnitVectors(_up, _d), _s);
-      this.shotMesh.setMatrixAt(w, _m);
-      this.shotMesh.setColorAt(w, _col.setHex(s.color));
+      _d.set(s.vx/sp, s.vy/sp, s.vz/sp);
+      _m.compose(_v.set(s.x,s.y,s.z), _q.setFromUnitVectors(_up,_d), _s.setScalar(1));
+      this.flight.draw(s.kind,_m,s.color,!!s.status || (!!s.ammo && s.ammo !== 'bolt'));
       this.shots[w++] = s;
     }
     this.shots.length = w;
-    this.shotMesh.count = w;
-    this.shotMesh.instanceMatrix.needsUpdate = true;
-    if (this.shotMesh.instanceColor) this.shotMesh.instanceColor.needsUpdate = true;
+    this.flight.finish();
   }
   private blast(p: THREE.Vector3, radius: number, mult: number) {
     const g = this.game;
