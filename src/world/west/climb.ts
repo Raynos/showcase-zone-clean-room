@@ -1,16 +1,16 @@
 import * as THREE from 'three';
-import { ASHLAR, BRASS, IRON, OXIDE, VERDIGRIS, summitRoof } from './millwork';
+import { IRON, OAK, summitRoof } from './millwork';
 import { RAPIER } from '../../core/physics';
 import { Rng, clamp, damp, lerp, smooth } from '../../core/util';
 import type { MoveMode, Player } from '../../entities/player';
 import type { Locomotion } from '../../entities/humanoid/types';
 import type { Game } from '../../game';
-import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { Course } from '../../systems/world';
 import { PADS, PAL } from '../layout';
 import { barrel, bench, cloth, crate, crateStack, hayBale, lampPost, pixelText } from '../props';
-import { arch, courseBoard, deck, dynMesh, kit, near, placePlayer, rail } from './kitA';
+import { accessLadder as ladder, landing, landingRail as rail, nestFrame, quarryFace, ropeAnchor, scrambleHolds, wallHead, windingTower, yardBoard } from './climb-works';
+import { arch, dynMesh, kit, near, placePlayer } from './kitA';
 
 /**
  * CLIMB YARD (pad x -246..-190, z -100..-38; flat ground east of x -222, the rim cliff rises west of it).
@@ -34,89 +34,34 @@ interface Surface {
 // ---------------------------------------------------------------------------------------------
 // Static geometry
 // ---------------------------------------------------------------------------------------------
-function tower(g: Geo, half: number, h: number, o: { clad?: boolean } = {}) {
-  const w = half * 2;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    g.box(0.46, h, 0.46, { at: [sx * (half - 0.23), h / 2, sz * (half - 0.23)], color: PAL.woodDark, layer: T.PLANKS, uvScale: 0.6, grad: 0.7 });
-    g.box(0.9, 0.5, 0.9, { at: [sx * (half - 0.23), 0.25, sz * (half - 0.23)], color: PAL.concrete, layer: T.CONCRETE, bevel: 0.05 });
-  }
-  const n = Math.max(1, Math.round(h / 3.3));
-  for (let i = 1; i <= n; i++) {
-    const y = (i / n) * h - 0.25;
-    for (const s of [-1, 1]) { g.box(w, 0.3, 0.3, { at: [0, y, s * (half - 0.2)], color: PAL.slateDark, layer: T.METAL }); g.box(0.3, 0.3, w, { at: [s * (half - 0.2), y, 0], color: PAL.slateDark, layer: T.METAL }); }
-  }
-  if (o.clad !== false) {
-    // inner cladding so the tower reads as a solid block
-    g.box(w - 0.5, h - 0.3, w - 0.5, { at: [0, (h - 0.3) / 2, 0], color: ASHLAR, layer: T.BRICK, uvScale: 0.31, grad: 0.65 });
-    g.box(w - 0.4, 0.36, w - 0.4, { at: [0, h - 1.4, 0], color: IRON, layer: T.METAL, uvScale: 0.5 });
-    // x-bracing on each face
-    for (let i = 0; i < n; i++) {
-      const y0 = (i / n) * h, hh = h / n - 0.3, len = Math.hypot(w - 0.9, hh), ang = Math.atan2(hh, w - 0.9);
-      for (const s of [-1, 1]) for (const d of [-1, 1]) {
-        g.box(len, 0.12, 0.1, { at: [0, y0 + hh / 2, s * (half - 0.16)], rot: [0, 0, d * ang], color: PAL.woodDark, layer: T.PLANKS });
-        g.box(0.1, 0.12, len, { at: [s * (half - 0.16), y0 + hh / 2, 0], rot: [d * ang, 0, 0], color: PAL.woodDark, layer: T.PLANKS });
-      }
-    }
-  }
-  g.colBox(w - 0.1, h, w - 0.1, { at: [0, h / 2, 0] });
-}
-
-const HOLD_COLS = [OXIDE, VERDIGRIS, 0xddcdaa, BRASS, 0xa57e68, 0xd2be9a];
-/** Climbing wall panel in the XY plane facing +Z, centred on x, base at y=0. */
-function holdWall(g: Geo, w: number, h: number, rng: Rng, o: { color?: number } = {}) {
-  g.box(w, h, 0.22, { at: [0, h / 2, -0.11], color: o.color ?? 0xd9c19a, layer: T.PLANKS, uvScale: 0.45, grad: 0.8 });
-  // painted route bands
-  g.box(w * 0.26, h, 0.02, { at: [-w * 0.2, h / 2, 0.005], rot: [0, 0, 0.12], color: PAL.orange });
-  g.box(w * 0.1, h, 0.02, { at: [w * 0.22, h / 2, 0.006], rot: [0, 0, -0.08], color: PAL.teal });
-  for (let i = 1; i < Math.round(w / 1.5); i++) g.box(0.05, h, 0.03, { at: [-w / 2 + i * (w / Math.round(w / 1.5)), h / 2, 0.01], color: 0xa9895a });
-  for (let y = 0.5; y < h - 0.2; y += 0.55) {
-    const k = 2 + Math.floor(w / 1.6);
-    for (let i = 0; i < k; i++) {
-      const x = -w / 2 + 0.35 + ((i + rng.range(0.1, 0.9)) / k) * (w - 0.7);
-      const r = rng.range(0.08, 0.15);
-      g.ico(r, 1, { at: [x, y + rng.range(-0.18, 0.18), 0.03], scale: [1.2, 0.8, 0.7], rot: [0, 0, rng.range(0, 3)], lump: 0.2, seed: (i * 7 + Math.floor(y * 3)) % 9, color: rng.pick(HOLD_COLS), flat: true });
-    }
-  }
-  g.box(w + 0.3, 0.3, 0.4, { at: [0, h - 0.1, 0.0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
-  g.box(w + 0.2, 0.35, 0.3, { at: [0, 0.17, 0.05], color: PAL.slateDark, layer: T.METAL });
-}
-/** Ladder in the XY plane facing +Z, base at y=0. */
-function ladder(g: Geo, h: number, col = false) {
-  if (col) g.colBox(0.9, h, 0.1, { at: [0, h / 2, 0.06] });
-  for (const s of [-1, 1]) g.box(0.09, h + 0.9, 0.09, { at: [s * 0.33, (h + 0.9) / 2, 0.14], color: PAL.orange, layer: T.METAL });
-  const n = Math.floor(h / 0.34);
-  for (let i = 1; i <= n; i++) g.cyl(0.035, 0.035, 0.66, 6, { at: [0, i * 0.34, 0.14], rot: [0, 0, Math.PI / 2], color: PAL.steel, layer: T.METAL });
-  for (let y = 1.2; y < h; y += 2.6) for (const s of [-1, 1]) g.box(0.06, 0.06, 0.2, { at: [s * 0.33, y, 0.05], color: PAL.slateDark, layer: T.METAL });
-  // safety hoops near the top
-  for (let y = h - 0.4; y > Math.max(2.4, h - 4); y -= 1.1) g.torus(0.48, 0.03, 4, 12, { at: [0, y, 0.5], rot: [Math.PI / 2, 0, 0], arc: Math.PI, color: PAL.slateDark, layer: T.METAL });
-}
-
 export function build(game: Game) {
   const { chunks, terrain } = game, rng = new Rng(5150);
 
   // ---- entrance ----
   let g = chunks.solid(-191, -60);
   g.at(-190.6, Y - 0.05, -60, Math.PI / 2, () => arch(g, 6, 4.4, 'CLIMB YARD'));
-  g.at(-194.2, Y - 0.05, -54.4, Math.PI / 2 - 0.3, () => courseBoard(g, 'SUMMIT CLIMB', ['WALL - BRIDGE - LADDER', 'RING THE SUMMIT BELL', 'JUMP TO LET GO'], { w: 5.2 }));
+  g.at(-194.2, Y - 0.05, -54.4, Math.PI / 2 - 0.3, () => yardBoard(g));
 
   // ---- practice boulder ----
   g.at(BOULDER.x, Y, BOULDER.z, 0, () => {
-    g.box(BOULDER.d, BOULDER.h, BOULDER.w, { at: [0, BOULDER.h / 2, 0], color: PAL.slate, layer: T.CONCRETE, uvScale: 0.3, col: true, bevel: 0.12, grad: 0.7 });
-    g.box(BOULDER.d + 0.2, 0.2, BOULDER.w + 0.2, { at: [0, BOULDER.h + 0.02, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
-    g.push().translate(BOULDER.d / 2 + 0.11, 0, 0).rotateY(Math.PI / 2); holdWall(g, BOULDER.w - 0.2, BOULDER.h, rng, { color: 0xcdb48a }); g.pop();
-    g.push().translate(-BOULDER.d / 2 - 0.02, 2.2, 0).rotateY(-Math.PI / 2); pixelText(g, 'WARM-UP', 0.09, { color: PAL.cream, depth: 0.03 }); g.pop();
+    quarryFace(g, BOULDER.d, BOULDER.w, BOULDER.h + 0.12, rng);
+    g.at(BOULDER.d / 2 + 0.07, 0, 0, Math.PI / 2, () => scrambleHolds(g, BOULDER.w - 0.2, BOULDER.h, rng));
+    g.at(-BOULDER.d / 2 - 0.03, 2.2, 0, -Math.PI / 2, () => {
+      g.box(2.14, 0.48, 0.20, { color: OAK, layer: T.TIMBER });
+      g.at(0, 0, 0.11, 0, () => pixelText(g, 'WARM-UP', 0.056, { color: PAL.cream }));
+    });
     g.at(-2.3, 0, -1.4, 0.3, () => { hayBale(g); hayBale(g, { x: 0.2, z: 1.2, ry: 0.5 }); hayBale(g, { y: 0.75, z: 0.5, ry: 0.2 }); });
   });
 
   // ---- Tower A: scramble wall on the east face, ladder on the south face ----
   g = chunks.solid(A.x, A.z);
   g.at(A.x, Y, A.z, 0, () => {
-    tower(g, A.half, A.h);
-    g.push().translate(A.half + 0.02, 0, 0).rotateY(Math.PI / 2); holdWall(g, A.half * 2 - 0.3, A.h, rng); g.pop();
+    quarryFace(g, A.half * 2, A.half * 2, A.h - 0.18, rng);
+    g.at(A.half + 0.02, 0, 0, Math.PI / 2, () => scrambleHolds(g, A.half * 2 - 0.3, A.h - 0.18, rng));
     g.push().translate(0, 0, A.half + 0.0); ladder(g, A.h); g.pop();
     // top deck with openings: east (wall top), south (ladder), north (bridge)
     g.at(0, A.h, 0, 0, () => {
-      deck(g, A.half * 2 + 1.4, A.half * 2 + 1.4, { legs: false, rails: ['w'], color: 0xb98548, layer: T.PLANKS });
+      landing(g, A.half * 2 + 1.4, ['w']);
       const e = A.half + 0.64;
       rail(g, 2.4, [-2.4, 0, e], 0); rail(g, 2.4, [2.4, 0, e], 0);         // south side, gap for the ladder
       rail(g, 2.6, [-2.3, 0, -e], 0); rail(g, 2.6, [2.3, 0, -e], 0);       // north side, gap for the bridge
@@ -124,39 +69,32 @@ export function build(game: Game) {
       g.sphere(0.16, 8, 6, { at: [-A.half, 3.3, -A.half], color: PAL.cyan, emit: 1.1 });
       g.at(-2.4, 0, 1.5, 0.4, () => { crate(g, 0.8); barrel(g, 0.8, { x: 0.2, z: -1.1 }); });
     });
-    // crash mats at the wall foot
-    g.box(2.4, 0.35, A.half * 2, { at: [A.half + 1.5, 0.17, 0], color: PAL.teal, layer: T.CANVAS, uvScale: 0.8, bevel: 0.08 });
-    g.box(2.5, 0.06, 0.5, { at: [A.half + 1.5, 0.36, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.8 });
-    g.push().translate(A.half + 0.14, A.h + 1.9, 0).rotateY(Math.PI / 2); g.box(4.4, 0.9, 0.12, { at: [0, 0, -0.07], color: PAL.slateDeep, layer: T.PANEL }); pixelText(g, 'SCRAMBLE WALL', 0.075, { color: PAL.amber, emit: 0.6 }); g.pop();
-    for (const s of [-1, 1]) g.box(0.12, 1.5, 0.12, { at: [A.half + 0.1, A.h + 0.75, s * 2.1], color: PAL.slateDark, layer: T.METAL });
+    // Crusher fines retained by sleepers at the original scramble foot.
+    g.box(2.76, 0.35, 6.04, { at: [A.half + 1.37, 0.175, 0], color: 0xad9d86, layer: T.GRAVEL, uvScale: 0.65, bevel: 0.05, col: true });
+    for (const side of [-1, 1]) g.box(2.76, 0.35, 0.15, { at: [A.half + 1.37, 0.175, side * 3.05], color: OAK, layer: T.TIMBER });
+    g.at(A.half + 0.07, A.h, 0, Math.PI / 2, () => wallHead(g, 2 * A.half));
   });
 
   // ---- Tower B with the crow's nest ----
   g = chunks.solid(B.x, B.z);
   g.at(B.x, Y, B.z, 0, () => {
-    tower(g, B.half, B.h);
+    windingTower(g, B.half, B.h);
     g.at(0, B.h, 0, 0, () => {
-      deck(g, B.half * 2 + 1.0, B.half * 2 + 1.0, { legs: false, rails: ['n'], color: 0xb98548, layer: T.PLANKS });
+      landing(g, B.half * 2 + 1.0, ['n']);
       const e = B.half + 0.44;
       rail(g, 2.2, [-2.3, 0, e], 0); rail(g, 2.2, [2.3, 0, e], 0);          // south: bridge 1 arrives
       rail(g, 2.0, [-e, 0, -2.4], Math.PI / 2); rail(g, 2.0, [-e, 0, 2.4], Math.PI / 2); // west: open under bridge 2 (it is overhead)
       rail(g, 2.0, [e, 0, -2.5], Math.PI / 2); rail(g, 2.0, [e, 0, 2.5], Math.PI / 2);   // east: gap at the ladder
-      // mast
       const mh = B.nest - B.h;
-      g.box(1.3, mh - 0.3, 1.3, { at: [-0.6, (mh - 0.3) / 2, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.4, col: true, grad: 0.75 });
-      g.box(1.4, 0.4, 1.4, { at: [-0.6, mh * 0.5, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'world', uvScale: 0.6 });
-      // ladder up the east side to the nest edge
-      g.push().translate(B.nestHalf, 0, 0).rotateY(Math.PI / 2); ladder(g, mh, true); g.pop();
-      for (const y of [1.6, 3.6]) g.box(B.nestHalf + 0.2, 0.08, 0.08, { at: [B.nestHalf / 2 - 0.2, y, 0.33], color: PAL.slateDark, layer: T.METAL });
+      nestFrame(g, mh, B.nestHalf);
+      g.at(B.nestHalf, 0, 0, Math.PI / 2, () => ladder(g, mh, true));
       // nest
       g.at(0, mh, 0, 0, () => {
-        deck(g, B.nestHalf * 2, B.nestHalf * 2, { legs: false, rails: ['n', 's'], color: 0xb98548, layer: T.PLANKS });
+        landing(g, B.nestHalf * 2, ['n', 's']);
         rail(g, 1.3, [B.nestHalf - 0.06, 0, -1.5], Math.PI / 2); rail(g, 1.3, [B.nestHalf - 0.06, 0, 1.5], Math.PI / 2);
         rail(g, 1.2, [-B.nestHalf + 0.06, 0, -1.55], Math.PI / 2); rail(g, 1.2, [-B.nestHalf + 0.06, 0, 1.55], Math.PI / 2);
         g.box(0.12, 3.4, 0.12, { at: [1.9, 1.7, -1.9], color: PAL.slateDark, layer: T.METAL });
         g.sphere(0.16, 8, 6, { at: [1.9, 3.5, -1.9], color: PAL.amber, emit: 1.1 });
-        // diagonal struts under the nest
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.12, 2.6, 0.12, { at: [sx * 1.3 - 0.3, -1.4, sz * 1.3], rot: [sz * 0.5, 0, -sx * 0.5], color: PAL.woodDark, layer: T.PLANKS });
       });
     });
   });
@@ -165,7 +103,7 @@ export function build(game: Game) {
   g = chunks.solid(S.x, S.z);
   g.at(S.x, Y, S.z, 0, () => {
     g.at(0, S.h, 0, 0, () => {
-      deck(g, S.half * 2, S.half * 2, { legs: false, rails: ['n', 'w'], color: 0xb98548, layer: T.PLANKS });
+      landing(g, S.half * 2, ['n', 'w']);
       rail(g, 2.6, [S.half - 0.06, 0, -2.5], Math.PI / 2); rail(g, 2.6, [S.half - 0.06, 0, 2.5], Math.PI / 2);   // east: bridge gap
       rail(g, 2.9, [-2.3, 0, S.half - 0.06], 0); rail(g, 2.9, [2.3, 0, S.half - 0.06], 0);                       // south: ladder gap
       // bell frame
@@ -203,9 +141,7 @@ export function build(game: Game) {
 
   // ---- bridge anchor posts ----
   g = chunks.solid(A.x, -62);
-  const anchor = (x: number, y: number, z: number, ry: number) => g.at(x, y, z, ry, () => {
-    for (const s of [-1, 1]) { g.box(0.18, 1.5, 0.18, { at: [s * 0.95, 0.75, 0], color: PAL.woodDark, layer: T.PLANKS }); g.torus(0.14, 0.04, 4, 8, { at: [s * 0.95, 1.2, 0], rot: [Math.PI / 2, 0, 0], color: 0xb89a6a }); g.sphere(0.1, 6, 5, { at: [s * 0.95, 1.56, 0], color: PAL.orange }); }
-  });
+  const anchor = (x: number, y: number, z: number, ry: number) => g.at(x, y, z, ry, () => ropeAnchor(g));
   anchor(A.x, Y + A.h, A.z - A.half - 0.6, 0); anchor(B.x, Y + B.h, B.z + B.half + 0.4, 0);
   anchor(B.x - B.nestHalf + 0.05, Y + B.nest, B.z, Math.PI / 2); anchor(S.x + S.half - 0.1, Y + S.h, S.z, Math.PI / 2);
 
@@ -317,15 +253,55 @@ interface Bridge { ax: number; ay: number; az: number; bx: number; by: number; b
 function bridgeSegMesh(seg: number, alongX: boolean): THREE.Mesh {
   return dynMesh((g) => {
     if (alongX) g.rotateY(Math.PI / 2);
-    const np = Math.max(3, Math.round(seg / 0.5));
-    for (let i = 0; i < np; i++) g.box(1.6, 0.07, seg / np - 0.07, { at: [0, -0.035, -seg / 2 + (i + 0.5) * (seg / np)], rot: [0, ((i * 37) % 7 - 3) * 0.012, 0], color: i % 2 ? 0xb98548 : 0xa9753f, layer: T.PLANKS, uvScale: 1, jit: 0.08 });
-    for (const s of [-1, 1]) {
-      g.cyl(0.035, 0.035, seg + 0.06, 5, { at: [s * 0.82, -0.06, 0], rot: [Math.PI / 2, 0, 0], color: 0xb89a6a });
-      g.cyl(0.03, 0.03, seg + 0.06, 5, { at: [s * 0.86, 1.02, 0], rot: [Math.PI / 2, 0, 0], color: 0xb89a6a });
-      g.cyl(0.018, 0.018, 1.1, 4, { at: [s * 0.84, 0.48, -seg * 0.25], rot: [0, 0, s * 0.03], color: 0x9a8058 });
-      g.cyl(0.018, 0.018, 1.1, 4, { at: [s * 0.84, 0.48, seg * 0.25], rot: [0, 0, s * 0.03], color: 0x9a8058 });
+    const count = Math.max(3, Math.round(seg / 0.48)), step = seg / count;
+    for (let i = 0; i < count; i++) {
+      const z = (i + 0.5) * step - seg / 2;
+      g.box(1.76, 0.12, step - 0.024, { at: [0, -0.06, z], color: i % 3 === 1 ? 0x998165 : OAK, layer: T.TIMBER, uvScale: 0.60 });
+      for (const side of [-1, 1]) g.cyl(0.035, 0.035, 0.016, 6, { at: [side * 0.68, 0.005, z], color: IRON, layer: T.METAL });
+    }
+    for (const side of [-1, 1]) {
+      g.box(0.13, 0.14, seg, { at: [side * 0.73, -0.15, 0], color: OAK, layer: T.TIMBER });
+      g.cyl(0.028, 0.028, 1.16, 6, { at: [side * 0.85, 0.445, 0], color: 0x957a54, layer: T.CANVAS });
+      for (const y of [-0.11, 1.02]) g.sphere(0.067, 6, 4, { at: [side * 0.85, y, 0], color: 0xb6a07b, layer: T.CANVAS });
     }
   });
+}
+
+/** Four continuous ropes pass through the moving lashings and finish on the fixed mooring pins. */
+function suspendBridge(game: Game, points: THREE.Vector3[], alongX: boolean) {
+  const spans = points.length - 1;
+  const rope = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 7),
+    new THREE.MeshStandardMaterial({ color: 0xa78c65, roughness: 1 }), spans * 4);
+  rope.name = 'Climb bridge ropes';
+  rope.position.copy(points[0]);
+  rope.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const start = new THREE.Vector3(), end = new THREE.Vector3(), axis = new THREE.Vector3();
+  const pose = new THREE.Object3D();
+  const update = () => {
+    let instance = 0;
+    for (const side of [-1, 1]) for (const y of [-0.11, 1.02]) {
+      for (let i = 0; i <= spans; i++) {
+        end.copy(points[i]).sub(rope.position);
+        end[alongX ? 'z' : 'x'] += side * (i === 0 || i === spans ? 0.96 : 0.85);
+        end.y += y;
+        if (i > 0) {
+          axis.subVectors(end, start);
+          pose.scale.set(0.036, axis.length(), 0.036);
+          pose.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, axis.normalize());
+          pose.position.lerpVectors(start, end, 0.5);
+          pose.updateMatrix();
+          rope.setMatrixAt(instance++, pose.matrix);
+        }
+        start.copy(end);
+      }
+    }
+    rope.instanceMatrix.needsUpdate = true;
+  };
+  update();
+  rope.computeBoundingSphere();
+  rope.boundingSphere!.radius += 1;
+  game.scene.add(rope);
+  return update;
 }
 
 export function start(game: Game) {
@@ -367,7 +343,9 @@ export function start(game: Game) {
     { ax: A.x, ay: Y + A.h, az: A.z - A.half - 0.75, bx: B.x, by: Y + B.h, bz: B.z + B.half + 0.55, n: 9, sag: 0.75, alongX: false, load: 0, tp: 0.5, len: 0, creak: 0 },
     { ax: B.x - B.nestHalf - 0.05, ay: Y + B.nest, az: B.z, bx: S.x + S.half + 0.05, by: Y + S.h, bz: S.z, n: 10, sag: 0.9, alongX: true, load: 0, tp: 0.5, len: 0, creak: 0 },
   ];
+  const rigging: (() => void)[] = [];
   for (const b of bridges) {
+    const knots = [new THREE.Vector3(b.ax + (b.alongX ? 0.1 : 0), b.ay, b.az + (b.alongX ? 0 : 0.15))];
     b.len = Math.hypot(b.bx - b.ax, b.bz - b.az);
     const seg = b.len / b.n;
     for (let i = 0; i < b.n; i++) {
@@ -379,9 +357,12 @@ export function start(game: Game) {
         const dip = b.load * 0.32 * Math.exp(-Math.pow((t - b.tp) * b.n / 2.4, 2)) * (0.35 + 0.65 * w) + Math.sin(time * 2.1 + i * 0.7) * 0.035 * w;
         out.set(lerp(b.ax, b.bx, t) + (b.alongX ? 0 : sway), lerp(b.ay, b.by, t) - b.sag * w - dip, lerp(b.az, b.bz, t) + (b.alongX ? sway : 0));
       }, { tag: 'wood', offsetY: -0.08 });
+      knots.push(mesh.position);
       // rope rails so you cannot simply stroll off the side
       for (const s of [-1, 1]) game.physics.world.createCollider((b.alongX ? RAPIER.ColliderDesc.cuboid(seg / 2 + 0.03, 0.75, 0.04).setTranslation(0, 0.7, s * 0.88) : RAPIER.ColliderDesc.cuboid(0.04, 0.75, seg / 2 + 0.03).setTranslation(s * 0.88, 0.7, 0)), m.body);
     }
+    knots.push(new THREE.Vector3(b.bx - (b.alongX ? 0.15 : 0), b.by, b.bz - (b.alongX ? 0 : 0.15)));
+    rigging.push(suspendBridge(game, knots, b.alongX));
   }
 
   // ---- summit bell ----
@@ -412,6 +393,7 @@ export function start(game: Game) {
       mode.cooldown = Math.max(0, mode.cooldown - dt);
       // bell swing
       bellW += (-bellA * 30 - bellW * 1.6) * dt; bellA += bellW * dt; bell.rotation.x = clamp(bellA, -0.9, 0.9);
+      for (const update of rigging) update();
       // bridge load
       for (const b of bridges) {
         const dx = b.bx - b.ax, dz = b.bz - b.az;
