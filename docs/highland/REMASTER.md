@@ -29,6 +29,11 @@ The cargo derrick stands on the verge beside the freight apron. Two working ligh
 
 ## Beyond the gate
 
+The Great Stack now rises on timber bents above two floors of freight. Follow the rope from the winding drum over the head sheave and down to the bearers under the suspended case. The upper stair turns off the first landing and leads to a strongbox on the 11 m deck. The phone-sized climb check landed on every riser, collected the cog and opened the chest through its proximity prompt. The top row shows the old and new towers from the same position. [Freight tower in play](freight-tower.jpg) · [Climb check](../../tools/highland/check-stack.mjs)
+
+The yard cases use skids, end battens and weathered board grain cut to the dimensions of each member. Field and western caches have cambered lids, hinge pins and a lined interior. The Vault examiner keeps a larger version. In the dock comparison the previous chest is on the left, the new one on the right. [Closed and opened dock strongbox](strongboxes.jpg) · [Weathered Brown Planks by Dimitrios Savva and Rico Cilliers](https://polyhaven.com/a/weathered_brown_planks)
+
+
 The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg) · [Open the strongbox](captures/titan-strongbox.jpg)
 
 The seven eastern gates have oak and iron leaves that rise between guide rails. Their colliders move with the leaves. Tests at 0.9, 2.1 and 4 metres cleared in that order at all seven crossings. Look up from either approach to see the cables pay off the drums. [Day](captures/road-gate.jpg) · [Night](captures/road-gate-night.jpg) · [Gate checks](../../tools/highland/check-freight-gates.mjs)

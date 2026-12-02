@@ -44,3 +44,10 @@ The aim point stayed fixed after the warning locked in all three trials. The jog
 A matched level-2 rematch isolated the equipment gain. The test supplied exactly four Scrap Plating and the purchase funds, used the workshop's Forge I button, and ran the Shop Blade's light-hit damage calculation against two full-health 58-HP mites. Each blow used the same random seed as the corresponding blow in the other fight. The original blade dealt 12, 13, 23 and 10 HP. The forged blade dealt 14, 15 and 29 HP, finishing in three blows. Damage on a killing blow is capped at the remaining health. The staged encounter measures damage per blow, with the fresh-save route above covering navigation, earned loot and quest hand-in.
 
 Run the [encounter checks](../../tools/highland/check-encounters.mjs) with `node tools/highland/check-encounters.mjs http://localhost:5197` against a running game server. It creates an isolated browser session, exercises the pounce responses and group limit, buys Forge I through the workshop, checks the matched rematch and closes the session.
+
+
+## Calibration after returning to town
+
+A normal-XP expedition earned the first drum-then-eye sequence in Rivet Row at level 13. After a supply trip the guide sent the player to level 17–18 riveters in the Arc Field. The test driver repeatedly stopped on the opposite side of the Blast Wall and failed to score a hit across it. Two stalls were recorded.
+
+The waypoint now selects common riveters in the quest's own band, including camps that are still unloaded. Other eligible hits still count. With the same save at 1/2, the player returned to Rivet Row, landed the remaining sequence and handed the quest in at level 13. The driver used the normal crosshair to line up the named component and withheld skills while taking the shot. The saved quest recorded 2/2 and `done`.
