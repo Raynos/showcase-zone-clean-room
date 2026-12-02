@@ -5,10 +5,11 @@ import { Raw } from '../props';
 import { SLAG_SUMPS } from '../slag-runoff';
 import type { Terrain } from '../terrain';
 
+export interface HaulSurface { vertices: number[]; indices: number[] }
 interface Section { x: number; z: number; nx: number; nz: number; d: number }
 
 /** Pitched freestone flags bedded in cinder. The outer courses fall to cast-iron inlets. */
-export function slagRoad(g: Geo, terrain: Terrain, a: Section, b: Section, hw: number, index: number) {
+export function slagRoad(g: Geo, terrain: Terrain, a: Section, b: Section, hw: number, index: number, surface: HaulSurface) {
   const r = new Rng(6814 + index);
   const raw = new Raw(g, false);
   const span = b.d - a.d;
@@ -24,6 +25,16 @@ export function slagRoad(g: Geo, terrain: Terrain, a: Section, b: Section, hw: n
       sink = Math.max(sink, 0.021 * Math.max(0, 1 - radius * radius));
     }
     return { x, z, y: terrain.h(x, z) + 0.023 + 0.024 * camber - sink };
+  }
+  // One walkable skin bridges the narrow mortar joints and the grate slots.
+  const first = surface.vertices.length / 3, across = 10;
+  for (let k = 0; k <= 2; k++) for (let j = 0; j <= across; j++) {
+    const p = bed(k / 2, hw * (2 * j / across - 1));
+    surface.vertices.push(p.x, p.y + 0.013, p.z);
+    if (j && k) {
+      const right = first + k * (across + 1) + j, left = right - 1, near = left - across - 1;
+      surface.indices.push(near, left, right, near, right, near + 1);
+    }
   }
   for (let row = 0; row < 2; row++) {
     const near = row / 2 + 0.009 / span, far = (row + 1) / 2 - 0.009 / span;
