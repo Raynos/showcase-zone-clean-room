@@ -1,5 +1,7 @@
 # MMO showcase zone.
 
+[Review the Highland Foundry remaster in the running game](docs/highland/REMASTER.md).
+
 Make an absolutely amazing single-player game that feels like an MMO
 zone and plays like a AAA PS5 MMORPG. The zone is described in
 `ZONE-DESCRIPTION.md`. Read all of it first.

@@ -1,5 +1,7 @@
 # Highland Foundry
 
+[Review the playable Highland Foundry remaster](highland/REMASTER.md).
+
 ## What the player should remember
 
 “I went back for the same fight. This time I saw the forks drop, rolled across the charge, and broke the exposed battery with the weapon I brought from town.”

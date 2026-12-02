@@ -1,5 +1,7 @@
 # Zone review, round 1: Cratefall
 
+The [Highland Foundry follow-up](highland/REMASTER.md) shows the playable changes against this review.
+
 > Written by: Claude (Opus 5.5, merger). Drafts by Claude (Opus 5.5)
 > and Codex (GPT 6.2 sol), each blind.
 
