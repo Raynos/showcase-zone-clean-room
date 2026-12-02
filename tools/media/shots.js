@@ -476,7 +476,7 @@ const MEDIA_SHOTS = [
   // the robots
   { id: 'combat/robot-mite', title: 'Crate Mite (band 1, L1-3)', where: 'Crate Fields.',
     why: 'Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).',
-    async setup(G, g) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: "The Mite stands in the Crate Fields on four jointed legs. A recessed sight and an iron hood sit above its timber cargo box." },
+    async setup(G, g) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: "The Mite stands in the Crate Fields on six jointed legs. Its sight glass sits beneath a strapped timber lid." },
   { id: 'combat/robot-pallet', title: 'Pallet Jack (band 2, L4-6)', where: 'Pallet Docks.',
     why: 'A forklift brawler with a ram.', async setup(G, g) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: "The Pallet Jack freight crawler rests on its tracks in the loading yard. Low lifting forks run beneath the overlapping armour of the hood." },
   { id: 'combat/robot-drone', title: 'Plumb Drone (band 3, L7-9)', where: 'Plumb Heights.',

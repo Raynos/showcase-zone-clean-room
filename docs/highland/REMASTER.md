@@ -8,6 +8,14 @@ The approved quarry scene is the visual target. The game images below come from 
 
 To play the current checkout, run `npm ci` and `npm run dev`, open the local URL printed by Vite and take **First Day on the Yard** from Odell. The east gate leads to the Crate Fields. Bring the salvage back to Pim’s bench to upgrade the blade.
 
+## From the first contract to the workshop
+
+At Brasswick, the player can walk past the pattern loft to Odell, take **First Day on the Yard**, hunt five Crate Mites beyond the east gate and return for level two. In a fresh-save run the player took damage in the field and returned with 94 HP. Each Mite carries a strapped timber lid on six jointed legs. Its front sight glass marks the MAW weak point. [The forge on the route from spawn](forge-walk.jpg) · [R1, concept and current Crate Mite](crate-mite.jpg)
+
+Pim’s five armour upgrades progressively fit plate to Rook’s coat. The three Servo Boots upgrades add a sprung heel counter, a calf brace, then a moving damper. A level-15 test save with materials supplied bought all eight fittings for 6,920 scrip. Maximum HP rose from 512 to 768. After a run, jump, dodge, sword swing and save reload, all purchased pieces were still equipped. [In-game fittings and workshop panel](workshop-fittings.jpg) · [Reproduce the purchase check](../../tools/highland/check-workshop-armor.mjs)
+
+On the eastern ridges, limestone ribs break through grass benches and catch the changing light. The terrain pass moved 3,884 terrain vertices outside the protected road, camp, gate and outpost areas. In a storm, rain hits the workshop roof, beads off the paving and makes small rings on the lake. The five-camera storm check found a roof 6.4 m above the hearth, 34 lake impacts at water level and zero water rings in the four land views. The shelter map samples solid overhead surfaces about once per metre. [Morning, midday and evening](quarry-daylight.jpg) · [Rain in town and at the lake](foundry-storms.jpg)
+
 ## Regional coverage
 
 These 24 pairs put the original R1 portrait beside a fresh capture of the same named scene on playable commit `a030643`. Several cameras moved during the remaster, particularly at the outposts and the Gauntlet. The pairs cover eight western activity views, six eastern bands, their six outposts, both interiors, the outdoor Gauntlet and the town square. They sample the world from specific positions. The Vault chamber comparison below covers all four rooms. Many routes between the original R1 viewpoints still need a player-height inspection.
