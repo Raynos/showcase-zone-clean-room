@@ -58,6 +58,8 @@ export interface HumanPose {
   /** seconds, for idle breathing etc. */
   time: number;
   locomotion: Locomotion;
+  /** World height at a boot and its supporting normal, while standing on a walkable collider. */
+  floorAt?: (x: number, z: number, normal: THREE.Vector3) => number | null;
   /** horizontal speed m/s (walk ~2, run ~6.5, sprint ~9.5) */
   speed: number;
   /** local move direction: x right, z forward, roughly unit length when moving (lets you strafe/backpedal) */

@@ -24,6 +24,7 @@ import { GunNodes, readNodes, shootPose } from './shootpose';
 import { basisYZ, solve2 as solve } from './ik';
 import { makeWeaponNodes } from './weapons';
 import { Ribbon } from './ribbon';
+import { GroundedFeet } from './footing';
 import type { FpDraw, HumanLook, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from './types';
 
 /**
@@ -88,6 +89,7 @@ function eyeCull(mesh: THREE.Mesh, keep: (cam: THREE.Camera, geo: THREE.BufferGe
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const DOWN = new THREE.Vector3(0, -1, 0);
+const _sole = new THREE.Vector3();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _inv = new THREE.Matrix4();
 const _side = new THREE.Vector3(), _back = new THREE.Vector3(), _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _anchor = new THREE.Vector3(), _ws = new THREE.Vector3();
@@ -181,6 +183,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   }
   const grip = side((s) => { const g = new THREE.Object3D(); g.position.set(0, 0, 0.06); B[`hand_${s}`].add(g); return g; });
   const shX = fit.shoulderX, hipX = fit.hipX;
+  const stance = look.kind === 'hero' ? new GroundedFeet() : null;
 
   const headSock = new THREE.Object3D(); headSock.position.set(0, fit.headY, 0); head.add(headSock);
   const back = new THREE.Object3D(); back.position.set(0, 0.04, -fit.backDepth); chest.add(back);
@@ -490,6 +493,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       // first person: the arms of a roll, a knockdown, a death and a ride are posed to the lens
       fpMove(P, pose, dt, pose.fpEye ? _eye.copy(pose.fpEye).divideScalar(sc) : null, pose.fpDir ?? null, arms);
       hips.position.copy(P.hipsPos); hips.quaternion.copy(P.hipsQ);
+      if (stance) {
+        stance.update(body,P,pose,dt);
+        hips.position.y+=Math.min(0,stance.lift[0],stance.lift[1]);
+      }
       spine.quaternion.copy(P.spineQ); chest.quaternion.copy(P.chestQ); head.quaternion.copy(P.headQ);
       for (let s = 0; s < 2; s++) {
         // arm, in chest space
@@ -519,12 +526,16 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
           sleeve.fore.quaternion.copy(_q2).invert().multiply(_q3).multiply(sleeve.rest);
         }
         // leg, in root space
-        _a.set((s === L ? 1 : -1) * hipX, -SK.hipDrop, 0).applyQuaternion(P.hipsQ).add(P.hipsPos);
+        _a.set((s === L ? 1 : -1) * hipX, -SK.hipDrop, 0).applyQuaternion(P.hipsQ).add(hips.position);
         thigh[s].position.copy(_a);
-        solve(_a, P.footPos[s], P.knee[s], SK.thigh, SK.shin, _q1, _q2);
+        _sole.copy(P.footPos[s]);
+        if (stance) _sole.y+=stance.lift[s];
+        solve(_a, _sole, P.knee[s], SK.thigh, SK.shin, _q1, _q2);
         thigh[s].quaternion.copy(_q1);
         shin[s].quaternion.copy(_q3.copy(_q1).invert()).multiply(_q2);
-        foot[s].quaternion.copy(_q3.copy(_q2).invert()).multiply(P.footQ[s]);
+        foot[s].quaternion.copy(_q3.copy(_q2).invert());
+        if (stance) foot[s].quaternion.multiply(stance.tilt[s]);
+        foot[s].quaternion.multiply(P.footQ[s]);
       }
       // on the wire, the trolley's handle lies through both fists (first-person arms only)
       if (zipBar) {

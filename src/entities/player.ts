@@ -274,6 +274,13 @@ export class Player {
     if (into < 0) { v.x -= into * this.faceN.x; v.z -= into * this.faceN.z; }
   }
 
+  private floorAt = (x: number, z: number, normal: THREE.Vector3): number | null => {
+    const hit = this.game.physics.raycast(_probe.set(x,this.pos.y+.4,z),DOWN,.80,RAY_FOOT,this.collider);
+    if (!hit || hit.normal.y < COS_WALK) return null;
+    normal.copy(hit.normal);
+    return hit.point.y;
+  };
+
   startRoll(dirX: number, dirZ: number) {
     if (this.rolling || this.rollCd > 0 || !this.grounded && this.airTime > 0.15) return false;
     // from the ground: once the fall has landed, a roll is the quick way up
@@ -336,6 +343,7 @@ export class Player {
     p.fp = g.cameraRig.eyeAmount; p.fpPitch = g.cameraRig.pitch;
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.yaw;
+    p.floorAt = this.grounded && p.locomotion === 'ground' ? this.floorAt : undefined;
     this.rig?.update(dt, p);
     // footsteps
     if (p.locomotion === 'ground' && sp > 1.5 && this.grounded) {

@@ -49,6 +49,8 @@ The fixed-camera gallery pairs each current frame with a source capture and conc
 
 ## Play checks
 
+Across 24 heel, midsole and toe samples on level ground and a hillside, the greatest distance between the boot and the collider fell from 13.5 cm to 1.1 cm. The jump and roll tests released ground contact, and landing restored it. [Boot contact check](../../tools/highland/check-footing.mjs)
+
 A fresh character accepted Odell’s contract, earned scrap, came back and levelled up. A controlled equipment test kept level, weapon, enemy health and hit rolls constant. Forge I turned a four-hit kill into a three-hit kill. A second fresh-save run lost 12 HP to the opening encounters and returned with the quest complete. [Expedition record](PLAYTEST.md)
 
 Chromium sampled 192 camera positions along the Rock passage and 5,088 in Rivet Row. Each retained the sightline to the player. The weighhouse pressure plates opened the gate. The Titan fit inside both a portrait and landscape camera. These checks used a desktop browser with a phone-sized viewport. A separate headless WebKit run loaded the title, tapped Start and drew the outdoor WebGL2 scene on medium at 402 × 874 without console or page errors. Sustained frame time on a physical phone, touch feel and uncoached discovery still need a device and player session. [Camera and navigation check](../../tools/highland/check-navigation.mjs) · [Encounter check](../../tools/highland/check-encounters.mjs)
