@@ -187,7 +187,14 @@ def iris_paint(x,y,iris_radius=IRIS_RADIUS):
     # Both axes are calibrated to the boundary of the limbus on the source disc.
     u = np.clip(np.rint(.49*w+.447*w*x/iris_radius),0,w-1).astype(int)
     v = np.clip(np.rint(.502*h-.461*h*y/iris_radius),0,h-1).astype(int)
-    return np.clip(.28+1.18*np.sqrt(tile[v,u]),.25,1.0)
+    # The stroma scatters light inside the disc. Pigment gathers at its outer
+    # circumference and along the pupillary ruff. Keep the scanned fibres
+    # visible between those two darker bands, even on pale iris dyes.
+    r = np.hypot(x, y) / iris_radius
+    fibre = np.sqrt(np.clip(tile[v,u],0,1))
+    limbus = np.clip((r-.79)/.20,0,1)
+    ruff = np.exp(-((r-.40)/.075)**2)
+    return (.20+.86*fibre) * (1-.62*limbus**2) * (1-.25*ruff)
 
 
 def eyes(m, base, texel, lod, iris_radius=IRIS_RADIUS):

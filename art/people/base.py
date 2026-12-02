@@ -1276,6 +1276,12 @@ def face_post(rgba, gb, cover, iris_radius=anatomy.IRIS_RADIUS):
     radius = np.hypot(x, y) / iris_radius
     out[..., :3][iris] = anatomy.iris_paint(x[iris],y[iris],iris_radius)[:,None]
     sclera = cover & eye_surface & (slot == SLOTS.index('fixed')) & (radius > 1)
-    lid_shade = .96 - .19*np.clip(y/anatomy.EYE_RADIUS, 0, 1)
-    out[..., :3][sclera] *= lid_shade[sclera,None]
+    # The thick outer sclera warms into the conjunctiva at each canthus.
+    # Work only on white texels so that gaze, pupil and corneal glint stay live.
+    sx = x[sclera] / anatomy.EYE_RADIUS
+    sy = y[sclera] / anatomy.EYE_RADIUS
+    corner = np.clip((np.abs(sx)-.46)/.46,0,1)**1.4
+    upper = np.clip((sy+.06)/.66,0,1)
+    scleral_tone = np.array([.92,.91,.88]) - corner[:,None]*[.055,.21,.19]
+    out[..., :3][sclera] *= scleral_tone * (1-.18*upper[:,None])
     return out
