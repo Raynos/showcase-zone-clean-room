@@ -56,6 +56,8 @@ export function makePallet(look: RobotLook): RobotRig {
   // the model is authored at the old 1.3 m truck's pivots and worn a size up: it is a bruiser
   truck.scale.setScalar(K);
 
+  rig.socket('trackL',truck,.71,.002,-.515);
+  rig.socket('trackR',truck,-.71,.002,-.515);
   rig.socket('core', truck, 0, 0.5, -0.4);
   rig.socket('head', eye, 0, 0.2, 0);
   rig.socket('muzzle', forks, 0, 0, 1.3);
