@@ -5,7 +5,7 @@ import { Rng } from '../../core/util';
 import { T } from '../../gfx/textures';
 
 const TAU = Math.PI * 2;
-export const BAY = 0x86492f;
+const BAY = 0x86492f;
 const chestnut = new THREE.Color(BAY), flank = new THREE.Color(0xa26540);
 const underside = new THREE.Color(0x674432), seal = new THREE.Color(0x3f302a);
 const ink = new THREE.Color();
@@ -13,12 +13,13 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const mix = THREE.MathUtils.lerp;
 
 // Each surface carries its own hair direction in the UV tag. Tack retains the normal yard material.
-const BODY = 40, NECK = 50, LEG = 60, FACE = 70, HAIR = 80, HORN = 90;
+const BODY = 40, LEG = 60, FACE = 70, HAIR = 80, HORN = 90;
 
 class Surface {
   pos: number[] = [];
   color: number[] = [];
   uv: number[] = [];
+  normal: number[] = [];
   index: number[] = [];
 
   point(x: number, y: number, z: number, color: THREE.Color, u = 0, v = 0) {
@@ -38,11 +39,12 @@ class Surface {
       this.index.push(ring[0], ring[reverse ? i + 1 : i], ring[reverse ? i : i + 1]);
     }
   }
-  addTo(g: Geo, tag: number | null, layer = T.FLAT as number) {
+  addTo(g: Geo, tag: number | null, layer: number = T.FLAT) {
     const b = new THREE.BufferGeometry();
     b.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     b.setIndex(this.index);
-    b.computeVertexNormals();
+    if (this.normal.length) b.setAttribute('normal',new THREE.Float32BufferAttribute(this.normal,3));
+    else b.computeVertexNormals();
     const first = g.vertexCount;
     g.add(b, { color: 0xffffff, layer, grad: 1 });
     for (let i = 0; i < this.color.length / 3; i++) {
@@ -239,11 +241,51 @@ export function addHorseLowerLeg(g: Geo, front: boolean, side: number) {
     [-.399,.043,-.036,.059,sock?0xc9b79b:0x47362b],[-.438,.057,-.028,.08,sock?0xb5a185:0x49382d],
     [-.452,.062,-.033,.087,sock?0x9b886e:0x45352b],
   ],LEG,f,16);
-  vertical(g,[
-    [-.429,.053,-.023,.071,sock?0x87725b:0x433a32],
-    [-.445,.063,-.042,.087,sock?0x94816b:0x51463a],[-.474,.071,-.052,.105,sock?0x897662:0x51463e],
-    [-.509,.077,-.060,.123,sock?0x796857:0x473d36],[-.52,.075,-.058,.124,0x332f2a],
-  ],HORN,f,18);
+  // The heel bulbs project either side of the cleft, while the toe has a longer,
+  // sloping wall. The narrow bearing rim stays at the IK's original sole height.
+  const hoof = new Surface(), n = 24;
+  let last: number[] = [];
+  for (const [y,w,rear,toe,tilt,tone] of [
+    [-.43,.053,-.032,.072,.012,sock?0x87725b:0x433a32],
+    [-.444,.064,-.05,.088,.012,sock?0x97866f:0x554b40],
+    [-.475,.071,-.055,.105,.007,sock?0x897662:0x51463e],
+    [-.51,.077,-.059,.121,.002,sock?0x796857:0x473e35],
+    [-.516,.077,-.060,.124,0,0x433c32],[-.52,.074,-.057,.122,0,0x353330],
+  ]) {
+    const ring = Array.from({length:n},(_,i) => {
+      const a = i*TAU/n, cx = Math.cos(a), sn = Math.sin(a);
+      const heel = Math.max(0,-sn), cleft = .027*heel**13;
+      const x = w*cx*(1-.16*heel), z = (rear+toe+(toe-rear)*sn)*.5+cleft;
+      const horn = ink.setHex(tone).multiplyScalar(.97+.07*Math.sin(a*5+side)+.025*Math.cos(a*9));
+      // The fore cannon slopes forward in the standing IK pose; the hock slopes back.
+      // Trim the bearing surface in that stance without changing either foot target.
+      const trim = (front ? .213*z-.004 : -.087*z-.018)*THREE.MathUtils.smoothstep(-y,.435,.51);
+      return hoof.point(f*x,y+tilt*sn+trim,f*z,horn);
+    });
+    if (last.length) hoof.bridge(last,ring);
+    else hoof.cap(ring,true);
+    last=ring;
+  }
+  hoof.cap(last,false);
+  hoof.addTo(g,HORN);
+
+  // Short working feathers hang behind the fetlock. Leave the front of the pastern
+  // and the coronary band visible, particularly on the one pale sock.
+  const feather = new Surface(), rng = new Rng((front?534:1125)+side);
+  for (let i=0;i<13;i++) {
+    const a = Math.PI*(.88+i*.104)+rng.range(-.035,.035), cx=Math.cos(a), sn=Math.sin(a);
+    const length = .04+.044*Math.max(0,-sn)+rng.range(-.014,.019);
+    const knots: Knot[] = [
+      [f*.047*cx,-.307,f*(-.017+.046*sn),.011,.006],
+      [f*.056*cx,-.334,f*(-.018+.060*sn),.015,.008],
+      [f*.054*cx,-.351-length*.30,f*(-.021+.063*sn),.012,.006],
+      [f*.053*cx,-.351-length*.72,f*(-.018+.060*sn),.008,.004],
+      [f*.052*cx,-.351-length,f*(-.012+.055*sn),.001,.001],
+    ];
+    lock(feather,knots,sock?rng.pick([0xb6a58b,0xc9b99e,0xc2b097]):rng.pick([0x392e28,0x48392e,0x3f322a]),
+      new THREE.Vector3(-sn*f,0,cx*f),5);
+  }
+  feather.addTo(g,HAIR);
 }
 
 // A lock has a lenticular section, a dark underside and a ridge facing the light.
@@ -280,9 +322,9 @@ export function addHorseMane(g: Geo) {
   for (const side of [-1,1]) {
     const count = side > 0 ? 30 : 18;
     for (let i = 0; i < count; i++) {
-      const u = i/(count-1), h = .075+u*.689, y = h-.36;
+      const u = clamp((i+rng.range(-.32,.32))/(count-1)), h = .075+u*.689, y = h-.36;
       const z = crest(h)+.20, thick = .205-.104*u, w = rng.range(.018,.029);
-      const fall = rng.range(.116,.18)*(side>0?1:.58);
+      const fall = rng.range(.12,.193)*(1+.18*Math.sin(i*.77))*(side>0?1:.64);
       const reach = rng.range(.9,1.05)*(side>0?1:.79);
       lock(surface,[
         [-side*.015,y+.016,z+.021,w*.78,.012],
@@ -315,11 +357,11 @@ export function addHorseTail(g: Geo, firstVertex: number) {
   const surface = new Surface(), rng = new Rng(7091), rows: WeightBand[] = [];
   for (let i = 0; i < 19; i++) {
     const a = i*2.399963, inner = i<5, radius = inner ? .28 : rng.range(.79,1.04);
-    const len = rng.range(.78,1.002)-(inner?0:.055)*Math.max(0,Math.sin(a));
+    const len = rng.range(.755,1.024)-(inner?0:.055)*Math.max(0,Math.sin(a));
     const knots: Knot[] = [];
     for (const [u,spread,w,d] of [
       [0,.033,.028,.022],[.08,.047,.035,.027],[.2,.061,.041,.03],[.34,.071,.043,.031],
-      [.46,.073,.043,.032],[.61,.075,.043,.032],[.76,.074,.038,.025],
+      [.46,.079,.046,.032],[.61,.085,.043,.032],[.76,.081,.038,.025],
       [.88,.072,.032,.021],[.955,.064,.022,.014],[1,.061,.002,.002],
     ]) {
       const bend = a + .23*Math.sin(u*4.6+a)*u;
@@ -532,7 +574,13 @@ export function addSaddlePad(g: Geo) {
   const pad = new Surface();
   const point = (surface: Surface, z: number, a: number, lift: number, tone: number) => {
     const [width,bottom,top] = sectionAt(barrel,z);
-    return surface.point((width+lift)*Math.sin(a),(top+bottom)*.5+((top-bottom)*.5+lift)*Math.cos(a),z,ink.setHex(tone));
+    const [fw,fb,ft] = sectionAt(barrel,z+.002), [bw,bb,bt] = sectionAt(barrel,z-.002);
+    const sa = Math.sin(a), ca = Math.cos(a);
+    const nx = ((top-bottom)*.5+lift)*sa, ny = (width+lift)*ca;
+    const dx = (fw-bw)*sa/.004, dy = (ft+fb-bt-bb+(ft-fb-bt+bb)*ca)/.008;
+    const nz = -(nx*dx+ny*dy), length = Math.hypot(nx,ny,nz);
+    surface.normal.push(nx/length,ny/length,nz/length);
+    return surface.point((width+lift)*sa,(top+bottom)*.5+((top-bottom)*.5+lift)*ca,z,ink.setHex(tone));
   };
   const ends = [0,.016,.032,.064,.076,.092,.17,.32,.5,.7,.83,.908,.924,.936,.968,.984,1];
   const sides = [-1,-.98,-.964,-.937,-.91,-.8,-.65,-.5,-.35,-.2,0,.2,.35,.5,.65,.8,.91,.937,.964,.98,1];
@@ -567,4 +615,16 @@ export function addSaddlePad(g: Geo) {
     }
   }
   girth.addTo(g,null);
+
+  const leathers = new Surface();
+  for (const side of [-1,1]) {
+    // Sweep the leather over the pad before it drops through the stirrup eye.
+    lock(leathers,[
+      [side*.19,.342,.075,.025,.007],[side*.286,.284,.073,.024,.008],
+      [side*.342,.207,.071,.022,.007],[side*.365,.121,.067,.020,.006],
+      [side*.37,.014,.061,.017,.005],[side*.366,-.061,.06,.014,.005],
+    ],0x513a2c,new THREE.Vector3(0,0,1),8);
+    g.box(.011,.017,.046,{at:[side*.37,.108,.067],color:0x867452,layer:T.METAL});
+  }
+  leathers.addTo(g,null);
 }
