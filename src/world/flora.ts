@@ -5,7 +5,7 @@ import { T } from '../gfx/textures';
 import type { Geo } from '../gfx/geo';
 import type { Chunks } from './chunks';
 import { piece } from './pieces';
-import { BAND_GATES, BLAST_WALL, HALF, LAKE, PADS, PAL, ROCK, bandAt, inTown, rectMask, ridgeAt, roadDist } from './layout';
+import { BAND_GATES, BLAST_WALL, HALF, LAKE, PADS, ROCK, bandAt, inTown, rectMask, ridgeAt, roadDist } from './layout';
 import type { Terrain } from './terrain';
 import { bush, emberTree, poplar, slatePine } from './trees';
 

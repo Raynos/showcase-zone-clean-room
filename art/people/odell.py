@@ -64,8 +64,8 @@ def flat_cap(m):
     m.on('head')
     B.cloth(m,'top2',2.3)
     rows=[]
-    for y,rx,rz,cz in [(.053,.148,.154,-.002),(.072,.170,.186,.002),(.105,.167,.19,.003),
-                        (.148,.135,.163,-.016),(.171,.081,.120,-.038),(.17,.012,.020,-.050)]:
+    for y,rx,rz,cz in [(.053,.147,.154,-.002),(.068,.153,.168,.002),(.095,.152,.181,.003),
+                        (.125,.127,.153,-.016),(.153,.075,.115,-.038),(.156,.012,.020,-.050)]:
         ring=[]
         for j in range(32):
             a=2*PI*j/32
@@ -125,7 +125,10 @@ def post(rgba,gb,cover):
     u=np.where(zz<.0,.25+.065*np.sin(xx*12+zz*15),u)
     u=np.where(linen,.50+xx*.58,u); v=np.where(linen,np.clip((1.435-yy)*.72+.045,.045,.29),v)
     sample=tile[(v*(hp-1)).astype(int),(u*(w//2-1)).astype(int)]
-    ref=np.where(linen[:,None],np.array([.53,.46,.35]),np.array([.075,.072,.057]))
-    shade=np.clip(sample/np.maximum(.01,ref),.32,1.85)**.55
-    out[...,:3][panel]*=shade
+    # Normalize against fabric from this same decoded study. The bake is already sRGB.
+    jac=tile[int(.49*hp):int(.61*hp),int(.63*w/2):int(.74*w/2)]
+    shirt=tile[int(.13*hp):int(.17*hp),int(.486*w/2):int(.511*w/2)]
+    ref=np.where(linen[:,None],np.median(shirt,axis=(0,1)),np.median(jac,axis=(0,1)))
+    shade=np.clip(sample/np.maximum(.005,ref),.14,2.0)**.48
+    out[...,:3][panel]=np.clip(out[...,:3][panel]*shade*.81,.045,1.)
     return out
