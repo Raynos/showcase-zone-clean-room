@@ -619,7 +619,7 @@ export function slab(g: Geo, pts: P3[], down: P3, top: { color: number; layer: n
   }
 }
 
-export interface RoofOpts { color?: number; layer?: number; ov?: number; ovG?: number; thick?: number; gable?: { color: number; layer: number } | null; trim?: number; uvScale?: number; /** laid with the authored clay tiles (a hero house) */ tiles?: boolean }
+export interface RoofOpts { color?: number; layer?: number; ov?: number; ovG?: number; thick?: number; gable?: { color: number; layer: number } | null; trim?: number; uvScale?: number; /** lay individual split slates on the hero houses */ tiles?: boolean }
 /** Gable roof, ridge along local Z, wall plate at y=0. Body is w (x) by d (z); h is ridge height. */
 export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts = {}) {
   const ov = o.ov ?? 0.45, ovG = o.ovG ?? 0.35, t = o.thick ?? 0.16, color = o.color ?? PAL.orangeDeep, layer = o.layer ?? T.ROOF, trim = o.trim ?? 0x86633f;
@@ -627,11 +627,41 @@ export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts =
   const top = { color, layer, uvScale: o.uvScale ?? 0.42 }, under = { color: trim };
   slab(g, [[W, ye, zF], [W, ye, zB], [0, h, zB], [0, h, zF]], [0, -t, 0], top, under);
   slab(g, [[-W, ye, zB], [-W, ye, zF], [0, h, zF], [0, h, zB]], [0, -t, 0], top, under);
-  // real tiles over the painted ones, course by course (trim: the slab is the roof from across the square)
-  if (o.tiles) piece(g, 'roof-tiles', { at: [0, ye + 0.02, (zF + zB) / 2], scale: [(2 * W + 0.1) / 4.634, (h - ye + 0.06) / 1.298, (zF - zB + 0.1) / 5.321], colors: { tile: color } });
-  // ridge cap: a run of rounded capping tiles in the roof's own clay or slate, a shade darker
-  const capC = new THREE.Color(color).multiplyScalar(0.78).getHex();
-  g.cyl(0.17, 0.17, zF - zB + 0.12, 7, { at: [0, h + 0.02, (zF + zB) / 2], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.7], color: capC, layer: layer, uvScale: 0.42, col: 'none' });
+  // Stone slates keep the same gauge on a dormer and a long hall. The foot of each
+  // slate stands proud of the course below, so raking light picks out the chipped edges.
+  if (o.tiles && layer === T.ROOF) {
+    const rng = new Rng(Math.round(w * 971 + d * 311 + h * 79));
+    const bed = new THREE.Color(color).lerp(new THREE.Color(0x60645e), 0.62);
+    const shade = new THREE.Color(), raw = new Raw(g);
+    const slope = Math.atan(s), run = Math.hypot(W, h - ye);
+    const rows = Math.max(1, Math.round(run / 0.40)), gauge = run / rows;
+    for (const side of [-1, 1]) for (let row = 0; row < rows; row++) {
+      let z = zB;
+      while (z < zF - 0.03) {
+        const width = Math.min(zF - z, (z === zB && row % 2 ? 0.27 : 0.54) * rng.range(0.84, 1.18));
+        const foot = row * gauge - rng.range(0.018, 0.065);
+        const head = Math.min(run, (row + 1) * gauge + 0.045);
+        const point = (u: number, v: number, dy: number): P3 => [side * (W - u * Math.cos(slope)), ye + u * Math.sin(slope) + dy, v];
+        const front = point(foot, z + 0.008, 0.064), chip = point(foot + rng.range(0.01, 0.045), z + width, 0.064);
+        const ends = [front, chip, point(head, z + width, 0.018), point(head, z + 0.008, 0.018)];
+        raw.mat(shade.copy(bed).multiplyScalar(rng.range(0.82, 1.12)).getHex(), T.ROOF);
+        face(raw, side === 1 ? ends.reverse() : ends, 0.57);
+        raw.mat(shade.multiplyScalar(0.64).getHex(), T.ROCK);
+        const edge = [front, [front[0], front[1] - 0.045, front[2]] as P3, [chip[0], chip[1] - 0.045, chip[2]] as P3, chip];
+        face(raw, side === 1 ? edge.reverse() : edge, 0.75);
+        z += width;
+      }
+    }
+  }
+  const capC = new THREE.Color(color).lerp(new THREE.Color(0x55584f), 0.44).getHex();
+  g.cyl(0.15, 0.15, zF - zB + 0.12, 8, { at: [0, h + 0.055, (zF + zB) / 2], rot: [Math.PI / 2, 0, 0], color: capC, layer, uvScale: 0.42, col: 'none' });
+  if (o.tiles) {
+    const caps = Math.ceil((zF - zB) / 0.85);
+    for (let i = 0; i <= caps; i++) g.cyl(0.166, 0.16, 0.075, 8, {at:[0,h + 0.055,zB + (zF - zB) * i / caps],rot:[Math.PI/2,0,0],color:capC,layer:T.ROCK,col:'none'});
+    for (const side of [-1, 1]) for (let z = zB + 0.26; z < zF; z += 0.82) {
+      g.box(0.56, 0.14, 0.12, {at:[side * (W - 0.18), ye + s * 0.18 - t, z],rot:[0,0,-side * Math.atan(s)],color:trim,layer:T.TIMBER,col:'none'});
+    }
+  }
   if (o.gable) {
     const r = new Raw(g).mat(o.gable.color, o.gable.layer);
     r.flatTri([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [0, h, d / 2], 0.5);
