@@ -165,7 +165,7 @@ def titan(m):
     # Twin blast-furnace uptakes run behind the shoulders. The asymmetric chimney
     # heights give the assembled boss a recognizable outline from the far gate.
     m.on('chest')
-    for side,h in ((-1,5.72),(1,6.23)):
+    for side,h in ((-1,7.17),(1,7.55)):
         x,z=side*2.26,-1.60
         m.paint('body2',texel=1.4)
         m.lathe([(.56,1.20),(.65,1.64),(.60,2.62),(.46,3.25),(.44,h-.65),

@@ -44,7 +44,7 @@ export function makeTitan(look: RobotLook): RobotRig {
   P('pelvis', hipsB, 0.32, [0, 0.9, -0.8], [0.08, 0.4, -0.06], 0);
   // permanent frame and core
   const chestM = P('chest', chestB, 0.46, [0.3, 2.7, 2.4], [-pH + 0.14, 0.2, 0], 0);
-  // front armour: crates around a barred window onto the core. Shed in phase 2.
+  // The barred iron firebox door comes away in phase 2.
   P('shellA', chestB, 0.5, [0.6, 1.9, 3.2], [pH, 0.3, 0], 1);
   // pauldrons, back hump and skirt. Shed in phase 3.
   P('shellB', chestB, 0.54, [0, 1.7, -2.6], [-pH + 0.1, 0.5, 0], 2);
@@ -63,7 +63,7 @@ export function makeTitan(look: RobotLook): RobotRig {
   rig.socket('muzzle', chestM, 0, 2.25, 1.6);
   rig.socket('head', head, 0, 3.6, 0);
   rig.socket('mouth', head, 0, 0.3, 1.4);
-  rig.socket('weak', chestM, 0, 2.25, 1.1);    // the furnace behind the chest crates
+  rig.socket('weak', chestM, 0, 2.25, 1.1);    // the furnace behind the iron grate
   // broken: knees gone, chest folded over them, head hung and jaw slack, arms hanging to the ground
   rig.slump = (k, tm) => {
     hipsB.position.y -= 0.9 * k;
@@ -198,7 +198,7 @@ export function makeTitan(look: RobotLook): RobotRig {
     const dead = a === 'death' ? ss(0.15, 0.85, t) : 0;
     const flick = a === 'death' ? (Math.sin(tm * 37) > 0.2 ? 1 : 0.3) : 1;
     rig.mat.emitMul.value = (1 + br * 0.12 + pose.charge * 2.0 + rag * (0.2 + Math.sin(tm * 13) * 0.14) + (a === 'roar' ? 0.5 : 0) + (a === 'stun' ? Math.sin(tm * 15) * 0.5 - 0.3 : 0)) * ignite * flick * (1 - dead * 0.96);
-    rig.mat.rim.value.set(0.55 + 0.45 * rimK, 0.85 - 0.47 * rimK, 1.0 - 0.9 * rimK, 0.3 + 0.16 * rimK);
+    rig.mat.rim.value.set(0.55 + 0.45 * rimK, 0.85 - 0.47 * rimK, 1.0 - 0.9 * rimK, 0.10 + 0.08 * rimK);
   };
   return rig;
 }

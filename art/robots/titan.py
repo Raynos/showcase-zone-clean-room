@@ -20,6 +20,7 @@ import random
 from mathutils import Vector
 
 from lib.kit import Model, PI
+from robots import foundry
 
 TEX = 2048
 BUILD = dict(ao_dist=1.6, edge_dist=0.2, edge_w=0.010, scale=7.0, chip=0.8)
@@ -27,11 +28,11 @@ BUILD = dict(ao_dist=1.6, edge_dist=0.2, edge_w=0.010, scale=7.0, chip=0.8)
 HIP, LT, LS = 6.3, 2.7, 3.6
 CHY = HIP + 1.3
 CORE = (0.0, 2.25, 0.3)          # relative to the chest pivot
-TEAL = 0x5f858c
-TEAL2 = 0x44656c
-RED = 0xb42d24
+TEAL = 0x555e57
+TEAL2 = 0x3d4744
+RED = 0x784832
 INK = 0x0d0b0a
-HOT = 0xfff1d6
+HOT = 0xefaa68
 FURNACE = 0xff6414
 EMBER = 0xff9226
 TOOTH = 0xe8e2d0
@@ -200,20 +201,21 @@ def fore(m, s):
     band(m, 1.72, 0.24, 1.72, (0, -1.5, 0), hazard=True)
     m.darkmetal(texel=0.6)
     m.cyl(0.72, 0.8, 0.34, 12, at=(0, -1.82, 0), bevel=0.05)
-    # the fist: one enormous crate, steel-shod
-    crate(m, 2.6, 2.3, 2.6, at=(0, -3.05, 0.05), rot=jit(0.02), n=4, texel=1.3, braces='fbs')
-    band(m, 2.84, 0.26, 2.84, (0, -2.5, 0.05), texel=0.9)
-    m.darkmetal(texel=1.0)
-    m.box(2.82, 0.5, 2.82, at=(0, -4.02, 0.05), bevel=0.08)
-    m.vent(texel=1.0)
-    for sx in (-1, 1):
-        m.box(0.05, 0.3, 1.9, at=(sx * 1.415, -4.02, 0.05), bevel=0)
-    m.steel(texel=0.9)
-    for i in range(4):
-        m.box(0.52, 0.5, 0.7, at=(-0.93 + i * 0.62, -4.08, 0.95), bevel=0.12)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            m.box(0.5, 0.5, 0.5, at=(sx * 1.12, -2.0, 0.05 + sz * 1.12), bevel=0.06)
+    # A drop-forged pile hammer on the wrist pin. The steel wear shoe spreads
+    # to full width at the ground face and the hydraulic neck tapers upwards.
+    m.paint('body2',texel=1.4)
+    m.lathe([(.81,-4.15),(1.27,-3.99),(1.42,-3.67),(1.42,-2.94),
+             (1.30,-2.61),(.94,-2.16),(.79,-2.04)],12)
+    foundry.casting(m)
+    m.lathe([(1.28,-4.26),(1.44,-4.15),(1.49,-3.92),(1.32,-3.80)],12)
+    for i in range(6):
+        a=i*PI/3
+        x,z=math.sin(a)*1.25,math.cos(a)*1.25
+        m.paint('body',texel=1)
+        m.prism([(-.29,.46),(.31,.42),(.33,-.53),(.19,-.71),(-.28,-.64)],.28,
+                at=(x,-3.2,z),rot=(.065,a,0),bevel=.055)
+        foundry.bronze(m)
+        m.bolt((x*1.14,-3.17,z*1.14),.10,(math.sin(a),0,math.cos(a)))
 
 
 def make():
@@ -316,23 +318,38 @@ def make():
     # ======================================================================================
     # phase pieces: authored on the chest, rested far away (see the header)
     m.bone('shellA', 'root', (0, CHY, 40))
-    for i, x in enumerate((-1.5, 0.0, 1.5)):
-        crate(m, 1.46, 1.2, 1.0, at=(x, 3.42, 1.42), rot=jit(0.07), tone=i % 2, texel=1.15, braces='f')
-        crate(m, 1.36, 1.1, 1.0, at=(x * 0.92, 0.96, 1.42), rot=jit(0.07), tone=(i + 1) % 2, texel=1.15, braces='f')
-    for s in (-1, 1):
-        crate(m, 1.3, 1.25, 1.0, at=(s * 1.66, 2.2, 1.44), rot=jit(0.08), tone=0, texel=1.15, braces='f')
-        m.darkmetal(texel=0.6)
-        m.box(0.16, 3.9, 1.14, at=(s * 0.78, 2.2, 1.42), bevel=0.03)
-    m.darkmetal(texel=0.5)
-    for y in (1.95, 2.55):
-        m.cyl(0.09, 0.09, 2.1, 6, at=(0, y, 1.7), rot=(0, 0, PI / 2))
-    band(m, 4.7, 0.22, 0.16, (0, 2.86, 1.96), hazard=True)
+    # A split cast-iron chest door lifts off in phase two. Through its
+    # grid the player can see the same firebox that will become vulnerable.
+    m.paint('body2',texel=1.5)
+    m.lathe([(1.53,-.24),(1.78,-.11),(1.81,.10),(1.70,.30),(1.43,.32),
+             (1.34,.23),(1.34,-.16)],28,at=(0,2.24,1.46),rot=(PI/2,0,0),cap=False)
+    for side in (-1,1):
+        m.paint('body',texel=1.35)
+        m.prism([(side*.81,3.10),(side*1.47,4.25),(side*2.67,4.08),
+                 (side*2.63,2.23),(side*1.73,.74),(side*1.30,.91),(side*1.63,2.13)],.30,
+                at=(0,0,1.35),rot=(0,side*.09,0),bevel=.08)
+        foundry.casting(m)
+        m.strut((side*1.62,.91,1.55),(side*2.34,3.88,1.54),.09,.13,7)
+    foundry.casting(m)
+    for x in (-1.02,-.61,-.20,.20,.61,1.02):
+        dy=math.sqrt(1.39**2-x*x)
+        m.strut((x,2.24-dy,1.64),(x,2.24+dy,1.64),.083,.083,7)
+    foundry.bronze(m)
+    for i in range(12):
+        a=i*PI/6
+        m.bolt((math.sin(a)*1.56,2.24+math.cos(a)*1.56,1.81),.095,(0,0,1))
 
     m.bone('shellB', 'root', (0, CHY, -40))
     for s in (-1, 1):
-        crate(m, 2.5, 1.5, 2.7, at=(s * 3.75, 4.75, 0), rot=jit(0.06), n=4, tone=(s + 1) // 2, texel=1.2, braces='fbs', top=True)
-        crate(m, 1.4, 1.0, 1.4, at=(s * 3.9, 6.02, -0.25), rot=jit(0.14), tone=1 - (s + 1) // 2, texel=1.0, braces='fs', top=True)
-        band(m, 2.72, 0.2, 2.92, (s * 3.75, 4.75, 0))
+        m.push(at=(s*3.56,4.60,0),rot=(0,0,-s*.23))
+        m.paint('body2',texel=1.5)
+        foundry.oval_housing(m,[(-1.51,1.13,.57,.05),(-1.18,1.61,.76,.13),
+                                (-.24,1.82,.83,.23),(.84,1.71,.72,.18),
+                                (1.31,1.42,.53,.08),(1.49,.97,.30,.04)])
+        for z in (-.87,.30,.99):
+            foundry.casting(m)
+            m.tube([(-1.28,.44,z),(-.78,.86,z),(0,1.01,z),(.78,.86,z),(1.29,.43,z)],.067,6)
+        m.pop()
         crate(m, 1.5, 1.25, 0.8, at=(s * 1.05, 0.25, 1.38), rot=jit(0.08), tone=0, texel=1.0, braces='f')
         crate(m, 1.7, 1.6, 1.0, at=(s * 0.88, 3.7, -2.1), rot=jit(0.1), tone=(s + 1) // 2, texel=0.9, braces='b')
         cable(m, [(s * 2.6, 4.2, 1.2), (s * 3.2, 5.0, 1.42), (s * 4.2, 5.56, 1.2), (s * 4.9, 5.2, 0.6)], 0.1)
@@ -370,23 +387,22 @@ def make():
     m.darkmetal(texel=0.8)
     m.cyl(0.62, 0.7, 0.5, 12, at=(0, 0.2, -0.3))
     m.box(2.36, 0.5, 2.3, at=(0, 0.82, 0.0), bevel=0.08)
-    # skull: a teal-grey steel box, heavy brow, cheek guards
-    m.fixed(TEAL, surf='panel', metal=0.35, rough=0.55, texel=1.5)
-    m.box(2.6, 1.5, 2.5, at=(0, 1.75, 0), bevel=0.2)
-    m.fixed(TEAL, surf='paint', metal=0.35, rough=0.55, texel=1.3)
-    m.box(2.74, 0.44, 0.9, at=(0, 2.16, 1.02), rot=(0.3, 0, 0), bevel=0.09)
-    m.fixed(TEAL2, surf='panel', metal=0.35, rough=0.55, texel=1.2)
-    for s in (-1, 1):
-        m.box(0.3, 1.2, 1.5, at=(s * 1.36, 1.5, 0.35), bevel=0.07)
-    m.box(1.3, 0.3, 1.7, at=(0, 2.56, -0.3), bevel=0.06)
-    # the eyes: two slits in a dark band
-    m.fixed(INK, surf='glass', rough=0.3, metal=0.3, texel=1.0)
-    m.box(2.3, 0.66, 0.2, at=(0, 1.58, 1.18), bevel=0.03)
-    m.glow(emit=1.6, texel=1.6)
-    for s in (-1, 1):
-        m.box(0.76, 0.25, 0.12, at=(s * 0.62, 1.58, 1.27), rot=(0, 0, -s * 0.16), bevel=0.02)
-    m.fixed(TEAL2, surf='paint', metal=0.35, rough=0.55, texel=0.9)
-    m.box(0.26, 0.74, 0.3, at=(0, 1.56, 1.2), bevel=0.05)
+    # Pressed head casting, sloped from the jaw hinge down over the single
+    # recessed inspection optic. Its socket and lens have separate flanges.
+    m.fixed(TEAL,surf='paint',metal=.48,rough=.60,texel=1.5)
+    foundry.oval_housing(m,[(-1.25,.81,.60,1.47),(-.88,1.31,.84,1.50),
+                            (.23,1.45,.87,1.51),(.91,1.37,.62,1.45),
+                            (1.28,1.01,.45,1.43)])
+    m.fixed(INK,surf='dark',rough=.78,texel=1.15)
+    m.lathe([(.65,0),(.70,.13),(.68,.25),(.50,.30),(.46,.23)],18,
+            at=(0,1.52,1.20),rot=(PI/2,0,0))
+    foundry.bronze(m)
+    m.torus(.48,.068,20,6,at=(0,1.52,1.51),rot=(PI/2,0,0))
+    m.fixed(0xa97943,surf='glass',rough=.23,metal=.22,emit=.23,texel=1.3)
+    m.cyl(.42,.42,.04,18,at=(0,1.52,1.49),rot=(PI/2,0,0))
+    for y in (-.22,.20):
+        foundry.casting(m)
+        m.box(.74,.076,.14,at=(0,1.52+y,1.53),rot=(-.17,0,0),bevel=.016)
     # mouth: a dark cavity, a lit gullet, a row of teeth
     m.fixed(INK, surf='dark', rough=0.95, texel=0.3)
     m.box(2.1, 0.5, 1.9, at=(0, 0.4, 0.1), bevel=0)
@@ -401,14 +417,6 @@ def make():
         m.cyl(0.36, 0.36, 0.2, 12, at=(s * 1.52, 1.62, -0.1), rot=(0, 0, PI / 2), bevel=0.04)
     m.vent(texel=1.0)
     m.box(1.6, 0.8, 0.06, at=(0, 1.7, -1.26), bevel=0)
-    # loose freight for a crown, a beacon on a mast
-    crate(m, 1.25, 0.9, 1.25, at=(0.38, 3.12, -0.3), rot=jit(0.2), texel=1.0, braces='fs', top=True)
-    crate(m, 0.78, 0.62, 0.78, at=(-0.72, 3.0, 0.3), rot=jit(0.25), tone=1, texel=0.9, braces='f', top=True)
-    m.darkmetal(texel=0.4)
-    m.strut((0.95, 2.4, -0.95), (1.3, 4.3, -1.2), 0.08, 0.05, 6)
-    m.fixed(0xff5a3a, surf='glow', rough=0.4, emit=1.7, texel=0.5)
-    m.sphere(0.18, 8, 5, at=(1.3, 4.38, -1.2))
-
     m.bone('jaw', 'root', (0, CHY + 4.5, -0.6))
     m.fixed(TEAL, surf='panel', metal=0.35, rough=0.55, texel=1.3)
     m.box(2.5, 0.8, 2.2, at=(0, -0.32, 1.02), bevel=0.12)
@@ -428,4 +436,6 @@ def make():
     for name, s in (('foreL', 1), ('foreR', -1)):
         m.bone(name, 'root', (s * 4.15, CHY + 0.3, 0))
         fore(m, s)
+    m.mat(lod=0)
+    foundry.titan(m)
     return m

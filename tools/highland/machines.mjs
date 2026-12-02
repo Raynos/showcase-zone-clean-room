@@ -14,7 +14,7 @@ const views = {
   welder: { aim: 1.18, distance: 3.82, yaw: -.48, pitch: .11 },
   riveter:{ aim: 1.12, distance: 3.87, yaw: .71, pitch: .21 },
   sentry: { aim: 1.74, distance: 5.90, yaw: -.48, pitch: .09 },
-  foreman:{ aim: 1.99, distance: 7.00, yaw: .45, pitch: .07 },
+  foreman:{ aim: 1.99, distance: 6.50, yaw: -.49, pitch: .10 },
   warden: { aim: 1.67, distance: 6.40, yaw: -.43, pitch: .09 },
   titan:  { aim: 7.35, distance: 27.2, yaw: .37, pitch: .08 },
 };
@@ -37,6 +37,10 @@ try {
     g.player.teleport(x+4,g.groundY(x+4,z+11,1000)+.1,z+11,1.4);
     g.player.invuln=10000;
     g.hideHud=true;
+    g.mobs.manageCamps=()=>{};
+    g.mobs.clear();
+    const adventurers=g.scene.getObjectByName('adventurers');
+    if(adventurers) adventurers.visible=false;
     const style=document.createElement('style');
     style.textContent='body > :not(canvas){visibility:hidden!important}';
     document.head.append(style);
@@ -50,7 +54,7 @@ try {
       const bearing=-0.86;
       rig.root.rotation.y=bearing-v.yaw;
       g.scene.add(rig.root);
-      const pose={time:2,speed:0,action:'idle',t:.38,aimYaw:0,aimPitch:0,charge:0,damage:0,phase:1};
+      const pose={time:kind==='foreman'?11:2,speed:0,action:'idle',t:.38,aimYaw:0,aimPitch:0,charge:0,damage:0,phase:1};
       for(let i=0;i<70;i++)rig.update(1/60,pose);
       const target=g.camera.position.clone().set(x,ground+v.aim,z);
       const pos=target.clone();

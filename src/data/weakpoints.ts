@@ -60,5 +60,5 @@ export const WEAK: Partial<Record<RobotKind, WeakDef[]>> = {
     { name: 'VISOR', bone: 'head', off: [0, 0.3, 0.42], r: 0.32, mult: 1.8, color: EYE },
     { name: 'WHISTLE', bone: 'head', off: [0, 0.13, 0.62], r: 0.2, mult: 2.0, color: VENT },
   ],
-  titan: [{ name: 'HEART', bone: 'chestM', off: [0, 2.25, 0.9], r: 1.3, mult: 1.6, color: EYE }],
+  titan: [{ name: 'HEART', bone: 'chest', off: [0, 2.25, 0.9], r: 1.3, mult: 1.6, color: EYE }],
 };

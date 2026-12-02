@@ -1,6 +1,6 @@
 """
-Foreman Unit 7: the site overseer. A three-metre barrel of a robot in a hi-vis vest and a hard
-hat with a beacon on top, a moustache grille, a whistle clamped in its jaw, a wrench-hammer in
+Foreman Unit 7: the site overseer. A three-metre barrel of a robot in a riveted pressure jacket and a hard
+hat with a beacon on top, a smoked inspection visor, a whistle clamped in its jaw, a wrench-hammer in
 one fist and the day's schedule on a clipboard in the other.
 
 Bones (driven by src/entities/robots/foreman.ts):
@@ -18,7 +18,7 @@ Bones (driven by src/entities/robots/foreman.ts):
         armL               shoulder; upper arm
           foreL            elbow; forearm, fist and the clipboard
         opt_*              variant dressing
-Palette extras set by foreman.ts: top = vest, top2 = hard hat, bottom = trouser plates.
+Palette extras set by foreman.ts: top = jacket, top2 = hard hat, bottom = trouser plates.
 """
 import math
 
@@ -30,10 +30,10 @@ BUILD = dict(ao_dist=0.7, edge_dist=0.06, edge_w=0.009, scale=3.0, chip=0.8)
 
 LEATHER = 0x4a3524
 POUCH = 0x5a4028
-BRASS = 0xd9a441
-TAPE = 0xe8fbff
+BRASS = 0xb29969
+TAPE = 0xc6baa1
 CHROME = 0xd8dde2
-HAZ = 0xffc23a
+HAZ = 0xb3945b
 
 
 def tape(m):
@@ -136,37 +136,33 @@ def make():
     m.steel(texel=0.5)
     m.box(0.03, 0.4, 0.06, at=(0.585, -0.06, 0.16), rot=(0.12, 0, 0), bevel=0.01, lod=1)
     m.box(0.03, 0.1, 0.12, at=(0.585, -0.27, 0.185), rot=(0.12, 0, 0), bevel=0.01, lod=1)
-    # gut and chest in the hi-vis vest, reflective tape round the belly and over the shoulders
-    m.panel('top', texel=1.7)
-    m.box(1.28, 0.62, 0.86, at=(0, 0.58, 0.06), bevel=0.16, seg=2)
-    m.box(1.5, 0.56, 0.84, at=(0, 1.06, 0.0), bevel=0.14, seg=2)
-    tape(m)
-    m.box(1.3, 0.09, 0.88, at=(0, 0.5, 0.06), bevel=0)
-    for s in (-1, 1):
-        m.box(0.1, 0.6, 0.86, at=(s * 0.4, 1.05, 0.0), bevel=0)
-    # shirt front, tie, zip toggles
-    m.steel(texel=0.9)
-    m.box(0.42, 0.7, 0.06, at=(0, 0.98, 0.41), bevel=0.02)
-    m.glow(emit=0.55, texel=0.9)
-    m.box(0.14, 0.5, 0.04, at=(0, 0.92, 0.45), rot=(0.04, 0, 0), bevel=0.015)
-    m.box(0.1, 0.1, 0.04, at=(0, 0.64, 0.46), rot=(0.04, 0, PI / 4), bevel=0.01, lod=1)
-    m.box(0.18, 0.12, 0.06, at=(0, 1.24, 0.44), bevel=0.03)
-    for s in (-1, 1):
-        m.panel('top', texel=0.7)
-        m.box(0.2, 0.26, 0.08, at=(s * 0.25, 1.26, 0.42), rot=(0, 0, s * 0.5), bevel=0.02)
-    # name badge, breast pocket with pens
-    m.fixed(0xffffff, surf='flat', rough=0.6, texel=0.6)
-    m.box(0.26, 0.17, 0.03, at=(-0.52, 1.12, 0.425), bevel=0.008)
-    m.fixed(0x2a2f37, surf='flat', rough=0.7, texel=0.3)
-    m.box(0.18, 0.03, 0.01, at=(-0.52, 1.15, 0.442), bevel=0, lod=1)
-    m.box(0.12, 0.022, 0.01, at=(-0.55, 1.095, 0.442), bevel=0, lod=1)
-    m.fixed(0xd84a2e, surf='flat', rough=0.6, texel=0.3)
-    m.box(0.26, 0.035, 0.032, at=(-0.52, 1.215, 0.425), bevel=0, lod=1)
-    m.paint('body2', texel=0.6)
-    m.box(0.3, 0.2, 0.03, at=(0.52, 1.08, 0.425), bevel=0.008, lod=1)
-    for i, c in enumerate((0xd84a2e, 0x2b9aa8, 0x1c1f24)):
-        m.fixed(c, surf='paint', rough=0.5, texel=0.25)
-        m.cyl(0.022, 0.022, 0.17, 6, at=(0.44 + i * 0.075, 1.2, 0.435), lod=1)
+    # A spun pressure vessel is visible between two riveted jacket panels.
+    # Taper it in at the waist to leave daylight around the hip and shoulders.
+    m.paint('body2',texel=1.45)
+    m.lathe([(.43,.25),(.53,.31),(.60,.48),(.65,.85),(.72,1.12),
+             (.65,1.27),(.34,1.36)],18,scale=(1,1,.71))
+    for side in (-1,1):
+        m.mat(slot='top',surf='leather',rough=.84,metal=.06,texel=1.55)
+        outline=[(.09,1.27),(.29,1.33),(.59,1.20),(.68,.97),(.61,.47),
+                 (.46,.29),(.19,.34),(.08,.75)]
+        m.prism([(side*x,y) for x,y in outline],.15,at=(0,0,.323),
+                rot=(.04,side*.25,0),bevel=.038)
+        foundry.casting(m)
+        m.strut((side*.30,.39,.49),(side*.54,1.14,.415),.036,.05,7)
+        for x,y in ((.19,.45),(.48,.57),(.45,1.12),(.20,1.19)):
+            foundry.bronze(m)
+            m.bolt((side*x,y,.49-.13*x),.028,(0,0,1))
+    # A small mechanical pressure gauge below the neck has an independent
+    # ivory dial, pointer and aged brass rim.
+    foundry.bronze(m)
+    m.cyl(.131,.131,.086,16,at=(0,1.13,.486),rot=(PI/2,0,0))
+    foundry.ceramic(m)
+    m.cyl(.104,.104,.008,16,at=(0,1.13,.532),rot=(PI/2,0,0))
+    foundry.casting(m)
+    m.strut((0,1.13,.540),(.040,1.203,.540),.012,.004,5)
+    for y in (.54,.64,.74,.84):
+        m.paint('body2',texel=.7)
+        m.box(.20,.042,.11,at=(0,y,.423),rot=(-.19,0,0),bevel=.012)
     # shoulders, neck, a back pack with louvres, hot slots, stacks and hoses
     m.paint('body', texel=1.1)
     for s in (-1, 1):
@@ -219,20 +215,23 @@ def make():
     m.bone('head', 'torso', (0, 1.46, 0.06))
     m.mat(slot='steel', surf='panel', metal=0.6, rough=0.45, emit=0, texel=1.4)
     m.box(0.66, 0.56, 0.6, at=(0, 0.3, 0), bevel=0.13)
-    # brow, a dark socket, two slanted eyes
-    m.darkmetal(texel=0.8)
-    m.box(0.66, 0.11, 0.18, at=(0, 0.5, 0.27), rot=(0.25, 0, 0), bevel=0.03)
-    m.fixed(0x0a0d11, surf='dark', rough=0.9, texel=0.5)
-    m.box(0.54, 0.13, 0.02, at=(0, 0.405, 0.297), bevel=0)
-    m.glow(emit=1.6, texel=1.0)
-    for s in (-1, 1):
-        m.box(0.18, 0.07, 0.03, at=(s * 0.16, 0.405, 0.305), rot=(0, 0, -s * 0.2), bevel=0)
-    # moustache grille
-    for s in (-1, 1):
-        m.mat(slot='fixed', surf='vent', color=CHROME, metal=0.85, rough=0.35, emit=0, texel=0.9)
-        m.box(0.32, 0.11, 0.1, at=(s * 0.155, 0.245, 0.35), rot=(0, 0, s * 0.3), bevel=0.03)
-    m.steel(texel=0.4)
-    m.box(0.09, 0.1, 0.1, at=(0, 0.29, 0.345), bevel=0.02, lod=1)
+    # Protective one-piece smoked visor under the brim. Only one slit
+    # and the little glass lens behind it catch the light.
+    foundry.casting(m)
+    m.prism([(-.33,.46),(-.23,.53),(.26,.53),(.34,.46),(.25,.31),(-.25,.31)],
+            .069,at=(0,0,.288),bevel=.021)
+    m.fixed(0x27332e,surf='glass',rough=.22,metal=.38,texel=.8)
+    m.box(.47,.099,.035,at=(0,.412,.339),rot=(-.12,0,0),bevel=.021)
+    m.glow(emit=.39,texel=.7)
+    m.cyl(.043,.043,.021,10,at=(-.139,.41,.359),rot=(PI/2,0,0))
+    foundry.bronze(m)
+    m.torus(.046,.008,12,5,at=(-.139,.41,.374),rot=(PI/2,0,0))
+    for side in (-1,1):
+        foundry.casting(m)
+        m.cyl(.087,.106,.09,12,at=(side*.21,.224,.335),rot=(PI/2,0,0))
+        for y in (-.031,.015,.050):
+            m.steel(texel=.7)
+            m.box(.121,.011,.013,at=(side*.21,.224+y,.388),bevel=.003)
     # ear defenders clipped to the hat
     for s in (-1, 1):
         m.paint('top', texel=0.7)

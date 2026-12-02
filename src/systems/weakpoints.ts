@@ -37,6 +37,7 @@ export class WeakPoints {
     const anchor = new THREE.Object3D();
     anchor.position.set(d.off[0], d.off[1], d.off[2]);
     bone.add(anchor);
+    anchor.updateWorldMatrix(true, false);
     return { def: d, mob: m, anchor };
   }
 
