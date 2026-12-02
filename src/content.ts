@@ -60,7 +60,10 @@ export async function startSystems(game: Game) {
     const pl = game.player;
     pl.setRig(human.makeHumanoid(human.HERO_LOOK));
     const cache = new Map<string, any>();
-    const finish = () => pl.weaponModel?.setForgeTier?.(game.state.up('forge'));
+    const finish = () => {
+      pl.weaponModel?.setForgeTier?.(game.state.up('forge'));
+      pl.rig?.setWorkshopArmor?.(game.state.up('armor'), game.state.up('boots'));
+    };
     const sync = () => {
       const id = game.state.weaponId;
       let m = cache.get(id);

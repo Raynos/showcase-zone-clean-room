@@ -21,7 +21,7 @@ build(m, tier, part, side) writes on the bone the caller has set, one tier's inc
 
 Nothing reaches below the top of the sole stack, so the sole and its ground contact are untouched.
 Everything that crosses the ankle either turns about the joint axis (housing and bearing ring) or
-slides (rod in sleeve); see MOTION at the foot of the file. Near geometry is lod 1; a lod 2 stand-in
+slides (rod in sleeve); the rig aligns the two damper joints each frame. Near geometry is lod 1; a lod 2 stand-in
 is built last. The brush is left changed.
 """
 import math
@@ -156,21 +156,27 @@ def _housing(m, k, lod):
     m.box(0.004, 0.044, 0.02, at=(-k * 0.0845, SOLE_TOP + 0.046, PIVOT_Z - 0.001), rot=(0, 0, k * 0.1), bevel=0.001)
 
 
-def _damper_foot(m):
-    """Tier 3 on the foot: a lug on the back of the counter, the rod, its coil spring and a brass adjusting nut."""
+def _heel_joint(m):
+    # The ball joint stays on the heel counter. The captive plunger above it
+    # turns independently in the socket as the ankle pitches and rolls.
     _steel(m)
-    m.box(0.03, 0.013, 0.02, at=(0, SOLE_TOP + 0.02, ROD_Z + 0.007), bevel=0.002)
-    m.strut((0, SOLE_TOP + 0.02, ROD_Z), (0, 0.06, ROD_Z), 0.0042, seg=8)
-    coil = []
-    y0, y1, turns = SOLE_TOP + 0.03, 0.008, 6.5
-    for i in range(int(turns * 10) + 1):
-        a = i / 10 * 2 * PI
-        coil.append((0.0092 * math.cos(a), y0 + (y1 - y0) * i / (turns * 10), ROD_Z + 0.0092 * math.sin(a)))
+    m.box(.031,.014,.023,at=(0,SOLE_TOP+.023,ROD_Z+.008),bevel=.002)
+    m.sphere(.010,10,7,at=(0,SOLE_TOP+.023,ROD_Z))
+
+
+def _plunger(m):
+    """Piston and coil in their own joint space, along +Y from the heel pin."""
+    _steel(m)
+    m.strut((0,0,0),(0,.105,0),.0042,seg=9)
+    coil=[]
+    for i in range(61):
+        angle=i/10*2*PI
+        coil.append((.0084*math.cos(angle), .009+.084*i/60, .0084*math.sin(angle)))
     _dark(m)
-    m.tube(coil, 0.002, seg=5)
+    m.tube(coil,.00165,seg=5)
     _brass(m)
-    m.strut((0, y0 - 0.006, ROD_Z), (0, y0 - 0.001, ROD_Z), 0.0125, seg=10)
-    m.strut((0, y1 + 0.001, ROD_Z), (0, y1 + 0.009, ROD_Z), 0.012, seg=6)
+    for y in (.005,.094):
+        m.strut((0,y,0),(0,y+.004,0),.011,seg=9)
 
 
 def _shin_brace(m, k, lod):
@@ -199,18 +205,22 @@ def _shin_brace(m, k, lod):
     m.strut((k * 0.02, ya + 0.127, zf + 0.0075), (k * 0.02, ya + 0.167, zf + 0.0075), 0.0022, seg=5)
 
 
-def _damper_shin(m):
-    """Tier 3 on the shin: the brass sleeve the rod runs in, bell-mouthed below, on two steel saddles."""
-    ya = -SK['shin']
-    _brass(m)
-    m.strut((0, ya + 0.046, ROD_Z), (0, ya + 0.162, ROD_Z), 0.0108, seg=12, bevel=0.0015)
-    m.strut((0, ya + 0.03, ROD_Z), (0, ya + 0.047, ROD_Z), 0.0165, 0.0108, seg=12)
-    m.strut((0, ya + 0.162, ROD_Z), (0, ya + 0.17, ROD_Z), 0.008, 0.005, seg=8)
+def _calf_joint(m):
     _steel(m)
-    m.box(0.036, 0.013, 0.034, at=(0, ya + 0.147, -0.111), bevel=0.002)      # to the calf band
-    m.box(0.03, 0.012, 0.034, at=(0, ya + 0.094, -0.107), bevel=0.002)       # onto the boot's ankle strap
-    for y in (0.147, 0.094):
-        for s in (-1, 1): m.bolt((s * 0.011, ya + y + 0.0065, -0.103), 0.003, (0, 1, 0))
+    y = -SK['shin']+.147
+    m.box(.037,.016,.036,at=(0,y,-.111),bevel=.002)
+    m.sphere(.012,10,7,at=(0,y,ROD_Z))
+    for side in (-1,1):
+        m.bolt((side*.012,y+.008,-.104),.003,(0,1,0))
+
+
+def _sleeve(m):
+    """Fixed-length cylinder hanging from the upper pivot, opening toward -Y."""
+    _brass(m)
+    m.strut((0,-.079,0),(0,-.009,0),.011,seg=12,bevel=.0012)
+    m.strut((0,-.086,0),(0,-.078,0),.014,.011,seg=12)
+    _dark(m)
+    m.strut((0,-.009,0),(0,.001,0),.0075,seg=10)
 
 
 def build(m, tier=1, part='foot', side=1):
@@ -226,22 +236,31 @@ def build(m, tier=1, part='foot', side=1):
         elif tier == 2:
             _springs(m, 2)
         else:
-            _damper_foot(m)
+            _heel_joint(m)
     else:
         if tier == 2:
             _shin_brace(m, k, 1)
             _shin_brace(m, k, 2)
         elif tier == 3:
-            _damper_shin(m)
+            _calf_joint(m)
     m.mat(lod=0)
 
 
-# MOTION. The ankle turns about x through the foot bone's origin.
-#  - housing and bearing ring are concentric with that axis, so they turn in each other at any angle.
-#  - counter, strap, leaf springs: all on the foot. The spring eyes stand 0.110 behind the joint at
-#    y = +0.022; toe-down by 25 degrees brings them 0.010 forward, to 0.014 off the boot shaft.
-#  - damper: the rod (foot) stands 0.123 behind the joint, so ankle pitch moves it almost purely along
-#    its length, 0.021 for every 10 degrees. Its tip is 0.030 inside the sleeve mouth at rest. It
-#    stays inside, and inside the bore, from about 14 degrees toe-up to 15 degrees toe-down; past
-#    that the tip leaves the bell mouth (toe-up) or leans through the sleeve wall (toe-down).
-#  - ankle roll and twist are not accommodated: both halves assume a hinge.
+def fit(m):
+    """All fittings share the original boot skeleton and one texture atlas."""
+    for side,sign in B.SIDES:
+        for tier in (1,2,3):
+            for part in (('foot',) if tier == 1 else ('foot','shin')):
+                joint = part+'_'+side
+                name = 'opt_servo%d_%s' % (tier,joint)
+                m.bone(name,joint)
+                build(m,tier,part,sign)
+                if tier == 3:
+                    if part == 'foot':
+                        m.bone('servoRod_'+side,name,(0,SOLE_TOP+.023,ROD_Z))
+                        _plunger(m)
+                    else:
+                        m.bone('servoSleeve_'+side,name,(0,-SK['shin']+.147,ROD_Z))
+                        _sleeve(m)
+        m.bake_groups.append(['servoRod_'+side, 'servoSleeve_'+side])
+    m.mat(lod=0)

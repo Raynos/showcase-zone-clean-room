@@ -100,6 +100,7 @@ function eyeCull(mesh: THREE.Mesh, keep: (cam: THREE.Camera, geo: THREE.BufferGe
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _sole = new THREE.Vector3();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
@@ -425,11 +426,30 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       backMount.add(model.object);
     }
   };
+  const workshopFittings = Object.values(B).flatMap(bone => {
+    const match = /^opt_(plate|servo)([1-5])_/.exec(bone.name);
+    if (!match) return [];
+    bone.scale.setScalar(0);
+    return [{ bone, plate: match[1] === 'plate', tier: Number(match[2]) }];
+  });
+  const dampers = side(name => {
+    const rod = B['servoRod_' + name], sleeve = B['servoSleeve_' + name];
+    return rod && sleeve ? { rod, sleeve } : null;
+  });
+  let plateTier = 0, bootTier = 0;
   const rig: HumanoidDevRig = {
     root,
     sockets: { handR: grip[R], handL: grip[L], back, head: headSock, chest, hips },
     materials: clothMat ? [mat, clothMat, ...fpMats] : [mat, ...fpMats],
     weapon: null,
+    setWorkshopArmor(plates, boots) {
+      if (plates === plateTier && boots === bootTier) return;
+      plateTier = plates;
+      bootTier = boots;
+      for (const fitting of workshopFittings) {
+        fitting.bone.scale.setScalar(fitting.tier <= (fitting.plate ? plates : boots) ? 1 : 0);
+      }
+    },
     setShadow(on) { shadowOn = on; if (!on) inst.mesh.castShadow = false; },
     setDetail(on) { detailOn = on; if (lenses) lenses.visible = on; },
     stats: { meshes, tris },
@@ -559,6 +579,19 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         foot[s].quaternion.copy(_q3.copy(_q2).invert());
         if (stance) foot[s].quaternion.multiply(stance.tilt[s]);
         foot[s].quaternion.multiply(P.footQ[s]);
+        const damper = dampers[s];
+        if (bootTier >= 3 && damper) {
+          // In shin space, both eyes pivot along the line from heel to calf.
+          _a.copy(damper.rod.position).applyQuaternion(foot[s].quaternion).add(foot[s].position);
+          _b.copy(damper.sleeve.position).sub(_a);
+          const span = _b.length();
+          _b.normalize();
+          damper.sleeve.quaternion.setFromUnitVectors(UP, _b);
+          _b.applyQuaternion(_q3.copy(foot[s].quaternion).invert());
+          damper.rod.quaternion.setFromUnitVectors(UP, _b);
+          // The rest rod is 105 mm; its tip stays 4 mm inside the 86 mm sleeve.
+          damper.rod.scale.y = Math.max(0.004, span - 0.082) / 0.105;
+        }
       }
       // on the wire, the trolley's handle lies through both fists (first-person arms only)
       if (zipBar) {

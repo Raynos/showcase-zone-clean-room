@@ -7,14 +7,14 @@ with a navy yoke, collar, side panels and arm bands, slate shoulder plates, a ru
 trousers with a thigh pouch and knee guards, and cuffed steel-toed boots. Gloves with
 leather bracers and a wrist computer are what first person looks at.
 
-Bones: see people/base.py. No optional pieces: the hero wears all of it.
+The base skeleton comes from people/base.py. The workshop fits the optional armour and boots.
 """
 import math
 
 import numpy as np
 
 from lib.kit import Model, PI, SLOTS
-from people import base as B, rook_hair
+from people import base as B, plate_lining, rook_hair, servo_boots
 from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, Y_THIGH
 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
@@ -431,6 +431,8 @@ def make():
     toolbelt(m)
     leg_gear(m)
     riding_coat(m)
+    plate_lining.build(m)
+    servo_boots.fit(m)
     B.head(m)
     B.eyes(m)
     rook_hair.build(m)

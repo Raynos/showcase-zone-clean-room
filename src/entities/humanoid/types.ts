@@ -208,6 +208,8 @@ export interface HumanoidRig {
   materials: WorldMaterial[];
   /** Parent a weapon model into the right place for its kind (in hand when pose.drawn, on the back otherwise). */
   setWeapon(model: WeaponModel | null): void;
+  /** Wear the plate courses and spring boots fitted at the tinker. */
+  setWorkshopArmor?(plates: number, boots: number): void;
   /** The weapon that is part of this body's own model, already set (adventurers), or null. */
   weapon?: WeaponModel | null;
   /** Whether the body throws a sun shadow (default on). A crowd lets only its nearest. */
