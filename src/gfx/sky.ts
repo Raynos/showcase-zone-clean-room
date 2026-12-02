@@ -146,7 +146,7 @@ export class Sky {
             // clouds across the sky from the sun are lit full on; toward it they are seen from behind
             float front = 0.5 - 0.5 * dot(dh, normalize(uSunDir.xz + 1e-4));
             vec2 scroll = vec2(uTime * 0.0032, uTime * 0.0018);
-            // --- cirrus: long combed streaks far above the cumulus, the first thing the low sun colours
+            // --- cirrus: patches of wind-sheared ice high above the cumulus, the first thing the low sun colours
             if (uCirrus > 0.01) {
               vec2 cv = d.xz / (hc + 0.21);
               cv = vec2(cv.x * 0.8 + cv.y * 0.6, cv.y * 0.8 - cv.x * 0.6);
@@ -154,14 +154,14 @@ export class Sky {
               // individual ice filaments thin to nothing at the edge of the field.
               vec2 patchUV = cv * 0.39 + scroll * 0.4;
               vec2 warp = texture2D(uNoise, patchUV).rg - 0.5;
-              vec2 fil = cv * vec2(0.45, 3.7) + vec2(warp.y * 0.23, warp.x * 0.82) + scroll;
+              vec2 fil = cv * vec2(0.53, 1.75) + vec2(warp.y * 0.42, warp.x * 1.16) + scroll;
               float strands = texture2D(uNoise, fil).g * 0.64 +
                 texture2D(uNoise, fil * vec2(1.8, 2.7) + warp.yx * 0.13).g * 0.36;
               float humidity = texture2D(uNoise, patchUV + vec2(0.56, 0.28)).r;
-              float ice = smoothstep(0.46, 0.76, strands) * smoothstep(0.35, 0.72, humidity);
+              float ice = smoothstep(0.41, 0.80, strands) * smoothstep(0.49, 0.74, humidity);
               vec3 cic = mix(uCloudLit, uSunColor, 0.44 * uSunset)
                 + vec3(0.5, 0.65, 0.9) * moonGlow * uNight;
-              col = mix(col, cic, ice * uCirrus * 0.40 * smoothstep(0.015, 0.24, h));
+              col = mix(col, cic, ice * uCirrus * mix(0.12, 0.23, uSunset) * smoothstep(0.045, 0.28, h));
             }
             // --- the deck: overcast, rain and storm. Seen from underneath a cloud layer is dark where it
             // is thick and pale where it thins, and each roll of it catches the light along one edge.
