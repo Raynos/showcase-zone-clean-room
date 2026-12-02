@@ -121,7 +121,7 @@ function greatStack(c: Ctx) {
       g.box(5.54, 0.75, 0.045, { at: [0, 0, 0.095], color: 0x475654, col: 'none' });
       g.push().translate(0, 0, 0.13); pixelText(g, 'THE GREAT STACK', 0.073, { color: CHALK }); g.pop();
     });
-    g.at(-3.2, 0, 4.5, 0, () => crateSteps(g, r, 6, 1.5));
+    g.at(-3.2, 0, 5.04, 0, () => crateSteps(g, r, 6, 1.5));
     // The upper flight starts beside the top of the first one. Its gallery is
     // supported from the plinth and meets the upper floor along its east face.
     for (const z of [-2.7, 0.68, 4.08]) {
@@ -130,7 +130,7 @@ function greatStack(c: Ctx) {
     }
     g.box(1.48, 0.18, 7.90, { at: [4.83, 5.91, 0.98], color: 0x948067, layer: T.PLANKS, col: true });
     for (const x of [4.23, 5.43]) g.box(0.18, 0.28, 7.90, { at: [x, 5.70, 0.98], color: OAK, layer: T.TIMBER, col: 'none' });
-    g.box(0.24, 0.16, 1.06, { at: [4.01, 5.92, 4.38], color: 0x948067, layer: T.PLANKS, col: true });
+    g.box(0.24, 0.16, 1.05, { at: [4.01, 5.92, 4.70], color: 0x948067, layer: T.PLANKS, col: true });
     g.box(2.75, 0.16, 1.22, { at: [3.45, 10.92, -2.01], color: 0x948067, layer: T.PLANKS, col: true });
     for (const z of [-2.48, -1.55]) g.box(2.75, 0.23, 0.15, { at: [3.45, 10.725, z], color: OAK, layer: T.TIMBER, col: 'none' });
     g.at(4.83, 6, 3.49, Math.PI / 2, () => crateSteps(g, r, 5, 1.3));
@@ -143,7 +143,7 @@ function greatStack(c: Ctx) {
   c.anchor('vista_stack', vx, base + 6.05, vz, yaw);
   const [cx, cz] = rel(x, z, yaw, 1.10, -0.90);
   c.anchor('chest_stack', cx, base + 11.05, cz, yaw + 2.2);
-  const [gx, gz] = rel(x, z, yaw, 3.2, 4.48);
+  const [gx, gz] = rel(x, z, yaw, 3.2, 5.04);
   c.anchor('cog_stack', gx, base + 7.2, gz);
   c.anchor('L1', x, base, z);
 }

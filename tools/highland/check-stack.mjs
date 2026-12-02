@@ -10,7 +10,7 @@ async function climb(G) {
   const c = Math.cos(vista.yaw), s = Math.sin(vista.yaw);
   const world = (x, z) => [base.x + x * c + z * s, base.z - x * s + z * c];
   const result = window.stackRun = { landings: [], cog: false, opened: false };
-  G.clearMobs(); G.noCamps(); G.place(...world(-4.65, 4.5), 0, base.y); G.god();
+  G.clearMobs(); G.noCamps(); G.place(...world(-4.65, 5.04), 0, base.y); G.god();
   await G.frames(20);
   async function walk(x, z, height) {
     const [gx, gz] = world(x, z);
@@ -31,7 +31,7 @@ async function climb(G) {
     }
     throw Error('Failed to land at '+[x,z,height]+' from '+JSON.stringify(p.pos)+' after '+JSON.stringify(result.landings));
   }
-  for (let n = 0; n < 7; n++) await walk(-3.2 + 1.1 * n, 4.5, (n + 1) * 6 / 7);
+  for (let n = 0; n < 7; n++) await walk(-3.2 + 1.1 * n, 5.04, (n + 1) * 6 / 7);
   result.cog = g.state.found('cog_b1_0');
   await walk(4.70, 4.50, 6);
   for (let n = 0; n < 6; n++) await walk(4.83, 3.49 - 1.1 * n, (n + 1) * 5 / 6 + 6);
