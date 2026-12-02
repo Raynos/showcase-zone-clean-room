@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { refineScan } from '../gfx/paint-stream';
 import { loadstats } from '../core/loadstats';
 import { Rng, lerp, smooth } from '../core/util';
 import type { Game } from '../game';
@@ -119,6 +120,8 @@ async function fetchCliffs() {
   const job = loadstats.begin(path, 'models', 'coastal cliff');
   try {
     const { scene } = await sharedLoader().loadAsync(path, (e) => job.progress(e.loaded, e.total));
+    const near = scene.getObjectByName('Cliff') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    refineScan(near.material, path);
     job.end(true);
     return scene;
   } catch (err) {

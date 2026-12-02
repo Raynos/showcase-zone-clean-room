@@ -46,3 +46,8 @@ for im in bpy.data.images:
 bpy.ops.export_scene.gltf(filepath=str(dest),export_format='GLB',export_image_format='WEBP',
                           export_image_quality=80,export_draco_mesh_compression_enable=True,
                           export_draco_position_quantization=13,export_draco_texcoord_quantization=12)
+
+# Place the full scan paint beside the GLB for the post-start detail pass.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scan_paint import stage_maps
+stage_maps(dest)

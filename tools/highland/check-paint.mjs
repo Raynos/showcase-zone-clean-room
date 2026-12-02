@@ -19,7 +19,9 @@ function materialPaint() {
   const files = new Map();
   game.scene.traverse(object => {
     for (const m of [object.material].flat().filter(Boolean)) {
-      for (const tex of [m.map, m.map2?.value, m.uniforms?.uTuft?.value]) {
+      const uniforms = game.renderer.gl.properties.get(m).uniforms;
+      for (const tex of [m.map, m.normalMap, m.roughnessMap, m.map2?.value, m.uniforms?.uTuft?.value,
+        uniforms?.uExposureColor?.value, uniforms?.uExposureNormal?.value]) {
         if (!tex?.image?.src) continue;
         const image = tex.image;
         const path = new URL(image.src).pathname;
@@ -35,13 +37,16 @@ try {
   await page.open(base.href);
   await until('!!window.game?.started && !!navigator.serviceWorker?.controller', 'installation');
   const snapshot = '(' + materialPaint + ')()';
-  const checkFull = `Object.keys(${snapshot}).some(p=>p.endsWith('/models/rook.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/highland-range.webp')) && !Object.keys(${snapshot}).some(p=>p.includes('/preview/'))`;
+  const checkFull = `Object.keys(${snapshot}).some(p=>p.endsWith('/models/rook.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/tex/highland-range.webp')) && Object.keys(${snapshot}).some(p=>p.endsWith('/world/fieldstone-map.webp')) && !Object.keys(${snapshot}).some(p=>p.includes('/preview/'))`;
   await until(checkFull, 'full-resolution paint online');
   const online = await page.eval(snapshot);
   const saved = await page.eval(`(async () => {
     const key = (await caches.keys()).find(k=>k.startsWith('cratefall-'));
     return (await (await caches.open(key)).keys()).map(r=>new URL(r.url).pathname);
   })()`);
+  for (const scan of ['fieldstone-map','fieldstone-normalMap','fieldstone-roughnessMap','coastal-cliff-map','coastal-cliff-normalMap']) {
+    assert(saved.some(p => p.endsWith('/world/'+scan+'.webp')), 'Missing offline scan '+scan);
+  }
   assert(saved.some(p => p.endsWith('/tex/meadow-stems.webp')));
   assert(saved.some(p => p.endsWith('/tex/preview/meadow-stems.webp')));
   await page.send('Network.clearBrowserCache');
@@ -50,7 +55,8 @@ try {
   await until('!!window.game?.started', 'offline launch');
   await until(checkFull, 'full-resolution paint offline');
   const offline = await page.eval(snapshot);
-  for (const suffix of ['/models/rook.webp', '/models/odell.webp', '/tex/highland-range.webp', '/tex/highland-flags.webp']) {
+  for (const suffix of ['/models/rook.webp', '/models/odell.webp', '/tex/highland-range.webp', '/tex/highland-flags.webp',
+    '/models/world/fieldstone-map.webp', '/models/world/fieldstone-normalMap.webp', '/models/world/fieldstone-roughnessMap.webp']) {
     const key = Object.keys(online).find(p => p.endsWith(suffix));
     assert(key, 'Missing live material ' + suffix);
     assert(online[key] > 384 && offline[key] === online[key], 'Full paint size on ' + suffix);

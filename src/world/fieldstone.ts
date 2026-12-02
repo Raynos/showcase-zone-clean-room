@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { refineScan } from '../gfx/paint-stream';
 import { loadstats } from '../core/loadstats';
 import { fbm, Rng } from '../core/util';
 import { CAMPS, ELITES } from '../data/enemies';
@@ -22,6 +23,7 @@ export function loadFieldstone() {
       const { scene } = await sharedLoader().loadAsync(url, event => job.progress(event.loaded, event.total));
       surface = scene.getObjectByName('Fieldstone') as Stone;
       footing = scene.getObjectByName('Footing') as Stone;
+      if (surface) refineScan(surface.material, url);
       job.end(!!surface && !!footing);
     } catch {
       job.end(false);
