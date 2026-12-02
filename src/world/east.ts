@@ -15,6 +15,7 @@ import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGa
 import { TransferLift } from './transferlift';
 import { freightGateFrame, freightGateLift } from './freightgate';
 import { ShiftBell, shiftBellFrame } from './shiftbell';
+import { court3Backdrop, court3Threshold } from './court3';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
@@ -154,6 +155,7 @@ export function buildEast(game: Game) {
         split('z', hs, ci === 0);                  // south: entrance on court A only
         split('x', hs, ci > 0);                    // east: door toward the previous court
         if (ci === 2) split('x', -hs, false);      // far west end
+        if (ci === 2) { g.at(hs, 0, 0, Math.PI / 2, () => court3Threshold(g)); g.at(-hs, 0, 0, Math.PI / 2, () => court3Backdrop(g)); }
         // Each court's machinery sits on its closed north wall. The centre stays open for the spawns.
         g.at(0,0,-hs,0,()=>{
           if(ci===0){
