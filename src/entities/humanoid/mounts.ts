@@ -10,51 +10,19 @@
  */
 import * as THREE from 'three';
 import { clamp, clamp01, damp, lerp, smooth } from '../../core/util';
-import { Geo, type PrimOpts } from '../../gfx/geo';
-import { WorldMaterial } from '../../gfx/material';
+import { Geo } from '../../gfx/geo';
 import { instantiate } from '../../gfx/models';
 import { rigidSkin, type RigidPart } from './rigid';
 import { T } from '../../gfx/textures';
 import { horseCycleHz } from './anim';
-import { addHorseBody, addHorseLowerLeg, addHorseNeck, BAY, bindHorseLegs } from './horse-art';
+import { addHorseBody, addHorseHead, addHorseLowerLeg, addHorseMane, addHorseTail, addSaddlePad, bindHorseSkin, horseMaterial } from './horse-art';
 import { solve2 } from './ik';
 import { cbox } from './shapes';
 import type { HorsePose, HorseRig, HoverboardRig } from './types';
 
 const PI = Math.PI, TAU = PI * 2;
-const CREAM = 0xcab99a, MANE = 0x41332d, SADDLE_CLOTH = 0x765143, LEATHER = 0x503b2d;
+const LEATHER = 0x503b2d;
 const frac = (v: number) => v - Math.floor(v);
-
-/** Partial surface of revolution about +Z (saddle blanket, straps). */
-function shell(g: Geo, profile: Array<[number, number]>, halfArc: number, o: Record<string, unknown>) {
-  const lg = new THREE.LatheGeometry(profile.map((p) => new THREE.Vector2(p[0], p[1])), 10, PI - halfArc, halfArc * 2);
-  g.add(lg, { rot: [PI / 2, 0, 0], ...o });
-  lg.dispose();
-}
-
-/** Sections through the barrel or skull, running from rump to chest or poll to muzzle. */
-function horseSurface(g: Geo, sections: Array<[z: number, width: number, bottom: number, top: number]>, opts: PrimOpts) {
-  const points: number[] = [], indices: number[] = [];
-  const around = 24;
-  for (const [z, width, bottom, top] of sections) {
-    for (let i = 0; i < around; i++) {
-      const a = TAU * i / around;
-      points.push(width * Math.cos(a), (top + bottom) * .5 + (top - bottom) * .5 * Math.sin(a), z);
-    }
-  }
-  for (let k = 0; k + 1 < sections.length; k++) for (let i = 0; i < around; i++) {
-    const a = k * around + i, b = k * around + (i + 1) % around;
-    indices.push(a,b,a+around,b,b+around,a+around);
-  }
-  const last = (sections.length - 1) * around;
-  for (let i = 1; i < around - 1; i++) indices.push(0,i+1,i,last,last+i,last+i+1);
-  const surface = new THREE.BufferGeometry();
-  surface.setAttribute('position', new THREE.Float32BufferAttribute(points,3));
-  surface.setIndex(indices);
-  surface.computeVertexNormals();
-  g.add(surface,opts);
-  surface.dispose();
-}
 
 const _a = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _bq = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -62,7 +30,7 @@ const _bq = new THREE.Quaternion(), _e = new THREE.Euler();
 interface Leg { upper: THREE.Bone; lower: THREE.Group; joint: THREE.Vector3; l1: number; l2: number; front: boolean; side: number; z0: number }
 
 export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number } } {
-  const mat = new WorldMaterial({ rim: true });
+  const mat = horseMaterial();
   const root = new THREE.Group();
   let tris = 0, meshes = 0;
   // every part is bound whole to the group it hangs from and the lot is drawn as one skinned mesh
@@ -74,18 +42,14 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   // ---- body
   const body = new THREE.Group(); body.position.set(0, BY, 0); root.add(body);
   const bg = G();
-  bg.mat(BAY, T.FLAT);
   const legSkin = addHorseBody(bg);
   // blanket, girth, saddle
-  shell(bg, [[0.378, -0.33], [0.384, 0], [0.378, 0.33]], 1.75, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: SADDLE_CLOTH, layer: T.CANVAS, uvScale: 3 });
-  shell(bg, [[0.384, -0.36], [0.386, -0.31]], 1.78, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: CREAM, layer: T.CANVAS });
-  shell(bg, [[0.386, 0.31], [0.384, 0.36]], 1.78, { scale: [0.9, 1, 1], at: [0, 0, -0.02], color: CREAM, layer: T.CANVAS });
-  bg.cyl(0.371, 0.371, 0.07, 12, { at: [0, 0, 0.14], rot: [PI / 2, 0, 0], scale: [0.9, 1, 1], color: LEATHER, layer: T.FLAT });
+  addSaddlePad(bg);
   bg.sphere(0.23, 8, 4, { at: [0, 0.345, -0.03], scale: [0.95, 0.36, 1.25], color: LEATHER, layer: T.FLAT });
-  bg.sphere(0.075, 6, 4, { at: [0, 0.43, 0.22], scale: [1, 1.1, 0.8], color: shadeC(LEATHER, 1.25), layer: T.FLAT });
-  bg.sphere(0.15, 6, 4, { at: [0, 0.41, -0.27], scale: [1.25, 0.6, 0.45], color: shadeC(LEATHER, 1.25), layer: T.FLAT });
+  bg.sphere(0.075, 6, 4, { at: [0, 0.43, 0.22], scale: [1, 1.1, 0.8], color: 0x624735, layer: T.FLAT });
+  bg.sphere(0.15, 6, 4, { at: [0, 0.41, -0.27], scale: [1.25, 0.6, 0.45], color: 0x624735, layer: T.FLAT });
   // stirrup leathers
-  for (const k of [-1, 1]) bg.box(0.02, 0.4, 0.06, { at: [k * 0.345, 0.12, 0.06], rot: [0, 0, k * -0.12], color: LEATHER, layer: T.FLAT });
+  for (const k of [-1, 1]) bg.box(0.02, 0.4, 0.06, { at: [k * 0.36, 0.12, 0.06], rot: [0, 0, k * -0.12], color: LEATHER, layer: T.FLAT });
   // Soft panniers and a rolled wool blanket secured behind the cantle.
   for (const k of [-1, 1]) {
     cbox(bg, 0.12, 0.27, 0.32, 0.03, { at: [k * 0.375, 0.07, -0.4], rot: [0, 0, k * -0.14], color: 0x75634c, layer: T.CANVAS, uvScale: .9 });
@@ -105,57 +69,23 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   const saddle = new THREE.Object3D(); saddle.position.set(0, 0.425, -0.03); body.add(saddle);
 
   // ---- neck / head / mane
-  const neck = new THREE.Group(); neck.position.set(0, 0.17, 0.56); body.add(neck);
-  const ng = G();
-  ng.mat(BAY, T.FLAT);
-  addHorseNeck(ng);
-  add(ng, neck);
+  const neck = new THREE.Bone(); neck.position.set(0, 0.17, 0.56); body.add(neck);
   const mane = new THREE.Group(); mane.position.set(0, 0.36, -0.2); neck.add(mane);
   const mg = G();
-  for (let i=0; i<20; i++) {
-    const u=i/19, y=-.35+u*.73;
-    const drop=.105+.04*Math.sin(i*2.35);
-    const z=.012+.070*u;
-    // Locks lie down the crest and fall over the near side of the neck.
-    mg.tube([[.005,y,z],[.041,y-.022,z-.012],[.084,y-.060,z+.002],
-      [.098+.016*Math.sin(i),y-drop,z+.032]],.016,5,{color:shadeC(MANE,.79+.19*(i%3)),div:6});
-  }
+  addHorseMane(mg);
   add(mg, mane);
   const head = new THREE.Group(); head.position.set(0, 0.74, 0.03); neck.add(head);
   const hg = G();
-  hg.mat(BAY, T.FLAT);
-  horseSurface(hg,[[-.09,.055,-.007,.106],[-.057,.109,-.075,.141],[.018,.142,-.124,.146],
-    [.094,.139,-.146,.126],[.16,.114,-.121,.112],[.262,.093,-.103,.086],
-    [.37,.079,-.100,.041],[.438,.086,-.119,.031],[.494,.077,-.120,.013],
-    [.531,.054,-.099,-.017]],{grad:.82});
-  for (const k of [-1, 1]) {
-    hg.cone(0.045, 0.15, 5, { at: [k * 0.075, 0.165, -0.03], rot: [-0.25, 0, k * -0.3], scale: [1, 1, 0.6] });
-    hg.cone(0.028, 0.1, 4, { at: [k * 0.075, 0.155, -0.018], rot: [-0.25, 0, k * -0.3], scale: [1, 1, 0.5], color: 0xe0a890 });
-    hg.sphere(0.03, 5, 3, { at: [k * 0.122, 0.046, 0.132], scale: [0.6, 1.1, 1], color: 0x17120f });
-    hg.sphere(0.008, 4, 3, { at: [k * 0.135, 0.054, 0.138], color: 0xc4b8a6 });
-    hg.sphere(0.016, 5, 3, { at: [k * 0.063, -0.040, 0.506], scale: [1, 1.2, 0.6], color: 0x17120f });
-    // bridle cheek strap
-    hg.box(0.012, 0.03, 0.26, { at: [k * 0.122, -0.03, 0.2], rot: [0.12, k * -0.12, 0], color: LEATHER, layer: T.FLAT });
-  }
-  hg.torus(0.108, 0.014, 4, 10, { at: [0, -0.037, 0.375], scale: [0.82, 1, 1], color: LEATHER, layer: T.FLAT });
-  hg.torus(0.158, 0.014, 4, 10, { at: [0, -0.02, 0.06], rot: [0.5, 0, 0], scale: [0.86, 1.05, 1], color: LEATHER, layer: T.FLAT });
-  // forelock
-  hg.cone(0.06, 0.2, 5, { at: [0, 0.15, 0.1], rot: [1.9, 0, 0], scale: [1, 1, 0.6], color: MANE });
-  hg.cone(0.05, 0.16, 5, { at: [0.04, 0.16, 0.04], rot: [1.5, 0.5, 0], scale: [1, 1, 0.6], color: shadeC(MANE, 0.9) });
+  addHorseHead(hg);
   add(hg, head);
 
   // ---- tail
   const tail1 = new THREE.Group(); tail1.position.set(0, 0.2, -0.8); body.add(tail1);
-  const tg1 = G(); tg1.mat(MANE, T.FLAT);
-  tg1.sphere(0.075, 6, 4, { color: BAY });
-  tg1.sphere(0.1, 7, 4, { at: [0, -0.2, 0], scale: [0.8, 2.3, 0.75] });
-  tg1.sphere(0.08, 6, 4, { at: [0.03, -0.24, 0.02], scale: [0.8, 2.2, 0.7], color: shadeC(MANE, 0.88) });
+  const tg1 = G();
+  const tailFirst = parts.reduce((n,p) => n + p.geo.getAttribute('position').count, 0);
+  const tailRows = addHorseTail(tg1, tailFirst);
   add(tg1, tail1);
-  const tail2 = new THREE.Group(); tail2.position.set(0, -0.4, 0); tail1.add(tail2);
-  const tg2 = G(); tg2.mat(shadeC(MANE, 0.95), T.FLAT);
-  tg2.sphere(0.105, 7, 4, { at: [0, -0.2, 0], scale: [0.85, 2.7, 0.75] });
-  tg2.sphere(0.075, 6, 4, { at: [-0.03, -0.3, 0.01], scale: [0.8, 2.6, 0.7], color: shadeC(MANE, 0.86) });
-  add(tg2, tail2);
+  const tail2 = new THREE.Bone(); tail2.position.set(0, -.4, 0); tail1.add(tail2);
 
   // ---- legs (IK in root space)
   const legs: Leg[] = [];
@@ -179,7 +109,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   let lastBob = 0, lastBobV = 0, airK = 0, yaw = 0, started = false, moveK = 0;
 
   const horseMesh = rigidSkin(parts, mat, new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.6));
-  bindHorseLegs(horseMesh, body, legs, legSkin);
+  bindHorseSkin(horseMesh, body, legs, neck, legSkin, tail1, tail2, tailRows);
   root.add(horseMesh);
   meshes = 1;
 
@@ -272,12 +202,6 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   };
   rig.update(0, { time: 0, speed: 0, vy: 0, grounded: true, turn: 0, rear: 0 });
   return rig;
-}
-
-const _col = new THREE.Color();
-function shadeC(c: number, k: number): number {
-  _col.setHex(c);
-  return (Math.min(255, Math.round(_col.r * k * 255)) << 16) | (Math.min(255, Math.round(_col.g * k * 255)) << 8) | Math.min(255, Math.round(_col.b * k * 255));
 }
 
 export function makeHoverboard(): HoverboardRig & { stats: { meshes: number; tris: number } } {
