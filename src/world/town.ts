@@ -17,6 +17,7 @@ import { civicRoof } from './civic-roof';
 import { civicPorch } from './civic-porch';
 import { clockHouse, CLOCK_EAVES } from './clock-house';
 import { armouryHouse } from './armoury-house';
+import { armouryCounter } from './armoury-counter';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -621,51 +622,13 @@ function tree(c: Ctx, x: number, z: number, s: number, kind: 'ember' | 'poplar' 
   c.chunks.solid(x, z).colCyl(0.3 * s, 3, { at: [x, y + 1.5, z] });
 }
 
-/** A sword on a rack: blade up, in the XY plane. */
-function swordProp(g: Geo, x: number, y: number, z: number, rz: number, len = 1.1) {
-  g.push().translate(x, y, z).rotateZ(rz);
-  g.box(0.09, len, 0.03, { at: [0, len / 2 + 0.14, 0], color: 0xcfd6de, layer: T.METAL, col: 'none' });
-  g.box(0.34, 0.06, 0.06, { at: [0, 0.12, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-  g.box(0.06, 0.24, 0.05, { at: [0, 0, 0], color: 0x5a3a24, col: 'none' });
-  g.pop();
-}
-
 function weaponsShop(c: Ctx) {
   const x = -48, d = 10, z = -FRONT - d / 2;
   const g = c.chunks.solid(x, z);
   g.at(x, 0, z, 0, () => {
     registerHouse(c, g, armouryHouse(g, c.r));
-    const zf = d / 2, zb = zf - 2.7;
-    // counter
-    g.box(6.6, 1.0, 0.75, { at: [-1.2, 0.62, zf - 0.75], color: 0xb07a45, layer: T.PLANKS, uvScale: 1.1, col: true, grad: 0.8 });
-    g.box(6.9, 0.09, 0.95, { at: [-1.2, 1.16, zf - 0.75], color: 0xc49052, layer: T.PLANKS, uvScale: 0.6, col: 'none' });
-    g.box(0.08, 0.7, 0.03, { at: [-3.2, 1.22, zf - 0.7], rot: [PI / 2, 0.5, 0], color: 0xcfd6de, layer: T.METAL, col: 'none' });
-    g.box(0.07, 0.5, 0.03, { at: [-2.5, 1.22, zf - 0.8], rot: [PI / 2, -0.3, 0], color: 0xcfd6de, layer: T.METAL, col: 'none' });
-    g.ico(0.22, 1, { at: [0.4, 1.36, zf - 0.75], scale: [1, 0.85, 1.1], color: PAL.steel, layer: T.METAL, col: 'none' });
-    g.box(0.6, 0.3, 0.4, { at: [1.5, 1.35, zf - 0.75], color: 0xc9955a, layer: T.CRATE, uv: 'fit', col: 'none' });
-    // rack wall
-    g.box(7.4, 2.0, 0.1, { at: [-0.9, 2.0, zb + 0.1], color: 0x9a6f44, layer: T.PLANKS, uvScale: 1.0, emit: 0.14, col: 'none' });
-    for (let i = 0; i < 4; i++) swordProp(g, -4.0 + i * 0.62, 1.25, zb + 0.14, i % 2 ? 0.08 : -0.06, 1.0 + (i % 3) * 0.14);
-    for (let i = 0; i < 2; i++) {
-      g.cyl(0.52, 0.52, 0.08, 12, { at: [-0.7 + i * 1.35, 2.15, zb + 0.16], rot: [PI / 2, 0, 0], color: i ? PAL.teal : PAL.orange, layer: T.PLANKS, uvScale: 1, col: 'none' });
-      g.torus(0.52, 0.05, 4, 14, { at: [-0.7 + i * 1.35, 2.15, zb + 0.18], color: BRASS, layer: T.BRASS, col: 'none' });
-      g.ico(0.12, 0, { at: [-0.7 + i * 1.35, 2.15, zb + 0.24], color: BRASS, layer: T.BRASS, flat: true, col: 'none' });
-    }
-    for (let i = 0; i < 2; i++) {
-      g.torus(0.62, 0.035, 4, 10, { at: [1.75 + i * 0.55, 2.0, zb + 0.14], rot: [0, 0, -PI / 2], arc: PI, color: 0x8a5a34, col: 'none' });
-      g.box(0.015, 1.24, 0.015, { at: [1.75 + i * 0.55, 2.0, zb + 0.14], color: 0xe8e0cc, col: 'none' });
-    }
-    // spear barrel, armour stand, crates
-    barrel(g, 0.9, { x: 3.9, z: zf - 1.0, y: 0.12 });
-    for (let i = 0; i < 4; i++) {
-      g.cyl(0.03, 0.03, 2.3, 5, { at: [3.9 + (i - 1.5) * 0.12, 1.75, zf - 1.0 + (i % 2) * 0.12], rot: [0.08 * (i - 1.5), 0, 0.06 * (i - 1.5)], color: 0x9a6a3c, col: 'none' });
-      g.cone(0.07, 0.3, 4, { at: [3.9 + (i - 1.5) * 0.2, 3.0, zf - 1.0 + (i % 2) * 0.12 + 0.09 * (i - 1.5)], color: 0xcfd6de, layer: T.METAL, col: 'none' });
-    }
-    g.box(0.1, 1.5, 0.1, { at: [3.6, 0.87, zb + 0.6], color: 0x6e4a2a, col: 'none' });
-    bbox(g, 0.75, 0.8, 0.42, { at: [3.6, 1.55, zb + 0.6], bevel: 0.1, color: PAL.steel, layer: T.METAL, uvScale: 1, col: 'none' });
-    g.ico(0.2, 1, { at: [3.6, 2.2, zb + 0.6], color: PAL.steel, layer: T.METAL, col: 'none' });
-    g.box(0.8, 0.14, 0.44, { at: [3.6, 1.2, zb + 0.6], color: PAL.orangeDeep, layer: T.CANVAS, col: 'none' });
-    const p = wpos(g, -1.2, 0, zf - 1.75);
+    for (const [lx, ly, lz] of armouryCounter(g)) addLantern(c, g, lx, ly, lz, 0xffc88f);
+    const p = wpos(g, -1.2, 0, d / 2 - 1.75);
     npc(c, 'weapons', 'Weaponsmith', p[0], p[2], 0);
   });
 }
