@@ -84,6 +84,10 @@ Through the arch from Court II, a recessed fanlight and iron doors face the play
 
 The approach was also tested from inside Court II at both gateposts during waves three and four. The closest enemy centre stayed 3.60 m from a pier. With movement held west after wave four, the gate opened at 0.3 seconds and the player crossed into the fifth wave at 3.8 seconds. Six follow-camera views kept the targets visible. Court II’s existing movement boundary still leaves a strip near the gate where melee enemies cannot follow the player.
 
+### Melee contact
+
+On a successful melee hit, the game tests the blade against the posed robot mesh to place the metal filings. When a wide swing scores beside the blade, it looks from the guard toward the target for the surface facing the player. On a staged Pallet Jack fight, the six sampled contacts from a three-hit sword string, charged sword blow and two spear thrusts landed 6–18 mm from the rendered triangles. [Sword combination](../media/combat/sword-string-d.jpg) · [Charged sword hit](../media/combat/sword-heavy-p.jpg) · [Spear thrust](../media/combat/spear-poke-p.jpg) · [Rivet Row finisher in motion](../media/clips/sword-string-finisher.mp4)
+
 ### Training Vault
 
 All four chamber pairs use the same lens and player position across builds. The sequence regulator displays one color per drum. Each matching pressure tread has an engraved count and travels 53 mm underfoot. Dry flagstones replace the mirror finish downstairs. In the shaft, bogies run on parallel rails and pinions on the two vertical lifts engage wall racks. The examination hall keeps a polished floor beneath the timber gallery. The slender supports and repeating wall courses still give the rooms less depth and architectural variety than the art target. [Four chamber comparisons](vault-chambers.jpg) · [Warden in play](../media/zone/vault-warden-hall-d.jpg)

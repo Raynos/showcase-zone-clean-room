@@ -42,7 +42,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The third light swing of the Bandsaw Saber string: a bright arc around the hero, two Pallet Jacks and a mite taking hits, damage numbers over them.
+- **What:** Rook finishes the Shop Blade combination against a Pallet Jack. A short arc follows the blade edge. The hit sheds filings from the painted shell.
 - **Where:** Crate Fields (52, -16), a Pallet Jack; level 3, Shop Blade.
 - **Why:** Three-hit string, the third the heaviest (1.8x); hit-stop and sparks sell the weight (docs/COMBAT.md, As built).
 
@@ -52,7 +52,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A charged heavy with the saber into a Pallet Jack: a wide gold sweep and a big number (72) over the robot.
+- **What:** Rook lands a charged blow on a Pallet Jack. The forks and tracks stay visible through the impact, with the damage number above the casing.
 - **Where:** As above; hold attack.
 - **Why:** Hold 0.28 s to charge, two levels; real anticipation, fast strike, long recovery (docs/COMBAT.md, Player moves).
 

@@ -21,7 +21,7 @@ const TP = new Float32Array(((TN - 1) * SUB + 2) * 7);
 export interface TrailLook { row: number; life: number; glow: number; core: number; reach: number; taper: number; tile: number; edge: number }
 export const TRAIL_LOOKS: Record<string, TrailLook> = {
   sword: { row: RB.SWORD, life: 0.095, glow: 0.38, core: 0.16, reach: 0.84, taper: 0.92, tile: 0.9, edge: 0.035 },
-  swordHeavy: { row: RB.HEAVY, life: 0.14, glow: 0.52, core: 0.24, reach: 0.71, taper: 0.86, tile: 0.8, edge: 0.064 },
+  swordHeavy: { row: RB.HEAVY, life: 0.115, glow: 0.29, core: 0.16, reach: 0.80, taper: 0.86, tile: 0.8, edge: 0.064 },
   spear: { row: RB.SPEAR, life: 0.09, glow: 0.38, core: 0.19, reach: 0.91, taper: 0.9, tile: 0.6, edge: 0.032 },
   spearHeavy: { row: RB.SPEAR, life: 0.14, glow: 0.52, core: 0.25, reach: 0.84, taper: 0.86, tile: 0.5, edge: 0.055 },
   skill: { row: RB.WAVE, life: 0.3, glow: 1.05, core: 0.45, reach: 0.15, taper: 0.45, tile: 1.1, edge: 0.8 },

@@ -171,6 +171,23 @@ function bodyCast(m: Mob, o: THREE.Vector3, d: THREE.Vector3, near: number, far:
   return best;
 }
 
+/** Place melee debris on the posed shell. Sweeps can reach a target beside the blade. */
+export function bladeContact(m: Mob, base: THREE.Vector3, tip: THREE.Vector3, out: THREE.Vector3) {
+  _a.subVectors(tip, base);
+  let reach = _a.length();
+  if (reach < 0.01) return;
+  _a.divideScalar(reach);
+  let hit = bodyCast(m, base, _a, 0, reach, 0);
+  if (hit < 0) {
+    m.center(_a).sub(base);
+    reach = _a.length();
+    if (reach < 0.01) return;
+    _a.divideScalar(reach);
+    hit = bodyCast(m, base, _a, 0, reach + m.radius, 0);
+  }
+  if (hit >= 0) out.copy(base).addScaledVector(_a, Math.max(0, hit - 0.018));
+}
+
 /** Ray against a vertical capsule (base, height, radius). Returns the entry distance or -1. */
 function capsule(o: THREE.Vector3, d: THREE.Vector3, maxT: number, bx: number, by: number, bz: number, h: number, r: number): number {
   // closest approach in the ground plane, then the height at that point

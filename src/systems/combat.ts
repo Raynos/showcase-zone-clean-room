@@ -21,7 +21,7 @@ import { applyStatus } from './status';
 import { TELE_RED } from '../data/enemies';
 import { Shooter } from './shooter';
 import { WeakPoints, type WeakZone } from './weakpoints';
-import { cast } from './ballistics';
+import { bladeContact, cast } from './ballistics';
 import { setStance, stanceFor, type Stance } from './stance';
 
 export interface HitInfo {
@@ -353,6 +353,11 @@ export class Combat {
     } else {
     // impact point on the near side
     _v.set(_c.x - dx * h.radius * 0.7, _c.y + rand(-0.2, 0.3), _c.z - dz * h.radius * 0.7);
+    if (o.source === 'melee' && mob.rig && pl.weaponModel) {
+      pl.weaponModel.base.getWorldPosition(_v2);
+      pl.weaponModel.tip.getWorldPosition(_d);
+      bladeContact(h as Mob, _v2, _d, _v);
+    }
     _d.set(-dx, 0.35, -dz).normalize();
     if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
