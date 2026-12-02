@@ -278,14 +278,15 @@ const HM_STATES = [
     async setup(G, g) {
       await hmFields(G, g, 3);
       const d = g.mobs.elites.find((e) => e.def.id === 'gatecrasher').def;
-      const m = G.spawn(d.kind, 44.5, 6, { level: d.level, variant: d.variant, elite: d, name: d.name, scale: d.scale, hpMul: d.hpMul, aggro: true });
-      for (const [x, z] of [[42.6, 3.6], [46.2, 3.4], [45.4, 8.6]]) { const l = G.spawn('mite', x, z, { level: 2, aggro: true }); l.summoner = m; }
+      const m = G.spawn(d.kind, 48, 5, { level: d.level, variant: d.variant, elite: d, name: d.name, scale: d.scale, hpMul: d.hpMul, aggro: true });
+      for (const [x, z] of [[46.5, 2.4], [49.8, 3.4], [49.2, 8.6]]) { const l = G.spawn('mite', x, z, { level: 2, aggro: true }); l.summoner = m; }
       await G.settleMobs();
       g.combat.target = m; g.player.invuln = 60;
-      await G.secs(1.0);
+      G.camTrack(m, 0.24, 0.86, 0.15);
+      await G.frames(7);
       window.HM_AFTER = () => { hmLane(g); g.hud.toast(m.name, 'warn', m.mech.hint); };
       window.HM_AFTER();
-      await G.secs(0.5);
+      await G.frames(5);
     },
   },
   {

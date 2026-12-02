@@ -221,10 +221,17 @@ const GOLDEN_SCENES = [
       G.place(h.pos.x + 1, h.pos.z + 1, -PI / 2);
       await G.secs(0.3);
       h.onUse();
-      G.cam(PI / 2 + 0.3, 0.14, 1.0);
+      const line = g.pois.find((p) => p.id === 'riding');
+      const heading = Math.atan2(-140 - line.x, 78 - line.z);
+      const x = line.x - Math.sin(heading) * 3, z = line.z - Math.cos(heading) * 3;
+      g.player.teleport(x, g.terrain.h(x, z) + 0.1, z, heading);
+      G.cam(heading + PI, 0.14, 1.0);
+      await G.frames(3);
       g.input.stick = { active: true, ox: 86, oy: 724, x: 0, y: -1 };
       g.input.press('sprint');
-      await G.secs(2.9); G.quiet();
+      await G.secs(2.0);
+      if (g.player.mode?.name !== 'ride' || g.activeCourse?.id !== 'riding') throw new Error('The rider did not cross the start line in the saddle');
+      G.quiet();
     },
   },
   {
