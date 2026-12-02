@@ -202,6 +202,8 @@ export class Rig implements RobotRig {
     inner.scale.setScalar(sc);
     // badly damaged robots brown out: lights stutter below ~half health
     if (pose.damage > 0.5 && pose.action !== 'death') this.mat.emitMul.value *= 1 - (pose.damage - 0.5) * 1.1 * (Math.sin(pose.time * 31) * Math.sin(pose.time * 7.3) > 0.25 ? 1 : 0);
+    // Pilot lamps sit behind smoked glass at rest; attack charge still gets the full range.
+    this.mat.emitMul.value *= 0.50 + 0.50 * Math.max(pose.charge, pose.action.startsWith('attack') ? 1 : 0);
   }
   dispose() {
     this.root.removeFromParent();

@@ -52,14 +52,21 @@ def make():
     m.box(0.41, 0.118, 0.034, at=(0, 0.117, 0.234), bevel=0.008)
     m.fixed(0x0a0e12, surf='glass', rough=0.25, metal=0.3, texel=1.0)
     m.box(0.35, 0.074, 0.02, at=(0, 0.117, 0.246), bevel=0.006)
-    for s in (-1, 1):
-        m.darkmetal(texel=0.9)
-        m.cyl(0.047, 0.047, 0.022, 10, at=(s * 0.088, 0.117, 0.256), rot=(PI / 2, 0, 0))
-        m.glow(emit=1.5, texel=1.3)
-        m.sphere(0.036, 8, 4, at=(s * 0.088, 0.117, 0.262), scale=(1, 1, 0.5))
-        m.fixed(0x071015, surf='flat', rough=0.3, texel=0.6)
-        m.sphere(0.014, 5, 3, at=(s * 0.084, 0.123, 0.278), scale=(1, 1, 0.5))
-    # nose grille between the lenses
+    # One offset survey objective and a separate slit rangefinder. The bronze
+    # housing survives at field distance; its aperture only lights at the centre.
+    m.darkmetal(texel=.9)
+    m.cyl(.061,.067,.051,12,at=(-.091,.12,.258),rot=(PI/2,0,0),bevel=.006)
+    foundry.bronze(m)
+    m.torus(.046,.008,12,5,at=(-.091,.12,.289),rot=(PI/2,0,0))
+    m.fixed(0x324846,surf='glass',rough=.22,metal=.46,texel=.9)
+    m.sphere(.043,10,5,at=(-.091,.12,.279),scale=(1,1,.41))
+    m.glow(emit=.48,texel=.4)
+    m.sphere(.017,7,4,at=(-.093,.123,.294),scale=(1,1,.36))
+    m.darkmetal(texel=.7)
+    m.box(.129,.049,.041,at=(.094,.12,.264),rot=(0,0,.07),bevel=.008)
+    m.glow(emit=.50,texel=.5)
+    m.box(.089,.009,.008,at=(.091,.122,.284),rot=(0,0,.07),bevel=.002)
+    # Nose grille between the optics.
     m.darkmetal(texel=0.6)
     for i in (-1, 0, 1):
         m.box(0.008, 0.05, 0.012, at=(i * 0.016, 0.117, 0.258), bevel=0)

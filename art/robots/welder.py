@@ -201,8 +201,10 @@ def make():
     m.box(0.42, 0.46, 0.12, at=(0, 0.16, 0.15), rot=(-0.12, 0, 0), bevel=0.045)
     m.steel(texel=0.8)
     m.box(0.37, 0.16, 0.03, at=(0, 0.21, 0.212), rot=(-0.12, 0, 0), bevel=0.012)
-    m.glow(emit=1.2, texel=1.4)
+    m.fixed(0x3d5149,surf='glass',metal=.38,rough=.18,texel=1.4)
     m.box(0.32, 0.11, 0.03, at=(0, 0.21, 0.222), rot=(-0.12, 0, 0), bevel=0)
+    m.glow(emit=.62,texel=.6)
+    m.box(.19,.012,.012,at=(.013,.218,.24),rot=(-.12,0,0),bevel=.003)
     m.paint('body', texel=1.0)
     m.box(0.46, 0.1, 0.24, at=(0, 0.39, 0.07), bevel=0.03)
     # breather slats, hinge bolts, a lifting eye on top

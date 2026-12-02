@@ -4,7 +4,8 @@ import type { ModelMaterial } from '../../gfx/models';
  * the surface rides a turning part. The bake still supplies the joints and AO. */
 export function foundryFinish(mat: ModelMaterial, metres: number) {
   const compile = mat.onBeforeCompile;
-  mat.customProgramCacheKey = () => 'world|r|model|foundry-iron';
+  const baseKey = mat.customProgramCacheKey();
+  mat.customProgramCacheKey = () => baseKey + '|foundry-iron';
   mat.onBeforeCompile = (shader, renderer) => {
     compile.call(mat, shader, renderer);
     shader.uniforms.uCastingScale = { value: 1 / metres };
