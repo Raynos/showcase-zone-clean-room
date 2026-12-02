@@ -68,10 +68,10 @@ export function placeFieldstone(game: Game) {
       vec4 colonies = texture2D(uStoneNoise,plane*.63);
       vec4 grain = texture2D(uStoneNoise,plane*2.7);
       float exposed = smoothstep(.06,.76,vBedTop);
-      float crust = smoothstep(.63,.71,colonies.g+.25*(grain.r-.5)+.12*exposed);
+      float crust = smoothstep(.67,.76,colonies.g+.25*(grain.r-.5)+.12*exposed);
       float chalk = mix(1.04,1.33,exposed);
       vec3 limestone = mix(vec3(value),stone,.23)*vec3(1.03,1.045,1.06)*chalk;
-      vec3 lichen = mix(vec3(.27,.235,.112),vec3(.52,.34,.084),grain.g)*(.56+2.0*value);
+      vec3 lichen = mix(vec3(.27,.235,.112),vec3(.40,.277,.095),grain.g)*(.56+2.0*value);
       diffuseColor.rgb = mix(limestone,lichen,crust*(.20+.65*exposed));`);
   };
   const beds = new THREE.Group();
@@ -106,8 +106,8 @@ export function placeFieldstone(game: Game) {
   // A shallow bed emerges on the east bank of the worn freight trace.
   // Lower fragments run out toward the road and keep the fork approach open.
   for (const [x,z,size] of [[51.20,14.90,1.52],[52.20,14.58,1.04],[53.33,14.35,.59],
-    [53.70,14.07,.32],[51.43,16.03,.44],[52.42,15.65,.26],[51.97,18.08,.94],[52.52,18.56,.54],
-    [51.37,17.69,.42],[51.29,18.35,.22],[52.01,19.03,.19]]) {
+    [53.70,14.07,.32],[51.43,16.03,.44],[52.42,15.65,.26],[51.08,16.54,.66],[51.56,16.66,.37],
+    [51.15,17.06,.25],[51.52,17.02,.19],[51.82,16.72,.18]]) {
     place(x,z,size,.87);
   }
   // Render and collide the same registered shapes. Each occupied cell has one broad-phase
