@@ -6,7 +6,7 @@ import { TAU, clamp, rand } from '../core/util';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { TransferLift } from './transferlift';
-import { shaftMat } from '../gfx/energy';
+import { flagFloor, landingLight, pressureTread, regulator } from './vault-fittings';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
@@ -24,7 +24,7 @@ import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics
  *   -> EXAMINATION hall with the Vault Warden (-88..-42, on the upper level)
  */
 const X = VAULT.x, Y = VAULT.y, UP = 16;
-const LOOK: InteriorLook = { fog: 0x464a48, fogD: 0.0042, hemiSky: 0xc8d1dd, hemiGround: 0x87745e, hemiI: 1.8, exposure: 1.04, light: 0xffe3bb, lightI: 3.0, lightDir: [0.82, 1, 0.32] };
+const LOOK: InteriorLook = { floorFinish: z => .10 + .72*clamp((-40-z)/6,0,1), fog: 0x464a48, fogD: 0.0042, hemiSky: 0xc8d1dd, hemiGround: 0x87745e, hemiI: 1.8, exposure: 1.04, light: 0xffe3bb, lightI: 3.0, lightDir: [0.82, 1, 0.32] };
 const PLATE_COL = [0x3fe3ff, 0xff8a2e, 0xffd23a, 0xb07cff];
 const PLATE_POS: Array<[number, number]> = [[-6.5, 51.5], [6.5, 51.5], [-6.5, 38.5], [6.5, 38.5]];
 
@@ -58,8 +58,7 @@ function wallLamp(g: Geo, x: number, y: number, z: number, yaw: number) {
 function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, doors: RoomDoor[], o: { floor?: number } = {}) {
   const w=x1-x0, d=z1-z0, cx=(x0+x1)/2, cz=(z0+z1)/2, th=1.6;
   g.box(w+th*2,1.2,d+th*2,{at:[cx,y-0.6,cz],color:BASALT,layer:T.CONCRETE,col:true,uvScale:0.4});
-  g.box(w-0.6,0.06,d-0.6,{at:[cx,y+0.02,cz],color:o.floor??0x999487,layer:T.PAVER,uvScale:0.28});
-  g.box(Math.min(4.0,w*0.25),0.04,d-0.6,{at:[cx,y+0.045,cz],color:0x858078,layer:T.PLATE,uvScale:0.32});
+  flagFloor(g,x0,x1,z0,z1,y,o.floor??0x998f80);
   const wall = (x:number,z:number,sw:number,sd:number,py=y,ph=h) => {
     g.box(sw,ph,sd,{at:[x,py+ph/2,z],color:LIMESTONE,layer:T.BRICK,col:true,grad:0.71,uvScale:0.29});
   };
@@ -141,9 +140,7 @@ export function build(game: Game) {
     // -------- chamber 1: logic plates --------
     room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }]);
     // central pylon
-    g.cyl(1.5, 1.9, 0.6, 8, { at: [0, 0.3, 45], color: PAL.slateDeep, layer: T.METAL, col: true });
-    g.cyl(0.9, 1.1, 4.4, 8, { at: [0, 2.8, 45], color: PAL.slate, layer: T.PANEL, col: true, grad: 0.6 });
-    g.cyl(1.3, 0.9, 0.5, 8, { at: [0, 5.2, 45], color: BRONZE, layer: T.METAL });
+    regulator(g,45);
     // Differential regulator. The four rods meet their respective indicator on the central shaft.
     g.cyl(0.23,0.32,1.62,10,{at:[0,5.78,45],color:BRONZE,layer:T.METAL});
     for(const r of [0.86,1.20]) g.torus(r,0.085,6,24,{at:[0,5.94,45],rot:[Math.PI/2,0,0],color:BRONZE,layer:T.METAL});
@@ -154,10 +151,12 @@ export function build(game: Game) {
         g.cyl(0.09,0.09,1.63,8,{at:[0,-0.85,1.12],color:BRONZE,layer:T.METAL});
       });
     }
-    PLATE_POS.forEach(([px, pz], i) => {
-      g.box(3.6, 0.16, 3.6, { at: [px, 0.08, pz], color: PAL.slateDeep, layer: T.METAL, bevel: 0.05 });
-      g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz + 1.95], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 }); g.box(3.9, 0.06, 0.2, { at: [px, 0.1, pz - 1.95], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 });
-      g.box(0.2, 0.06, 3.9, { at: [px + 1.95, 0.1, pz], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 }); g.box(0.2, 0.06, 3.9, { at: [px - 1.95, 0.1, pz], color: PLATE_COL[i], layer: T.METAL, emit: 0.15 });
+    PLATE_POS.forEach(([px, pz]) => {
+      g.box(3.78,.055,3.78,{at:[px,.036,pz],bevel:.018,color:CAST_IRON,layer:T.METAL});
+      for(const side of [-1,1]){
+        g.box(.13,.058,3.72,{at:[px+side*1.79,.074,pz],color:BRONZE,layer:T.METAL});
+        g.box(3.46,.058,.13,{at:[px,.074,pz+side*1.79],color:BRONZE,layer:T.METAL});
+      }
       // cable trench from plate to pylon
       const dx = -px, dz = 45 - pz, len = Math.hypot(dx, dz);
       g.box(0.22, 0.05, len - 3.6, { at: [px / 2, 0.07, (pz + 45) / 2], rot: [0, Math.atan2(dx, dz), 0], color: BRONZE, layer:T.METAL });
@@ -203,7 +202,11 @@ export function build(game: Game) {
     for (const [x0, x1, z, h] of [[-9.5, 9.5, -16, 12.6], [-9.5, 9.5, -38.5, UP]] as const) {
       for (let x = x0 + 0.3; x <= x1; x += 2.35) g.box(0.1, 1.0, 0.1, { at: [x, h + 0.5, z], color: PAL.slateDeep, layer: T.METAL });
     }
-    // hazard floor decals + shaft uplights
+    // The lowest markers light the first footholds. Each successive lamp
+    // is mounted above the landing it marks on the way up.
+    for(const [sx,h,z] of [[-1,2.7,-17.5],[1,5.7,-24.5],[-1,10.6,-39.5],[1,14.15,-14.3],[-1,17.7,-40.1]]) {
+      landingLight(g,sx*9.96,h,z,-sx*Math.PI/2);
+    }
     // Rope drums and sheaves over the lift rails mark the shaft's height from below.
     for(const side of [-1,1]){
       const x=side*8.3;
@@ -269,6 +272,7 @@ export class Vault implements System {
   private stage: Stage = 'idle';
   private t = 0;
   // logic
+  private treads: THREE.Mesh[] = [];
   private plateGlow: THREE.Mesh[] = []; private lamps: THREE.Mesh[] = []; private pips: THREE.Mesh[] = [];
   private seq: number[] = []; private round = 0; private step = 0; private showT = 0; private on = -1; private plateT = [0, 0, 0, 0]; private errT = 0;
   // combat
@@ -293,8 +297,8 @@ export class Vault implements System {
     if (shell) shell.castShadow = false;
     // floors for mobs / fx / loot
     g.floors.push((_x, z) => (g.interior === 'vault' ? (z < -42 ? Y + UP : Y) : null));
-    // the floors are polished plate: they show the rooms' lights and whoever stands on them (gfx/mirror.ts)
-    g.mirror.plane = () => (g.interior === 'vault' ? (g.player.pos.z < -42 ? Y + UP : Y) + 0.06 : null);
+    // The upper examination hall has a polished floor that reflects the examiner and its lamps.
+    g.mirror.plane = () => (g.interior === 'vault' && g.player.pos.z < -42 ? Y + UP + .035 : null);
     // doors: 0 logic exit, 1 combat entry, 2 combat exit, 3 boss entry
     this.doors.push(this.door(30 - 0.8, 0, 2.5, 5), this.door(26 + 0.8, 0, 2.5, 5), this.door(-8 - 0.8, 0, 2.5, 5), this.door(-42 - 0.8, UP, 3, 5.5));
     // arrival portal (the way back out)
@@ -304,11 +308,12 @@ export class Vault implements System {
     g.interact.add({ id: 'vault_leave', pos: new THREE.Vector3(X, Y + 1, 74.5), radius: 3, icon: 'star', label: 'Leave the vault', enabled: () => g.interior === 'vault', onUse: () => this.leave() });
     // ---- logic plates ----
     PLATE_POS.forEach(([px, pz], i) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.1, 3.3), new THREE.MeshBasicMaterial({ color: PLATE_COL[i] }));
-      m.position.set(X + px, Y + 0.17, pz); this.group.add(m); this.plateGlow.push(m);
-      const a = Math.atan2(px, pz - 45);
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 0.2), new THREE.MeshBasicMaterial({ color: PLATE_COL[i] }));
-      l.position.set(X + Math.sin(a) * 1.02, Y + 3.2, 45 + Math.cos(a) * 1.02); l.rotation.y = a; this.group.add(l); this.lamps.push(l);
+      const {tread,glass}=pressureTread(i,PLATE_COL[i]);
+      tread.position.set(X+px,Y+.135,pz);
+      this.group.add(tread); this.treads.push(tread); this.plateGlow.push(glass);
+      const lens=new THREE.Mesh(new THREE.CylinderGeometry(1.073,1.073,.34,32,1,true),
+        new THREE.MeshBasicMaterial({color:PLATE_COL[i]}));
+      lens.position.set(X,Y+1.73+i*.78,45); this.group.add(lens); this.lamps.push(lens);
     });
     for (let i = 0; i < 3; i++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0x20262c }));
@@ -333,11 +338,6 @@ export class Vault implements System {
     this.express.active = false;
     this.expressLamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3c1a }));
     this.expressLamp.position.set(X - 9.4, Y + 2.2, -35.6); this.group.add(this.expressLamp);
-    // light shafts down the ascent
-    for (const [sx, sz] of [[-6, -20], [6, -32], [0, -27]] as const) {
-      const s = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.6, UP + 8, 12, 1, true), shaftMat(0x7fe6ff, 0.5));
-      s.position.set(X + sx, Y + (UP + 8) / 2, sz); s.rotation.x = Math.PI; this.group.add(s);
-    }
     // ---- boss hall: chest + exit portal ----
     this.chest = new THREE.Group();
     {
@@ -419,6 +419,8 @@ export class Vault implements System {
   /** Fresh run. */
   private reset() {
     const g = this.game;
+    this.on = -1; this.errT = 0; this.plateT.fill(0);
+    for(const tread of this.treads) tread.position.y=Y+.135;
     this.stage = 'logic'; this.round = 0; this.step = 0; this.wave = -1; this.waveMobs.length = 0; this.warden = null;
     this.looted = false; this.chest.visible = false; this.chestOpen = 0; this.chestLid.rotation.x = 0;
     this.exitLift.setOpen(0);
@@ -475,7 +477,7 @@ export class Vault implements System {
         if (this.seq[this.step] === on) {
           this.step++;
           g.sfx('plate_click', { pitch: 0.8 + on * 0.14 }); g.haptic(12);
-          g.fx.ring(new THREE.Vector3(X + PLATE_POS[on][0], Y + 0.25, PLATE_POS[on][1]), 2.6, PLATE_COL[on], 0.45, 2.5);
+
           if (this.step >= this.seq.length) {
             (this.pips[this.round].material as THREE.MeshBasicMaterial).color.setRGB(0.6, 4, 5);
             this.round++;
@@ -495,10 +497,11 @@ export class Vault implements System {
     }
     for (let i = 0; i < 4; i++) {
       this.plateT[i] = Math.max(0, this.plateT[i] - dt * 2.2);
+      this.treads[i].position.y = Y+.135-.053*Math.max(this.on===i ? 1 : 0,this.plateT[i]);
       const k = this.errT > 0 ? 0 : Math.max(lit === i ? 1 : 0, this.plateT[i], this.on === i ? 0.7 : 0);
       const c = (this.plateGlow[i].material as THREE.MeshBasicMaterial).color.setHex(this.errT > 0 ? 0xff2a1a : PLATE_COL[i]);
-      c.multiplyScalar(this.errT > 0 ? 1.5 + Math.sin(this.t * 40) : 0.18 + k * 3.2);
-      (this.lamps[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(0.12 + (lit === i ? 4.5 : 0) + this.plateT[i] * 1.5);
+      c.multiplyScalar(this.errT > 0 ? 1.35 + .22*Math.sin(this.t * 9) : 0.33 + k * 1.85);
+      (this.lamps[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(.22 + (lit === i ? 2.35 : 0) + this.plateT[i] * .9);
     }
   }
   private lastShown = -1;
@@ -615,7 +618,7 @@ export class Vault implements System {
     }
     if (this.stage === 'logic') this.updateLogic(dt);
     else {
-      for (let i = 0; i < 4; i++) { (this.plateGlow[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(0.9); (this.lamps[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(1.2); }
+      for (let i = 0; i < 4; i++) { this.treads[i].position.y=Y+.135; (this.plateGlow[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(0.9); (this.lamps[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(1.2); }
     }
     if (this.stage === 'combatWait' || this.stage === 'combat') this.updateCombat(dt);
     if (this.stage === 'ascent' || this.stage === 'bossWait') {

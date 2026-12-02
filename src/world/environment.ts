@@ -83,6 +83,7 @@ const WEATHER: Record<WeatherKind, WeatherParams> = {
 };
 
 export interface InteriorLook {
+  floorFinish?: (z: number) => number;
   fog: number; fogD: number; hemiSky: number; hemiGround: number; hemiI: number; exposure: number;
   /** key light colour/intensity/direction (a fake "sun" for form) */
   light: number; lightI: number; lightDir: [number, number, number];
@@ -480,11 +481,12 @@ export class Environment {
       // in the Slagworks; rain soaks everything, fills the puddles and lays the sky on the ground
       const wet = GU.uWet.value, out = 1 - im;
       this.slagMix = damp(this.slagMix, !this.interior && focus.x > 120 && Math.abs(focus.z) < 82 ? 1 : 0, 1.2, dt);
-      const base = Math.max(Math.max(k.night, lampK * 0.8) * GRADE.sheenNight * out, im * GRADE.sheenIn, this.slagMix * out * GRADE.sheenSlag);
+      const finish = il?.floorFinish?.(focus.z) ?? 1;
+      const base = Math.max(Math.max(k.night, lampK * 0.8) * GRADE.sheenNight * out, im * GRADE.sheenIn * finish, this.slagMix * out * GRADE.sheenSlag);
       GU.uSheen.value = base;
       YARD[16] = Math.max(base * (1 - 0.3 * wet), wet); YARD[17] = GRADE.streak;
       YARDW[0] = wet;
-      YARDW[1] = Math.max(this.puddles * GRADE.pudRain * out, GRADE.pudNight * k.night * out, GRADE.pudSlag * this.slagMix * out, GRADE.pudIn * im);
+      YARDW[1] = Math.max(this.puddles * GRADE.pudRain * out, GRADE.pudNight * k.night * out, GRADE.pudSlag * this.slagMix * out, GRADE.pudIn * im * finish * finish);
       YARDW[2] = GRADE.skySheen * Math.max(wet, 0.45 * base * out);
       YARDW[3] = lerp(0.1, 0.34, Math.min(1, this.w.dim * 2.4));
       const nf = GRADE.nightFill, nk = nf[3] * dark * out;
