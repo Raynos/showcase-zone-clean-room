@@ -2,6 +2,8 @@ import { Rng, TAU } from '../../core/util';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import { bush, reeds } from '../flora';
+import { wildflower, waterLily } from '../wildflowers';
+import type { Terrain } from '../terrain';
 import { LAKE, PADS, PAL, ROADS, ROAD_SAMPLES, inTown, roadDist } from '../layout';
 import { Raw, bench, cart, fence, hayBale, lampPost, pixelText, sack, trough, well } from '../props';
 import { hasPiece, piece } from '../pieces';
@@ -147,7 +149,7 @@ function lake(c: Ctx) {
     const rr = shore(a, -0.25);
     const x = L.x + Math.cos(a) * (rr + r.range(-0.4, 1.2)), z = L.z + Math.sin(a) * (rr + r.range(-0.4, 1.2));
     if (Math.hypot(x - sx, z - sz) < 4) continue;
-    c.putY(x, Math.max(c.h(x, z), L.level - 0.35), z, r.range(0, TAU), (g) => reeds(g, r), true);
+    c.putY(x, Math.max(c.h(x, z), L.level - 0.35), z, r.range(0, TAU), (g) => reeds(g, r, c.game.terrain), true);
   }
   for (let i = 0; i < 44; i++) {
     const a = r.range(0, TAU), rr = shore(a, -0.3) - r.range(0.6, 11), x = L.x + Math.cos(a) * rr, z = L.z + Math.sin(a) * rr;
@@ -155,9 +157,10 @@ function lake(c: Ctx) {
     c.putY(x, L.level + 0.025, z, r.range(0, TAU), (g) => {
       const n = r.int(2, 4);
       for (let k = 0; k < n; k++) {
-        const px = r.range(-1.2, 1.2), pz = r.range(-1.2, 1.2), pr = r.range(0.28, 0.55);
-        g.cyl(pr, pr, 0.02, 7, { at: [px, 0, pz], color: r.pick([0x5f8a4a, 0x6f9a52, 0x4f7a4a]), col: 'none' });
-        if (r.chance(0.35)) { g.cone(0.1, 0.16, 5, { at: [px + 0.1, 0.09, pz], color: r.pick([0xffc2d8, 0xfff4e0, PAL.orangeLight]), emit: 0.25, col: 'none' }); }
+        const px = r.range(-.8,.8), pz = r.range(-.8,.8), radius = r.range(.16,.29);
+        const leaf = r.pick([0x6d8254,0x798c5b,0x607752]);
+        const flower = r.chance(.35) ? r.pick([0xddbbc3,0xf0e8d8,0xe7d0b8]) : 0;
+        waterLily(g, px, pz, radius, leaf, flower);
       }
     });
   }
@@ -286,7 +289,7 @@ function picnic(c: Ctx, wx: number, wz: number, r: Rng) {
     g.push().translate(0, 0, -2.0); bench(g, 2); g.pop();
     for (const [sx2, sz2] of [[-2.0, 0.6], [1.9, 1.0]] as const) g.cyl(0.3, 0.36, 0.42, 8, { at: [sx2, 0.21, sz2], color: 0x8a623a, layer: T.BARK, col: 'none' });
   });
-  for (let i = 0; i < 5; i++) { const a = r.range(0, TAU), d = r.range(2.8, 4.6); c.put(x + Math.cos(a) * d, z + Math.sin(a) * d, 0, (g) => blooms(g, r, r.pick([0xfff4e0, 0xffd98a, 0xffc2d8]), 0.15), 0, true); }
+  for (let i = 0; i < 5; i++) { const a = r.range(0, TAU), d = r.range(2.8, 4.6); c.put(x + Math.cos(a) * d, z + Math.sin(a) * d, 0, (g) => blooms(g, r, r.pick([0xf3ead4, 0xe9c477, 0xd9b4bd]), c.game.terrain), 0, true); }
   c.nook(0, x, z, yaw, 2.2, -0.8);
 }
 
@@ -313,11 +316,15 @@ function fences(c: Ctx) {
   return segs;
 }
 
-/** Cheap flower clump: heads only, the meadow grass supplies the stems. */
-function blooms(g: Geo, r: Rng, color: number, glow = 0) {
+/** The meadow and picnic yards share the field species. Their original
+ * per-plant draws also determine the position of subsequent dressing. */
+function blooms(g: Geo, r: Rng, color: number, terrain: Terrain, scabious = false) {
   const n = r.int(6, 11);
-  for (let i = 0; i < n; i++) g.cone(r.range(0.045, 0.07), 0.06, 4, { at: [r.range(-1, 1), r.range(0.3, 0.6), r.range(-1, 1)], rot: [Math.PI + r.range(-0.4, 0.4), 0, r.range(-0.4, 0.4)], color, emit: glow, layer: T.FLAT, sway: 0.3, col: 'none' });
-  g.sway(0);
+  for (let i = 0; i < n; i++) {
+    const size = r.range(.90,1.06), x = r.range(-1,1), h = r.range(.30,.60), z = r.range(-1,1);
+    const yaw = r.range(0,TAU) + r.range(-.4,.4);
+    wildflower(g, scabious ? 'scabious' : 'daisy', x, z, h*size, yaw, color, terrain);
+  }
 }
 
 export function buildWest(c: Ctx) {
@@ -348,8 +355,8 @@ export function buildWest(c: Ctx) {
   for (let i = 0; i < 900 && patches < 32; i++) {
     const x = r.range(-244, 0), z = r.range(-244, 244);
     if (!c.free(x, z, 3) || c.game.terrain.slope(x, z) > 0.08 || c.game.terrain.grassAt(x, z) < 0.4) continue;
-    const col = r.pick([0xfff4e0, 0xffd98a, 0xffc2d8, 0xc8b8ff]), blue = r.chance(0.3);
-    for (let k = 0; k < 3; k++) { const a = r.range(0, TAU), d = r.range(0, 3.2), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; c.put(px, pz, r.range(0, TAU), (g) => blooms(g, r, blue ? PAL.cyan : col, blue ? 0.9 : 0.15), 0, true); }
+    const col = r.pick([0xf3ead4, 0xeac56c, 0xd9b4bd, 0xbeadc8]), blue = r.chance(0.3);
+    for (let k = 0; k < 3; k++) { const a = r.range(0, TAU), d = r.range(0, 3.2), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; c.put(px, pz, r.range(0, TAU), (g) => blooms(g, r, blue ? 0xaa9abb : col, c.game.terrain, blue), 0, true); }
     if (r.chance(0.3)) c.put(x + 2.6, z - 1.2, 0, (g) => bush(g, r, r.range(0.7, 1.1), r.pick([PAL.leafGold, PAL.leafTeal, PAL.leafOrange])), 0, true);
     patches++;
   }

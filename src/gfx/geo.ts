@@ -120,6 +120,10 @@ export class Geo {
   rotateY(a: number) { this.cur.multiply(_m.makeRotationY(a)); return this; }
   rotateZ(a: number) { this.cur.multiply(_m.makeRotationZ(a)); return this; }
   scale(x: number, y = x, z = x) { this.cur.multiply(_m.makeScale(x, y, z)); return this; }
+  /** Locate a detail in the world before seating it on the terrain. */
+  worldPoint(x: number, y: number, z: number, out: THREE.Vector3) {
+    return out.set(x, y, z).applyMatrix4(this.cur);
+  }
   /** Run f inside a pushed transform at (x,y,z) rotated by ry. */
   at(x: number, y: number, z: number, ry: number, f: () => void) {
     this.push().translate(x, y, z); if (ry) this.rotateY(ry); f(); this.pop(); return this;

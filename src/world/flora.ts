@@ -7,6 +7,7 @@ import type { Chunks } from './chunks';
 import { piece } from './pieces';
 import { BAND_GATES, BLAST_WALL, FLATS, HALF, LAKE, PADS, ROCK, bandAt, clearsRoad, inTown, rectMask, ridgeAt } from './layout';
 import type { Terrain } from './terrain';
+import { wildflower } from './wildflowers';
 import { bush, emberTree, poplar, slatePine } from './trees';
 
 const TAU = Math.PI * 2;
@@ -96,32 +97,28 @@ export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
 }
 
 /** Blue field scabious grows on wiry stems among the white meadow flowers. */
-export function sparkbloom(g: Geo, r: Rng) {
+export function sparkbloom(g: Geo, r: Rng, terrain?: Terrain) {
   const n = r.int(2, 5);
   for (let i = 0; i < n; i++) {
-    const x = r.range(-0.6, 0.6), z = r.range(-0.6, 0.6), h = r.range(0.35, 0.65);
-    g.box(0.025, h, 0.025, { at: [x, h / 2, z], color: 0x6a8a6a, layer: T.FLAT, sway: 0.25, col: 'none' });
-    g.ico(0.06, 0, { at: [x, h + 0.04, z], color: r.pick([0x8075a3,0x9992be,0x8b84af]), layer: T.FLAT, sway: 0.3, flat: true, col: 'none' });
+    const x = r.range(-.6,.6), z = r.range(-.6,.6), h = r.range(.35,.65);
+    wildflower(g, 'scabious', x, z, h, x*13+z*7, r.pick([0xa998bd,0xbbaccc,0xa99ac2]), terrain);
   }
-  g.sway(0);
 }
-export function daisies(g: Geo, r: Rng, color = 0xfff4e0) {
+export function daisies(g: Geo, r: Rng, color = 0xfff4e0, terrain?: Terrain) {
   const n = r.int(4, 8);
   for (let i = 0; i < n; i++) {
-    const x = r.range(-0.9, 0.9), z = r.range(-0.9, 0.9), h = r.range(0.25, 0.5);
-    g.box(0.02, h, 0.02, { at: [x, h / 2, z], color: 0x7a8a5a, layer: T.FLAT, sway: 0.25, col: 'none' });
-    g.cyl(0.07, 0.07, 0.02, 6, { at: [x, h, z], color, layer: T.FLAT, sway: 0.3, col: 'none', rot: [r.range(-0.3, 0.3), 0, r.range(-0.3, 0.3)] });
+    const x = r.range(-.9,.9), z = r.range(-.9,.9), h = r.range(.25,.5);
+    const yaw = r.range(0,TAU) + r.range(-.3,.3);
+    wildflower(g, 'daisy', x, z, h, yaw, color, terrain);
   }
-  g.sway(0);
 }
-export function reeds(g: Geo, r: Rng) {
+export function reeds(g: Geo, r: Rng, terrain?: Terrain) {
   const n = r.int(5, 9);
   for (let i = 0; i < n; i++) {
-    const x = r.range(-0.7, 0.7), z = r.range(-0.7, 0.7), h = r.range(1.0, 1.9);
-    g.box(0.035, h, 0.035, { at: [x, h / 2, z], rot: [r.range(-0.12, 0.12), 0, r.range(-0.12, 0.12)], color: 0xa89a5a, layer: T.FLAT, sway: 0.5, col: 'none', grad: 0.6 });
-    if (r.chance(0.6)) g.cyl(0.05, 0.05, 0.28, 5, { at: [x, h, z], color: 0x6b4226, layer: T.FLAT, sway: 0.55, col: 'none' });
+    const x = r.range(-.7,.7), z = r.range(-.7,.7), h = r.range(1,1.9);
+    const yaw = r.range(0,TAU) + r.range(-.12,.12);
+    wildflower(g, 'cattail', x, z, h, yaw, 0, terrain, r.chance(.6));
   }
-  g.sway(0);
 }
 
 // ---- scatter --------------------------------------------------------------------------------
@@ -165,7 +162,7 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
     const r = new Rng(treeSeed);
     // water's edge
     if (h < LAKE.level + 0.25) {
-      if (h > LAKE.level - 0.5 && roll < 0.5 && ld < LAKE.r + 16) { const g = chunks.leaf(px, pz); g.at(px, Math.max(h, LAKE.level - 0.3), pz, yaw, () => reeds(g, r)); }
+      if (h > LAKE.level - 0.5 && roll < 0.5 && ld < LAKE.r + 16) { const g = chunks.leaf(px, pz); g.at(px, Math.max(h, LAKE.level - 0.3), pz, yaw, () => reeds(g, r, terrain)); }
       continue;
     }
     // rocks love slopes, ridges and the rim
@@ -228,7 +225,7 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
       g.at(px, h - 0.15, pz, yaw, () => boulders(g, r, sc * 0.9, col));
     } else if (roll < pTree + pBush + pRock + pFlower) {
       const g = chunks.leaf(px, pz);
-      g.at(px, h - 0.02, pz, yaw, () => (kind < 0.45 ? sparkbloom(g, r) : daisies(g, r, kind < 0.75 ? 0xfff4e0 : 0xffd27a)));
+      g.at(px, h - 0.02, pz, yaw, () => (kind < 0.45 ? sparkbloom(g, r, terrain) : daisies(g, r, kind < 0.75 ? 0xf3ead4 : 0xeac56c, terrain)));
     }
   }
   void rectMask;

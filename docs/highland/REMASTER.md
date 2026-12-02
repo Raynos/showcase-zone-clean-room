@@ -52,6 +52,8 @@ Fescue grows in crowns among barley, wild oats and small white flowers. Near ste
 
 The close meadow draws individual leaf shapes from four photographed grasses alongside barley, wild oats and meadow flowers. Each plant keeps its orientation in the ground as Rook walks past. The field loads a small atlas for first control, then resolves the leaf texture in the full atlas. The game reuses these cutouts across the zone. [Grass Medium 01 by Rico Cilliers and Rob Tuytel](https://polyhaven.com/a/grass_medium_01) · [Source bake](../../tools/tex/grass_impostors.py)
 
+Oxeye daisies and field scabious grow from the local ground surface in the freight fields and west meadow. Cattails bend from the mud at the lake edge. Offshore, notched lily pads carry cream and pink flowers on separate stalks. The four pairs below use the same camera positions, lenses and afternoon light in both builds. [Field and shoreline comparisons](native-wildflowers.jpg)
+
 Six limestone fragments form a low bank beside the wheel ruts on the Brasswick freight approach. The mesh underfoot follows each visible stone. The centre of the track stays clear. [Freight approach](captures/foundry-approach.jpg)
 
 The same wind bends Rook’s scarf. In a stationary crosswind test the hem moved 47 cm from the anchor’s centre line in the open and 2 cm under shelter. The simulated storm reached 90 cm. [Cloth check](../../tools/highland/check-scarf.ts)

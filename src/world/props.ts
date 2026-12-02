@@ -727,7 +727,7 @@ export function bbox(g: Geo, w: number, h: number, d: number, o: PrimOpts): Geo 
 }
 /** World position of a local point under the Geo's current transform. */
 export function wpos(g: Geo, x = 0, y = 0, z = 0): [number, number, number] {
-  _v.set(x, y, z).applyMatrix4((g as any).cur as THREE.Matrix4);
+  g.worldPoint(x, y, z, _v);
   return [_v.x, _v.y, _v.z];
 }
 type P3 = [number, number, number];

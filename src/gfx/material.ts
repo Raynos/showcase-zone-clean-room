@@ -246,7 +246,7 @@ varying float vLayer; varying float vEmit; varying vec2 vWUv;
 ${wind ? '#define LEAF_CONE 0.46\n#define LEAF_LAYER 19.0\nvarying float vSway; uniform sampler2D uLeaf; float gLeaf; uniform float uHero; uniform vec4 uHeroV; uniform vec3 uUpV;' : ''}
 ${!wind && !rim ? 'uniform sampler2D uDecal;\n' + SURFACE_GLSL : ''}
 vec4 gTA; vec4 gTN;`)
-        .replace('#include <map_fragment>', /* glsl */ `${wind ? /* glsl */ `if (vSway > 0.02 || abs(vLayer - LEAF_LAYER) < 0.5) {
+        .replace('#include <map_fragment>', /* glsl */ `${wind ? /* glsl */ `if ((vSway > 0.02 && vLayer > 0.5) || abs(vLayer - LEAF_LAYER) < 0.5) {
   // (leaves, and the dark core a clump of leaf cards is built round, which barely sways)
   // Leaves at the lens, and leaves standing in the way of the hero, are not drawn. A crown the camera has
   // backed into opens in a round hole with a thin stippled edge (not a sheet of stipple across the
