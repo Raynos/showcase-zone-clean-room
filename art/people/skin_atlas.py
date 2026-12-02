@@ -33,7 +33,13 @@ def finish_atlas(model, mesh, rgba):
         strip = pixels[::-1]
     finally:
         bpy.data.images.remove(image)
-    assert w == rgba.shape[1]
+    atlas_width = rgba.shape[1]
+    if w > atlas_width:
+        raise ValueError("Skin charts are wider than the wardrobe atlas")
+    if w < atlas_width:
+        # Keep the head charts at native texel density on the larger hero sheet.
+        # Extend their edge colour for filtering into the unused half.
+        strip = np.pad(strip, ((0, 0), (0, atlas_width - w), (0, 0)), mode="edge")
     h0 = rgba.shape[0]
     layer = mesh.uv_layers.active.data
     uv = np.empty((len(mesh.loops), 2), dtype=np.float32)
@@ -48,6 +54,7 @@ def finish_atlas(model, mesh, rgba):
         corners = ids[list(poly.vertices)]
         chart = charts[tuple(sorted(corners))]
         head_uv = np.asarray([chart[i] for i in corners])
+        head_uv[:, 0] *= w / atlas_width
         head_uv[:, 1] = (h0 + h * head_uv[:, 1]) / (h0 + h)
         uv[poly.loop_start : poly.loop_start + poly.loop_total] = head_uv
     layer.foreach_set("uv", uv.ravel())

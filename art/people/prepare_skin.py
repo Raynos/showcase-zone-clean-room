@@ -123,8 +123,8 @@ def face_positions(points, vertices, target):
         target[y[inside], x[inside]] = weights[inside] @ vertices[tri]
 
 
-def yardmaster_pigment(pigment, xyz):
-    """Keep the yardmaster's grey brows and stubble on the registered surface."""
+def cast_pigment(pigment, xyz, label):
+    """Register each actor’s eyebrows and beard area to the surface of the skull."""
     image = (
         np.asarray(
             Image.open(HERE.parent / "paint" / "cast.webp").convert("RGB"), dtype=float
@@ -132,11 +132,14 @@ def yardmaster_pigment(pigment, xyz):
         / 255
     )
     size = image.shape[0] // 2
-    study = image[:size, :size]
+    hero = label == "rook"
+    study = image[size:, :size] if hero else image[:size, :size]
     x, y, z = xyz.transpose(2, 0, 1)
     # The source and portrait share these landmarks from chin to brow to crown.
     stations = [6.16, 6.61, 6.85, 7.284, 7.48, 8.02, 8.491]
-    v = np.interp(y, stations, [0.952, 0.722, 0.598, 0.381, 0.31, 0.093, 0.014])
+    landmarks = ([.931, .708, .584, .387, .315, .09, .012] if hero else
+                 [.952, .722, .598, .381, .31, .093, .014])
+    v = np.interp(y, stations, landmarks)
     u = np.clip(
         0.5
         + x
@@ -169,13 +172,27 @@ def yardmaster_pigment(pigment, xyz):
     beard = np.clip((v - 0.565) / 0.07, 0, 1) * np.clip((0.967 - v) / 0.065, 0, 1)
     lip = np.exp(-(((v - 0.716) / 0.041) ** 2) - ((u - 0.5) / 0.111) ** 4)
     face = np.clip((z - 0.78) / 0.39, 0, 1) * np.clip((0.88 - np.abs(x)) / 0.18, 0, 1)
+    if hero:
+        # The source skin supplies the pores, wet lid rims, ears and mouth.
+        # The portrait supplies Rook's dark brows and pigmentation around the
+        # cheekbones, orbital sockets, upper lip and jaw.
+        aperture = ((np.abs(u-.5)-.147)/.077)**2 + ((v-.387)/.030)**2
+        forehead = np.clip((v-.14)/.12,0,1)
+        tint = np.clip((1.-np.abs(u-.5)/.46)*2.8,0,1)*forehead
+        tint *= np.clip((aperture-.48)/.64,0,1)
+        side_fade = np.clip((.88-np.abs(x))/.37,0,1)
+        weight = face * side_fade * np.maximum(.36*tint, np.maximum(.78*brow, .44*beard*(1.-lip)))
+        # Temper the saturated vermilion of the stock diffuse with the
+        # mouth of the same portrait, still preserving the native lip lines.
+        pigment *= 1-.16*(face*lip)[...,None]*np.array([1.,0.,0.])
+        return np.clip(pigment*relative**weight[...,None],.025,1)
     weight = face * np.maximum(brow, beard * (1 - lip))
     return np.clip(
         pigment * np.clip(relative, 0.18, 1.32) ** (0.50 * weight[..., None]), 0.025, 1
     )
 
 
-def prepare(base, source, label):
+def prepare(base, source, label, *, portrait=None, atlas_only=False):
     head, faces, depth, uv, charts, islands = locate_charts(base)
     # The cheek and ear share the largest chart. The other four cover the inner
     # lips, the two orbital openings and the lower neck.
@@ -237,7 +254,7 @@ def prepare(base, source, label):
         draw = ImageDraw.Draw(mask_img)
         xyz = (
             np.zeros((h, w, 3))
-            if label == "yardmaster" and group is islands[0]
+            if (label in ("yardmaster", "rook") or portrait is not None) and group is islands[0]
             else None
         )
         for i in group:
@@ -254,7 +271,7 @@ def prepare(base, source, label):
                 ((left + px + 0.5) / WIDTH, 1 - (top + py + 0.5) / HEIGHT), axis=1
             )
         if xyz is not None:
-            pigment = yardmaster_pigment(pigment, xyz)
+            pigment = portrait(pigment, xyz) if portrait else cast_pigment(pigment, xyz, label)
         # Copy only the head through its chart. Pad using interior texels so
         # bilinear filtering at the ears or inner lip cannot pick up other anatomy.
         mask = np.pad(np.asarray(mask_img), 4)
@@ -265,6 +282,9 @@ def prepare(base, source, label):
             raise ValueError("Head texture charts overlap or fall outside the atlas")
         used[dst] |= add
         tile[dst][add] = pigment[closest[0][add] - 4, closest[1][add] - 4]
+    image = Image.fromarray(np.uint8(tile * 255))
+    if atlas_only:
+        return image
     dest = HERE / "skin"
     dest.mkdir(exist_ok=True)
     np.savez_compressed(
@@ -276,9 +296,7 @@ def prepare(base, source, label):
         counts=np.array(list(map(len, faces)), dtype="uint8"),
         uv=np.concatenate(packed).astype("float32"),
     )
-    Image.fromarray(np.uint8(tile * 255)).save(
-        dest / (label + ".webp"), quality=95, method=6
-    )
+    image.save(dest / (label + ".webp"), quality=95, method=6)
 
 
 if __name__ == "__main__":

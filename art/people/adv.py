@@ -905,14 +905,16 @@ def stats(m):
 
 
 def make():
+    from people import cast_charts
     m = Model('adv')
-    m.finish_atlas = F.folk_hair.finish_atlas
+    m.skin_study = 'cast'
+    m.finish_atlas = cast_charts.finish_atlas
     B.skeleton(m)
     B.pelvis(m, 'bottom', lod=1); B.pelvis(m, 'bottom', seg=8, texel=0.5, lod=2)
     B.legs(m, 'bottom', lod=1); B.legs(m, 'bottom', seg=6, texel=0.5, lod=2)
     B.torso(m, 'top', 'top2', lod=1, collar='top2'); B.torso(m, 'top', 'top2', seg=8, texel=0.5, lod=2)
     B.belt(m, buckle_slot='trim', lod=1); B.belt(m, seg=8, lod=2)
-    B.neck(m, lod=1); B.neck(m, seg=6, lod=2)
+    B.neck(m, seg=6, lod=2)
     B.arms(m, sleeve='top', fore='top', cuff=False, lod=1, cap='top2'); B.arms(m, sleeve='top', fore='top', seg=6, texel=0.5, lod=2, cap='top2')
     B.hands(m, 'glove', seg=5)
     B.boots(m, 'boots', cuff=('leather',), toe=None, welt=None, strap=True, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)

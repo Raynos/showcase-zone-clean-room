@@ -625,10 +625,10 @@ def _sink(rows, k, lateral=False):
     return out
 
 
-def eyes(m, texel=2.6, lod=0):
+def eyes(m, texel=2.6, lod=0, iris_radius=anatomy.IRIS_RADIUS):
     """Eyeballs with iris, pupil and catchlights; an upper lid with a lash line that rolls shut; a lower lid."""
     import sys
-    anatomy.eyes(m,sys.modules[__name__],texel,lod)
+    anatomy.eyes(m,sys.modules[__name__],texel,lod,iris_radius)
     m.mat(lod=0)
 
 
@@ -1147,7 +1147,7 @@ def people_post(rgba, gb, cover):
     return out
 
 
-def face_post(rgba, gb, cover):
+def face_post(rgba, gb, cover, iris_radius=anatomy.IRIS_RADIUS):
     """Paint what the generic painter cannot know: flush, lips, nostrils, the lid crease, iris detail."""
     P = gb['pos'].astype(np.float64)
     N = gb['nor'].astype(np.float64)
@@ -1253,8 +1253,8 @@ def face_post(rgba, gb, cover):
     eye_surface = np.rint(gb['ids'][..., 0]) == SURF['eye']
     x = np.abs(qx) - anatomy.EYE_X
     y = qy - H.EYE[1]
-    radius = np.hypot(x, y) / anatomy.IRIS_RADIUS
-    out[..., :3][iris] = anatomy.iris_paint(x[iris],y[iris])[:,None]
+    radius = np.hypot(x, y) / iris_radius
+    out[..., :3][iris] = anatomy.iris_paint(x[iris],y[iris],iris_radius)[:,None]
     sclera = cover & eye_surface & (slot == SLOTS.index('fixed')) & (radius > 1)
     lid_shade = .96 - .19*np.clip(y/anatomy.EYE_RADIUS, 0, 1)
     out[..., :3][sclera] *= lid_shade[sclera,None]

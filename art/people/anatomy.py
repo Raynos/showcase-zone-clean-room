@@ -92,6 +92,21 @@ def build(m, base, texel, lod):
             verts=np.concatenate([verts,extension])
             faces=[*faces,*chart['collar_faces'].tolist()]
             jaw=np.r_[jaw,np.zeros(len(depth))]
+    if m.name == 'rook':
+        # Keep the eyelid margins and mouth opening registered to their moving
+        # parts. Model the bone and tissue around them in the same bind frame.
+        verts = verts.copy()
+        x, y, z = verts.T.copy()
+        ax = np.abs(x)
+        def hill(px, py, wx, wy):
+            return np.exp(-((ax-px)/wx)**2-((y-py)/wy)**2)
+        front = np.clip((z-.03)/.085,0,1)
+        ridge = .009*hill(.057,.028,.039,.014)
+        bridge = .007*hill(0,-.012,.018,.049)
+        cheek = .005*hill(.082,-.040,.028,.017)-.006*hill(.085,-.086,.027,.032)
+        chin = .008*hill(0,-.139,.038,.021)
+        verts[:,2] += front*(ridge+bridge+cheek+chin)
+        verts[:,0] += np.sign(x)*.005*hill(.092,-.102,.032,.036)
     assert len(verts)==len(jaw)
     if m.name=='odell':
         # The fixed cap covers the scalp above its band.
@@ -160,7 +175,7 @@ def teeth(m, base):
     m.mat(lod=0)
 
 
-def iris_paint(x,y):
+def iris_paint(x,y,iris_radius=IRIS_RADIUS):
     """Pigment follows the rotating iris. Its hue still comes from the actor's eye colour."""
     image = bpy.data.images.load(str(Path(__file__).parent/'paint/iris.webp'))
     try:
@@ -170,18 +185,18 @@ def iris_paint(x,y):
         tile = values.reshape(h,w,4)[::-1,:,:3] @ np.array([.26,.64,.10])
     finally: bpy.data.images.remove(image)
     # Both axes are calibrated to the boundary of the limbus on the source disc.
-    u = np.clip(np.rint(.49*w+.447*w*x/IRIS_RADIUS),0,w-1).astype(int)
-    v = np.clip(np.rint(.502*h-.461*h*y/IRIS_RADIUS),0,h-1).astype(int)
+    u = np.clip(np.rint(.49*w+.447*w*x/iris_radius),0,w-1).astype(int)
+    v = np.clip(np.rint(.502*h-.461*h*y/iris_radius),0,h-1).astype(int)
     return np.clip(.28+1.18*np.sqrt(tile[v,u]),.25,1.0)
 
 
-def eyes(m, base, texel, lod):
+def eyes(m, base, texel, lod, iris_radius=IRIS_RADIUS):
     """A single gaze-bound surface carries the sclera, limbus, iris and pupil."""
     radius = EYE_RADIUS
-    pupil = .0049
+    pupil = .0049 * (iris_radius / IRIS_RADIUS)
     # Rings are shared at the colour boundaries. This keeps the tear-film highlight
     # continuous over the iris and prevents a dark disc cutting through the white at oblique angles.
-    front = [.48*pupil, pupil, .55*IRIS_RADIUS, .76*IRIS_RADIUS, IRIS_RADIUS]
+    front = [.48*pupil, pupil, .55*iris_radius, .76*iris_radius, iris_radius]
     angles = [math.asin(r/radius) for r in front] + [.69,.91,1.18,math.pi/2,1.97,2.39,2.79]
     sectors = 16 if lod==2 else 28
     bulge = .00085
@@ -189,10 +204,10 @@ def eyes(m, base, texel, lod):
     faces = []
     for row,angle in enumerate(angles):
         r = radius*math.sin(angle)
-        blend = np.clip((r-IRIS_RADIUS)/(radius-IRIS_RADIUS),0,1)
+        blend = np.clip((r-iris_radius)/(radius-iris_radius),0,1)
         z = radius*1.04*math.cos(angle)
         if angle < math.pi/2:
-            z += bulge*max(0,1-(r/IRIS_RADIUS)**2)**2
+            z += bulge*max(0,1-(r/iris_radius)**2)**2
         start = 1+row*sectors
         for j in range(sectors):
             a = 2*math.pi*j/sectors

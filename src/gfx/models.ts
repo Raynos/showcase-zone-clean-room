@@ -65,6 +65,18 @@ const assets = new Map<string, Asset>();
 /** Site root: the dev server serves from '/', the built site from wherever index.html lives. */
 const ROOT = import.meta.env.DEV ? '/' : new URL('./', document.baseURI).href;
 
+let castTexture: THREE.Texture | undefined;
+const castReady = { value: 0 };
+function sharedCastPaint() {
+  if (!castTexture) {
+    castTexture = new PaintLoader().load(ROOT + 'tex/cast-faces.webp', () => { castReady.value = 1; });
+    castTexture.flipY = false;
+    castTexture.colorSpace = THREE.SRGBColorSpace;
+    castTexture.anisotropy = 4;
+  }
+  return castTexture;
+}
+
 /**
  * The world material reading a model's own painted texture instead of the shared texture array.
  * Everything downstream (sun, shadows, fog, rim, character fill, hit flash) is inherited: only
@@ -77,9 +89,10 @@ export class ModelMaterial extends WorldMaterial {
   palette = { value: new Float32Array(PAL_N * 3).fill(1 / HEADROOM) };
   forgeFinish = { value: 0 };
   map2 = { value: null as THREE.Texture | null };
-  constructor(texture: THREE.Texture, o: WorldMatOpts = {}, private readonly groom = false) {
+  constructor(texture: THREE.Texture, o: WorldMatOpts = {}, private readonly groom = false, private readonly skinRow?: number) {
     super({ rim: true, ...o });
     this.map2.value = texture;
+    const cast = skinRow === undefined ? undefined : sharedCastPaint();
     const base = this.onBeforeCompile;
     this.onBeforeCompile = (sh, renderer) => {
       base.call(this, sh, renderer);
@@ -91,14 +104,26 @@ export class ModelMaterial extends WorldMaterial {
 attribute vec3 aMRE; attribute float aSlot; uniform vec3 uPal[${PAL_N}]; varying vec2 vMR; varying float vModelSlot;`)
         .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
 vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor.rgb = uPal[int(mod(aSlot + 0.5, 32.0))];`);
+      if (cast) {
+        sh.uniforms.uCastMap = { value: cast };
+        sh.uniforms.uCastRow = { value: skinRow };
+        sh.uniforms.uCastReady = castReady;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>',
+          '#include <common>\nattribute vec2 aSkinChart; varying vec2 vSkinChart;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinChart = aSkinChart;');
+      }
       const f0 = sh.fragmentShader;
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
+${cast ? 'uniform sampler2D uCastMap; uniform float uCastRow, uCastReady; varying vec2 vSkinChart;' : ''}
 uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vMR; varying float vModelSlot;`)
         // The atlas alpha is paint coverage. Apply the palette here once so a
         // worn-through texel shows its baked steel and intact pigment keeps its dye.
         .replace('#include <color_fragment>', 'diffuseColor.a *= vColor.a;')
         .replace(/gTA = texture\(uTexA[^;]*;/, /* glsl */ `vec4 mt = texture2D(uModelMap, vWUv);
+  ${cast ? `if (uCastReady>.5 && vSkinChart.x>.001) {
+    mt = vec4(texture2D(uCastMap,vec2(vSkinChart.x,(vSkinChart.y+uCastRow)*.25)).rgb,1.);
+  }` : ''}
   ${groom ? `if (${hairSlot}) {
     if (mt.a < ${fibreCutoff}) discard;
     mt.a = 1.0;
@@ -128,7 +153,7 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
       if (!sh.fragmentShader.includes('gTN = vec4(.5+relief,metal,1.0)')) console.warn('ModelMaterial: world shader changed shape; model textures are not applied');
     };
   }
-  override customProgramCacheKey() { return super.customProgramCacheKey() + (this.groom ? '|model-hair' : '|model'); }
+  override customProgramCacheKey() { return super.customProgramCacheKey() + (this.groom ? '|model-hair' : '|model') + (this.skinRow === undefined ? '' : '|cast-skin'); }
   /** Set palette entries from 0xRRGGBB colours. */
   setPalette(p: Palette) {
     const a = this.palette.value;
@@ -187,6 +212,8 @@ async function loadOne(name: string, maxAniso: number): Promise<Asset> {
   const m = mesh as THREE.SkinnedMesh, g = m.geometry;
   // the exporter's custom attributes arrive lower-cased
   const mre = g.getAttribute('_mre'), slot = g.getAttribute('_slot');
+  const skinChart = g.getAttribute('uv1');
+  if (skinChart) g.setAttribute('aSkinChart', skinChart);
   if (!mre || !slot) throw new Error(`model ${name}: missing shading attributes`);
   g.setAttribute('aMRE', mre); g.setAttribute('aSlot', slot);
   g.deleteAttribute('_mre'); g.deleteAttribute('_slot');
@@ -230,6 +257,8 @@ export interface ModelInstance {
 }
 
 export interface InstanceOpts {
+  /** Row of the shared face atlas for residents and adventurers. */
+  skinRow?: number;
   /** beyond this many metres from the camera the instance stops casting a sun shadow (the contact shadow carries it). Default grows with the model's size. */
   shadowDist?: number;
   /** beyond this many metres the fine-only detail is dropped. Default grows with the model's size. */
@@ -334,7 +363,7 @@ export function instantiate(name: string, palette: Palette = {}, hide?: (bone: s
     else if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
   const groom = name === 'rook' || name === 'folk' || name === 'adv';
-  const material = new ModelMaterial(a.texture, {}, groom);
+  const material = new ModelMaterial(a.texture, {}, groom, mesh.geometry.hasAttribute('aSkinChart') ? opts.skinRow : undefined);
   if (groom) mesh.customDepthMaterial = groomShadow(a.texture);
   material.setPalette(palette);
   mesh.material = material;

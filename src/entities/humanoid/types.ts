@@ -168,7 +168,10 @@ export interface Face {
 /** An adventurer's kit: armour, headgear, pack and cloth built from shared parts (kits.ts, art/people/adv.py). */
 export type KitId = 'recruit' | 'scout' | 'duelist' | 'tinker' | 'warden' | 'marksman' | 'lancer' | 'bulwark' | 'champion' | 'nightblade';
 
+export const CAST_SKINS = ['clear', 'weathered', 'fineLines', 'deepLines'] as const;
+export type CastSkin = typeof CAST_SKINS[number];
 export interface HumanLook {
+  skinStudy?: CastSkin;
   character?: 'odell';
   /** preset body: the hero, a townsperson archetype, or another adventurer (a kit over the adventurers' model) */
   kind: 'hero' | 'townsfolk' | 'adventurer';

@@ -14,12 +14,13 @@ import math
 import numpy as np
 
 from lib.kit import Model, PI, SLOTS
-from people import base as B, plate_lining, rook_hair, servo_boots
+from people import base as B, plate_lining, rook_hair, servo_boots, skin_atlas
 from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, Y_THIGH
 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.45, grime=0.35, ao_min=0.42, edge_other=0.25, quality=80)
 
+IRIS_RADIUS = .0117
 PLATE = 0x586363
 
 
@@ -73,9 +74,12 @@ def shoulder_plates(m):
             ridge = max(0,1-abs(t+.12)*4.8)
             # The raised median and fuller outer edge catch separate strips of daylight.
             spread = radius*(1+.063*ridge)
+            # The centre is drawn down over the deltoid. Both cutbacks
+            # rise clear of the arm when Rook reaches across his chest.
+            outer = max(0,math.cos(a))
             return (-k*math.cos(a)*spread,
-                    height+.031*t*t+.009*front+.012*ridge,
-                    radius*(1.20 if front>0 else 1.12)*front)
+                    height+.036*t*t+.006*front-.012*outer+.009*ridge,
+                    radius*(1.05 if front>0 else 1.10)*front)
 
         across = [j/12 for j in range(-12,13)]
         def course(profile, coverage):
@@ -83,22 +87,22 @@ def shoulder_plates(m):
         def edge(row, radius):
             m.tube(row,radius,seg=5)
 
-        lining = course([(.058,.055),(.123,.003),(.127,-.088),(.108,-.157)],2.13)
+        lining = course([(.058,.044),(.111,-.001),(.119,-.085),(.095,-.196)],2.13)
         B.leather(m,'leather',1.4)
         B.grid(m,lining,(0,-.08,0))
         edge(lining[-1],.003)
         for i,(crown,lip,base,radius,span) in enumerate([
-            (-.083,-.143,-.152,.112,1.90),(-.037,-.089,-.099,.125,2.01),
-            (.071,-.035,-.045,.136,2.12)]):
-            profile = [(.016,crown),(.072,crown-.005),(.111,crown-.025),
-                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==2 else [
+            (-.129,-.185,-.190,.100,1.64),(-.084,-.137,-.143,.110,1.78),
+            (-.037,-.088,-.096,.118,1.92),(.057,-.038,-.046,.122,2.05)]):
+            profile = [(.016,crown),(.058,crown-.004),(.095,crown-.020),
+                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==3 else [
                        (radius-.015,crown+.016),(radius,crown),(radius+.003,lip),(radius-.004,base)]
             rows = course(profile,span)
-            m.fixed((0x4c5555,0x626a68,0x727874)[i],surf='metal',metal=.74,rough=.45+i*.035,texel=1.9)
+            m.fixed((0x444b4c,0x50595a,0x5a6162,0x666c6d)[i],surf='metal',metal=.74,rough=.50+i*.024,texel=1.9)
             B.grid(m,rows,(0,-.11,0))
             # The plate rolls under at its lip. The inner tabs carry the slide pins.
             m.fixed(0x86775c,surf='metal',metal=.67,rough=.57,texel=1.2)
-            edge(rows[-1],.0026)
+            edge(rows[-1],.0022)
             for t in (-.78,.71):
                 x,y,z = surface(t,radius+.003,lip+.012,span)
                 n=(-k*math.cos(t*span),.05,math.sin(t*span))
@@ -399,9 +403,9 @@ def scarf(m):
             fold = (.009*math.cos(4.1*PI*t + .88*math.sin(a-.4))
                     + .004*math.sin(2*a + 6*t))
             bulge = .014*math.sin(PI*t) + fold
-            rad_x = .128 - .022*t + bulge
-            rad_z = .119 - .014*t + bulge
-            y = .224 + .083*t + .016*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
+            rad_x = .119 - .031*t + bulge
+            rad_z = .112 - .027*t + bulge
+            y = .220 + .064*t + .015*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
             row.append((rad_x*math.cos(a), y, rad_z*math.sin(a) - .003))
         rings.append(row)
     lip = [(x*.73,y-.004,z*.74) for x,y,z in rings[-1]]
@@ -409,18 +413,19 @@ def scarf(m):
     for i in (0,-1):
         m.tube(rings[i]+[rings[i][0]], .0022, seg=5)
     # The gathered end crosses the mantle at the live cloth's attachment.
-    m.tube([(.101,.266,-.065),(.108,.257,-.089),(.092,.247,-.119),
+    m.tube([(.091,.252,-.059),(.102,.250,-.083),(.092,.247,-.119),
             (.081,.235,-.146)], .024, seg=9)
 
 
 def make():
     m = Model('rook')
+    m.skin_study = 'rook'
+    m.finish_atlas = skin_atlas.finish_atlas
     B.skeleton(m)
     B.pelvis(m, 'bottom')
     B.legs(m, 'bottom')
     B.torso(m, 'top', 'cloth2', collar='cloth2', side='cloth2')
     B.belt(m, glow=False)
-    B.neck(m)
     B.arms(m, sleeve='top', fore='top', cuff=False, texel=1.5, cap='cloth2')
     gauntlets(m)
     B.hands(m, 'glove', texel=2.6, seg=8)
@@ -434,7 +439,7 @@ def make():
     plate_lining.build(m)
     servo_boots.fit(m)
     B.head(m)
-    B.eyes(m)
+    B.eyes(m, iris_radius=IRIS_RADIUS)
     rook_hair.build(m)
     scarf(m)
     return B.remember(m)
@@ -444,7 +449,7 @@ from people import complexion, workwear
 
 
 def post(rgba, gb, cover):
-    out = B.face_post(B.people_post(rgba, gb, cover), gb, cover)
+    out = B.face_post(B.people_post(rgba, gb, cover), gb, cover, iris_radius=IRIS_RADIUS)
     # jacket: a zip down the front, and the seams of its panels down the back, each with its row of stitches
     P = gb['pos'].astype(np.float64)
     slot = np.rint(gb['ids'][..., 1]).astype(np.int32)

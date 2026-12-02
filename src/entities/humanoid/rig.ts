@@ -139,7 +139,7 @@ const _m4 = new THREE.Matrix4(), _nv = new THREE.Vector3(), _nw = new THREE.Vect
 export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const fit = fitLook(look);
   // townsfolk throw their shadow from the far body; the hero's geometry is re-indexed for first person below, so it keeps one level
-  const inst = instantiate(fit.model, fit.palette, fit.hide, 2.4, { shadowDist: Infinity, shadowLow: look.kind !== 'hero', lodDist: fit.lodDist });
+  const inst = instantiate(fit.model, fit.palette, fit.hide, 2.4, { skinRow: fit.skinRow, shadowDist: Infinity, shadowLow: look.kind !== 'hero', lodDist: fit.lodDist });
   applyFit(inst, fit);
   const mat = inst.material;
   mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
@@ -775,6 +775,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       out.setAttribute('position', new THREE.BufferAttribute(P, 3));
       out.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
       for (const k of ['uv', 'aMRE', 'aSlot']) out.setAttribute(k, src.getAttribute(k));
+      if (src.hasAttribute('aSkinChart')) out.setAttribute('aSkinChart', src.getAttribute('aSkinChart'));
       out.setIndex(src.index);
       out.computeBoundingSphere();
       return out;
