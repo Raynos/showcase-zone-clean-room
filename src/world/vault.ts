@@ -1,4 +1,5 @@
 import { chestBody, chestHinge, chestLid } from './strongbox';
+import { vaultApproachPortal } from './vault-approach';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
@@ -138,6 +139,7 @@ export function build(game: Game) {
     for (const [cx, cz, n] of [[-4.6, 64, 2], [4.5, 66.5, 3], [-4.4, 70.5, 1]] as const) for (let i = 0; i < n; i++)
       crate(g, 1.3, { x: cx, y: i * 1.3, z: cz, ry: cx + i * 0.6, color: i % 2 ? 0xb98548 : PAL.crate, alt: i % 2 === 0, col: i === 0 });
     g.push().translate(0, 6.0, 60.9); pixelText(g, 'CHAMBER 1  LOGIC', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    vaultApproachPortal(g, 61.6);   // chamber 1's south wall is the face seen from the hall
     // -------- chamber 1: logic plates --------
     room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }]);
     // central pylon
