@@ -92,6 +92,31 @@ async function encounters(G, g) {
   g.panels.close();
   if (st.up('forge') !== 1) throw Error('Workshop did not complete Forge I');
   results.afterForge = await bladeTrial();
+  // Start an uninterrupted joust, add a static wall in its committed lane,
+  // then let physics, the attack state machine and Sir Nibbles resolve it.
+  await reset(5);
+  G.place(x, z + 9, Math.PI);
+  const elite = g.mobs.elites.find(e => e.def.id === 'sir_nibbles').def;
+  const knight = G.spawn(elite.kind, x, z, { level: elite.level, variant: elite.variant, elite, aggro: true });
+  await G.settleMobs();
+  const joust = knight.attacks.find(a => a.id === 'joust');
+  if (!knight.forceAttack(joust)) throw Error('Joust did not start');
+  await G.until(() => knight.state === 'active', 150);
+  knight.interrupt(.5);
+  const protectedInFlight = knight.state === 'active';
+  const dx = Math.sin(knight.lockYaw), dz = Math.cos(knight.lockYaw);
+  const wall = g.physics.addBox(knight.pos.x + dx*5, knight.pos.y + 1, knight.pos.z + dz*5, 2, 2, .4, knight.lockYaw);
+  try {
+    if (!await G.until(() => knight.fired === 2, 120)) throw Error('The joust did not strike the wall');
+    await G.frames(8);
+    const state = knight.state, multiplier = knight.stunTaken;
+    await G.frames(120);
+    const held = knight.state === 'stun';
+    await G.until(() => knight.state !== 'stun', 100);
+    results.joust = { protectedInFlight, state, multiplier, held, exited: knight.state !== 'stun' };
+  } finally {
+    g.physics.remove(wall);
+  }
   window.encounterResults = results;
 }
 
@@ -119,6 +144,10 @@ try {
   assert(r.pack.starts >= 2);
   assert.equal(r.beforeForge.hp, r.afterForge.hp);
   assert(r.beforeForge.damage.length > r.afterForge.damage.length);
+  assert(r.joust.protectedInFlight);
+  assert.equal(r.joust.state, 'stun');
+  assert.equal(r.joust.multiplier, 1.4);
+  assert(r.joust.held && r.joust.exited);
 } finally {
   browser.close();
   execFileSync('agent-browser', ['close'], { env: { ...process.env, AGENT_BROWSER_SESSION: session }, stdio: 'ignore' });
