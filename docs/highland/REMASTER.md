@@ -15,6 +15,10 @@ The approved quarry scene is the visual target. The game images below come from 
 | [Brasswick instrument court](captures/instrument-court.jpg) | A working brass instrument rises out of the fountain. Behind it are timber-framed houses, slate roofs and the gate. |
 | [Fight on the road](captures/loaded-forks.jpg) | The track assemblies, ram cylinders and twin forks move through the ordinary combat state machine. |
 
+All 38 residents of Brasswick and the field posts were photographed through their normal conversation interaction. The gallery includes travelers, workers, quest givers and quartermasters. [Conversation portraits](cast.jpg)
+
+The cargo derrick stands on the verge beside the freight apron. Two working lights pick out its mast and winch at night. Seven walks around the base cleared the 2.35 m collider. The closest measured approach of the player centre was 2.74 m. [Day](derrick/day.jpg) · [Night](derrick/night.jpg)
+
 ## Beyond the gate
 
 The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg)

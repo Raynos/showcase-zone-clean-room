@@ -2,13 +2,9 @@
 
 Twenty-five fixed shots that every art phase is measured against (`docs/AAA-PLAN.md` section 3, "Method: golden frames and remaster targets"; the rules drawn from the targets are `docs/LOOK.md`). Each is scripted in `tools/golden/scenes.js`: a fixed camera, hour, weather and game state on the phone tier at 402x874, on a seeded RNG and a fixed 60 Hz clock, so a re-shoot months later frames the same moment.
 
-Three columns per frame:
+The November baseline stays on the left. The middle image comes from the Highland Foundry production build identified in the media library. The right image is the Highland Foundry concept for the same camera.
 
-- **Start**: the baseline build of 2026-11-25, before the AAA plan (`../../golden/now/`, kept as committed then).
-- **Now**: re-shot for this library from the production build of the HEAD named in `../README.md` (`now/` here, 402x874).
-- **Target**: the painted remaster target, made by feeding the start frame to an image model with one shared brief: same camera, composition and HUD, only the rendering raised (`../../golden/target/`). The owner approved these as the direction on 2026-11-25. They are direction, not specification: the phone budgets win any conflict.
-
-Side-by-side sheets of start and target with the gap notes are in `../../golden/sheets/`. Re-shoot: `GOLDEN_SESSION=media tools/golden.sh all --url <build> --out <dir>`, then `node tools/media/golden.mjs <dir>` to scale them into `now/`.
+The [original November targets](../../golden/target/) and [November contact sheets](../../golden/sheets/) are archived alongside the baseline. Reproduce the current images with `tools/golden.sh all --url <build> --out <dir>` and `node tools/media/golden.mjs <dir>`.
 
 ## 01. Title screen
 
@@ -18,7 +14,7 @@ Start, now, target:
 
 <img src="../../golden/now/01-title-screen.jpg" width="250">
 <img src="now/01-title-screen.jpg" width="250">
-<img src="../../golden/target/01-title-screen.jpg" width="250">
+<img src="../../highland/targets/golden--now--01-title-screen.webp" width="250">
 
 ## 02. First frame after Start
 
@@ -28,7 +24,7 @@ Start, now, target:
 
 <img src="../../golden/now/02-first-frame.jpg" width="250">
 <img src="now/02-first-frame.jpg" width="250">
-<img src="../../golden/target/02-first-frame.jpg" width="250">
+<img src="../../highland/targets/golden--now--02-first-frame.webp" width="250">
 
 ## 03. Town square, morning
 
@@ -38,7 +34,7 @@ Start, now, target:
 
 <img src="../../golden/now/03-town-square-morning.jpg" width="250">
 <img src="now/03-town-square-morning.jpg" width="250">
-<img src="../../golden/target/03-town-square-morning.jpg" width="250">
+<img src="../../highland/targets/golden--now--03-town-square-morning.webp" width="250">
 
 ## 04. Market street and stalls
 
@@ -48,7 +44,7 @@ Start, now, target:
 
 <img src="../../golden/now/04-market-street.jpg" width="250">
 <img src="now/04-market-street.jpg" width="250">
-<img src="../../golden/target/04-market-street.jpg" width="250">
+<img src="../../highland/targets/golden--now--04-market-street.webp" width="250">
 
 ## 05. Dialogue close-up
 
@@ -58,7 +54,7 @@ Start, now, target:
 
 <img src="../../golden/now/05-dialogue-closeup.jpg" width="250">
 <img src="now/05-dialogue-closeup.jpg" width="250">
-<img src="../../golden/target/05-dialogue-closeup.jpg" width="250">
+<img src="../../highland/targets/golden--now--05-dialogue-closeup.webp" width="250">
 
 ## 06. Town at night
 
@@ -68,7 +64,7 @@ Start, now, target:
 
 <img src="../../golden/now/06-town-night.jpg" width="250">
 <img src="now/06-town-night.jpg" width="250">
-<img src="../../golden/target/06-town-night.jpg" width="250">
+<img src="../../highland/targets/golden--now--06-town-night.webp" width="250">
 
 ## 07. Blast Wall gate, looking east
 
@@ -78,7 +74,7 @@ Start, now, target:
 
 <img src="../../golden/now/07-blast-wall-gate.jpg" width="250">
 <img src="now/07-blast-wall-gate.jpg" width="250">
-<img src="../../golden/target/07-blast-wall-gate.jpg" width="250">
+<img src="../../highland/targets/golden--now--07-blast-wall-gate.webp" width="250">
 
 ## 08. Crate Fields fight, midday
 
@@ -88,7 +84,7 @@ Start, now, target:
 
 <img src="../../golden/now/08-crate-fields-fight.jpg" width="250">
 <img src="now/08-crate-fields-fight.jpg" width="250">
-<img src="../../golden/target/08-crate-fields-fight.jpg" width="250">
+<img src="../../highland/targets/golden--now--08-crate-fields-fight.webp" width="250">
 
 ## 09. Sword finisher, impact frame
 
@@ -98,7 +94,7 @@ Start, now, target:
 
 <img src="../../golden/now/09-sword-finisher.jpg" width="250">
 <img src="now/09-sword-finisher.jpg" width="250">
-<img src="../../golden/target/09-sword-finisher.jpg" width="250">
+<img src="../../highland/targets/golden--now--09-sword-finisher.webp" width="250">
 
 ## 10. Pallet Docks landmark
 
@@ -108,7 +104,7 @@ Start, now, target:
 
 <img src="../../golden/now/10-pallet-docks.jpg" width="250">
 <img src="now/10-pallet-docks.jpg" width="250">
-<img src="../../golden/target/10-pallet-docks.jpg" width="250">
+<img src="../../highland/targets/golden--now--10-pallet-docks.webp" width="250">
 
 ## 11. Plumb Heights vista
 
@@ -118,7 +114,7 @@ Start, now, target:
 
 <img src="../../golden/now/11-plumb-heights-vista.jpg" width="250">
 <img src="now/11-plumb-heights-vista.jpg" width="250">
-<img src="../../golden/target/11-plumb-heights-vista.jpg" width="250">
+<img src="../../highland/targets/golden--now--11-plumb-heights-vista.webp" width="250">
 
 ## 12. Slagworks at dusk
 
@@ -128,7 +124,7 @@ Start, now, target:
 
 <img src="../../golden/now/12-slagworks-dusk.jpg" width="250">
 <img src="now/12-slagworks-dusk.jpg" width="250">
-<img src="../../golden/target/12-slagworks-dusk.jpg" width="250">
+<img src="../../highland/targets/golden--now--12-slagworks-dusk.webp" width="250">
 
 ## 13. Rivet Row
 
@@ -138,7 +134,7 @@ Start, now, target:
 
 <img src="../../golden/now/13-rivet-row.jpg" width="250">
 <img src="now/13-rivet-row.jpg" width="250">
-<img src="../../golden/target/13-rivet-row.jpg" width="250">
+<img src="../../highland/targets/golden--now--13-rivet-row.webp" width="250">
 
 ## 14. Arc Field
 
@@ -148,7 +144,7 @@ Start, now, target:
 
 <img src="../../golden/now/14-arc-field.jpg" width="250">
 <img src="now/14-arc-field.jpg" width="250">
-<img src="../../golden/target/14-arc-field.jpg" width="250">
+<img src="../../highland/targets/golden--now--14-arc-field.webp" width="250">
 
 ## 15. Gate elite fight (Shift Boss Slag)
 
@@ -158,7 +154,7 @@ Start, now, target:
 
 <img src="../../golden/now/15-gate-elite-fight.jpg" width="250">
 <img src="now/15-gate-elite-fight.jpg" width="250">
-<img src="../../golden/target/15-gate-elite-fight.jpg" width="250">
+<img src="../../highland/targets/golden--now--15-gate-elite-fight.webp" width="250">
 
 ## 16. Night shift in the fields
 
@@ -168,7 +164,7 @@ Start, now, target:
 
 <img src="../../golden/now/16-night-shift-fields.jpg" width="250">
 <img src="now/16-night-shift-fields.jpg" width="250">
-<img src="../../golden/target/16-night-shift-fields.jpg" width="250">
+<img src="../../highland/targets/golden--now--16-night-shift-fields.webp" width="250">
 
 ## 17. Storm hour at a beacon
 
@@ -178,7 +174,7 @@ Start, now, target:
 
 <img src="../../golden/now/17-storm-beacon.jpg" width="250">
 <img src="now/17-storm-beacon.jpg" width="250">
-<img src="../../golden/target/17-storm-beacon.jpg" width="250">
+<img src="../../highland/targets/golden--now--17-storm-beacon.webp" width="250">
 
 ## 18. Rock lookout bench
 
@@ -188,7 +184,7 @@ Start, now, target:
 
 <img src="../../golden/now/18-rock-lookout.jpg" width="250">
 <img src="now/18-rock-lookout.jpg" width="250">
-<img src="../../golden/target/18-rock-lookout.jpg" width="250">
+<img src="../../highland/targets/golden--now--18-rock-lookout.webp" width="250">
 
 ## 19. Riding course, on horseback
 
@@ -198,7 +194,7 @@ Start, now, target:
 
 <img src="../../golden/now/19-riding-course.jpg" width="250">
 <img src="now/19-riding-course.jpg" width="250">
-<img src="../../golden/target/19-riding-course.jpg" width="250">
+<img src="../../highland/targets/golden--now--19-riding-course.webp" width="250">
 
 ## 20. Zipline into town
 
@@ -208,7 +204,7 @@ Start, now, target:
 
 <img src="../../golden/now/20-zipline-into-town.jpg" width="250">
 <img src="now/20-zipline-into-town.jpg" width="250">
-<img src="../../golden/target/20-zipline-into-town.jpg" width="250">
+<img src="../../highland/targets/golden--now--20-zipline-into-town.webp" width="250">
 
 ## 21. Training Vault, Warden
 
@@ -218,7 +214,7 @@ Start, now, target:
 
 <img src="../../golden/now/21-vault-warden.jpg" width="250">
 <img src="now/21-vault-warden.jpg" width="250">
-<img src="../../golden/target/21-vault-warden.jpg" width="250">
+<img src="../../highland/targets/golden--now--21-vault-warden.webp" width="250">
 
 ## 22. Gauntlet court, mid-wave
 
@@ -228,7 +224,7 @@ Start, now, target:
 
 <img src="../../golden/now/22-gauntlet-wave.jpg" width="250">
 <img src="now/22-gauntlet-wave.jpg" width="250">
-<img src="../../golden/target/22-gauntlet-wave.jpg" width="250">
+<img src="../../highland/targets/golden--now--22-gauntlet-wave.webp" width="250">
 
 ## 23. Crate Titan, phase 2
 
@@ -238,7 +234,7 @@ Start, now, target:
 
 <img src="../../golden/now/23-crate-titan-phase2.jpg" width="250">
 <img src="now/23-crate-titan-phase2.jpg" width="250">
-<img src="../../golden/target/23-crate-titan-phase2.jpg" width="250">
+<img src="../../highland/targets/golden--now--23-crate-titan-phase2.webp" width="250">
 
 ## 24. HUD and bag panel
 
@@ -248,7 +244,7 @@ Start, now, target:
 
 <img src="../../golden/now/24-hud-bag-panel.jpg" width="250">
 <img src="now/24-hud-bag-panel.jpg" width="250">
-<img src="../../golden/target/24-hud-bag-panel.jpg" width="250">
+<img src="../../highland/targets/golden--now--24-hud-bag-panel.webp" width="250">
 
 ## 24b. HUD and controls in play
 
@@ -258,4 +254,4 @@ Start, now, target:
 
 <img src="../../golden/now/24b-hud-controls.jpg" width="250">
 <img src="now/24b-hud-controls.jpg" width="250">
-<img src="../../golden/target/24b-hud-controls.jpg" width="250">
+<img src="../../highland/targets/golden--now--24b-hud-controls.webp" width="250">

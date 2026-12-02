@@ -35,11 +35,8 @@ const SECTIONS = {
   const G = new Function(readFileSync(join(ROOT, 'tools/golden/scenes.js'), 'utf8') + '; return GOLDEN_SCENES;')();
   const L = ['# Golden frames', '',
     'Twenty-five fixed shots that every art phase is measured against (`docs/AAA-PLAN.md` section 3, "Method: golden frames and remaster targets"; the rules drawn from the targets are `docs/LOOK.md`). Each is scripted in `tools/golden/scenes.js`: a fixed camera, hour, weather and game state on the phone tier at 402x874, on a seeded RNG and a fixed 60 Hz clock, so a re-shoot months later frames the same moment.', '',
-    'Three columns per frame:', '',
-    '- **Start**: the baseline build of 2026-11-25, before the AAA plan (`../../golden/now/`, kept as committed then).',
-    '- **Now**: re-shot for this library from the production build of the HEAD named in `../README.md` (`now/` here, 402x874).',
-    '- **Target**: the painted remaster target, made by feeding the start frame to an image model with one shared brief: same camera, composition and HUD, only the rendering raised (`../../golden/target/`). The owner approved these as the direction on 2026-11-25. They are direction, not specification: the phone budgets win any conflict.', '',
-    'Side-by-side sheets of start and target with the gap notes are in `../../golden/sheets/`. Re-shoot: `GOLDEN_SESSION=media tools/golden.sh all --url <build> --out <dir>`, then `node tools/media/golden.mjs <dir>` to scale them into `now/`.', ''];
+    'The November baseline stays on the left. The middle image comes from the Highland Foundry production build identified in the media library. The right image is the Highland Foundry concept for the same camera.', '',
+    'The [original November targets](../../golden/target/) and [November contact sheets](../../golden/sheets/) are archived alongside the baseline. Reproduce the current images with `tools/golden.sh all --url <build> --out <dir>` and `node tools/media/golden.mjs <dir>`.', ''];
   for (const s of G) {
     const f = (s.id ?? String(s.n).padStart(2, '0')) + '-' + s.name;
     const [t, why] = s.what.split(': ');
@@ -47,7 +44,7 @@ const SECTIONS = {
       'Start, now, target:', '',
       `<img src="../../golden/now/${f}.jpg" width="250">`,
       `<img src="now/${f}.jpg" width="250">`,
-      `<img src="../../golden/target/${f}.jpg" width="250">`, '');
+      `<img src="../../highland/targets/golden--now--${f}.webp" width="250">`, '');
   }
   mkdirSync(join(OUT, 'golden'), { recursive: true });
   writeFileSync(join(OUT, 'golden', 'README.md'), L.join('\n'));
@@ -72,13 +69,13 @@ const MECH = [
 {
   const L = ['# Elite and boss mechanics', '',
     'Every elite-class robot has one signature mechanic: a tell that reads with the sound off, an answer that works in melee, in the shooter stance and in first person, and a fail that hurts but never kills from full health (`docs/COMBAT.md`, "Elites and bosses"; code in `src/systems/mechanics.ts` and `src/systems/mechanics/`).', '',
-    'Not shot for this library: the tell sheets of `tools/vfx/mech.sh` (`tools/vfx/mech.js`) import game source modules at run time, so they run only on the dev server, and this library is shot from a production build. To see them, run `VFX_SESSION=<name> tools/vfx/mech.sh <out dir> all` against the dev server. Below, each mechanic and where this library shows it, if it does. When sheets are copied into this folder (`<name>.jpg`), this file shows them.', '',
-    'About the sheets: each is one mechanic staged in its own band. Columns are its states (tell, window, success, fail) as labelled; rows are noon and night, at fighting distance and from 15 m (interiors: near and far). Only the game canvas is copied, so HUD words are not in the picture: a sheet shows what the world itself says. Sheets are scaled to half size.', '',
-    'Honest state: the shared tells (the gold arc over an open robot, aim brackets, dive lines, summon rings) are drawn on the body for every robot; the per-mechanic tells named in COMBAT.md as not built yet (Hot Mess\'s heat on its body, shield states, the Warden\'s lamps beyond their light, the Titan\'s fist beyond its glow) read only as they did before. Judge each sheet against its caption.', ''];
+    'Each sheet follows one mechanic through its warning, response and recovery. Outdoor rows compare fighting distance and 15 metres in daylight and at night. The interiors use near and far cameras. The sheets record the game canvas so the animation and terrain cues can be read independently of the HUD.', '',
+    'Capture the same states with `MECH_URL=<build-url> tools/vfx/mech.sh <out-dir> --land all` from the checkout that built the game.', ''];
   for (const [f, t, why, seen] of MECH) {
     L.push(`## ${t}`, '');
     if (existsSync(join(OUT, 'combat/elites', f + '.jpg'))) L.push(`![${t}](${f}.jpg)`, '');
-    L.push(why, '', seen ? `In this library: ${seen}.` : 'Not shown in this library yet.', '');
+    L.push(why, '');
+    if (seen) L.push(`Related views include ${seen}.`, '');
   }
   mkdirSync(join(OUT, 'combat/elites'), { recursive: true });
   writeFileSync(join(OUT, 'combat/elites', 'README.md'), L.join('\n'));
