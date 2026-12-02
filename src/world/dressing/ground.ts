@@ -26,7 +26,7 @@ export function buildGround(c: Ctx) {
   // The apron unloads toward the southern crate beds. Two worn track runs leave
   // a narrow, intermittently grassy crown between them across the meadow.
   const freightRun = smoothLine([[18,9],[26,10],[37,12],[46,16],[50,22],[56,29],[64,31]],.9);
-  S.line(freightRun,.52);
+  S.line(freightRun,.78);
   const verge = new Rng(7429);
   for(let j=1;j<freightRun.length;j++) {
     const [x,z]=freightRun[j], [px,pz]=freightRun[j-1];
@@ -35,7 +35,8 @@ export function buildGround(c: Ctx) {
     // its shoulders with meadow plants and the exposed limestone bed.
     FLORA_KEEPOUT.push([x,z,1.25]);
     for(const side of [-1,1]) {
-      S.stamp(x+side*.85*dz/length,z-side*.85*dx/length,.78,{wear:.95},187+side);
+      const trackX = x + side*.85*dz/length, trackZ = z - side*.85*dx/length;
+      S.stamp(trackX,trackZ,.66,{wear:.94},187+side);
       // Flat fragments shed by the loads collect off the running surface.
       if (!verge.chance(.42)) continue;
       const off=side*verge.range(2.1,4.1);
