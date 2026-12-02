@@ -272,7 +272,7 @@ function assemblyLine(g: Geo, r: Rng): V3[] {
   for (const sx of [-1, 1]) { g.push().translate(sx * 6.7, 0, -3.8); plateWall(g, 10.6, 5.4, false); g.pop(); }
   // what the line is fed with
   g.push().translate(-11.2, 0, 2.6).rotateY(0.3); rivetPile(g, r, 0.9); g.pop();
-  g.push().translate(0.2, 0, 3.3).rotateY(0.1);
+  g.push().translate(-2.25, 0, 3.3).rotateY(0.1);
   g.box(1.5, 0.9, 0.7, { at: [0, 0.45, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.6, col: true, grad: 0.75 });
   g.box(0.9, 0.3, 0.04, { at: [0, 0.6, 0.36], color: PAL.cyan, emit: 1.1, col: 'none' });
   g.pop();
