@@ -88,6 +88,8 @@ Granny Solder and Rivet Sal wear close curls fitted around the ears. Nell’s lo
 
 Odell’s upper lip used to follow his jaw at the centre, leaving a strip of skin across his mouth during dialogue. The cast now uses the original head’s jaw weights, with separate upper and lower dental arches. The iris and pupil share a continuous surface with the white of the eye. These frames come from Odell speaking and blinking in the yard. The old build is above, the corrected build below. [Dialogue close-ups](odell-speech.jpg) · [Mesh and pigment credits](../../art/people/mesh/NOTICE.md)
 
+Odell’s temples, ears, eyelids and lips now carry colour from the head mesh’s own texture coordinates. Two rows of skin connect his neck to the shirt as his head turns. The side view shows where the old neck broke through beneath the jaw. Both portraits use the in-game conversation. [Odell at the yard](odell-skin.jpg)
+
 At the western farms and on the hay carts, two cords press into each bale. Cut stems, sheaths and their surface normals are generated from a fixed seed. The field scarecrows wear a tied work shirt and a slouched straw hat. [Western harvest yard](harvest-yard.jpg) · [Straw material generator](../../tools/tex/baled-straw.py)
 
 The ground along the freight route blends scanned dry loam and stony gravel. The light responds to the stones’ recorded surface normals and roughness. The tracks follow the distance travelled along each road and around its turns. [In-game road surface](captures/quarry-soil.jpg) · [Brown Mud Dry by Rob Tuytel](https://polyhaven.com/a/brown_mud_dry) · [Stony Dirt Path by eye-candy.xyz](https://polyhaven.com/a/stony_dirt_path) · [CC0 licence](https://polyhaven.com/license)

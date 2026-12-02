@@ -166,10 +166,12 @@ def flat_cap(m):
 
 
 def make():
+    from people import skin_atlas
     m=Model('odell')
+    m.skin_study='yardmaster'
+    m.finish_atlas=skin_atlas.finish_atlas
     B.skeleton(m)
     B.pelvis(m);B.legs(m);B.belt(m)
-    B.neck(m)
     for side,k in B.SIDES:
         length=B.SK['upper']
         m.bone('coatCl_'+side,'chest',(k*.076,.219,0))

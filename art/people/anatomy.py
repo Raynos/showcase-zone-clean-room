@@ -77,6 +77,21 @@ def build(m, base, texel, lod):
     else:
         verts,faces,_=skin_surface()
         jaw=jaw_weights()
+    collar_start=len(verts)
+    if lod!=2 and hasattr(m,'skin_study'):
+        from people import skin_atlas
+        with np.load(skin_atlas.DIRECTORY/'charts.npz') as chart:
+            source=chart['extension']
+            depth=chart['collar_depth']/2
+            extension=register(source)
+            extension[:,1]-=.18*np.maximum(HEIGHTS[0]-source[:,1],0)
+            # The last ring sits within the linen collar. Keep the nape
+            # tucked as the upper neck turns and the shoulder stays still.
+            extension[:,0]*=1-.43*depth
+            extension[:,2]=extension[:,2]*(1-.48*depth)+.004*depth
+            verts=np.concatenate([verts,extension])
+            faces=[*faces,*chart['collar_faces'].tolist()]
+            jaw=np.r_[jaw,np.zeros(len(depth))]
     assert len(verts)==len(jaw)
     if m.name=='odell':
         # The fixed cap covers the scalp above its band.
@@ -84,7 +99,21 @@ def build(m, base, texel, lod):
         faces=[f for f in faces if min(verts[i,1] for i in f)<band_y]
     m.on('head')
     base.skin(m,texel*2.3).mat(lod=lod)
+    first=len(m.F)
     ids=m.mesh(base.lift(verts),faces,recalc=False)
+    if lod!=2 and hasattr(m,'skin_study'):
+        from people.skin_atlas import HEAD_PRIMITIVE
+        m.p_type[m.v_prim[ids.start]]=HEAD_PRIMITIVE
+        # Softer highlights across the cheeks, a tighter lobe on the nose
+        # and lips. Set roughness on the registered face, in head bind space.
+        for i in range(first,len(m.F)):
+            x,y,z=verts[np.array(m.F[i])-ids.start].mean(axis=0)
+            facing=np.clip((z-.065)/.056,0,1)
+            lip=np.exp(-(x/.051)**4-((y-H.Y_MOUTH)/.013)**2)
+            nose=np.exp(-(x/.032)**2-((y+.057)/.033)**2)
+            m.f_rough[i]=.68-.04*round(facing*(.26*lip+.14*nose)/.04)
+        for source, vertex in enumerate(ids):
+            m.v_tco[vertex]=(source,0,0)
     if m.weights is None:m.weights={}
     for idx,(x,y,z),jaw_weight in zip(ids,verts,jaw):
         side='L' if x>0 else 'R'
@@ -100,6 +129,9 @@ def build(m, base, texel, lod):
             lid*=min(1,(z-EYE_Z-.007)/.011)
             bone=('lid_' if dy>=0 else 'lidLo_')+side
             weights=[(bone,lid)]+[(n,w*(1-lid)) for n,w in weights]
+        if idx-ids.start>=collar_start:
+            follow=1-depth[idx-ids.start-collar_start]
+            weights=[('head',follow),('chest',1-follow)]
         ws=sorted(weights,key=lambda t:-t[1])[:4]
         total=sum(w for _,w in ws)
         m.weights[idx]=[(n,w/total) for n,w in ws]
