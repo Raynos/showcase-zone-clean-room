@@ -36,6 +36,8 @@ function meadow(game:Game, load:THREE.TextureLoader) {
   const wind={value:0};
   mat.onBeforeCompile=shader=>{
     shader.uniforms.uHerbTime=wind;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\nnormal *= faceDirection;');
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uHerbTime;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         transformed.x += 0.027*uv.y*uv.y*sin(position.x*2.4+position.z+uHerbTime*1.5);`);
