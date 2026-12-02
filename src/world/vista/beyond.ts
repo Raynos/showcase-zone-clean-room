@@ -7,6 +7,7 @@ import { Geo } from '../../gfx/geo';
 import { GU, WorldMaterial } from '../../gfx/material';
 import { T } from '../../gfx/textures';
 import reliefTile from './wasatch.bin?url&inline';
+import reefTile from './capitan.bin?url&inline';
 import { HALF, PAL, groundAt, heightRaw } from '../layout';
 
 /**
@@ -40,21 +41,39 @@ function mesaAt(x: number, z: number): number {
 
 // The survey is 22.1 km wide and 21.1 km north to south. Wrap the exterior skirt
 // around a single point in the canyon so each bearing crosses different real spurs.
-const SURVEY_SIZE = 144;
-const relief = Uint8Array.from(atob(reliefTile.slice(reliefTile.indexOf(',') + 1)), c => c.charCodeAt(0));
+function unpackSurvey(url: string) {
+  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), c => c.charCodeAt(0));
+}
+const relief = unpackSurvey(reliefTile);
+const reef = unpackSurvey(reefTile);
+
+function surveyHeight(tile: Uint8Array, width: number, u: number, v: number) {
+  const x = clamp(u, 0, 1) * (width - 1), z = clamp(v, 0, 1) * (width - 1);
+  const i = Math.min(Math.floor(x), width - 2), j = Math.min(Math.floor(z), width - 2);
+  const k = j * width + i;
+  const near = tile[k] + (tile[k + 1] - tile[k]) * (x - i);
+  const far = tile[k + width] + (tile[k + width + 1] - tile[k + width]) * (x - i);
+  return near + (far - near) * (z - j);
+}
+
 function highlandRelief(x: number, z: number, d: number) {
   const scale = Math.min(10400, 850 + d * 33) / Math.hypot(x, z);
-  const last = SURVEY_SIZE - 1;
-  const u = last * (0.5 + x * scale / 22100);
-  const v = last * (0.5 + z * scale / 21100);
-  const i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
-  const k = j * SURVEY_SIZE + i;
-  const north = relief[k] + (relief[k + 1] - relief[k]) * fx;
-  const south = relief[k + SURVEY_SIZE] + (relief[k + SURVEY_SIZE + 1] - relief[k + SURVEY_SIZE]) * fx;
-  const elevation = 1370 + 9 * (north + (south - north) * fz);
-  // Lower piedmont in front of the main ridge leaves room for the aqueduct's valley.
+  const elevation = 1370 + 9 * surveyHeight(relief, 144, 0.5 + x * scale / 22100, 0.5 + z * scale / 21100);
   const shoulder = 0.36 + 0.64 * smooth(24, 154, d);
   return 6 + Math.max(0, elevation - 1600) * 0.066 * shoulder;
+}
+
+function scarpWeight(x: number, z: number) {
+  return smooth(-391, -322, x) * smooth(56, -31, x) * smooth(266, 311, -z) * smooth(482, 426, -z);
+}
+
+/** Across strike the terrain samples the west face of the Capitan Reef. Along
+ * strike its spurs, saddles and drainage run into the existing Wasatch foothills. */
+function northernScarp(x: number, z: number, ground: number) {
+  const weight = scarpWeight(x, z);
+  if (!weight) return ground;
+  const elevation = 1280 + 6 * surveyHeight(reef, 96, (-z - 259) / 221, (x + 349) / 419);
+  return ground + weight * Math.max(0, (elevation - 1400) * 0.112 - ground);
 }
 
 /** Height of the land outside the zone. On the edge it is exactly the terrain's own height. */
@@ -69,7 +88,7 @@ export function beyondH(x: number, z: number): number {
   const floor = 1.2 + d * 0.085 + (fbm(x * 0.02, z * 0.02, 2, 31) - 0.5) * 3;
   // the tablelands stand close behind the rim and break up into peaks further out
   const yard = yardAt(x, z), mesa = mesaAt(x, z) * smooth(128, 64, d);
-  let m = highlandRelief(x, z, d);
+  let m = northernScarp(x, z, highlandRelief(x, z, d));
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;
@@ -129,13 +148,13 @@ function landMaterial(): THREE.Material {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTexA = GU.uTexA; sh.uniforms.uNoise = GU.uNoise; sh.uniforms.uWet = GU.uWet;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aSnow; varying float vSnow; varying vec3 vLandNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnow = aSnow; vLandNormal = normal;');
+      .replace('#include <common>', '#include <common>\nattribute vec2 aBiome; attribute vec4 aHorizon; varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBiome = aBiome; vHorizon = aHorizon; vLandNormal = normal;');
     sh.fragmentShader = ('#define YARD_NO_LAMP\n' + sh.fragmentShader)
       .replace('#include <common>', /* glsl */ `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uTexA; uniform sampler2D uNoise; uniform float uWet;
-varying float vSnow; varying vec3 vLandNormal;`)
+varying vec4 vHorizon; varying vec2 vBiome; varying vec3 vLandNormal;`)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
 {
   vec3 wp = vFogWorld;
@@ -153,19 +172,33 @@ varying float vSnow; varying vec3 vLandNormal;`)
   vec3 alb = rk * 1.25 * mix(0.7, 1.2, bedT) * mix(vec3(1.0), vec3(1.16, 0.97, 0.82), smoothstep(0.56, 0.7, bed.y));
   alb *= 0.84 + 0.34 * macro;
   // Folded beds of pale limestone emerge through meadow and scree on the uplands.
-  float upland = vSnow * smoothstep(14.0, 58.0, wp.y);
+  float upland = vBiome.x * smoothstep(14.0, 58.0, wp.y);
   vec3 stone = mix(diffuseColor.rgb * alb, vec3(0.55, 0.55, 0.50) * (0.35 + rk * 0.85) *
     (0.84 + 0.32 * bedT) * (0.86 + 0.25 * macro2), upland * 0.88);
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
   float turf = bench * (1.0 - smoothstep(65.0, 119.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);
-  vec3 col = mix(stone, grass * (0.82 + 0.33 * macro2), turf * vSnow * 0.86);
+  vec3 col = mix(stone, grass * (0.82 + 0.33 * macro2), turf * vBiome.x * 0.86);
   // Snow lasts in sheltered high gullies. Sunward faces keep their exposed strata.
   float line = 100.0 + wn.z * 9.0 + (macro - 0.5) * 19.0;
   float drift = smoothstep(0.32, 0.63, macro2 + 0.15 * (1.0 - bedT));
-  float snow = vSnow * smoothstep(line, line + 16.0, wp.y)
+  float snow = vBiome.x * smoothstep(line, line + 16.0, wp.y)
     * smoothstep(0.46, 0.84, wn.y) * drift;
   col = mix(col, vec3(0.79, 0.84, 0.89) * mix(1.0, 0.46, uWet), snow);
+  if (vBiome.y > .001) {
+    // The harder calcium beds have a pale face and a dark, recessed seam underneath.
+    // Turf takes hold on shelves and on the crest even where the adjacent slopes are sheer.
+    float datum = wp.y-.024*wp.x + 2.4*sin(wp.x*.023)+1.6*macro2;
+    float bedHeight = fract((datum+1.45*sin(wp.x*.15+wp.z*.08))/9.7);
+    float recess = 1.0-smoothstep(.055,.22,bedHeight);
+    float joints = abs(fract((wp.x+.22*wp.z)/15.0+.24*macro2+floor(datum/8.8)*.38)-.5);
+    float crevice = 1.0-smoothstep(.015,.085,joints);
+    vec3 bedrock = mix(vec3(.080,.100,.130),vec3(.25,.26,.25),rk.g);
+    bedrock *= (.68+.55*macro2)*(1.0-.27*recess)*mix(1.0,1.0-.25*crevice,smoothstep(.3,.58,macro));
+    float soil = smoothstep(.65,.86,wn.y+(macro2-.5)*.28);
+    vec3 sod = mix(vec3(.042,.073,.040),vec3(.105,.155,.062),macro);
+    col = mix(col,mix(bedrock,sod,soil),vBiome.y);
+  }
   diffuseColor.rgb = col * mix(1.0, 0.8, uWet);
 }`)
       // crags inside each facet: the light falls on rock that is broken smaller than the mesh
@@ -177,6 +210,16 @@ varying float vSnow; varying vec3 vLandNormal;`)
   vec3 dn = vec3(c1.x * 1.1 + c2.x * 0.7, 0.0, c1.y * 1.1 + c2.y * 0.7);
   normal = normalize(normal + (viewMatrix * vec4(dn, 0.0)).xyz * 0.9);
 }`)
+      .replace('#include <lights_fragment_end>', /* glsl */ `#include <lights_fragment_end>
+{
+  vec3 sun = uFogX[0].xyz;
+  vec2 axis = sun.xz / max(length(sun.xz), 0.001);
+  vec4 compass = vec4(max(axis.x,0.0),max(-axis.x,0.0),max(axis.y,0.0),max(-axis.y,0.0));
+  float horizon = dot(vHorizon, compass * compass);
+  float visibility = smoothstep(horizon-.07, horizon+.07, sun.y / max(length(sun.xz),.001));
+  reflectedLight.directDiffuse *= mix(1.0, .36+.64*visibility, vBiome.y);
+  reflectedLight.indirectDiffuse *= 1.0 - .23 * dot(clamp(vHorizon,0.0,1.0),vec4(.25));
+}`)
       // The ranges stand in clear air, not in the mist of the yard: most of what dims them is distance
       // alone (the fog's linear term, doubled out here), its colour deepening toward the sky's blue
       // (gfx/material.ts). As a painter would have it, the air settles in the shade: faces the sun is on
@@ -186,18 +229,22 @@ varying float vSnow; varying vec3 vLandNormal;`)
   vec4 yf = yardFog(vFogWorld);
   float air = 1.0 - exp(-uFogX[2].z * 1.6 * vFogDepth);
   float fa = mix(air, max(air, yf.a), 0.2);
+  fa = mix(fa, max(fa,1.0-exp(-vFogDepth*.00086)),vBiome.y);
   vec3 fn = normalize(vLandNormal);
   float sunlit = smoothstep(0.0, 0.45, dot(fn, uFogX[0].xyz)) * smoothstep(0.0, 0.15, uFogX[0].y);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, yf.rgb, fa * mix(1.0, 0.52, sunlit * smoothstep(0.8, 0.45, fa)));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, yf.rgb, fa * mix(1.0, 0.52, sunlit * (1.0-smoothstep(0.45,0.8,fa)) * (1.0-vBiome.y)));
 }`);
   };
   mat.customProgramCacheKey = () => 'beyond-land';
   return mat;
 }
 
+const HORIZON_AXES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const HORIZON_DISTANCES = [12, 28, 55, 92];
+
 function buildLand(game: Game): THREE.Mesh {
   const terrain = game.terrain;
-  const pos: number[] = [], col: number[] = [], snow: number[] = [], idx: number[] = [];
+  const pos: number[] = [], col: number[] = [], biome: number[] = [], horizon: number[] = [], idx: number[] = [];
   const rows: Array<{ first: number; n: number; u: number[] }> = [];
   const c = new THREE.Color();
   for (const [d, nSide, nArc] of ROWS) {
@@ -215,7 +262,18 @@ function buildLand(game: Game): THREE.Mesh {
       if (yard > 0) c.lerp(_c2.setHex(0x8f8777), yard);
       c.lerp(_c2.setHex(0x9a9088), smooth(30, 150, d) * 0.7 * (1 - mesa) * (1 - yard));
       col.push(c.r, c.g, c.b);
-      snow.push((1 - mesaAt(x, z) * smooth(132, 96, d)) * (1 - yard));
+      const scarp = scarpWeight(x, z);
+      // Four low-frequency horizon slopes let the moving sun drop behind a spur.
+      // The rocky catchment is a small part of this static mesh.
+      for (const [dx, dz] of HORIZON_AXES) {
+        let slope = 0;
+        if (scarp > 0) for (const distance of HORIZON_DISTANCES) {
+          const rise = beyondH(x + dx * distance, z + dz * distance) - y;
+          slope = Math.max(slope, rise / distance);
+        }
+        horizon.push(slope);
+      }
+      biome.push((1 - mesaAt(x, z) * smooth(132, 96, d)) * (1 - yard), scarp);
     };
     SIDES.forEach((s, i) => {
       for (let j = 0; j < nSide; j++) { const t = j / nSide; put(s.x + s.dx * t * HALF * 2, s.z + s.dz * t * HALF * 2, s.nx, s.nz, i + t * 0.8); }
@@ -249,7 +307,8 @@ function buildLand(game: Game): THREE.Mesh {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aSnow', new THREE.Float32BufferAttribute(snow, 1));
+  g.setAttribute('aHorizon', new THREE.Float32BufferAttribute(horizon, 4));
+  g.setAttribute('aBiome', new THREE.Float32BufferAttribute(biome, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   g.computeBoundingSphere(); g.computeBoundingBox();
@@ -508,7 +567,7 @@ function buildYard(): THREE.Mesh {
 
 /** Opaque fir silhouettes break the contact between the foothills and snowy headwall.
  * Each radial tier has staggered drooping boughs. The whole stand takes one color draw. */
-function foothillForest() {
+function foothillForest(land: THREE.BufferGeometry) {
   const rng = new Rng(4721);
   const pos: number[] = [];
   const colors: number[] = [];
@@ -527,23 +586,46 @@ function foothillForest() {
       for (let j = 0; j < 6; j++) colors.push(tone.r, tone.g, tone.b);
     }
   }
+  const trunk = new THREE.Color(0x514a40);
+  for(let j=0;j<5;j++) {
+    const a=TAU*j/5,b=TAU*(j+1)/5;
+    pos.push(.031*Math.cos(a),-.14,.031*Math.sin(a),0,.38,0,.031*Math.cos(b),-.14,.031*Math.sin(b));
+    for(let k=0;k<3;k++) colors.push(trunk.r,trunk.g,trunk.b);
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const forest = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }), 900);
-  const dummy = new THREE.Object3D();
-  let count = 0;
-  for (let i = 0; i < 3600 && count < 900; i++) {
-    const x = rng.range(-430, 430), z = rng.range(-430,430);
-    const dist = outDist(x,z);
-    if (dist < 15 || dist > 150 || yardAt(x,z)>0.2 || mesaAt(x,z)>0.5) continue;
-    const y = beyondH(x,z);
-    if (y < 8 || y > 74 || fbm(x*0.017,z*0.017,2,428)<0.47) continue;
-    const size = rng.range(5.8,12.0);
-    dummy.position.set(x,y-0.85,z);
-    dummy.rotation.y = rng.range(0,TAU);
-    dummy.scale.set(size*rng.range(0.72,1.05),size,size);
+  const forest = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }), 1030);
+  const dummy = new THREE.Object3D(), point = new THREE.Vector3();
+  const positions = land.getAttribute('position'), indices = land.index!;
+  const a = new THREE.Vector3(), ab = new THREE.Vector3(), ac = new THREE.Vector3(), normal = new THREE.Vector3();
+  let count = 0, upland = 0, foothill = 0;
+  for(let attempt=0;attempt<18000 && count<1030;attempt++) {
+    // Plant on the actual triangle. A narrow ravine in the source survey can
+    // be several metres deeper than its approximation at the range's drawing distance.
+    const face = 3*Math.floor(rng.next()*(indices.count/3));
+    a.fromBufferAttribute(positions,indices.getX(face));
+    ab.fromBufferAttribute(positions,indices.getX(face+1)).sub(a);
+    ac.fromBufferAttribute(positions,indices.getX(face+2)).sub(a);
+    normal.crossVectors(ab,ac).normalize();
+    if(normal.y<.79) continue;
+    const r=Math.sqrt(rng.next()), t=rng.next();
+    point.copy(a).addScaledVector(ab,r*(1-t)).addScaledVector(ac,r*t);
+    const {x,y,z}=point, high=y>=74;
+    if(high) {
+      if(upland>=130 || scarpWeight(x,z)<.6 || fbm(x*.03,z*.03,2,351)<.48) continue;
+      upland++;
+    } else {
+      const dist=outDist(x,z);
+      if(foothill>=900 || y<8 || dist<15 || dist>150 || yardAt(x,z)>.2 || mesaAt(x,z)>.5 ||
+         fbm(x*.017,z*.017,2,428)<.47) continue;
+      foothill++;
+    }
+    const size=high?rng.range(3.2,7.3):rng.range(5.8,12);
+    dummy.position.copy(point);
+    dummy.rotation.y=rng.range(0,TAU);
+    dummy.scale.set(size*rng.range(.72,1.05),size,size);
     dummy.updateMatrix();
     forest.setMatrixAt(count++,dummy.matrix);
   }
@@ -558,7 +640,7 @@ export function buildBeyond(game: Game): Beyond {
   const group = new THREE.Group();
   group.name = 'beyond';
   const land = buildLand(game), yard = buildYard();
-  group.add(land, yard, foothillForest());
+  group.add(land, yard, foothillForest(land.geometry));
   game.scene.add(group);
   return { land, yard, group };
 }
