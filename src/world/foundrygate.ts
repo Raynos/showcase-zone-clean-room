@@ -20,21 +20,46 @@ export function quarryCourses(g: Geo, x: number, z0: number, z1: number, top: nu
     while (z < z1 - 0.12) {
       let width = Math.min(z1 - z, stones.range(1.0, 2.76));
       if (z1 - z - width < 0.56) width = z1 - z;
-      const retreat = stones.range(0.02, 0.095);
-      const bevel = stones.range(0.030, 0.066), slant = stones.range(-0.042, 0.042);
-      const zL = z + 0.017, zR = z + width - 0.017, y0 = y + 0.016, y1 = y + height - 0.020;
-      const faceX = x + retreat;
-      const ll: Point = [faceX, y0 + bevel, zL + bevel];
-      const lr: Point = [faceX, y0 + bevel, zR - bevel];
-      const hl: Point = [faceX, y1 - bevel, zL + bevel + slant];
-      const hr: Point = [faceX, y1 - bevel, zR - bevel + slant];
-      // Split faces survive low on the revetment. The masons dressed the exposed stretchers.
-      const split = y < 2.3 || stones.chance(0.24);
-      r.mat(stones.pick(limestone), split ? T.ROCK : T.SAND);
-      r.flatQuad(lr, ll, hl, hr, 0.32);
-      r.layer = T.ROCK;
-      r.flatQuad(hr, hl, [x, y1, zL + slant], [x, y1, zR + slant], 0.32);
-      r.flatQuad(ll, [x, y0, zL], [x, y1, zL + slant], hl, 0.32);
+      const retreat = stones.range(0.046, 0.115);
+      const bevel = stones.range(0.018, 0.043), slant = stones.range(-0.035, 0.035);
+      const zL = z + 0.011, zR = z + width - 0.011, y0 = y + 0.012, y1 = y + height - 0.014;
+      const split = y < 2.3 || stones.chance(0.22);
+      const pigment = stones.pick(limestone);
+      // A broken arris removes a different amount at each corner. The face and
+      // its bevel share the same outline, leaving a complete stone at a raking angle.
+      const chips = Array.from({ length: 4 }, () => stones.range(.018, split ? .155 : .082));
+      const outline = [
+        [zR-chips[0],y0], [zL+chips[1],y0],
+        [zL,y0+chips[1]*.7], [zL+slant,y1-chips[2]*.7],
+        [zL+slant+chips[2],y1], [zR+slant-chips[3],y1],
+        [zR+slant,y1-chips[3]*.7], [zR,y0+chips[0]*.7],
+      ];
+      const midZ=(zL+zR)*.5, midY=(y0+y1)*.5;
+      const tiltY=stones.range(-.032,.032), tiltZ=stones.range(-.019,.019);
+      const uvZ=stones.next(), uvY=stones.next();
+      const shade=.89+.11*Math.min(1,y*.37);
+      const face:number[]=[], lip:number[]=[], seat:number[]=[];
+      r.mat(pigment,split ? T.ROCK : T.FREESTONE);
+      for (let i=0; i<outline.length; i++) {
+        const [zz,yy]=outline[i];
+        const frontZ=zz+(midZ-zz)*2*bevel/width;
+        const frontY=yy+(midY-yy)*2*bevel/height;
+        const xx=x+retreat+tiltZ*(frontZ-midZ)+tiltY*(frontY-midY);
+        const u=uvZ+frontZ*.5, v=uvY+frontY*.5;
+        face.push(r.v(xx,frontY,frontZ,1,-tiltY,-tiltZ,u,v,shade));
+        // Bisect the two adjoining edge normals where the bevel turns a corner.
+        const [prevZ,prevY]=outline[(i+7)%8], [nextZ,nextY]=outline[(i+1)%8];
+        const prevLength=Math.hypot(zz-prevZ,yy-prevY), nextLength=Math.hypot(nextZ-zz,nextY-yy);
+        const ny=(zz-prevZ)/prevLength+(nextZ-zz)/nextLength;
+        const nz=(prevY-yy)/prevLength+(yy-nextY)/nextLength;
+        lip.push(r.v(xx,frontY,frontZ,.76,ny*.54,nz*.54,u,v,shade));
+        seat.push(r.v(x,yy,zz,.32,ny*.66,nz*.66,uvZ+zz*.5,uvY+yy*.5,shade*.87));
+      }
+      for (let i=1; i<face.length-1; i++) r.tri(face[0],face[i],face[i+1]);
+      for (let i=0; i<face.length; i++) {
+        const next=(i+1)%face.length;
+        r.quad(seat[i],seat[next],lip[next],lip[i]);
+      }
       z += width;
     }
     y += height;
@@ -144,7 +169,7 @@ export function foundryPortal(g: Geo, wallHeight: number) {
       archBand(5.74, 4.98, 6.07, 5.42, 6.48, 0.78, iron, T.METAL, 0);
       const key = i === 11;
       archBand(key ? 6.58 : 6.19, 5.43, 6.47, key ? 7.38 : 6.87, key ? 8.70 : 8.10, 1.08,
-        key ? 0xd2c9b6 : limestone[(i * 3) % limestone.length], T.SAND, 0.0046);
+        key ? 0xd2c9b6 : limestone[(i * 3) % limestone.length], T.FREESTONE, 0.0046);
       // The extrados has a projecting rain hood on the exposed field side.
       if (side > 0) archBand(6.42, 6.85, 8.08, 7.14, 8.38, 0.73, 0x9d9583, T.ROCK, 0.0014);
     }
@@ -178,7 +203,7 @@ export function gateTowerFront(g: Geo, flags: Geo, z: number, wallHeight: number
     const a = Math.PI * i / 11, b = Math.PI * (i + 1) / 11;
     const p = (t: number, r: number): Point => [5.94, center + Math.sin(t) * r, z + Math.cos(t) * r];
     slab(g, [p(a + 0.004, span), p(b - 0.004, span), p(b - 0.004, 2.04), p(a + 0.004, 2.04)], [-1.82, 0, 0],
-      { color: limestone[(i + 2) % limestone.length], layer: T.SAND, uvScale: 0.38 }, { color: shadow, layer: T.ROCK });
+      { color: limestone[(i + 2) % limestone.length], layer: T.FREESTONE, uvScale: 0.5 }, { color: shadow, layer: T.ROCK });
   }
   bbox(g, 2.30, 0.43, 6.58, { at: [4.94, wallHeight + 3.88, z], bevel: 0.085, color: 0xc9bda7, layer: T.ROCK, col: 'none' });
   if (z < 0) {

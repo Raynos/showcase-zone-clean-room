@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { T } from './textures';
 import { DECALS, ensureDecals } from './decals';
 import { FOLIAGE, ensureFoliage } from './foliage';
 import { installLighting } from './lighting';
@@ -220,7 +221,9 @@ attribute float aLayer; attribute float aEmit;
 varying float vLayer; varying float vEmit; varying vec2 vWUv;
 ${wind ? 'attribute float aSway; uniform float uTime; uniform vec4 uWind; varying float vSway;' : ''}`)
         .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-vLayer = aLayer; vEmit = aEmit; vWUv = uv;
+vLayer = aLayer; vEmit = aEmit;
+  // The scan covers more courses per tile than the four-course procedural base.
+  vWUv = uv * (aLayer == ${T.BRICK}.0 ? .52 : 1.0);
 ${wind ? /* glsl */ `vSway = aSway;
 {
   vec4 wp = vec4(transformed, 1.0);

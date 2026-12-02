@@ -8,9 +8,9 @@ export const T = {
   FLAT: 0, METAL: 1, PLANKS: 2, CRATE: 3, CONCRETE: 4, COBBLE: 5, BRICK: 6, ROOF: 7,
   STRIPE: 8, CANVAS: 9, ROCK: 10, GRASS: 11, DIRT: 12, PLATE: 13, GRATE: 14, BARK: 15,
   GRAVEL: 16, TILE: 17, RUBBER: 18, LEAF: 19, PAVER: 20, PLASTER: 21, CRATE2: 22, PANEL: 23,
-  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28,
+  SAND: 24, LITTER: 25, REDBRICK: 26, TIMBER: 27, BRASS: 28, FREESTONE: 29,
 } as const;
-export const LAYER_COUNT = 29;
+export const LAYER_COUNT = T.FREESTONE + 1;
 
 const S = 256; // texel size of each layer
 
@@ -398,6 +398,14 @@ def(T.BRASS, 0.9, (u, v, o) => {
   o.h = n * 0.5; o.a = 0.82 + n * 0.3; o.r = 0.4; o.m = 1;
 });
 
+// Individual dressed blocks expose mineral grains and shallow weathered pits.
+def(T.FREESTONE, 1.1, (u,v,o) => {
+  const grain = tfbm(u,v,21,4,307), bed = tfbm(u,v,4,3,311);
+  o.h = .46*grain + .21*bed;
+  o.a = .72 + .16*grain + .08*bed;
+  o.r = .82 + .12*grain;
+});
+
 export interface TexArrays { albedo: THREE.DataArrayTexture; normal: THREE.DataArrayTexture; size: number }
 
 /** Builds the albedo(+roughness) and normal(+metal) texture arrays. */
@@ -482,7 +490,8 @@ interface Paint {
 const PAINT: Record<number, Paint> = {
   [T.COBBLE]: { file: 'cobble', bump: 1.5, rough: 0.78, roughK: 0.3, contrast: 1.35 },
   [T.PAVER]: { file: 'paver', bump: 1.5, rough: 0.76, roughK: 0.3, contrast: 1.05, hue: 0.5 },
-  [T.BRICK]: { file: 'stonewall', bump: 1.5, rough: 0.86, roughK: 0.2, contrast: 1.15, hue: 0.7 },
+  [T.BRICK]: { file: 'foundry-masonry', surface: 'foundry-masonry-surface', bump: 1.2, rough: 0.86, contrast: 1.10, hue: 0.72 },
+  [T.FREESTONE]: { file: 'foundry-freestone', surface: 'foundry-freestone-surface', bump: 0.9, rough: 0.89, contrast: 1.15, hue: 0.42 },
   [T.ROOF]: { file: 'roof', bump: 1.6, rough: 0.72, roughK: 0.3, contrast: 1.3 },
   [T.PLANKS]: { file: 'planks', bump: 1.2, rough: 0.8, roughK: 0.2, contrast: 1.3 },
   [T.CRATE]: { file: 'crate', bump: 1.4, rough: 0.8, roughK: 0.2, contrast: 1.35 },
