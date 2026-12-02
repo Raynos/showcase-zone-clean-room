@@ -336,7 +336,8 @@ ${wind ? /* glsl */ `  // foliage cards (gfx/foliage.ts): a painted clump from t
   vec2 mv = texture2D(uNoise, vWUv * 0.037).rg;
   gTA.rgb *= (0.78 + 0.44 * mv.x) * mix(vec3(1.05, 1.0, 0.94), vec3(0.95, 1.0, 1.07), mv.y);`}
   diffuseColor.rgb *= gTA.rgb * mix(1.0, 0.8, uWet);
-}`)
+}
+#include <map_fragment>`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gTA.a * mix(1.0, 0.5, uWet);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * gTN.b;')
         .replace('#include <normal_fragment_maps>', /* glsl */ `${wind ? '// a leaf card keeps the crown-shaped normal it was built with on both of its faces\nif (gLeaf > 0.5) normal *= faceDirection;' : ''}
