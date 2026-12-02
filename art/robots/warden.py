@@ -6,18 +6,21 @@ a door-slab shield on the left forearm and a piston fist on the right.
 Bones (driven by src/entities/robots/warden.ts):
   all                 whole-body pivot at the ground (death fall, spawn rise)
     hips              pelvis pivot at hip height
-      legL, legR      one bone per leg, pivot at the hip ball
+      legL, legR      articulated thighs, knee axles and separate boots
       torso           pelvis, waist, chest hull, shoulders, reactor
         dial          combination wheel in front of the core, spins about z
         head
-        armL          shield arm, pivot at the shoulder ball
+        armL          shield arm, elbow and hinged strongroom leaf
         armR          piston arm
           fist        slides down the arm's axis when the piston fires
         opt_rare / opt_elite / opt_night        variant dressing
 """
 import math
 
-from lib.kit import Model, PI
+import numpy as np
+
+from lib.kit import Model, PI, SLOTS, SURF
+from lib.paint import smooth, vnoise
 from robots import warden_hardware as hardware
 
 TEX = 1024
@@ -63,7 +66,7 @@ def chest_plate(m, phi, theta, w, h, t=0.1, bevel=0.04):
     m.pop()
 
 
-def leg(m, s):
+def leg(m, s, side):
     # hip: dark ball in the pelvis socket, yellow disc on the outside
     m.darkmetal(texel=0.8)
     m.sphere(0.3, 12, 8)
@@ -87,6 +90,8 @@ def leg(m, s):
     m.cyl(0.11, 0.11, 0.66, 10, at=(0, -0.56, 0.03), rot=(0, 0, PI / 2), bevel=0.02)
     m.panel('body', texel=0.9)
     m.box(0.34, 0.2, 0.12, at=(0, -0.55, 0.31), rot=(0.1, 0, 0), bevel=0.035)
+    m.bone('knee'+side,'leg'+side,(0,-.56,.03))
+    m.push(at=(0,.56,-.03))
     # shin: the big white block
     hull(m, 1.1)
     m.lathe([(.24,-1.01),(.32,-.98),(.352,-.83),(.35,-.72),(.31,-.61)],12,at=(0,0,.04),scale=(1,1,1.08))
@@ -96,6 +101,9 @@ def leg(m, s):
     m.box(0.05, 0.24, 0.38, at=(s * 0.345, -0.8, 0.0), bevel=0)
     m.steel(texel=0.5)
     m.strut((0, -0.5, -0.24), (0, -1.0, -0.44), 0.045, 0.045, 6)
+    m.pop()
+    m.bone('boot'+side,'knee'+side,(0,-.42,-.03))
+    m.push(at=(0,.98,0))
     # ankle and foot
     m.darkmetal(texel=0.7)
     m.cyl(0.19, 0.19, 0.6, 10, at=(0, -0.98, 0.0), rot=(0, 0, PI / 2), bevel=0.02)
@@ -108,6 +116,7 @@ def leg(m, s):
         m.box(0.16, 0.05, 0.2, at=(dx * 1.15, -0.872, 0.52), rot=(0.3, 0, 0), bevel=0.012)
     m.rubber(texel=0.5)
     m.box(0.82, 0.06, 1.12, at=(0, -1.12, 0.13), bevel=0)
+    m.pop()
 
 
 def make():
@@ -256,12 +265,12 @@ def make():
     # ======================================================================================
     m.bone('dial', 'torso', (0, 0.98, FZ - 0.04))
     hardware.sight_glass(m)
+    hardware.fractured_glass(m)
 
     m.bone('head', 'torso', (0, 1.84, 0.12))
     m.darkmetal(texel=0.9)
     m.cyl(0.2, 0.2, 0.1, 12, at=(0, -0.01, 0))
     # The split viewing slit sits under an offset, folded steel brow.
-    hardware.casting(m)
     m.push(at=(0,.211,0))
     hardware.casting(m)
     m.loft([hardware.section(.246,.154,.060,-.285),hardware.section(.35,.201,.067,-.12),
@@ -298,13 +307,16 @@ def make():
     m.sphere(0.3, 12, 8)
     m.strut((0, 0, 0), E, 0.2, 0.17, 10)
     m.sphere(0.24, 12, 7, at=E)
-    m.strut(E, Hn, 0.18, 0.16, 10)
     m.steel(texel=0.5)
     m.cyl(0.11, 0.11, 0.54, 10, at=E, rot=(0, 0, PI / 2), bevel=0.02)
     for dz in (-0.2, 0.2):
         m.strut((0.0, -0.14, dz), (0.04, -0.6, dz + 0.02), 0.04, 0.04, 6)
     hull(m, 0.9)
     m.box(0.16, 0.38, 0.42, at=(0.25, -0.36, 0.02), rot=(0, 0, 0.05), bevel=0.04)
+    # Rotate the lower arm around the through-axle.
+    m.bone('shieldElbow','armL')
+    m.darkmetal(texel=.9)
+    m.strut(E,Hn,.18,.16,10)
     # forearm armour and cuff
     m.push(at=((E[0] + Hn[0]) / 2, (E[1] + Hn[1]) / 2, (E[2] + Hn[2]) / 2), rot=(tilt, 0, 0))
     m.panel('body', texel=1.1)
@@ -322,16 +334,25 @@ def make():
     m.darkmetal(texel=0.5)
     for dy in (-0.25, 0.2):
         m.strut((0.0, SY + dy + 0.05, 0.3), (SX, SY + dy, SZ - 0.06), 0.06, 0.06, 6)
-    hardware.shield(m,'armL',(SX,SY,SZ))
+    m.bone('shieldYoke','shieldElbow',(SX,SY,SZ))
+    hardware.shield(m,'shieldYoke',(0,0,0))
 
     # piston arm: the forearm is a ram housing, the fist is its head
     m.bone('armR', 'torso', (-1.3, 1.5, 0))
     m.darkmetal(texel=0.8)
     m.sphere(0.3, 12, 8)
     m.strut((0, 0, 0), (0, -0.6, 0), 0.2, 0.19, 10)
-    m.cyl(0.29, 0.29, 0.56, 12, at=(0, -0.84, 0), bevel=0.02)
-    hull(m, 0.9)
-    m.box(0.16, 0.38, 0.42, at=(-0.25, -0.34, 0.0), rot=(0, 0, -0.05), bevel=0.04)
+    hull(m,.9)
+    m.box(.16,.38,.42,at=(-.25,-.34,0),rot=(0,0,-.05),bevel=.04)
+    hardware.casting(m)
+    m.cyl(.189,.19,.55,14,at=(0,-.54,0),rot=(0,0,PI/2),bevel=.017)
+    hardware.machined(m)
+    m.cyl(.098,.107,.57,12,at=(0,-.54,0),rot=(0,0,PI/2),bevel=.012)
+    for dz in (-.16,.16):
+        m.strut((.2,-.1,dz),(.21,-.53,dz),.04,.04,6)
+    m.bone('ramElbow','armR')
+    hardware.casting(m)
+    m.cyl(.29,.29,.56,12,at=(0,-.84,0),bevel=.02)
     m.panel('body', texel=1.1)
     m.box(0.12, 0.52, 0.6, at=(-0.32, -0.82, 0), bevel=0.035)
     m.box(0.6, 0.52, 0.12, at=(0, -0.82, 0.32), bevel=0.035)
@@ -340,17 +361,22 @@ def make():
     m.box(0.05, 0.36, 0.4, at=(0.3, -0.82, 0), bevel=0)
     m.stripe(texel=1.0)
     m.box(0.78, 0.13, 0.78, at=(0, -1.1, 0), bevel=0.03)
-    m.rubber(texel=0.5)
-    m.tube([(0.04, -0.06, -0.27), (0.02, -0.3, -0.4), (0.0, -0.5, -0.42), (0.0, -0.62, -0.34)], 0.04, 6)
-    m.steel(texel=0.5)
-    for dz in (-0.16, 0.16):
-        m.strut((0.2, -0.1, dz), (0.21, -0.56, dz), 0.04, 0.04, 6)
-
-    m.bone('fist', 'armR', (0, -0.9, 0))
-    m.steel(texel=0.7)
-    m.cyl(0.12, 0.12, 0.72, 10, at=(0, -0.16, 0))
+    # The nested sleeve and rod retain their overlap throughout the working stroke.
+    m.bone('plunger','ramElbow',(0,-1.025,0))
+    hardware.machined(m)
+    m.cyl(.140,.14,1.04,14,at=(0,.08,0),bevel=.009)
+    hardware.casting(m)
+    m.cyl(.158,.15,.071,14,at=(0,-.434,0),bevel=.006)
+    m.bone('fist','ramElbow',(0,-.9,0))
+    m.fixed(0xa9aa9e,surf='metal',metal=.82,rough=.38)
+    m.cyl(.093,.093,.96,12,at=(0,-.008,0))
     m.darkmetal(texel=0.6)
-    m.cyl(0.2, 0.24, 0.1, 12, at=(0, -0.47, 0))
+    # A spherical seat lets the stamping shoe meet a slab squarely while the
+    # piston is still raked forward.
+    m.sphere(.154,14,7,at=(0,-.47,0))
+    m.bone('hammer','fist',(0,-.47,0))
+    m.push(at=(0,.47,0))
+    m.cyl(.20,.24,.10,12,at=(0,-.47,0))
     hull(m, 1.2)
     m.box(0.64, 0.5, 0.64, at=(0, -0.76, 0), bevel=0.1)
     hull(m, 0.9, HULL2)
@@ -366,17 +392,45 @@ def make():
             m.cyl(0.075, 0.09, 0.07, 8, at=(sx * 0.17, -1.03, sz * 0.17))
 
     # ======================================================================================
+    m.pop()
     for name, s in (('legL', 1), ('legR', -1)):
         m.bone(name, 'hips', (s * 0.52, 0, 0))
-        leg(m, s)
-        m.bone('opt_elite_' + name, name, (0, 0, 0))
+        leg(m, s, name[-1])
+        m.bone('opt_elite_' + name, 'boot'+name[-1], (0, .98, 0))
         m.stripe(texel=0.9)
         m.box(0.74, 0.1, 0.36, at=(0, -0.81, 0.58), rot=(0.3, 0, 0), bevel=0.02)
 
     m.socket('core', 'torso', (0, 0.98, 0.3))
     m.socket('head', 'head', (0, 0.5, 0))
-    m.socket('muzzle', 'fist', (0, -1.05, 0))
-    m.socket('shield', 'armL', (-0.1, -1.0, 0.9))
+    m.socket('muzzle','hammer',(0,-.59,0))
+    m.socket('shield','shieldYoke',(0,.02,.23))
     m.mat(lod=0)
     m.thin_far(0.3)
     return m
+
+
+def post(rgba, gb, cover):
+    # Rust below the cover fasteners and rubbed edges belong to the door leaf,
+    # so their coordinates are baked in the shield's rest pose.
+    pos=gb['pos']
+    x,y,z=pos.transpose(2,0,1)
+    sx,sy=x-1.20,y-1.63
+    surf,slot=(np.rint(gb['ids'][...,i]).astype(int) for i in range(2))
+    paint=(surf==SURF['paint']) & (slot==SLOTS.index('body'))
+    leaf=paint & (abs(sx)<.56) & (abs(sy)<.70) & (z>.77) & (gb['nor'][...,2]>.7)
+    grain=vnoise(pos,(64,72,32),32)
+    oxides=vnoise(pos,(27,8,24),7)
+    trails=np.zeros_like(x)
+    for row in (-.452,.521):
+        drop=row-sy
+        from_bolt=abs(abs(sx)-.432+.012*np.sin(drop*22))
+        trails=np.maximum(trails,(1-smooth(.012,.060,from_bolt))*
+                          smooth(-.018,.02,drop)*(1-smooth(.06,.26,drop)))
+    rim=1-smooth(.035,.115,np.minimum(.543-abs(sx),.653-abs(sy)))
+    scuff=leaf*smooth(.55,.78,grain+.36*rim+.31*trails-.30)
+    stain=leaf*(.55*trails+.16*rim)*(.49+.51*oxides)
+    rgba[...,:3]*=(1-stain[...,None]*np.array([.30,.58,.72]))
+    bare=np.array([.39,.34,.26])*(.68+.32*gb['ao'][...,0,None])
+    rgba[...,:3]=rgba[...,:3]*(1-scuff[...,None])+bare*scuff[...,None]
+    rgba[...,3]*=1-scuff
+    return rgba

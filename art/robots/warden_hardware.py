@@ -89,7 +89,6 @@ def sight_glass(m):
 
 def shield(m, parent, center):
     """Bolted wear plate over a slotted steel carrier. The carrier outlasts the facing."""
-    sx,sy,sz=center
     m.push(at=center)
     for s in (-1,1):
         casting(m)
@@ -129,3 +128,19 @@ def shield(m, parent, center):
     m.sphere(.156,22,8,at=(0,.058,.239),scale=(1,1,.28))
     m.fixed(0xf1ad50,surf='glass',rough=.16,metal=.18,emit=.47)
     m.sphere(.087,16,7,at=(0,.058,.272),scale=(1,1,.21))
+
+
+def fractured_glass(m):
+    """Four remaining smoked fragments expose the lamp when the shield blows."""
+    m.bone('fracture','dial')
+    for start,end,inner in ((.12,1.44,.13),(1.53,2.84,.16),(3.09,4.17,.11),(4.49,6.06,.15)):
+        outer=.296
+        pts=[(outer*math.cos(a),outer*math.sin(a),.126) for a in
+             (start,start+(end-start)*.25,start+(end-start)*.50,start+(end-start)*.75,end)]
+        pts.extend([(inner*math.cos(end-.13),inner*math.sin(end-.13),.187),
+                    (.082*math.cos((start+end)*.5),.082*math.sin((start+end)*.5),.191),
+                    (inner*math.cos(start+.11),inner*math.sin(start+.11),.187)])
+        m.fixed(0x546466,surf='glass',metal=.51,rough=.25,emit=.08,texel=.8)
+        m.mesh(pts,[(0,1,6),(1,2,6),(2,3,6),(3,4,5),(3,5,6),(0,6,7)],smooth=False)
+        m.fixed(0xc2c6aa,surf='glass',metal=.53,rough=.18,emit=.34)
+        m.tube([pts[4],pts[5],pts[6]],.008,5)

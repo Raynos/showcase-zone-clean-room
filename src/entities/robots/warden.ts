@@ -1,5 +1,6 @@
 import type { RobotLook, RobotRig } from './types';
-import { Rig, legGround, bounceOut, bump, easeOutBack, recoil, ss, strike } from './common';
+import { Rig, rotAbout, bounceOut, bump, easeOutBack, recoil, ss } from './common';
+import { wardenLegs, wardenRam } from './warden-limbs';
 
 const HIP = 1.15;
 /** Vault Warden: a walking strongroom door. It has never once been opened politely. */
@@ -9,11 +10,13 @@ export function makeWarden(look: RobotLook): RobotRig {
   // The standard Warden wears safety yellow, the variants keep their own livery.
   const b = rig.useModel('warden', look.variant === 'normal' ? { body: 0xa58b63, body2: 0x80735e } : {});
   const all = b.all, hips = b.hips, torso = b.torso, dial = b.dial, head = b.head;
-  const legL = b.legL, legR = b.legR, armL = b.armL, armR = b.armR, fist = b.fist;
+  const armL = b.armL, armR = b.armR, fist = b.fist;
+  const setFeet = wardenLegs(rig,b), strokeRam = wardenRam(rig,fist,b.plunger,b.hammer);
+  const strides = [0,0], lifts = [0,0];
   rig.socket('core', torso, 0, 0.98, 0.3);
   rig.socket('head', head, 0, 0.5, 0);
-  rig.socket('muzzle', fist, 0, -1.05, 0);
-  rig.socket('shield', armL, -0.1, -1.0, 0.9);
+  rig.socket('muzzle', b.hammer, 0, -.59, 0);
+  rig.socket('shield', b.shieldYoke, 0, .02, .23);
   rig.socket('weak', dial, 0, 0, 0.1);         // the vault dial in its chest
   // broken: shield arm dropped away from the dial, down on one side, head hung, fist on the floor
   rig.slump = (k, tm) => {
@@ -23,20 +26,23 @@ export function makeWarden(look: RobotLook): RobotRig {
     armL.rotation.set(armL.rotation.x * (1 - k) + 0.15 * k, armL.rotation.y, armL.rotation.z * (1 - k) + 0.75 * k);
     armR.rotation.x = armR.rotation.x * (1 - k) + 0.2 * k;
     dial.rotation.z += Math.sin(tm * 23) * 0.3 * k;
+    setFeet(strides,lifts,true); strokeRam(.55*k,k,true);
   };
 
   let dialA = 0, tick = 0, bearing = 0;
   rig.animate = (dt, pose) => {
-    b.shieldFace.scale.setScalar((pose.phase ?? 1) >= 3 ? .0001 : 1);
+    const final = (pose.phase ?? 1) >= 3;
+    b.shieldFace.scale.setScalar(final ? .0001 : 1);
+    b.fracture.scale.setScalar(final ? 1 : .0001);
     const t = pose.t, tm = pose.time, a = pose.action;
     if (a === 'move') rig.gait += Math.min(7, 1.5 + pose.speed * 1.3) * dt;
     const g = rig.gait;
     const br = Math.sin(tm * 1.2);
     const tg = {
       hy: br * 0.02, hz: 0, lean: 0.05 + br * 0.012, twist: pose.aimYaw * 0.3 + Math.sin(tm * 0.4) * 0.06, roll: 0, lL: 0, lR: 0, liftL: 0, liftR: 0,
-      hp: -pose.aimPitch * 0.5, hyaw: pose.aimYaw * 0.5 + Math.sin(tm * 0.55) * 0.35, aL: -0.12 + br * 0.02, sL: 0.05, aR: 0.05 - br * 0.02, sR: 0.12, ext: 0, fall: 0, sink: 0, dsp: 0.0, shT: 0,
+      hp: -pose.aimPitch * 0.5, hyaw: pose.aimYaw * 0.5 + Math.sin(tm * 0.55) * 0.35, aL: -0.12 + br * 0.02, sL: 0.05, aR: 0.05 - br * 0.02, sR: 0.12, ext: 0, fall: 0, sink: 0, dsp: 0.0, eL: -.18, eR: -.22, wrist: .08, plant: 0,
     };
-    let spin = 0;
+    const cue = pose.cue;
     if (a === 'move') {
       const s = Math.sin(g), c = Math.cos(g);
       tg.lL = s * 0.4; tg.lR = -s * 0.4; tg.liftL = Math.max(0, c) * 0.12; tg.liftR = Math.max(0, -c) * 0.12; tg.hy = Math.abs(c) * 0.07 - 0.05; tg.roll = c * 0.06; tg.twist = -s * 0.14; tg.lean = 0.1;
@@ -46,23 +52,48 @@ export function makeWarden(look: RobotLook): RobotRig {
       tg.lean = .095; tg.twist = 0; tg.hyaw = 0; tg.hp = .10;
       tg.aL = -.30; tg.sL = .21; tg.aR = -.19; tg.sR = .24;
       tg.dsp = pose.sweepYaw !== undefined ? 8 : 2 + 6*t;
-    } else if (a === 'windup') {
-      tg.lean = -0.1 - t * 0.05; tg.hy = -0.06; tg.aR = 0.5 + t * 0.2; tg.sR = 0.3; tg.aL = -0.3; tg.dsp = 6 + t * 16; tg.hyaw = 0; tg.hp = 0.15; tg.twist = 0.15;
-    } else if (a === 'attack') {
-      const s = strike(t, 0.26, 0.4, 1), w = Math.max(0, -s), h = Math.max(0, s);
-      tg.twist = 0.5 * w - 0.75 * h; tg.aL = 0.25 * w - 0.75 * h; tg.sL = 0.1 + 0.2 * h; tg.hz = -0.12 * w + 0.5 * h; tg.lean = -0.08 * w + 0.3 * h; tg.lL = -0.1 * w - 0.2 * h; tg.lR = 0.45 * h; tg.hy = -0.1 * h;
-      tg.aR = 0.5 * h; tg.sR = 0.3 * h; tg.hyaw = 0; tg.hp = 0.1 * h; tg.dsp = 3;
-    } else if (a === 'attack2') {
-      const s = strike(t, 0.36, 0.5, 1), w = Math.max(0, -s), h = Math.max(0, s);
-      tg.aR = -2.9 * w - 1.0 * h; tg.aL = -2.1 * w - 0.5 * h; tg.sR = 0.25 * w; tg.sL = 0.35 * w + 0.15 * h; tg.lean = -0.22 * w + 0.7 * h; tg.hy = 0.05 * w - 0.2 * h; tg.ext = h * 1.0; tg.hz = 0.15 * h;
-      tg.lL = 0.25 * h; tg.lR = 0.25 * h; tg.hyaw = 0; tg.hp = -0.3 * w + 0.3 * h; tg.dsp = 4;
-    } else if (a === 'attack3') {
-      const w = bump(t, 0, 0.2, 0.3), sp = ss(0.22, 0.82, t);
-      spin = sp * sp * (3 - 2 * sp) * Math.PI * 2;
-      const on = ss(0.2, 0.3, t) - ss(0.8, 0.95, t);
-      tg.twist = 0.7 * w; tg.aR = -0.35 * on; tg.sR = 1.35 * on; tg.aL = -0.5 * on; tg.sL = 0.9 * on; tg.ext = 0.8 * on; tg.lean = 0.12 * on; tg.hy = -0.1 * on - 0.08 * w; tg.hyaw = 0; tg.dsp = 10 * on;
-    } else if (a === 'recover') {
-      tg.lean = 0.3 + Math.sin(tm * 4) * 0.015; tg.hy = -0.08; tg.aR = 0.1; tg.aL = 0.15; tg.sL = 0.02; tg.ext = 0.6; tg.hp = 0.4; tg.hyaw = 0; tg.dsp = 0.3;
+    } else if (cue === 'slam' && (a === 'windup' || a === 'attack2' || a === 'recover')) {
+      // Damage and the expanding floor ring start at the windup boundary.
+      const load = a === 'windup' ? ss(0,.50,t) : 1;
+      const drop = a === 'windup' ? ss(.64,.97,t) : 1;
+      const release = a === 'recover' ? ss(.08,.89,t) : 0;
+      const raised = load*(1-drop), hit = drop*(1-release);
+      tg.aR = -1.82*raised-.28*hit; tg.eR = -.22-1.32*raised+.18*hit; tg.sR = .15+.20*raised;
+      tg.ext = .69*hit; tg.plant = hit; tg.lean = -.16*raised+.23*hit;
+      tg.hy = -.05*raised-.28*hit; tg.hz = .12*hit;
+      tg.aL = -.44*load; tg.eL = -.38; tg.wrist = .38; tg.twist = .12*raised-.10*hit;
+      tg.hp = -.27*raised+.29*hit; tg.dsp = 2+5*raised;
+    } else if (cue === 'melee' && (a === 'windup' || a === 'attack' || a === 'recover')) {
+      const load = a === 'windup' ? ss(.02,.54,t) : 1;
+      const drive = a === 'windup' ? ss(.68,.98,t) : 1;
+      const release = a === 'recover' ? ss(.09,.90,t) : 0;
+      const strike = drive*(1-release), brace = load*(1-drive);
+      tg.aL = .34*brace-.64*strike; tg.eL = -.22-.56*brace+.13*strike; tg.wrist = .38*brace+.63*strike;
+      tg.aR = -.30*brace+.47*strike; tg.eR = -.45; tg.sL = .10*brace-.48*strike; tg.sR = .16;
+      tg.twist = .23*brace-.37*strike; tg.hz = -.09*brace+.22*strike; tg.hy = -.09*brace-.17*strike;
+      tg.lean = -.10*brace+.18*strike; tg.hp = .11; tg.dsp = 3;
+    } else if (a === 'windup' || a === 'attack2' || a === 'attack3' || a === 'recover') {
+      const strength = a === 'windup' ? ss(.02,.65,t) : a === 'recover' ? 1-ss(.1,.86,t) : 1;
+      if (cue === 'charge') {
+        // Drive forward behind the wear plate with the ram tucked away.
+        tg.aL = -.60*strength; tg.eL = -.30*strength; tg.wrist = .78*strength;
+        tg.twist = -.24*strength; tg.lean = .16*strength; tg.hy = -.15*strength;
+        tg.aR = .34*strength; tg.eR = -.78*strength;
+        if (a === 'attack3') { rig.gait += dt*12; tg.lL = .32*Math.sin(rig.gait); tg.lR = -tg.lL;
+          tg.liftL = .13*Math.max(0,Math.cos(rig.gait)); tg.liftR = .13*Math.max(0,-Math.cos(rig.gait)); }
+      } else if (cue === 'summon') {
+        tg.aR = -1.95*strength; tg.eR = -.67*strength; tg.sR = .27;
+        tg.aL = -.36*strength; tg.wrist = .28; tg.hp = -.15*strength; tg.dsp = 8*strength;
+      } else if (cue === 'leap') {
+        const land = a === 'attack3' ? ss(.48,.89,t) : a === 'recover' ? strength : 0;
+        tg.hy = -.24*strength; tg.aR = -1.04*strength+.78*land; tg.eR = -.53*(1-land);
+        tg.sR = .32; tg.aL = -.49*strength; tg.wrist = .4*strength; tg.lean = .25*land; tg.ext = .55*land;
+      } else {
+        // Release the pressure rings through the lock while the arms brace.
+        tg.hy = -.14*strength; tg.aL = -.55*strength; tg.wrist = .48*strength;
+        tg.aR = -.29*strength; tg.eR = -.67*strength; tg.sR = .29;
+        tg.hp = .15*strength; tg.dsp = 3+8*strength;
+      }
     } else if (a === 'stagger') {
       const r = recoil(t, 3);
       tg.lean = 0.05 - 0.38 * r; tg.hz = -0.3 * (1 - t) * (1 - t); tg.lL = 0.3 * r; tg.aR = -0.8 * Math.abs(r); tg.sR = 0.6 * Math.abs(r); tg.aL = -0.6 * Math.abs(r); tg.sL = 0.5 * Math.abs(r); tg.hp = -0.35 * r; tg.hyaw = 0; tg.dsp = -8 * r;
@@ -80,21 +111,27 @@ export function makeWarden(look: RobotLook): RobotRig {
       tg.lean = -0.2 + Math.sin(tm * 24) * 0.012; tg.aR = -0.5; tg.sR = 1.1; tg.aL = -0.3; tg.sL = 0.9; tg.ext = 0.6 + Math.sin(tm * 14) * 0.4; tg.hp = -0.45; tg.hyaw = 0; tg.dsp = 20; tg.hy = 0.03;
       tg.liftL = Math.max(0, s) * 0.14; tg.liftR = Math.max(0, -s) * 0.14;
     }
-    const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' ? 26 : 13);
+    const c = rig.blend(tg, dt, a === 'windup' || a.startsWith('attack') ? 27 : 15);
     all.rotation.x = -c.fall * 1.5;
     all.position.y = -c.sink + c.fall * 0.42;
-    hips.position.set(0, HIP + c.hy, c.hz);
+    hips.position.set(0, HIP - .065 + c.hy, c.hz);
     hips.rotation.z = c.roll;
-    const comp = Math.asin(Math.max(-0.6, Math.min(0.6, c.hz / HIP)));
-    legL.rotation.x = -c.lL + comp; legR.rotation.x = -c.lR + comp;
-    legL.position.y = c.liftL - c.hy + legGround(HIP, 0.4, -c.lL + comp); legR.position.y = c.liftR - c.hy + legGround(HIP, 0.4, -c.lR + comp);
+    strides[0] = c.lL; strides[1] = c.lR; lifts[0] = c.liftL; lifts[1] = c.liftR;
+    const live = a !== 'death' && a !== 'spawn';
+    setFeet(strides,lifts,live);
     if (pose.sweepYaw !== undefined) bearing = pose.sweepYaw;
     else bearing = Math.atan2(Math.sin(bearing), Math.cos(bearing)) * Math.exp(-dt * 5);
     b.bearing.rotation.y = bearing;
-    torso.rotation.set(c.lean, c.twist + spin, 0);
+    torso.rotation.set(c.lean, c.twist, 0);
     head.rotation.set(c.hp, c.hyaw, 0);
     armL.rotation.set(c.aL, 0, c.sL); armR.rotation.set(c.aR, 0, -c.sR);
-    fist.position.y = -0.9 - Math.max(0, c.ext) * 0.42;
+    b.shieldElbow.rotation.x = c.eL; rotAbout(b.shieldElbow,.04,-.68,.04);
+    b.ramElbow.rotation.x = c.eR; rotAbout(b.ramElbow,0,-.54,0);
+    b.shieldYoke.rotation.x = c.wrist;
+    // Seat the pad on the actual impact tick even when simulation and animation
+    // advance at different rates. The arm and the return stroke remain damped.
+    const seated = cue === 'slam' && ((a === 'windup' && t >= .97) || a === 'attack2');
+    strokeRam(Math.max(0,c.ext),seated ? 1 : c.plant,live);
     // the dial ticks like a combination lock at rest, whirs under load
     tick -= dt;
     if (Math.abs(c.dsp) < 0.2) { if (tick <= 0) { tick = 0.55 + Math.random() * 0.8; dialA += (Math.random() > 0.5 ? 1 : -1) * 0.63; } }
