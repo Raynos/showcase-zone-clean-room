@@ -5,7 +5,6 @@ import { angleDiff, clamp, damp, dampAngle } from '../core/util';
 import { NPC_NAMES } from '../data/quests';
 import type { HumanAction, HumanLook, HumanPose, HumanoidRig } from '../entities/humanoid/types';
 import type { Game, System } from '../game';
-import { shaftMat } from '../gfx/energy';
 import { Geo } from '../gfx/geo';
 import { FLASHL, worldMat } from '../gfx/material';
 import { T } from '../gfx/textures';
@@ -77,6 +76,9 @@ function pathAt(p: Path, s: number, out: THREE.Vector3) {
   return out.set(a[0] + (b[0] - a[0]) * t, 0, a[1] + (b[1] - a[1]) * t);
 }
 
+/** The contract board's pay signal arm: hanging down its post, and raised 60 degrees above level. */
+const BOARD_ARM_DOWN = -Math.PI / 2, BOARD_ARM_UP = 1.05;
+
 // ---- hand props ----
 function broom(): THREE.Object3D {
   const g = new Geo();
@@ -118,7 +120,7 @@ export class Npcs implements System {
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camDir = new THREE.Vector3();
   private marks = new Map<string, '' | 'y' | 'g' | 't'>();
   private pollT = 0; private claimable = false; private frame = 0; private night = false;
-  private boardShaft: THREE.Mesh | null = null; private boardPos = new THREE.Vector3(); private trophyPos = new THREE.Vector3();
+  private boardArm: THREE.Group | null = null; private boardLens: THREE.Object3D | null = null; private boardBlank: THREE.Object3D | null = null; private boardPos = new THREE.Vector3(); private trophyPos = new THREE.Vector3();
   private time = 0;
 
   constructor(private game: Game) {
@@ -197,9 +199,27 @@ export class Npcs implements System {
         label: () => (this.claimable ? 'Contract Board · reward ready' : 'Contract Board'),
         enabled: () => !g.interior && !!g.panels && !this.talking, onUse: () => g.panels?.board() });
       g.pois.push({ id: 'board', x: b.x, z: b.z, icon: 'board', label: 'Contract Board', color: '#ffc94a' });
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.5, 16, 12, 1, true), shaftMat(0xffc94a, 1.1));
-      shaft.position.set(b.x + fx * 0.6, b.y + 7.4, b.z + fz * 0.6); shaft.visible = false; shaft.renderOrder = 4;
-      this.group.add(shaft); this.boardShaft = shaft;
+      // A pay signal on the board's east post: the arm hangs down the post until a bounty is ready, then
+      // swings up clear of the roof with its amber lens lit. Board frame: +x along the board, +z its face.
+      const sig = new THREE.Group(), arm = new THREE.Group();
+      sig.position.set(b.x - fx * 0.4, b.y - 1.95, b.z - fz * 0.4); sig.rotation.y = b.yaw;
+      const fixed = new Geo(), swing = new Geo(), lit = new Geo(), dark = new Geo(), IRON = 0x4a4f52, BRASS = 0xb39a5c;
+      fixed.box(0.34, 0.08, 0.34, { at: [2.3, 3.7, 0], color: IRON, layer: T.METAL });
+      fixed.box(0.34, 0.08, 0.34, { at: [2.3, 3.3, 0], color: IRON, layer: T.METAL });
+      fixed.box(0.34, 0.1, 0.1, { at: [2.6, 3.5, 0], color: IRON, layer: T.METAL });
+      fixed.box(0.06, 0.48, 0.2, { at: [2.47, 3.5, 0], color: IRON, layer: T.METAL });
+      fixed.cyl(0.05, 0.05, 0.3, 8, { at: [2.74, 3.5, 0], rot: [Math.PI / 2, 0, 0], color: BRASS, layer: T.BRASS });
+      swing.box(1.32, 0.15, 0.05, { at: [0.5, 0, 0.1], color: PAL.orange, layer: T.PLANKS, uvScale: 0.5 });
+      for (const x of [0.42, 0.86]) swing.box(0.16, 0.154, 0.054, { at: [x, 0, 0.1], color: 0xefe6d2 });
+      swing.box(0.24, 0.22, 0.1, { at: [-0.26, 0, 0.1], color: IRON, layer: T.METAL, bevel: 0.02 });
+      swing.cyl(0.33, 0.33, 0.06, 20, { at: [1.45, 0, 0.1], rot: [Math.PI / 2, 0, 0], color: BRASS, layer: T.BRASS });
+      swing.torus(0.33, 0.035, 6, 22, { at: [1.45, 0, 0.1], color: IRON, layer: T.METAL });
+      lit.cyl(0.23, 0.23, 0.1, 18, { at: [1.45, 0, 0.1], rot: [Math.PI / 2, 0, 0], color: 0xffc94a, emit: 2.2 });
+      dark.cyl(0.23, 0.23, 0.1, 18, { at: [1.45, 0, 0.1], rot: [Math.PI / 2, 0, 0], color: 0x5a4424, layer: T.METAL });
+      const lens = lit.mesh(worldMat()), blank = dark.mesh(worldMat());
+      arm.position.set(2.74, 3.5, 0); arm.rotation.z = BOARD_ARM_DOWN; lens.visible = false;
+      arm.add(swing.mesh(worldMat()), lens, blank); sig.add(fixed.mesh(worldMat()), arm);
+      this.group.add(sig); this.boardArm = arm; this.boardLens = lens; this.boardBlank = blank;
       const t = town.trophyWall, tx = Math.sin(t.yaw), tz = Math.cos(t.yaw);
       this.trophyPos.set(t.x + tx * 1.5, g.terrain.h(t.x, t.z) + 0.6, t.z + tz * 1.5);
       g.interact.add({ id: 'trophy_wall', pos: this.trophyPos, radius: 3.6, icon: 'trophy', priority: 1, label: 'Trophy Wall',
@@ -452,7 +472,13 @@ export class Npcs implements System {
         if (want === n.wantHidden) n.homeT = 0;
       }
     }
-    if (this.boardShaft) this.boardShaft.visible = this.claimable;
+    if (this.boardArm) {
+      const a = this.boardArm, up = damp(a.rotation.z, this.claimable ? BOARD_ARM_UP : BOARD_ARM_DOWN, 5, rdt);
+      a.rotation.z = up;
+      // the lens lights as the arm clears the roof and goes dark as it drops
+      const on = this.claimable && up > 0.4;
+      this.boardLens!.visible = on; this.boardBlank!.visible = !on;
+    }
 
     // dialogue lifecycle: we opened the panel ourselves, so just watch for it to go away
     if (this.talking) {
