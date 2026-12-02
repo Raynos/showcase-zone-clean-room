@@ -1099,7 +1099,9 @@ export class Mobs {
   canAttack(m: Mob) {
     if (m.isBoss || this.attackers.has(m)) return true;
     const camp = m.camp;
-    const limit = camp ? (camp.def.band === 1 ? 1 : 2) : 3;
+    // Supply-drop guards and wandering machines can join an occupied camp.
+    // Every outdoor attacker shares the player's two readable openings.
+    const limit = camp?.def.band === 1 ? 1 : this.outdoor || camp ? 2 : 3;
     return this.attackers.size < limit;
   }
   claim(m: Mob) { this.attackers.add(m); }
