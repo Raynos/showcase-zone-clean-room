@@ -300,6 +300,17 @@
       if (!(await B.use('horse_mount', 4))) { B.note(`could not mount the loaner horse at (${Math.round(H.x)}, ${Math.round(H.z)}): ${r}`); B.mem.ridingFail = (B.mem.ridingFail || 0) + 1; if (B.mem.ridingFail > 3) B.mem.dropped = { ...(B.mem.dropped || {}), q_horse: 1 }; await B.sleep(2); return; }
       if (!(await B.until(() => M() === 'horse', 4))) { B.note('pressed mount but not in the saddle'); return; }
     }
+    // Leave through the open side of the loose box before steering onto the course.
+    if (Math.hypot(pl.pos.x - H.x, pl.pos.z - H.z) < 3.2) {
+      const exitX = H.x + 5.8 * Math.cos(H.yaw) - 1.3 * Math.sin(H.yaw);
+      const exitZ = H.z - 5.8 * Math.sin(H.yaw) - 1.3 * Math.cos(H.yaw);
+      const cleared = await B.until(() => {
+        B.moveTo(exitX, exitZ, .32); B.look(exitX, exitZ);
+        return Math.hypot(pl.pos.x - exitX, pl.pos.z - exitZ) < .75;
+      }, 8);
+      B.stop();
+      if (!cleared) { B.note('loaner horse did not clear the stable entrance'); return; }
+    }
     // the jump rings (every third, from the course layout in src/world/west/riding.ts)
     const gap = (N - 44) / 12, jumps = [2, 5, 8, 11].map((i) => Math.round(8 + 26 + i * gap));
     const nearest = () => { let bi = 0, bd = 1e9; for (let s = 0; s < N; s++) { const q = K.trackAt(s), d = Math.hypot(q.x - pl.pos.x, q.z - pl.pos.z); if (d < bd) { bd = d; bi = s; } } return bi; };
