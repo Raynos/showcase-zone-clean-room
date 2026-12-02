@@ -46,15 +46,19 @@ export class FlightModels {
 
   constructor(scene: THREE.Scene, capacity: number) {
     const material = new WorldMaterial();
-    this.batches = Object.fromEntries(forms.map(form => {
+    const makeBatch = (form: Form) => {
       const batch = new THREE.InstancedMesh(flightGeometry(form),material,capacity);
       batch.name = 'In flight / '+form;
       batch.count=0; batch.frustumCulled=false; batch.receiveShadow=true;
       batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       batch.setColorAt(0,white);
       scene.add(batch);
-      return [form,batch];
-    })) as Record<Form,THREE.InstancedMesh>;
+      return batch;
+    };
+    this.batches = {
+      arrow: makeBatch('arrow'), bolt: makeBatch('bolt'),
+      javelin: makeBatch('javelin'), orb: makeBatch('orb'),
+    };
   }
 
   clear() { for (const form of forms) this.batches[form].count=0; }
