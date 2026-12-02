@@ -51,7 +51,7 @@ function hash(s: string): number {
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** hats that cover the crown: hair on top is left off under them */
-const COVERS = new Set(['felt', 'hardhat', 'cap', 'hood', 'strawhat', 'bandana']);
+const COVERS = new Set(['felt', 'hardhat', 'cap', 'hood', 'strawhat', 'bandana', 'weldmask']);
 
 const SHAPES: Record<FaceShape, [jawW: number, jawL: number, chin: number, cheek: number]> = {
   oval: [1, 1, 1, 1], round: [1.09, 0.93, 0.96, 1.1], square: [1.15, 1.03, 1.05, 1.0], long: [0.95, 1.13, 1.03, 0.93], heart: [0.87, 1.0, 0.96, 1.05],
@@ -118,9 +118,12 @@ export function fitLook(look: HumanLook): Fit {
   const wears = new Set<string>();
   const hat = look.hat ?? 'none', style = look.hairStyle ?? 'short', covered = COVERS.has(hat);
   if (style !== 'bald') {
-    if (style !== 'mohawk') wears.add('hairBase');
+    if (hat === 'weldmask' || hat === 'strawhat') wears.add('hairUnderBand');
+    else if (style !== 'mohawk') wears.add('hairBase');
     // what sits on the crown goes under a covering hat; what hangs behind stays
-    if (!covered || style === 'bun' || style === 'long' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style));
+    if (style === 'bun' && hat === 'strawhat') wears.add('hairLowBun');
+    else if (!covered || style === 'bun' || style === 'long' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style));
+    if (style === 'braid' && hat !== 'strawhat') wears.add('hairBraidSides');
     if (!covered && style !== 'mohawk' && style !== 'curly' && style !== 'swept') wears.add('hairTop');
   }
   if (hat !== 'none') wears.add('hat' + cap(hat));
@@ -156,6 +159,7 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
   if (style !== 'bald' && !helm) {
     if (style !== 'mohawk') wears.add('hairBase');
     if (!crown || style === 'long' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style === 'bun' || style === 'curly' ? 'short' : style));
+    if (style === 'braid') wears.add('hairBraidSides');
     if (!crown && style !== 'mohawk' && style !== 'swept') wears.add('hairTop');
   }
   if (o.age === 'elder') wears.add('lines');

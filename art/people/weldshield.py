@@ -7,7 +7,7 @@ works in the head bone's space, the same as the other hats in folk.py: the origi
 and the head centre is at (0, HC, 0). The suspension is laid on the registered skull
 (base.on_skull), so it follows the head and not a nominal radius.
 
-Near geometry is lod 0 and 1. A separate lod 2 stand-in (a band and a plain shell) is built last.
+Near geometry is lod 1. A separate lod 2 stand-in (a band and a plain shell) is built last.
 """
 import math
 
@@ -113,8 +113,7 @@ def _cassette(m, lod):
     for sx in (1, -1): m.box(0.012, h + 0.02, 0.024, at=(sx * (w / 2 + 0.004), y0, z + 0.004), bevel=0.003)
     m.fixed(GLASS, surf='dark', metal=0.2, rough=0.22, texel=0.8, lod=lod)
     m.box(w, h, 0.006, at=(0, y0, z + 0.002), bevel=0.0)
-    if lod: return
-    m.fixed(STEEL, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=0)
+    m.fixed(STEEL, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=1)
     for sx in (1, -1):
         for sy in (1, -1): m.bolt((sx * (w / 2 + 0.004), y0 + sy * (h / 2 + 0.004), z + 0.016), 0.0046, (0, 0, 1))
     # the spring clip that holds the glass, across the top bar
@@ -128,7 +127,7 @@ def build(m):
     B.leather(m, 'leather', 0.9).mat(lod=1)
     _band(m, 22)
     _crown(m)
-    m.fixed(BRACKET, surf='paint', metal=0.5, rough=0.5, texel=1.0, lod=0)
+    m.fixed(BRACKET, surf='paint', metal=0.5, rough=0.5, texel=1.0, lod=1)
     back = np.asarray(B.on_skull(*_ring(PI, _band_dy(PI)), BAND_OUT + 0.004))
     m.cyl(0.017, 0.017, 0.012, 10, at=tuple(back), rot=(PI / 2, 0, 0), bevel=0.003)
     m.box(0.05, 0.026, 0.008, at=tuple(back + np.array([0, 0, 0.003])), bevel=0.002)
@@ -138,7 +137,7 @@ def build(m):
         x = k * px
         m.fixed(BRACKET, surf='paint', metal=0.6, rough=0.45, texel=1.2, lod=1)
         m.box(0.006, 0.046, 0.056, at=(x + k * 0.003, py, pz), bevel=0.002)
-        m.fixed(STEEL, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=0)
+        m.fixed(STEEL, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=1)
         for dz in (-0.02, 0.02): m.bolt((x + k * 0.006, py - 0.012, pz + dz), 0.004, (k, 0, 0))
         m.strut((x + k * 0.004, py, pz), (k * (SHELL_X + 0.012), py, pz), 0.006, 0.006, 6)
         m.fixed(0x2c3036, surf='rubber', rough=0.85, texel=0.9, lod=1)
@@ -146,18 +145,18 @@ def build(m):
 
     # ---- the shell, swung up about the pivot axis
     m.push(at=(0, py, pz), rot=(-LIFT, 0, 0))
-    m.fixed(STEEL, surf='paint', metal=0.5, rough=0.5, texel=1.1, lod=0)
+    m.fixed(STEEL, surf='paint', metal=0.5, rough=0.5, texel=1.1, lod=1)
     _shell(m, 18, 8)
-    m.fixed(0xa9b0b6, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=0)
+    m.fixed(0xa9b0b6, surf='metal', metal=0.9, rough=0.4, texel=1.0, lod=1)
     for i in range(9):                                   # along the brow fold and the chin
         a = -1.05 + 2.1 * i / 8
         _rivet(m, a, 0.93); _rivet(m, a, 0.06)
     for k in (1, -1):                                    # the reinforcing washers round each pivot
         for dy in (-0.022, 0.022): _rivet(m, k * 1.5, 0.5 + dy / 0.072, 0.0046)
     # a turned reinforcing strip along the chin edge
-    m.fixed(BRACKET, surf='paint', metal=0.6, rough=0.45, texel=1.0, lod=0)
+    m.fixed(BRACKET, surf='paint', metal=0.6, rough=0.45, texel=1.0, lod=1)
     m.tube([_shell_point(-1.2 + 2.4 * i / 10, 0.0, -0.002) for i in range(11)], 0.0042, seg=4)
-    _cassette(m, 0)
+    _cassette(m, 1)
     m.pop()
 
     # ---- far: the band as a ring, the shell as a plain plate with its dark lens

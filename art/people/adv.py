@@ -42,7 +42,7 @@ ROWS = B.TORSO + B.YOKE[1:]
 NEAR_FAR = ((1, False), (2, True))
 
 # what the adventurers keep of the townsfolk's wardrobe
-KEEP_FOLK = {'hairBase', 'hairTop', 'hairShort', 'hairSwept', 'hairLong', 'hairMohawk', 'hairPonytail', 'hairBraid', 'hairBob',
+KEEP_FOLK = {'hairBase', 'hairTop', 'hairShort', 'hairSwept', 'hairLong', 'hairMohawk', 'hairPonytail', 'hairBraid', 'hairBraidSides', 'hairBob',
              'hatGoggles', 'hatBandana', 'beard', 'moustache', 'goatee', 'lines', 'glasses', 'quiver', 'bandolier', 'bracers', 'kneepads'}
 
 

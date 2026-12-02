@@ -76,6 +76,8 @@ In the wagon works, both vise handles face the central aisle. At Pim’s shop th
 
 Pim, Ines and the other spectacle wearers have oval bronze frames. Their temple arms curve over the ears and the two lenses reflect the changing sky. The top row compares Pim’s old and current frames from the same camera, and the side view shows where the arm rests. [Spectacles in conversation](spectacles.jpg)
 
+Pim wears a raised welding shield on two pivots attached to a leather headband. Ines ties her hair at the nape to clear her straw brim, and Wren wears her braid beneath the same hat. Each pair of views was captured from the running game. [Workshop and yard headwear](shop-headwear.jpg)
+
 Rook ties the neckcloth on the shoulder opposite the sword grip. The simulated linen opens from a 48 mm binding into a 28 cm folded tail. In 78 sampled idle, jogging and settling poses, the cloth cleared the meshes of all three stowed swords. The upper row shows the previous cut. The lower row shows the new binding, folds and running silhouette. [Rook in the field](neckcloth.jpg) · [Linen surface by colormass and Rico Cilliers](https://polyhaven.com/a/rough_linen)
 
 Rook’s field crop follows an off-centre crown. Four layers turn above the ears and finish at different heights at the nape. The same strand cutouts shape the visible ends and the shadow. The upper row shows the previous hair. The lower row shows the field crop from the same three cameras. [In-game hair comparison](rook-hair.jpg) · [Epic’s guide to hair cards](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-cards-and-meshes-for-grooms-in-unreal-engine)

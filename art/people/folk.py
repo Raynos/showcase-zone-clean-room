@@ -27,12 +27,13 @@ from lib.kit import Model, PI
 from people import base as B
 from people import head as H
 from people import rook as K
+from people import weldshield
 from people.base import At, HC, HR, SK, SIDES, Y_CHEST, Y_SHOULDER
 
 TEX = 1024
 BUILD = dict(ao_dist=0.14, edge_dist=0.016, edge_w=0.005, scale=1.0, chip=0.4, grime=0.3, ao_min=0.42, edge_other=0.25, quality=82)
 
-STRAW = 0xe0c070
+STRAW = 0x9f8055
 APRON = 0x7a5236
 PACK = 0x6b5a48
 GOLD = 0xe2c15a
@@ -95,6 +96,11 @@ def hair(m):
     opt(m, 'hairBase', 'head')
     B.scalp(m, lod=1); B.scalp(m, lod=2)
 
+    # The welder's close-fitting suspension compresses the hair against the skull.
+    opt(m, 'hairUnderBand', 'head')
+    for lod in (1, 2):
+        B.scalp(m, grow=0.0025, lod=lod)
+
     # crown and fringe: tousled, combed a little to one side; off under hats
     opt(m, 'hairTop', 'head'); B.hair(m).mat(lod=1)
     B.whorl(m, CROWN, [(5, 0.1, 0.72, 0.054, 0.016, 0.014, 0.3)], seed=1, sweep=0.5, n=4)
@@ -123,6 +129,12 @@ def hair(m):
     for k in (1, -1):
         B.lock(m, (k * 0.8, 0.36, 0.42), (k * 0.2, 0.6, -0.78), 0.052, arch=0.006)
         B.lock(m, (k * 0.6, -0.1, -0.8), (k * 0.1, 0.5, -0.86), 0.05, arch=0.006)
+
+    # Hair tied at the nape stays below the crown and brim of a straw hat.
+    opt(m, 'hairLowBun', 'head')
+    B.hair(m).mat(lod=0)
+    knot = B.on_skull(0, -.34, -.94, .020)
+    m.sphere(.049, 14, 9, at=tuple(knot), scale=(1.14,.82,.85))
 
     # long: locks down the back to the shoulder blades, one in front of each ear
     opt(m, 'hairLong', 'head'); B.hair(m).mat(lod=1)
@@ -169,6 +181,7 @@ def hair(m):
         m.sphere(0.036 - 0.003 * i, 6, 4, at=tuple(q), scale=(1.15, 1.0, 0.8))
     m.mat(slot='accent', surf='cloth', metal=0, rough=0.8, emit=0, lod=1)
     m.cyl(0.022, 0.022, 0.02, 6, at=tuple(b + np.array([0, -0.33, -0.03])))
+    opt(m, 'hairBraidSides', 'head')
     B.hair(m).mat(lod=1)
     for k in (1, -1):
         B.lock(m, (k * 0.8, 0.36, 0.42), (k * 0.25, 0.3, -0.9), 0.052, arch=0.006)
@@ -312,24 +325,31 @@ def hats(m):
     B.cap(m, line, 0.026, edge=0.02, A=B.CAP_A_FAR, rows=(0.0, 0.4, 0.8))
 
     opt(m, 'hatWeldmask', 'head')
-    B.leather(m, 'leather', 0.8).mat(lod=1)
-    m.torus(0.168, 0.014, 14, 5, at=(0, HC + 0.062, 0), rot=(-0.1, 0, 0), scale=(0.95, 1, 1.03))
-    m.fixed(0x7b848f, surf='paint', metal=0.5, rough=0.5, texel=1.1, lod=0)
-    m.box(0.21, 0.22, 0.04, at=(0, HC + 0.2, 0.095), rot=(-1.05, 0, 0), bevel=0.018)
-    m.fixed(0x15191e, surf='dark', rough=0.4, texel=0.8, lod=1)
-    m.box(0.125, 0.052, 0.046, at=(0, HC + 0.222, 0.122), rot=(-1.05, 0, 0), bevel=0.006)
-    m.mat(slot='glow', surf='glass', metal=0.1, rough=0.2, emit=0.4, texel=0.8)
-    m.box(0.104, 0.032, 0.05, at=(0, HC + 0.223, 0.124), rot=(-1.05, 0, 0), bevel=0.004)
+    weldshield.build(m)
 
-    # straw hat: a wide brim with an underside, a dented crown, a band
+    # Plaited straw flares outward at the brim, then turns back up a pinched
+    # crown. The ribbon is fitted to exactly the same oval at both hems.
     opt(m, 'hatStrawhat', 'head')
-    m.fixed(STRAW, surf='knit', rough=0.9, texel=1.0, lod=1)
-    m.lathe([(0.176, 0.006), (0.286, -0.02), (0.307, -0.016), (0.301, -0.004), (0.19, 0.018), (0.178, 0.086), (0.124, 0.132), (0.05, 0.126), (0.0, 0.12)], 16,
-            at=(0, HC + 0.056, -0.005), rot=(0.08, 0, 0), cap=False)
-    B.cloth(m, 'accent', 0.8)
-    m.cyl(0.181, 0.19, 0.034, 14, at=(0, HC + 0.092, -0.003), rot=(0.08, 0, 0), cap=False)
-    m.fixed(STRAW, surf='knit', rough=0.9, texel=0.5, lod=2)
-    m.lathe([(0.307, -0.016), (0.19, 0.018), (0.178, 0.086), (0.0, 0.13)], 8, at=(0, HC + 0.056, -0.005), rot=(0.08, 0, 0), cap=False)
+    for lod, segments in [(1, 40), (2, 14)]:
+        m.fixed(STRAW, surf='knit', rough=.91, texel=1.4, lod=lod)
+        def straw_ring(rx, rz, y, curl=0, pinch=0):
+            row = []
+            for j in range(segments):
+                a = j*2*PI/segments
+                roll = curl*(.7*math.sin(a)**2-.35*math.cos(a)+.18*math.sin(2*a))
+                dent = pinch*max(0,math.cos(a))*math.sin(2*a)**2
+                row.append(((rx-dent)*math.sin(a), HC+y+roll, (rz-dent)*math.cos(a)-.012))
+            return row
+        profile = [(.149,.171,.060,0,0),(.244,.278,.042,.018,0),(.256,.291,.040,.024,0),
+                   (.258,.293,.043,.024,0),(.255,.290,.047,.024,0),(.231,.267,.051,.015,0),
+                   (.165,.185,.074,0,0),(.162,.182,.102,0,0),(.158,.178,.133,0,0),
+                   (.146,.163,.170,0,.014),(.123,.148,.199,0,.016),(.095,.118,.204,0,.014),
+                   (.071,.090,.182,0,.01),(.018,.024,.178,0,0)]
+        m.loft([straw_ring(*v) for v in profile],close_start=False)
+        B.cloth(m,'accent',1.1).mat(lod=lod)
+        # The 2.5 mm stand-off is measured from the crown at the same heights.
+        m.loft([straw_ring(rx+.0025,rz+.0025,y) for rx,rz,y in [
+            (.165,.185,.075),(.162,.182,.102),(.159,.179,.124)]], close_start=False,close_end=False)
 
     # bandana: tied tight over the crown, knotted behind with two tails
     opt(m, 'hatBandana', 'head')
