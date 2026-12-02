@@ -417,19 +417,51 @@ function forklift(g: Geo, r: Rng, color: number) {
   g.box(0.9, 0.5, 0.08, { at: [0, 0.75, 1.0], color: DARK, layer: T.METAL, col: 'none' });
   g.box(0.5, 0.12, 0.5, { at: [0, 1.1, -0.35], color: 0x1c1f24, col: 'none' });
   g.box(0.5, 0.55, 0.1, { at: [0, 1.4, -0.62], color: 0x1c1f24, col: 'none' });
-  g.box(0.14, 0.14, 0.14, { at: [0, 2.44, -0.6], color: PAL.amber, emit: 2.2, col: 'none' });
-  g.push().translate(0, 0.45, 1.6); strappedLoad(g, r, false); g.pop();
+  for (const side of [-1, 1]) {
+    // Exposed hubs and stepped rims on the four load wheels.
+    for (const z of [.55, -.85]) {
+      g.cyl(.196,.196,.035,12,{at:[side*.678,.32,z],rot:[0,0,Math.PI/2],color:0x8c7953,layer:T.METAL,col:'none'});
+      g.cyl(.087,.096,.052,8,{at:[side*.695,.32,z],rot:[0,0,Math.PI/2],color:STEEL,layer:T.METAL,col:'none'});
+    }
+    g.box(.14,.10,.48,{at:[side*.61,.48,-.28],color:DARK,layer:T.PLATE,col:'none'});
+    g.cyl(.065,.065,1.08,8,{at:[side*.26,.99,.90],color:0x80694d,layer:T.METAL,col:'none'});
+    g.cyl(.034,.034,.91,8,{at:[side*.26,1.98,.90],color:STEEL,layer:T.METAL,col:'none'});
+    g.tube([[side*.31,.85,.84],[side*.30,1.75,.82],[side*.27,2.41,.89],[side*.22,2.30,.92]],.022,5,{color:0x3c3832,col:'none'});
+  }
+  g.box(.92,.13,.16,{at:[0,2.45,.92],color:JOINT,layer:T.METAL,col:'none'});
+  g.beam([0,.97,.36],[0,1.40,.12],.05,.05,{color:JOINT,col:'none'});
+  g.torus(.16,.019,4,12,{at:[0,1.40,.12],rot:[1.03,0,0],color:DARK,col:'none'});
+  for(const dx of [-.12,.12])g.beam([0,1.40,.12],[dx,1.44,.20],.017,.017,{color:STEEL,col:'none'});
+  g.cyl(.105,.105,.06,8,{at:[0,2.385,-.6],color:DARK,col:'none'});
+  g.cyl(.07,.085,.13,8,{at:[0,2.48,-.6],color:0xe2b776,emit:.55,col:'none'});
+  // The forks enter the channels between the pallet runners and carry the deck.
+  g.push().translate(0, .35, 1.6); strappedLoad(g, r, false); g.pop();
   g.colBox(1.3, 2.3, 3.4, { at: [0, 1.15, 0.3] });
 }
 
-/** A pallet with a wrapped load, two straps round it. */
+/** Packs of sawn oak. The iron bands turn under the skid and over boards laid across the top. */
 function strappedLoad(g: Geo, r: Rng, col = true) {
-  const h = r.range(0.7, 1.25), color = r.pick([0xd9d2c2, 0xb9c4cc, 0xc9a56a, 0x8fa0aa]);
-  g.box(1.2, 0.14, 1.0, { at: [0, 0.07, 0], color: 0xb98a55, layer: T.PLANKS, col: 'none' });
-  g.box(1.1, h, 0.9, { at: [0, 0.14 + h / 2, 0], color, layer: T.CANVAS, uvScale: 0.6, col: 'none', grad: 0.85 });
-  for (const sx of [-0.28, 0.28]) g.box(0.06, h + 0.02, 0.93, { at: [sx, 0.14 + h / 2, 0], color: 0x23272e, col: 'none' });
-  g.box(0.3, 0.2, 0.02, { at: [0.2, 0.14 + h * 0.6, 0.46], color: PAL.cream, col: 'none' });
-  if (col) g.colBox(1.2, h + 0.14, 1.0, { at: [0, (h + 0.14) / 2, 0] });
+  const h = r.range(.7,1.25), tone = r.pick([0xaf966e,0x97866c,0xb08b59,0x998368]);
+  const board = (w:number,height:number,d:number,x:number,y:number,z:number,color:number,layer:number=T.TIMBER) =>
+    g.box(w,height,d,{at:[x,y,z],color,layer,uvScale:.85,col:'none',grad:.90});
+  for(const x of [-.48,0,.48])board(.12,.10,1,x,.05,0,0x78634d);
+  for(const z of [-.38,-.126,.126,.38])board(1.19,.055,.236,0,.126,z,0x96815d);
+  const rows=Math.round(h/.18),step=(h-.07)/rows;
+  for(let i=0;i<rows;i++) {
+    const offset=Math.sin(i*19+h*6)*.022, y=.154+(i+.5)*step;
+    board(1.10,step-.008,.91,offset,y,0,i%3===0?shade(tone,.91):tone);
+    for(const side of [-1,1]) board(.014,step-.012,.91,offset+side*.551,y,0,tone,T.ENDGRAIN);
+  }
+  for(const z of [-.32,.32])board(1.17,.055,.12,0,h+.11,z,0x877151);
+  for(const x of [-.34,.34]){
+    for(const side of [-1,1]){
+      board(.042,.045,.17,x,.067,side*.418,DARK,T.METAL);
+      board(.042,h+.075,.018,x,(h+.20)/2,side*.461,DARK,T.METAL);
+    }
+    board(.042,.013,.93,x,h+.144,0,DARK,T.METAL);
+    board(.07,.095,.025,x,h*.52,.477,0x857761,T.METAL);
+  }
+  if(col)g.colBox(1.2,h+.15,1,{at:[0,(h+.15)/2,0]});
 }
 
 /** A row of `n` striped bollards along X, a chain slung between them. */

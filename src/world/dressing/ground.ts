@@ -121,7 +121,7 @@ export function buildGround(c: Ctx) {
         const [x, z] = pts[k], dx = pts[k + 1][0] - pts[k - 1][0], dz = pts[k + 1][1] - pts[k - 1][1], L = Math.hypot(dx, dz) || 1;
         const ux = dx / L, uz = dz / L, nx = -uz, nz = ux;
         if (ridgeAt(x, z) > 0.3) continue;
-        if (rd.chance(0.3)) S.stamp(x + nx * rd.range(-1.3, 1.3), z + nz * rd.range(-1.3, 1.3), rd.range(0.8, 1.5), { stain: rd.range(0.85, 1) }, 200 + li * 40 + k, 0.6);
+        if (rd.chance(0.3)) S.stamp(x + nx * rd.range(-1.3, 1.3), z + nz * rd.range(-1.3, 1.3), rd.range(0.8, 1.5), { stain: rd.range(0.23, 0.42) }, 200 + li * 40 + k, 0.6);
         if (lane && k % 2 === 0) for (const s of [-1, 1]) {
           if (vnoise(x * 0.09 + s * 3, z * 0.09, 77) < 0.3) continue;
           paint(x + nx * s * 2.35, z + nz * s * 2.35, ux, uz, 1.9);
@@ -148,7 +148,7 @@ export function buildGround(c: Ctx) {
       }
     });
     // the crane's apron and the bays' ends: a spill or two that somebody sanded and left
-    for (const [x, z, rr] of [[38, 182, 1.9], [31, 173, 1.6], [44, 196, 1.7], [58, 152, 1.6], [74, 166, 1.9], [27, 203, 1.5]] as const) S.stamp(x, z, rr, { stain: 0.95 }, 400 + x, 0.7);
+    for (const [x, z, rr] of [[38, 182, 1.9], [31, 173, 1.6], [44, 196, 1.7], [58, 152, 1.6], [74, 166, 1.9], [27, 203, 1.5]] as const) S.stamp(x, z, rr, { stain: 0.36 }, 400 + x, 0.7);
   }
   // and wandering tracks across the working bands, wherever there is open ground
   for (const b of [2, 4, 5]) {
@@ -212,7 +212,7 @@ export function buildGround(c: Ctx) {
     if (!r.chance(p)) continue;
     const a = r.range(0, TAU), d = r.range(1.2, 2.8), sx = x + Math.cos(a) * d, sz = z + Math.sin(a) * d;
     if (b === 4 && r.chance(0.45)) S.stamp(sx, sz, r.range(1.2, 2.4), { scorch: 0.85 }, 40 + (x | 0));
-    else S.stamp(sx, sz, r.range(0.6, 1.5), { stain: r.range(0.75, 1) }, 50 + (z | 0), 0.6);
+    else S.stamp(sx, sz, r.range(0.6, 1.5), { stain: r.range(0.75, 1) * (b === 2 ? 0.40 : 1) }, 50 + (z | 0), 0.6);
   }
   // under each landmark's machinery: the crane's feet, the smelter's furnace mouths, the slipway
   const A = c.info.anchors;
@@ -223,7 +223,7 @@ export function buildGround(c: Ctx) {
       S.stamp(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, r.range(rr[0], rr[1]), m(i), 70 + i);
     }
   };
-  ring('L2', 8, 6, () => ({ stain: 0.9 }), [0.8, 1.6]);
+  ring('L2', 8, 6, () => ({ stain: 0.48 }), [0.8, 1.6]);
   ring('L4', 14, 9, (i) => (i % 3 ? { scorch: 0.9 } : { stain: 0.9 }), [1.6, 3.2]);
   ring('L5', 12, 7, () => ({ stain: 0.9 }), [0.9, 1.8]);
   // ---- the Arc Field: conduit trenches run from the Great Coil to the pylons it feeds (an iron

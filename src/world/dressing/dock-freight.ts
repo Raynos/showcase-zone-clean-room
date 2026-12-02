@@ -38,6 +38,10 @@ export function freightBox(g: Geo, len: number, color: number) {
   for (const side of [-1, 1]) {
     const z = half - .06, rod = side * .38;
     plate(1.045, 2.31, .09, side * .538, 1.3, z, color);
+    // Pressed rails stiffen each leaf, leaving the operating rod and hinges proud.
+    for (const y of [.54,1.10,1.86]) {
+      g.box(.86,.09,.055,{at:[side*.56,y,z+.044],color,layer:T.METAL,col:'none'});
+    }
     for (const y of [.37, 1.3, 2.22]) {
       plate(.34, .083, .053, side * .974, y, z + .064, iron);
       plate(.064, .16, .078, side * 1.062, y, z + .077, edge);
@@ -47,7 +51,12 @@ export function freightBox(g: Geo, len: number, color: number) {
     plate(.28,.045,.048,rod+side*.12,.81,z+.11,edge);
     plate(.061,.10,.04,rod+side*.23,.81,z+.112,iron);
   }
-  // The dock guild's lozenge is stencilled on the door, below its middle hinge.
-  g.box(.25,.25,.011,{at:[-.77,1.68,half-.008],rot:[0,0,Math.PI/4],color:0xd1b585,col:'none'});
-  g.box(.12,.12,.012,{at:[-.77,1.68,half],rot:[0,0,Math.PI/4],color,col:'none'});
+  // Some wagons carry the guild lozenge. Others bear a faded reporting stripe.
+  if ((color & 3) === 1 || (color & 3) === 3) {
+    g.box(.17,.17,.011,{at:[-.76,1.60,half-.008],rot:[0,0,Math.PI/4],color:0xc1aa86,col:'none'});
+    g.box(.090,.090,.012,{at:[-.76,1.60,half],rot:[0,0,Math.PI/4],color,col:'none'});
+  } else {
+    for (const [y,w] of [[1.66,.29],[1.59,.20]])
+      plate(w,.035,.011,-.74,y,half-.008,0xad9b7d);
+  }
 }
