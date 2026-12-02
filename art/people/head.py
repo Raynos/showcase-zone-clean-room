@@ -118,14 +118,15 @@ def sculpt(x, y, z, ca):
     ax = abs(x)
     F = 0.0
     # brow ridge over each eye, a little between them
-    F += 0.0055 * G(y, 0.037, 0.016) * sm(0.0, 0.035, ax) * sm(0.135, 0.085, ax)
+    F += 0.0095 * G(y, 0.037, 0.016) * sm(0.0, 0.035, ax) * sm(0.135, 0.085, ax)
     F += 0.002 * G(y, 0.03, 0.02) * G(x, 0, 0.02)
     # nose: bridge from between the brows, ball at the tip, wings
     na = _lerp_tab(_NOSE_Y, _NOSE_A, y)
-    if na > 0: F += na * math.exp(-(ax / _lerp_tab(_NOSE_Y, _NOSE_S, y)) ** 2.4)
+    if na > 0: F += 1.18 * na * math.exp(-(ax / _lerp_tab(_NOSE_Y, _NOSE_S, y)) ** 2.4)
     F += 0.011 * G(ax, 0.0175, 0.0075) * G(y, -0.0565, 0.0085)
     # cheekbones and the fullness beside the mouth
-    F += 0.005 * G(ax, 0.092, 0.03) * G(y, -0.04, 0.021)
+    F -= 0.007 * G(ax, 0.091, 0.024) * G(y, -0.080, 0.025)
+    F += 0.010 * G(ax, 0.092, 0.03) * G(y, -0.04, 0.021)
     F += 0.003 * G(ax, 0.055, 0.03) * G(y, -0.072, 0.025)
     # mouth: the muzzle, both lips, the line between them, the dip under the lower lip, the chin
     F += 0.004 * G(y, -0.092, 0.03) * math.exp(-(ax / 0.046) ** 2)

@@ -18,7 +18,7 @@ import math
 import numpy as np
 
 from lib.kit import PI, SLOTS, SURF
-from people import head as H
+from people import head as H, anatomy
 from lib.paint import fbm, smooth
 
 SK = dict(hipY=0.89, hipX=0.1, hipDrop=0.05, thigh=0.39, shin=0.38, ankle=0.1, spine=0.11, chest=0.17, neck=0.26,
@@ -27,7 +27,7 @@ Y_HIPS = SK['hipY']; Y_SPINE = Y_HIPS + SK['spine']; Y_CHEST = Y_SPINE + SK['che
 Y_SHOULDER = Y_CHEST + SK['shY']; Y_THIGH = Y_HIPS - SK['hipDrop']
 HC = H.HC                    # head centre above the neck joint
 HR = H.HR                    # skull radius
-EYE = (H.EYE[0], HC + H.EYE[1], H.EYE[2])   # left eye centre in neck-joint space
+EYE = (anatomy.EYE_X, HC + H.EYE[1], anatomy.EYE_Z)   # left eye centre in neck-joint space
 EYE_R = H.EYE_R
 HAND = 1.18                  # heroic hands
 KNUCKLE_Z = 0.088 * HAND
@@ -589,21 +589,12 @@ def head(m, texel=2.4, ears=True, lod=0):
         m.mesh(lift(V), F, recalc=False)
         m.mat(lod=0)
         return
-    V, F, W, _ = H.head_mesh()
-    rng = m.mesh(lift(V), F, recalc=False)
-    if m.weights is None: m.weights = {}
-    for v, w in zip(rng, W): m.weights[v] = w
-    # behind the lips: the dark of the mouth and the upper teeth, seen when the jaw drops
-    zl = H.face_z(0.0, H.Y_MOUTH)
-    m.fixed(0x3a1513, surf='flat', rough=0.8, texel=0.5)
-    m.box(0.07, 0.056, 0.004, at=(0, HC + H.Y_MOUTH - 0.008, zl - 0.027), bevel=0)
-    m.fixed(0xf4efe4, surf='flat', rough=0.35, texel=0.6)
-    m.box(0.048, 0.011, 0.005, at=(0, HC + H.Y_MOUTH - 0.0005, zl - 0.0165), bevel=0.002)
-    if ears:
-        for s, k in SIDES:
-            m.on('ear_' + s); skin(m, texel * 0.75)
-            V, F = H.ear_mesh(k)
-            m.mesh(V, F, recalc=True)
+    import sys
+    anatomy.build(m, sys.modules[__name__], texel, lod)
+    # A dark oral cavity sits behind the weighted lips during speech.
+    m.on('head')
+    m.fixed(0x372523,surf='flat',rough=0.96,texel=0.8)
+    m.sphere(0.032,12,8,at=(0,HC+H.Y_MOUTH-0.007,0.145),scale=(1.3,0.46,0.39))
     m.on('head')
     m.mat(lod=0)
 
@@ -624,44 +615,8 @@ def _sink(rows, k, lateral=False):
 
 def eyes(m, texel=2.6, lod=0):
     """Eyeballs with iris, pupil and catchlights; an upper lid with a lash line that rolls shut; a lower lid."""
-    r = EYE_R
-    cap = lambda rr, angles, seg: m.lathe([(rr * math.sin(a), rr * math.cos(a)) for a in angles] + [(0.0, rr)], seg, rot=(PI / 2, 0, 0), cap=False)
-    for s, k in SIDES:
-        m.on('eye_' + s)
-        if lod == 2:
-            # far away an eye is a white almond with a dark centre
-            m.fixed(0xf6f3ec, surf='eye', rough=0.25, texel=0.6, lod=2)
-            m.sphere(0.021, 5, 3, at=(0, 0.0, r - 0.014), scale=(1.25, 0.85, 0.5))
-            m.fixed(0x2a1c14, surf='eye', rough=0.2, texel=0.6, lod=2)
-            m.sphere(0.012, 4, 2, at=(0, 0.0, r - 0.006), scale=(1, 1, 0.5))
-            m.mat(lod=0)
-            continue
-        m.mat(lod=lod)
-        m.fixed(0xf6f3ec, surf='eye', rough=0.25, texel=texel)
-        cap(r, (1.15, 0.8, 0.5, 0.22), 10)
-        m.mat(slot='iris', surf='eye', metal=0.0, rough=0.2, emit=0.0, texel=texel * 1.5)
-        cap(r + 0.0006, (H.IRIS_A, H.IRIS_A * 0.55), 10)
-        m.fixed(0x120d0c, surf='eye', rough=0.2, texel=texel)
-        cap(r + 0.0011, (H.PUPIL_A, H.PUPIL_A * 0.5), 8)
-        m.fixed(0xffffff, surf='glass', rough=0.2, emit=0.14, texel=0.5)
-        m.sphere(0.0056, 5, 3, at=(0.0085, 0.0095, r - 0.0022))
-        m.sphere(0.003, 4, 2, at=(-0.0075, -0.0085, r - 0.0012))
-        # upper lid: a shell with a thick, dark leading edge; it rolls down over the eye
-        m.on('lid_' + s)
-        skin(m, texel * 0.55); region(m, 'lid')
-        grid(m, _sink(H.lid_grid(k, True, H.LID_R), k, True), (0, 0, 0))
-        region(m, 'none')
-        m.fixed(0x1c1210, surf='flat', rough=0.6, texel=0.8)
-        grid(m, H.lash_grid(k, H.LID_R + 0.0008), (0, 0, 0))
-        # lower lid: still, with a lip that catches the light
-        m.on('lidLo_' + s)
-        skin(m, texel * 0.55)
-        lo_r = H.LID_R - 0.0008
-        region(m, 'lid')
-        grid(m, _sink(H.lid_grid(k, False, lo_r, vs=(0.0, 0.2, 0.55, 1.0), back=1.9), k), (0, 0, 0))
-        region(m, 'none')
-        ts = [-1.3 + 2.6 * i / 10 for i in range(11)]
-        grid(m, _sink([[H.ball(k * t, H.lid_edge(t, False) + 0.022, r + 0.0005) for t in ts], [H.ball(k * t, H.lid_edge(t, False), lo_r) for t in ts]], k), (0, 0, 0))
+    import sys
+    anatomy.eyes(m,sys.modules[__name__],texel,lod)
     m.mat(lod=0)
 
 

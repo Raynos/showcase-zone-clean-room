@@ -69,10 +69,11 @@ def shoulder_plates(m):
         m.on('armU_' + s)
         m.fixed(PLATE, surf='paint', metal=0.55, rough=0.45, texel=1.3)
         m.push(at=(-k * 0.026, -0.004, 0), rot=(0, 0, k * 0.38))
-        m.lathe([(0.1, -0.026), (0.117, -0.03), (0.121, -0.02), (0.112, 0.02), (0.086, 0.054), (0.042, 0.074), (0.0, 0.078)], 9, scale=(1.04, 1, 1.12), cap=False)
-        m.lathe([(0.097, -0.088), (0.108, -0.09), (0.112, -0.08), (0.112, -0.032), (0.102, -0.028)], 9, scale=(1.04, 1, 1.12), cap=False)
-        B.cloth(m, 'accent', 0.8)
-        m.lathe([(0.114, -0.092), (0.1155, -0.084), (0.105, -0.084)], 9, scale=(1.04, 1, 1.12), cap=False)
+        m.lathe([(0.1, -0.026), (0.117, -0.03), (0.121, -0.02), (0.112, 0.02), (0.086, 0.054), (0.042, 0.074), (0.0, 0.078)], 16, scale=(1.04, 1, 1.12), cap=False)
+        m.lathe([(0.097, -0.088), (0.108, -0.09), (0.112, -0.08), (0.112, -0.032), (0.102, -0.028)], 16, scale=(1.04, 1, 1.12), cap=False)
+        m.lathe([(0.082,-0.124),(0.099,-0.124),(0.105,-0.114),(0.11,-0.082),(0.099,-0.079)],16,scale=(1.01,1,1.1),cap=False)
+        B.leather(m, 'leather', 0.8)
+        m.lathe([(0.114, -0.092), (0.1155, -0.084), (0.105, -0.084)], 16, scale=(1.04, 1, 1.12), cap=False)
         m.steel(texel=0.7)
         for a in (-0.6, 0.6):
             m.sphere(0.011, 5, 3, at=(-k * 0.116 * math.cos(a) * 1.04, -0.056, 0.116 * math.sin(a) * 1.12))
@@ -89,11 +90,7 @@ def shoulder_plates(m):
 def jacket_extras(m):
     B.hem(m, 'top', drop=0.9, flare=0.014)
     m.on('chest')
-    # chest light on the left breast, a flapped pocket on the right
-    m.steel(texel=1.2)
-    m.box(0.078, 0.056, 0.02, at=(0.097, 0.07, B.chest_z(Y_CHEST + 0.07, 0.097) + 0.006), rot=(0.0, 0.42, 0), bevel=0.008)
-    m.glow(emit=1.0, texel=1.0)
-    m.box(0.034, 0.016, 0.012, at=(0.1, 0.07, B.chest_z(Y_CHEST + 0.07, 0.1) + 0.016), rot=(0, 0.42, 0), bevel=0.003)
+    # A flapped map pocket sits below the cross-body harness.
     B.cloth(m, 'cloth2', 0.9)
     m.box(0.088, 0.07, 0.014, at=(-0.098, -0.05, B.chest_z(Y_CHEST - 0.05, 0.098) + 0.004), rot=(-0.08, -0.45, 0), bevel=0.006)
     m.box(0.092, 0.024, 0.018, at=(-0.098, -0.02, B.chest_z(Y_CHEST - 0.02, 0.098) + 0.006), rot=(-0.08, -0.45, 0), bevel=0.006)
@@ -218,10 +215,6 @@ def leg_gear(m):
         m.box(0.122, 0.022, 0.054, at=(0, -0.034, 0.076), rot=(0.06, 0, 0), bevel=0.006)
         B.leather(m, 'leather', 0.6)
         m.cyl(0.092, 0.092, 0.022, 8, at=(0, -0.01, 0.004), cap=False)
-        # heel light
-        m.on('foot_' + s)
-        m.glow(emit=1.1, texel=0.6)
-        m.box(0.05, 0.014, 0.012, at=(0, -SK['ankle'] + 0.058, -0.098), bevel=0)
 
 
 def goggles(m, bone='head', lod=0):
@@ -278,7 +271,7 @@ def make():
     B.pelvis(m, 'bottom')
     B.legs(m, 'bottom')
     B.torso(m, 'top', 'cloth2', collar='cloth2', side='cloth2')
-    B.belt(m, glow=True)
+    B.belt(m, glow=False)
     B.neck(m)
     B.arms(m, sleeve='top', fore='top', cuff=False, texel=1.5, cap='cloth2')
     gauntlets(m)
@@ -292,11 +285,12 @@ def make():
     riding_coat(m)
     B.head(m)
     B.eyes(m)
-    B.brows(m)
     hairdo(m)
-    goggles(m)
     scarf(m)
     return B.remember(m)
+
+
+from people import complexion
 
 
 def post(rgba, gb, cover):
@@ -319,4 +313,4 @@ def post(rgba, gb, cover):
     stitch = back & (np.abs(d - 0.007) < 0.0013) & (np.sin(y * (2 * PI / 0.011)) > -0.15)
     out[..., :3] = np.where(seam[..., None], out[..., :3] * 0.62, out[..., :3])
     out[..., :3] = np.where(stitch[..., None], np.clip(out[..., :3] * 1.22 + 0.03, 0, 1), out[..., :3])
-    return out
+    return complexion.paint(out,gb,cover,'rook')

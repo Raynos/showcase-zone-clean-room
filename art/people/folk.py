@@ -632,7 +632,7 @@ def make():
     m.mat(lod=1); placket(m); m.mat(lod=0)
     B.head(m, lod=1); B.head(m, texel=0.7, lod=2)
     B.eyes(m, lod=1); B.eyes(m, lod=2)
-    m.mat(lod=1); B.brows(m); m.mat(lod=0)
+    
     hair(m)
     hats(m)
     yardmaster(m)
@@ -642,5 +642,8 @@ def make():
     return B.remember(m)
 
 
+from people import complexion
+
+
 def post(rgba, gb, cover):
-    return B.face_post(B.people_post(rgba, gb, cover), gb, cover)
+    return complexion.paint(B.face_post(B.people_post(rgba, gb, cover), gb, cover),gb,cover,'folk')

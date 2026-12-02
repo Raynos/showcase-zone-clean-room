@@ -167,6 +167,7 @@ export interface Face {
 export type KitId = 'recruit' | 'scout' | 'duelist' | 'tinker' | 'warden' | 'marksman' | 'lancer' | 'bulwark' | 'champion' | 'nightblade';
 
 export interface HumanLook {
+  character?: 'odell';
   /** preset body: the hero, a townsperson archetype, or another adventurer (a kit over the adventurers' model) */
   kind: 'hero' | 'townsfolk' | 'adventurer';
   /**

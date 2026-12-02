@@ -18,16 +18,14 @@ import { weaponTag } from './weapons';
 
 const _c = new THREE.Color();
 export function shade(c: number, k: number, add = 0): number {
-  _c.setHex(c);
-  const f = (v: number) => Math.max(0, Math.min(255, Math.round((v * k + add) * 255)));
-  return (f(_c.r) << 16) | (f(_c.g) << 8) | f(_c.b);
+  return _c.setHex(c).multiplyScalar(k).addScalar(add).getHex();
 }
 
 const CYAN = 0x3fe3ff, STEEL = 0xaab2bb, DARK = 0x2a2e35, LEATHER = 0x6b4a32, CREAM = 0xf3e3c8;
 const EYES = [0x5a3a22, 0x6b4a2a, 0x3f6a4a, 0x3a5f86, 0x4a3324, 0x6f7a3a, 0x5a6e7a, 0x2f2018];
 
 export interface Fit {
-  model: 'rook' | 'folk' | 'adv';
+  model: 'rook' | 'folk' | 'odell' | 'adv';
   palette: Palette;
   /** adventurers: the bone their built-in weapon rides, and the chains of bones their capes swing on */
   weaponBone?: string; sway?: string[][];
@@ -88,7 +86,7 @@ function fitFace(look: HumanLook, r: (n: number) => number, build: number): { fa
     browThick: (0.8 + r(2) * 0.55) * (1 + old * 0.1),
     browY: (r(9) - 0.5) * 0.004 - old * 0.002,
     mouthW: 0.9 + r(3) * 0.24,
-    smile: 0.15 + r(4) * 0.75 - old * 0.15,
+    smile: -0.08 + r(4) * 0.45 - old * 0.08,
   };
   return { face: { ...f, ...look.face }, age };
 }
@@ -106,13 +104,13 @@ export function fitLook(look: HumanLook): Fit {
     return {
       model: 'rook',
       palette: {
-        skin, hair, top, top2: 0x364459, bottom, cloth2: 0x2f4670, accent, boots, glove: 0x3f444d, iris: look.eyes ?? 0x8a5a26,
+        skin, hair, top, top2: 0x3e4448, bottom, cloth2: 0x485260, accent, boots, glove: 0x3f444d, iris: look.eyes ?? 0x8a5a26,
         leather: LEATHER, steel: STEEL, dark: DARK, glow: 0x647374, glow2: 0x9d784a,
       },
       hide: () => false,
-      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.87,
+      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.80,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
-      ribbons: [{ n: 10, segLen: 0.113, w0: 0.13, w1: 0.087, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.68, stiff: 0.22, phase: 0 }],
+      ribbons: [{ n: 10, segLen: 0.113, w0: 0.171, w1: 0.108, color: 0x884c36, stripe: 0x795139, anchor: [-0.081, 0.235, -0.146], heavy: 0.68, stiff: 0.22, phase: 0 }],
       face: { jawW: 1.05, jawL: 1, chin: 1.03, cheek: 1, nose: 0.95, noseL: 1, ear: 1, earOut: 0, eye: 1.04, eyeTilt: 0.05, lidDrop: 0, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1, smile: 0.55, ...look.face },
     };
   }
@@ -134,13 +132,13 @@ export function fitLook(look: HumanLook): Fit {
   if (outfit !== 'overalls') wears.add('hem');
   if (look.sleeves === 'long') wears.add('sleeves');
   return {
-    model: 'folk',
+    model: look.character === 'odell' ? 'odell' : 'folk',
     palette: {
       skin, hair, top, top2: look.top2 ?? shade(top, 0.72), bottom, cloth2: look.cloth2 ?? shade(bottom, 1.25, 0.02), accent, boots, glove: skin,
       iris: look.eyes ?? EYES[seed % EYES.length], leather: LEATHER, steel: STEEL, dark: DARK, glow: accent, glow2: CYAN,
     },
     hide: (bone) => bone.startsWith('opt_') && !wears.has(bone.split('_')[1]),
-    bw: b, bz, limb: 1 + (b - 1) * 0.6, headScale: look.head ?? 1,
+    bw: b, bz, limb: 1 + (b - 1) * 0.6, headScale: look.head ?? 0.84,
     shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5),
     backDepth: (ex.has('backpack') ? 0.3 : 0.165) * bz, headY: 0.15,
     ribbons: [],
@@ -180,7 +178,7 @@ function fitAdventurer(look: HumanLook, o: { skin: number; hair: number; top: nu
       glow: tier === 3 ? glow : tier === 2 ? shade(glow, 0.16) : 0x14171b, glow2: tier === 1 ? 0xc77a2a : 0xffa53a,
     },
     hide: (bone) => bone.startsWith('opt_') && !wears.has(bone.split('_')[1]),
-    bw: o.b, bz: o.bz, limb: 1 + (o.b - 1) * 0.6, headScale: look.head ?? 1,
+    bw: o.b, bz: o.bz, limb: 1 + (o.b - 1) * 0.6, headScale: look.head ?? 0.84,
     shoulderX: SK.shX * (1 + (o.b - 1) * 0.8), hipX: SK.hipX * (1 + (o.b - 1) * 0.5),
     backDepth: (pack ? 0.31 : sway.length ? 0.25 : wears.has('quiver') ? 0.27 : 0.2) * o.bz, headY: 0.15,
     ribbons: kit.scarf ? [{ n: 7, segLen: 0.1, w0: 0.04, w1: 0.07, color: o.accent, stripe: CREAM, anchor: [-0.06, 0.25, -0.13], stiff: 0.22, phase: (o.seed % 97) / 10 }] : [],
@@ -201,6 +199,7 @@ export function applyFit(inst: ModelInstance, f: Fit) {
   for (const n of ['hips', 'spine', 'chest']) shape[n] = [f.bw, 1, f.bz];
   for (const s of ['L', 'R']) {
     for (const n of ['armU', 'armF', 'thigh', 'shin']) shape[`${n}_${s}`] = [f.limb, 1, f.limb];
+    if (f.model === 'odell') for (const n of ['armU','armF']) shape[`${n}_${s}`] = [f.limb * 0.82,1,f.limb * 0.87];
     const ext = 1 + (f.limb - 1) * 0.6;
     for (const n of ['hand', 'fingA', 'fingB', 'fingC', 'thumb', 'foot']) shape[`${n}_${s}`] = [ext, 1, ext];
   }
