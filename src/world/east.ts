@@ -484,6 +484,7 @@ export class East implements System {
     for (const d of this.doors) { d.want = true; this.doorCollider(d); }
     g.mobs.bounds = null; g.combat.checkpoint = null;
     if (g.musicOverride === 'gauntlet') g.musicOverride = null;
+    this.bell.hush();
   }
   private updateGauntlet(dt: number) {
     const g = this.game, st = g.state;
