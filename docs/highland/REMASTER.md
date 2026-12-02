@@ -42,6 +42,8 @@ In Chromium at desktop and phone viewport sizes, rifle shots registered on all n
 
 The scramble rises over fractured quarry ledges to three timber sills bearing the deck. From the crown the player can cross the bridge, sound the bell and descend the nest ladder. The fresh-save runs on desktop and an emulated phone each cleared both checkpoints in **18.73 seconds**, collected both cogs and opened the summit cache. Nine probes on the eastern climbing face fell within 18 cm of the grab plane. [R1, target and matched climbing views](summit-climb.jpg)
 
+The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A round-trip walk left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. [Four matched views along the cartway](climb-cartway.jpg)
+
 ### Lakeside riding circuit
 
 A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
@@ -72,7 +74,7 @@ Red shale and pale sandstone run through the eastern rim. Gullies between the ne
 
 A 69.8 m walk from the portable instrument reached the vista marker, crossed beneath the Great Plumb and finished beyond its dial. All six legs completed on touch controls with mobs cleared. Terrain height at all eleven band-three camp centres matched the previous build. The intermediate yard is still sparse in the desktop view, and the foreground stone and soil have less surface variation than the painting.
 
-Benchmark Camp has a survey gateway, a stone walk and an optical transit on three adjustable feet. A level-eight player walked to Ilse, accepted True North, reset the three coloured stakes and struck a camp Pallet Jack’s eye. The return walk reached Ilse’s reward dialogue and the saved quest read complete. [Camp approach, instrument and reward](benchmark-transit.jpg)
+Benchmark Camp has a survey gateway, a projecting sight board on a timber gallery, a stone walk and an optical transit on three adjustable feet. A level-eight player walked to Ilse, accepted True North, reset the three coloured stakes and struck a camp Pallet Jack’s eye. The Pallet Jack dropped from 209 HP to zero. The player returned 16.28 m to Ilse with 172/316 HP, collected the reward and the saved quest read complete. [Camp approach, instrument and reward](benchmark-transit.jpg)
 
 ### Slagworks and Cinder Gate
 
