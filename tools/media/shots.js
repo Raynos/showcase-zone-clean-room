@@ -140,7 +140,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/pallet-docks-night', hour: 22.5, title: 'Band 2 at night',
     where: 'Pallet Docks at (70, 150) looking north-east; 22:30.',
     why: 'Floodlights and lamp heads carry the docks at night (docs/LOOK.md, Light).',
-    async setup(G, g) { await MS.vista(G, g, 66, 140, 100, 185, { pitch: 0.06, zoom: 1.3, level: 5 }); }, what: 'The docks at 22:30: a tall lamp post with a warm halo over wet asphalt, distant lamps, dark rock walls. Readable but sparse.' },
+    async setup(G, g) { await MS.vista(G, g, 66, 140, 100, 185, { pitch: 0.06, zoom: 1.3, level: 5 }); }, what: "The dock lamps throw warm pools of light onto the wet loading yard. The crane and the rock wall recede into the blue night." },
   { id: 'zone/plumb-heights', use: 'golden:plumb-heights-vista', title: 'Band 3: Plumb Heights (L7-9)',
     where: 'High ground around the plumb tower (206, 174); 16:00.',
     why: 'Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.', what: "A brass plumb bob hangs over a survey mark in the ochre soil. Measuring posts and the Great Plumb’s timber legs and limestone footings lead toward the red bluffs." },
@@ -390,7 +390,7 @@ const MEDIA_SHOTS = [
     async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'Arrow Rain: white arrow streaks falling on a mite and a Pallet Jack, a red marker on the ground where they land.' },
   { id: 'combat/skill-concussion', hour: 12.5, title: 'Rifle skill: Concussion Round',
     where: 'As above, Rivet Rifle.', why: 'A blast round that knocks a group back.',
-    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 5.2, extra: 2, x: 49, z: -14, zoom: 0.85 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: 'Concussion Round from the rifle in open ground: the hero on a wooden deck, the robots small in the distance. Weak: the robots are too far away for the blast and knock-back to read.' },
+    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 5.2, extra: 2, x: 49, z: -14, zoom: 0.85 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: "Rook fires at a Pallet Jack from a few paces away. The chassis fills the lower sightline and its red ram warning crosses the grass." },
   { id: 'combat/overdrive-bladestorm', hour: 12.5, title: 'Overdrive: Bladestorm (sword)',
     where: 'As above, level 12, meter full.',
     why: 'One shared meter from damage, perfect dodges and breaks; each weapon spends it on its own ultimate (docs/COMBAT.md, Overdrive).',
@@ -425,7 +425,7 @@ const MEDIA_SHOTS = [
       await G.secs(0.5); G.quiet(); G.camFree();
       const f = g.interact.list.find((i) => i.id === 'finisher'); if (f && f.enabled()) f.onUse(); else G.note('no finisher offered');
       await G.secs(0.91);
-    }, what: 'The finisher\'s short cinematic: letterboxed, the camera low behind the robot under the RIVET ROW sign. Weak: the frame is mostly the sign and the robot\'s plating; the clip clips/sword-string-finisher shows the move.' },
+    }, what: "Rook drives the sword into the broken Shift Boss. The finisher camera closes in as the blow lights the armour and the furnace mouth behind it." },
   { id: 'combat/statuses-shock-rain', hour: 13, weather: 'rain', title: 'Status: Shock chaining in rain',
     where: 'Crate Fields in rain; a Shock Arrow into a camp.',
     why: 'Shock interrupts; in rain or storm it chains up to 7 m to three robots (docs/COMBAT.md, Statuses).',

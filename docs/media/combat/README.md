@@ -120,7 +120,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Rifle skill: Concussion Round](skill-concussion.jpg)
 
-- **What:** Concussion Round from the rifle in open ground: the hero on a wooden deck, the robots small in the distance. Weak: the robots are too far away for the blast and knock-back to read.
+- **What:** Rook fires at a Pallet Jack from a few paces away. The chassis fills the lower sightline and its red ram warning crosses the grass.
 - **Where:** As above, Rivet Rifle.
 - **Why:** A blast round that knocks a group back.
 
@@ -152,8 +152,8 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![A finisher](finisher.jpg)
 
-- **What:** The finisher's short cinematic: letterboxed, the camera low behind the robot under the RIVET ROW sign. Weak: the frame is mostly the sign and the robot's plating; the clip clips/sword-string-finisher shows the move.
-- **Where:** As above, the elite Broken under a quarter health; the context prompt offers it.
+- **What:** Rook drives the sword into the broken Shift Boss. The finisher camera closes in as the blow lights the armour and the furnace mouth behind it.
+- **Where:** Open yard in the Slagworks. Approach the broken elite below a quarter health and choose Finish.
 - **Why:** A 1.45 s invulnerable kill; +25 Overdrive and full energy (docs/COMBAT.md, As tuned).
 
 ## Status: Shock chaining in rain
@@ -184,7 +184,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Crate Mite (band 1, L1-3)](robot-mite.jpg)
 
-- **What:** A Crate Mite next to the hero: a crate body on four spider legs with a cyan eye. It comes up to the hero's knee.
+- **What:** The Mite stands in the Crate Fields on four jointed legs. A recessed sight and an iron hood sit above its timber cargo box.
 - **Where:** Crate Fields.
 - **Why:** Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).
 
@@ -192,7 +192,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Pallet Jack (band 2, L4-6)](robot-pallet.jpg)
 
-- **What:** A Pallet Jack beside the hero: a forklift body with two forks, square headlight eyes and hazard stripes; Pallet Docks containers behind.
+- **What:** The Pallet Jack freight crawler rests on its tracks in the loading yard. Low lifting forks run beneath the overlapping armour of the hood.
 - **Where:** Pallet Docks.
 - **Why:** A forklift brawler with a ram.
 
@@ -200,7 +200,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Plumb Drone (band 3, L7-9)](robot-drone.jpg)
 
-- **What:** A Plumb Drone hovering at head height in front of the hero, its cyan rotor ring and yellow plumb bob. Small in the frame at this distance.
+- **What:** The Plumb Drone hovers against the red survey bluffs. A brass wheel projects above its curved housing, with the pointed plumb bob suspended below.
 - **Where:** Plumb Heights.
 - **Why:** A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).
 
@@ -208,7 +208,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Welder Unit (band 4, L10-12)](robot-welder.jpg)
 
-- **What:** A Welder Unit beside the hero: a tall grey walker with a red fuel tank on its back and a torch arm.
+- **What:** The Welder Unit stands on articulated legs above the wet Slagworks road. A vented chest, torch arm and protective hood face the camera.
 - **Where:** Slagworks.
 - **Why:** A torch at close range; burns on slag ground.
 
@@ -216,7 +216,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Riveter (band 5, L13-15)](robot-riveter.jpg)
 
-- **What:** A Riveter: an armoured orange walker with a rivet gun arm and a chimney, as tall as the hero.
+- **What:** The Riveter faces the camera on a rail siding. Its rivet gun, optical sight and two compact legs read against the gantries behind.
 - **Where:** Rivet Row.
 - **Why:** An armoured gunner.
 
@@ -224,7 +224,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![Arc Sentry (band 6, L16-18)](robot-sentry.jpg)
 
-- **What:** An Arc Sentry: a tripod with a stacked cyan coil head and a glowing orb on top.
+- **What:** The Arc Sentry balances on three legs beside the cable trench. Wound steel coils and ceramic insulators carry the exposed top electrode.
 - **Where:** Arc Field.
 - **Why:** Storm caster: arcs from range.
 
@@ -232,7 +232,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![A night-shift variant](robot-night.jpg)
 
-- **What:** A Night-Shift Pallet Jack at 23:30: the same body in dark paint with pink and cyan running lights, its name in pink above it, the starry sky and docks lights behind.
+- **What:** The night-shift Pallet Jack waits in the dark loading yard. Its lamps cast coloured reflections across the wet ground.
 - **Where:** Any band after dark.
 - **Why:** Night variants of each kind, a little tougher, with their own colours (ZONE-DESCRIPTION.md).
 
@@ -240,7 +240,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![A rare: Pallet Royale](robot-rare.jpg)
 
-- **What:** A rare, the Pallet Royale: a Pallet Jack in cream and purple with violet eyes and a purple sceptre lamp, its name in gold.
+- **What:** The Pallet Royale wears pale painted armour over its tracked chassis. The elite’s optics and lamps pick it out from the ordinary dock machines.
 - **Where:** Rares turn up among the commons.
 - **Why:** Named rares carry one trick each (docs/COMBAT.md, Elites and bosses).
 
@@ -248,6 +248,6 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 ![The Crate Titan](titan-intro.jpg)
 
-- **What:** The Crate Titan at the far end of its arena in phase 1 (Stacked), the hero small in the foreground on the runway, the boss bar at the top. Weak: from the door the Titan is small; the clip clips/titan-fist shows its scale.
+- **What:** Rook stands at the feet of the Crate Titan. The boiler’s barred firebox faces the player between the steel gauntlets and exhaust stacks.
 - **Where:** The arena, after the boss portal.
-- **Why:** A 15 m giant of crates (src/world/arena.ts).
+- **Why:** The loading hall is scaled for the 15 m walking foundry.
