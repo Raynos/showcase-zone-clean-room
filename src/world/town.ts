@@ -14,6 +14,7 @@ import { buildGuildCourt } from './guildcourt';
 import { forgePorch } from './forge-porch';
 import { marketLanding } from './market-landing';
 import { civicRoof } from './civic-roof';
+import { civicPorch } from './civic-porch';
 import { foundryPortal, gateTowerFront, quarryButtress, quarryCourses } from './foundrygate';
 import { cogExchange } from './exchange';
 import { hasPiece, piece } from './pieces';
@@ -755,52 +756,13 @@ function tavern(c: Ctx) {
 }
 
 function questHall(c: Ctx) {
-  const cx = -61.75, W = 12.5, wallCol = 0xf2e2c4, Y0 = 0.9, H = 7.4, top = Y0 + H;
-  const g = c.chunks.solid(cx, -FRONT - 5), lg = c.chunks.leaf(cx, -FRONT - 5);
-  // frame: origin on the building line, +Z toward the street
-  g.push().translate(cx, 0, -FRONT); lg.push().translate(cx, 0, -FRONT);
-  bbox(g, W + 0.7, Y0 + 1, 11.4, { at: [0, Y0 / 2 - 0.5, -5.5], bevel: 0.07, color: STONE_L, layer: T.BRICK, uvScale: 0.42, col: true, grad: 0.8 });
-  // steps
-  const ns = 5, rise = Y0 / ns, run = 0.32, sw = 7;
-  for (let i = 0; i < ns; i++) g.box(sw, (ns - i) * rise, run + 0.01, { at: [0, ((ns - i) * rise) / 2, 0.2 + (i + 0.5) * run], color: i % 2 ? STONE_L : 0xc4bcad, layer: T.BRICK, uvScale: 0.42, col: 'none' });
-  const th = Math.atan2(Y0, ns * run), sl = Math.hypot(Y0, ns * run);
-  g.colBox(sw, 0.3, sl, { at: [0, Y0 / 2 - 0.15 * Math.cos(th), 0.2 + (ns * run) / 2 - run / 2 - 0.15 * Math.sin(th)], rot: [th, 0, 0] });
-  for (const s of [-1, 1]) {
-    bbox(g, 0.6, 1.3, 2.0, { at: [s * (sw / 2 + 0.3), 0.65, 1.0], bevel: 0.05, color: STONE, layer: T.BRICK, uvScale: 0.42, col: true });
-    g.cylUp(0.07, 0.1, 1.0, 6, { at: [s * (sw / 2 + 0.3), 1.3, 1.6], color: IRON, layer: T.METAL, col: 'none' });
-    lanternBody(g, s * (sw / 2 + 0.3), 2.85, 1.6, 0xffcf9d, 1.3);
-    g.box(0.36, 0.05, 0.36, { at: [s * (sw / 2 + 0.3), 2.32, 1.6], color: IRON, layer: T.METAL, col: 'none' });
-    addLantern(c, g, s * (sw / 2 + 0.3), 2.6, 1.6);
-  }
-  // hall
-  g.box(W, H, 8.6, { at: [0, Y0 + H / 2, -6.3], color: wallCol, layer: T.PLASTER, uvScale: 0.4, col: true });
-  for (const sx of [-1, 1]) for (const sz of [-2.0, -10.6]) g.box(0.6, H, 0.6, { at: [sx * (W / 2 - 0.2), Y0 + H / 2, sz + (sz < -5 ? 0.2 : -0.2)], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-  g.box(W + 0.2, 0.6, 8.8, { at: [0, Y0 + 0.3, -6.3], color: STONE, layer: T.BRICK, uvScale: 0.42, col: 'none' });
-  // portico
-  for (const px of [-5.3, -1.95, 1.95, 5.3]) {
-    g.box(1.1, 0.3, 1.1, { at: [px, Y0 + 0.15, -0.6], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    g.cylUp(0.4, 0.47, H - 1.35, 12, { at: [px, Y0 + 0.3, -0.6], color: 0xefe7d6, layer: T.PLASTER, uvScale: 0.6, col: 'none', grad: 0.85 });
-    g.colCyl(0.47, H, { at: [px, Y0 + H / 2, -0.6] });
-    g.box(1.15, 0.3, 1.15, { at: [px, top - 0.9, -0.6], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-    g.torus(0.46, 0.07, 5, 12, { at: [px, top - 1.12, -0.6], rot: [PI / 2, 0, 0], color: BRASS, layer: T.BRASS, col: 'none' });
-  }
-  g.box(W + 0.5, 0.8, 2.5, { at: [0, top - 0.35, -0.95], color: STONE_L, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-  g.box(W + 0.8, 0.16, 11.3, { at: [0, top + 0.08, -5.2], color: STONE, layer: T.BRICK, uvScale: 0.5, col: 'none' });
-  g.push().translate(0, top - 0.37, 0.33); pixelText(g, 'QUEST HALL', 0.1, { color: 0x5a4424, depth: 0.03 }); g.pop();
+  const cx = -61.75;
+  const g = c.chunks.solid(cx, -FRONT - 5);
+  g.push().translate(cx, 0, -FRONT);
+  for (const [x, y, z] of civicPorch(g, c.r)) addLantern(c, g, x, y, z);
+  c.info.windows += 8;
   civicRoof(g);
-  // doors and windows
-  g.push().translate(0, Y0, -2.0); doorUnit(g, 2.5, 3.6, { color: 0x2b7f8c, double: true, arch: true, step: false }); g.pop();
-  for (const wx of [-3.6, 3.6]) { g.push().translate(wx, Y0 + 2.7, -2.0); windowUnit(g, 1.15, 3.1, { lit: true }); g.pop(); c.info.windows++; }
-  for (const sx of [-1, 1]) for (const wz of [-4.2, -6.4, -8.6]) {
-    g.push().translate(sx * W / 2, Y0 + 3.2, wz).rotateY(sx * PI / 2); windowUnit(g, 1.0, 3.0, { lit: c.r.chance(0.8) }); g.pop(); c.info.windows++;
-  }
-  // banners between the columns
-  for (const bx of [-3.62, 3.62]) {
-    g.box(1.6, 0.07, 0.07, { at: [bx, top - 0.85, -0.2], color: IRON, layer: T.METAL, col: 'none' });
-    lg.push().translate(bx, top - 0.88, -0.2); cloth(lg, 3.4, 1.3, PAL.orange, 'banner', 0.12, 0xb7ab88); lg.pop();
-  }
-  g.push().translate(5.5, 0, 1.2).rotateY(-0.25); signPost(g, 'QUESTS', { cell: 0.075 }); g.pop();
-  g.pop(); lg.pop();
+  g.pop();
   npc(c, 'quest2', 'Yardmaster', cx + 4.6, -FRONT + 1.5, 0.2);
 }
 
