@@ -12,6 +12,11 @@ const CL = {
     g.input.stick = { active: false, ox: 86, oy: 724, x: 0, y: 0 };
     if (sprint) g.input.release('sprint');
   },
+  trackSight(G,g,m,point) {
+    if (!point || !m?.alive) return;
+    const ray = m.center(point).sub(g.camera.position);
+    G.cam(Math.atan2(ray.x,ray.z)-CPI,-Math.atan2(ray.y,Math.hypot(ray.x,ray.z)));
+  },
   async taps(G, btn, n, gap = 0.3) { for (let i = 0; i < n; i++) { await G.tap(btn, 3); await G.secs(gap); } },
   async slagFight(G, g, d = 3.4) {
     MS.arm(G, g, 14, 'shop_blade');
@@ -54,7 +59,7 @@ const MEDIA_CLIPS = [
     },
     async act(G, g) { await G.until(() => !g.cine?.playing, 400); await G.secs(0.6); await CL.walk(G, g, 0, -1, 4); }, what: 'After Start: the letterboxed fly-over of the Crate Fields\' stack and chimneys, a cut to Brasswick\'s rooftops, then control hands over in the plaza and the hero walks toward Yardmaster Odell as his Talk prompt appears.' },
   { id: 'clips/sword-string-finisher', secs: 7, shake: true, hour: 14, poster: 0.45, title: 'Sword string into a finisher',
-    where: 'Shift Boss Slag\'s gate, Slagworks (185, -68); level 14, Shop Blade.',
+    where: 'Shift Boss Slag outside the Rivet Row gate (185, -68), with a Shop Blade at level 14.',
     why: 'Lights chain a string, a breaker fills the stagger meter, Broken under a quarter health offers the finisher (docs/COMBAT.md).',
     async setup(G, g) { const m = await CL.slagFight(G, g); m.hp = m.maxHp * 0.2; m.mech && (m.mech.crackT = 9); this.m = m; },
     async act(G, g) {
@@ -63,30 +68,37 @@ const MEDIA_CLIPS = [
       await G.secs(0.5);
       m.breakImmune = 0; m.forceBreak(); await G.secs(0.7);
       G.camFree();
-      const f = g.interact.list.find((i) => i.id === 'finisher'); if (f && f.enabled()) f.onUse(); else G.note('no finisher');
+      const f = g.interact.list.find((i) => i.id === 'finisher'); if (!f?.enabled()) throw Error('Finish prompt did not open');
+      f.onUse();
       await G.secs(2);
-    }, what: 'The saber string into a shift boss in Rivet Row: hits, BROKEN, the Finish button, the short letterboxed finisher close-up, then the hero standing in the dust with the HUD back.' },
+    }, what: 'A three-hit saber string opens Shift Boss Slag. The Finish prompt calls the close camera for the final blow, then control returns beside the Rivet Row gate.' },
   { id: 'clips/rifle-first-person', secs: 8, hour: 12.5, poster: 0.5, title: 'A rifle, aimed in first person',
-    where: 'Crate Fields (52, -16); Rivet Rifle, three Pallet Jacks at 12 m.',
-    why: 'Aiming down sights always goes to first person; a round pierces up to three robots (docs/COMBAT.md, Shooter stance).',
+    where: 'Pallet Docks, looking down the open berth at a Pallet Jack.',
+    why: 'A scoped round and its impact can be followed from the same view.',
     async setup(G, g) {
       MS.arm(G, g, 10, 'rivet_rifle');
-      await MS.duel(G, g, 'pallet', { dist: 12, extra: 2, hpMul: 3 });
+      this.m = await MS.duel(G, g, 'pallet', { dist: 15, x: 46, z: 184, yaw: CPI, hpMul: 20 });
+      this.m.gcd = 9;
       g.view.apply('first', true); g.state.d.settings.view = 'first';
-      for (const m of g.mobs.list) m.gcd = 99;
-      await G.secs(0.6);
+      G.camFree(); g.input.press('aim');
+      this.aim = g.player.pos.clone();
+      await G.secs(.45); G.quiet();
     },
+    each(G,g) { CL.trackSight(G,g,this.m,this.aim); },
     async act(G, g) {
-      g.input.press('aim'); await G.secs(1.0);
-      for (let i = 0; i < 4; i++) { await G.tap('attack', 3); await G.secs(0.9); }
-      g.input.release('aim'); await G.secs(1);
-    }, what: 'First person down the rifle scope across the Crate Fields: two shots, hit sparks on a training board, a slow pan. Weak: no robot crosses the scope, so it shows the aim view more than a fight.' },
+      const before = this.m.hp;
+      await G.secs(.75);
+      for (let i = 0; i < 4; i++) { await G.tap('attack', 3); await G.secs(.96); }
+      g.input.release('aim'); this.aim = null;
+      if (this.m.hp >= before) throw Error('Scoped shots missed the crawler');
+      G.note('Scoped damage '+Math.round(before-this.m.hp));
+    }, what: 'Rook sights a crawler on the berth and fires four times. The reticle follows the moving machine.' },
   { id: 'clips/dodge-counter', secs: 6, shake: true, hour: 12.5, poster: 0.55, title: 'A perfect dodge into a counter',
-    where: 'Crate Fields (52, -16); a Pallet Jack\'s big attack.',
+    where: 'Crate Fields road (55, 4), at the east approach to Brasswick.',
     why: 'A perfect dodge slows time; an attack within 0.6 s is a counter: a sure critical with x3 stagger (docs/COMBAT.md, Player moves).',
     async setup(G, g) {
       MS.arm(G, g, 6, 'shop_blade'); g.player.invuln = 0; g.state.god = true;
-      const m = await MS.duel(G, g, 'pallet', { dist: 3.2, level: 6, zoom: 1.1, x: 34, z: -26 });
+      const m = await MS.duel(G, g, 'pallet', { dist: 4, level: 6, zoom: 1.12, x: 55, z: 4, yaw: 1.35 });
       this.m = m;
     },
     async act(G, g) {
@@ -99,16 +111,17 @@ const MEDIA_CLIPS = [
       await G.secs(0.15);
       await G.tap('attack', 3);
       await G.secs(2.5);
-    }, what: 'A Pallet Jack\'s ram, a dodge to the side (DODGED), and the counter-hit; the hero then stands by the sandbags. Weak: from this camera the dodge is small and quick.' },
+    }, what: 'A Pallet Jack charges along the stone road. Rook dodges the forks and lands the counter as the crawler runs through.' },
   { id: 'clips/elite-gatecrasher', secs: 9, shake: true, hour: 12, poster: 0.35, title: 'An elite mechanic and its answer: Gatecrasher',
     where: 'Gatecrasher at the band 1 gate (65, 74); level 6.',
     why: 'Gatecrasher is shelled (x0.2 damage) while two or more larvae live; the answer is a sweep that clears them (docs/COMBAT.md, Gate elites).',
     async setup(G, g) {
       MS.arm(G, g, 10, 'shop_blade'); MS.skills(g, 'sword', ['whirlwind', 'arc_wave', 'rising_cut']);
       const e = MS.elite(g, 'gatecrasher');
-      G.place(e.x + Math.sin(0.4) * 5, e.z + Math.cos(0.4) * 5, 0.4 - CPI);
+      // Stand on the approach side. The closed band gate occupies the camera space south of the brood.
+      G.place(e.x-1.4,e.z-6.4,.22);
       const m = G.spawn(e.kind, e.x, e.z, { level: e.level, variant: e.variant, elite: e, hpMul: e.hpMul * 4, aggro: true });
-      G.camTrack(m, 0.14, 1.2, 0.3);
+      G.camTrack(m,.27,1.28,-.15);
       await G.settleMobs(); g.combat.target = m; this.m = m;
       await G.secs(0.4); G.quiet();
     },
@@ -218,10 +231,25 @@ const MEDIA_CLIPS = [
     },
     async act(G, g) { await CL.walk(G, g, 0, -1, 3); await G.tap('jump', 3); await CL.walk(G, g, -0.4, -1, 4.5); }, what: 'The hoverboard along the park\'s lanes: cyan guide lines on the slab, rails, lamps and fences sliding past, the trick points ticking up at the top.' },
   { id: 'clips/bow-full-draw', secs: 6, shake: true, hour: 12.5, poster: 0.62, title: 'Bow: a full draw',
-    where: 'Crate Fields (52, -16); Trainer Bow, a Pallet Jack at 10 m.',
-    why: 'Hold to draw; a full draw staggers a common robot and carries x2.5 stagger (docs/COMBAT.md).',
-    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); this.m = await MS.duel(G, g, 'pallet', { dist: 10, hpMul: 4 }); G.camFree(); this.m.gcd = 99; await G.secs(0.4); },
-    async act(G, g) { g.input.press('attack'); await G.secs(1.5); g.input.release('attack'); await G.secs(1.5); g.input.press('attack'); await G.secs(1.3); g.input.release('attack'); await G.secs(1.2); }, what: 'The Trainer Bow over the shoulder: draw, the aim ring tightens, release, the arrow hits a Pallet Jack; repeated.' },
+    where: 'The open berth in Pallet Docks, with a Trainer Bow and a Pallet Jack.',
+    why: 'A full draw staggers a common robot. The third-person view shows the string and the impact together.',
+    async setup(G, g) {
+      MS.arm(G, g, 10, 'trainer_bow');
+      this.m = await MS.duel(G, g, 'pallet', { dist: 12, x: 46, z: 184, yaw: CPI, hpMul: 18 });
+      this.m.gcd = 9;
+      this.aim = g.player.pos.clone();
+      await G.secs(.4); G.quiet();
+    },
+    each(G,g) { CL.trackSight(G,g,this.m,this.aim); },
+    async act(G, g) {
+      const before = this.m.hp;
+      for (let i=0; i<2; i++) {
+        g.input.press('attack'); await G.secs(1.15);
+        g.input.release('attack'); await G.secs(1.35);
+      }
+      if (this.m.hp >= before) throw Error('Arrows missed the crawler');
+      G.note('Bow damage '+Math.round(before-this.m.hp));
+    }, what: 'Rook draws, sights the crawler, and looses two arrows across the berth.' },
   { id: 'clips/meteor-drive', secs: 6, shake: true, hour: 12.5, poster: 0.5, title: 'Overdrive: Meteor Drive',
     where: 'Crate Fields; Rebar Pike, level 12, Overdrive full.',
     why: 'Each weapon spends the shared Overdrive meter on its own ultimate (docs/COMBAT.md).',

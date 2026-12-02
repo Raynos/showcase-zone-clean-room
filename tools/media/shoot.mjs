@@ -157,6 +157,12 @@ async function one(item, v, views) {
       await P.eval('MEDIA.step(2)');
       writeFileSync(join(tmp, String(f).padStart(4, '0') + '.jpg'), await P.shot(w, h, v === 'd' ? 1 : 0.75, 90));
     }
+    const after = await P.eval('({notes:MEDIA.notes,error:MEDIA.notes.find(n=>n.startsWith("act: "))})');
+    if (after.error) {
+      rmSync(tmp, { recursive: true, force: true });
+      throw Error(after.error);
+    }
+    const clipNotes = after.notes.join('; ');
     const vf = v === 'd' ? 'scale=960:-2' : v === 'l' ? 'scale=-2:540' : 'scale=540:-2';
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', join(tmp, '%04d.jpg'), '-vf', vf + ',format=yuv420p',
       '-c:v', 'libx264', '-preset', 'slow', '-crf', String(item.crf || 28), '-movflags', '+faststart', '-an', join(OUT, name + '.mp4')]);
@@ -164,7 +170,7 @@ async function one(item, v, views) {
     const pv = v === 'd' ? 'scale=960:-2' : v === 'l' ? 'scale=874:-2' : 'scale=402:-2';
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(tmp, String(pf).padStart(4, '0') + '.jpg'), '-vf', pv, '-q:v', '5', join(OUT, name + '.jpg')]);
     rmSync(tmp, { recursive: true, force: true });
-    console.log(`${name}.mp4 ${frames} frames ${((Date.now() - t0) / 1000).toFixed(0)}s${notes ? '  [' + notes + ']' : ''}`);
+    console.log(`${name}.mp4 ${frames} frames ${((Date.now() - t0) / 1000).toFixed(0)}s${clipNotes ? '  [' + clipNotes + ']' : ''}`);
 }
 P.close();
 if (!process.env.MEDIA_KEEP) {
