@@ -1,4 +1,5 @@
 import { ASHLAR, BRASS, CHALK, IRON, OAK, SLATE, VERDIGRIS } from '../west/millwork';
+import { benchShelter, rivetPress, rivetStock } from './rivet-works';
 import { plumbFrame } from './plumb-frame';
 import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
@@ -534,11 +535,12 @@ const V5: Vig[] = [
   } },
   { r: 3.8, w: 2.4, f: (c, x, z, yaw, r, b) => { // riveter's workshop
     dirt(c, b, x, z, 4.4, 0.5);
-    at(c, x, z, yaw, 0, 0, 0, (g) => workbench(g, 2.4));
-    at(c, x, z, yaw, 2.2, 0.4, 0.4, (g) => anvil(g));
-    at(c, x, z, yaw, -2.4, 0.2, 0, (g) => plateStack(g, r, r.int(3, 7)));
+    c.plinth(x, z, yaw, 5.7, 3.5, (g) => {
+      g.at(1.42, 0, -0.55, 0, () => rivetPress(g));
+      g.at(-1.37, 0, -0.82, 0, () => rivetStock(g));
+      g.at(-1.32, 0, 0.81, 0, () => plateStack(g, r, r.int(3, 7)));
+    }, { lift: 0.045, color: ASHLAR, layer: T.FREESTONE });
     at(c, x, z, yaw, 1.0, -2.0, 1, (g) => rivetPile(g, r, 1.1));
-    at(c, x, z, yaw, -1.6, -2.0, 0, (g) => lampPost(g, 3.2, PAL.amber));
     c.nook(b, x, z, yaw, 0.2, 2.2);
   } },
   { r: 8, w: 1.4, f: (c, x, z, yaw, r, b) => { // yard gantry lifting plate
@@ -593,16 +595,15 @@ function shipyard(c: Ctx) {
   if (w) {
     const [x, z] = w, yaw = face(x, z, 183, -118);
     dirt(c, 5, x, z, 4.4, 0.6);
-    c.put(x, z, yaw, (g) => {
+    const deck = c.plinth(x, z, yaw, 5.9, 2.42, (g) => {
       workbench(g, 2.6);
-      g.box(0.5, 0.02, 0.36, { at: [0.3, 0.94, 0.05], rot: [0, 0.3, 0], color: PAL.cream, emit: 0.25, col: 'none' });
-      g.box(0.1, 0.1, 0.1, { at: [0.52, 0.99, 0.12], color: 0xc9973a, layer: T.METAL, col: 'none' });
-      for (const sx of [-1.5, 1.5]) g.box(0.1, 2.5, 0.1, { at: [sx, 1.25, -0.7], color: 0x7a5632, layer: T.PLANKS, col: 'none' });
-      g.box(3.4, 0.06, 2.2, { at: [0, 2.5, 0.1], rot: [0.25, 0, 0], color: PAL.orangeDeep, layer: T.FLAT, col: 'none' });
-      g.push().translate(2.2, 0, 0.2); anvil(g); g.pop();
-      g.push().translate(-2.3, 0, 0.2); rivetPile(g, r, 0.8); g.pop();
-    });
-    c.anchor('note', x + Math.sin(yaw) * 0.9, c.h(x, z), z + Math.cos(yaw) * 0.9, yaw);
+      g.box(0.5, 0.015, 0.36, { at: [0.3, 0.958, 0.05], rot: [0, 0.3, 0], color: PAL.cream, col: 'none' });
+      g.cyl(0.055, 0.072, 0.085, 8, { at: [0.49, 1.008, 0.12], color: BRASS, layer: T.BRASS, col: 'none' });
+      benchShelter(g);
+      g.at(2.29, 0, 0.14, 0, () => anvil(g));
+      g.at(-2.23, 0, 0.05, Math.PI / 2, () => rivetStock(g));
+    }, { lift: 0.04, color: ASHLAR, layer: T.FREESTONE });
+    c.anchor('note', x + Math.sin(yaw) * 0.9, deck, z + Math.cos(yaw) * 0.9, yaw);
   }
 }
 
