@@ -56,6 +56,15 @@ def build(m, style, lower=False):
     m.p_type[m.v_prim[ids.start]] = 6
 
 
+# The clean line of a full beard: under the lower lip, up beside the mouth corner
+# to meet the moustache, then along the cheek to the sideburn.
+BEARD_TOP = ([0, 0.16, 0.29, 0.40, 0.68, 1.33], [-0.1035, -0.1055, -0.094, -0.081, -0.065, -0.031])
+
+
+def beard_top(a):
+    return np.interp(abs(a), *BEARD_TOP)
+
+
 def short_beard(m, tag, opt):
     """An undercoat hugs the cheek and chin; free locks break the lower silhouette."""
     wide = tag == "beard"
@@ -64,36 +73,41 @@ def short_beard(m, tag, opt):
     rows = 14
 
     def top(a):
-        return (
-            np.interp(
-                a, [0, 0.16, 0.38, 0.68, 1.33], [-0.103, -0.107, -0.090, -0.072, -0.036]
-            )
-            if wide
-            else -0.106 - 0.004 * (a / limit) ** 2
-        )
+        return beard_top(a) if wide else -0.106 - 0.004 * (a / limit) ** 2
 
     def bottom(a):
-        return -0.158 + (0.077 if wide else 0.026) * (a / limit) ** 1.8
+        # The full beard's lower edge stays under the jaw's corner so the cheek joins the jaw line.
+        return -0.158 + (0.046 if wide else 0.026) * (a / limit) ** 1.8
 
-    points, faces, weights, _, _ = B.face_grid(
-        angles, top, bottom, rows, lambda a, v: 0.0028
-    )
     names = {
         b: opt(m, tag, b, "" if b == "head" else "_" + b)
         for b in ("head", "jaw", "cheek", "nose")
     }
     m.on(names["head"])
     B.hair(m, 0.18).mat(lod=1, rough=0.90)
-    ids = m.mesh(B.lift(points), faces, recalc=False)
-    for i, v in enumerate(ids):
-        row, col = divmod(i, len(angles))
-        m.v_tco[v] = (
-            col / (len(angles) - 1),
-            1 - row / (rows - 1),
-            STYLES.index("roots"),
+    # One stretched layer of fibres shows the skin between them and breaks into
+    # speckle at speaking distance. A full beard lays three layers, each a finer
+    # repeat of the fibre tile and offset from the last, so the gaps of one are
+    # closed by the next. The goatee keeps its single open layer.
+    layers = [(0.0028, 1.0, 0.0, 0.0)]
+    if wide:
+        layers = [(0.0016, 3.0, 0.0, 0.0), (0.0034, 4.0, 0.5, 0.0), (0.0052, 3.0, 1.0, 0.004)]
+    for proud, repeat, phase, trim in layers:
+        points, faces, weights, _, _ = B.face_grid(
+            angles, lambda a: top(a) - trim, bottom, rows, lambda a, v: proud
         )
-        m.weights[v] = [(names.get(b, names["head"]), w) for b, w in weights[i]]
-    m.p_type[m.v_prim[ids.start]] = 6
+        ids = m.mesh(B.lift(points), faces, recalc=False)
+        for i, v in enumerate(ids):
+            row, col = divmod(i, len(angles))
+            # A mirrored repeat needs no seam: the tile runs forward and back.
+            u = (col / (len(angles) - 1) - 0.5) * repeat + 0.5 + phase
+            m.v_tco[v] = (
+                1 - abs(u % 2 - 1),
+                1 - row / (rows - 1),
+                STYLES.index("roots"),
+            )
+            m.weights[v] = [(names.get(b, names["head"]), w) for b, w in weights[i]]
+        m.p_type[m.v_prim[ids.start]] = 6
 
 
 def facial_hair(m, style, tag, opt):
@@ -111,6 +125,28 @@ def facial_hair(m, style, tag, opt):
         # independent locks can be transplanted by a single root.
         locks = np.bincount(strand) <= 16
         faces = faces[locks[strand[faces[:, 0]]]]
+        lift = np.zeros(len(roots))
+        if tag == "beard":
+            # Every lock is combed from the jaw line, which leaves the cheek to
+            # the undercoat alone. Plant a second, shorter course of the side
+            # locks higher on the cheek so the mass thins upward into it.
+            bearings = np.arctan2(roots[:, 0], roots[:, 2])
+            # A third course drops toward the corner of the jaw, where the cheek is tallest.
+            courses = [(i, 0.021) for i in np.flatnonzero(locks & (np.abs(bearings) > 0.30))]
+            courses += [(i, -0.027) for i in np.flatnonzero(locks & (np.abs(bearings) > 0.55))]
+            for index, raise_by in courses:
+                ids = np.flatnonzero(strand == index)
+                remap = np.full(len(pos), -1)
+                remap[ids] = len(pos) + np.arange(len(ids))
+                own = faces[strand[faces[:, 0]] == index]
+                faces = np.concatenate((faces, remap[own]))
+                pos = np.concatenate((pos, pos[ids]))
+                uv = np.concatenate((uv, uv[ids]))
+                jaw = np.concatenate((jaw, jaw[ids]))
+                strand = np.concatenate((strand, np.full(len(ids), len(roots))))
+                roots = np.concatenate((roots, roots[index : index + 1]))
+                locks = np.append(locks, True)
+                lift = np.append(lift, raise_by)
         # Comb each lock from the visible cheek or chin. Source roots underneath
         # the jaw disappear inside short collars when the actor turns his head.
         for index, root in enumerate(roots):
@@ -120,15 +156,20 @@ def facial_hair(m, style, tag, opt):
             bearing = np.arctan2(root[0], root[2])
             height = np.clip(root[1] + 0.046, -0.130, -0.040)
             height = min(height, -0.107 + 0.044 * min(abs(bearing), 1.5))
-            skin, normal = anatomy.face_point(bearing, height)
             offsets = pos[ids] - root
+            if lift[index]:
+                floor = -0.146 + 0.046 * (min(abs(bearing), 1.33) / 1.33) ** 1.8
+                height = max(min(height + lift[index], beard_top(bearing) - 0.005), floor)
+                offsets = offsets * 0.72
+            skin, normal = anatomy.face_point(bearing, height)
             if tag == "goatee":
                 # A barber rounds the sides and retains length directly below the chin.
                 offsets[:, 1] *= 0.50 + 0.26 * np.exp(-((bearing / 0.27) ** 2))
                 height += 0.006 * np.exp(-((bearing / 0.16) ** 2))
                 skin, normal = anatomy.face_point(bearing, height)
             else:
-                offsets[:, 1] *= 0.68
+                # Trim toward the ear: long ends there hang clear of the jaw's corner.
+                offsets[:, 1] *= 0.68 - 0.26 * np.clip((abs(bearing) - 0.7) / 0.5, 0, 1)
             pos[ids] = skin + 0.0018 * normal + offsets
             # The chin curves away below the lower lip. Short locks hug that
             # curve, with free tips permitted to hang below the chin.
