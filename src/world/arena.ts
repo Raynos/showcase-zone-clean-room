@@ -6,7 +6,7 @@ import type { RobotAction } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { overloadSwitch, switchSignal, SWITCH_LIVE, SWITCH_REST } from './titan-switch';
 import { CASE_PICKUP, receivingPassage, riggedDrop, roofPrincipal, suspendedStock, testGate } from './titan-hall';
-import { furnaceFloor } from './titan-floor';
+import { ductStart, ductEnd, furnaceFloor, furnaceSlot } from './titan-floor';
 import { stoneArch } from './west/millwork';
 import { TransferLift } from './transferlift';
 import { barrierMat } from '../gfx/energy';
@@ -201,7 +201,7 @@ type Stage = 'idle' | 'wait' | 'intro' | 'assemble' | 'fight' | 'dying' | 'done'
 interface Timer { t: number; fn: () => void }
 interface Pylon extends Hittable { i: number; glass: THREE.Mesh; signal: THREE.Mesh; lit: boolean; cool: number; flash: number; top: THREE.Vector3 }
 interface Drop { mesh: THREE.Mesh; pin: THREE.Mesh; x: number; z: number; state: 0 | 1 | 2 | 3; t: number; tele: Telegraph | null }
-interface Vent { k: number; t: number; tele: Telegraph | null; fire: Telegraph | null; glow?: Telegraph | null; tick: number }
+interface Vent { k: number; t: number; tele: Telegraph | null; fire: Telegraph | null; tick: number }
 
 /**
  * Light cone for an open cylinder. Same look as shaftMat, but the falloff is clamped: an interpolated v
@@ -283,6 +283,7 @@ export class Arena implements System {
   private frontFx = 0; private frontSeen = false;
   /** phase 1: the fist left planted after a slam (seconds left, 0 when none), its cooldown, and the hittable */
   private plantT = 0; private plantCd = 0; private plantSeen = false; private wasBroken = false; private fist!: Hittable;
+  private ductBeds: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   private vents: Vent[] = []; private ventT = 0; private ventK = 0; private p3T = 0; private coreOpen = false; private coreSeen = false;
   // hanging crates
   private drops: Drop[] = [];
@@ -295,6 +296,16 @@ export class Arena implements System {
     g.scene.add(this.group); this.group.visible = false;
     for (const n of ['arena', 'arena_roof']) { const m = g.chunks.namedMeshes.get(n); if (m) m.castShadow = false; }
     g.floors.push(() => (g.interior === 'arena' ? Y : null));
+
+    // The hot duct lining is visible through the slots between iron louvres.
+    const lining = new THREE.PlaneGeometry(2.03, ductEnd - ductStart).rotateX(-Math.PI / 2);
+    for (let k = 0; k < 8; k++) {
+      const yaw = k * Math.PI / 4, mid = (ductStart + ductEnd) / 2;
+      const bed = new THREE.Mesh(lining, new THREE.MeshBasicMaterial());
+      bed.position.set(X + mid*Math.sin(yaw), Y - .19, Z + mid*Math.cos(yaw));
+      bed.rotation.y = yaw; bed.visible = false;
+      this.ductBeds.push(bed); this.group.add(bed);
+    }
 
     // ---- entry door + return portal ----
     {
@@ -531,8 +542,9 @@ export class Arena implements System {
   private clearHazards() {
     const fx = this.game.fx;
     for (const d of this.drops) { if (d.tele) fx.endTelegraph(d.tele); d.tele = null; d.state = 0; d.t = 0; d.mesh.visible = true; d.mesh.position.y = Y + CRATE_Y + CASE_PICKUP; d.mesh.rotation.x = d.mesh.rotation.z = d.pin.position.z = 0; }
-    for (const v of this.vents) { fx.endTelegraph(v.tele); fx.endTelegraph(v.fire); fx.endTelegraph(v.glow ?? null); }
+    for (const v of this.vents) { fx.endTelegraph(v.tele); fx.endTelegraph(v.fire); }
     this.vents.length = 0;
+    for (const bed of this.ductBeds) bed.visible = false;
     for (const p of this.pylons) { p.lit = false; p.targetable = false; p.cool = 0; p.flash = 0; p.signal.rotation.z = SWITCH_REST; (p.glass.material as THREE.MeshBasicMaterial).color.setHex(0x40524d); }
     this.tether.visible = false; this.bolt.visible = false; this.boltT = 0;
     this.lit = -1; this.shieldOn = false; this.shieldK = 0; this.shield.visible = false; this.shieldMat.uniforms.uOpen.value = 1;
@@ -921,47 +933,59 @@ export class Arena implements System {
     const pa = Math.atan2(pl.pos.x - X, pl.pos.z - Z), pr = Math.hypot(pl.pos.x - X, pl.pos.z - Z);
     for (let i = this.vents.length - 1; i >= 0; i--) {
       const v = this.vents[i], a = v.k * Math.PI / 4;
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const slot = () => {
+        const r = furnaceSlot(), offset = rand(.24, .83) * (Math.random() < .5 ? -1 : 1);
+        return _v.set(X + sin*r + cos*offset, Y + .07, Z + cos*r - sin*offset);
+      };
       v.t += dt;
+      const bed = this.ductBeds[v.k];
+      bed.visible = true;
+      const heat = smooth(.15, 1.83, v.t) * (1 - smooth(3.64, 4, v.t));
+      bed.material.color.setRGB(.11 + .93*heat, .041 + .26*heat, .016 + .038*heat);
       if (v.t < 1.7) {
-        // pre-fire sputter along the strip
-        if (Math.random() < dt * 20) { const r = rand(13, 54); fx.emit({ x: X + Math.sin(a) * r, y: Y + 0.2, z: Z + Math.cos(a) * r }, { count: 1, speed: [1, 3], up: 3, life: [0.2, 0.4], size: [0.1, 0.25], color: 0xffa53a, glow: 4, sprite: SP.EMBER }); }
+        if (Math.random() < dt * 7) fx.emit(slot(), { count: 1, speed: [.3, 1.1], up: 2,
+          life: [.18, .38], size: [.045, .12], color: 0xeeb470, glow: 1.6, sprite: SP.EMBER });
         continue;
       }
       if (!v.fire) {
         v.tele = null;
         v.fire = fx.telegraph({ shape: 1, x: X, y: Y, z: Z, radius: 57, inner: 11, angle: Math.PI / 8, yaw: a, dur: 0.12, color: 0xff4a14, hold: true });
-        v.glow = fx.telegraph({ shape: 1, x: X, y: Y, z: Z, radius: 57, inner: 11, angle: Math.PI / 8, yaw: a, dur: 0.12, color: 0xff2a08, hold: true });
         g.sfx('welder_flame', { pos: { x: X + Math.sin(a) * 30, y: Y, z: Z + Math.cos(a) * 30 } }); g.sfx('explosion', { vol: 0.6 });
         g.cameraRig.shake(0.3);
       }
       const ft = v.t - 1.7;
-      // flames across the wedge
-      const count = Math.round(dt * 230 + Math.random());
-      for (let j = 0; j < count; j++) {
-        const r = rand(12, 56), aa = a + rand(-1, 1) * (Math.PI / 8 - 0.03);
-        const jet = Math.random() < 0.3;
-        fx.emit({ x: X + Math.sin(aa) * r, y: Y + 0.2, z: Z + Math.cos(aa) * r }, jet
-          ? { count: 1, speed: [0, 1], up: rand(9, 17), life: [0.4, 0.8], size: [1.8, 3.6], grow: 0.5, color: 0xffb04a, color2: 0xff3a10, glow: 3.2, gravity: -2, sprite: SP.SMOKE, alpha: 0.85 }
-          : { count: 1, speed: [0.5, 2], up: rand(5, 11), life: [0.3, 0.6], size: [0.5, 1.3], color: 0xffd27a, color2: 0xff5a1a, glow: 4, gravity: -3, sprite: SP.EMBER });
+      // The floor marking spans the burn sector; pressure escapes through the two louvre banks.
+      const bursts = Math.floor(dt * 32 + Math.random());
+      for (let j = 0; j < bursts; j++) {
+        const source = slot();
+        fx.emit(source, { count: 1, speed: [.15, .65], up: rand(3.4, 6.7), life: [.28, .49],
+          size: [.29, .53], grow: 1.3, color: 0xf9c686, color2: 0xb5532c, glow: 1.7, sprite: SP.SMOKE, alpha: .79 });
+        fx.emit(source, { count: 1, speed: [.35, 1.8], up: 3.9, gravity: 6, life: [.26, .64],
+          size: [.04, .12], color: 0xe9ab64, color2: 0xa05e35, glow: 1.65, sprite: SP.EMBER });
+        if (Math.random() < .07) fx.flash(source, 0xf89b55, 17, 9, .23);
       }
-      if (Math.random() < dt * 3) { const r = rand(16, 50); fx.flash({ x: X + Math.sin(a) * r, y: Y + 2, z: Z + Math.cos(a) * r }, 0xff6a1a, 60, 22, 0.3); }
       // burn
       v.tick -= dt;
       if (v.tick <= 0 && pr > 11.5 && Math.abs(angleDiff(pa, a)) < Math.PI / 8 && Math.abs(pl.pos.y - Y) < 2.2) {
         v.tick = 0.45;
         g.combat.hurtPlayer(m.dmg * 0.42, _v.set(pl.pos.x, Y, pl.pos.z), 0, m, true);
       }
-      if (ft > 2.3 || !m.alive) { fx.endTelegraph(v.fire); fx.endTelegraph(v.glow ?? null); this.vents.splice(i, 1); }
+      if (ft > 2.3 || !m.alive) { bed.visible = false; fx.endTelegraph(v.fire); this.vents.splice(i, 1); }
     }
     // after the core beam the Titan slumps: the furnace is open
     const exposed = m.phase >= 3 && m.alive && m.state === 'recover' && m.atk?.id === 'corebeam';
     if (exposed && !this.coreOpen) {
       this.coreOpen = true; m.stT = -2.6; m.dmgTakenMul = 1.75;
-      this.core(_v); fx.ring(_v, 9, 0x7ff0ff, 0.7, 4); g.sfx('sparks', { pos: m.pos });
+      m.rig.sockets.muzzle.getWorldPosition(_v); fx.flash(_v, 0xffaf62, 32, 10, .5); g.sfx('sparks', { pos: m.pos });
       if (!this.coreSeen) { this.coreSeen = true; g.hud.banner('OVERHEATED', 'Its core is open after the beam', 'level'); }
       else g.hud.toast('Core exposed!', 'good', 'Strike now', 'bolt');
     } else if (!exposed && this.coreOpen) { this.coreOpen = false; if (m.alive && this.openT <= 0) m.dmgTakenMul = 1; }
-    if (this.coreOpen && Math.random() < dt * 20) { this.core(_v); fx.emit(_v, { count: 2, speed: [3, 10], life: [0.25, 0.6], size: [0.15, 0.4], color: 0x7ff0ff, color2: 0xffffff, glow: 4, sprite: SP.EMBER, radius: 1.6 }); }
+    if (this.coreOpen && Math.random() < dt * 12) {
+      m.rig.sockets.muzzle.getWorldPosition(_v);
+      fx.emit(_v, { count: 2, speed: [1.2, 4], up: 1.8, gravity: 6, life: [.25, .62],
+        size: [.06, .15], color: 0xffc77d, color2: 0xb36136, glow: 1.9, sprite: SP.EMBER, radius: .47 });
+    }
   }
 
   // ------------------------------------------------------------------ victory
@@ -972,8 +996,9 @@ export class Arena implements System {
     this.timers.length = 0;
     this.firstKill = !st.flag('titan_dead');
     st.setFlag('titan_dead');
-    for (const v of this.vents) { g.fx.endTelegraph(v.tele); g.fx.endTelegraph(v.fire); g.fx.endTelegraph(v.glow ?? null); }
+    for (const v of this.vents) { g.fx.endTelegraph(v.tele); g.fx.endTelegraph(v.fire); }
     this.vents.length = 0;
+    for (const bed of this.ductBeds) bed.visible = false;
     this.dropShield(false); this.shieldK = 0; this.shield.visible = false; this.openT = 0; this.coreOpen = false;
     this.tether.visible = false; this.bolt.visible = false; this.boltT = 0;
     for (const d of this.drops) if (d.tele) { g.fx.endTelegraph(d.tele); d.tele = null; if (d.state === 1 || d.state === 2) { d.state = 0; d.mesh.position.y = Y + CRATE_Y + CASE_PICKUP; d.mesh.rotation.x = d.mesh.rotation.z = d.pin.position.z = 0; } }

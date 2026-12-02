@@ -18,9 +18,21 @@ function seatRing(g:Geo,r:number,width:number,material:number,tone:number){
   }
 }
 
+export const ductStart = 12, ductEnd = 54;
+const panelCount = 16;
+const panelLength = (ductEnd - ductStart) / panelCount;
+const slats = 9, slatSpacing = (panelLength - .12) / slats;
+
+/** Midpoint of a clear slot behind a louvre, measured radially from the hall centre. */
+export function furnaceSlot(): number {
+  const panel = Math.floor(Math.random() * panelCount);
+  const slat = Math.floor(Math.random() * (slats - 1));
+  return ductStart + panelLength * panel + .18 + slatSpacing * slat + (.121 + slatSpacing) / 2;
+}
+
 /** Two banks of slats sit on three continuous ledges. The space between them opens into the duct. */
 function ventRun(g:Geo){
-  const start=12,end=54,panels=16, length=(end-start)/panels;
+  const start=ductStart,end=ductEnd,panels=panelCount,length=panelLength;
   const raw=new Raw(g);
   const rail=(x:number,w:number,y:number,h:number,tone:number)=>{
     g.box(w,h,end-start,{at:[x,y,(end+start)/2],color:tone,layer:T.METAL,uvScale:.5,col:'none'});
@@ -34,8 +46,8 @@ function ventRun(g:Geo){
     const z0=start+length*n;
     g.box(2.17,.15,.095,{at:[0,-.052,z0+.056],color:iron,layer:T.METAL,col:'none'});
     raw.mat(n%3===0?0x756e60:iron,T.METAL);
-    for(let j=0;j<9;j++){
-      const z=z0+.18+j*(length-.12)/9;
+    for(let j=0;j<slats;j++){
+      const z=z0+.18+j*slatSpacing;
       for(const side of [-1,1]){
         const left=side<0?-1.03:.072,right=side<0?-.072:1.03;
         raw.flatQuad([left,.018,z],[left,.027,z+.121],[right,.027,z+.121],[right,.018,z],.64);

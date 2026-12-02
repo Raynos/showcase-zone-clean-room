@@ -138,26 +138,53 @@ def firebox(m):
         m.fixed(brick[i%4], surf='metal', rough=.95, emit=.16, texel=1.25)
         m.prism(corners, .32, at=(0,0,.49), bevel=.016)
 
-    # Each lump has a hot interior and a darker, smaller crust. Their silhouettes
-    # overlap in depth; the spaces between them stay open under the firebars.
-    fuel = random.Random(843)
-    heat = [(0xe2a351,.76), (0xdc813a,.65), (0xeab669,.86), (0xc47338,.51)]
-    for row in range(5):
-        y = (row-2)*.34
-        for col in range(-3,4):
-            x = (col+(row%2)*.43)*.35
-            if math.hypot(x,y) > .84:
+    # A fractured fuel bed slopes forward toward the bottom of the grate. Split
+    # the circular surface between irregular seed points so neighbouring pieces
+    # share a fissure. The bright split faces show beneath the oxidized top.
+    rng = random.Random(843)
+    seeds = []
+    while len(seeds) < 34:
+        x, y = rng.uniform(-.89, .89), rng.uniform(-.89, .89)
+        if x*x+y*y < .89**2 and all(math.hypot(x-i, y-j) > .118 for i, j in seeds):
+            seeds.append((x, y))
+    rim = [(.91*math.cos(i*PI/16), .91*math.sin(i*PI/16)) for i in range(32)]
+    for x, y in seeds:
+        face = rim
+        for nx, ny in seeds:
+            if (nx, ny) == (x, y):
                 continue
-            cx, yy = x+fuel.uniform(-.034,.034), y+fuel.uniform(-.037,.037)
-            z = .42 + (.70-y)*.13 + fuel.uniform(-.04,.04)
-            radius = fuel.uniform(.215,.28)
-            color, emit = heat[fuel.randrange(len(heat))]
-            m.fixed(color, surf='metal', rough=.88, emit=emit, texel=1)
-            angle = fuel.uniform(0,PI)
-            m.ico(radius,1,at=(cx,cy+yy,z),rot=(.17,.07,angle),scale=(1.10,.87,.78))
-            m.fixed(fuel.choice((0x75462f,0x5e493c,0x975831)),surf='dark',rough=.96,emit=.075,texel=.9)
-            m.ico(radius*.76,1,at=(cx+.018,cy+yy+.034,z+radius*.48),
-                  rot=(.36,.12,angle+.42),scale=(1.03,.77,.57))
+            # Clip at the perpendicular bisector between the two pieces.
+            dx, dy = nx-x, ny-y
+            limit = (nx*nx + ny*ny - x*x - y*y) / 2
+            clipped = []
+            prev = face[-1]
+            d0 = prev[0]*dx + prev[1]*dy - limit
+            for cur in face:
+                d1 = cur[0]*dx + cur[1]*dy - limit
+                if (d0 < 0) != (d1 < 0):
+                    t = d0/(d0-d1)
+                    clipped.append((prev[0]+t*(cur[0]-prev[0]), prev[1]+t*(cur[1]-prev[1])))
+                if d1 <= 0:
+                    clipped.append(cur)
+                prev, d0 = cur, d1
+            face = clipped
+        hill = .51 - y*.15 + rng.uniform(-.055,.065)
+        slope = rng.uniform(-.20,.20)
+        def layer(scale, z):
+            return [(x+(u-x)*scale, cy+y+(v-y)*scale, z+(u-x)*slope) for u,v in face]
+        lower = layer(.98,hill-.115)
+        shoulder = layer(.78,hill+.016)
+        hot = rng.choice((0xffb951,0xffce78,0xffa440,0xf88d32))
+        m.fixed(hot,surf='glow',rough=.86,emit=rng.uniform(.88,1.5),texel=.98)
+        m.loft([lower,shoulder],close_end=False,smooth=False)
+        cap = layer(rng.uniform(.41,.65),hill+.062)
+        m.fixed(rng.choice((0xbe642e,0xfc973c,0xdb7332,0x914d35)),
+                surf='metal',rough=.89,emit=rng.uniform(.40,.85),texel=1.2)
+        m.loft([shoulder,cap],close_start=False,close_end=False,smooth=False)
+        m.fixed(rng.choice((0x875342,0xb76538,0x714a37,0xd28347)),
+                surf='dark',rough=.96,emit=.25,texel=1)
+        m.mesh(cap,[tuple(range(len(cap)))],smooth=False)
+
     for y in (-.52,0,.52):
         end = math.sqrt(1.14**2-y*y)
         m.fixed(0x6a5142,surf='metal',metal=.58,rough=.73,texel=1.15)
