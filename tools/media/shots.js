@@ -39,6 +39,19 @@ const MS = {
     await G.secs(0.6); G.quiet();
     return m;
   },
+  async scopeMachine(G, g, spendRounds = false) {
+    MS.arm(G, g, 10, 'rivet_rifle');
+    const pallet = await MS.duel(G, g, 'pallet', { dist: 12, x: 46, z: 184, yaw: MPI });
+    pallet.update = () => {};
+    if (spendRounds) {
+      await G.tap('attack', 3); await G.secs(0.5);
+      await G.tap('attack', 3); await G.secs(0.5);
+    }
+    g.view.apply('first', true); G.camFree(); g.input.press('aim'); await G.secs(0.45);
+    const aim = pallet.center(g.player.pos.clone()).sub(g.camera.position);
+    G.cam(Math.atan2(aim.x,aim.z)-MPI, -Math.atan2(aim.y,Math.hypot(aim.x,aim.z)));
+    await G.frames(8); G.quiet();
+  },
   skills(g, kind, ids) { g.state.d.skills = g.state.d.skills || {}; g.state.d.skills[kind] = ids; },
   /** a robot of `kind` posed for a portrait: idle, facing the camera */
   async robot(G, g, kind, o = {}) {
@@ -236,14 +249,14 @@ const MEDIA_SHOTS = [
     async setup(G, g) { await MS.vista(G, g, 88, -196.3, 87, -214, { pitch: -0.12, zoom: 1.08, level: 18, y: 0.83 }); }, what: "Rook faces the central floor markings of Court I. The guild’s banners and spectator arcade line the north wall below the quarry face." },
   { id: 'zone/gauntlet-wave', use: 'golden:gauntlet-wave', title: 'The gauntlet, mid-wave',
     where: 'Court A, a wave running; 13:00.',
-    why: 'Golden frame 22: crowd combat.', what: 'Court A of the gauntlet, wave 1 of 5: crate mites closing on the hero, red and orange attack rings on the floor, damage numbers.' },
+    why: 'Golden frame 22: crowd combat.', what: "Rook fights Crate Mites on the flagstone ring in Court I. The red attack marks, damage numbers and wave counter show the first wave in progress." },
   { id: 'zone/titan-door', hour: 16, title: 'The boss portal to the Crate Titan',
     where: 'Arc Field: the Titan yard at (24, -118), its portal ring on the inner wall at (20, -115). The yard\'s door opens after the first gauntlet clear.',
     why: 'A raid door: the arena is hidden, reached through this portal (ZONE-DESCRIPTION.md).',
     async setup(G, g) { G.level(20); g.state.setFlag?.('gauntlet_clear'); await MS.vista(G, g, 27, -120.6, 20.3, -114.9, { pitch: 0.05, zoom: 1.1 }); }, what: 'Inside the Titan yard: the boss portal\'s orange ring filling the frame, the hero in front of it. The portal opens once the gauntlet is cleared.' },
   { id: 'zone/titan-arena', use: 'golden:crate-titan-phase2', title: 'The Crate Titan\'s arena',
     where: 'The arena interior at (80, -179, -120), phase 2 of the fight.',
-    why: 'Phase two strips the chest shutters from the Titan and exposes the working firebox.', what: "In the Unpacked phase the Titan sheds its chest armour. Its exposed firebox and heavy iron fists stand out against the hanging freight in the arena." },
+    why: 'Phase two strips the chest shutters from the Titan and exposes the working firebox.', what: "The Unpacked Titan faces Rook across the grated furnace floor. Its exposed firebox glows between the chest shutters, below the phase-two boss bar." },
   { id: 'zone/map', use: 'pn:map', title: 'The zone map',
     where: 'Menu tray, Map (or M on a desktop).',
     why: 'The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).', what: 'The map panel as a bottom sheet in portrait: Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player\'s surroundings; pinch or the +/- buttons show the whole zone.' },
@@ -270,9 +283,10 @@ const MEDIA_SHOTS = [
   { id: 'hud/shooter-hip', use: 'hm:shooter-rifle', views: ['p', 'l', 'd'], title: 'Shooter stance, from the hip',
     where: 'Rifle in hand in the Crate Fields, robots ahead.',
     why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A rifle from the hip at a Pallet Jack: a small crosshair, the aim button (a white reticle) beside the attack button, the same cluster otherwise.' },
-  { id: 'hud/shooter-aimed', use: 'hm:shooter-ads', views: ['p', 'l', 'd'], title: 'Shooter stance, aimed down sights',
-    where: 'Rifle aimed, rounds spent: the left fire and reload are in.',
-    why: 'Aiming down sights always goes to first person, from either view (owner\'s ruling, docs/AAA-PLAN.md section 2).', what: 'Aimed down the scope: the world shrinks to a circle with a reticle, everything but the bars, minimap, stick and fire buttons dims away, and a hint reads \'Hold to draw, drag to aim, release to fire\'.' },
+  { id: 'hud/shooter-aimed', hour: 12.5, views: ['p', 'l', 'd'], title: 'Shooter stance, aimed down sights',
+    where: 'Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.',
+    async setup(G, g) { await MS.scopeMachine(G, g, true); },
+    why: 'Aiming down sights always goes to first person, from either view (owner\'s ruling, docs/AAA-PLAN.md section 2).', what: "The Rivet Rifle scope frames the dock crawler’s eye and lifting forks. The target bar sits above the scope. The touch layouts keep the fire, aim and reload controls within reach." },
   { id: 'hud/first-person', views: ['p', 'l'], hour: 12.5, title: 'First person, sword drawn',
     where: 'Crate Fields (52, -16), a Pallet Jack ahead. Settings, Camera, View, or the V key.',
     why: 'The whole game plays in first person too: the hero\'s own body, hands and weapon in view (docs/FIRST-PERSON.md).',
@@ -613,13 +627,7 @@ const MEDIA_SHOTS = [
   { id: 'features/first-person-rifle', views: ['p'], hour: 12.5, title: 'First person: a rifle aimed',
     where: 'Pallet Docks, aiming down the Rivet Rifle sights.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
     async setup(G, g) {
-      MS.arm(G, g, 10, 'rivet_rifle');
-      const m = await MS.duel(G, g, 'pallet', {dist: 12, x:46, z:184, yaw:MPI});
-      m.update = () => {};
-      g.view.apply('first', true); G.camFree(); g.input.press('aim'); await G.secs(0.45);
-      const aim = m.center(g.player.pos.clone()).sub(g.camera.position);
-      G.cam(Math.atan2(aim.x,aim.z)-MPI, -Math.atan2(aim.y,Math.hypot(aim.x,aim.z)));
-      await G.frames(8); G.quiet();
+      await MS.scopeMachine(G, g);
     }, what: "The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle." },
   { id: 'features/fast-travel', use: 'pn:map-travel', title: 'Fast travel',
     where: 'A signal post terminal at any outpost, or Map, Travel.', why: 'A post unlocks on approach; travel is refused in combat, indoors or mid-run (docs/AAA-PLAN.md, Fast travel).', what: 'Fast travel from the map: the signal post list (4 of 7 lit) with Travel on Brasswick, Tallyline Post, Berth Nine and Cinder Gate; the unreached posts are locked.' },
