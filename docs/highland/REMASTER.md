@@ -38,6 +38,12 @@ The firing gallery has slate roofing, timber firing bays and a stone stair up to
 
 In Chromium at desktop and phone viewport sizes, rifle shots registered on all nine targets, including the moving carriage. Both runs awarded the long-shot credit, raised and reset both signals and registered ten hits in Target Rush in 14.75 seconds. The runs used staged starting positions and aim. Both stair routes reached their collectible cogs. The standard phone overview still crops the firing gallery. [Phone overview](../media/zone/west-range-p.jpg) · [Desktop overview](../media/zone/west-range-d.jpg)
 
+### Lakeside riding circuit
+
+A loose box with a hayloft shelters the loaner horse. The way from Wren to the hitch rail opens onto two worn tracks through the start arch. Clearing the first ring pulls its bell over. Missing the ring leaves the bell still and adds three seconds to the timer. The remaster covers the pickup, start and first 44 m of the circuit. [Matched riding views](riding-circuit.jpg)
+
+The rider walked the approach through ten waypoints, mounted through the interaction prompt, cleared all twelve checkpoints and four jumps, and finished the 395 m lap in 27.92 seconds. The run used scripted steering. Dismounting after a deliberate miss cancelled the timer. [Mounted play view](../media/golden/now/19-riding-course-p.jpg)
+
 ### Hoverboard Park
 
 The latest park capture uses the same entrance camera as the earlier western comparison. Each concrete pour has its own chipped edges, aggregate and joint. The five grind rails follow the paths used by the board, with wear along their crowns. The reflectors pivot in iron yokes above the fence. In a phone-viewport trick session, the rider traveled 38.8 m, held a Flat Bar grind for 1.8 seconds and banked 1,430 points. The western cliff still fills much of the background. [Play view](../media/zone/west-hover-park-p.jpg) · [Target painting](targets/zone--west-hover-park.webp) · [Concrete scan by Rob Tuytel](https://polyhaven.com/a/concrete_floor_damaged_01)
@@ -69,6 +75,8 @@ Rook crosses the plate-wagon spur on setts laid between the rails. Three frames 
 ### Gauntlet, Court III
 
 Through the arch from Court II, a recessed fanlight and iron doors face the player across the final court. The shift bell hangs above the north wall. Its clapper sounds a positional toll when it strikes the moving bell. The fifth wave and victory both start a ringing sequence. The camera stays on the fight, so the player hears the bell and can look up to see it. During a 27-second night test at the stage and entrance, all ten final-wave enemies moved and stayed clear of the stage. The run used scripted clears of earlier waves and an invulnerable player to hold the camera position. Court I is the closest R1 camera. The Court III comparison uses matched player positions at the entrance and west wall. [Court III approach, bell and night fight](court-three.jpg)
+
+The approach was also tested from inside Court II at both gateposts during waves three and four. The closest enemy centre stayed 3.60 m from a pier. With movement held west after wave four, the gate opened at 0.3 seconds and the player crossed into the fifth wave at 3.8 seconds. Six follow-camera views kept the targets visible. Court II’s existing movement boundary still leaves a strip near the gate where melee enemies cannot follow the player.
 
 ### Training Vault
 
