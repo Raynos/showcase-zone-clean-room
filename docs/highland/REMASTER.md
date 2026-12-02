@@ -17,6 +17,8 @@ To play the current checkout, run `npm ci` and `npm run dev`, open the local URL
 | [Brasswick instrument court](captures/instrument-court.jpg) | A working brass instrument rises out of the fountain. Behind it are timber-framed houses, slate roofs and the gate. |
 | [Fight on the road](captures/loaded-forks.jpg) | The track assemblies, ram cylinders and twin forks move through the ordinary combat state machine. |
 
+Odell’s coat has fitted armholes. The sleeve follows his shoulder and elbow when he talks, waves and walks. [Three poses from the running game](captures/odell-in-motion.jpg)
+
 All 38 residents of Brasswick and the field posts were photographed through their normal conversation interaction. The gallery includes travelers, workers, quest givers and quartermasters. [Conversation portraits](cast.jpg)
 
 The cargo derrick stands on the verge beside the freight apron. Two working lights pick out its mast and winch at night. Seven walks around the base cleared the 2.35 m collider. The closest measured approach of the player centre was 2.74 m. A charging mite now stops at the same obstruction. Its centre stayed 2.82 m from the drum, and its open-ground control landed within 3 cm of the target. [Day](derrick/day.jpg) · [Night](derrick/night.jpg)
@@ -24,6 +26,12 @@ The cargo derrick stands on the verge beside the freight apron. Two working ligh
 ## Beyond the gate
 
 The six field bands and their camps use freight equipment specific to each trade. The west has eight practice and traversal sites. The Training Vault, gauntlet and Titan foundry use their own passages and light sources. The final boss sheds its barred grille as the furnace opens. [Zone gallery](../media/zone/README.md) · [Machine portraits](machines/) · [Three Titan phases](machines/titan-phases.jpg) · [Open the strongbox](captures/titan-strongbox.jpg)
+
+The seven eastern gates have oak and iron leaves that rise between guide rails. Their colliders move with the leaves. Tests at 0.9, 2.1 and 4 metres cleared in that order at all seven crossings. Look up from either approach to see the cables pay off the drums. [Day](captures/road-gate.jpg) · [Night](captures/road-gate-night.jpg) · [Gate checks](../../tools/highland/check-freight-gates.mjs)
+
+Pallet and Big Pallet carry fork rollers inside the tines and tracked running gear beneath the pressed-steel shell. The workshop comparison includes a full lift. Trees have forked trunks and different leaf clusters for aspen, rowan and pine. [Crawler study](machines/pallet-workshop.jpg) · [Five canopy comparisons](foliage.jpg)
+
+The ground along the freight route blends scanned dry loam and stony gravel. The light responds to the stones’ recorded surface normals and roughness. The tracks follow the distance travelled along each road and around its turns. [In-game road surface](captures/quarry-soil.jpg) · [Brown Mud Dry by Rob Tuytel](https://polyhaven.com/a/brown_mud_dry) · [Stony Dirt Path by eye-candy.xyz](https://polyhaven.com/a/stony_dirt_path) · [CC0 licence](https://polyhaven.com/license)
 
 | Collect the spoils | Return to the west lake |
 | --- | --- |
