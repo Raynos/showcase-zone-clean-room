@@ -28,6 +28,10 @@ export const SLOTS = [
 export type Slot = (typeof SLOTS)[number];
 export type Palette = Partial<Record<Slot, number>>;
 const PAL_N = 24;
+const HAIR_SLOT = SLOTS.indexOf('hair').toFixed(1);
+// Hair uses the atlas alpha for fibre coverage. Elsewhere it represents exposed alloy.
+const hairSlot = `abs(vModelSlot - ${HAIR_SLOT}) < .25`;
+const fibreCutoff = '.42';
 /** The painter stores values scaled by this so highlights have headroom (art/lib/paint.py). */
 const HEADROOM = 0.8;
 
@@ -73,7 +77,7 @@ export class ModelMaterial extends WorldMaterial {
   palette = { value: new Float32Array(PAL_N * 3).fill(1 / HEADROOM) };
   forgeFinish = { value: 0 };
   map2 = { value: null as THREE.Texture | null };
-  constructor(texture: THREE.Texture, o: WorldMatOpts = {}) {
+  constructor(texture: THREE.Texture, o: WorldMatOpts = {}, private readonly groom = false) {
     super({ rim: true, ...o });
     this.map2.value = texture;
     const base = this.onBeforeCompile;
@@ -95,6 +99,10 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
         // worn-through texel shows its baked steel and intact pigment keeps its dye.
         .replace('#include <color_fragment>', 'diffuseColor.a *= vColor.a;')
         .replace(/gTA = texture\(uTexA[^;]*;/, /* glsl */ `vec4 mt = texture2D(uModelMap, vWUv);
+  ${groom ? `if (${hairSlot}) {
+    if (mt.a < ${fibreCutoff}) discard;
+    mt.a = 1.0;
+  }` : ''}
   float mPaint = smoothstep(0.02, 0.9, mt.a);
   diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, mPaint);
   // Exposed alloy takes the smith's finish. Recesses retain their patina.
@@ -120,7 +128,7 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
       if (!sh.fragmentShader.includes('gTN = vec4(.5+relief,metal,1.0)')) console.warn('ModelMaterial: world shader changed shape; model textures are not applied');
     };
   }
-  override customProgramCacheKey() { return super.customProgramCacheKey() + '|model'; }
+  override customProgramCacheKey() { return super.customProgramCacheKey() + (this.groom ? '|model-hair' : '|model'); }
   /** Set palette entries from 0xRRGGBB colours. */
   setPalette(p: Palette) {
     const a = this.palette.value;
@@ -133,6 +141,21 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
   }
 }
 const _c = new THREE.Color();
+
+/** The same clipped tips cast the hero's shadow. The streamed atlas upgrades in place. */
+function groomShadow(texture: THREE.Texture) {
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.onBeforeCompile = shader => {
+    shader.uniforms.uGroom = { value: texture };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aSlot; varying float vModelSlot; varying vec2 vGroomUv;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvModelSlot = mod(aSlot + .5, 32.0) - .5; vGroomUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGroom; varying float vModelSlot; varying vec2 vGroomUv;')
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>\nif (${hairSlot} && texture2D(uGroom,vGroomUv).a < ${fibreCutoff}) discard;`);
+  };
+  return depth;
+}
 
 let gltfLoader: GLTFLoader | null = null;
 function loader() {
@@ -310,7 +333,9 @@ export function instantiate(name: string, palette: Palette = {}, hide?: (bone: s
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh;
     else if ((o as THREE.Bone).isBone) bones[o.name] = o as THREE.Bone;
   });
-  const material = new ModelMaterial(a.texture);
+  const groom = name === 'rook';
+  const material = new ModelMaterial(a.texture, {}, groom);
+  if (groom) mesh.customDepthMaterial = groomShadow(a.texture);
   material.setPalette(palette);
   mesh.material = material;
   // the levels are cut from the asset's own geometry, whatever this instance's mesh is switched to later

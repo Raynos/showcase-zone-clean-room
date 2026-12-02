@@ -14,7 +14,7 @@ import math
 import numpy as np
 
 from lib.kit import Model, PI, SLOTS
-from people import base as B
+from people import base as B, rook_hair
 from people.base import At, HC, SK, SIDES, Y_CHEST, Y_HIPS, Y_NECK, Y_SHOULDER, Y_THIGH
 
 TEX = 2048   # first person looks straight at his hands, forearms and whatever they hold
@@ -331,63 +331,6 @@ def goggles(m, bone='head', lod=0):
     m.mat(lod=0)
 
 
-def hairdo(m):
-    """A sideways crown whorl lies over the shorter hair of the temples and nape."""
-    m.on('head')
-    B.hair(m, 1.55)
-    def undercut(a):
-        return (B.hairline(a, fringe=.48, nape=-.45, burn=-.04)
-                + .035*math.sin(5*a+.3) + .021*math.sin(13*a))
-    B.cap(m, undercut, grow=lambda u,a: .003 + .013*math.sin(u*PI*.84)**.8,
-          A=[j*PI/33 for j in range(34)])
-    B.hair(m, 1.8)
-    rng = np.random.default_rng(103)
-    # Each wavy lock follows the scanned skull. The two courses overlap at the
-    # parietal ridge. Short, split tips soften the outline behind the ears.
-    for layer, count in enumerate((33, 21, 17)):
-        for j in range(count):
-            a = (j + rng.uniform(-.35,.35)) * 2*PI/count + [.0,.18,.31][layer]
-            az = (a + PI) % (2*PI) - PI
-            edge = B.hairline(az, fringe=.39, nape=-.69, burn=-.13) + .076*math.sin(a*4+.34)
-            start = [.68,.98,.74][layer] + rng.uniform(-.025,.012)
-            end = [edge, .27+.19*math.cos(a), edge+.12][layer] + rng.uniform(-.06,.06)
-            sweep = [.60,1.08,.62][layer] + .21*math.sin(a) + rng.uniform(-.12,.10)
-            wave, spread = rng.uniform(.045,.11), rng.uniform(.82,1.17)
-            pts, normals = [], []
-            for i in range(7):
-                t = i/6
-                angle = a - (1-t)*sweep + wave*math.sin(PI*2*t)
-                lat = math.asin(min(.999,start))*(1-t) + math.asin(end)*t
-                direction = np.array((math.sin(angle)*math.cos(lat), math.sin(lat), math.cos(angle)*math.cos(lat)))
-                lift = [.011,.016,.018][layer] + (.010+.010*(.5+.5*math.cos(a+.8)))*math.sin(PI*t)
-                if layer == 2:
-                    lift += .014*t*t
-                point = B.on_skull(*direction, out=lift)
-                point[1] -= [.006,.004,.017][layer]*t*t
-                pts.append(point)
-                normals.append(direction)
-            width = [.025,.030,.0065][layer]*spread
-            B.lockp(m, pts, normals, width, t=width*.20, prof=(.4,.94,1,.72,.30,.025))
-    # Paired wisps curl away from the whorl; the denser locks underneath stay
-    # close to the scalp. At the nape, the last few centimetres fall under gravity.
-    for j in range(21):
-        a = .9 + j*.225 + rng.uniform(-.09,.09)
-        low = B.hairline((a+PI)%(2*PI)-PI, fringe=.38, nape=-.71)
-        start = rng.uniform(.28,.51)
-        end = low + rng.uniform(-.08,.06)
-        for fork in (0,1):
-            pts, normals = [], []
-            for i in range(6):
-                t = i/5
-                az = a - .51*(1-t) + .08*math.sin(4*t) + fork*.05*t
-                h = start + (end-start)*t
-                d = np.array((math.sqrt(1-h*h)*math.sin(az),h,math.sqrt(1-h*h)*math.cos(az)))
-                p = B.on_skull(*d,out=.013+.012*math.sin(PI*t)+.009*t)
-                p[1] -= (.011 + .008*math.cos(4*a))*t*t
-                pts.append(p); normals.append(d)
-            B.lockp(m,pts,normals,.005 if fork else .0085,t=.0015,prof=(.35,.9,1,.56,.18,.015))
-
-
 def scarf(m):
     """Bias-cut neck wrap: a full central fold, turned lips and a gathered tail."""
     m.on('chest')
@@ -436,7 +379,7 @@ def make():
     riding_coat(m)
     B.head(m)
     B.eyes(m)
-    hairdo(m)
+    rook_hair.build(m)
     scarf(m)
     return B.remember(m)
 
@@ -464,4 +407,5 @@ def post(rgba, gb, cover):
     stitch = back & (np.abs(d - 0.007) < 0.0013) & (np.sin(y * (2 * PI / 0.011)) > -0.15)
     out[..., :3] = np.where(seam[..., None], out[..., :3] * 0.62, out[..., :3])
     out[..., :3] = np.where(stitch[..., None], np.clip(out[..., :3] * 1.22 + 0.03, 0, 1), out[..., :3])
-    return complexion.paint(workwear.paint(out,gb,cover,'rook'),gb,cover,'rook')
+    out = complexion.paint(workwear.paint(out,gb,cover,'rook'),gb,cover,'rook')
+    return rook_hair.paint(out,gb,cover)
