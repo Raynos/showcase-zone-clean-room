@@ -28,7 +28,6 @@ Y_SHOULDER = Y_CHEST + SK['shY']; Y_THIGH = Y_HIPS - SK['hipDrop']
 HC = H.HC                    # head centre above the neck joint
 HR = H.HR                    # skull radius
 EYE = (anatomy.EYE_X, HC + H.EYE[1], anatomy.EYE_Z)   # left eye centre in neck-joint space
-EYE_R = H.EYE_R
 HAND = 1.18                  # heroic hands
 KNUCKLE_Z = 0.088 * HAND
 FING_L1 = 0.04 * HAND
@@ -1247,30 +1246,20 @@ def face_post(rgba, gb, cover):
     lift_n = shade ** (-0.6 * np.clip((-0.1 - qy) / 0.05, 0, 1))[..., None]
     out[..., :3] = np.where(nk[..., None], np.clip(out[..., :3] * lift_n, 0, 1), out[..., :3])
 
-    # eyes: limbal ring, radial fibres and a lit lower crescent on the iris; lid shadow on the white
-    ir = slot == SLOTS.index('iris')
-    skin_px = slot == SLOTS.index('skin')
-    for k in (1, -1):
-        e = hc + np.array([k * H.EYE[0], H.EYE[1], H.EYE[2]])
-        D = P - e
-        # the lids bake unshaded (they slide over the face): give them the tone of the orbit they sit in
-        rad = np.linalg.norm(D, axis=-1); dxy = np.hypot(D[..., 0], D[..., 1])
-        lidm = skin_px & (np.abs(rad - H.LID_R) < 0.0016) & (D[..., 2] > -0.02)
-        rim = skin_px & ~lidm & (dxy > 0.031) & (dxy < 0.04) & (D[..., 2] > 0.01) & (rad < 0.06) & cover
-        if lidm.any() and rim.any():
-            ratio = (out[..., :3][rim].mean(axis=0) / np.maximum(out[..., :3][lidm & cover].mean(axis=0), 1e-3)) ** 0.7
-            fall = 1 - 0.1 * np.clip(dxy / 0.03, 0, 1)                    # a touch lighter on the swell of the lid
-            out[..., :3] = np.where(lidm[..., None], np.clip(out[..., :3] * ratio * fall[..., None], 0, 1), out[..., :3])
-        near = (np.linalg.norm(D, axis=-1) < EYE_R + 0.004)
-        rr = np.sqrt(D[..., 0] ** 2 + D[..., 1] ** 2) / (EYE_R * math.sin(H.IRIS_A))
-        ang = np.arctan2(D[..., 1], D[..., 0])
-        fib = 0.9 + 0.1 * np.sin(ang * 23.0) * np.sin(ang * 7.0 + 1.3)
-        v = (0.5 + 0.8 * np.clip(rr, 0, 1) ** 1.5) * fib
-        v = v * (1 - 0.6 * np.clip((rr - 0.8) / 0.2, 0, 1))                                   # dark rim
-        v = v * (0.62 + 0.62 * np.clip(-D[..., 1] / (EYE_R * 0.3) * 0.5 + 0.5, 0, 1))         # brighter below
-        m_ = ir & near
-        out[..., :3] = np.where(m_[..., None], np.clip(0.7 * v, 0, 1)[..., None], out[..., :3])
-        wh = (slot == SLOTS.index('fixed')) & near & (np.rint(gb['ids'][..., 0]).astype(np.int32) == 10) & (rr > 1.0)
-        sh = 1 - 0.42 * np.clip((D[..., 1] - 0.002) / 0.014, 0, 1) - 0.1 * np.clip(rr - 1.3, 0, 1)
-        out[..., :3] = np.where(wh[..., None], out[..., :3] * sh[..., None] * np.array([0.97, 0.98, 1.0]), out[..., :3])
+    # Register the limbal ring and the fibres to the same globe that follows the gaze bone.
+    # Each iris owns its whole pigment map, including the side that faces the temple.
+    iris = cover & (slot == SLOTS.index('iris'))
+    eye_surface = np.rint(gb['ids'][..., 0]) == SURF['eye']
+    x = np.abs(qx) - anatomy.EYE_X
+    y = qy - H.EYE[1]
+    radius = np.hypot(x, y) / anatomy.IRIS_RADIUS
+    angle = np.arctan2(y, x)
+    fibre = .045*np.cos(29*angle + 2.5*radius) + .035*np.sin(47*angle - 4*radius)
+    pigment = .68 + .16*np.exp(-((radius-.63)/.24)**2) + fibre
+    pigment *= 1 - .38*smooth(.83, .99, radius)
+    pigment *= .88 + .12*np.clip(.5-y/anatomy.IRIS_RADIUS, 0, 1)
+    out[..., :3][iris] = np.clip(pigment[iris,None], 0, 1)
+    sclera = cover & eye_surface & (slot == SLOTS.index('fixed')) & (radius > 1)
+    lid_shade = .96 - .19*np.clip(y/anatomy.EYE_RADIUS, 0, 1)
+    out[..., :3][sclera] *= lid_shade[sclera,None]
     return out

@@ -13,6 +13,7 @@ BIND = (-0.210,H.Y_BOT,H.Y_MOUTH,-0.065,H.EYE[1],0.025,0.109,H.Y_TOP)
 EYE_X=0.308*0.175
 EYE_Z=(1.246-0.56)*0.170
 EYE_RADIUS=0.0262
+IRIS_RADIUS=0.0134
 
 
 @lru_cache(maxsize=1)
@@ -90,9 +91,9 @@ def eyes(m,base,texel,lod):
         # The skin surface contains the eye aperture and lids. Only the globe belongs to the gaze bone.
         m.fixed(0xd1c6ba,surf='eye',rough=.35,texel=1.2,lod=lod)
         m.sphere(r,18,12,scale=(1.02,0.94,1.04))
-        for surface,radial,depth in [('iris',.0134,1.042),('pupil',.0051,1.075)]:
-            if surface=='iris':m.mat(slot='iris',surf='eye',metal=0,rough=.34,emit=0,texel=texel)
-            else:m.fixed(0x181615,surf='eye',rough=.32,texel=texel)
+        for surface,radial,depth in [('iris',IRIS_RADIUS,1.042),('pupil',.0051,1.075)]:
+            if surface=='iris':m.mat(slot='iris',surf='eye',metal=0,rough=.22,emit=0,texel=texel*2.4)
+            else:m.fixed(0x181615,surf='eye',rough=.22,texel=texel*1.5)
             rings=[(radial*t,r*depth-(radial*t)**2/(2*r)) for t in (1,.74,.4,0)]
             m.lathe(rings,16,rot=(math.pi/2,0,0),cap=False)
         m.mat(lod=0)
