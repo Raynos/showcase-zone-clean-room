@@ -136,6 +136,7 @@ export class Game {
     progress(0.4, 'PLANTING');
     await tick();
     this.env = new Environment(this.scene);
+    this.mirror.plane = () => this.env.interior?.mirrorHeight?.(this.player.pos.z) ?? null;
     this.env.setShadowQuality(this.renderer.quality.shadowSize, this.renderer.quality.shadowDist);
     this.env.hour = this.state.d.hour;
     this.input = new Input(canvas);

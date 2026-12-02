@@ -86,6 +86,7 @@ const WEATHER: Record<WeatherKind, WeatherParams> = {
 export interface InteriorLook {
   reflectionAt?: (z: number) => RoomReflection;
   floorFinish?: (z: number) => number;
+  mirrorHeight?: (z: number) => number | null;
   fog: number; fogD: number; hemiSky: number; hemiGround: number; hemiI: number; exposure: number;
   /** key light colour/intensity/direction (a fake "sun" for form) */
   light: number; lightI: number; lightDir: [number, number, number];

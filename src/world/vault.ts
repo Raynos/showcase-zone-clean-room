@@ -27,7 +27,7 @@ import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics
  *   -> EXAMINATION hall with the Vault Warden (-88..-42, on the upper level)
  */
 const X = VAULT.x, Y = VAULT.y, UP = 16;
-const LOOK: InteriorLook = { reflectionAt: z => z < -42 ? 'vault-exam' : 'vault-works', floorFinish: z => .10 + .72*clamp((-40-z)/6,0,1), fog: 0x464a48, fogD: 0.0042, hemiSky: 0xc8d1dd, hemiGround: 0x87745e, hemiI: 1.8, exposure: 1.04, light: 0xffe3bb, lightI: 3.0, lightDir: [0.82, 1, 0.32] };
+const LOOK: InteriorLook = { mirrorHeight: z => z < -42 ? Y + UP + .035 : null, reflectionAt: z => z < -42 ? 'vault-exam' : 'vault-works', floorFinish: z => .10 + .72*clamp((-40-z)/6,0,1), fog: 0x464a48, fogD: 0.0042, hemiSky: 0xc8d1dd, hemiGround: 0x87745e, hemiI: 1.8, exposure: 1.04, light: 0xffe3bb, lightI: 3.0, lightDir: [0.82, 1, 0.32] };
 const PLATE_COL = [0x3fe3ff, 0xff8a2e, 0xffd23a, 0xb07cff];
 const PLATE_POS: Array<[number, number]> = [[-6.5, 51.5], [6.5, 51.5], [-6.5, 38.5], [6.5, 38.5]];
 
@@ -297,8 +297,6 @@ export class Vault implements System {
     if (shell) shell.castShadow = false;
     // floors for mobs / fx / loot
     g.floors.push((_x, z) => (g.interior === 'vault' ? (z < -42 ? Y + UP : Y) : null));
-    // The upper examination hall has a polished floor that reflects the examiner and its lamps.
-    g.mirror.plane = () => (g.interior === 'vault' && g.player.pos.z < -42 ? Y + UP + .035 : null);
     // doors: 0 logic exit, 1 combat entry, 2 combat exit, 3 boss entry
     this.doors.push(this.door(30 - 0.8, 0, 2.5, 5), this.door(26 + 0.8, 0, 2.5, 5), this.door(-8 - 0.8, 0, 2.5, 5), this.door(-42 - 0.8, UP, 3, 5.5));
     // arrival portal (the way back out)

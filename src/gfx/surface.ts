@@ -1,3 +1,4 @@
+import { ARENA } from '../world/layout';
 import { STORY_GLSL, STORY_U } from '../world/stories';
 import { T } from './textures';
 
@@ -50,6 +51,25 @@ void surfDetail(float lay, vec3 wp, vec3 nW, vec2 ao, inout vec4 ta, inout vec4 
       storyGround(st, wp, a, rr, tl, ruts, camD);
       ta.rgb = a / vc; ta.a = rr; gSurfTilt.xz += tl;
     }
+  }
+
+  // Iron runways around the two test circles are worn smooth where loaded trucks turn.
+  // Fine scratches run tangentially. The freestone keeps its tooth outside the wheel paths.
+  if (nW.y > .90 && abs(wp.y - ${ARENA.y.toFixed(1)}) < .11) {
+    vec2 local = wp.xz - vec2(${ARENA.x.toFixed(1)},${ARENA.z.toFixed(1)});
+    float radius = length(local);
+    float grain = texture2D(uNoise, local*.42).g;
+    float annulus = min(abs(radius-26.),abs(radius-42.));
+    float track = (1.-smoothstep(.32,1.24,annulus + (grain-.5)*.32));
+    float face = (lay == ${L(T.PLATE)} || lay == ${L(T.BRASS)} || lay == ${L(T.METAL)}) ? .9 :
+        (lay == ${L(T.FREESTONE)} ? .74*track : 0.);
+    float polish = face*(.64+.36*grain);
+    ta.a = mix(ta.a,.22+.08*grain,polish);
+    ta.rgb *= 1.-.12*polish;
+    float pitch = radius*28. + grain*.42;
+    float scratch = (1.-smoothstep(.035,.10,abs(fract(pitch)-.5))) *
+        (1.-smoothstep(.10,.48,fwidth(pitch))) * near;
+    ta.rgb += vec3(.045,.042,.034)*scratch*polish;
   }
 
   if (lay == ${L(T.PLASTER)} && vert) {

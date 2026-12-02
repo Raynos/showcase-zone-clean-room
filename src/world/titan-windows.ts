@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { exhaustOpening } from './titan-exhaust';
 import type { Geo } from '../gfx/geo';
+import { MIRROR_LAYER } from '../gfx/mirror';
 import { T } from '../gfx/textures';
 import { ARENA, HALL_GLAZING } from './layout';
 
@@ -66,8 +67,8 @@ export function hallGlazing() {
           (atan(rim.y,length(rim.xz))+.349066)/1.919862);
         uv+=vec2(.0006,.0008)*ripple;
         vec3 exterior=texture2D(uHorizon,uv).rgb;
-        float low=1.-smoothstep(32.6,34.2,vPane.y);
-        float edge=1.-smoothstep(.0,.28,4.12-abs(vPane.x));
+        float low=1.-smoothstep(${sill.toFixed(2)},${(sill+1.6).toFixed(2)},vPane.y);
+        float edge=1.-smoothstep(.0,.28,${halfWidth.toFixed(2)}-abs(vPane.x));
         float dust=.075+.11*low+.10*edge+.022*ripple;
         vec3 glass=mix(exterior*2.20,vec3(.54,.57,.54),dust);
         gl_FragColor=vec4(mix(vec3(.7,.83,.93),glass,uReady),1.);
@@ -75,6 +76,7 @@ export function hallGlazing() {
   });
   const glazing=new THREE.InstancedMesh(plane,material,bays-1);
   glazing.name='Test hall quarry windows';
+  glazing.layers.enable(MIRROR_LAYER);
   const m=new THREE.Matrix4();
   for(let bay=1;bay<bays;bay++){
     const yaw=bay*2*Math.PI/bays, r=wall+.66;

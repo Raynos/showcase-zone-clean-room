@@ -367,7 +367,10 @@ if ( uYard[4].x > 0.0 ) {
       vec2 yMu = vec2( gl_FragCoord.x * uYard[5].x, 1.0 - gl_FragCoord.y * uYard[5].y ) + gYardN.xz * vec2( 0.012, 0.03 );
       vec3 yMr = texture2D( uYardMap[3], yMu ).rgb * 0.46 + texture2D( uYardMap[3], yMu + vec2( 0.0, 0.014 ) ).rgb * 0.3 + texture2D( uYardMap[3], yMu - vec2( 0.0, 0.024 ) ).rgb * 0.24;
       float yMf = 0.3 + 0.7 * pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 2.0 );
-      reflectedLight.indirectSpecular += yMr * ( uYard[5].z * yMf * mix( 0.6, 1.0, gYardPud ) );
+      // In the test hall, only the rubbed runway, bearing rings and iron return a clear image.
+      float yPolish = gYardW.y < ${ARENA_TOP.toFixed(1)}
+        ? .018 + .45 * (1.0-smoothstep(.30,.66,material.roughness)) : 1.0;
+      reflectedLight.indirectSpecular += yMr * ( uYard[5].z * yMf * yPolish * mix( 0.6, 1.0, gYardPud ) );
     }
     #ifdef USE_FOG
       float yFres = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );

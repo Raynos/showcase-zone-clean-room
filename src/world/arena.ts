@@ -251,7 +251,7 @@ export class Arena implements System {
   private door!: { mesh: THREE.Mesh; col: RAPIER.Collider | null; open: number; want: boolean };
   private exitGate = new THREE.Group(); private exitLift: TransferLift; private entryLift: TransferLift; private exitRise = 0;
   // look
-  private look: Look = { ...LOOKS[1], reflectionAt: () => 'titan-hall', floorFinish: () => .16, lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
+  private look: Look = { ...LOOKS[1], mirrorHeight: () => this.game.renderer.quality.name === 'low' ? null : Y+.026, reflectionAt: () => 'titan-hall', floorFinish: () => .16, lightDir: [...LOOKS[1].lightDir] as [number, number, number] };
   private lookPhase = 1;
   private lookC = { fog: new THREE.Color(LOOKS[1].fog), hemiSky: new THREE.Color(LOOKS[1].hemiSky), hemiGround: new THREE.Color(LOOKS[1].hemiGround), light: new THREE.Color(LOOKS[1].light) };
   private lamps!: THREE.MeshBasicMaterial; private shaftM!: THREE.ShaderMaterial; private lampCol = new THREE.Color(LOOKS[1].lamp); private lampFlick = 0;
@@ -322,7 +322,7 @@ export class Arena implements System {
         }
       }
       this.lamps = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const lm = new THREE.Mesh(lg.build(), this.lamps); lm.frustumCulled = false; this.group.add(lm);
+      const lm = new THREE.Mesh(lg.build(), this.lamps); lm.frustumCulled = false; this.group.add(lm); g.mirror.show(lm);
       // one soft column under the oculus
       const oc = new THREE.Mesh(shaftGeo(8.4, 15, H, 20), beamMat(0xbfe9ff, 0.3, true));
       oc.position.set(X, Y + H / 2, Z); this.group.add(oc);
@@ -1109,6 +1109,10 @@ export class Arena implements System {
     if (g.interior !== 'arena') { if (!g.travelling) this.shutdown(); return; }   // left by some other road (fast travel, dev teleport)
     this.t += rdt;
     this.exhaust.update(dt, this.vents.some(v => v.fire));
+    if (g.renderer.quality.name !== 'low') {
+      g.mirror.show(g.player.root);
+      if (this.titan) g.mirror.show(this.titan.rig.root);
+    }
     const pl = g.player, m = this.titan;
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); q.fn(); } }
     // door
