@@ -42,7 +42,7 @@ In Chromium at desktop and phone viewport sizes, rifle shots registered on all n
 
 The scramble rises over fractured quarry ledges to three timber sills bearing the deck. From the crown the player can cross the bridge, sound the bell and descend the nest ladder. The fresh-save runs on desktop and an emulated phone each cleared both checkpoints in **18.73 seconds**, collected both cogs and opened the summit cache. Nine probes on the eastern climbing face fell within 18 cm of the grab plane. [R1, target and matched climbing views](summit-climb.jpg)
 
-The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A round-trip walk left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. [Four matched views along the cartway](climb-cartway.jpg)
+The cartway from West Gate now passes a roofed carters’ rest with a loaded dray. Two wheel ruts follow the road and stop at the paved kerb. A 245.77 m round-trip walk on the combined build left the gate, turned into the pull-in, crossed the shelter threshold, continued to the climb yard and returned to town. The player was grounded at all 944 sampled positions. The route test used scripted stick input with enemies cleared. [Four matched views along the cartway](climb-cartway.jpg)
 
 ### Lakeside riding circuit
 
