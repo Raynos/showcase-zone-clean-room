@@ -4,7 +4,7 @@ import './living.css';
 
 /**
  * Zone chat (docs/HUD.md). On a phone: one glyph in the HUD's chat slot and the last few lines in
- * the log slot, which fade; in a fight the glyph and the zone's talk go and only loot, quest and
+ * the log slot for direct replies and gameplay updates, which fade; in a fight the glyph and the zone's talk go and only loot, quest and
  * warning lines show. On a desktop: a chat window docked in the log slot. The panel has channels:
  * Zone, Trade, Group finder and System; the game's own log lines (loot, quests, warnings) come in
  * on System. The player cannot type: the panel offers a few quick replies and the emotes, which
@@ -101,14 +101,14 @@ export class Chat {
   }
 
   // ------------------------------------------------------------------ posting
-  post(ch: Channel, who: string | null, text: string, o: { kind?: string; full?: string | null; mine?: boolean } = {}) {
+  post(ch: Channel, who: string | null, text: string, o: { kind?: string; full?: string | null; mine?: boolean; direct?: boolean } = {}) {
     const g = this.game;
     const m: Msg = { id: this.ids++, ch, who, full: o.full ?? who, mine: !!o.mine, text, kind: o.kind ?? (ch === 'sys' ? 'sys' : ''), t: g.time, clock: g.env.clockText() };
     this.msgs.push(m);
     if (this.msgs.length > 160) this.msgs.splice(0, this.msgs.length - 160);
-    this.addFeed(m);
+    if (ch === 'sys' || o.direct || m.mine) this.addFeed(m);
     if ((this.open || this.docked) && (this.tab === 'all' || this.tab === ch)) this.addRow(m, true);
-    else if (ch !== 'sys' && !m.mine) { this.unread++; this.badge.textContent = this.unread > 9 ? '9+' : String(this.unread); }
+    else if (o.direct && !m.mine) { this.unread++; this.badge.textContent = this.unread > 9 ? '9+' : String(this.unread); }
     if (!(this.open || this.docked) || (this.tab !== 'all' && this.tab !== ch)) this.tabs[ch]?.classList.add('unread');
   }
   system(text: string, kind = 'sys') { this.post('sys', null, text, { kind }); }

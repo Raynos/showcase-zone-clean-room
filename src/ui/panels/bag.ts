@@ -1,4 +1,5 @@
 import { ITEMS, RARITY_COLOR } from '../../data/items';
+import { TRAITS, type TraitId } from '../../data/traits';
 import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import { icon } from '../icons';
@@ -29,7 +30,7 @@ export const bagPanel: PanelSpec = {
     const wide = () => matchMedia('(min-width: 700px), (orientation: landscape)').matches;
     const sellable = (id: string) => { const d = ITEMS[id]; return !!d && d.value > 0 && d.kind !== 'quest' && d.kind !== 'key'; };
     const salvageWorth = () => ids().filter((i) => ITEMS[i].kind === 'salvage' && ITEMS[i].rarity !== 'epic').reduce((s, i) => s + ITEMS[i].value * st.count(i), 0);
-    const signature = () => tab + sortBy + JSON.stringify(st.d.inv) + st.packSize + (sel ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + (st.d.hp >= st.maxHp ? 'f' : 'h');
+    const signature = () => tab + sortBy + JSON.stringify(st.d.inv) + st.packSize + (sel ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.grind?.tunes ?? []) + (st.d.hp >= st.maxHp ? 'f' : 'h');
 
     const itemsTab = () => {
       const list = ids(), size = Math.max(st.packSize, list.length);
@@ -69,7 +70,18 @@ export const bagPanel: PanelSpec = {
       const own = st.d.weapons, inHand = st.d.loadout[st.d.active] ?? st.d.loadout[0];
       if (sel && !own.includes(sel as WeaponId)) sel = null;
       if (!sel && wide()) sel = inHand;
-      let h = `<div class="pn-cap"><span>${icon('sword', 14)} ${own.length} weapons</span></div><div class="pn-grid">`;
+      const offer = st.d.grind?.tunes[0];
+      let h = '';
+      if (offer) {
+        const fitted = st.d.wtraits?.[offer.weapon];
+        const next = TRAITS[offer.trait as TraitId];
+        const old = fitted && TRAITS[fitted as TraitId];
+        h += `<div class="pn-sec">Pending tuning<em>${WEAPONS[offer.weapon as WeaponId].name}</em></div>
+          <div class="pn-row"><div class="grow"><b>${next.name}</b><small>${next.desc}</small></div></div>
+          ${old ? `<div class="pn-row"><div class="grow"><b>Fitted · ${old.name}</b><small>${old.desc}</small></div></div>` : ''}
+          <div class="pn-acts">${btn('Fit ' + next.name, 'tune-fit', '', 'pri')}${btn('Sell spare ' + scripHtml(60 + 12 * st.d.level), 'tune-sell')}</div>`;
+      }
+      h += `<div class="pn-cap"><span>${icon('sword', 14)} ${own.length} weapons</span></div><div class="pn-grid">`;
       for (const id of own) {
         const w = WEAPONS[id], slot = st.d.loadout[0] === id ? 1 : st.d.loadout[1] === id ? 2 : 0;
         h += weaponTile(id, { sel: id === sel, act: 'pick', level: w.level, badge: slot ? `<i class="eq pn-tag ${id === inHand ? 'warm' : 'cy'}">${slot}</i>` : '' });
@@ -89,7 +101,7 @@ export const bagPanel: PanelSpec = {
 
     const render = () => {
       sig = signature();
-      if (!sell) host.setTabs([{ id: 'items', label: 'Items' }, { id: 'gear', label: 'Gear' }], tab);
+      if (!sell) host.setTabs([{ id: 'items', label: 'Items' }, { id: 'gear', label: st.d.grind?.tunes.length ? 'Gear (' + st.d.grind.tunes.length + ')' : 'Gear' }], tab);
       if (tab === 'gear') gearTab(); else itemsTab();
     };
     const doSell = (id: string, n: number) => {
@@ -103,6 +115,7 @@ export const bagPanel: PanelSpec = {
       update() { if (signature() !== sig) render(); },
       act(a, v) {
         if (a === 'tab') { tab = v as 'items' | 'gear'; sel = null; host.body.scrollTop = 0; render(); }
+        else if (a === 'tune-fit' || a === 'tune-sell') { g.grind.chooseTune(a === 'tune-fit'); render(); }
         else if (a === 'pick') { sel = sel === v ? null : v; g.sfx('ui_click'); render(); }
         else if (a === 'sort') { sortBy = SORTS[(SORTS.indexOf(sortBy) + 1) % SORTS.length]; g.sfx('ui_click'); render(); }
         else if (a === 'equip0' || a === 'equip1') { st.equip(v as WeaponId, a === 'equip0' ? 0 : 1); g.sfx('ui_equip'); render(); }

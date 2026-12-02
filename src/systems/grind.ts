@@ -49,7 +49,7 @@ export class Grind {
   private refillT: number[] = [];
   /** bounties have been dealt this session (they open with the first hand-in, systems/intro.ts) */
   private opened = false;
-  private tuneEl: HTMLElement; private tuneSig = ''; private cashT = 2;
+  private tuneEl: HTMLElement; private tuneSig = ''; private tuneSeconds = 0; private cashT = 2;
   private boostEl: HTMLElement | null = null;
   private rarePoi = { id: 'rare', x: 0, z: 0, icon: 'star', label: 'Rare', color: '#c79bff', big: true, show: () => !!this.rare && this.rare.alive };
   private champPoi = { id: 'champion', x: 0, z: 0, icon: 'skull', label: 'Champion', color: '#ff5a3c', big: true, show: () => !!this.champ && this.champ.alive };
@@ -271,8 +271,9 @@ export class Grind {
     }
     const q = this.s.tunes;
     q.push({ weapon, trait, from });
+    this.tuneSeconds = 12;
     if (q.length > 3) q.shift();
-    g.hud.toast(`Tuning found: ${TRAITS[trait].name}`, 'loot', `For your ${w.name}: choose when the fight is over`, 'star');
+    g.hud.toast(`Tuning found: ${TRAITS[trait].name}`, 'loot', `For your ${w.name}: review in Pack → Gear`, 'star');
     g.sfx('loot');
     st.touch();
   }
@@ -293,10 +294,11 @@ export class Grind {
     }
     st.touch(); st.save(); st.events.emit('stateChanged', {});
     this.tuneSig = '';
+    this.tuneSeconds = this.s.tunes.length ? 12 : 0;
   }
   private drawTune() {
     const g = this.game, o = this.s.tunes[0] as { weapon: string; trait: TraitId; from: string } | undefined;
-    const show = !!o && g.mobs.inCombat === 0 && !g.player.dead && !g.cameraRig.cine && !g.panels?.current && g.hud.visible;
+    const show = !!o && (this.tuneSeconds > 0 || this.tuneEl.classList.contains('open')) && g.mobs.inCombat === 0 && !g.player.dead && !g.cameraRig.cine && !g.panels?.current && g.hud.visible;
     const sig = show ? `${o.weapon}:${o.trait}:${this.s.tunes.length}` : '';
     if (sig === this.tuneSig) return;
     this.tuneSig = sig;
@@ -555,6 +557,7 @@ export class Grind {
       if (b && b.id >= this.bandFor().id - 1 && (this.s.bandKills[b.id] ?? 0) >= CHAMPION.every) { if (!this.spawnChampion(b)) this.s.bandKills[b.id] = CHAMPION.every - 5; }
     }
     // the HUD
+    if (this.tuneEl.classList.contains('on') && !this.tuneEl.classList.contains('open')) this.tuneSeconds = Math.max(0, this.tuneSeconds - dt);
     this.fxT -= dt;
     if (this.fxT <= 0) { this.fxT = 0.1; this.drawStreak(); this.drawTune(); }
   }

@@ -29,12 +29,17 @@
   B.takeTuneCard = async () => {
     const g = G(), sd = g.state.d.grind, o = sd.tunes[0], R = B.rep.grind || {};
     const card = await B.rawUntil(() => document.querySelector('.gr-tune.on'), 3);
-    if (!card) { if (B.now() - (B.lastTuneMiss || -99) > 60) { B.lastTuneMiss = B.now(); B.note('tuning waiting but its card did not show out of combat'); } return; }
-    R.tuneCards = (R.tuneCards || 0) + 1;
-    if (!card.classList.contains('open')) { B.tapEl(card); await B.rawSleep(0.4); }
-    const fit = card.querySelector('button[data-k="take"]');
-    if (!fit || !fit.getClientRects().length) { B.note('tuning card opened with no Fit button'); return; }
-    B.tapEl(fit); await B.rawSleep(0.4);
+    if (card) {
+      R.tuneCards = (R.tuneCards || 0) + 1;
+      if (!card.classList.contains('open')) { B.tapEl(card); await B.rawSleep(0.4); }
+      const fit = card.querySelector('button[data-k="take"]');
+      if (!fit || !fit.getClientRects().length) { B.note('tuning card opened with no Fit button'); return; }
+      B.tapEl(fit); await B.rawSleep(0.4);
+    } else {
+      B.tapBtn('bag');
+      if (!await B.act('tab', 'gear') || !await B.act('tune-fit')) { await B.closeUi(); return; }
+      await B.closeUi();
+    }
     R.tuneTaps = (R.tuneTaps || 0) + 1;
     const now = g.state.d.wtraits && g.state.d.wtraits[o.weapon];
     B.note(now === o.trait ? `tuning card: fitted ${o.trait} on ${o.weapon}` : `tuning card: Fit tapped but ${o.weapon} has ${now}, not ${o.trait}`);

@@ -19,7 +19,7 @@ import { BAND_LINES, IDLE, LFG, LINES, PAIRS, TRADE, type Line } from './lines';
 const GATE_PLACE: Record<string, string> = { g12: 'the docks gate', g23: 'the Heights gate', g34: 'the Slagworks gate', g45: 'the Rivet Row gate', g56: 'the Arc Field gate', shortcut: 'the Arc Field shortcut' };
 const REUSE = 600;
 
-interface Pending { at: number; ch: Channel; a: Adv; text: string }
+interface Pending { at: number; ch: Channel; a: Adv; text: string; direct: boolean }
 
 export class Director {
   private used = new Map<string, number>();
@@ -82,11 +82,11 @@ export class Director {
     if (!pool) return false;
     const t = this.choose(pool, a.def.voice);
     if (!t) return false;
-    this.queueLine(a, this.fill(t, ctx), delay, ch);
+    this.queueLine(a, this.fill(t, ctx), delay, ch, topic.startsWith('reply_') || topic === 'wave_back');
     return true;
   }
-  private queueLine(a: Adv, text: string, delay = 0, ch: Channel = 'zone') {
-    this.queue.push({ at: this.time + delay, ch, a, text });
+  private queueLine(a: Adv, text: string, delay = 0, ch: Channel = 'zone', direct = false) {
+    this.queue.push({ at: this.time + delay, ch, a, text, direct });
     a.lastSaid = this.time + delay;
   }
   /** One to a few different people react to something the player did. */
@@ -259,7 +259,7 @@ export class Director {
       const q = this.queue[i];
       if (q.at > this.time) continue;
       this.queue.splice(i--, 1);
-      this.chat.post(q.ch, q.a.def.name.split(' ')[0], q.text, { full: q.a.def.name });
+      this.chat.post(q.ch, q.a.def.name.split(' ')[0], q.text, { full: q.a.def.name, direct: q.direct });
       this.lastSpeaker = q.a;
       if (q.a.act === 'crate') { this.lastHelpers = this.lastHelpers.filter((x) => x !== q.a); this.lastHelpers.unshift(q.a); this.lastHelpers.length = Math.min(3, this.lastHelpers.length); }
     }
