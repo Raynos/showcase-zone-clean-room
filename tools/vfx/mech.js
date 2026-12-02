@@ -68,7 +68,7 @@
   };
   const spawnAt = (kind, x, z, o) => {
     // (some marks are inside cliff dressing that has no collider and cannot be found by a ray: those are staged by hand, `at`)
-    if (C.at) { MECH.notes.push((o.name || (o.elite && o.elite.name) || kind) + ': its mark (' + x + ', ' + z + ') is inside scenery; staged at (' + C.at + ')'); x = C.at[0]; z = C.at[1]; }
+    if (C.at) { MECH.notes.push((o.name || (o.elite && o.elite.name) || kind) + ': staged on clear ground at (' + C.at + ') near its encounter'); x = C.at[0]; z = C.at[1]; }
     const m = G.spawn(kind, x, z, { aggro: true, ...o });
     C.m = m; C.cx = m.pos.x; C.cz = m.pos.z;
     return m;
@@ -82,19 +82,19 @@
   // called once per view; `first` is true the first time (drive the robot into the state), false after
   // (a passing event is triggered again; a held state just waits).
   const MECHS = [
-    { name: 'gatecrasher', site: () => elite('gatecrasher'), states: [
+    { name: 'gatecrasher', at: [53, 58], site: () => elite('gatecrasher'), states: [
       ['tell: unpack', async (m, first) => { if (first) { force(m, atk(m, 'unpack')); } else { for (const o of g.mobs.list) if (o.summoner === m) o.takeHit({ dmg: 1e6, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: true, source: 'skill', color: 0 }); calm(m); await G.frames(30); m.cds.clear(); force(m, atk(m, 'unpack')); } await windup(m, 0.75); }],
       ['window: shell up, larvae out', async (m, first) => { if (first) await G.until(() => g.mobs.countSummons(m) >= 4, 300); await G.frames(24); }],
       ['fail: hit the shell', async (m) => { await G.frames(6); hit(m); await G.frames(4); }],
       ['success: larvae swept', async (m, first) => { if (!first) { calm(m); m.cds.clear(); force(m, atk(m, 'unpack')); await G.until(() => g.mobs.countSummons(m) >= 4, 400); await G.frames(20); } for (const o of g.mobs.list) if (o.summoner === m) o.takeHit({ dmg: 1e6, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: true, source: 'skill', color: 0 }); await G.frames(7); }],
     ] },
-    { name: 'big-pallet', near: 7, site: () => elite('big_pallet'), states: [
+    { name: 'big-pallet', near: 7, at: [96, 165], site: () => elite('big_pallet'), states: [
       ['tell: ram wind-up', async (m) => { calm(m); stand(C.d); force(m, atk(m, 'ram')); await windup(m, 0.75); }],
       ['window: skid after the ram', async (m) => { calm(m); stand(C.d); safe(true); force(m, atk(m, 'ram')); await windup(m, 0.86); stand(C.d, 0.5); await state(m, 'recover', 0.15); }],
       ['success: countered', async (m) => { calm(m); m.breakImmune = 0; stand(C.d); safe(true); force(m, atk(m, 'ram')); await windup(m, 0.86); stand(C.d, 0.5); await state(m, 'recover', 0.2); hit(m, { forced: true, poise: 3, heavy: true, crit: true }); await G.frames(8); }],
       ['fail: rammed', async (m) => { if (m.state === 'broken') { m.state = 'chase'; m.stT = 0; } calm(m); stand(C.d); safe(false); force(m, atk(m, 'ram')); await G.until(() => m.state === 'active' && m.fired === 1, 400); await G.frames(5); safe(true); }],
     ] },
-    { name: 'plumb-prime', near: 12, site: () => elite('plumb_prime'), states: [
+    { name: 'plumb-prime', near: 12, at: [158, 188], site: () => elite('plumb_prime'), states: [
       ['tell: lock (early)', async (m) => { calm(m); safe(true); force(m, atk(m, 'plumbline')); await windup(m, 0.3); }],
       ['tell: lock (about to fire)', async (m) => { if (!(m.state === 'windup')) { calm(m); force(m, atk(m, 'plumbline')); } await windup(m, 0.88); }],
       ['window: burning', async (m) => { if (m.state !== 'active') { calm(m); force(m, atk(m, 'plumbline')); } safe(false); await state(m, 'active', 0.7); safe(true); }],
@@ -123,14 +123,20 @@
     { name: 'sir-nibbles', near: 9, site: () => elite('sir_nibbles'), states: [
       ['tell: lance lowered', async (m) => { calm(m); stand(C.d); safe(true); force(m, trick(m, 'joust').attacks[0]); await windup(m, 0.72); }],
       ['window: the charge', async (m) => { if (m.state !== 'windup') { calm(m); stand(C.d); force(m, trick(m, 'joust').attacks[0]); } await windup(m, 0.8); stand(C.d, 0.45); await G.until(() => m.state === 'active' && Math.hypot(m.pos.x - C.cx, m.pos.z - C.cz) > C.d - 4, 300); }],
-      ['success: crashed, unhorsed', async (m) => {
-        // the charge is run into a wall: the game's own crash (systems/mobs.ts) if something solid is in the lane, staged otherwise
-        calm(m); stand(C.d); force(m, trick(m, 'joust').attacks[0]); await windup(m, 0.8); stand(C.d, 0.45);
-        await G.until(() => (m.state === 'active' && m.stT >= 0.12) || m.state === 'recover', 500);
-        if (m.state === 'active' && m.atk) { m.fired = 2; m.stT = m.atk.active; m.mech.onCrash(m.atk); g.fx.hitSparks(m.center(g.player.pos.clone()), g.player.pos.clone().set(0, 1, 0), 0xffc46a, 1.5); }
-        C.cx = m.pos.x; C.cz = m.pos.z; await G.frames(8); C.note = 'state 8 frames after the crash: ' + m.state + ', stunTaken ' + m.stunTaken;
+      ['counter: wall impact', async (m) => {
+        const e = def('sir_nibbles');
+        calm(m); C.pin = true; C.cx = e.x; C.cz = e.z; C.yaw = .59;
+        m.pos.x = e.x; m.pos.z = e.z; m.yaw = C.yaw;
+        stand(7); safe(true); await G.frames(3);
+        force(m,trick(m,'joust').attacks[0]); await windup(m,.79);
+        stand(7,1.35);
+        await state(m,'active'); C.pin = false;
+        if (!await G.until(() => m.fired === 2, 110)) throw Error('joust missed its wall');
+        C.cx = m.pos.x; C.cz = m.pos.z; C.pin = true;
+        await G.frames(8);
+        C.note = '8 frames after the wall collision: ' + m.state + ', damage multiplier ' + m.stunTaken;
       }],
-      ['window after: down', async (m) => { await G.frames(36); }],
+      ['after impact: recovery', async (m) => { await G.frames(36); }],
       ['fail: lanced', async (m) => { const e = def('sir_nibbles'); C.cx = e.x; C.cz = e.z; m.pos.x = e.x; m.pos.z = e.z; calm(m); stand(C.d); safe(false); force(m, trick(m, 'joust').attacks[0]); await G.until(() => m.state === 'active' && m.fired === 1, 400); await G.frames(5); safe(true); }],
     ] },
     { name: 'hot-mess', near: 5, at: [176, -58], site: () => elite('hot_mess'), states: [
@@ -153,7 +159,7 @@
       ['fail: gets back up', async (m) => { const t = trick(m, 'playdead'); await G.until(() => t.downT <= 0, 400); await G.frames(6); }],
       ['success: caught', async (m) => { const t = trick(m, 'playdead'); t.used = false; t.downT = 0; calm(m); m.hp = m.maxHp; await G.frames(4); hit(m, { dmg: m.maxHp * 3, heavy: true }); await G.frames(40); hit(m, { dmg: 1e7, heavy: true }); await G.frames(6); C.respawn = true; }],
     ] },
-    { name: 'pallet-royale', near: 6, site: () => rare('pallet', 100, 150, 6, 'Pallet Royale'), states: [
+    { name: 'pallet-royale', near: 6, site: () => rare('pallet', 84, 138, 6, 'Pallet Royale'), states: [
       ['tell: forks lowered', async (m) => { if (m.state === 'broken') { m.state = 'chase'; m.stT = 0; } calm(m); stand(C.d); safe(true); force(m, trick(m, 'forks').attacks[0]); await windup(m, 0.75); }],
       ['window: the lunge', async (m) => { if (m.state !== 'windup') { calm(m); stand(C.d); force(m, trick(m, 'forks').attacks[0]); } await state(m, 'active', 0.12); }],
       ['success: overreached', async (m) => { m.breakImmune = 0; if (m.state === 'broken') { m.state = 'chase'; m.stT = 0; } calm(m); await G.frames(3); trick(m, 'forks').overreach(); await G.frames(9); }],
@@ -238,7 +244,7 @@
       ['question: second lamp called', async (m, first) => { const x = g.vault.exam; x.lanes.length = 0; x.laneT = 99; calm(m); x.state = 'rest'; x.t = 0; for (const p of x.pillars) { p.lamp.visible = false; p.targetable = false; } await G.until(() => x.state === 'show' && x.show === 1, 300); await G.frames(8); void first; }],
       ['question: all three held', async (m) => { const x = g.vault.exam; await G.until(() => x.state === 'ask', 400); await G.frames(10); }],
       ['answer: first lamp right', async (m) => { const x = g.vault.exam; if (x.state !== 'ask' || x.step !== 0) { x.state = 'rest'; x.t = 0; await G.until(() => x.state === 'ask', 600); } const p = x.pillars[x.seq[0]]; p.takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: false, source: 'melee', color: 0 }); await G.frames(8); }],
-      ['answer: wrong lamp', async (m) => { const x = g.vault.exam; if (x.state !== 'ask') { x.state = 'rest'; x.t = 0; await G.until(() => x.state === 'ask', 600); } safe(false); const p = x.pillars.find((q) => !x.seq.includes(q.i)); p.takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: false, source: 'melee', color: 0 }); await G.frames(6); safe(true); }],
+      ['answer: wrong lamp', async (m) => { const x = g.vault.exam; if (x.state !== 'ask') { x.state = 'rest'; x.t = 0; await G.until(() => x.state === 'ask', 600); } safe(false); const p = x.pillars[x.seq[(x.step + 1) % x.seq.length]]; C.failedPillar = p; p.takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: false, source: 'melee', color: 0 }); await G.frames(6); safe(true); }],
       ['accepted: current into the Warden', async (m) => { const x = g.vault.exam; m.breakImmune = 0; if (m.state === 'broken') { m.state = 'chase'; m.stT = 0; } x.state = 'rest'; x.t = 0; await G.until(() => x.state === 'ask', 600); for (const i of x.seq.slice()) x.pillars[i].takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: false, source: 'melee', color: 0 }); await G.frames(10); }],
       ['marking: lanes warned', async (m) => { const x = g.vault.exam; m.breakImmune = 0; if (m.state === 'broken') { m.state = 'chase'; m.stT = 0; } x.state = 'rest'; x.t = 99; x.lanes.length = 0; calm(m); await G.frames(4); x.laneT = 0; await G.until(() => x.lanes.length > 0 && x.lanes[0].t > 0.7, 300); }],
       ['marking: lanes fire', async (m) => { const x = g.vault.exam; if (!x.lanes.length) { x.laneT = 0; await G.until(() => x.lanes.length > 0, 300); } await G.until(() => x.lanes.length < 5, 300); await G.frames(3); }],
@@ -269,26 +275,95 @@
   const VIEWS = [['noon', 12.5, 0], ['noon 15 m', 12.5, 15], ['night', 23.5, 0], ['night 15 m', 23.5, 15]];
   let hourNow = -1;
   const setHour = (h) => { if (h === hourNow) return; hourNow = h; G.time(h); G.settleEnv(30); };
+  // Use a three-quarter view of the exchange. A long charge can carry the
+  // actors away from their original mark, so frame their current positions.
+  function photograph(m, far, state) {
+    const pos = m.rig.root.position, hero = g.player.pos;
+    const aim = m.center(pos.clone());
+    const height = Math.max(1, m.height);
+    const extent = Math.min(12, Math.hypot(hero.x-pos.x, hero.z-pos.z));
+    const middle = m.kind === 'titan' ? .13 : far ? .16 : .28;
+    aim.x += (hero.x-pos.x) * middle;
+    aim.z += (hero.z-pos.z) * middle;
+    aim.y = pos.y + height * .49;
+    let range = Math.max(height * 1.58, far ? 10.8 : 4.2, extent * (far ? .77 : .58));
+    let pitch = far ? .26 : .21;
+    let bearing = C.yaw;
+    if (state.includes('side') || state.includes('back') || state.includes('behind')) {
+      bearing = Math.atan2(hero.x-pos.x, hero.z-pos.z);
+    }
+    const camera = g.camera.clone();
+    camera.fov = 45;
+    camera.updateProjectionMatrix();
+    const direction = pos.clone();
+    let best, score = Infinity;
+    for (const angle of [.66, -.66, 1.02, -1.02, .29, -.29, 1.48, -1.48]) {
+      const yaw = bearing + angle;
+      const eye = aim.clone();
+      eye.x += Math.sin(yaw) * range;
+      eye.z += Math.cos(yaw) * range;
+      eye.y += range * pitch;
+      direction.copy(eye).sub(aim);
+      const length = direction.length();
+      direction.normalize();
+      const ray = g.physics.raycast(aim, direction, length-.10, RAYW);
+      const sweep = g.chunks.camOcc.sweep(aim, direction, length-.10, .10);
+      const blocked = length - Math.min(ray?.dist ?? length, sweep ?? length);
+      const cost = blocked * 8 + Math.abs(Math.abs(angle)-.66);
+      if (cost < score) { score = cost; best = eye; }
+    }
+    camera.position.copy(best);
+    camera.lookAt(aim);
+    camera.updateMatrixWorld();
+    g.renderer.render(g.scene, camera, 1/60);
+  }
+
+  // The lamps surround the whole hall. Show each called socket face-on;
+  // three simultaneous lamp views fit even in the eight-column exam sheet.
+  function lampView(p, far) {
+    const cam = g.camera.clone(), target = p.top.clone();
+    const dx = g.vault.exam.cx - target.x, dz = g.vault.exam.cz - target.z, len = Math.hypot(dx, dz);
+    const d = far ? 10 : 5;
+    cam.position.set(target.x + dx/len*d, target.y-.35, target.z + dz/len*d);
+    cam.lookAt(target); cam.fov = 39; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    g.renderer.render(g.scene, cam, 1/60);
+  }
   const sheet = (cols, rows) => {
-    const src = g.renderer.gl.domElement, L = land();
-    // the part of the picture the fight is in, at the phone's own size (CSS pixels)
-    const crop = L ? [0.2, 0.06, 0.6, 0.86] : [0, 0.17, 1, 0.5];
-    const sx = crop[0] * src.width, sy = crop[1] * src.height, sw = crop[2] * src.width, sh = crop[3] * src.height;
-    const cw = Math.round(crop[2] * innerWidth), ch = Math.round(crop[3] * innerHeight);
-    const cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = rows * ch;
+    const src = g.renderer.gl.domElement;
+    const cw = land() ? 524 : 402, ch = land() ? 300 : 410;
+    const scale = Math.max(1, cols * cw / 1700);
+    const heading = Math.round(34 * scale), strip = Math.round(21 * scale), margin = Math.round(9 * scale);
+    const cv = document.createElement('canvas'); cv.width = cols * cw; cv.height = heading + rows * (ch + strip);
     const c2 = cv.getContext('2d');
-    return {
-      cv,
-      /** copy the frame that was just drawn into a cell */
-      snap(col, row, label) {
-        return new Promise((res) => G._waiters.push(() => {
-          c2.drawImage(src, sx, sy, sw, sh, col * cw, row * ch, cw, ch);
-          c2.font = 'bold 13px monospace'; c2.lineWidth = 3; c2.strokeStyle = '#000'; c2.fillStyle = '#fff';
-          c2.strokeText(label, col * cw + 5, row * ch + 15); c2.fillText(label, col * cw + 5, row * ch + 15);
-          res(); return true;
-        }));
-      },
-    };
+    c2.fillStyle = '#222624'; c2.fillRect(0, 0, cv.width, cv.height);
+    const cropW = Math.min(src.width, src.height * cw / ch), cropH = cropW * ch / cw;
+    return { cv, snap(col, row, state, view, m, far) {
+      return new Promise(res => G._waiters.push(() => {
+        const x = col * cw, y = heading + row * (ch + strip) + strip;
+        const exam = m.kind === 'warden' && g.vault?.exam;
+        if (exam && (state.startsWith('question') || state.startsWith('answer'))) {
+          const lamps = state.includes('all three') ? exam.seq.map(i => exam.pillars[i]) :
+            [state.includes('wrong lamp') ? C.failedPillar : exam.pillars[exam.seq[state.includes('second lamp') ? 1 : 0]]];
+          const w = cw / lamps.length, frameW = cropW / lamps.length;
+          lamps.forEach((p,i) => {
+            lampView(p, far);
+            c2.drawImage(src,(src.width-frameW)/2,(src.height-cropH)/2,frameW,cropH,x+i*w,y,w-2,ch-2);
+          });
+        } else {
+          photograph(m, far, state);
+          c2.drawImage(src, (src.width-cropW)/2, (src.height-cropH)/2, cropW, cropH, x, y, cw-2, ch-2);
+        }
+        if (row === 0) {
+          c2.fillStyle = '#f1e8d7'; c2.font = '600 ' + Math.round(15 * scale) + 'px sans-serif';
+          c2.fillText(state.replace(': ', '  ·  '), x + margin, heading * .67, cw - 2*margin);
+        }
+        if (col === 0) {
+          c2.fillStyle = '#d4ccb8'; c2.font = '500 ' + Math.round(12 * scale) + 'px sans-serif';
+          c2.fillText(view.toUpperCase(), margin, y - strip * .27);
+        }
+        res(); return true;
+      }));
+    }};
   };
   const camOn = (m) => { G.camTrack(m, 0.14, 1, land() ? 0.22 : 0.3); };
 
@@ -315,7 +390,7 @@
         await G.frames(3);
         try { await fn(m, v === 0); } catch (e) { MECH.notes.push(mc.name + ' / ' + label + ': ' + e); }
         G.quiet();
-        await sh.snap(s, v, (v === 0 ? label + ' | ' : '') + vn);
+        await sh.snap(s, v, label, vn, m, v % 2 === 1);
         await G.frames(1);
       }
     }
@@ -338,7 +413,7 @@
         await G.frames(3);
         try { await fn(m, v === 0); } catch (e) { MECH.notes.push(mc.name + ' / ' + label + ': ' + e); }
         G.quiet();
-        await sh.snap(s, v, (v === 0 ? label + ' | ' : '') + vn);
+        await sh.snap(s, v, label, vn, m, v % 2 === 1);
         await G.frames(1);
       }
     }

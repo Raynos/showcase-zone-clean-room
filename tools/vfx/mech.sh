@@ -13,7 +13,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$(dirname "$HERE")")"
 URL="${MECH_URL:-http://localhost:5174}"
-if [ "${1:-}" = "list" ]; then grep -o "name: '[a-z0-9-]*'" "$HERE/mech.js" | cut -d"'" -f2; echo m-elite5; exit 0; fi
+if [ "${1:-}" = "list" ]; then grep -o "^[[:space:]]*{ name: '[a-z0-9-]*'" "$HERE/mech.js" | cut -d"'" -f2; echo m-elite5; exit 0; fi
 OUT="$1"; shift
 EXTRA=""; W=402; Hh=874; SUF="p"
 WANT=()
@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --q) EXTRA="&$2"; shift 2 ;;
     --land) W=874; Hh=402; SUF="l"; shift ;;
-    all) while read -r n; do WANT+=("$n"); done < <(grep -o "name: '[a-z0-9-]*'" "$HERE/mech.js" | cut -d"'" -f2 | grep -v '^fp-'); shift ;;
+    all) while read -r n; do WANT+=("$n"); done < <(grep -o "^[[:space:]]*{ name: '[a-z0-9-]*'" "$HERE/mech.js" | cut -d"'" -f2 | grep -v '^fp-'); shift ;;
     *) WANT+=("$1"); shift ;;
   esac
 done
