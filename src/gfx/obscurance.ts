@@ -1,5 +1,5 @@
 // Estimate nearby occlusion from the resolved scene depth. The intermediate
-// stores both obscurance and eye depth for the edge-aware half-size upsample.
+// stores both obscurance and eye depth for the edge-aware upsample.
 export const obscuranceShader = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D tDepth;
@@ -30,8 +30,8 @@ export const obscuranceShader = /* glsl */ `
     vec2 projected = .5*radius/(uHalfFrustum*z);
     float rotation = dot(mod(floor(gl_FragCoord.xy),2.0),vec2(1.5708,3.14159));
     float sum = 0.0;
-    for (int i=0;i<12;i++) {
-      float t = (float(i)+.55)/12.0;
+    for (int i=0;i<AO_TAPS;i++) {
+      float t = (float(i)+.55)/float(AO_TAPS);
       float a = rotation+float(i)*2.39996;
       vec2 q = vUv+projected*t*vec2(cos(a),sin(a));
       if (min(q.x,q.y)<0.0 || max(q.x,q.y)>1.0) continue;
@@ -41,7 +41,7 @@ export const obscuranceShader = /* glsl */ `
       float falloff = max(0., 1.0-distance2/(radius*radius));
       sum += horizon*falloff*falloff;
     }
-    float obscured = min(.56, sum*(2.1/12.0))*(1.-smoothstep(30.,48.,z));
+    float obscured = min(.56, sum*(2.1/float(AO_TAPS)))*(1.-smoothstep(30.,48.,z));
     gl_FragColor = vec4(obscured,z,0.,1.);
   }`;
 

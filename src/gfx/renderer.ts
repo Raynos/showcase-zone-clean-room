@@ -293,10 +293,22 @@ export class Renderer {
     this.rtBloom = [];
     let bw = Math.floor(pw / 2), bh = Math.floor(ph / 2);
     this.rtObscurance?.dispose();
-    this.rtObscurance = this.quality.name === 'low' ? undefined : new THREE.WebGLRenderTarget(bw, bh, {
-      type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false,
-      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter
-    });
+    this.rtObscurance = undefined;
+    if (this.quality.name !== 'low') {
+      const ultra = this.quality.name === 'ultra', medium = this.quality.name === 'medium';
+      const taps = ultra ? 12 : medium ? 7 : 9;
+      if (this.mObscurance.defines.AO_TAPS !== taps) {
+        this.mObscurance.defines.AO_TAPS = taps;
+        this.mObscurance.needsUpdate = true;
+      }
+      // Keep a four-tap depth-aware resolve even on large Retina displays.
+      const budget = ultra ? 360000 : medium ? 110000 : 190000;
+      const scale = Math.min(ultra ? .5 : .42, Math.sqrt(budget/(pw*ph)));
+      this.rtObscurance = new THREE.WebGLRenderTarget(Math.max(1,Math.round(pw*scale)), Math.max(1,Math.round(ph*scale)), {
+        type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false,
+        minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter
+      });
+    }
     for (let i = 0; i < 6 && bw > 4 && bh > 4; i++) {
       this.rtBloom.push(new THREE.WebGLRenderTarget(bw, bh, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
       bw = Math.floor(bw / 2); bh = Math.floor(bh / 2);
