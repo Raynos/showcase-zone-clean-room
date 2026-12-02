@@ -347,7 +347,7 @@
   }
 
   // ---- first person strips (docs/FIRST-PERSON.md rows 13, 14, 36, 37, 48) --------------------------
-  const skill = async (kind, id) => (await import('/src/data/weapons.ts')).SKILLS[kind].find((s) => s.id === id);
+  const skill = (kind, id) => window.__mechData.skills[kind].find((s) => s.id === id);
   const cast = async (kind, id) => { const sk = await skill(kind, id); g.state.d.energy = g.state.maxEnergy; g.combat.cds = {}; g.combat.cast(sk); };
   // (through the view system, which hands the rig its first-person draw rule; the camera's own setView does not)
   const fpOn = async () => { G.camFree(); g.view.apply('first', true); await G.secs(0.4); };
@@ -474,7 +474,7 @@
         G.scenes = [{ n: 77, name: 'boot', hour: 12.5, weather: 'clear', setup: async () => {} }];
         await G.run('boot');
         MECH.booted = true; g = window.game;
-        RAYW = (await import('/src/core/physics.ts')).RAY_WORLD;
+        RAYW = window.__mechData.worldFilter;
         G._waiters.push(pinner);
         if (Q.has('calm')) g.state.d.settings.reduceMotion = true;
         if (Q.has('noflash')) g.state.d.settings.flash = 0;

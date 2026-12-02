@@ -31,11 +31,14 @@ mkdir -p "$OUT"
 agent-browser close >/dev/null 2>&1
 agent-browser open "about:blank" >/dev/null 2>&1
 agent-browser set viewport "$W" "$Hh" 2 >/dev/null 2>&1
+# Use the same constants as the matching checkout, including on static production servers.
+fixture=$(cd "$ROOT" && node_modules/.bin/tsx -e "import {SKILLS} from './src/data/weapons.ts'; import {RAY_WORLD} from './src/core/physics.ts'; console.log(JSON.stringify({skills:SKILLS,worldFilter:RAY_WORLD}))") || exit 1
 loaded=""
+failed=0
 load() {
   agent-browser open "$URL/?golden&dev&q=medium$EXTRA" >/dev/null 2>&1
   sleep 1
-  { echo '(() => {'; cat "$ROOT/tools/golden/lib.js"; echo '})();'; cat "$HERE/mech.js"; } | agent-browser eval --stdin >/dev/null 2>&1
+  { echo "window.__mechData=$fixture;"; echo '(() => {'; cat "$ROOT/tools/golden/lib.js"; echo '})();'; cat "$HERE/mech.js"; } | agent-browser eval --stdin >/dev/null 2>&1
 }
 for name in "${WANT[@]}"; do
   case "$name" in
@@ -49,7 +52,7 @@ for name in "${WANT[@]}"; do
     case "$status" in done|error) break ;; esac
     sleep 0.5
   done
-  if [ "$status" != "done" ]; then echo "FAILED $name ($status): $(agent-browser eval "window.MECH ? MECH.error : ''" 2>/dev/null)"; loaded=""; continue; fi
+  if [ "$status" != "done" ]; then echo "FAILED $name ($status): $(agent-browser eval "window.MECH ? MECH.error : ''" 2>/dev/null)"; loaded=""; failed=1; continue; fi
   notes="$(agent-browser eval "MECH.notes.join(' ; ')" 2>/dev/null)"
   case "$name" in
     m-*) echo "$name-$SUF $(agent-browser eval "JSON.stringify(MECH.result)" 2>/dev/null)" ;;
@@ -57,3 +60,4 @@ for name in "${WANT[@]}"; do
   esac
 done
 agent-browser close >/dev/null 2>&1
+exit "$failed"
