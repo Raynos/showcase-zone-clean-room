@@ -112,7 +112,6 @@ export class Finishers {
       if (!c.melee) { pl.center.clone(); _w.set(pl.pos.x, pl.pos.y + 1.35, pl.pos.z); fx.beam(_w, _v, g.state.weapon.color, 0.5, 0.25, 0, 6); fx.beam(_w, _v, 0xffffff, 0.18, 0.2, 0, 7); }
       fx.play('robot.finish', _v, _w.set(Math.sin(pl.yaw), 0.15, Math.cos(pl.yaw)), g.state.weapon.color, m.radius, m.height, m.def.colors);
       g.hitStop(0.16); g.slowMo(0.2, 0.45); g.cameraRig.shake(0.85); g.cameraRig.punch(-6);
-      g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.12);
       g.sfx('hit_heavy', { pos: m.pos, pitch: 0.7 }); g.sfx('boss_slam', { pos: m.pos, vol: 0.8 }); g.haptic(70);
       g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.8, z: _v.z }, c.free ? 'PUNISHED' : 'FINISHED', 'crit');
       m.invuln = false;

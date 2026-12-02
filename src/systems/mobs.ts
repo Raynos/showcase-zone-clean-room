@@ -210,7 +210,6 @@ export class Mob implements Hittable {
     this.status.t.shock = 0;
     this.center(_v);
     fx.play('robot.break', _v, undefined, 0xffd27a, this.radius, this.height, this.def.colors);
-    fx.ring(_v2.set(this.pos.x, this.pos.y + 0.1, this.pos.z), this.radius * 4 + 2, 0xffd27a, 0.45, 3);
     if (g.time - BROKEN_SAID.t > 0.4 || g.time < BROKEN_SAID.t || Math.hypot(_v.x - BROKEN_SAID.x, _v.z - BROKEN_SAID.z) > 5) {
       BROKEN_SAID.t = g.time; BROKEN_SAID.x = _v.x; BROKEN_SAID.z = _v.z;
       g.hud.damage({ x: _v.x, y: _v.y + this.height * 0.45 + 0.6, z: _v.z }, 'BROKEN', 'crit');
@@ -505,11 +504,9 @@ export class Mob implements Hittable {
         // slumped, core open: cannot act. The meter runs down over the break to show when it will stand.
         this.pose.action = 'broken'; this.pose.t = (this.pose.time * 0.45) % 1; this.pose.charge = 0;
         this.stag = this.staggerCap * Math.max(0, 1 - this.stT / this.brokenDur);
-        if (this.rig.root.visible && Math.random() < dt * 30) {
-          // the open core: a hot star pulled out toward the camera so the shell does not hide it
+        if (this.rig.root.visible && Math.random() < dt * 12) {
+          // Emery and smoke originate at the vent even when viewed from behind.
           const core = this.rig.sockets.core.getWorldPosition(_v);
-          _d.copy(g.camera.position).sub(core).setY(0).normalize();
-          core.addScaledVector(_d, this.radius * 0.75);
           const s = (0.7 + this.radius * 0.6) * (0.85 + 0.3 * Math.sin(this.pose.time * 14));
           g.fx.play('robot.broken', core, undefined, 0xffd890, s, this.radius);
         }

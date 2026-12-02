@@ -394,44 +394,44 @@ export const RECIPES: Record<string, Recipe> = {
     if (Math.random() < (c.k ? 0.9 : 0.35)) fx.emit(c.d, { count: c.k ? 2 : 1, speed: [1.5, 5], up: 1.5, life: [0.12, 0.3], size: [0.04, 0.08], color: c.tint, color2: HOT, glow: 4.5, gravity: 9, sprite: SP.STREAK, stretch: 0.07 });
     if (c.k && Math.random() < 0.25) fx.emit(c.d, { additive: false, count: 1, speed: [0.2, 0.6], up: 0.8, life: [0.4, 0.7], size: [0.14, 0.22], grow: 2.2, color: 0x8a8580, alpha: 0.4, sprite: SP.PUFF, spin: 2 });
   },
-  /**
-   * The finishing blow on a Broken robot (s: its radius, k: its height, d: the way the blow travels): two cuts of
-   * light crossing through it, the shell thrown off down the blow in its own paint, and the ground opened under it.
-   */
+  /** Finisher impact at the armour seam. Loose plate travels with the blow and
+   * the ground takes the weight of the falling chassis. */
   'robot.finish': (fx, c) => {
-    const p = c.p, s = Math.max(0.6, c.s), d = c.d, paint = c.paint ?? STEEL, gy = fx.groundY(p.x, p.z, p.y);
-    for (let i = 0; i < 2; i++) fx.emit(p, { count: 1, speed: [0, 0], life: [0.16, 0.2], size: [2.6 * s + 0.8, 3 * s + 0.8], aspect: 0.5, grow: 1.25, color: c.tint, color2: WHITE, glow: 2.6, sprite: SP.SLASH, rot: (i ? -0.7 : 0.7) + rnd(-0.15, 0.15), core: 0.9, erode: 1 });
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.09, 0.12], size: [1.5 * s + 0.4, 1.8 * s + 0.4], grow: 1.5, color: c.tint, color2: HOT, glow: 2.4, sprite: SP.FLASH, core: 0.8 });
-    sparks(fx, p, d, 0xffe2a0, 26, 15, 0.8);
-    sparks(fx, p, undefined, c.tint, 10, 9, Math.PI);
-    _a.copy(p).addScaledVector(d, s * 0.3);
-    fx.chunks(_a, 10, paint, 10, 0.22, T.FLAT, 'plate', 0.3);
-    fx.chunks(_a, 6, paint, 11, 0.12, T.FLAT, 'strut');
-    for (const sp of [SP.GEAR, SP.NUT, SP.SCREW]) fx.emit(p, { additive: false, count: 3, dir: d, spread: 1.1, speed: [3, 9], up: 4, life: [0.8, 1.2], size: [0.12, 0.2], grow: 1, colors: STEEL, gravity: 15, spin: 16, sprite: sp });
-    ringOut(fx, { x: p.x, y: gy, z: p.z }, s * 3 + 2, 0xffd27a, 0.45, 2);
-    crack(fx, p, gy, s * 2.2 + 1, c.tint, 2.4);
-    dustRing(fx, p, gy, 0.5 * s, 7, 1, 4);
-    fx.flash(p, 0xffe2a0, 60, 12, 0.3);
+    const p = c.p, d = c.d, paint = c.paint ?? STEEL;
+    const size = Math.min(1.55, Math.max(.55,c.s)), gy = fx.groundY(p.x,p.z,p.y);
+    fx.emit(p, { count: 1, dir: d, align: true, speed: [0,0], life: [.07,.10],
+      size: [.62*size,.86*size], aspect: .19, color: 0xffdfad, color2: HOT,
+      glow: 1.65, sprite: SP.SLASH, core: .55, erode: 1 });
+    sparks(fx,p,d,0xf0bf86,13,9,.74);
+    _a.copy(p).addScaledVector(d,size*.27);
+    fx.chunks(_a,6,paint,6.8,.19,T.FLAT,'plate',.26);
+    fx.chunks(_a,3,paint,5.6,.095,T.FLAT,'strut');
+    fx.emit(p, { additive: false, count: 3, dir: d, spread: .85, speed: [2,5],
+      up: 2, life: [.52,.92], size: [.055,.13], colors: STEEL, gravity: 15, spin: 12, sprite: SP.NUT });
+    dustRing(fx,p,gy,.48*size,6,.74,2.8);
+    scuff(fx,p.x,gy,p.z,1.7*size,1.8);
+    fx.flash(p,0xffc186,15,2.8+size,.09);
   },
   'robot.break': (fx, c) => {
-    const p = c.p, s = c.s, paint = c.paint ?? STEEL;
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.12, 0.15], size: [1.4 * s + 0.4, 1.7 * s + 0.4], grow: 1.6, color: HOT, glow: 3, sprite: SP.FLASH, core: 1 });
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.22, 0.26], size: [0.8 * s, 0.8 * s], grow: 4, color: 0xffd27a, glow: 1.8, sprite: SP.RING2, erode: 0.9 });
-    sparks(fx, p, undefined, 0xffe2a0, 22, 12, Math.PI);
-    for (let i = 0; i < 4; i++) { _b.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize(); fx.emit(p, { count: 1, dir: _b, align: true, speed: [0, 0], life: [0.12, 0.24], size: [1.0 * s + 0.4, 1.6 * s + 0.4], aspect: 0.6, color: 0xffd890, color2: WHITE, glow: 3, sprite: SP.BOLT, core: 1 }); }
-    fx.chunks(p, c.k > 3 ? 9 : 6, paint, c.k > 3 ? 8 : 6, c.k > 3 ? 0.24 : 0.13, T.FLAT, 'plate', 0.35);
-    fx.chunks(p, 3, paint, 6, 0.1, T.FLAT, 'strut');
-    for (const sp of [SP.NUT, SP.SCREW]) fx.emit(p, { additive: false, count: 3, speed: [2, 6], up: 4, life: [0.7, 1.1], size: [0.09, 0.16], grow: 1, colors: STEEL, gravity: 15, spin: 16, sprite: sp });
-    fx.flash(p, 0xffd27a, 70, 10 + c.k * 2, 0.35);
+    const p = c.p, size = Math.min(1.5,Math.max(.4,c.s));
+    fx.emit(p, { count: 1, speed: [0,0], life: [.07,.11], size: [.28*size,.44*size],
+      grow: .75, color: HOT, glow: 1.75, sprite: SP.FLASH, core: .62 });
+    sparks(fx,p,undefined,0xf8c38c,10,6,.92*Math.PI);
+    const paint = c.paint ?? STEEL;
+    fx.chunks(p,c.k>3 ? 6 : 3,paint,4.6,.12*size,T.FLAT,'plate',.28);
+    fx.emit(p, { additive: false, count: 2, speed: [1.6,3.4], up: 2.3, life: [.52,.82],
+      size: [.065,.11], colors: STEEL, gravity: 15, spin: 12, sprite: SP.SCREW });
+    fx.flash(p,0xffc287,9,2.6+size,.11);
   },
-  /** every frame while Broken, at the open core (s: size of the glow, k: the robot's radius) */
+  /** An exposed motor spits hot filings and a thin wisp from its own vent. */
   'robot.broken': (fx, c) => {
-    const p = c.p, s = c.s, r = c.k;
-    fx.emit(p, { count: 1, speed: [0, 0], life: [0.07, 0.09], size: [s * 0.7, s * 0.9], color: 0xffd890, color2: WHITE, glow: 4, sprite: SP.STAR, core: 1 });
-    if (Math.random() < 0.22) fx.emit(p, { count: 1, speed: [0, 0], life: [0.22, 0.3], size: [s * 1.3, s * 1.6], grow: 1.4, color: 0xffb04a, glow: 0.5, sprite: SP.HALO });
-    if (Math.random() < 0.16) { _b.set(rnd(-1, 1), rnd(-0.6, 1), rnd(-1, 1)).normalize(); fx.emit(p, { count: 1, dir: _b, align: true, speed: [0, 0], life: [0.06, 0.12], size: [r * 1.1 + 0.3, r * 1.8 + 0.4], aspect: 0.6, color: 0xffd890, color2: WHITE, glow: 2.8, sprite: SP.BOLT, core: 1, radius: r * 0.3 }); }
-    if (Math.random() < 0.3) fx.emit(p, { count: 1, speed: [1, 3], up: 1, life: [0.3, 0.6], size: [0.04, 0.08], color: 0xffd27a, glow: 4, gravity: 12, sprite: SP.STREAK, stretch: 0.06, radius: r * 0.3 });
-    if (Math.random() < 0.1) fx.emit({ x: p.x, y: p.y + r * 0.5, z: p.z }, { additive: false, count: 1, speed: [0.2, 0.6], up: 1.2, life: [0.7, 1.2], size: [0.3 + r * 0.2, 0.5 + r * 0.3], grow: 2.2, color: 0x33312f, alpha: 0.6, sprite: SP.PUFF, spin: 1.5 });
+    const p = c.p, size = c.s;
+    fx.emit(p, { count: 1, speed: [0,0], life: [.08,.13], size: [size*.28,size*.4],
+      color: 0xef9f50, color2: HOT, glow: 1.55, sprite: SP.DOT, core: .65 });
+    if (Math.random()<.42) fx.emit(p, { count: 2, radius: size*.09, speed: [.7,2.1], up: .8,
+      life: [.17,.39], size: [.025,.051], color: 0xffba70, glow: 2.8, gravity: 9, sprite: SP.STREAK, stretch: .045 });
+    if (Math.random()<.22) fx.emit(p, { additive: false, count: 1, speed: [.12,.27], up: .58,
+      life: [.55,.92], size: [.09*size,.18*size], grow: 2.1, color: 0x615d55, alpha: .43, sprite: SP.PUFF, spin: .7 });
   },
   /** a shell of hex plates round a robot, every frame while it holds (s: radius, k: height) */
   'robot.shell': (fx, c) => {

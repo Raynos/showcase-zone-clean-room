@@ -18,7 +18,7 @@ let lastT = 0;
  * touches a robot's timing.
  *
  *   knocked open (a stun that pays: vented, grounded, dazed, reloading, unhorsed) and Broken
- *        a gold arc over the head that runs down with the opening, stars round a dazed head
+ *        a draining brass arc over the head, divided into three sections for a stun
  *   an aim taken (a held laser charging, a charge lowering its head)
  *        a line that fattens from the emitter, brackets closing on the hero
  *   a dive or a leap
@@ -50,7 +50,7 @@ export function bodyTells(g: Game) {
     _v.set(m.pos.x, feet + m.height * 1.02, m.pos.z);   // over its head
 
     // ---- open to a blow, and for how long
-    const stunned = m.state === 'stun' && m.stunTaken > 1 && !m.fakeDead, broken = m.state === 'broken' && m.kind !== 'titan';
+    const stunned = m.state === 'stun' && m.stunTaken > 1 && !m.fakeDead, broken = m.state === 'broken' && !m.invuln && m.kind !== 'titan';
     if (stunned) {
       const rem = Math.max(0, 0.6 - m.stT);
       if (s.total <= 0 || s.brk || rem > s.rem + 0.1) { s.total = Math.max(0.2, rem); s.brk = false; fx.play('tell.open', _v, UP, TELL.OPEN, m.radius); }

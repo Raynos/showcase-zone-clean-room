@@ -111,37 +111,37 @@ export function laserBeam(fx: FX, a: P3, b: P3, color: number, width: number, st
   if (stopped && Math.random() < 0.25) fx.emit(b, { additive: false, count: 1, speed: [0.2, 0.6], up: 0.8, life: [0.4, 0.7], size: [0.14, 0.22], grow: 2.2, color: 0x8a8580, alpha: 0.4, sprite: SP.PUFF, spin: 2 });
 }
 
-/**
- * Open to a blow, and for how long: a gold arc standing over the robot's head that runs down with the
- * window (`frac` 1..0), on a dark track so it reads against a noon sky as well as a night one. `daze`
- * adds the stars of a robot knocked silly (stuns); a guard that has merely dropped has none.
- */
+/** A draining brass gauge above an exposed chassis. Short breaks in the
+ * scale distinguish a stun. The dark backing preserves contrast in daylight. */
 export function openHalo(fx: FX, top: P3, r: number, frac: number, daze = false, color = TELL.OPEN) {
-  const rb = fx.ribbons, R = fx.camR, U = fx.camU;
-  const rad = Math.max(0.42 + r * 0.22, fx.thick(top, 15)), w = Math.max(rad * 0.2, fx.thick(top, 2.6));
-  const cx = top.x, cy = top.y + rad + 0.25, cz = top.z;
-  frac = Math.min(1, Math.max(0, frac));
-  // the last quarter beats: it is about to stand up
-  const low = frac < 0.28, g = (low ? beat(fx, 1 - frac / 0.28, 2, 3, 0.45) : 1) * 2.1;
+  const rb = fx.ribbons, right = fx.camR, up = fx.camU;
+  const pixel = fx.thick(top,1);
+  const radius = Math.max(pixel*10, Math.min(pixel*15, .24+r*.13));
+  const cy = top.y+radius+.12;
+  const left = Math.PI*1.24, sweep = Math.PI*1.48;
+  frac = Math.max(0,Math.min(1,frac));
+  const intensity = frac<.28 ? beat(fx,1-frac/.28,2,3,.18) : 1;
   _c.setHex(color);
-  const N = 28;
-  for (let pass = 0; pass < 2; pass++) {
-    // the dark track (the whole round), then the gold that is left of it
-    const n = pass ? Math.max(1, Math.round(N * frac)) : N, ww = pass ? w : w * 1.5;
-    if (pass && frac <= 0.001) break;
+  const stroke = (from: number, to: number, filled: boolean) => {
+    if (to<=from) return;
+    const halfWidth = pixel*(filled ? 1.15 : 2.25);
+    const count = Math.max(1,Math.ceil((to-from)*28));
     rb.imBegin();
-    for (let i = 0; i <= n; i++) {
-      const a = Math.PI / 2 - (i / N) * TAU * (pass ? 1 : 1), ca = Math.cos(a), sa = Math.sin(a);
-      const ix = ca * (rad - ww), iy = sa * (rad - ww), ox = ca * (rad + ww), oy = sa * (rad + ww);
-      if (pass) rb.imPoint(cx + R.x * ix + U.x * iy, cy + R.y * ix + U.y * iy, cz + R.z * ix + U.z * iy, cx + R.x * ox + U.x * oy, cy + R.y * ox + U.y * oy, cz + R.z * ox + U.z * oy, i / N * 6, _c.r * g, _c.g * g, _c.b * g, 1, RB.GAUGE, 0, 0.7, 0.55);
-      else rb.imPoint(cx + R.x * ix + U.x * iy, cy + R.y * ix + U.y * iy, cz + R.z * ix + U.z * iy, cx + R.x * ox + U.x * oy, cy + R.y * ox + U.y * oy, cz + R.z * ox + U.z * oy, i / N * 6, 0.05, 0.04, 0.03, 0.62, RB.GAUGE, 0, 0, 0);
+    for (let i=0; i<=count; i++) {
+      const t = from+(to-from)*i/count, a = left-t*sweep;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const x = right.x*ca+up.x*sa, y = right.y*ca+up.y*sa, z = right.z*ca+up.z*sa;
+      const inside = radius-halfWidth, outside = radius+halfWidth;
+      rb.imPoint(top.x+x*inside,cy+y*inside,top.z+z*inside,top.x+x*outside,cy+y*outside,top.z+z*outside,
+        t*4,filled ? _c.r*intensity : .045,filled ? _c.g*intensity : .036,filled ? _c.b*intensity : .022,
+        filled ? 1 : .86,RB.GAUGE,0,0,filled ? .16 : 0);
     }
-  }
-  // the head of the arc: where the eye should be
-  if (frac > 0.02) { const a = Math.PI / 2 - frac * TAU, x = Math.cos(a) * rad, y = Math.sin(a) * rad; fx.spot({ x: cx + R.x * x + U.x * y, y: cy + R.y * x + U.y * y, z: cz + R.z * x + U.z * y }, { size: w * 5.5, color: 0xffffff, glow: 2.4, sprite: SP.SPARKLE, rot: 0.6, core: 1 }); }
-  if (daze) {
-    const t = fx.calm ? 0.6 : fx.time * 3.4;
-    for (let i = 0; i < 3; i++) { const a = t + i * TAU / 3, x = Math.cos(a) * rad * 1.5, d = Math.sin(a); fx.spot({ x: cx + R.x * x, y: top.y + 0.05 + d * rad * 0.12, z: cz + R.z * x }, { size: rad * (0.62 + 0.2 * d), color: d > 0 ? 0xfff6dc : color, glow: 2.6 + d, sprite: SP.DAZE, rot: fx.calm ? 0 : -fx.time * 5 + i, core: 0.8 }); }
+  };
+  const divisions = daze ? 3 : 1;
+  for (let i=0;i<divisions;i++) {
+    const from = i/divisions, to = (i+1)/divisions-(i+1<divisions ? .05 : 0);
+    stroke(from,to,false);
+    stroke(from,Math.min(to,frac),true);
   }
 }
 
