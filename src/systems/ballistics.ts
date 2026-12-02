@@ -225,7 +225,9 @@ export function cast(game: Game, origin: THREE.Vector3, dir: THREE.Vector3, maxD
     const rig = m.rig;
     // the capsule as drawn: a robot's root carries its leap and its flight
     const by = rig ? rig.root.position.y : h.pos.y;
-    const tc = capsule(origin, dir, end, h.pos.x, by, h.pos.z, h.height, h.radius * 1.15 + rad + 0.1);
+    const tc = h.shotSphere
+      ? sphere(origin, dir, end, h.shotSphere.center, h.shotSphere.radius + rad)
+      : capsule(origin, dir, end, h.pos.x, by, h.pos.z, h.height, h.radius * 1.15 + rad + 0.1);
     if (tc < 0) continue;
     if (tc + h.radius * 2.5 + h.height < skip) continue;
     let t = -1, zone: WeakZone | null = null;

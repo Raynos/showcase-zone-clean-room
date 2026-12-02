@@ -6,9 +6,18 @@ import type { HitInfo, Hittable } from '../combat';
 import type { Mob } from '../mobs';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
-const CYAN = 0x5ff2ff, GREEN = 0x7dffb0, RED = 0xff2a1a;
+const CYAN = 0x69bcb9, GREEN = 0x8bc47c, RED = 0xff2a1a;
 /** the vault's logic chamber plate colours: the exam asks the same question again, on the pillars */
 const PITCH = [0.8, 0.94, 1.08, 1.22, 0.87, 1.01, 1.15, 1.29];
+
+export const EXAM_LAMP_HEIGHT = 4.2;
+// Local XZ offsets from the centre of the hall. The socket sits proud of the
+// tapered limestone shaft and faces the aisle, where the player can see it.
+export const EXAM_PILLARS = Array.from({ length: 8 }, (_, i) => {
+  const a = i * TAU / 8 + .39, x = Math.cos(a) * 15.6, z = Math.sin(a) * 19.5;
+  const length = Math.hypot(x, z), nx = -x / length, nz = -z / length;
+  return { i, x, z, yaw: Math.atan2(nx, nz), lampX: x + nx * 1.44, lampZ: z + nz * 1.44 };
+});
 
 interface Pillar extends Hittable { i: number; lamp: THREE.Mesh; mat: THREE.MeshBasicMaterial; top: THREE.Vector3 }
 interface Lane { z: number; t: number; tele: Telegraph | null; fired: boolean }
@@ -34,15 +43,27 @@ export class WardenExam {
   private state: 'off' | 'show' | 'ask' | 'rest' = 'off'; private t = 0; private answered = 0;
   private lanes: Lane[] = []; private laneT = 0;
   constructor(private g: Game, group: THREE.Group, private cx: number, private y: number, private cz: number) {
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + 0.39, px = cx + Math.cos(a) * 15.6, pz = cz + Math.sin(a) * 19.5;
-      const mat = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.95, depthWrite: false });
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), mat);
-      lamp.position.set(px, y + 4.2, pz); lamp.visible = false; lamp.renderOrder = 5; group.add(lamp);
-      const top = new THREE.Vector3(px, y + 4.2, pz);
+    const glass = new THREE.SphereGeometry(.43, 24, 16);
+    const normals = glass.getAttribute('normal');
+    const tint = [];
+    for (let i = 0; i < normals.count; i++) {
+      const face = Math.max(0, normals.getZ(i));
+      const light = .25 + .75 * face * face;
+      tint.push(light, light, light);
+    }
+    glass.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+    glass.scale(1, 1, .60);
+    for (const { i, x, z, yaw, lampX, lampZ } of EXAM_PILLARS) {
+      const px = cx + x, pz = cz + z;
+      const mat = new THREE.MeshBasicMaterial({ color: CYAN, vertexColors: true });
+      const lamp = new THREE.Mesh(glass, mat);
+      const top = new THREE.Vector3(cx + lampX, y + EXAM_LAMP_HEIGHT, cz + lampZ);
+      lamp.position.copy(top); lamp.rotation.y = yaw;
+      lamp.visible = false; lamp.renderOrder = 5; group.add(lamp);
       const p: Pillar = {
         i, lamp, mat, top, pos: new THREE.Vector3(px, y, pz), radius: 1.3, height: 5, alive: true, targetable: false,
         name: 'Exam Pillar', level: 12, hpFrac: 1, cls: 'elite',
+        shotSphere: { center: top, radius: .46 },
         center: (out) => out.copy(top),
         takeHit: (h: HitInfo) => { this.answer(i, h); return 1; },
       };
@@ -124,10 +145,10 @@ export class WardenExam {
       if (k !== this.show && k < 3) {
         this.show = k;
         const p = this.pillars[this.seq[k]];
-        p.lamp.visible = true; p.mat.color.setHex(CYAN).multiplyScalar(3); p.lamp.scale.setScalar(1.6);
+        p.lamp.visible = true; p.mat.color.setHex(CYAN).multiplyScalar(3); p.lamp.scale.setScalar(1.16);
         g.sfx('plate_click', { pitch: PITCH[p.i], vol: 1 }); g.audio?.cue?.('tell_summon', { pos: p.top, len: 0.6 });
         g.fx.ring(_v.set(p.pos.x, this.y + 0.1, p.pos.z), 3.4, CYAN, 0.6, 3);
-        g.fx.beam(_v.set(p.pos.x, this.y + 0.2, p.pos.z), _w.set(p.pos.x, this.y + 13, p.pos.z), CYAN, 0.5, 0.5, 0, 4);
+        g.fx.beam(_v.set(p.top.x, this.y + 0.2, p.top.z), _w.set(p.top.x, this.y + 13, p.top.z), CYAN, 0.5, 0.5, 0, 4);
       }
       if (this.showT > 0.75 * 3 + 0.3) { this.state = 'ask'; this.t = 14; for (const i of this.seq) this.pillars[i].targetable = true; }
     } else if (this.state === 'ask' && this.t <= 0) {
@@ -138,7 +159,7 @@ export class WardenExam {
     for (const p of this.pillars) {
       if (!p.lamp.visible) continue;
       const nxt = this.state === 'ask' && this.seq[this.step] === p.i;
-      p.lamp.scale.setScalar(Math.max(1, p.lamp.scale.x - dt * 2) * (nxt ? 1 + 0.12 * Math.sin(g.time * 12) : 1));
+      p.lamp.scale.setScalar(Math.max(nxt ? 1 + .07 * Math.sin(g.time * 12) : 1, p.lamp.scale.x - dt * 2));
       if (nxt && Math.random() < dt * 6) g.fx.emit(p.top, { count: 1, speed: [0.5, 1.5], life: [0.3, 0.5], size: [0.06, 0.1], color: CYAN, glow: 4, sprite: SP.STREAK, stretch: 0.06, radius: 0.6 });
     }
     this.updateLanes(dt);

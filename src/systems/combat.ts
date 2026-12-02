@@ -49,6 +49,8 @@ export interface Hittable {
    * something that can fall comes into reach.
    */
   practice?: boolean;
+  /** A shootable fitting whose melee target is a larger supporting structure. */
+  shotSphere?: { center: THREE.Vector3; radius: number };
   center(out: THREE.Vector3): THREE.Vector3;
   /** returns damage actually dealt */
   takeHit(h: HitInfo): number;

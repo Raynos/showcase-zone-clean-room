@@ -15,7 +15,7 @@ import { PAL, VAULT, VAULT_PORTAL } from './layout';
 import { piece } from './pieces';
 import { cloth, crate, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
-import { WardenExam } from '../systems/mechanics/exam';
+import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics/exam';
 
 /**
  * The Training Vault: four chambers strung north along x = VAULT.x, 70 m under the Slagworks.
@@ -227,15 +227,22 @@ export function build(game: Game) {
     room(g, roof, -18, 18, -88, -42, UP, 14, [{ side: 's', w: 6, h: 5.5 }], { floor: 0x87847c });
     g.torus(13, 0.14, 4, 48, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xa47a4c, layer: T.METAL });
     g.torus(6, 0.1, 4, 36, { at: [0, UP + 0.07, -65], rot: [Math.PI / 2, 0, 0], color: 0xad9270, layer: T.METAL });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU + 0.39, px = Math.cos(a) * 15.6, pz = -65 + Math.sin(a) * 19.5;
+    for (const { x: px, z, yaw, lampX, lampZ } of EXAM_PILLARS) {
+      const pz = z - 65;
       g.cyl(0.9, 1.2, 14, 8, { at: [px, UP + 7, pz], color: LIMESTONE, layer:T.BRICK, uvScale:0.33,col: true, grad: 0.5 });
       g.lathe([[1.24,0.02],[1.37,0.12],[1.37,0.40],[1.20,0.52],[1.14,0.74]],12,
         {at:[px,UP,pz],color:0xa99e87,layer:T.CONCRETE});
       g.lathe([[0.95,0],[1.06,0.15],[1.07,0.57],[1.23,0.72],[1.28,0.88]],12,
         {at:[px,UP+12.94,pz],color:0xb6aa93,layer:T.CONCRETE});
       g.cyl(1.22,1.22,0.18,10,{at:[px,UP+2,pz],color:BRONZE,layer:T.METAL});
-      g.sphere(0.4, 8, 6, { at: [px, UP + 4.2, pz], color: 0xedbb76, emit: 0.65 });
+      g.at(lampX, UP + EXAM_LAMP_HEIGHT, lampZ - 65, yaw, () => {
+        g.cyl(.53,.56,.38,16,{at:[0,0,-.30],rot:[Math.PI/2,0,0],color:CAST_IRON,layer:T.METAL});
+        g.torus(.46,.082,6,20,{at:[0,0,-.025],color:BRONZE,layer:T.METAL});
+        g.sphere(.40,16,8,{at:[0,0,-.03],scale:[1,1,.53],color:0x484c46,layer:T.METAL});
+        for (const y of [-.18,.18]) {
+          g.cyl(.023,.023,.80,8,{at:[0,y,.235],rot:[0,0,Math.PI/2],color:BRONZE,layer:T.METAL});
+        }
+      });
     }
     // examiner's dais + certification seal on the back wall
     for(const side of [-1,1]){
