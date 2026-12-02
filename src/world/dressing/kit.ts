@@ -288,12 +288,89 @@ export function brokenCrate(g: Geo, r: Rng, s = 1) {
     g.box(0.14 * s, 0.035, r.range(0.5, 0.95) * s, { at: [Math.cos(a) * d, 0.03 + r.range(0, 0.06), Math.sin(a) * d], rot: [r.range(-0.2, 0.2), r.range(0, 3), r.range(-0.1, 0.1)], color: 0xb98a55, layer: T.PLANKS, col: 'none', jit: 0.15 });
   }
 }
-/** Lumpy tarp-covered load with rope. */
+/**
+ * A canvas-covered freight load on two timber bearers. The cover is cut to the load: a flat top that
+ * steps over the taller crates, pleats gathered at the four corners, and a doubled hem that stops
+ * short of the bearers. Two lashings run over it on the bearer lines and hitch to the bearer ends.
+ */
 export function tarpPile(g: Geo, r: Rng, s = 1, color?: number) {
   const c = color ?? cols(r, [PAL.orangeDeep, PAL.teal, 0x6f7f52, PAL.rust, 0x4f6f8a]);
-  g.ico(1.0 * s, 1, { at: [0, 0.42 * s, 0], scale: [1.25, 0.62, 0.95], lump: 0.22, seed: r.int(0, 7), color: c, layer: T.FLAT, flat: true, col: 'none', grad: 0.6, jit: 0.05 });
-  g.torus(0.86 * s, 0.03 * s, 3, 8, { at: [0.25 * s, 0.52 * s, 0], rot: [0, 0, Math.PI / 2 - 0.1], scale: [1, 1, 0.92], color: 0xd9c8a2, layer: T.FLAT, col: 'none' });
-  g.torus(0.9 * s, 0.03 * s, 3, 8, { at: [-0.3 * s, 0.5 * s, 0], rot: [0, 0, Math.PI / 2 + 0.08], scale: [1, 1, 0.92], color: 0xd9c8a2, layer: T.FLAT, col: 'none' });
+  const seed = r.int(0, 7), side = seed & 1 ? 1 : -1, ph = seed * 0.83;
+  const HX = 0.97 * s, HZ = 0.68 * s, BX = 0.5 * s, SK = 0.15 * s, N = 7;
+  // ---- bearers and the load that shows under the hem
+  for (const e of [-1, 1]) {
+    g.box(SK, SK, 1.74 * s, { at: [e * BX, SK / 2, 0], color: 0x7b6444, layer: T.TIMBER, uvScale: 0.9, col: 'none', grad: 0.8 });
+    for (const z of [-1, 1]) g.box(SK * 1.02, SK * 0.9, 0.012 * s, { at: [e * BX, SK / 2, z * 0.87 * s], color: 0xb39c72, layer: T.PLANKS, uvScale: 2, col: 'none' });
+  }
+  for (const z of [-0.5, 0, 0.5]) g.box(1.86 * s, 0.045 * s, 0.24 * s, { at: [0, SK + 0.023 * s, z * s], color: 0x8d7450, layer: T.PLANKS, uvScale: 0.8, col: 'none' });
+  g.box(1.7 * s, 0.4 * s, 1.16 * s, { at: [0, SK + 0.245 * s, 0], color: 0x9a7b4c, layer: T.CRATE, uvScale: 0.9, col: 'none', grad: 0.75 });
+  // ---- the cover as a surface: `a` runs round the load, `v` from the crown (0) over the shoulder (1) to the hem (2)
+  const pw = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 2 / N);
+  const sm = (lo: number, hi: number, x: number) => { const t = clamp((x - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t); };
+  // the load underneath: a taller crate at one end, a low one let into the far corner
+  const top = (x: number, z: number) => s * (0.7 + 0.19 * sm(-0.12, 0.1, side * x / s) - 0.07 * sm(0.3, 0.52, -side * x / s) * sm(-0.05, 0.2, z / s)
+    + 0.012 * Math.sin(5.1 * x / s + ph) * Math.cos(4.3 * z / s));
+  const crown = (x: number, z: number) => { const q = Math.pow(Math.pow(Math.abs(x / HX), N) + Math.pow(Math.abs(z / HZ), N), 1 / N); return top(x, z) - 0.075 * s * sm(0.72, 1, q) ** 2; };
+  const hem = (a: number) => s * (0.34 + 0.022 * Math.sin(3 * a + ph) + 0.03 * Math.pow(Math.abs(Math.sin(2 * a)), 3));
+  const at = (a: number, v: number): [number, number, number] => {
+    const ex = HX * pw(Math.cos(a)), ez = HZ * pw(Math.sin(a));
+    if (v <= 1) return [ex * v, crown(ex * v, ez * v), ez * v];
+    const d = v - 1, corner = Math.pow(Math.abs(Math.sin(2 * a)), 4);
+    // the skirt hangs a little proud of the load; spare cloth at each corner gathers into pleats that deepen toward the hem
+    const out = 1 + 0.035 * Math.sin(d * Math.PI * 0.5) + d * 0.012 * Math.sin(7 * a + ph) + Math.pow(d, 1.4) * corner * (0.06 + 0.055 * Math.cos(16 * a));
+    const y0 = crown(ex, ez), drop = 1 - Math.pow(1 - d, 1.7);
+    return [ex * out, y0 + (hem(a) - y0) * drop, ez * out];
+  };
+  const A = 44, VS = [0.02, 0.3, 0.56, 0.78, 0.92, 1, 1.07, 1.2, 1.42, 1.68, 1.9, 2];
+  const cloth = new Raw(g).mat(c, T.CANVAS), under = new Raw(g).mat(c, T.CANVAS);
+  const nrm = (a: number, v: number): [number, number, number] => {
+    const p = at(a - 0.012, v), q = at(a + 0.012, v), lo = at(a, Math.max(0.02, v - 0.03)), hi = at(a, Math.min(2, v + 0.03));
+    const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], wx = hi[0] - lo[0], wy = hi[1] - lo[1], wz = hi[2] - lo[2];
+    let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const o = at(a, v); if (nx * o[0] + nz * o[2] + ny * 0.6 < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const l = Math.hypot(nx, ny, nz) || 1; return [nx / l, ny / l, nz / l];
+  };
+  g.group(() => {
+    const rows = VS.map((v) => Array.from({ length: A + 1 }, (_, i) => {
+      const a = TAU * i / A, p = at(a, v), n = nrm(a, v), d = Math.max(0, v - 1);
+      // valleys of the pleats and the foot of the skirt sit in their own shade
+      const shade = 1 - 0.2 * d * d - 0.5 * Math.pow(d, 1.4) * Math.pow(Math.abs(Math.sin(2 * a)), 4) * (0.5 - 0.5 * Math.cos(16 * a)) + 0.05 * (1 - Math.min(1, v));
+      return cloth.v(p[0], p[1], p[2], n[0], n[1], n[2], i / A * 7, v * 1.4, shade);
+    }));
+    for (let j = 1; j < rows.length; j++) for (let i = 0; i < A; i++) cloth.quad(rows[j - 1][i], rows[j - 1][i + 1], rows[j][i + 1], rows[j][i]);
+    const cap = cloth.v(0, crown(0, 0), 0, 0, 1, 0, 0.5, 0, 1.05);
+    for (let i = 0; i < A; i++) cloth.tri(cap, rows[0][i + 1], rows[0][i]);
+    // the hem is turned up and stitched: a doubled band standing off the skirt, and the lining seen from below
+    const band = [0, 1].map((k) => Array.from({ length: A + 1 }, (_, i) => {
+      const a = TAU * i / A, p = at(a, k ? 1.9 : 2), n = nrm(a, 1.95), off = 0.014 * s;
+      return cloth.v(p[0] + n[0] * off, p[1] + (k ? 0.012 * s : -0.008 * s), p[2] + n[2] * off, n[0], n[1], n[2], i / A * 7, k * 0.2, k ? 0.84 : 0.76);
+    }));
+    for (let i = 0; i < A; i++) { cloth.quad(band[1][i], band[1][i + 1], band[0][i + 1], band[0][i]); cloth.quad(rows[rows.length - 1][i], band[0][i], band[0][i + 1], rows[rows.length - 1][i + 1]); }
+    const lining = [1.72, 2].map((v) => Array.from({ length: A + 1 }, (_, i) => { const a = TAU * i / A, p = at(a, v), n = nrm(a, v); return under.v(p[0] - n[0] * 0.006 * s, p[1], p[2] - n[2] * 0.006 * s, -n[0], -n[1], -n[2], i / A * 7, v, 0.5); }));
+    for (let i = 0; i < A; i++) under.quad(lining[0][i], lining[1][i], lining[1][i + 1], lining[0][i + 1]);
+  });
+  // ---- two lashings on the bearer lines: over the cover, down each skirt, and hitched round the bearer end
+  const ROPE = 0xd9c8a2, RR = 0.017 * s;
+  for (const e of [-1, 1]) {
+    const a0 = Math.acos(e * Math.pow(BX / HX, N / 2)), path: Array<[number, number, number]> = [];
+    const lift = (p: [number, number, number], n: [number, number, number]): [number, number, number] => [p[0] + n[0] * RR * 0.8, p[1] + n[1] * RR * 0.8, p[2] + n[2] * RR * 0.8];
+    for (const v of [2, 1.85, 1.65, 1.42, 1.2, 1.07, 1, 0.92, 0.78, 0.56, 0.3]) path.push(lift(at(-a0, v), nrm(-a0, v)));
+    // across the crown the rope keeps to the bearer line, riding the cloth
+    const xr = at(a0, 0.3)[0];
+    for (const z of [-0.06, 0.06]) path.push([xr, crown(xr, z * s) + RR * 0.8, z * s]);
+    for (const v of [0.3, 0.56, 0.78, 0.92, 1, 1.07, 1.2, 1.42, 1.65, 1.85, 2]) path.push(lift(at(a0, v), nrm(a0, v)));
+    for (const z of [-1, 1]) {
+      const end = z < 0 ? path[0] : path[path.length - 1], hx = e * BX, hz = z * 0.79 * s;
+      // the fall from the hem to the bearer, two turns round it and a short tail
+      g.tube([end, [end[0], (end[1] + SK) / 2, (end[2] + hz) / 2 + z * 0.012 * s], [hx, SK + RR, hz]], RR, 5, { div: 8, color: ROPE, layer: T.CANVAS, uvScale: 2, col: 'none' });
+      for (const k of [0, 1]) {
+        const zz = hz + (k - 0.5) * RR * 2.1, w = SK / 2 + RR * 0.7;
+        g.tube([[hx - w, 0.01 * s, zz], [hx - w, SK * 0.5, zz], [hx - w * 0.92, SK + RR * 0.5, zz], [hx, SK + RR * 0.7, zz], [hx + w * 0.92, SK + RR * 0.5, zz], [hx + w, SK * 0.5, zz], [hx + w, 0.01 * s, zz]], RR, 4, { div: 10, color: ROPE, layer: T.CANVAS, col: 'none' });
+      }
+      g.tube([[hx + SK * 0.5, SK * 0.9, hz], [hx + SK * 0.75, SK * 0.45, hz + z * 0.02 * s], [hx + SK * 0.8, 0.02 * s, hz + z * 0.06 * s]], RR * 0.9, 5, { div: 6, color: ROPE, layer: T.CANVAS, col: 'none' });
+    }
+    g.tube(path, RR, 5, { div: 46, color: ROPE, layer: T.CANVAS, uvScale: 2, col: 'none' });
+  }
   g.colBox(2.1 * s, 0.9 * s, 1.6 * s, { at: [0, 0.45 * s, 0] });
 }
 /** A work shirt hung on an ash crosspiece, with gathered ticking and a straw hat. */
