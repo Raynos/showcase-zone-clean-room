@@ -419,7 +419,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const _q0 = new THREE.Quaternion();
   const thumbFist = [1, -1].map((k) => new THREE.Quaternion().setFromUnitVectors(_a.set(-k * 0.523, 0.409, 0.748).normalize(), _b.set(-k * 0.72, -0.3, 0.62).normalize()));
   const thumbGrip = [1, -1].map((k) => new THREE.Quaternion().setFromUnitVectors(_a.set(-k * 0.523, 0.409, 0.748).normalize(), _b.set(-k * 0.9, 0.02, 0.44).normalize()));
-  let effort = 0, talk = 0, mouth = 0, glance = 0, glanceIn = 2 + Math.random() * 4;
+  let effort = 0, talk = 0, mouth = 0, attend = 0, glance = 0, glanceIn = 2 + Math.random() * 4;
   const phase = Math.random() * 10;
 
   /** Put a weapon model on this body: slung on its back mount until the pose draws it. */
@@ -723,6 +723,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const ep = THREE.MathUtils.clamp(pose.lookPitch * 0.4, -0.25, 0.25);
       const surprise = act === 'cheer' || act === 'wave' ? 1 : 0;
       const F = fit.face;
+      // in a conversation a face attends: its higher brow lifts, the lips rest a little apart and one corner of the
+      // mouth sits higher than the other, and all three ease in and breathe, so the face is never a mask between lines
+      attend += ((pose.speak !== undefined ? 1 : 0) - attend) * Math.min(1, dt * 3);
+      const lean = browSkew >= 0 ? 1 : -1, breathe = 0.85 + 0.15 * Math.sin(time * 0.9 + phase);
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
@@ -731,19 +735,20 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1) + browSkew * 0.9;
-        brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015;
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1 - attend * 0.05 * (k * lean > 0 ? 1.6 : 0.4)) + browSkew * 0.9;
+        brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
+          + attend * breathe * (k * lean > 0 ? 0.0052 : 0.0014);
       }
       // the jaw drops to talk; the corners of the mouth carry its width and its mood
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
-      const open = talk * chatter + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
+      const open = Math.max(talk * chatter, attend * 0.2 * breathe) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
       jaw.rotation.x = open * 0.108 + effort * 0.03;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase);
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003;
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0021 : 0.0004);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

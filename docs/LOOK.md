@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirty-two experiments by judgment |
-| 6. Blind critic | five rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirty-five experiments by judgment |
+| 6. Blind critic | six rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -111,6 +111,9 @@ phone size without being told where to look.
 | 30 | Shade under a brim (critic round 5, item 3) | Odell's hard hat juts past his brow, yet brow and cheek were equally bright. A resident in a brimmed hat (hard hat, straw, felt, cap) now has the brow in the brim's shade: deepest at the brim, gone by the cheek, a little blue from the sky (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). It is a baked shade, the same from every side and at every hour. | Yes. The hat and the face read as lit together (`media/remaster/brim-shade-before-after.jpg`). Not checked: at night under a lamp, where a shade from above is less true. |
 | 31 | Two walls that are not a pair (critic round 5, item 5) | The vault's combat chamber was mirrored down its axis: the same stores, banners and bench on both walls, and a matched pair of banners at every door. The west wall keeps the hall's colours, bales and bench; the east is the armourer's side, with racks of drill spears, a tally board, a grindstone bench and crates; a rake and a bucket are left on the sand. Every wide vault room's door now has its banner on one side and an orders board on the other (`src/world/vault.ts`). | Yes. From the door the frame is no longer a mirror (`media/remaster/vault-walls-before-after.jpg`: before, after, and the east wall). The ring lamp, the lettering, the door and the pad stay on the axis by design. |
 | 32 | The duel's framing against two (critic round 5, item 1) | With a sword or a spear and one opponent, the camera leans so the opponent shows beside the hero. Against two it did not, and a small robot hid behind the hero's back. It now leans against one or two; from three the camera pulls back instead, as before (`src/game.ts`). | Yes, in the frame: the mite stands clear of the hero's shoulder (`media/remaster/fight-framing-before-after.jpg`). This changes how a two-robot fight feels in the hand; the builder's choice, open to the owner's. |
+| 33 | Outcrops on the Slagworks wall (critic rounds 4 to 6) | Cut ledges (23) and painted shelves (25) had not given the wall a middle scale: two rounds on one system, so the approach changed. Beds of jointed rock, the same blocks as the quarry's strata, now stand half proud of the face, course over course, each with its top on a painted shelf's bedding line. They are set only out of a player's reach or beyond the zone's edge, never on a crest, and have no collider (`src/world/strata.ts`). | Yes. From the works floor three courses of rock cross the wall and take the light on top (`media/remaster/outcrops-before-after.jpg`: before, after, and from the north). Not checked: the frame rate with them on a real phone. |
+| 34 | Lamps that light their own wall (critic round 6, item 5) | The vault's combat chamber had one pool, from the ring, that washed every wall the same brown; its wall lamps lit nothing. The ring now lights the pit and little more; each wall lamp has its own pool, and a lantern hangs over each door with its own (`src/world/vault.ts`). | Yes. The walls fall into shade between the lamps (`media/remaster/vault-lamps-before-after.jpg`: from the door and the east wall, before then after). |
+| 35 | A face that attends, and a light in the eye (critic round 6, item 1) | Between lines a resident's face was a mask and the eyes were dull beads under a brim. In a conversation the higher brow lifts, the lips rest apart, one corner of the mouth sits higher, and all three breathe (`src/entities/humanoid/rig.ts`). A wet cornea always holds a small light from over the viewer's shoulder (`src/gfx/models.ts`). | Partly. Odell reads as mid-line, not moulded, and his eyes are alive (`media/remaster/attending-face-before-after.jpg`). The faces are still simple; the glint is a painted light and does not follow the sun. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -272,6 +275,29 @@ his hat's shade, no longer for his eyes. The Slagworks wall fell from
 first to second. Acted on: 2 (the shelves of experiment 25 given a
 thicker lip and deeper shade) and 4 (experiment 29), then the other
 three: 3 (experiment 30), 5 (experiment 31) and 1 (experiment 32).
+Step 6 is not passed.
+
+### Blind critic, round 6 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+29 to 32. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes stare, mouth rigid: a moulded face | Yes, doll eyes |
+| 2 | Slagworks floor | Broad folds, one grain, no ledges between | Yes, noise |
+| 3 | Crate Fields fight | The mite hidden behind the hero's shoulder | No |
+| 4 | Plumb Heights vista | Foreground masts own the silhouettes | No |
+| 5 | Vault combat room | One brown wash on the brick, no lamp falloff | Yes, flat shade |
+
+Best two, a sixth time: the town gate at night and the storm beacon.
+
+What moved: the brim's shade, the vault's symmetry and the far ridge
+are gone from the list. Acted on: 1 (experiment 35), 2 (experiment
+33) and 5 (experiment 34). Item 3 came back although experiment 32
+leans the camera: in this shot the mite had moved behind the hero's
+head, so the lean does not hold in every frame; left as it is. Item 4
+is the camera's place, among the survey masts, and is left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

@@ -151,6 +151,12 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
       sh.fragmentShader = sh.fragmentShader.replace('outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);', /* glsl */ `{
   float hitRim = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
   outgoingLight = mix(outgoingLight, outgoingLight * 1.3 + uFlash.rgb * (0.04 + 0.8 * hitRim), uFlash.a);
+}
+// A wet cornea always holds a small light: the sky over the viewer's shoulder. Without it an eye in shade,
+// under a brim or at dusk, is a dull bead. (The cornea is the only skin-smooth, unmetalled surface this glossy.)
+if (vMR.y < .16 && vMR.x < .1) {
+  float glintEye = smoothstep(.35, .8, pow(saturate(dot(normal, normalize(vec3(-.2, .03, .98)))), 75.0));
+  outgoingLight = mix(outgoingLight, vec3(.95, .93, .9), glintEye * .8);
 }`);
       if (!sh.fragmentShader.includes('gTN = vec4(.5+relief,metal,1.0)')) console.warn('ModelMaterial: world shader changed shape; model textures are not applied');
     };

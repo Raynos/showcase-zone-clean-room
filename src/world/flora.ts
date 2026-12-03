@@ -39,7 +39,7 @@ export function boulders(g: Geo, r: Rng, s = 1, color: number = 0x8a9099, solid 
 }
 
 /** Mixes two 0xRRGGBB colours. */
-function mixHex(a: number, b: number, t: number): number {
+export function mixHex(a: number, b: number, t: number): number {
   const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
@@ -47,7 +47,7 @@ function mixHex(a: number, b: number, t: number): number {
 // A bed breaks along two sets of joints. Its crown is a sloping weathered
 // surface and its lower face runs below grade. Neighbouring blocks share a dip.
 const jointBlocks: THREE.BufferGeometry[] = [];
-function jointBlock(variant: number) {
+export function jointBlock(variant: number) {
   if (jointBlocks[variant]) return jointBlocks[variant];
   const rng = new Rng(8913 + 31 * variant);
   const w = rng.range(.61,.90), nose = rng.range(.21,.48), dip = rng.range(-.25,.22);

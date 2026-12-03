@@ -145,7 +145,7 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
  * A hung ring of lamps over the middle of a chamber: an iron hoop on three chains, a lamp at every
  * spoke. Its pool on the floor is baked from the ring's own height. Local floor is the builder's.
  */
-function corona(g: Geo, x: number, y: number, z: number, R: number, hang: number, color: number, n = 8) {
+function corona(g: Geo, x: number, y: number, z: number, R: number, hang: number, color: number, n = 8, power = 8, reach = 20) {
   g.torus(R, 0.07, 6, 28, { at: [x, y, z], rot: [Math.PI / 2, 0, 0], color: CAST_IRON, layer: T.METAL, col: 'none' });
   g.torus(R * 0.55, 0.045, 5, 20, { at: [x, y + 0.5, z], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL, col: 'none' });
   for (let i = 0; i < n; i++) {
@@ -159,7 +159,7 @@ function corona(g: Geo, x: number, y: number, z: number, R: number, hang: number
     g.box(0.035, hang, 0.035, { at: [cx, y + 0.5 + hang / 2, cz], color: CAST_IRON, layer: T.METAL, col: 'none' });
   }
   const c = new THREE.Color(color);
-  addPool(X + x, Y + y, z, c.r, c.g, c.b, 8, 20);
+  addPool(X + x, Y + y, z, c.r, c.g, c.b, power, reach);
 }
 /** A long banner on a side wall (`side` -1 west, 1 east), hung from a bronze rail at height `top`. */
 function wallBanner(g: Geo, face: number, side: number, top: number, z: number, len: number, color: number, emblem = 0xc7a875) {
@@ -244,7 +244,14 @@ export function build(game: Game) {
       const a = i * 2.399, d = 4.3 + 1.9 * ((i * 0.618) % 1), r = 0.35 + 0.75 * ((i * 0.381) % 1);
       g.cyl(r, r * 1.15, 0.022, 9, { at: [d * Math.cos(a), 0.064, 9 + d * Math.sin(a)], color: i % 3 ? 0x6c655b : 0x605a52, layer: T.SAND, uvScale: 0.5, col: 'none' });
     }
-    corona(g, 0, 7.4, 9, 3.4, 1.6, 0xff8d3a, 10);
+    // the ring lights the pit and no further; each wall lamp and the lantern over each door lights its own
+    // piece of brick, so the walls fall away into shade between them
+    corona(g, 0, 7.4, 9, 3.4, 1.6, 0xff8d3a, 10, 9, 12);
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) addPool(X + sx * 13.1, Y + 3.3, -8 + (i + 0.5) * 8.5, 1, 0.55, 0.23, 9, 6);
+    for (const [lz, yaw] of [[-7.35, 0], [25.35, Math.PI]] as const) {
+      wallLamp(g, 0, 6.75, lz, yaw, 0xffb066, 1.5);
+      addPool(X, Y + 6.2, lz + (yaw ? -0.6 : 0.6), 1, 0.62, 0.3, 11, 7);
+    }
     // the two long walls are not a pair. West: the hall's four colours, the bales, the sandbags and the bench the
     // waiting sit on. East: the armourer's side, with two colours, two racks of drill spears, a tally of bouts
     // chalked on a board, the grindstone bench and the crated stock.
