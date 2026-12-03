@@ -69,7 +69,7 @@ export const settingsPanel: PanelSpec = {
     };
     const pages: Record<Tab, () => string> = {
       controls: () => {
-        const touch = g.input.isTouch;
+        const touch = g.hud.touchUi;
         let h = touch ? sec('Touch') + group(toggle('lefty', 'Left-handed controls', 'swap', s.lefty, 'Stick on the right, buttons on the left')
           + toggle('haptics', 'Vibration', 'blast', s.haptics, g.haptics.mode === 'none' ? 'This browser cannot vibrate, so this does nothing here' : 'A buzz on hits and button presses')) : '';
         // how to play: what the hand in use does, nothing about the other device
@@ -79,12 +79,12 @@ export const settingsPanel: PanelSpec = {
           h += C('Move', 'Left thumb, anywhere low on the left. Push all the way to sprint');
           h += C('Look', 'Drag anywhere else. Pinch to zoom');
           h += C('Attack', 'The big button. Hold a bow or rifle to draw, drag from it to aim');
-          h += C('Skills', 'The cyan buttons. A third opens at level 6');
-          h += C('Overdrive', 'The gold button, when its ring is full. Opens at level 10');
+          h += C('Skills', 'The cyan buttons. A third opens at level 6. With a bow or rifle they share one: hold it for the other two');
+          h += C('Overdrive', 'The gold button over jump, in a fight once its ring is full. Opens at level 10');
           h += C('Roll · Jump', 'Roll through a hit. Jump again in the air');
           h += C('Target', 'Tap a robot, or the target button for the next. Hold it to let go');
           h += C('Aim · Reload', 'Aim pulls in close. Reload, or fire on empty');
-          h += C('Swap · Kit', 'The small buttons. Hold the weapon chip for the wheel');
+          h += C('Swap · Kit · Mount', 'One button over jump shows what the moment needs. Hold it, or a prompt, for the wheel');
           h += C('Menus', 'The glyph in the top corner');
         } else {
           h += C('Move', K('W', 'A', 'S', 'D') + ' · sprint ' + K('Shift') + ' · jump ' + K('Space'));
@@ -137,7 +137,7 @@ export const settingsPanel: PanelSpec = {
       },
     };
     const render = () => {
-      host.setTabs(TABS.map((t) => t.id === 'controls' ? { ...t, label: g.input.isTouch ? 'Touch' : 'Keys' } : t), tab);
+      host.setTabs(TABS.map((t) => t.id === 'controls' ? { ...t, label: g.hud.touchUi ? 'Touch' : 'Keys' } : t), tab);
       const top = host.body.scrollTop;
       host.body.innerHTML = `<div class="pn-setp" data-tab="${tab}">${pages[tab]()}</div>`;
       host.body.scrollTop = top;

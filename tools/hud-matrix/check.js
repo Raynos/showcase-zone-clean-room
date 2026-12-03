@@ -58,8 +58,8 @@
      * frame-rate digits. Then: pairs that overlap, boxes off screen, boxes in the unsafe bands
      * (notch, home indicator), boxes in the clear centre of a landscape or desktop screen (30 to
      * 70% of the width, 22 to 75% of the height), touch targets under 44 pt (40 for the edge chips
-     * and the bare glyphs, which carry a wider hit area), buttons closer than 8 pt, and a thumb
-     * cluster over its budget (7 in melee, 9 in the shooter stance; the two edge chips are apart).
+     * and the bare glyphs, which carry a wider hit area), buttons closer than 8 pt, and a
+     * thumb over its budget (7 buttons in every context: the cluster, the context seat and the prompt).
      */
     check() {
       const W = innerWidth, Hh = innerHeight, hud = window.game.hud, S = hud.safe, form = hud.layout.form;
@@ -185,8 +185,9 @@
           const a = btns[i], b = btns[j], gap = Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
           if (gap < 8) issues.push({ kind: 'tight', what: a.id + ' × ' + b.id, px: Math.round(gap) });
         }
-        const cap = hud.stance === 'shooter' ? 9 : 7;
-        if (cluster > cap) issues.push({ kind: 'budget', what: cluster + ' buttons in the cluster, the cap is ' + cap });
+        // the prompt has the context seat's turn while it shows: it counts as a thumb button
+        const ib = document.querySelector('.ibtn.on'), thumbs = cluster + chips + (ib && vis(ib) ? 1 : 0);
+        if (thumbs > 7) issues.push({ kind: 'budget', what: thumbs + ' thumb buttons (cluster, context seat, prompt), the cap is 7' });
       }
       return JSON.stringify({ layout: hud.layout.id, w: W, h: Hh, safe: S, ms: +hud.lastLayoutMs.toFixed(2), boxes: units.length, cluster, chips, touch, controls, ctx: hud.ctx, issues });
     },

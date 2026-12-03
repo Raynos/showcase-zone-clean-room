@@ -8,7 +8,7 @@ import { OVERDRIVE_LEVEL, SLOT3_LEVEL, WEAPONS } from '../data/weapons';
 import { BLAST_WALL } from '../world/layout';
 import { toggleView } from '../systems/view';
 import { icon } from './icons';
-import { formFor, OUTSIDE, pickLayout, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
+import { CTX_SEAT, formFor, OUTSIDE, pickLayout, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
 import { Notices, type MomentOpts, type TipOpts } from './notices';
 import { readMech } from './mechRead';
 import type { Mob } from '../systems/mobs';
@@ -89,6 +89,8 @@ const STEERS = new Set<ActionId>(['attack', 'fire', 'fire2']);
 const LEARNED = 3;
 /** health below this share shows the heal kit on the context seat */
 const HURT = 0.6;
+/** below this share the kit takes the context seat from a full Overdrive in a fight */
+const LOW = 0.35;
 const LEGACY_ID: Record<string, ActionId> = { potion: 'kit' };
 const ACT_IDS = Object.keys(ACT) as ActionId[];
 const IDX = Object.fromEntries(ACT_IDS.map((k, i) => [k, i])) as Record<ActionId, number>;
@@ -187,6 +189,8 @@ export class Hud {
     this.wheel = new QuickWheel(this.root);
     this.wheel.onFx = (k) => {
       const g = this.game;
+      // the fan is the only thing a thumb meets while it is open: the cluster under it steps back
+      if (k === 'open' || k === 'close') this.root.classList.toggle('wheel-on', k === 'open');
       if (k === 'open') { g.sfx('ui_open', { vol: 0.4 }); g.haptic(14); }
       else if (k === 'hot') g.haptic(6);
       else if (k === 'pick') { g.sfx('ui_click', { vol: 0.5 }); g.haptic(10); }
@@ -227,7 +231,9 @@ export class Hud {
     if (this.layout && this.layout.id !== L.id) this.releaseAll();
     this.layout = L;
     const sc = L.scale(this.w, this.h); this.kUi = sc.ui; this.kActs = sc.acts;
-    document.body.classList.toggle('desktop', !touch);
+    // key caps and hover looks follow the controls on screen, not the pointer last seen: a mouse on a window the size
+    // of a phone still gets the phone's touch layout, and a touch layout prints no keys (Esc, Space, E)
+    document.body.classList.toggle('desktop', form === 'desktop');
     for (const e of [this.hud, this.root]) { e.dataset.layout = L.id; e.dataset.form = form; e.dataset.stance = this.stance; }
     const r = this.probe.getBoundingClientRect();
     this.safe.t = r.top; this.safe.l = r.left; this.safe.r = Math.max(0, this.w - r.right); this.safe.b = Math.max(0, this.h - r.bottom);
@@ -410,9 +416,29 @@ export class Hud {
     // interact prompt
     this.ibtn = el('button', 'ibtn', `<span class="ii">${icon('interact', 20)}</span><span class="il"></span><small>E</small>`);
     this.ibtnLabel = this.ibtn.querySelector('.il')!; this.ibtnIcon = this.ibtn.querySelector('.ii')!;
-    this.ibtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.ibtn.classList.add('down'); g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); });
-    this.ibtn.addEventListener('pointerup', () => { this.ibtn.classList.remove('down'); g.input.release('interact'); });
-    this.ibtn.addEventListener('pointercancel', () => { this.ibtn.classList.remove('down'); g.input.release('interact'); });
+    // On a phone the prompt has the context seat's turn while it shows, so it does what the seat does: a tap (on
+    // release) is its own action, a hold opens the quick wheel. A mouse presses it at once.
+    let ihold = 0, iwheel = false, iptr = -1;
+    this.ibtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      // (releaseAll takes 'down' off on a change of layout: a new press is then welcome)
+      if (iptr !== -1 && this.ibtn.classList.contains('down')) return;
+      clearTimeout(ihold); ihold = 0;
+      iptr = e.pointerId; this.ibtn.classList.add('down');
+      if (this.layout.form === 'desktop') { g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); return; }
+      try { this.ibtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      iwheel = false;
+      ihold = window.setTimeout(() => { ihold = 0; if (iptr !== -1) { iwheel = true; this.openWheel(this.ibtn); } }, 300);
+    });
+    this.ibtn.addEventListener('pointermove', (e) => { if (e.pointerId === iptr && iwheel) this.wheel.move(e.clientX, e.clientY); });
+    const iup = (e: PointerEvent) => {
+      if (e.pointerId !== iptr) return;
+      iptr = -1; this.ibtn.classList.remove('down');
+      if (ihold) { clearTimeout(ihold); ihold = 0; if (e.type === 'pointerup') { g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); g.input.release('interact'); } return; }
+      if (iwheel) { iwheel = false; this.wheel.release(); return; }
+      g.input.release('interact');
+    };
+    this.ibtn.addEventListener('pointerup', iup); this.ibtn.addEventListener('pointercancel', iup);
     // every HUD button answers a press with a tick (the action buttons send their own)
     h.addEventListener('pointerdown', (e) => { const b = (e.target as Element | null)?.closest?.('button, .mini, .tracker'); if (b && !b.classList.contains('abtn')) g.haptic(8); }, true);
     S.prompt.appendChild(this.ibtn);
@@ -716,7 +742,7 @@ export class Hud {
       `<span class="face"></span><span class="ico"></span><i class="cd"></i>` +
       `<svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="47"/><circle class="val" cx="50" cy="50" r="47" pathLength="100"/></svg>` +
       (primary ? `<svg class="oda" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="48" pathLength="100"/><circle class="val" cx="50" cy="50" r="48" pathLength="100"/></svg>` : '') +
-      `<b class="cdt"></b><b class="cnt"></b><span class="en">${icon('bolt', 9, 2.8)}</span><span class="cap"></span><em class="key">${sp.key}</em><span class="tipn"></span>`);
+      `<b class="cdt"></b><b class="cnt"></b><span class="en">${icon('bolt', 9, 2.8)}</span><span class="cap"></span><em class="key">${sp.key}</em><span class="tipn"></span><span class="fanp"></span>`);
     b.dataset.act = id;
     const a: ActBtn = {
       id, root: b, ico: b.querySelector('.ico')!, cd: b.querySelector('.cd')!, cdt: b.querySelector('.cdt')!, cnt: b.querySelector('.cnt')!, ring: b.querySelector('.ring .val')!,
@@ -726,19 +752,8 @@ export class Hud {
     };
     b.style.display = 'none';
     const deny = () => { b.classList.remove('deny'); void b.offsetWidth; b.classList.add('deny'); };
-    const down = (e: PointerEvent) => {
-      e.stopPropagation(); e.preventDefault();
-      if (a.ptr !== -1) return;
-      a.ptr = e.pointerId; b.classList.add('down');
-      try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      g.haptic(8);
-      if (id === 'swap' && this.layout.form !== 'desktop') {
-        // the weapon chip: a tap swaps (on release), a hold opens the quick wheel under the thumb
-        a.wheel = false; a.sx = e.clientX; a.sy = e.clientY;
-        a.hold = window.setTimeout(() => { a.hold = 0; if (a.ptr !== -1) { a.wheel = true; this.openWheel(); } }, 300);
-        return;
-      }
-      // every press is heard: the action's own sound when it fires, a soft refusal when it cannot
+    // every press is heard: the action's own sound when it fires, a soft refusal when it cannot
+    const fire = () => {
       if (a.state === 'noenergy' || (a.state === 'cooldown' && (a.cdSec > 0.25 || (a.cdSec === 0 && a.cdQ > 4)))) { deny(); g.sfx('ui_deny', { vol: 0.35 }); }
       else if (!primary) g.sfx('ui_click', { vol: 0.3 });
       g.input.press(sp.btn);
@@ -746,11 +761,34 @@ export class Hud {
       if (sp.cls.includes('sk') || id === 'overdrive') {
         if (a.label && a.uses < LEARNED && a.state !== 'noenergy' && a.state !== 'cooldown') { a.uses++; g.state.setFlag(a.useKey, a.uses); this.caption(a.label); }
       }
+    };
+    /** a phone seat that holds more than itself: the context seat opens the quick wheel, the shooter's skill seat its fan */
+    const holds = (): 'wheel' | 'fan' | null => {
+      if (this.layout.form === 'desktop') return null;
+      if (CTX_SEAT.includes(id)) return 'wheel';
+      return this.layout.acts.fan?.at === id && this.riding === 'none' && this.fanItems().length ? 'fan' : null;
+    };
+    let held: 'wheel' | 'fan' | null = null;
+    const down = (e: PointerEvent) => {
+      e.stopPropagation(); e.preventDefault();
+      if (a.ptr !== -1) return;
+      a.ptr = e.pointerId; b.classList.add('down');
+      try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      g.haptic(8);
+      held = holds();
+      if (held) {
+        // a tap is the seat's own action (on release), a hold opens the rest under the thumb
+        const kind = held;
+        a.wheel = false; a.sx = e.clientX; a.sy = e.clientY;
+        a.hold = window.setTimeout(() => { a.hold = 0; if (a.ptr !== -1) { a.wheel = true; if (kind === 'fan') this.openFan(b); else this.openWheel(b); } }, 300);
+        return;
+      }
+      fire();
       if (STEERS.has(id)) { a.sx = a.lx = e.clientX; a.sy = a.ly = e.clientY; a.aim = false; }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== a.ptr) return;
-      if (id === 'swap') { if (a.wheel) this.wheel.move(e.clientX, e.clientY); return; }
+      if (held) { if (a.wheel) this.wheel.move(e.clientX, e.clientY); return; }
       if (!STEERS.has(id)) return;
       // past 8 px the finger holding the button steers the aim, as a drag on the view would
       if (!a.aim) {
@@ -765,13 +803,15 @@ export class Hud {
       if (e.pointerId !== a.ptr) return;
       e.stopPropagation();
       a.ptr = -1; b.classList.remove('down', 'steer');
-      if (id === 'swap' && this.layout.form !== 'desktop') {
+      if (held) {
+        held = null;
         if (a.hold) {
           clearTimeout(a.hold); a.hold = 0;
           if (e.type !== 'pointerup') return;
+          if (id !== 'swap') { fire(); g.input.release(sp.btn); }
           // with one weapon there is nothing to swap to: the chip is the wheel
-          if (this.actBase.swap && this.actBase.swap.state !== 'hidden') { g.sfx('ui_click', { vol: 0.3 }); g.input.press('swap'); g.input.release('swap'); }
-          else this.openWheel();
+          else if (this.actBase.swap && this.actBase.swap.state !== 'hidden') { g.sfx('ui_click', { vol: 0.3 }); g.input.press('swap'); g.input.release('swap'); }
+          else this.openWheel(b);
         } else if (a.wheel) { a.wheel = false; this.wheel.release(); }
         return;
       }
@@ -784,32 +824,63 @@ export class Hud {
   }
 
   // ---- quick wheel ----
-  /** The rare actions (docs/HUD.md): heal kit, mount, emote, chat, view. Only what the player has: no dead slots. */
+  /**
+   * The rare actions (docs/HUD.md): heal kit, mount, emote, chat, view, and in a fight whatever the
+   * context seat is not showing now (Overdrive, the swap). Only what the player has, and nothing the
+   * seat already shows or a fight refuses (Mount, Board): no dead slots.
+   */
   private wheelItems(): QuickItem[] {
     const g = this.game, st = g.state, inp = g.input, out: QuickItem[] = [];
     const tap = (b: Btn) => () => { inp.press(b); inp.release(b); };
+    const od = this.actBase.overdrive, seat = this.ctxNow, fight = this.ctx === 'fight';
+    if (fight && this.riding === 'none' && od && seat !== 'overdrive' && od.state !== 'hidden' && od.state !== 'locked' && (od.charge ?? 0) >= 0.995) out.push({ id: 'overdrive', icon: od.icon || 'star', label: od.label || 'Overdrive', run: tap('overdrive') });
+    const sw = this.actBase.swap, other = st.d.loadout[st.d.active ? 0 : 1];
+    if (seat !== 'swap' && sw && sw.state !== 'hidden' && other && WEAPONS[other]) out.push({ id: 'swap', icon: WEAPONS[other].kind, label: WEAPONS[other].name, run: tap('swap') });
     const kit = this.actBase.kit, kits = st.count('kit');
-    if (kits > 0) out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
+    if (kits > 0 && seat !== 'kit') out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
+    if (fight && this.riding === 'none') { this.wheelTail(out); return out; }
     const mo = this.actOver.mount, live = !!mo && mo.n >= this.actFrame;
-    if (live && !mo!.hidden) out.push({ id: 'mount', icon: mo!.icon ?? 'horse', label: this.riding !== 'none' ? (this.riding === 'board' ? 'Step off' : 'Dismount') : mo!.icon === 'board' ? 'Board' : 'Mount', off: !!mo!.off, run: tap('mount') });
+    if (live && !mo!.hidden && seat !== 'mount') out.push({ id: 'mount', icon: mo!.icon ?? 'horse', label: this.riding !== 'none' ? (this.riding === 'board' ? 'Step off' : 'Dismount') : mo!.icon === 'board' ? 'Board' : 'Mount', off: !!mo!.off, run: tap('mount') });
     // the hoverboard, as a second entry beside the horse once both can be called
     const bo = this.actOver.board;
     if (bo && bo.n >= this.actFrame && !bo.hidden && this.riding !== 'board' && !(live && !mo!.hidden && mo!.icon === 'board')) out.push({ id: 'board', icon: 'board', label: 'Board', off: !!bo.off, run: tap('board') });
+    this.wheelTail(out);
+    return out;
+  }
+  /** The wheel's last entries, always there: emote, chat, the view. */
+  private wheelTail(out: QuickItem[]) {
+    const g = this.game;
     if (this.chatApi) {
       out.push({ id: 'emote', icon: 'wave', label: 'Emote', run: () => this.chatApi!.emotes() });
       out.push({ id: 'chat', icon: 'chat', label: 'Chat', run: () => { this.chatApi!.open(); } });
     }
     out.push({ id: 'view', icon: 'eye', label: g.state.d.settings.view === 'first' ? 'Third person' : 'First person', run: () => { toggleView(g); } });
+  }
+  /** Open the wheel as a fan on the inward side of the context seat (or of the prompt that has its turn, or `from`). */
+  openWheel(from?: HTMLElement) {
+    const seat = from ?? (this.ctxNow ? this.acts[this.ctxNow].root : this.ibtn);
+    this.fanAt(seat, this.wheelItems());
+  }
+  private fanAt(from: HTMLElement, items: QuickItem[]) {
+    const r = from.getBoundingClientRect();
+    // (the prompt is a long pill: its thumb-side end, where the seat would be)
+    const right = r.left + r.width / 2 > this.w / 2, cx = r.width > r.height * 1.5 ? (right ? r.right - r.height / 2 : r.left + r.height / 2) : r.left + r.width / 2, cy = r.top + r.height / 2;
+    // the menu glyph is in the corner above the seat on a landscape phone: the fan stays clear of it
+    const hub = this.hub.getBoundingClientRect(), near = hub.width > 0 && Math.abs(hub.left + hub.width / 2 - cx) < 120;
+    this.wheel.open(cx, cy, right ? -1 : 1, items, near ? hub.bottom : 0);
+  }
+  /** The skills a held seat fans out (the shooter's one skill seat): slotted ones only, dim while they cannot be used. */
+  private fanItems(): QuickItem[] {
+    const out: QuickItem[] = [], inp = this.game.input;
+    for (const id of this.layout.acts.fan?.items ?? []) {
+      const s = this.actBase[id];
+      if (!s || s.state === 'hidden' || s.state === 'locked') continue;
+      const cool = s.state === 'cooldown' && (s.cdSec ?? 0) > 0.25;
+      out.push({ id, icon: s.icon, label: s.label, off: s.state === 'noenergy' || cool, count: cool ? Math.ceil(s.cdSec!) : undefined, run: () => { inp.press(ACT[id].btn); inp.release(ACT[id].btn); } });
+    }
     return out;
   }
-  /** Open the wheel as a fan on the inward side of the weapon chip. */
-  openWheel() {
-    const r = this.acts.swap.root.getBoundingClientRect();
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    // the menu glyph is in the corner above the chip on a landscape phone: the fan stays clear of it
-    const hub = this.hub.getBoundingClientRect(), near = hub.width > 0 && Math.abs(hub.left + hub.width / 2 - cx) < 120;
-    this.wheel.open(cx, cy, cx > this.w / 2 ? -1 : 1, this.wheelItems(), near ? hub.bottom : 0);
-  }
+  private openFan(from: HTMLElement) { this.fanAt(from, this.fanItems()); }
 
   /** Left-handed layout: buttons on the left, stick on the right. */
   setMirror(on: boolean) {
@@ -855,7 +926,24 @@ export class Hud {
       const a = this.acts[id], off = !seated.has(id) || !!A.hide?.includes(id);
       if (!seated.has(id) && a.root.parentElement !== this.actsEl) this.actsEl.appendChild(a.root);
       a.root.classList.toggle('no-seat', off);
+      a.root.classList.toggle('has-fan', A.fan?.at === id && !A.bar);
     }
+    this.fanSig = '';
+  }
+  private fanSig = '';
+  /** The held seat's pips: one per skill it fans out, lit while that skill can be used (a glance says a hold has something). */
+  private drawFan() {
+    const F = this.layout.acts.fan;
+    if (!F || this.layout.form === 'desktop') return;
+    let sig = '';
+    for (const id of F.items) {
+      const s = this.actBase[id];
+      if (s && s.state !== 'hidden' && s.state !== 'locked') sig += s.state === 'ready' || s.state === 'active' ? '1' : '0';
+    }
+    if (this.riding !== 'none') sig = '';
+    if (sig === this.fanSig) return;
+    this.fanSig = sig;
+    this.acts[F.at].root.querySelector('.fanp')!.innerHTML = [...sig].map((c) => `<i${c === '1' ? ' class="on"' : ''}></i>`).join('');
   }
 
   /**
@@ -879,31 +967,62 @@ export class Hud {
   }
   /**
    * Whether the moment shows this button (docs/HUD.md). A desktop's hotbar shows every unlocked
-   * action with its key; a phone shows the seven a fight needs and brings the rest in by context.
+   * action with its key; a phone shows seven at most, in every context: what the moment needs, with
+   * the rest one hold away (the context seat's wheel, the shooter's skill fan).
    */
   private gate(t: ActionSlot): boolean {
     if (t.state === 'hidden' || t.state === 'locked') return false;
     const desk = this.layout.form === 'desktop', id = t.id;
     if (desk) return true;
+    // the weapon chip, the kit, Mount and Overdrive take turns on one seat
+    if (CTX_SEAT.includes(id)) return id === this.ctxNow;
     if (this.riding !== 'none') {
-      // in the saddle: jump and dismount; on the board the two tricks and the flip as well
-      if (id === 'jump' || id === 'mount' || id === 'swap') return true;
+      // in the saddle: jump (and the context seat: dismount); on the board the two tricks and the flip as well
+      if (id === 'jump') return true;
       return this.riding === 'board' && (id === 'skill1' || id === 'skill2' || id === 'dodge');
     }
+    // the skills a held seat fans out have no button of their own
+    if (this.layout.acts.fan?.items.includes(id)) return false;
     switch (id) {
-      case 'overdrive': return (t.charge ?? 0) >= 0.995 || t.state === 'active';
-      case 'kit': return this.hpFrac < HURT && (t.count ?? 0) > 0;
-      case 'mount': return t.state !== 'cooldown' && !(this.hpFrac < HURT && this.game.state.count('kit') > 0);
       case 'fire2': return this.aiming;
+      // aiming down sights the other thumb fires, and jump steps aside for it
+      case 'jump': return !(this.aiming && this.stance === 'shooter');
       case 'reload': return t.state === 'active' || (t.count !== undefined && !!t.mag && t.count < t.mag);
       default: return true;
     }
+  }
+  /** what the context seat shows this frame; null while the interaction prompt has the turn */
+  private ctxNow: ActionId | null = 'swap';
+  /**
+   * The context seat's pick (docs/HUD.md, "The context seat"). The interaction prompt first: it is
+   * what the player walked up to, and while it shows the seat steps aside. Riding, the seat is
+   * Dismount. In a fight, Overdrive once it is full, unless health is low with a kit left; then the
+   * kit while hurt, then the weapon chip. Out of a fight the kit while hurt, then Mount, then the
+   * chip. What the seat is not showing is in the wheel a hold on it opens.
+   */
+  private ctxPick(): ActionId | null {
+    if (this.lastInteract) return null;
+    const n = this.actFrame, mo = this.actOver.mount, mount = !!mo && mo.n >= n && !mo.hidden;
+    if (this.riding !== 'none') return mount ? 'mount' : null;
+    const od = this.actBase.overdrive, kit = this.actBase.kit;
+    const odUp = !!od && od.state !== 'hidden' && od.state !== 'locked' && ((od.charge ?? 0) >= 0.995 || od.state === 'active');
+    const kits = !!kit && kit.state !== 'hidden' && kit.state !== 'locked' && (kit.count ?? 0) > 0;
+    const hurt = kits && this.hpFrac < HURT;
+    if (od?.state === 'active') return 'overdrive';
+    if (this.ctx === 'fight') {
+      if (hurt && this.hpFrac < LOW) return 'kit';
+      if (odUp) return 'overdrive';
+      return hurt ? 'kit' : 'swap';
+    }
+    if (hurt) return 'kit';
+    return mount && !mo!.off ? 'mount' : 'swap';
   }
   /** Draw the bar: the slots combat gave, with what `setAct` callers want laid over them. Every frame; unchanged buttons cost nothing. */
   private drawActs(dt: number) {
     const n = ++this.actFrame, t = this.actTmp, st = this.game.state;
     const od = this.actBase.overdrive, odCharge = od && od.state !== 'locked' && od.state !== 'hidden' ? clamp01(od.charge ?? 0) : -1;
     this.aiming = this.actBase.aim?.state === 'active';
+    this.ctxNow = this.ctxPick();
     for (const id of ACT_IDS) {
       const b = this.actBase[id], a = this.acts[id];
       let o = this.actOver[id];
@@ -935,6 +1054,7 @@ export class Hud {
       if (!this.gate(t)) t.state = 'hidden';
       this.applySlot(a, t, id === 'attack' || id === 'fire' ? odCharge : -1);
     }
+    this.drawFan();
     this.drawCast();
   }
   private applySlot(a: ActBtn, s: ActionSlot, od: number) {

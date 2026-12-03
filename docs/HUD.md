@@ -8,14 +8,17 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
 
 ## Principles
 
-1. **An action budget.** A phone's thumb cluster holds at most **seven**
-   buttons in melee: the primary, dodge, jump, up to three skills, and
-   Overdrive only while it is full. A level 1 hero sees five. The shooter
-   stance's cap is **nine**: fire, aim, dodge, jump, three skills, plus
-   reload and the left fire only while they apply; it sits at seven from
-   the hip with a full magazine. Two small chips on the edge (weapon,
-   context) are outside the cluster. The reference action RPGs run four to
-   seven; the phone shooters eight to nine.
+1. **An action budget.** A phone shows at most **seven** thumb buttons,
+   in every context, at every level, on foot and mounted. The count takes
+   in everything a thumb reaches in play: the cluster, the context seat
+   and the interaction prompt (the stick, the minimap, the menu glyph and
+   the chat glyph are not counted). Melee: the primary, dodge, jump, up to
+   three skills and the context seat. Shooter stance: fire, aim, dodge,
+   jump, one skill seat, the context seat, and reload while the magazine
+   is short; aiming down sights the left fire comes and jump steps aside.
+   Riding: jump and the context seat (and the board's two tricks and flip
+   in the park). A level 1 hero sees six. Nothing is taken off the phone:
+   what has no button now is one hold away (the wheel, the skill fan).
 2. **One primary button.** Attack (or Fire) is the only large, warm
    button: 72 pt, 18% of a landscape phone's height. Every other is 44 to
    52 pt. Nothing a thumb uses in a fight is under 44 pt.
@@ -53,11 +56,29 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
 Loadout (the third slot opens at level 6), as combat already has it. The
 cluster shows the slotted skills and nothing for an empty or locked slot.
 
+**The context seat.** One seat above jump, in reach of the thumb, shows
+whichever of four buttons the moment needs (`Hud.ctxPick`), as Genshin's
+one context button does:
+
+- the interaction prompt first: while a prompt shows, the seat steps
+  aside and the prompt has its turn (and its hold);
+- riding: Dismount or Step off;
+- in a fight: Overdrive once its meter is full (the kit instead while
+  health is under 35% with a kit left), else the heal kit while hurt,
+  else the weapon chip;
+- out of a fight: the heal kit while hurt, else Mount, else the chip.
+
+A tap is the button's own action, on release. A hold of a third of a
+second on the seat or on the prompt opens the quick wheel under the
+thumb, which carries what the seat is not showing. The cluster dims while
+the wheel is open.
+
 **Overdrive.** The meter is a thin gold arc round the primary button, so
 its progress is seen without a button. The Overdrive button exists only
-while the meter is full or the ultimate is running; it arrives on its own
-seat with a pop and a gold pulse. On a desktop it is a hotbar slot once it
-is unlocked, with the meter as its fill.
+while the meter is full or the ultimate is running, and it takes the
+context seat in a fight with a pop and a gold pulse; out of a fight a
+full meter waits on the arc. On a desktop it is a hotbar slot once it is
+unlocked, with the meter as its fill.
 
 **Heavy attack, counter, draw.** On the primary, as before: tap, hold,
 drag to steer. A counter window lights the primary and writes "Counter"
@@ -68,20 +89,25 @@ fight and a tap on a robot picks it. The frame at the top is the control:
 tap the target frame (or the boss bar) for the next target, hold it to let
 go. Tab still cycles.
 
-**Weapon swap and the quick wheel.** One chip on the thumb edge shows the
-other weapon. Tap swaps (on release). Hold for a third of a second opens
-the quick wheel under the thumb: Heal Kit, Mount, Board, Emote, Chat, View. Point
-at one and let go, or let go and tap one; a tap elsewhere closes it. With
-one weapon the chip shows three dots and a tap opens the wheel. The wheel
-holds only what the player has, and has no dead slots: no kit item with
-no kits, no mount before there is one to call. What a player does not
-have yet is the world's to offer (the stable's quest giver and her
+**Weapon swap and the quick wheel.** The weapon chip, on the context seat
+when nothing else needs it, shows the other weapon. Tap swaps (on
+release). A hold opens the quick wheel: in a fight Overdrive (when full
+and not on the seat) and the swap (as the other weapon's name) lead, then
+Heal Kit, Emote, Chat, View; out of a fight Heal Kit, Mount, Board,
+Emote, Chat, View, and the swap when the seat shows something else. Point
+at one, or slide onto it, and let go; or let go and tap one; a tap
+elsewhere closes it. With one weapon the chip shows three dots and a tap
+opens the wheel. The wheel holds only what the player has and has no
+dead slots: no kit item with no kits, no mount before there is one to
+call, nothing the seat already shows, no Mount or Board in a fight. Past
+five items the fan grows so its items never touch. What a player does
+not have yet is the world's to offer (the stable's quest giver and her
 marker), not a greyed button's.
 
 **Heal kit.** In the wheel while a kit is carried (dim when health is
-full or the kit is cooling). The kit button itself appears on the
-context seat beside the chip only while health is under 60% and a kit is
-left. Desktop: a hotbar slot, key H.
+full or the kit is cooling). The kit button itself takes the context
+seat only while health is under 60% and a kit is left (in a fight, under
+35% when Overdrive is full). Desktop: a hotbar slot, key H.
 
 **Mount.** In the wheel once there is a mount to call (the horse comes
 from Wren's job at the stable, the hoverboard from one finished Trick
@@ -90,8 +116,9 @@ the wall, out of a fight; never in the Training Vault or the arena. Mount
 is the horse once the whistle is learned, else the board; with both, the
 board is a second wheel entry, Board, beside Mount (no thumb seat of its
 own). The context seat shows Mount out of a fight when a mount can be
-called (the kit takes the seat when hurt), and as Dismount or Step off
-while riding. Desktop: hotbar, key X for Mount and key Z for the board.
+called (the kit takes the seat when hurt), and Dismount or Step off
+while riding; the swap is then in the wheel. Desktop: hotbar, key X for
+Mount and key Z for the board.
 
 **Emote, chat.** Emote is in the wheel and in the chat panel. Chat is one
 glyph in the stick-side bottom corner while exploring. Its last lines are
@@ -148,12 +175,15 @@ a conversation, a menu or a cutscene has the screen. Those rules are
 the zone's, not the lane's: `enclosed` and `screenBusy` in
 `systems/intro.ts`.
 
-**Shooter stance.** Fire is the primary. Aim, dodge and jump are
-permanent. Reload appears only while the magazine is short of full (the
-bow has none) and carries the magazine count. The left-thumb fire button
-appears only while aiming down sights, when the right thumb is busy on
-the view. Skills, the Overdrive rule, the chip and the context seat are as
-in melee, on the same seats, so nothing moves on a swap but the skills.
+**Shooter stance.** Fire is the primary. Aim and dodge are permanent;
+jump is too, except while aiming down sights, when the left-thumb fire
+button takes its turn (the right thumb is busy on the view). Reload
+appears only while the magazine is short of full (the bow has none) and
+carries the magazine count. The three skills share one seat, where the
+third skill sits in melee: a tap is the first skill, a hold fans out the
+other two with their names and cooldowns (slide onto one, or let go and
+tap). Two pips on the seat's rim say the other two are there, lit while
+each is ready. The context seat is as in melee, on the same seat.
 
 **Riding.** The cluster shows what a rider can do: jump, and on the board
 in the park its two tricks and the flip. The context seat is Dismount.
@@ -378,7 +408,14 @@ target's arrow and distance follow the words of the tracked quest's first
 objective ("Crate Mites broken 0/5 > 62 m", `hud.wayDock`). That line
 keeps the room for them whether they are there or not, so the quest's
 name is never cut and nothing re-wraps. A target in view keeps its
-marker in the world.
+marker in the world. The distance is one line centred under the marker;
+near the band's edge it hangs inward from the marker instead, so it
+never runs over the quest column nor off the screen.
+
+**Key caps follow the layout.** A key is printed (`Esc`, `Space`, `E`,
+the hotbar's keys, Settings' Keys page) only on the desktop layout
+(`body.desktop` is the form, not the pointer last seen). A mouse on a
+window the size of a phone gets the touch layout and no key caps.
 
 ## Panels
 
@@ -612,9 +649,9 @@ Offsets are points at scale 1 from the safe-area edge; the tables are in
 
 **Phone, landscape (874×402).** Thumb cluster in the bottom thumb-side
 corner: primary 72 pt at 108 in, 80 up; dodge and jump on the edge below
-and above it; three skills on an arc 50 pt each; Overdrive's seat above
-jump. Weapon chip and context seat (44 pt) at the top of thumb reach, 236
-up. Stick rests at 104, 92 on the other side and floats to wherever the
+and above it; three skills on an arc 50 pt each; the context seat above
+jump (52 in, 176 up: 44 pt for the chip, kit and mount, 50 for
+Overdrive). Stick rests at 104, 92 on the other side and floats to wherever the
 thumb lands in the left 42%. Health is a 200 pt bar at the bottom centre
 with the level beside it. Minimap 72 pt top corner on the stick side,
 frame rate beside it, quest line under it. Menu glyph top corner on the
@@ -623,11 +660,13 @@ corner. The interact prompt sits inward of the cluster at mid height.
 
 **Phone, portrait (402×874).** The same cluster, rebuilt for one thumb:
 primary 76 pt at 98 in, 100 up; nothing a fight needs is more than 210 pt
-from the bottom corner. Chips at 258 up. Stick at 92, 124. The top of the
+from the bottom corner. The context seat above jump at 46 in, 196 up.
+Stick at 92, 124. The top of the
 screen, out of thumb reach, holds what is only read: health top left
 under the island, quest line under it, minimap top right, the menu glyph
 beside it. Target frame under those. The interact prompt is on the thumb
-side above the chips. Buttons keep their point size on a small phone.
+side above the cluster (244 up). Buttons keep their point size on a
+small phone.
 
 **Desktop.** An MMO layout in its own right: a hotbar of 50 px square
 slots at the bottom centre in groups (attack and skills, then dodge, kit,
@@ -639,8 +678,10 @@ tracker (three quests) under it. Chat window bottom left. Micro menu
 bottom right with keys, scrip above it.
 
 **Shooter stance.** Phone: fire takes attack's seat, aim the inner arc
-seat, reload beside fire, skills move up one arc, the left fire appears
-above the stick while aiming. Desktop: the hotbar gains a first group of
+seat, reload beside fire, the one skill seat where the third skill sits
+in melee (`fan` in the table), the left fire above the stick while
+aiming. Skill 2 also has aim's seat, used only by the board's second
+trick when aim is gone. Desktop: the hotbar gains a first group of
 fire, aim and reload (LMB, RMB, R; skill 2 moves to key 2).
 
 **Left-handed.** Every slot's side is swapped and the cluster and stick
@@ -668,22 +709,39 @@ at level 1 counted two padlocked buttons. The old layouts also printed a
 name under every button, a weapon name plate and a framed frame-rate
 chip; none of those is drawn now.
 
+**Thumb buttons at level 20** (every weapon kind and skill, both mounts),
+counted at 402×874 and 874×402 on the worst case of each context: cluster,
+chips and the interaction prompt. Before is the two-chip layout above;
+after is the context seat. Shots: `docs/media/alignment/hud-budget-*.jpg`.
+
+| Context                       | Before | After |
+|-------------------------------|--------|-------|
+| Melee, exploring, OD full     | 9      | 7     |
+| Melee fight, hurt, OD full    | 9      | 7     |
+| Melee, at an interactable     | 10     | 7     |
+| Rifle fight from the hip      | 11     | 7     |
+| Rifle fight, aiming           | 12     | 7     |
+| Rifle aimed, at a prompt      | 13     | 7     |
+| Horse, riding lap, open board | 3      | 2     |
+| Trick session in the park     | 6      | 5     |
+| Dialogue                      | 0      | 0     |
+
 ## Where every old control went
 
 | Old control         | Phone                          | Desktop       |
 |---------------------|--------------------------------|---------------|
 | Attack, dodge, jump | Cluster                        | Hotbar, keys  |
-| Skills 1 to 3       | Cluster, if slotted            | Hotbar Q R T  |
+| Skills 1 to 3       | Cluster; shooter: one seat, fan| Hotbar Q R T  |
 | Locked skill, lock  | Not shown                      | Not shown     |
-| Overdrive           | Cluster, only when full        | Hotbar G      |
+| Overdrive           | Context seat, full, in a fight | Hotbar G      |
 | Target              | Tap or hold the target frame   | Tab           |
 | Heal kit            | Wheel; context seat when hurt  | Hotbar H      |
-| Swap                | The weapon chip                | Hotbar F      |
+| Swap                | Context seat (chip); wheel     | Hotbar F      |
 | Mount               | Wheel; context seat            | Hotbar X      |
 | Hoverboard          | Wheel (beside Mount)           | Hotbar Z      |
-| Weapon chip         | The same chip, now the button  | Hotbar F slot |
+| Weapon chip         | The context seat's default     | Hotbar F slot |
 | Fire                | Cluster primary                | Hotbar LMB    |
-| Left fire           | Only while aiming              | Not shown     |
+| Left fire           | Only while aiming (for jump)   | Not shown     |
 | Aim                 | Cluster                        | Hotbar RMB    |
 | Reload              | Cluster, magazine not full     | Hotbar R      |
 | Pack, Quests, Map   | Menu tray                      | Micro menu    |
@@ -742,14 +800,17 @@ value is news. `.hud` and `#ui` carry `data-form`, `data-stance`,
 `hud.setTargetState(...)` as before (`docs/COMBAT.md`). Combat describes
 every action it has; the HUD decides which the moment shows (`gate` in
 `hud.ts`): `locked` and `hidden` never, `target` never, and on a phone
-Overdrive only at full charge, the kit only when hurt, mount only out of
-a fight, reload only with `count < mag`, `fire2` only while `aim` is
-`active`. `label` is never printed on a button. `hud.setAct(id, {...})`
+one of Overdrive, the kit, mount and the swap on the context seat
+(`ctxPick`, `CTX_SEAT` in `layout.ts`), a layout's `fan` items only
+through their seat's hold, reload only with `count < mag`, `fire2` only
+while `aim` is `active` (and jump not then). `label` is never printed on
+a button. `hud.setAct(id, {...})`
 still overlays an icon, `off` or `hidden` for as long as it is called
 every frame (mounts use it).
 
 **Quick wheel.** `hud.wheel` is a `QuickWheel` (`ui/quick.ts`);
-`hud.openWheel()` opens it at the chip. Chat registers its items through
+`hud.openWheel()` opens it at the context seat (or the prompt that has
+its turn). The shooter's skill fan is the same wheel. Chat registers its items through
 `hud.chatApi = { open, emotes }`.
 
 **The quest column changes once.** `hud.setTracker(html)` takes the
@@ -773,7 +834,8 @@ the lane.
 **Testing.** `tools/hud-matrix.sh` stages twenty-four states at five sizes
 and checks overlaps, clipping, safe areas, the clear centre (the notice
 lane may reach 28% of the height under a target frame), touch sizes
-(44 pt; 40 for chips and glyphs), 8 pt between buttons, the budget, a
+(44 pt; 40 for chips and glyphs), 8 pt between buttons, the budget
+(seven thumb buttons, the prompt included), a
 fight's two feed lines, and that no system draws a toast, card or meter
 of its own.
 A control cut by a screen edge or lying partly outside the safe area

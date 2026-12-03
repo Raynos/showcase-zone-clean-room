@@ -16,12 +16,14 @@ export interface QuickItem {
   run: () => QuickItem[] | void;
 }
 const R = 102, ARC = 0.72, DEAD = 26;
+/** the fan's radius: 102 px, grown past five items so its 50 px items keep 4 px apart */
+const radius = (n: number) => (n < 2 ? R : Math.max(R, 27 / Math.sin((ARC * Math.PI) / (2 * (n - 1)))));
 
 export class QuickWheel {
   readonly root: HTMLElement;
   private name: HTMLElement;
   private items: QuickItem[] = []; private els: HTMLElement[] = [];
-  private cx = 0; private cy = 0; private ox = 0; private oy = 0; private dir = -1; private hot = -1;
+  private cx = 0; private cy = 0; private ox = 0; private oy = 0; private dir = -1; private hot = -1; private r = R;
   isOpen = false;
   /** a sound and a tick for the HUD to play: 'open', 'close', 'hot', 'pick', 'deny' */
   onFx: (kind: string) => void = () => {};
@@ -47,7 +49,8 @@ export class QuickWheel {
     // the fan is centred on the chip where it fits, and slid along the edge where it does not; the finger's
     // own start stays the origin its direction is read from
     this.ox = cx; this.oy = cy;
-    const reach = Math.sin(ARC * Math.PI / 2) * R + 34;
+    this.r = radius(items.length);
+    const reach = Math.sin(ARC * Math.PI / 2) * this.r + 34;
     // `top` is the bottom of whatever sits in the corner above the chip (the menu glyph): the fan's first item clears it
     this.cx = Math.max(24, Math.min(W - 24, cx)); this.cy = Math.max(reach + top, Math.min(H - reach, cy)); this.dir = dir;
     this.fill(items);
@@ -59,12 +62,13 @@ export class QuickWheel {
     for (const e of this.els) e.remove();
     this.els = [];
     const n = items.length, st = this.root.style;
-    st.setProperty('--qx', this.cx + 'px'); st.setProperty('--qy', this.cy + 'px');
+    this.r = radius(n);
+    st.setProperty('--qx', this.cx + 'px'); st.setProperty('--qy', this.cy + 'px'); st.setProperty('--qr', this.r + 'px');
     this.root.dataset.dir = this.dir < 0 ? 'l' : 'r';
     items.forEach((it, i) => {
       // a half circle on the inward side, top to bottom
       const a = n === 1 ? 0 : (-0.5 + i / (n - 1)) * Math.PI * ARC;
-      const x = this.cx + this.dir * Math.cos(a) * R, y = this.cy + Math.sin(a) * R;
+      const x = this.cx + this.dir * Math.cos(a) * this.r, y = this.cy + Math.sin(a) * this.r;
       const b = document.createElement('button');
       b.className = 'qw-i' + (it.off ? ' off' : '');
       b.innerHTML = `<span>${icon(it.icon, 22, 2.1)}</span>${it.count !== undefined ? `<b>${it.count}</b>` : ''}<small>${it.label}</small>`;
@@ -82,7 +86,9 @@ export class QuickWheel {
     // the item the finger points at from where it started; it need not travel all the way there
     const dx = x - this.ox, dy = y - this.oy;
     let hot = -1;
-    if (Math.hypot(dx, dy) > DEAD) {
+    // a finger that has slid onto an item picks that item; short of one, the direction it moved in does
+    this.els.forEach((e, i) => { if (Math.hypot(x - parseFloat(e.style.left), y - parseFloat(e.style.top)) < 30) hot = i; });
+    if (hot < 0 && Math.hypot(dx, dy) > DEAD) {
       const a = Math.atan2(dy, dx);
       let best = 0.42;
       this.els.forEach((e, i) => {

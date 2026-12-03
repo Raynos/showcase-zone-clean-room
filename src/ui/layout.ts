@@ -56,7 +56,18 @@ export interface Cluster {
   bar?: ActionId[][];
   /** buttons this layout never shows, whatever the bar says */
   hide?: ActionId[];
+  /**
+   * One seat that holds more than its own button: a tap is `at`, a hold opens the others as a fan under the
+   * thumb. The others get no button on foot (a seat of theirs is only for the board's tricks).
+   */
+  fan?: { at: ActionId; items: ActionId[] };
 }
+/**
+ * A phone's context seat (docs/HUD.md): the weapon chip, the heal kit, Mount and Overdrive take turns on one
+ * seat, whichever the moment needs (`Hud.ctxPick`). A hold on it opens the quick wheel, which has the rest.
+ */
+export const CTX_SEAT: ActionId[] = ['overdrive', 'kit', 'mount', 'swap'];
+const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['kit', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
 export type Form = 'portrait' | 'landscape' | 'desktop';
 export type Stance = 'melee' | 'shooter';
 export interface Layout {
@@ -87,9 +98,9 @@ const NEVER: ActionId[] = ['target'];
  * the bottom centre between the thumbs, chat a glyph in the stick-side bottom corner.
  *
  * The cluster, from the thumb-side bottom corner: the primary under the thumb's rest; dodge in
- * the corner and jump above it on the edge; the skills on an arc inward of the primary; Overdrive
- * (only when charged) above jump; the weapon chip and the context seat (heal kit, mount) at the
- * top of the reach.
+ * the corner and jump above it on the edge; the skills on an arc inward of the primary; the
+ * context seat (weapon chip, heal kit, mount or Overdrive, one at a time) above jump. Seven
+ * buttons at most, the interaction prompt included: it takes the context seat's turn.
  */
 const LAND: Layout = {
   id: 'landscape', form: 'landscape',
@@ -122,8 +133,7 @@ const LAND: Layout = {
     seats: [
       ['attack', 108, 80, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
       ['skill1', 196, 52, 50], ['skill2', 172, 120, 50], ['skill3', 116, 160, 50],
-      ['overdrive', 52, 176, 50],
-      ['swap', 30, 236, 44], ['kit', 86, 240, 44], ['mount', 86, 240, 44],
+      ...ctxSeat(52, 176),
     ],
     hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
   },
@@ -133,20 +143,22 @@ const LAND: Layout = {
 /**
  * Shooter stance, after the mobile shooters' defaults less the stances this game does not have:
  * fire where attack was, aim low and inward of it (the thumb slides between the two), reload on
- * the arc only while the magazine is short, dodge and jump where they always are. The skills move
- * up one arc. The other thumb's fire button shows only while aiming.
+ * the arc only while the magazine is short, dodge and jump where they always are. The three skills
+ * share one seat where the third skill sits in melee: a tap is the first, a hold fans out the other
+ * two. The other thumb's fire button shows only while aiming, and jump steps aside for it then.
+ * Skill 2's seat (aim's) is only for the board's second trick, when aim is gone.
  */
 const LAND_SHOOT = derive(LAND, 'landscape-shooter', {
   acts: {
     seats: [
       ['fire', 108, 80, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
       ['aim', 196, 52, 52], ['reload', 172, 120, 44],
-      ['skill1', 116, 160, 46], ['skill2', 52, 176, 46], ['skill3', 168, 194, 46],
-      ['overdrive', 144, 250, 48],
-      ['swap', 30, 236, 44], ['kit', 86, 240, 44], ['mount', 86, 240, 44],
+      ['skill1', 116, 160, 50], ['skill2', 196, 52, 50],
+      ...ctxSeat(52, 176),
     ],
     far: [['fire2', 40, 196, 48]],
     hide: [...NEVER, 'attack'],
+    fan: { at: 'skill1', items: ['skill2', 'skill3'] },
   },
 });
 
@@ -179,15 +191,15 @@ const PORTRAIT: Layout = {
     boss: { at: 'tc', y: 120, w: -28 },
     timer: { at: 'tc', y: 166, cls: 'small' },
     banner: { at: 'tc', y: 122, w: -44 },
-    prompt: { at: 'br', x: 12, y: 296, acts: true },
+    // over the cluster on the thumb side; while it is up it is the context seat's turn (the seat steps aside)
+    prompt: { at: 'br', x: 12, y: 244, acts: true },
     cast: HIDE, bar: HIDE, micro: HIDE,
   },
   acts: {
     seats: [
       ['attack', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
       ['skill1', 184, 62, 50], ['skill2', 168, 132, 50], ['skill3', 112, 184, 50],
-      ['overdrive', 46, 196, 50],
-      ['swap', 30, 258, 44], ['kit', 86, 262, 44], ['mount', 86, 262, 44],
+      ...ctxSeat(46, 196),
     ],
     hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
   },
@@ -198,12 +210,12 @@ const PORTRAIT_SHOOT = derive(PORTRAIT, 'portrait-shooter', {
     seats: [
       ['fire', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
       ['aim', 184, 62, 52], ['reload', 168, 132, 44],
-      ['skill1', 112, 184, 46], ['skill2', 46, 196, 46], ['skill3', 166, 208, 46],
-      ['overdrive', 146, 266, 48],
-      ['swap', 30, 258, 44], ['kit', 86, 262, 44], ['mount', 86, 262, 44],
+      ['skill1', 112, 184, 50], ['skill2', 184, 62, 50],
+      ...ctxSeat(46, 196),
     ],
     far: [['fire2', 38, 250, 48]],
     hide: [...NEVER, 'attack'],
+    fan: { at: 'skill1', items: ['skill2', 'skill3'] },
   },
 });
 
