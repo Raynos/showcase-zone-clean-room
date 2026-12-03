@@ -286,6 +286,22 @@ ${STORY_GLSL}`)
     float lm = smoothstep(0.0, 0.08, leafy - mix(0.8, 0.22, st.a)) * (1.0 - rw);
     alb = mix(alb, lt.rgb * 1.1, lm); gTerrR = mix(gTerrR, 0.85, lm);
   }
+  // The Slagworks: ash trodden pale, rusty clinker lying in drifts, and cinder haul roads worn dark between
+  // the ladle cars with a rut down each side. Shapes tens of metres across, so the floor reads from a phone.
+  float works = smoothstep(121.0, 127.0, vWPos.x) * (1.0 - smoothstep(243.0, 249.0, vWPos.x)) * (1.0 - smoothstep(73.0, 79.0, abs(vWPos.z))) * (1.0 - rw);
+  if (works > 0.001) {
+    vec3 w1 = texture2D(uNoise, vWPos.xz * 0.0085 + 0.31).rgb;
+    vec2 w2 = texture2D(uNoise, vWPos.zx * 0.034 + 0.13).rg;
+    float lum = dot(alb, vec3(.3, .55, .15));
+    float clinker = smoothstep(0.5, 0.58, w1.g + (w2.x - 0.5) * 0.2);
+    vec3 ground = mix(lum * vec3(1.24, 1.17, 1.06) + 0.03, lum * vec3(1.18, 0.66, 0.44), clinker * 0.85);
+    float d = abs(w1.r - 0.5 + (w2.y - 0.5) * 0.015);
+    float road = 1.0 - smoothstep(0.014, 0.022, d);
+    float rut = 1.0 - smoothstep(0.0015, 0.004, abs(d - 0.009));
+    ground = mix(ground, lum * vec3(0.46, 0.45, 0.48), road * 0.88) * (1.0 - rut * 0.38 * road);
+    alb = mix(alb, ground, works);
+    gTerrR = mix(gTerrR, mix(gTerrR, 0.6, road), works);
+  }
   // The Arc Field: sand the coils have fused to slate glass. Pale where it is clean, burnt dark in
   // drifts, and scarred by strikes: thin bright veins that wander and fork. Big shapes only, so it
   // holds at phone size; it is smoother than any earth, so it takes the sky and the coils' light.
