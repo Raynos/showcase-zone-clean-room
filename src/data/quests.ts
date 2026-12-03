@@ -90,6 +90,12 @@ export const QUESTS: QuestDef[] = [
     intro: ['The beacons are ready. Four of them, one on each side of the yard. When they are lit, the storm grid holds and the weather stays ours.', 'The moment I throw this switch the grid drops and the storm comes in. It will not lift until all four are burning. Ready?'],
     mid: 'Light the four storm beacons: north road, south road, the lake shore and the Slagworks ridge.', outro: ['Listen. No thunder. You did that.'],
     objectives: [{ on: 'use:beacon', n: 4, text: 'Storm beacons lit' }], onAccept: 'storm_start', onDone: 'storm_end' }),
+  // the quarry dungeon up the Plumb Heights' west cliff (world/workings.ts), from the Benchmark Camp surveyor
+  Q({ id: 'q_workings', tier: 2, name: 'The High Workings', giver: 'quest_b3', level: 8, xp: questXp(8, 0.12), scrip: 450, items: [['core', 1]],
+    intro: ['Look up at the west cliff, behind the camp. There is a quarry cut high in the rock, the High Workings. Its hoist still runs. Nobody up there has drawn a wage in a year.', 'Climb to the mouth: a board at the foot marks the way, a scramble and then a ladder. Ride the cage up, work the hoist, mind the benches, and stop whatever is running that crane.'],
+    mid: 'The High Workings: climb the west cliff to the mouth (the board at its foot marks the way), ride the cage up, and bring down whatever runs the crane.',
+    outro: ['A counterweight. Of course it was. Everything up there was balanced against something.', 'The crane is still. I will put that on the survey.'],
+    objectives: [{ on: 'flag:hw_in', n: 1, text: 'Climb to the cliff mouth' }, { on: 'flag:hw_clear', n: 1, text: 'Bring down the Counterweight' }] }),
   // ---------------- tier 3: Warden-Captain Brask ----------------
   Q({ id: 'q_row', tier: 3, name: 'Rivet Row', giver: 'quest3', level: 13, requires: ['q_vault'], xp: questXp(13, 0.13), scrip: 700,
     intro: ['Ines says you are certified. We will see. Rivet Row is a firing line: Riveters walk their shots onto you. Keep moving.', 'Fourteen Riveters.'],
