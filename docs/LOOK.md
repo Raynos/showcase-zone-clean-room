@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-three experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-four experiments by judgment |
 | 6. Blind critic | three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -102,6 +102,7 @@ phone size without being told where to look.
 | 21 | Warm pools on cool ground (critic round 3, item 4) | The board park's twelve flood pools are warm (`0xffd49a`, not near-white), half again as strong and 17 m across in place of 20 (`src/world/west/nightlights.ts`). Experiment 15 changed the pools' shape; the moonlight still drowned them. | Yes. The slab now has warm ground under each mast and moonlit blue between (`media/remaster/park-floods-before-after.jpg`: before, after, then standing in a pool). From the critic's camera the middle of the slab is still blue; the pools show at its sides. |
 | 22 | Used ground on the plain pads (row 12's leftover) | The Weapon Range and the Climb Yard get the Slagworks' approach, in the ground material: damp earth beside dry, trodden tracks that wander between the fittings, a scuffed ring at the dummies and the target rush, chalk dust at the foot of the climbing towers (`src/world/terrain.ts`, `used`). | Partly. The sand now has two tones and dark tracks across it (`media/remaster/pad-ground-before-after.jpg`: range before and after, climb yard before and after). The tracks follow noise, not the routes between the fittings, and the pads are still open ground. |
 | 23 | Real ledges, above reach only (critic round 3, item 1; owner's yes) | The east half's ground is stepped into 11 m beds wherever a player cannot come to stand, in the walked heights themselves, so what is drawn is what is collided with (`src/world/ledges.ts`). Reach is measured by a flood over the height grid with the hero's own footing rule; after the cut the flood is run again and anything newly reachable is put back. It replaces experiment 19's drawn-only steps. Drops, hunts and wandering adventurers now ask the same reach before they pick ground. | Partly. 2,650 grid vertices are stepped and none became reachable. The upper parts of the mountains now break into faces (`media/remaster/ledges-before-after.jpg`). Their lower flanks did not change: at 36 to 46 degrees a hero can walk them, so by the owner's rule they stay as they are. |
+| 24 | Eye whites in shade (critic round 3, item 2, second approach) | The residents' eye white is painted darker, most under the upper lid and round its rim (`art/people/base.py`, `face_post`; `folk` rebuilt). Experiment 20 moved the gaze and the lids; this changes the eye itself. | Partly. The iris is no longer ringed in bright white and the eye sits in its socket (`media/remaster/eye-whites-before-after.jpg`). The eye is still a shallow ball with painted lids. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 

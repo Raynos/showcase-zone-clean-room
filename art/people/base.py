@@ -1283,5 +1283,8 @@ def face_post(rgba, gb, cover, iris_radius=anatomy.IRIS_RADIUS):
     corner = np.clip((np.abs(sx)-.46)/.46,0,1)**1.4
     upper = np.clip((sy+.06)/.66,0,1)
     scleral_tone = np.array([.92,.91,.88]) - corner[:,None]*[.055,.21,.19]
-    out[..., :3][sclera] *= scleral_tone * (1-.18*upper[:,None])
+    # An eye white is never white in a face: the lids shade it, most under the upper one and
+    # round its rim, so the eye sits in its socket and the iris is not ringed in bright white.
+    rim = np.clip((np.hypot(sx,sy)-.5)/.5,0,1)
+    out[..., :3][sclera] *= scleral_tone * (.86*(1-.44*upper)*(1-.26*rim))[:,None]
     return out
