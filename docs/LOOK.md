@@ -14,7 +14,7 @@ before and after and one line here saying whether it did.
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifteen experiments by judgment |
 | 6. Blind critic | two rounds run, not passed (below) |
-| 7. Fit the phone | not run: no phone to measure on |
+| 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
 ### The look in ten lines
@@ -175,6 +175,28 @@ the HUD's target frame by design; 1, which is a model job (row 7); 2
 and 5, which are the form of rock and hill and belong with the
 foothill item above. Step 6 is not passed: a critic still finds five
 hunt-list items in twelve frames.
+
+### Draw cost against the baseline (2026-12-02)
+
+Step 7 needs a phone and none was used. What can be said from a
+desktop browser at 402 × 874, phone tier: the renderer's own counters
+for one frozen frame, the baseline commit `cc07981` served beside the
+current build, same scene, same method.
+
+| Frame | Calls | Triangles | Programs |
+|---|---|---|---|
+| 05 dialogue | 150 → 153 | 942k → 952k | 119 → 116 |
+| 06 town night | 115 → 115 | 795k → 809k | 120 → 114 |
+| 08 fields fight | 134 → 135 | 624k → 634k | 122 → 117 |
+| 11 Plumb Heights | 90 → 88 | 427k → 431k | 120 → 114 |
+| 17 storm beacon | 250 → 250 | 1,130k → 1,141k | 127 → 124 |
+| Physics yard, night | 98 → 101 | 390k → 404k | 118 → 113 |
+| Board park, night | 104 → 105 | 503k → 526k | 118 → 114 |
+| Climb yard, night | 94 → 94 | 415k → 427k | 120 → 115 |
+
+Draw calls held (three more at most), triangles rose 1 to 4 per cent
+and no shader program was added. This says the round did not add
+cost; it does not say the game holds 60 fps on a phone.
 
 ## The rules
 

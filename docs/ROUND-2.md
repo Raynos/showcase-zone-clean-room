@@ -70,7 +70,7 @@ The manual is an experiment. This is how far its loop got.
 | 5. Stage 0 | Tried, not adopted |
 | 5. Techniques | Fifteen experiments: 8 yes, 3 partly, 4 no |
 | 6. Blind critic | Two rounds run; not passed |
-| 7. Fit the phone | Not run: no phone |
+| 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
 
 **Stage 0** (the newer renderer). A measured spike drew the room's
@@ -111,6 +111,11 @@ Frame 06 (town at night) is warmer and still bluer and emptier than
 its target. Frames 05, 08, 11 and 17 changed only in lettering and
 Odell's model. Frame 11 (Plumb Heights) is the furthest from its
 target: flat front light, bare foreground, an empty middle distance.
+
+**Cost.** Against the baseline commit, on eight frames in a desktop
+browser at phone size: draw calls within three, triangles up 1 to 4
+per cent, no new shader program (`LOOK.md`, "Draw cost against the
+baseline"). Frame rate on a phone was not measured.
 
 ## What needs a decision
 
