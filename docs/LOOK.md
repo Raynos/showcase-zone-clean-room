@@ -13,7 +13,7 @@ before and after and one line here saying whether it did.
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-nine experiments by judgment |
-| 6. Blind critic | twenty-two rounds run, not passed (below) |
+| 6. Blind critic | twenty-three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -720,6 +720,45 @@ cheeks, which this model has no bones for.
 Acted on: 3 (experiment 77) and 4 (experiment 78). Item 1 was tried
 (experiment 79) and reverted. Items 2 and 5 are where the camera
 stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 23 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+77 to 79. Two of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes ahead, lips barely apart | Yes, doll eyes |
+| 2 | Crate Fields fight | The mite's bar hangs on a cliff, far from it | No |
+| 3 | Board park bowl | The near wall hides the riding surface | No |
+| 4 | Slagworks floor | Big folded faces, nothing between ridge and scratch | Yes, facets |
+| 5 | First frame | Uprights and wires cut up the far butte | No |
+
+Best two, a twenty-third time: the town gate at night and the storm
+beacon.
+
+What moved: the regulator is off the list. Nothing else.
+
+Nothing acted on, and the rounds stop here. Two systems now swing
+between opposite complaints, round after round:
+
+- **The cliff over the works.** With rock beds on it, the critic sees
+  their straight edges (sharp or triangular planes, rounds 17, 19
+  and 22). Before they went on it named the wall's plain form
+  (rounds 3 and 4), and with most of them off again it sees no
+  middle scale (this round). Experiment 77's picture shows both
+  states.
+- **Odell's close-up.** Lids up: glassy. Lids down: slits. Mouth
+  shut: slack. Mouth parted: barely apart. Named in all twenty-three
+  rounds, after eighteen experiments on it.
+
+A critic asked for five giveaways finds five, and on these two frames
+it has a complaint for either state. Which state is right is a call
+for the owner's eye on the board (step 8), not for another round.
+The three it names every round and that were left are where the
+camera stands: the fight's ring and bar, the bowl's near wall, the
+uprights across the first frame.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

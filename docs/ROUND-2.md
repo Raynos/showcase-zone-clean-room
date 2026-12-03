@@ -73,7 +73,7 @@ The manual is an experiment. This is how far its loop got.
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
 | 5. Techniques | Seventy-nine experiments: 40 yes, 32 partly, 7 no |
-| 6. Blind critic | Twenty-two rounds run; not passed |
+| 6. Blind critic | Twenty-three rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
 
