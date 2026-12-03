@@ -246,9 +246,9 @@ closed question.
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |
 | D14 | Keep the camera's swing as built | Closed |
-| D15 | Ranged skills 2 and 3: a board of the options | Owed |
+| D15 | Ranged HUD: research and a board of variants | In hand |
 | D16 | Target bar: half width for common enemies | Done |
-| D17 | Phone pass: the owner tests; a checklist is owed | Owed |
+| D17 | Phone pass: the owner tests, by `PHONE-CHECK.md` | With owner |
 | D18 | Delete the unused Odell model files | Done |
 
 - **D6 to D8** are the one exception to "everything on `main`": the
