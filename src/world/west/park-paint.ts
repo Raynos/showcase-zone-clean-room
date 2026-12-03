@@ -15,23 +15,23 @@ import { PARK } from './kitB';
  * Paint is 2 cm of flat colour on the slab with no collider: the board rides straight over it.
  * Nothing is laid on the stone transfer road (z 177.65 to 181.48), the pipe or the bowl.
  */
-const CREAM = 0xe6dcc4, ORANGE = 0xc2733a, TEAL = 0x4f7f80, TH = 0.02;
-const PAINT = { layer: T.FLAT, col: 'none' } as const;
+export const CREAM = 0xe6dcc4, ORANGE = 0xc2733a, TEAL = 0x4f7f80, TH = 0.02;
+export const PAINT = { layer: T.FLAT, col: 'none' } as const;
 
 /** Dashes along x from x0 to x1 (x0 > x1: the lines run west). */
-function dashes(g: Geo, y: number, x0: number, x1: number, z: number, color: number, w = 0.16, len = 1.4, gap = 1.6, skip: Array<[number, number]> = []) {
+export function dashes(g: Geo, y: number, x0: number, x1: number, z: number, color: number, w = 0.16, len = 1.4, gap = 1.6, skip: Array<[number, number]> = []) {
   for (let x = x0; x - len >= x1; x -= len + gap) {
     if (skip.some(([a, b]) => x - len < a && x > b)) continue;
     g.box(len, TH, w, { at: [x - len / 2, y + TH / 2, z], color, ...PAINT });
   }
 }
 /** A chevron on the floor pointing west, its tip at (x, z). */
-function chevron(g: Geo, y: number, x: number, z: number, color: number, s = 1) {
+export function chevron(g: Geo, y: number, x: number, z: number, color: number, s = 1) {
   for (const side of [-1, 1])
     g.box(1.25 * s, TH, 0.2 * s, { at: [x + 0.42 * s, y + TH / 2, z + side * 0.42 * s], rot: [0, -side * 0.78, 0], color, ...PAINT });
 }
 /** A hatched rectangle: a border and diagonal bars. */
-function hatch(g: Geo, y: number, x0: number, x1: number, z0: number, z1: number, color: number) {
+export function hatch(g: Geo, y: number, x0: number, x1: number, z0: number, z1: number, color: number) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
   for (const s of [-1, 1]) {
     g.box(w, TH, 0.14, { at: [cx, y + TH / 2, cz + s * d / 2], color, ...PAINT });

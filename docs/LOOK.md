@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirteen experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fourteen experiments by judgment |
 | 6. Blind critic | one round run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -92,6 +92,7 @@ phone size without being told where to look.
 | 11 | A stand of trees to measure a hillside by (30) | The foothill firs doubled to 2,100 and allowed on steeper faces, to give the pale hill behind the board park a size | No. The hill a player sees there is the zone's own rim, not the foothills behind it; 80k triangles bought nothing in four views. Reverted. The rim's rock face is the open item. |
 | 12 | Beds and joints on a rock face (27) | Stronger beds and water streaks in the terrain's rock, then crisp seams and joints on every foothill face (the north wall has them and reads well) | No, twice: the before and after frames could not be told apart. Reverted. The pale hill west of the board park is a 40° turf slope in the foothill mesh seen through haze: it has no rock face to band. It needs form (benches and cliff bands in the foothills' height function), not paint. |
 | 13 | Dressing the open floor (row 12) | Cold slag spills on the Slagworks floor: flat dark plates with orange cracks, clinker and burnt ground under each, 70 and then 150 of them, no colliders | No, twice. Three fixed cameras could not be told apart from before; from a player's eye height a flat mark 15 m away is a few pixels tall. That floor's middle distance is already dense with ladles and heaps: the bare part is the terrain surface underfoot, a ground-material matter. Reverted. |
+| 14 | Paint on a bare plate (row 12, critic 4) | The Physics Yard's plate: a bracketed bay per heavy crate, a dashed lane to each crate plate, a keep-clear box at the gate, a metre ruler down the south edge and a survey cross every five metres (`src/world/west/yard-paint.ts`) | Partly. Standing on it, yes: the lanes point at the puzzle and the ruler gives the plate a size. From the critic's camera at the entrance, three crosses and thin brackets; the first round at 10 cm line width showed nothing at all, so lines went to 14 to 18 cm (`media/remaster/yard-paint-before-after.jpg`). |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 

@@ -36,9 +36,9 @@ What "partial" leaves open:
   save, right-click aim with a real mouse, and shots in `media/`.
 - **Row 7.** Odell is on the cast model. The shared faces and
   shoulders are still plain next to Rook.
-- **Row 12.** The vault's chambers and the hoverboard park are
-  dressed. The Titan lift, the Slagworks floor and the course backs
-  are not.
+- **Row 12.** The vault's chambers, the hoverboard park and the
+  Physics Yard's plate are dressed. The Titan lift, the Slagworks
+  floor (one try, no gain) and the course backs are not.
 - **Row 3.** The riding-course gate post did not reproduce in eight
   headings and was left alone.
 
@@ -53,6 +53,7 @@ Shots, same camera before and after:
 | 11 | `media/remaster/night-west-before-after.jpg` |
 | 12 | `media/remaster/vault-rooms-before-after.jpg` |
 | 12 | `media/remaster/park-paint-before-after.jpg` |
+| 12 | `media/remaster/yard-paint-before-after.jpg` |
 | 13 | `media/alignment/ending-card-402.jpg` |
 | 14 | `media/alignment/supply-drop-402.jpg` |
 
@@ -67,7 +68,7 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Thirteen experiments: 7 yes, 2 partly, 4 no |
+| 5. Techniques | Fourteen experiments: 7 yes, 3 partly, 4 no |
 | 6. Blind critic | One round run; not passed |
 | 7. Fit the phone | Not run: no phone |
 | 8. Proof | Board published to the owner; not signed |
@@ -96,8 +97,9 @@ Each was reverted.
 
 **The blind critic's five**, from twelve current frames: the pale hill
 behind the board park has no size; the fight HUD swamps a small robot;
-Odell has doll eyes; the physics yard is bare plate at night; the
-combat chamber's sand read as an insert (fixed). The first is the top
+Odell has doll eyes; the physics yard is bare plate at night (now
+painted, a partial gain); the combat chamber's sand read as an insert
+(fixed). The first is the top
 open graphics item: that hill is a 40° turf slope in the foothill mesh
 and needs form, not paint.
 

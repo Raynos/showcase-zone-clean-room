@@ -78,7 +78,8 @@ bronze, silver and gold medal:
 - **The Weapon Range:** practice dummies, long ranged lanes and
   Target Rush against the clock.
 - **The Physics Yard:** pressure plates that open a gate, crates,
-  see-saws and a ball run, and the Lock-up Puzzle.
+  see-saws and a ball run, and the Lock-up Puzzle. Its plate is
+  painted with a lane to each crate plate and a metre ruler.
 - **The Riding Course:** a track round the lake on horseback, twelve
   rings, four fences and a lap timer.
 - **The Movers Run:** moving platforms, lifts and conveyors.

@@ -172,8 +172,12 @@ it paid off, and carry on by judgment where a step fails.
     paint: a dashed jump line and rail line with chevrons, hatched
     boxes at the turn-around walls, each line's name stencilled where a
     rider drops in (`src/world/west/park-paint.ts`,
-    `media/remaster/park-paint-before-after.jpg`). Open: the Titan
-    lift, the Slagworks floor, the course backs.
+    `media/remaster/park-paint-before-after.jpg`). The Physics Yard's
+    plate carries a bay per heavy crate, a lane to each crate plate, a
+    metre ruler and survey crosses (`src/world/west/yard-paint.ts`,
+    `media/remaster/yard-paint-before-after.jpg`). Cold slag spills on
+    the Slagworks floor were tried twice and did not show; reverted.
+    Open: the Titan lift, the Slagworks floor, the course backs.
 13. **An ending that lands.** Handing in Cratefall plays a zone-complete
     card with fanfare and the run's numbers, with Rook standing clear
     of Brask.
