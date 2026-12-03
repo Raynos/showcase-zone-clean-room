@@ -259,11 +259,14 @@ def hats(m):
     opt(m, 'hatHardhat', 'head')
     m.mat(slot='accent', surf='paint', metal=0.1, rough=0.5, emit=0, texel=1.2, lod=1)
     m.push(at=(0, HC + 0.062, -0.004), rot=(-0.07, 0, 0))
-    R = [(0.006, 0.177, 0.197), (0.05, 0.176, 0.196), (0.094, 0.160, 0.180), (0.132, 0.126, 0.144), (0.157, 0.072, 0.086), (0.166, 0.026, 0.032)]
-    m.loft([B.ell(y, rx, rz, seg=14, p=2.15) for y, rx, rz in R], close_start=False)
+    # (round enough that a close-up shows a pressed shell, not its panels)
+    R = [(0.006, 0.177, 0.197), (0.03, 0.1775, 0.1975), (0.05, 0.176, 0.196), (0.073, 0.170, 0.190), (0.094, 0.160, 0.180), (0.114, 0.145, 0.164), (0.132, 0.126, 0.144),
+         (0.146, 0.101, 0.117), (0.157, 0.072, 0.086), (0.163, 0.049, 0.059), (0.166, 0.026, 0.032)]
+    m.loft([B.ell(y, rx, rz, seg=26, p=2.15) for y, rx, rz in R], close_start=False)
     R = [(0.012, 0.176, 0.194, 0.194), (0.004, 0.198, 0.236, 0.21), (-0.002, 0.213, 0.264, 0.224), (-0.011, 0.209, 0.259, 0.22), (-0.012, 0.168, 0.186, 0.186)]
-    m.loft([B.ell(y, rx, rz, seg=14, p=2.1, rzb=rb) for y, rx, rz, rb in R], close_start=False, close_end=False)
-    m.tube([(0, 0.02, 0.2), (0, 0.1, 0.176), (0, 0.158, 0.09), (0, 0.172, 0.0), (0, 0.158, -0.09), (0, 0.1, -0.176), (0, 0.02, -0.198)], 0.016, seg=4)
+    m.loft([B.ell(y, rx, rz, seg=26, p=2.1, rzb=rb) for y, rx, rz, rb in R], close_start=False, close_end=False)
+    m.mat(slot='accent', surf='flat', metal=0.0, rough=0.6, emit=0, texel=1.2, lod=1)      # the crest: plain, so no chipped edge runs down it
+    m.tube([(0, 0.02, 0.2), (0, 0.1, 0.176), (0, 0.158, 0.09), (0, 0.172, 0.0), (0, 0.158, -0.09), (0, 0.1, -0.176), (0, 0.02, -0.198)], 0.016, seg=8)
     m.fixed(0x2a2a2e, surf='rubber', rough=0.9, texel=0.5)
     m.cyl(0.171, 0.171, 0.018, 12, at=(0, -0.004, 0), scale=(1, 1, 1.1), cap=False)          # the band inside, seen under the brim
     m.fixed(CREAM, surf='flat', rough=0.7, texel=0.8)
@@ -277,10 +280,11 @@ def hats(m):
     opt(m, 'hatCap', 'head')
     line = lambda a: tab([(0.0, 0.37), (0.9, 0.33), (1.6, 0.2), (2.4, 0.03), (PI, 0.0)], a)
     B.cloth(m, 'accent', 1.1).mat(lod=1)
-    B.cap(m, line, 0.021, edge=0.014, roll=0.004, A=[0.0, 0.35, 0.75, 1.15, 1.6, 2.0, 2.4, 2.8, PI])
+    B.cap(m, line, 0.021, edge=0.014, roll=0.004, A=[0.0, 0.18, 0.36, 0.56, 0.76, 0.96, 1.16, 1.38, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 2.97, PI],
+          rows=(0.0, 0.08, 0.2, 0.34, 0.48, 0.62, 0.74, 0.85, 0.94))
     secs = []
-    for i in range(7):
-        a = -0.78 + 1.56 * i / 6
+    for i in range(13):
+        a = -0.78 + 1.56 * i / 12
         c = math.sqrt(1 - line(a) ** 2)
         d = np.array([math.sin(a) * c, line(a), math.cos(a) * c])
         p = np.asarray(B.skull_point(d[0], d[1], d[2], 0.016))

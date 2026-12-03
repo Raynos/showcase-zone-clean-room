@@ -82,7 +82,8 @@ function fitFace(look: HumanLook, r: (n: number) => number, build: number): { fa
     earOut: (r(12) - 0.35) * 0.45,
     eye: Math.min(1.06, Math.max(0.97, (0.98 + r(5) * 0.06) * (1 + young * 0.03 - old * 0.02))),
     eyeTilt: (r(3) - 0.45) * 0.22,
-    lidDrop: r(2) * 0.07 + old * 0.1,
+    // (a resting lid lies over the top of the iris; an iris seen whole, white above it, is a stare)
+    lidDrop: 0.06 + r(2) * 0.07 + old * 0.08,
     browTilt: (r(1) - 0.5) * 0.3,
     browThick: (0.8 + r(2) * 0.55) * (1 + old * 0.1),
     browY: (r(9) - 0.5) * 0.004 - old * 0.002,

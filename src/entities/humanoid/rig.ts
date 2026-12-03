@@ -196,6 +196,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const halfEyeSpacing = Math.abs(eye[L].position.x-eye[R].position.x) * .5 * fit.headScale * H;
   let vergence = 0, gazeYaw = 0;
   const browY = brow[0].position.y + fit.face.browY, cornerAt = corner[0].position.clone();
+  // one brow rides a little higher than the other, the same way every time this person is built
+  const browSkew = fit.model === 'rook' ? 0 : (((Math.round((fit.face.jawW + fit.face.nose * 3.7 + fit.face.mouthW * 7.3) * 9973) % 200) / 100) - 1) * 0.045;
   for (let s = 0; s < 2; s++) {
     const k = s === L ? 1 : -1;
     brow[s].scale.set(1, fit.face.browThick, 1);
@@ -721,8 +723,9 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + effort * 0.1 - ep * 0.6 - surprise * 0.08);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1);
-        brow[s].position.y = browY - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015;
+        // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1) + browSkew * 0.9;
+        brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015;
       }
       // the jaw drops to talk; the corners of the mouth carry its width and its mood
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)

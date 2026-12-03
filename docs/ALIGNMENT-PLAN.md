@@ -237,10 +237,10 @@ closed question.
 | D3 | Quarry dungeon: three rooms and a boss | Next |
 | D4 | Docks dungeon: show the first, then ask | Waits |
 | D5 | Row 1: a holster entry in the hold wheel | In hand |
-| D6 | New renderer: on a branch, in a worktree | In hand |
-| D7 | Renderer goal: first true frame, then terrain, sky | In hand |
+| D6 | New renderer: on a branch, in a worktree | Done |
+| D7 | Renderer goal: first true frame, then terrain, sky | Done |
 | D8 | Renderer branch is pushed; main is untouched | Standing |
-| D9 | Row 7: rework the shared cast head | Next |
+| D9 | Row 7: rework the shared cast head | Partial |
 | D10 | Reshape the rock and hills round the edge | Partial |
 | D11 | Row 12: Titan lift, course backs, Slagworks floor | Next |
 | D12 | Keep the new arrival spot | Closed |
@@ -254,11 +254,21 @@ closed question.
 - **D6 to D8** are the one exception to "everything on `main`": the
   renderer work lives on the branch `renderer-webgpu` in its own
   worktree until the owner says merge.
+  Result, 2026-12-02: with `?gpu` the branch draws the static world,
+  the terrain, the sky and the clouds; without it the game is
+  unchanged. Not yet ported: grass, water, characters, effects, the
+  lamp bake, cloud shadows and every post effect. Seen on a desktop
+  only. The write-up is `docs/RENDERER-PORT.md` on the branch.
 - **D3:** a climb in through the cliff, a hoist puzzle, a fight on
   ledges and a small boss at the top, about 8 to 10 minutes.
 - **D10:** geometry only: benches, cliff bands and ledges in the
   foothill height function and the rim. No collider changes inside
   the zone.
+  Result: the rim's outcrops and the wall's stone changed (`LOOK.md`
+  experiment 16); ledges that catch light on the rim are not built.
+- **D9:** Odell's hard hat, rounder hats, clean brows and resting
+  lids are in (`LOOK.md` experiment 17). The face's own forms and the
+  flat shoulders are not reworked.
 
 ## Not in this plan
 
