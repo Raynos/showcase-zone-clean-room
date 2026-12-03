@@ -466,6 +466,8 @@ export class Vault implements System {
   // logic
   private treads: THREE.Mesh[] = [];
   private plateGlow: THREE.Mesh[] = []; private lamps: THREE.Mesh[] = []; private pips: THREE.Mesh[] = [];
+  /** each band's light on its own brass rims and the shaft beyond them */
+  private spill: THREE.MeshBasicMaterial[] = [];
   private bounce = new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
   private seq: number[] = []; private round = 0; private step = 0; private showT = 0; private on = -1; private plateT = [0, 0, 0, 0]; private errT = 0;
   // combat
@@ -521,6 +523,18 @@ export class Vault implements System {
       const floor = new THREE.Mesh(fade(new THREE.RingGeometry(1.86, 4.4, 40, 4).rotateX(-Math.PI / 2), (v) => 0.8 * clamp(1 - (Math.hypot(v.x, v.z) - 1.86) / 2.54, 0, 1)), this.bounce);
       floor.position.set(X, Y + .03, 45);
       for (const m of [shoulder, floor]) { m.renderOrder = 2; this.group.add(m); }
+      // and on the machine itself: a band of lit glass shows on the brass rims that hold it and a hand's breadth of
+      // the shaft beyond them, or it is a painted stripe
+      for (let i = 0; i < 4; i++) {
+        const mat = this.bounce.clone(); this.spill.push(mat);
+        for (const side of [-1, 1]) {
+          const rim = new THREE.Mesh(fade(new THREE.CylinderGeometry(1.127, 1.127, .1, 32, 1, true), (v) => 0.6 - 0.25 * (side * v.y / .1 + .5)), mat);
+          rim.position.set(X, Y + 1.73 + i * .78 + side * .22, 45);
+          const shaft = new THREE.Mesh(fade(new THREE.CylinderGeometry(.947, .947, .2, 32, 2, true), (v) => 0.5 * clamp(.5 - side * v.y / .2, 0, 1)), mat);
+          shaft.position.set(X, Y + 1.73 + i * .78 + side * .3675, 45);
+          for (const m of [rim, shaft]) { m.renderOrder = 2; this.group.add(m); }
+        }
+      }
     }
     for (let i = 0; i < 3; i++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0x20262c }));
@@ -839,6 +853,7 @@ export class Vault implements System {
     this.lamps.forEach((l, i) => { const c = (l.material as THREE.MeshBasicMaterial).color, w = [0.6, 0.3, 0.17, 0.1][i] ?? 0; this.bounce.color.r += c.r * w; this.bounce.color.g += c.g * w; this.bounce.color.b += c.b * w; });
     // (a band at rest still lights the stone under it; a lit one does not burn it out)
     { const c = this.bounce.color; c.setRGB(c.r / (1 + c.r), c.g / (1 + c.g), c.b / (1 + c.b)); }
+    this.spill.forEach((m, i) => { const c = (this.lamps[i].material as THREE.MeshBasicMaterial).color; m.color.setRGB(c.r / (1 + c.r), c.g / (1 + c.g), c.b / (1 + c.b)); });
     if (this.stage === 'combatWait' || this.stage === 'combat') this.updateCombat(dt);
     if (this.stage === 'ascent' || this.stage === 'bossWait') {
       if (!this.reachedGallery && p.y > Y + 8.6 && p.z < -36 && g.player.grounded) {

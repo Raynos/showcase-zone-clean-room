@@ -60,7 +60,8 @@ export function jointBlock(variant: number, weathered = false) {
     [.91,.40],[.57,w],[-.36,w+.07],[-.89,w-.12],[-1,.17]];
   const outline = ends.map(([x,z])=>[x+rng.range(-.075,.075),z+rng.range(-.085,.085)]);
   const positions: number[] = [], indices: number[] = [], count = outline.length;
-  const crown = outline.map(([x,z])=>.79 + .21*x + dip*z + rng.range(-.10,.10));
+  // (a weathered top is one bedding surface, dipping: left ragged, a top metres across is a fan of tilted triangles)
+  const crown = outline.map(([x,z])=>.79 + .21*x + dip*z + rng.range(-.10,.10) * (weathered ? .25 : 1));
   for (const [level,width] of [[0,1.07],[.44,1.0],[.72,.97],[1,.82]]) {
     outline.forEach(([x,z],i)=>{
       const fractured = Math.max(0,x*.63+z-.25);
@@ -72,9 +73,23 @@ export function jointBlock(variant: number, weathered = false) {
     const a=row*count+i,b=row*count+(i+1)%count;
     indices.push(a,a+count,b,b,a+count,b+count);
   }
-  const top=positions.length/3;
-  positions.push(.17,.93,-.05);
-  for(let i=0;i<count;i++) indices.push(top,3*count+(i+1)%count,3*count+i);
+  const sides = indices.length;
+  if (weathered) {
+    // the top is laid in from its rim: a ring half way in on the same bedding plane, a touch proud, then the middle
+    const first = positions.length / 3;
+    let mx = 0, my = 0, mz = 0;
+    for (let i = 0; i < count; i++) { const o = (3 * count + i) * 3; mx += positions[o] / count; my += positions[o + 1] / count; mz += positions[o + 2] / count; }
+    for (let i = 0; i < count; i++) { const o = (3 * count + i) * 3; positions.push(mx + (positions[o] - mx) * .55, my + (positions[o + 1] - my) * .55 + .035, mz + (positions[o + 2] - mz) * .55); }
+    positions.push(mx, my + .045, mz);
+    for (let i = 0; i < count; i++) {
+      const a = 3 * count + i, b = 3 * count + (i + 1) % count, c = first + i, d = first + (i + 1) % count;
+      indices.push(a, c, b, b, c, d, first + count, d, c);
+    }
+  } else {
+    const top=positions.length/3;
+    positions.push(.17,.93,-.05);
+    for(let i=0;i<count;i++) indices.push(top,3*count+(i+1)%count,3*count+i);
+  }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setIndex(indices);
@@ -85,7 +100,8 @@ export function jointBlock(variant: number, weathered = false) {
   if (round) {
     const n = flat.getAttribute('normal') as THREE.BufferAttribute;
     for (let i = 0; i < n.count; i++) {
-      const x = n.getX(i) * .4 + round[i*3] * .6, y = n.getY(i) * .4 + round[i*3+1] * .6, z = n.getZ(i) * .4 + round[i*3+2] * .6, l = Math.hypot(x, y, z) || 1;
+      const k = i >= sides ? .1 : .4;                                      // the top turns over all but smoothly
+      const x = n.getX(i) * k + round[i*3] * (1 - k), y = n.getY(i) * k + round[i*3+1] * (1 - k), z = n.getZ(i) * k + round[i*3+2] * (1 - k), l = Math.hypot(x, y, z) || 1;
       n.setXYZ(i, x / l, y / l, z / l);
     }
   }
@@ -122,7 +138,8 @@ export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
     const height=s*(main?r.range(1.05,1.48):r.range(.49,.82));
     const depth=s*(main?r.range(.81,1.10):r.range(.56,.89));
     const tone=mixHex(color,i%2?0x82796d:0xabab99,r.range(.13,.32));
-    g.add(jointBlock(r.int(0,15)),{at:[offset*s,-s*.13,main?0:s*r.range(.10,.75)],
+    // (from a couple of metres up a rock's top is a bedding surface too, not a point)
+    g.add(jointBlock(r.int(0,15),s>1.6),{at:[offset*s,-s*.13,main?0:s*r.range(.10,.75)],
       rot:[dip+r.range(-.1,.1),yaw+r.range(-.36,.36),r.range(-.11,.11)],
       color:tone,grad:.78,col:'none'},new THREE.Vector3(length,height,depth));
   }
@@ -208,6 +225,9 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
         // Reserve their offset plus the rotated block, including its chipped edges.
         const footprint = (large ? 3.2 : 2.7) * big;
         if (!freeGround(px, pz, footprint) || keptOut(px, pz, footprint)) continue;
+        // (a bed lies level: on ground steeper than 45 degrees one end is buried and the other stands out of the
+        // face as a blade)
+        if (large && slope > 0.3) continue;
         const g = chunks.solid(px, pz);
         if (large) {
           const bedded = onRidge && px < 132 && Math.abs(pz) < 95;

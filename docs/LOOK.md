@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-six experiments by judgment |
-| 6. Blind critic | twenty-one rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-nine experiments by judgment |
+| 6. Blind critic | twenty-two rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -155,6 +155,9 @@ phone size without being told where to look.
 | 74 | A waiting face (critic round 20, item 2) | The critic wanted Odell's mouth just opening on his line. Tried at two openings, with the teeth put in deeper shade: this model's mouth shows a row of teeth the moment it parts, and a held row of teeth is a grimace (the same finding as 35). Reverted. What stayed: the listening brow lifts further on one side and both corners of the mouth sit up a little more (`src/entities/humanoid/rig.ts`). | No for the parted lips; partly for the rest, which is slight (`media/remaster/waiting-face-before-after.jpg`). A mouth that can part without showing a tooth row is a new mouth model, not a pose. |
 | 75 | Lower teeth behind the lip, lips that rest parted (critic round 21, item 1) | A change of approach after twenty rounds of posing this face. The row of teeth in a parted mouth (35, 74) was measured: the lower crowns stand 3 mm over the lower lip and drop with it, so any opening showed lower teeth and no upper ones. The residents' lower arch now sits 5 mm down, behind its lip (`art/people/anatomy.py`; `public/models/folk.glb` rebuilt), and a speaker waiting on the answer rests with the lips a little parted, moving with the breath (`src/entities/humanoid/rig.ts`). | Yes. At four openings the mouth is a clean dark opening with no tooth row, and Odell waits with parted lips (`media/remaster/parted-lips-before-after.jpg`). Every resident's speaking mouth changed with it. The hero and the adventurers keep their teeth as they were. |
 | 76 | A ladle that is hot (critic round 21, item 4) | The slag ladle was one dark ten-sided cone with a bright slit. Its shell is now three courses of sixteen sides: the foot takes the glow off the floor it lights, the course under the rim is at a dull red heat, two hoops bind it, it hangs on trunnions, and slag slopped over the lip has run down the side and frozen (`src/world/dressing/kit.ts`). | Partly. The side is no longer one dark tone (`media/remaster/ladle-shell-before-after.jpg`); the red course is an even band, with no falloff across it. Every ladle in the Slagworks changed. |
+| 77 | No blades on the cliffs (critic round 22, item 3) | A change of approach after five rounds of reshaping blocks. The cliff was shot with its rock dressing switched off, piece by piece, to find whose shapes the "triangular planes" were. The ground itself was clean. Three things stood out of it: scanned cliff panels draped across the ledges' risers, their triangles standing out as blades; level crag beds set on 60-degree ground, one end buried and one in the air; and outcrops on the far land's peaks, hanging off them like claws. Panels now keep off stepped ground (`src/world/escarpment.ts`), level beds off ground steeper than 45 degrees (`src/world/flora.ts`), and outcrops stand only on the zone's own walls, set deeper and away from peaks (`src/world/strata.ts`). A big block's top is one bedding surface with a laid-in cap, not a fan of tilted triangles. | Yes. The mountain over the works is the mountain, with a few beds low on it (`media/remaster/no-blades-before-after.jpg`). Rock dressing changed on every steep rim in the zone; fewer blocks are drawn than before. |
+| 78 | A lit band lights its rims (critic round 22, item 4) | The regulator's bands were bright glass with dark brass right against them. Each band now lights the two rims that hold it and a hand's breadth of shaft beyond, in its own colour and strength (`src/world/vault.ts`). | Yes. The lit band's rims glow and the resting bands tint theirs (`media/remaster/band-rims-before-after.jpg`; the machine lights a different band in each shot). Sixteen small additive meshes. |
+| 79 | A cheek that narrows the eye (critic round 22, item 1) | Tried raising the lower lid under the lifted mouth corner, for an eye that shares the expression. | No. Turned further, this model's lower lid opens a dark gap under the eye. Reverted. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -693,6 +696,30 @@ the aim. Posing was the wrong lever: the change of approach is to the
 model (experiment 75).
 Acted on: 1 (experiment 75) and 4 (experiment 76). Items 2, 3 and 5
 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 22 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+75 and 76. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Mouth mid-speech; lids and cheeks do not join in | Yes, doll eyes |
+| 2 | Board park bowl | The near wall hides the riding surface | No |
+| 3 | Slagworks floor | The cliff breaks into large triangular planes | Yes, facets |
+| 4 | Vault, logic | The yellow band lights nothing above or below | Yes, glow |
+| 5 | Crate Fields fight | Two bars and a ring for one opponent | No |
+
+Best two, a twenty-second time: the town gate at night and the storm
+beacon.
+
+What moved: the ladle is off the list, and Odell's mouth now reads as
+speaking. The critic's complaint about him has moved to the lids and
+cheeks, which this model has no bones for.
+Acted on: 3 (experiment 77) and 4 (experiment 78). Item 1 was tried
+(experiment 79) and reverted. Items 2 and 5 are where the camera
+stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

@@ -19,6 +19,8 @@ interface Site {
   depth: number;
   height: number;
   slope: number;
+  /** not built: the ground under it is stepped */
+  skip?: boolean;
 }
 
 /** Use the exposed downhill face. The apron and the back of the scan return
@@ -96,6 +98,15 @@ function exposures(terrain: Terrain) {
         );
       });
       if (!clear || sites.some((s) => Math.hypot(wx - s.x, wz - s.z) < 13)) continue;
+      // A panel is draped on the ground point by point. Where the ground is cut into ledges (world/ledges.ts) its
+      // triangles span a riser and stand out of the face as blades, so stepped ground gets none. (Such a site keeps
+      // its place in the list and its throw of the dice, so every other panel stays where it was.)
+      const stepped = [-0.89, 0, 0.89].some((t) => {
+        const a = wx + t * 20 * length * nz,
+          b = wz - t * 20 * length * nx,
+          h0 = terrain.h(a, b);
+        return [3, 6, 9].some((d) => Math.abs(terrain.h(a + nx * d, b + nz * d) + terrain.h(a - nx * d, b - nz * d) - 2 * h0) > 2.4);
+      });
       sites.push({
         x: wx,
         z: wz,
@@ -105,9 +116,10 @@ function exposures(terrain: Terrain) {
         length: rng.chance(0.5) ? length : -length,
         depth,
         height,
+        skip: stepped,
       });
     }
-  return sites;
+  return sites.filter((s) => !s.skip);
 }
 
 let scan: Promise<THREE.Group | undefined> | undefined;

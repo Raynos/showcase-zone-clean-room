@@ -16,8 +16,8 @@ import { beyondH } from './vista/beyond';
  * so paint and stone agree. A face is found by walking the ground east, west, north and south and stopping
  * wherever it climbs steeply that way, so cliffs of every bearing carry them.
  *
- * None of it can be stood on: an outcrop is only set where the ground is out of a player's reach, or beyond
- * the zone's edge altogether, so it has no collider.
+ * None of it can be stood on: an outcrop is only set on the zone's own walls where the ground is out of a
+ * player's reach, so it has no collider. (The far land carries none: on its coarser ground a bed sat proud.)
  */
 const BED = 11, LIP = 0.88;
 const Z0 = -70, Z1 = 246, X0 = 150, X1 = 318;
@@ -41,11 +41,14 @@ export function build(game: Game) {
       if (Math.abs(H(x - dz, z + dx) - H(x + dz, z - dx)) * 0.5 > (y1 - y) * 1.5) continue;
       const s = strike(x, z), q = Math.floor((y1 - s) / BED - LIP), lip = (q + LIP) * BED + s;
       if (lip < y || lip > y1 || lip - last < BED * 0.7 || lip < 9) continue;
-      if (H(x + dx * 6, z + dz * 6) < lip + 3) continue;                    // not on a crest: the wall must go on up behind it
+      // not on a crest or a narrow peak: the wall must go on up behind it, or the bed hangs off it like a claw
+      if (H(x + dx * 6, z + dz * 6) < lip + 3 || H(x + dx * 14, z + dz * 14) < lip + 5) continue;
       last = lip;
       if (r.next() > 0.8) continue;
       const f = (lip - y) / (y1 - y), px = x + dx * f, pz = z + dz * f;
       if (reach(px, pz)) continue;
+      // (and only on the zone's own walls: on the far land's coarser ground a bed sits proud, and reads as a slab hung there)
+      if (!inZone(px, pz)) continue;
       // near ground a player walks, only a bed well over their head
       const near = reach(px - dx * 6, pz - dz * 6) || reach(px - dx * 3 - dz * 5, pz - dz * 3 + dx * 5) || reach(px - dx * 3 + dz * 5, pz - dz * 3 - dx * 5);
       if (near && lip - H(px - dx * 6, pz - dz * 6) < 10) continue;
@@ -59,10 +62,10 @@ export function build(game: Game) {
       set.push([px, lip, pz]);
       const tall = r.range(4.2, 6.8) * far, deep = r.range(6, 8.5) * far;
       const g = game.chunks.solid(Math.max(-HALF + 2, Math.min(px, HALF - 2)), Math.max(-HALF + 2, Math.min(pz, HALF - 2)));
-      // the block's long side lies on the strike and its face looks down the slope; half of it is inside the hill
+      // the block's long side lies on the strike and its face looks down the slope; most of it is inside the hill
       const yaw = Math.atan2(-dx, -dz) + r.range(-0.1, 0.1), dip = r.range(-0.04, 0.04);
       g.mat(STONE[0], T.ROCK).uvScale(0.16).sway(0);
-      g.at(px + dx * deep * 0.1, lip - tall * 0.92, pz + dz * deep * 0.1, yaw, () => {
+      g.at(px + dx * deep * 0.26, lip - tall * 0.92, pz + dz * deep * 0.26, yaw, () => {
         // a bed is not one slab: it is a run of blocks broken along its joints, each its own height and
         // depth, here and there one fallen away, and a second course set back on top of some of them
         const put = (u: number, y: number, w: number, h: number, d: number, back: number) => {
