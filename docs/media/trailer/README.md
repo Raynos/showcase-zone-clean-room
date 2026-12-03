@@ -2,7 +2,13 @@
 
 These two trailers follow Rook from Brasswick to the Crate Titan. Each has
 a landscape master and a portrait cut filmed with its own camera. All four
-were recorded at the high tier. The December 2 picture master uses the integrated zone at `ed09b08`. Both riding shots were retaken at `99f6824` after the mounted scarf was corrected. Each cut retains its original score and sound effects.
+were recorded at the high tier. The December 3 picture master re-records
+every shot and the title card on production build `f565b75`, in both
+aspects. The edit is unchanged: the same shots, in-points, beats and
+cues. Each cut keeps its original score and sound effects, copied
+stream for stream. The re-recorded takes show each action on the same
+frame as before, so the hits, tells, roar and slam still land on their
+cues.
 
 | File                           | Format          | Length | Size    |
 |--------------------------------|-----------------|--------|---------|
