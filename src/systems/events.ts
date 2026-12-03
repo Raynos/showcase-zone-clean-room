@@ -178,7 +178,7 @@ export class ZoneEvents implements System {
   private okSpot(x: number, z: number, k = 0): boolean {
     const g = this.game, ctx = (g as unknown as { dressing?: { ctx?: { free(x: number, z: number, r?: number, camps?: boolean): boolean } } }).dressing?.ctx;
     if (x < 18 || x > HALF - 16 || Math.abs(z) > HALF - 16) return false;
-    if (ridgeAt(x, z) > 0.2 || roadDist(x, z) < [6, 4, 3][k] || g.terrain.slope(x, z) > [0.14, 0.2, 0.26][k]) return false;
+    if (ridgeAt(x, z) > 0.2 || roadDist(x, z) < [6, 4, 3][k] || g.terrain.slope(x, z) > [0.14, 0.2, 0.26][k] || !g.terrain.reachable(x, z)) return false;
     // never in the gauntlet, the Titan's yard, the vault's ring, or on top of an elite or a camp
     if (Math.abs(x - GAUNTLET.x) < 58 && Math.abs(z - GAUNTLET.z) < 30) return false;
     if (Math.hypot(x - TITAN_GATE.x, z - TITAN_GATE.z) < 36 || Math.hypot(x - VAULT_PORTAL.x, z - VAULT_PORTAL.z) < 24) return false;

@@ -318,10 +318,19 @@ closed question.
   Not checked: whether 20 waves in one Long Shift can be reached in
   play. Open to reversal: the rule also moves on after a failed run,
   and "Backhauler" can now be earned before the Titan.
-- **D10, later:** the drawn ground is stepped on faces too steep to
-  stand on (`LOOK.md` experiment 19). Ledges that show from the
-  Slagworks need the walked ground changed, which changes where a
-  player can climb: the owner's call.
+- **D10, later:** asked whether to cut real ledges, the owner chose
+  "Yes, outside reach only". Built (`LOOK.md` experiment 23,
+  `src/world/ledges.ts`): the walked ground is stepped only where a
+  flood with the hero's footing rule never reaches, and the cut is
+  checked not to add a place to stand. The mountains' walkable lower
+  flanks are unchanged.
+- **Overnight, 2026-12-03.** The owner: "From now on autonomous
+  overnight building mode" and "no more questions". Calls made
+  without asking, each open to reversal:
+  - D6 to D8: the owner asked to see a board for the renderer
+    branch; it is published, and the branch is parked as it stands.
+  - D4: the docks dungeon is started once the quarry one is in,
+    without the "show, then ask" stop.
 
 ## Not in this plan
 

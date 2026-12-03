@@ -466,7 +466,7 @@ export class Grind {
     for (let k = 0; k < 16 && !ok; k++) {
       const a = rand(0, TAU), r = rand(28, 36);
       x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r;
-      ok = bandAt(x, z)?.id === band.id && g.terrain.slope(x, z) < 0.3;
+      ok = bandAt(x, z)?.id === band.id && g.terrain.slope(x, z) < 0.3 && g.terrain.reachable(x, z);
     }
     if (!ok) return false;
     const kind = BAND_KIND[band.id], lvl = clamp(g.state.d.level + 1 + Math.min(2, rank), band.lo, band.hi + 3);

@@ -235,7 +235,7 @@ export class Adventurers implements System {
       let a = n ? Math.atan2(n.z - c.z, n.x - c.x) : rand(0, TAU);
       a += rand(-1.1, 1.1);
       const r = c.r + rand(15, 21), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
-      if (bandAt(x, z)?.id === c.band && !forbidden(x, z) && this.game.terrain.slope(x, z) < 0.3) return [x, z];
+      if (bandAt(x, z)?.id === c.band && !forbidden(x, z) && this.game.terrain.slope(x, z) < 0.3 && this.game.terrain.reachable(x, z)) return [x, z];
     }
     return [c.x + c.r + 16, c.z];
   }
@@ -359,7 +359,7 @@ export class Adventurers implements System {
       for (let k = 0; k < 8; k++) {
         const an = Math.atan2(a.z - z, a.x - x) + rand(-0.7, 0.7), r = rand(24, 32);
         gx = x + Math.cos(an) * r; gz = z + Math.sin(an) * r;
-        if (!forbidden(gx, gz) && this.game.terrain.slope(gx, gz) < 0.3) break;
+        if (!forbidden(gx, gz) && this.game.terrain.slope(gx, gz) < 0.3 && this.game.terrain.reachable(gx, gz)) break;
       }
       if (a.foe) { this.releaseFoe(a.foe); a.foe = null; }
       a.goal = { act: 'idle', x: gx, z: gz, yaw: Math.atan2(x - gx, z - gz), dur, label, face: { x, z } };

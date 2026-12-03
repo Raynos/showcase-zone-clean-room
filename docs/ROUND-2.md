@@ -72,7 +72,7 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Twenty-two experiments: 10 yes, 8 partly, 4 no |
+| 5. Techniques | Twenty-three experiments: 10 yes, 9 partly, 4 no |
 | 6. Blind critic | Three rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
@@ -112,8 +112,9 @@ shorter target bar, dropped the cliff over the lock-up and the bar,
 and named the Slagworks mountain's form, Odell's stare, the hero
 hiding a small robot in the fight frame, the park's blue night shade
 and the vault combat room's symmetry. The open graphics items are
-still two: the residents' faces (now the eyes), and real ledges on
-the mountains, which would change where a player can climb.
+still two: the residents' faces (now the eyes), and the mountains'
+lower flanks. Real ledges are now cut above a player's reach; the
+flanks below are walkable ground and were left as they are.
 
 **Hero frames against their targets.** Frame 02 (arrival) moved most.
 Frame 06 (town at night) is warmer and still bluer and emptier than
