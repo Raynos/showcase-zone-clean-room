@@ -16,6 +16,8 @@ export const GUIDE_TARGETS: Array<(key: string) => Target | null> = [];
 export const GUIDE_GIVERS: string[] = ['quest1', 'quest2', 'quest3', 'stable'];
 /** Where to point when no job is in hand, before the givers: things offered in the world (after hours' starters). */
 export const GUIDE_IDLE: Array<() => Target | null> = [];
+/** Inside an interior other than the vault: where its own system points next, by interior id. */
+export const GUIDE_INTERIOR: Record<string, () => Target | null> = {};
 const _v = new THREE.Vector3();
 
 /**
@@ -153,7 +155,7 @@ export class Guide implements System {
       const ex = g.interact.list.find((i) => i.id === 'arena_exit' && (!i.enabled || i.enabled()));
       return ex ? { x: ex.pos.x, z: ex.pos.z, label: 'Way out' } : null;
     }
-    if (g.interior) return g.interior === 'vault' ? this.inVault() : null;
+    if (g.interior) return g.interior === 'vault' ? this.inVault() : GUIDE_INTERIOR[g.interior]?.() ?? null;
     for (const q of qs.active()) { const t = this.forQuest(q); if (t) return t; }
     for (const f of GUIDE_IDLE) { const t = f(); if (t) return t; }
     // nothing tracked: point at the nearest person with work on offer
