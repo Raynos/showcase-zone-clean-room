@@ -135,9 +135,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book: 63 of 155 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.
+- **What:** The Tally Book: 62 of 154 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.
 - **Where:** Menu tray, Tally.
-- **Why:** 155 entries in twelve kinds, read from what the save already keeps (src/systems/tally.ts).
+- **Why:** 154 entries in twelve kinds (the plan named 155), read from what the save already keeps (src/systems/tally.ts).
 - **Staged by:** `pn:tally-finds` in `tools/media/shots.js`.
 
 ## Old Bram's cog exchange
@@ -168,7 +168,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault door: Start Overtime under this run's rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.
+- **What:** The Training Vault door: Start Overtime under this run's rule (Double Time: signature moves come twice as often), its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.
 - **Where:** The vault door or the arena door after the first Titan kill.
 - **Why:** The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).
 - **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.
@@ -190,7 +190,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter.
+- **What:** Rook stands in Court I as the Long Shift begins: wave 1 with 4 left on the counter, a level 20 Pallet Jack targeted, and red markers at the screen's edges pointing to robots out of view.
 - **Where:** Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.
 - **Why:** The endless shift runs in the first court. Its timer counts live enemies in the current wave.
 
@@ -200,7 +200,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Dace Morrow braces his polearm against a Crate Mite on the road outside Brasswick. His blue quilted jack, ochre armband and borrowed shoulder plate distinguish him from the other travellers.
+- **What:** Hollis Brae, a level 4 adventurer titled Mostly Unbitten, on the field road outside Brasswick in a broad hat and green quilted coat, seen in first person with a Crate Mite at the lower left. Who is nearest depends on where the adventurers have walked; on this seed it is Hollis.
 - **Where:** Follow a named adventurer in the Crate Fields outside Brasswick.
 - **Why:** Other adventurers fight, travel and chat in the open world as ambient life; they never join the player's party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).
 

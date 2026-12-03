@@ -640,7 +640,9 @@ const MEDIA_SHOTS = [
       const landed = await G.until(() => g.living.events.ev?.phase === 'guarded', 3100);
       if (!landed) throw new Error('The scheduled supply crate did not land');
       const ev = g.living.events.ev;
-      G.place(ev.x-7,ev.z-4,Math.atan2(7,4)); G.camBehind(ev.x,ev.z,0.09,0.94,0.09);
+      // desktop's wider lens catches the field's crate stacks on the south-west approach: come from the north-east there
+      const k = G.v === 'd' ? -1 : 1;
+      G.place(ev.x-7*k,ev.z-4*k,Math.atan2(7*k,4*k)); G.camBehind(ev.x,ev.z,0.09,0.94,0.09);
       await G.secs(0.75); G.quiet();
     }, what: "Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event." },
   { id: 'features/horse', use: 'golden:riding-course', title: 'Mounts: the horse',
