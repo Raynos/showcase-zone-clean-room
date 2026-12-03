@@ -96,6 +96,12 @@ export const QUESTS: QuestDef[] = [
     mid: 'The High Workings: climb the west cliff to the mouth (the board at its foot marks the way), ride the cage up, and bring down whatever runs the crane.',
     outro: ['A counterweight. Of course it was. Everything up there was balanced against something.', 'The crane is still. I will put that on the survey.'],
     objectives: [{ on: 'flag:hw_in', n: 1, text: 'Climb to the cliff mouth' }, { on: 'flag:hw_clear', n: 1, text: 'Bring down the Counterweight' }] }),
+  // the dock dungeon under the Pallet Docks (world/locks.ts), from the dock boss at Berth Nine
+  Q({ id: 'q_locks', tier: 2, name: 'The Drowned Locks', giver: 'quest_b2', level: 5, xp: questXp(6, 0.12), scrip: 300, items: [['cell', 1]],
+    intro: ['Under these docks there is a lock, a bilge and a graving dock nobody has pumped out since the breakout. The drains back up into Berth Nine every tide, and something down there has been eating the pumps.', 'Culvert Nine, east of the berth, in the foot of the ridge. Wind the penstock up from the top of the wall, mind the flood, and go down. Get the lock working and see what lives in the dock.'],
+    mid: 'The Drowned Locks: open Culvert Nine east of Berth Nine (the wheel is on top of the wall), go down, and find what has been eating the pumps.',
+    outro: ['A mite. A crate mite the size of a forklift, living in my dock. I am not putting that in the log.', 'The drains ran clear on the last tide. That is worth something.'],
+    objectives: [{ on: 'flag:dl_in', n: 1, text: 'Open Culvert Nine' }, { on: 'flag:dl_clear', n: 1, text: 'Put down Old Barnacle' }] }),
   // ---------------- tier 3: Warden-Captain Brask ----------------
   Q({ id: 'q_row', tier: 3, name: 'Rivet Row', giver: 'quest3', level: 13, requires: ['q_vault'], xp: questXp(13, 0.13), scrip: 700,
     intro: ['Ines says you are certified. We will see. Rivet Row is a firing line: Riveters walk their shots onto you. Keep moving.', 'Fourteen Riveters.'],

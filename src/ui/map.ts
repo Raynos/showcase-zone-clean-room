@@ -1,5 +1,5 @@
 import type { Game } from '../game';
-import { BANDS, BAND_GATES, BLAST_WALL, GATE, GAUNTLET, HALF, LAKE, PADS, ROADS, ROAD_SAMPLES, TITAN_GATE, TOWN, VAULT_PORTAL, WORKINGS_MOUTH } from '../world/layout';
+import { BANDS, BAND_GATES, BLAST_WALL, GATE, GAUNTLET, HALF, LAKE, PADS, ROADS, ROAD_SAMPLES, TITAN_GATE, TOWN, VAULT_PORTAL, WORKINGS_MOUTH, LOCKS_OUTFALL } from '../world/layout';
 import { icon } from './icons';
 
 /** Map image scale: pixels per metre. */
@@ -47,6 +47,7 @@ export class ZoneMap {
       { id: 'gate_s', x: GATE.south.x, z: GATE.south.z, icon: 'jump', label: 'South Gate', color: C, minor: true },
       { id: 'vault', x: VAULT_PORTAL.x, z: VAULT_PORTAL.z, icon: 'shield', label: 'Training Vault', color: '#5ef0ff', big: true },
       { id: 'workings', x: WORKINGS_MOUTH.foot.x, z: WORKINGS_MOUTH.foot.z, icon: 'shield', label: 'High Workings', color: '#ffb35e', big: true },
+      { id: 'locks', x: LOCKS_OUTFALL.x, z: LOCKS_OUTFALL.z + 3, icon: 'shield', label: 'Drowned Locks', color: '#7fc4cc', big: true },
       { id: 'gauntlet', x: GAUNTLET.x, z: GAUNTLET.z, icon: 'trophy', label: 'Gauntlet', color: '#ffcf5a', big: true },
       { id: 'titan', x: TITAN_GATE.x, z: TITAN_GATE.z, icon: 'skull', label: 'Titan Gate', color: '#ff5a3c', big: true, show: () => !!st.flag('gauntlet_clear') },
     );
