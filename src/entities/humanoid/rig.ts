@@ -723,7 +723,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         // (no two lids rest alike, and a face attending to someone near lets them down a little)
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.045 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08);
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1) + browSkew * 0.9;
