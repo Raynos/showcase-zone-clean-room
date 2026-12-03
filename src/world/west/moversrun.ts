@@ -31,6 +31,7 @@ const HUB = { x: -83.6, z: 107, r: 4, w: 0.62 };
 const BELT1 = { x: -56.5, z0: 86.2, z1: 97.8, w: 2.4, v: -2.8 };       // belt velocity along +Z (negative = against you)
 const BELT2 = { z: 114.4, x0: -81.8, x1: -67.2, w: 2.4, v: 5.2 };      // belt velocity along +X
 const FIN = { x: -59.2, z: 114.2, w: 6.6, d: 4.2 };
+const STAIR_DZ = -0.3;                                                  // exit stair centre, off the finish deck's (z)
 const _v = new THREE.Vector3();
 
 export function build(game: Game) {
@@ -130,6 +131,13 @@ export function build(game: Game) {
     // finish deck + stairs down to the east
     g.at(FIN.x, HF, FIN.z, 0, () => {
       deck(g, FIN.w, FIN.d, { drop: HF - 0.3, rails: ['n', 's'], trim: PAL.cyan });
+      // wing rails that funnel the deck's side rails in to the stair's handrails: the arch posts and the handrail
+      // tops stood proud of the side rails, and a hero heading off the deck at a slant stopped dead in that corner
+      for (const s of [-1, 1]) {
+        // (from the side rail to where the handrail's top end stands on the deck, in line with the handrail)
+        const z0 = s * 2.0, z1 = STAIR_DZ + s * 1.0, dz = z1 - z0;
+        rail(g, Math.hypot(1.55, dz), [2.175, 0, (z0 + z1) / 2], -Math.atan2(dz, 1.55));
+      }
       g.cyl(1.2, 1.2, 0.03, 18, { at: [0.6, 0.012, 0], color: PAL.cyan, emit: 0.4 });
       // bell post
       g.box(0.14, 2.6, 0.14, { at: [2.6, 1.3, 1.5], color: PAL.slateDark, layer: T.METAL });
@@ -138,7 +146,9 @@ export function build(game: Game) {
       for(const s of [-1,1])g.box(.11,.26,.10,{at:[1.86,2.41,1.50+s*.15],color:BRASS,layer:T.METAL});
     });
     g.at(FIN.x + FIN.w / 2 - 0.3, HF, FIN.z, Math.PI / 2, () => arch(g, FIN.d - 0.9, 3.0, 'FINISH'));
-    g.at(FIN.x + FIN.w / 2 + 7.2, 0, FIN.z, -Math.PI / 2, () => stairs(g, 2.6, HF, 7.2));
+    // (two metres wide and set north of the deck's middle: the vat's corner tank stood half a metre into a wider
+    // flight, and a hero climbing its south edge wedged between the tank's curve and the slope)
+    g.at(FIN.x + FIN.w / 2 + 7.2, 0, FIN.z + STAIR_DZ, -Math.PI / 2, () => stairs(g, 2.0, HF, 7.2));
   });
 
   // ---- dressing around the pad ----
