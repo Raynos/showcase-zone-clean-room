@@ -335,13 +335,23 @@ export class Npcs implements System {
     // ---- the hero's mark: never inside the speaker or on top of them. Closer than 2.3 m he steps back along
     // the line between them to 2.3 m, where the close-up below has him just behind its lens (dissolved), unless
     // the ground there is blocked; the cut to the close-up hides the step
+    // If that line is blocked (a counter, a wall, a post behind him), the next clear bearing round the speaker is
+    // taken instead, nearest his own first; standing right on the speaker, he steps out in front of them.
     {
-      const mx = pl.pos.x - n.x, mz = pl.pos.z - n.z, md = Math.hypot(mx, mz) || 1, want = Math.max(md, 2.3);
-      if (Math.abs(want - md) > 0.05 && g.hooks.mountState?.() !== 'horse') {
-        const x = n.x + (mx / md) * want, z = n.z + (mz / md) * want;
-        _v.set(n.x, n.y + 1.0, n.z); _v2.set(mx / md, 0, mz / md);
-        const hit = g.physics.raycast(_v, _v2, want + 0.4, RAY_WORLD);
-        if (!hit || hit.dist > want + 0.35) pl.teleport(x, Math.max(pl.pos.y, g.terrain.h(x, z)), z, Math.atan2(-mx, -mz));
+      const mx = pl.pos.x - n.x, mz = pl.pos.z - n.z, md = Math.hypot(mx, mz);
+      if (md < 2.25 && g.hooks.mountState?.() !== 'horse') {
+        const a0 = md > 0.05 ? Math.atan2(mx, mz) : n.yaw;
+        _v.set(n.x, n.y + 1.0, n.z);
+        for (let k = 0; k <= 12; k++) {
+          const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+          _v2.set(Math.sin(a), 0, Math.cos(a));
+          const hit = g.physics.raycast(_v, _v2, 2.7, RAY_WORLD);
+          if (hit) continue;
+          const x = n.x + _v2.x * 2.3, z = n.z + _v2.z * 2.3, y = g.groundY(x, z, n.y + 1.5);
+          if (Math.abs(y - n.y) > 0.6) continue;
+          pl.teleport(x, y, z, Math.atan2(-_v2.x, -_v2.z));
+          break;
+        }
       }
     }
     // ---- camera: the speaker's close-up. The hero is behind the lens in every size, so no shoulder or head of
