@@ -406,6 +406,10 @@ closed question.
   into. The release check passed all 21 checks on the pushed head
   after the last graphics change. "The High Workings" pays on
   hand-in (checked through the quest system, not by tapping).
+  The release check passed again (21 checks) on the head that holds
+  the Drowned Locks and its dressed dock (`9a5d21d`), and Old
+  Barnacle's fight was started once more in the dressed room. The
+  45-minute bot run was before the Drowned Locks existed.
 
 ## Not in this plan
 
