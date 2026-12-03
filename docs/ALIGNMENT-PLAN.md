@@ -6,9 +6,9 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 3, 4, 5, 8, 9, 10, 11, 13 and 14.
-Partial: rows 1, 7 and 12. In hand: row 6 (camera framing). The remaster's stage 0 was tried and not adopted
-(`LOOK.md`). Rows 15 and 16 wait for a yes.
+**State:** 2026-12-02. Done: rows 2, 3, 4, 5, 6, 8, 9, 10, 11, 13 and
+14. Partial: rows 1, 7 and 12. The remaster's stage 0 was tried and
+not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`. Rows 15 and 16 wait for a yes.
 
 ## How to work
 
@@ -102,6 +102,22 @@ Partial: rows 1, 7 and 12. In hand: row 6 (camera framing). The remaster's stage
    face clear of the hero's weapon. The 15 m Titan is framed whole.
    Done when: the armoury, a Docks container bank, the Rock's bend, a
    gauntlet pillar, Odell, Brask and the Titan each pass in portrait.
+   **Done, 2026-12-02.** The camera measures how much of the picture
+   is wall and, once the player has not steered for 0.8 s, swings,
+   rises or comes in past a post (`src/core/camera.ts`,
+   `src/core/camocc.ts`). A giant target is fitted by its width as
+   well as its height, so the Titan shows head, arms and feet from
+   3.5, 6 and 12 m. In dialogue the hero stands 3.0 m back
+   (`src/systems/npcs.ts`). All seven cases pass in portrait
+   (`media/alignment/camera-framing-before.jpg`, `-after.jpg`). The
+   armoury and the Titan are plain wins. The Docks bank and the
+   gauntlet pillar pass with about a third of the frame still wall.
+   At the Rock's bend the camera now faces the hero with the town
+   behind. Odell and Brask passed before the change: the weapon
+   across a face could not be reproduced in twelve approaches. Not
+   handled: foliage (it is not in the camera's collision data), and a
+   player steering the camera into a wall. Checked in a desktop
+   browser at phone size; landscape only for dialogue.
 
 ## 2. The look the remaster cost
 

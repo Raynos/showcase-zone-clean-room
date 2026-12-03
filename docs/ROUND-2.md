@@ -17,7 +17,7 @@ Everything here was checked in a desktop browser at phone size
 | 3 | Dead-stop colliders | Done | `a1c0178` and three more |
 | 4 | Stale state | Done | `76cf015` and five more |
 | 5 | Phone HUD budget of seven | Done | `54a9a14`, `c0fd386` |
-| 6 | Camera framing | In hand | none yet |
+| 6 | Camera framing | Done | `3681f42`, `9c75be4` |
 | 7 | One face style | Partial | `25beaea` |
 | 8 | Loading screen | Done | `c7fe437` |
 | 9 | Skyline | Done | `718cc1a` |
@@ -41,12 +41,16 @@ What "partial" leaves open:
   floor (one try, no gain) and the course backs are not.
 - **Row 3.** The riding-course gate post did not reproduce in eight
   headings and was left alone.
+- **Row 6** is done by its seven cases, with two weak passes: the
+  Docks container bank and the gauntlet pillar still give about a
+  third of the frame to wall.
 
 Shots, same camera before and after:
 
 | Row | Shot |
 |---|---|
 | 5 | `media/alignment/hud-budget-portrait.jpg`, `hud-budget-landscape.jpg` |
+| 6 | `media/alignment/camera-framing-before.jpg`, `-after.jpg` |
 | 7 | `media/remaster/cast-before-after.jpg` |
 | 9 | `media/remaster/skyline-before-after.jpg` |
 | 10 | `media/remaster/signs-before-after.jpg` |
@@ -124,6 +128,9 @@ baseline"). Frame rate on a phone was not measured.
   `WebGLRenderer`.
 - The new arrival spot and the stronger night lamps are matters of
   taste: say if either should go back.
+- The camera now swings on its own in a tight spot once the player
+  has not steered for 0.8 s. At the Rock's bend that turns it to face
+  the hero. Say if that should be tamer.
 - The phone HUD moved Overdrive, the kit, mount and weapon swap onto
   one seat, with a hold for the rest. Ranged skills 2 and 3 take a
   hold.
