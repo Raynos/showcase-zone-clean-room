@@ -133,50 +133,57 @@ library.
 
 ## Re-shooting it
 
-The scripts are in `tools/media/`:
+The scripts are in `tools/media/`. Most of them are a shared media kit that
+knows nothing about the game (its own `README.md` says how it works);
+`adapter.js` is the one file that knows CRATEFALL.
 
 | File | What it does |
 |---|---|
+| `adapter.js` | The game's verbs: boot, layout, clock, weather, camera |
 | `shots.js` | The stills as data: staging and captions |
 | `clips.js` | The clips: the same plus a length and an action |
-| `lib.js` | In-page runner: stages an item, steps the clock |
-| `cdp.mjs` | A small DevTools client on the browser session |
-| `shoot.mjs` | Shoots stills and clips into `docs/media` |
-| `readme.mjs` | Regenerates the section READMEs from the lists |
+| `init.js` | Fixed 60 Hz clock, seeded RNG, fresh save, touch |
+| `runner.js` | In-page runner: stages an item, steps the clock |
+| `cdp.mjs`, `pool.mjs` | DevTools client; N browsers on one queue |
+| `shoot.mjs` | Shoots stills, clips and the trailer |
+| `serve.mjs` | Serves the build, stores trailer frames |
+| `readme.mjs` | Writes the section READMEs from the lists |
+| `readme.room.mjs` | Runs it, then the golden and elites pages |
 | `check.mjs` | Checks the library: floors, takes, links, formats |
 | `floors.json` | Floors per section and view, formats, sheet folders |
+| `trailer/` | Trailer shots, edits, card, soundtrack and cut |
 
-Many items borrow their staging from the existing scene sets instead of
-copying it: the golden frames (`tools/golden/scenes.js`, `use:
+The adapter stands on the golden harness (`tools/golden/lib.js`, the
+`G` in every setup) and borrows staging from the existing scene sets
+instead of copying it: the golden frames (`tools/golden/scenes.js`, `use:
 'golden:<name>'`; the `golden/now/` items borrow all 25, each with its
 scene's own seed), the HUD matrix (`tools/hud-matrix/states.js` and
 `panels.js`, `use: 'hm:<state>'`, `use: 'pn:<panel>'`). The elite tell
 sheets come from `tools/vfx/mech.sh`.
 
 ```sh
-# 1. build a committed HEAD in a scratch folder, outside the repo
+# 1. build a committed HEAD in a scratch folder, outside the repo, and serve it
 mkdir /tmp/cf-media && git archive HEAD | tar -x -C /tmp/cf-media
 ln -s "$PWD/node_modules" /tmp/cf-media/node_modules
 (cd /tmp/cf-media && npx vite build)
-node tools/release/serve.mjs --dir /tmp/cf-media/dist --port 5211 --base / &
+node tools/media/serve.mjs --dir /tmp/cf-media/dist --out /tmp/cf-media/frames --port 5211 &
 
-# 2. shoot (one agent-browser session, "media", closed at the end;
-#    MEDIA_SESSION=<name> for another). Every still is shot in p, l and d;
-#    a long section goes in runs of under 40 ids, one view at a time.
-#    Sessions run in parallel: up to four MEDIA_SESSION names on one server.
+# 2. shoot. One command runs N browsers (--workers, default 6: agent-browser
+#    sessions media-1..N; MEDIA_SESSION=<name> for others) on one queue of
+#    takes. Every still is shot in p, l and d.
 node tools/media/shoot.mjs list                 # every id and its views
+node tools/media/shoot.mjs stills               # every still
+node tools/media/shoot.mjs zone/ hud/bag        # sections and/or ids
 node tools/media/shoot.mjs --view l zone/       # one view of a section
-node tools/media/shoot.mjs zone/ hud/bag        # sections and/or ids, all views
 node tools/media/shoot.mjs clips                # all clips
+node tools/media/shoot.mjs trailer              # shots, card, soundtrack, cut
 
-# 3. the golden frames' now row (there is no separate golden script now)
-#    and the elite tell sheets
-node tools/media/shoot.mjs golden/
+# 3. the elite tell sheets
 VFX_SESSION=media MECH_URL=http://localhost:5211 tools/vfx/mech.sh /tmp/mech --land all
 #    then scale each sheet into docs/media/combat/elites/ (README there)
 
 # 4. captions: edit shots.js / clips.js after looking, then
-node tools/media/readme.mjs
+node tools/media/readme.room.mjs
 node tools/media/check.mjs --allow-name cratefall   # the game's own name is on its word list
 
 # 5. clean up
