@@ -250,7 +250,9 @@ export class Quests {
       const p = this.progress(q), ready = p.every((v, i) => v >= q.objectives[i].n);
       html += `<div class="q${ready ? ' ready' : ''}"><div class="qt">${q.name}</div>`;
       if (ready) html += `<div class="qo">Return to <b>${this.giverName(q)}</b></div>`;
-      else q.objectives.forEach((o, i) => { html += `<div class="qo${p[i] >= o.n ? ' done' : ''}">${o.text}${o.n > 1 ? ` <b>${p[i]}/${o.n}</b>` : ''}</div>`; });
+      // (a kill line is written as the outcome, "Vault Warden defeated": it carries its count even for one, so an
+      // open one reads 0/1 and not as already done)
+      else q.objectives.forEach((o, i) => { html += `<div class="qo${p[i] >= o.n ? ' done' : ''}">${o.text}${o.n > 1 || o.on.startsWith('kill:') ? ` <b>${p[i]}/${o.n}</b>` : ''}</div>`; });
       html += '</div>';
     }
     html += this.game.grind?.trackerLine() ?? '';
