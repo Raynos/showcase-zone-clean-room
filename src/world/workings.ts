@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
 import { angleDiff, clamp, damp, rand, smooth } from '../core/util';
 import { ENEMIES } from '../data/enemies';
-import type { RobotKind } from '../entities/robots/types';
+import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { SP } from '../gfx/fx';
 import { Geo } from '../gfx/geo';
@@ -35,8 +35,16 @@ const LOOK: InteriorLook = { fog: 0x4c4339, fogD: 0.0042, hemiSky: 0xdacdb6, hem
 const ARRIVE = { x: X, z: 95, yaw: Math.PI };
 const NEED = 6, JIB = 4, TOP = R1.gallery - 0.06;
 const BLOCK_SIZE: Record<number, number> = { 1: 0.8, 2: 1.0, 4: 1.2, 5: 1.3 };
-const GROUPS: Array<Array<[RobotKind, number]>> = [[['mite', 3]], [['pallet', 2]], [['drone', 2], ['mite', 1]], [['welder', 1], ['pallet', 1]]];
+/** each bench's robots, bottom to top: [kind, count, variant, name] */
+const GROUPS: Array<Array<[RobotKind, number, RobotVariant?, string?]>> = [
+  [['mite', 4], ['pallet', 1]],
+  [['pallet', 3], ['mite', 2]],
+  [['drone', 3], ['mite', 2]],
+  [['pallet', 1, 'elite', 'Bench Foreman'], ['welder', 2], ['mite', 2]],
+];
 const PLATED = [0.3, 0.3, 0.38];
+/** the stairs between benches run up the west wall */
+const STAIR_X = R2.x0 + 1.2;
 type Stage = 'idle' | 'hoist' | 'benches' | 'bossWait' | 'boss' | 'done';
 
 interface Block { i: number; t: number; size: number; mesh: THREE.Mesh; where: 'bay' | 'cage' | 'hook'; col: RAPIER.Collider | null }
@@ -61,7 +69,7 @@ export class Workings implements System {
   private cage = new THREE.Group(); private cageRope!: THREE.Mesh;
   private platform!: THREE.Mesh; private hoistRopes: THREE.Mesh[] = [];
   private hoistY = 0; private hq: Array<{ y: number; dur: number; shake?: number; then?: () => void }> = []; private hStep: { y: number; dur: number; shake?: number; then?: () => void } | null = null;
-  private hFrom = 0; private hT = 0; private hWait = 0; private rideLatch = false;
+  private hFrom = 0; private hT = 0; private hWait = 0;
   private lamps: THREE.MeshBasicMaterial[] = [];
   private brakePos = new THREE.Vector3();
   // ---- benches
@@ -86,6 +94,8 @@ export class Workings implements System {
     g.floors.push((x, z, y) => (g.interior === 'workings' ? Y + floorAt(x - X, z, y - Y) : null));
     this.buildOutside();
     this.buildWinding();
+    // out of the Benches' pit: the ladder up the first bench's face
+    climbFaces(g, [{ id: 'hw_pit', kind: 'ladder', x: X + PIT_LADDER.x, z: PIT_LADDER.z, nx: 1, nz: 0, half: 0.45, y0: Y, y1: Y + BENCHES[0].y }], () => g.interior === 'workings');
     this.buildCrown();
     // the door from the top bench into the Crown: an iron grille that rises into the lintel
     {
@@ -154,6 +164,9 @@ export class Workings implements System {
       label: () => `Lift the ${this.stack[this.stack.length - 1]?.t ?? 0} T block out`, enabled: () => this.canWork() && this.stack.length > 0, onUse: () => this.unloadBlock() });
     g.interact.add({ id: 'hw_brake', pos: this.brakePos, radius: 2.6, icon: 'cog', priority: 0.6,
       label: 'Release the hoist brake', enabled: () => this.canWork(), onUse: () => this.releaseBrake() });
+    // once it runs: a rider works it from the deck, and it comes down (or up) to whoever waits at the other end
+    g.interact.add({ id: 'hw_ride', pos: this.brakePos, radius: 2.2, icon: 'cog', priority: 0.6,
+      label: () => (this.hoistY > TOP / 2 ? 'Ride the hoist down' : 'Ride the hoist up'), enabled: () => this.canRide() && this.onPlatform(), onUse: () => this.moveHoist() });
     // the jib: mast head, boom along +z, a trolley, the cable and the hook block
     {
       const bg = new Geo(), L = MAST.boom;
@@ -270,7 +283,6 @@ export class Workings implements System {
   }
   private hoistSolved() {
     const g = this.game;
-    this.rideLatch = true;
     if (this.stage === 'hoist') {
       this.stage = 'benches';
       g.state.setFlag('hw_stage', Math.max(1, g.state.flag('hw_stage')));
@@ -279,34 +291,42 @@ export class Workings implements System {
       this.checkpoint(X, Y + R1.gallery, 74.4);
     }
   }
-  /** After the puzzle the hoist runs for whoever wants it: it carries a rider to the other end, and comes when called. */
+  private canRide() { return this.game.interior === 'workings' && this.stage !== 'hoist' && this.stage !== 'idle' && !this.hStep && !this.hq.length; }
+  private onPlatform() {
+    const p = this.game.player.pos;
+    return Math.abs(p.x - (X + HOIST.x)) < HOIST.half + 0.1 && Math.abs(p.z - HOIST.z) < HOIST.half + 0.1 && Math.abs(p.y - (Y + this.hoistY)) < 1.2;
+  }
+  private moveHoist() {
+    this.game.sfx('lift_start', { pos: this.platform.position, vol: 0.6 });
+    this.hq.push({ y: this.hoistY > TOP / 2 ? 0 : TOP, dur: 4.5 });
+  }
+  /** After the puzzle the hoist is the way between the floor and the gallery: it comes to whoever waits at the other end. */
   private runHoist(dt: number) {
     const g = this.game, p = g.player.pos;
-    if (this.stage === 'hoist' || this.stage === 'idle' || this.hStep || this.hq.length) return;
+    if (!this.canRide() || this.onPlatform()) { this.hWait = 0; return; }
     const up = this.hoistY > TOP / 2;
-    const onPlat = Math.abs(p.x - (X + HOIST.x)) < HOIST.half && Math.abs(p.z - HOIST.z) < HOIST.half && Math.abs(p.y - (Y + this.hoistY)) < 1.2;
-    if (!onPlat) this.rideLatch = false;
-    const near = Math.hypot(p.x - (X + HOIST.x), p.z - HOIST.z) < 7;
-    const call = near && (up ? p.y < Y + 2 : p.y > Y + R1.gallery - 0.5 && p.z < R1.galleryZ + 0.5);
-    const want = (onPlat && !this.rideLatch) || call;
-    this.hWait = want ? this.hWait + dt : 0;
-    if (this.hWait > (onPlat ? 1.0 : 0.6)) {
-      this.hWait = 0;
-      g.sfx('lift_start', { pos: this.platform.position, vol: 0.6 });
-      this.hq.push({ y: up ? 0 : TOP, dur: 4.5, then: () => { this.rideLatch = true; } });
-    }
+    const near = Math.hypot(p.x - (X + HOIST.x), p.z - HOIST.z) < 6;
+    const call = near && g.player.grounded && (up ? p.y < Y + 2 : p.y > Y + R1.gallery - 0.5 && p.z < R1.galleryZ + 0.5);
+    this.hWait = call ? this.hWait + dt : 0;
+    if (this.hWait > 0.8) { this.hWait = 0; this.moveHoist(); }
+  }
+  /** Nobody stands under the deck as it comes down: one who does is eased out to the room side of the shaft. */
+  private clearUnderDeck() {
+    const pl = this.game.player, p = pl.pos, top = Y + 0.06 + this.hoistY;
+    const inside = Math.abs(p.x - (X + HOIST.x)) < HOIST.half + 0.35 && Math.abs(p.z - HOIST.z) < HOIST.half + 0.35;
+    if (inside && p.y < top - 0.6 && top - 0.5 < p.y + 2.1) pl.teleport(p.x, p.y + 0.05, HOIST.z + HOIST.half + 0.75, pl.yaw);
   }
 
   // ======================================================================= the benches
   private spawnGroup(k: number) {
-    const g = this.game, b = BENCHES[k], grp = this.groups[k], lvl = clamp(g.state.d.level, 8, 9);
+    const g = this.game, b = BENCHES[k], grp = this.groups[k], lvl = clamp(g.state.d.level + 1, 9, 10);
     grp.spawned = true; grp.mobs.length = 0;
     let n = 0;
-    for (const [kind, count] of GROUPS[k]) for (let j = 0; j < count; j++) {
+    for (const [kind, count, variant, name] of GROUPS[k]) for (let j = 0; j < count; j++) {
       const x = X + rand(-8.2, 0.8), z = rand(b.z0 + 1.6, b.z1 - 1.6), i = n++;
       g.mobs.after(0.25 * i, null, () => {
         if (this.stage !== 'benches' || g.interior !== 'workings') return;
-        const m = g.mobs.spawn(kind, { level: lvl, x, z, floor: Y + b.y, aggro: true, leash: 400, xpMul: 0.9 });
+        const m = g.mobs.spawn(kind, { level: lvl, variant: variant ?? 'normal', name, x, z, floor: Y + b.y, aggro: true, leash: 400, xpMul: 0.9 });
         grp.mobs.push(m); this.benchMobs.set(m.pos, { mob: m, bench: k, fall: null });
         g.fx.ring(m.pos, 2.4, 0xffd27a, 0.5, 2);
       });
@@ -424,7 +444,7 @@ export class Workings implements System {
   private startBoss() {
     const g = this.game, y = Y + R3.y;
     this.stage = 'boss'; this.setDoor(false);
-    const m = g.mobs.spawn('pallet', { level: 9, variant: 'elite', x: X, z: 16, floor: y, aggro: false, leash: 400, name: 'Counterweight', hpMul: 2.6, scale: 1.9 });
+    const m = g.mobs.spawn('pallet', { level: 9, variant: 'elite', x: X, z: 16, floor: y, aggro: false, leash: 400, name: 'Counterweight', hpMul: 3.6, scale: 1.9 });
     m.def = { ...ENEMIES.pallet, name: 'Counterweight', boss: true };
     m.dmgTakenMul = PLATED[0]; m.yaw = 0;
     this.boss = m; this.plateT = 0; this.rubbleT = 6;
@@ -471,11 +491,11 @@ export class Workings implements System {
     g.cameraRig.shake(0.45); g.sfx('boss_slam', { pos: _v }); g.haptic(40);
     const m = this.boss, pl = g.player;
     if (m?.alive && Math.hypot(m.pos.x - lx, m.pos.z - lz) < 2.1 + m.radius * 0.5) {
-      const cut = m.maxHp * 0.11;
+      const cut = m.maxHp * 0.08;
       m.takeHit({ dmg: cut / Math.max(0.05, m.dmgTakenMul), crit: true, dirX: 0, dirZ: 0, knock: 0, heavy: true, source: 'skill', color: 0xffd27a, forced: true });
       if (m.alive) {
         m.forceBreak(); m.holdBroken(3.5);
-        this.plateT = 11; m.dmgTakenMul = 1;
+        this.plateT = 7; m.dmgTakenMul = 1;
         g.fx.chunks(m.center(new THREE.Vector3()), 8, [0x927551, 0x5b6470, 0xc0a36c], 6.5, 0.22, T.METAL, 'plate', 0.2);
         g.hud.toast('Plating cracked', 'good', 'Hit it while it is open');
         g.slowMo(0.35, 0.3);
@@ -589,7 +609,7 @@ export class Workings implements System {
   private reset() {
     const g = this.game, st = g.state, s = st.flag('hw_stage');
     this.stage = s >= 3 ? 'done' : s === 2 ? 'bossWait' : s === 1 ? 'benches' : 'hoist';
-    this.q.length = 0; this.step = null; this.carry = null; this.hq.length = 0; this.hStep = null; this.hWait = 0; this.rideLatch = false;
+    this.q.length = 0; this.step = null; this.carry = null; this.hq.length = 0; this.hStep = null; this.hWait = 0;
     this.hoistY = 0;
     // the cage: the solved load once the hoist runs, else what the save holds, in the order it went in
     this.stack.length = 0;
@@ -627,10 +647,15 @@ export class Workings implements System {
       return this.tons() > NEED || !next ? at(CAGE.x, 2.6, CAGE.z, 'Counterweight') : at(BAYS[next.i].x, 2.2, BAYS[next.i].z, 'Ballast');
     }
     if (s === 'benches') {
-      if (p.z > R1.z0) return p.y < Y + R1.gallery - 1 ? at(HOIST.x, 2.2, HOIST.z, 'Hoist') : at(0, R1.gallery + 2.2, R1.z0 - 0.8, 'The Benches');
-      const k = this.groups.findIndex((grp, i) => !(g.state.flag('hw_benches') & (1 << i)) && grp.mobs.some((m) => m.alive));
-      if (p.y < Y + 3) return at(PIT_LADDER.x - 0.6, 2.2, PIT_LADDER.z, 'Ladder');
-      return k >= 0 ? at(-6, BENCHES[k].y + 2.2, (BENCHES[k].z0 + BENCHES[k].z1) / 2, 'Robots') : at(DOOR23.x, DOOR23.y + 2.2, DOOR23.z, 'The Crown');
+      if (p.z > R1.z0) return p.y < Y + R1.gallery - 1 ? at(HOIST.x, 2.2, HOIST.z, 'Hoist') : at(0, R1.gallery + 2.2, R2.z1 - 3.5, 'The Benches');
+      if (p.y < Y + 3) return at(PIT_LADDER.x + 0.8, 2.2, PIT_LADDER.z, 'Ladder');
+      // the bench the player stands on: its robots first, then the stair up to the next
+      let kb = 0;
+      for (let k = 0; k < BENCHES.length; k++) if (p.y > Y + BENCHES[k].y - 1 && p.z < BENCHES[k].z1 + 1) kb = k;
+      const live = this.groups[kb].mobs.filter((m) => m.alive);
+      if (live.length) return { x: live[0].pos.x, y: live[0].pos.y + 2.2, z: live[0].pos.z, label: 'Robots' };
+      if (kb < BENCHES.length - 1) return at(STAIR_X, BENCHES[kb + 1].y + 2.2, BENCHES[kb].z0 - 1, 'Stairs up');
+      return at(DOOR23.x, DOOR23.y + 2.2, DOOR23.z - 1.5, 'The Crown');
     }
     if (s === 'bossWait') return p.z > R2.z0 ? at(DOOR23.x, DOOR23.y + 2.2, DOOR23.z, 'The Crown') : at(0, R3.y + 2.2, 20, 'The Crown');
     if (s === 'done') return g.state.flag('hw_chest') ? at(0, R3.y + 2.2, 7.6, 'Cage down') : at(0, R3.y + 2.2, 11, 'Chest');
@@ -651,6 +676,7 @@ export class Workings implements System {
     this.updateCrane(dt);
     this.updateHoist(dt);
     this.runHoist(dt);
+    if (this.hStep) this.clearUnderDeck();
     // the load board
     const n = this.tons();
     for (let i = 0; i < NEED; i++) {
