@@ -50,12 +50,18 @@ const reef = unpackSurvey(reefTile);
 
 function surveyHeight(tile: Uint8Array, width: number, u: number, v: number) {
   const x = clamp(u, 0, 1) * (width - 1), z = clamp(v, 0, 1) * (width - 1);
-  const i = Math.min(Math.floor(x), width - 2), j = Math.min(Math.floor(z), width - 2);
-  const k = j * width + i;
-  const near = tile[k] + (tile[k + 1] - tile[k]) * (x - i);
-  const far = tile[k + width] + (tile[k + width + 1] - tile[k + width]) * (x - i);
-  return near + (far - near) * (z - j);
+  const i = Math.min(Math.floor(x), width - 2), j = Math.min(Math.floor(z), width - 2), fx = x - i, fz = z - j;
+  // A curve through the survey's points, not straight lines between them: stretched to a hundred metres a cell,
+  // straight lines make each cell a flat face and each cell edge a ruler-straight crease up the mountain.
+  const row = (b: number) => {
+    const o = Math.max(0, Math.min(width - 1, b)) * width;
+    return curve(tile[o + Math.max(0, i - 1)], tile[o + i], tile[o + i + 1], tile[o + Math.min(width - 1, i + 2)], fx);
+  };
+  return curve(row(j - 1), row(j), row(j + 1), row(j + 2), fz);
 }
+/** Catmull-Rom through p1..p2 */
+const curve = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+  p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
 
 function highlandRelief(x: number, z: number, d: number) {
   const scale = Math.min(10400, 850 + d * 33) / Math.hypot(x, z);

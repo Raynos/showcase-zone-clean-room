@@ -563,7 +563,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         head.updateWorldMatrix(true, false);
         _inv.copy(head.matrixWorld).invert();
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
-        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8) + 0.05 * (browSkew >= 0 ? -1 : 1);
+        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8);
         headAim = headAimOn ? headAim + (want - headAim) * Math.min(1, dt * 6) : want;
         headAimOn = true;
       } else { headAim *= Math.max(0, 1 - dt * 6); headAimOn = false; }

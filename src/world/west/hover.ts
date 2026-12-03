@@ -64,6 +64,18 @@ function bankDressing(g: Geo, r2: number, r3: number, H: number) {
     piece(j1, j2, base, 1);
     if (j2 < 1) piece(j2, 1, hash(i, 30) < 0.5 ? base : BOARD[Math.floor(hash(i, 31) * BOARD.length)], 2);
   }
+  // the foot: the boards land on a ground plate bolted to the slab, and the slab is dark where boards have
+  // scuffed off it and dirt has gathered against the timber. Without it the bank is a screen stood on the floor.
+  const F = 66;
+  for (let i = 0; i < F; i++) {
+    const a = ((i + 0.5) / F) * PI * 2, seg = (r3 * PI * 2) / F;
+    g.at(Math.sin(a) * (r3 + 0.04), 0, Math.cos(a) * (r3 + 0.04), a, () => {
+      g.box(seg + 0.02, 0.15, 0.2, { at: [0, 0.075, 0], color: [0x5f4c38, 0x675340, 0x574532][i % 3], layer: T.TIMBER, uvScale: 0.5, col: false });
+      if (i % 3 === 0) g.cyl(0.035, 0.035, 0.03, 6, { at: [seg * 0.3, 0.16, 0.02], color: 0x55585c, layer: T.METAL, col: false });
+      const wd = 0.22 + 0.3 * hash(i, 41);
+      g.box(seg + 0.02, 0.006, wd, { at: [0, 0.004, 0.14 + wd / 2], color: [0x8a877f, 0x928f86, 0x827f78][i % 3], layer: T.FLAT, col: false });
+    });
+  }
   // a steel coping over the board ends at the deck's edge, bright where every board has crossed it
   g.torus(r2 + 0.02, 0.055, 6, 66, { at: [0, H + 0.015, 0], rot: [PI / 2, 0, 0], color: 0xa4a7a6, layer: T.METAL });
   for (let i = 0; i < 70; i++) {

@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); sixty-six experiments by judgment |
-| 6. Blind critic | seventeen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy experiments by judgment |
+| 6. Blind critic | eighteen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -145,6 +145,10 @@ phone size without being told where to look.
 | 64 | A gaze that can be read (critic round 17, item 1) | The critic said Odell stared past the camera. Enlarged, his irises were on it: what failed was that his lids sat so low the eyes were slits, and a gaze through slits cannot be read at phone size. A face attending to someone now opens its eyes a little instead of narrowing them; the head's cock and its offset from the viewer (59) are a third smaller; the one-sided smile is gentler; and the lips press shut at rest, so no row of teeth shows along the seam (`src/entities/humanoid/rig.ts`). | Partly. The irises and whites show and he looks at the viewer (`media/remaster/open-gaze-before-after.jpg`). The eyes are still small in a wide face: that is the model. |
 | 65 | Boards in lengths, worn at the lip (critic round 17, item 4) | Each board of 57 ran the whole bank, so one grain streak ran from coping to ground. Each is now two or three lengths butted end to end with the joints staggered, and the top length, which every rider crosses, is scuffed pale (`src/world/west/hover.ts`). | Yes. The bank reads as carpentry with a worn lip (`media/remaster/board-lengths-before-after.jpg`). About 400 more boxes in the park; not measured on a phone. |
 | 66 | Weathered edges on big rock (critic round 17, item 5) | The rock block model is flat-shaded: right for a stone a hand across, wrong for one 5 m long seen across a valley, where each face is a plane with a knife edge. Blocks of the outcrops and of the large crags now turn their faces into one another (normals 60% rounded) (`src/world/flora.ts`, `src/world/strata.ts`). | Partly. The beds read as rounded stone, not cut planes (`media/remaster/weathered-blocks-before-after.jpg`). The mountain's own long straight ridge lines are untouched. |
+| 67 | Odell's own eyes (critic round 18, item 1) | Eight rounds named his eyes whatever they did, so this is the model and not the pose: his irises were a pale khaki that vanished into the whites at phone size, his eyes the smallest the fit allows, and his lids the heaviest. He now has dark brown eyes a tenth larger under lighter lids, and his head is square to the viewer again under its cock (`src/entities/humanoid/looks.ts`, `src/entities/humanoid/rig.ts`). | Yes. The gaze reads from the first glance (`media/remaster/dark-eyes-before-after.jpg`). This changes how the character looks; it is Jake's to reverse. |
+| 68 | A curve through the survey (critic round 18, item 3) | The far highland is a coarse survey stretched to a hundred metres a cell and read with straight lines between its points, so every cell was a flat face and every cell edge a straight crease up the mountain. It is now read with a curve through the points (`src/world/vista/beyond.ts`). Experiments 49, 50 and 54 added relief on top of those faces; this removes the faces. | Partly. The peak's flanks roll where they were cut (`media/remaster/curved-survey-before-after.jpg`). The far land's heights changed everywhere by up to a few metres, and the outcrops on it moved with them. The near slope on the right is the zone's own ground and is unchanged. |
+| 69 | The bowl's foot (critic round 18, item 4) | The bank met the slab on a hairline and read as a screen stood on the floor. The boards now land on a timber ground plate bolted to the slab, with a scuffed band of dirt against it (`src/world/west/hover.ts`). | Yes. The bank sits on something (`media/remaster/bowl-foot-before-after.jpg`). |
+| 70 | The regulator lights its own plinth (critic round 18, item 5) | The bands' glow on the stone under them (34) was weighted for a lit band and was nothing for bands at rest, which is how the room is first seen. It is three times stronger and rolls off, so a lit band does not burn the stone out (`src/world/vault.ts`). | Partly. The plinth's rim takes a pale wash of the lowest band's colour (`media/remaster/regulator-glow-before-after.jpg`). |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -584,6 +588,30 @@ The same three frames (the close-up, the bowl, the Slagworks floor)
 have carried the hunt-list items in rounds 13 to 17. Each fix takes
 the named fault away and the next critic names a finer one in the
 same frame.
+
+### Blind critic, round 18 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+64 to 66. Four of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Pale irises stare under a furrowed brow | Yes, doll eyes |
+| 2 | Crate Fields fight | The hero and a sign hide the mite | No |
+| 3 | Slagworks floor | The tall peak is broad triangular planes | Yes, facets |
+| 4 | Board park bowl | A hairline where the bank meets the slab | Yes, contact |
+| 5 | Vault, logic | Bright bands, a cold grey rim under them | Yes, one shade |
+
+Best two, an eighteenth time: the town gate at night and the storm
+beacon.
+
+What moved: nothing left the list; the count went up. Odell and the
+peak have now had more than two fix rounds each without leaving it,
+so both changed approach at the source: Odell's own eyes (experiment
+67) and the survey the peak is read from (experiment 68).
+Acted on: 1 (experiment 67), 3 (experiment 68), 4 (experiment 69) and
+5 (experiment 70). Item 2 is where the camera stands; left.
+Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

@@ -836,7 +836,9 @@ export class Vault implements System {
     }
     // every band lights what is under the machine, the nearest most
     this.bounce.color.setRGB(0, 0, 0);
-    this.lamps.forEach((l, i) => { const c = (l.material as THREE.MeshBasicMaterial).color, w = [0.2, 0.11, 0.07, 0.045][i] ?? 0; this.bounce.color.r += c.r * w; this.bounce.color.g += c.g * w; this.bounce.color.b += c.b * w; });
+    this.lamps.forEach((l, i) => { const c = (l.material as THREE.MeshBasicMaterial).color, w = [0.6, 0.3, 0.17, 0.1][i] ?? 0; this.bounce.color.r += c.r * w; this.bounce.color.g += c.g * w; this.bounce.color.b += c.b * w; });
+    // (a band at rest still lights the stone under it; a lit one does not burn it out)
+    { const c = this.bounce.color; c.setRGB(c.r / (1 + c.r), c.g / (1 + c.g), c.b / (1 + c.b)); }
     if (this.stage === 'combatWait' || this.stage === 'combat') this.updateCombat(dt);
     if (this.stage === 'ascent' || this.stage === 'bossWait') {
       if (!this.reachedGallery && p.y > Y + 8.6 && p.z < -36 && g.player.grounded) {
