@@ -204,6 +204,9 @@ if (vMR.y < .16 && vMR.x < .1) {
   // and the glint stood bright in a dark socket: two lights in a mask)
   ${cast ? 'float brimEye = uBrim.y * smoothstep(uBrim.x-.18, uBrim.x-.05, vRestY);' : 'float brimEye = 0.0;'}
   outgoingLight *= mix(1.0, .52, brimEye);
+  // (an upper lid stands a few millimetres proud of the ball and shades the top of it. An eye lit evenly from
+  // lid to lid is a painted disc; the shade under the lid is what sets it back in the head)
+  ${cast ? 'outgoingLight *= mix(1.0, .5, smoothstep(-.0115, -.0045, vRest.y - uHeadY));' : ''}
   outgoingLight += diffuseColor.rgb * .3 * (1.0 - smoothstep(.2, .55, eyeLum));
   // (the white of an eye sits back in its socket and is never the brightest thing on a face: left bright, it
   // rings the iris and the eye is glass)
