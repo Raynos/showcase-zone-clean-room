@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | not started |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); groups go on by judgment |
 | 6. Blind critic | not started |
 | 7. Fit the phone | not started |
 | 8. Proof | not started |
@@ -84,6 +84,43 @@ phone size without being told where to look.
 | 3 | No generated picture ships (rule 10) | Loading screen: the painted town swapped for a frame of the game itself, the square at 08:12, `public/ui/loading-square*.webp` | Yes: nothing before the title now promises a look the game does not have. |
 | 4 | One face style (nothing breaks) | Odell moved off his own photo-faced model onto the cast model every other resident wears | Partly: `media/remaster/cast-before-after.jpg` (old Odell first, then Odell, Voss, Brask, Pim's neighbour). The collar seam and the second style are gone and the givers read as one cast. The shared faces are still plain and the shoulders angular at this distance: that is model work, group F. |
 | 5 | Far distance as real ground (46), terrain with a history (39) | The painted range cards replaced by a mesh range 215 to 610 m outside the zone, `src/world/vista/ranges.ts`: creased ridges, forest, bedded rock, snow by height, slope and aspect, its own clear-air haze | Yes: `media/remaster/skyline-before-after.jpg` (before above, after below). Peaks now stand behind the town and slide against the foothills as you walk. About 51k triangles in 12 sectors, no texture. Open: the foothills in front are still pale and smooth. |
+
+### Stage 0: the newer renderer, tried 2026-12-02
+
+The manual puts stage 0 first: move the room to three's
+`WebGPURenderer` and node materials before any technique. The spike is
+`tools/remaster/gpu-spike.js`. It copies the live scene's static world
+into a second scene with one node material and draws it from the
+game's camera. Town square, 1440 × 900, desktop Chrome on Metal.
+
+| Draw | Meshes | Processor time a frame |
+|---|---|---|
+| `WebGLRenderer`, plain material | 451 (all) | 1.2 ms |
+| `WebGPURenderer`, WebGPU | 174 | 0.9 ms, first frame 74 ms |
+| `WebGPURenderer`, WebGL2 backend | 168 | 0.5 ms, first frame 1.05 s |
+| `WebGPURenderer`, WebGPU | 200 or more | no frame in 100 s |
+
+What it showed:
+
+- The newer renderer starts and draws this room's loose meshes.
+- It does not take the static world as built. That world is about 280
+  chunk meshes on packed, shared buffers with a draw range each. With
+  30 of them added the page stopped for over 100 seconds and drew
+  nothing. The cause was not found.
+- Nothing of the real picture carries over. The game runs 123 shader
+  programs: the world material (388 lines on `onBeforeCompile`), the
+  lamp and wetness lighting, terrain, grass, sky and 37 hand-written
+  materials. Each has to be written again as nodes before the new
+  renderer can draw one true frame.
+- The game already draws about 370 calls and 1.6 million triangles in
+  this view with its shadow passes: over the manual's 280 and 900k
+  before anything is added.
+
+Decision, by judgment as the plan allows: **not adopted now.** The room
+stays on `WebGLRenderer` and the manual's right-hand column. Stage 0 is
+a rewrite of the render layer and the chunk format, with the textured
+town and the wet nights (the "keep" list) at risk through all of it. It
+needs the owner's yes as its own project, and a phone to measure on.
 
 ## The rules
 
