@@ -132,6 +132,12 @@ export class Notices {
   }
   /** Drop everything shown and waiting (capture tools: a clean frame). */
   clear() { this.q.length = 0; this.pend.length = 0; this.hide(); this.gap = 0; }
+  /** Take back a line that has stopped being true (a gate's "sealed" warning once it opens): off the lane and out of the queue. */
+  withdraw(text: string) {
+    const k = keyOf(text);
+    this.q = this.q.filter((n) => n.key !== k);
+    if (this.cur?.key === k) this.t = Math.min(this.t, 0.01);
+  }
   /** Put the tip away (a tap on it, or its control was used). */
   dismissTip() { if (this.cur?.kind === 'tip') this.t = Math.min(this.t, 0.01); }
   get tipOn() { return this.cur?.kind === 'tip'; }

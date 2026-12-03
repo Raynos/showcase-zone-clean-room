@@ -262,6 +262,8 @@ export class East implements System {
       const e = ELITES.find((x) => x.id === k.id);
       if (e?.gate && !st.flag('gate_' + e.gate)) {
         st.setFlag('gate_' + e.gate);
+        // the "sealed, defeat X" warning raised during the fight is no longer true
+        g.hud.notices.withdraw('Gate sealed');
         const bg = BAND_GATES.find((b) => b.id === e.gate)!;
         g.hud.banner('GATE OPEN', `The way to ${BANDS[bg.to - 1].name} is clear`, '');
         g.sfx('gate_open');
@@ -577,6 +579,7 @@ export class East implements System {
     for (const gt of this.gates) {
       if (check && !gt.want && this.gateUnlocked(gt.def)) {
         gt.want = true;
+        g.hud.notices.withdraw('Gate sealed');
         if (gt.def.lock === 'level10') { g.state.setFlag('gate_service'); g.hud.toast('Service gate unlocked', 'good', 'The main road now runs straight to the Slagworks'); }
       }
       if (gt.want && gt.open < 1) {
