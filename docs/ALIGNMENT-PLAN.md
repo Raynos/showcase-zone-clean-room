@@ -35,6 +35,8 @@ done-when line holds in the running game.
      own height field. It needs a ride mode for open terrain that
      collides with the world, a call button, and a way to earn the
      board. Tricks, rails and scoring stay in the park.
+   - A hit in combat knocks the rider off either one, as it throws
+     the horse's rider today.
    - Neither goes into the Training Vault or the Titan Works.
    Done when: a fresh save earns both, then crosses town, a western
    course and two eastern bands on each without leaving the mount.
