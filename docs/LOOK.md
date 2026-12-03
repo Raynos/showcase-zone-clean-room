@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-five experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-six experiments by judgment |
 | 6. Blind critic | four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -104,6 +104,7 @@ phone size without being told where to look.
 | 23 | Real ledges, above reach only (critic round 3, item 1; owner's yes) | The east half's ground is stepped into 11 m beds wherever a player cannot come to stand, in the walked heights themselves, so what is drawn is what is collided with (`src/world/ledges.ts`). Reach is measured by a flood over the height grid with the hero's own footing rule; after the cut the flood is run again and anything newly reachable is put back. It replaces experiment 19's drawn-only steps. Drops, hunts and wandering adventurers now ask the same reach before they pick ground. | Partly. 2,650 grid vertices are stepped and none became reachable. The upper parts of the mountains now break into faces (`media/remaster/ledges-before-after.jpg`). Their lower flanks did not change: at 36 to 46 degrees a hero can walk them, so by the owner's rule they stay as they are. |
 | 24 | Eye whites in shade (critic round 3, item 2, second approach) | The residents' eye white is painted darker, most under the upper lid and round its rim (`art/people/base.py`, `face_post`; `folk` rebuilt). Experiment 20 moved the gaze and the lids; this changes the eye itself. | Partly. The iris is no longer ringed in bright white and the eye sits in its socket (`media/remaster/eye-whites-before-after.jpg`). The eye is still a shallow ball with painted lids. |
 | 25 | Painted shelves on steep walls (critic round 4, item 1) | Two rounds of cut geometry did not move the Slagworks wall: it is 50 m tall at about 70 degrees, and a bed there is under three cells of the 2 m height grid, so a sharper cut only fluted it (tried, put back). So the third approach is paint. On ground too steep to stand on, every 11 m bed ends in a lit lip with the shade of its overhang beneath, deepest at the root; each shelf runs for a stretch and stops (`src/world/terrain.ts`). The beds and their fold are the cut ledges' own, and the far land behind the rim carries them on up (`src/world/vista/beyond.ts`). | Yes. The wall behind the furnaces reads as three or four benches instead of one rippled face (`media/remaster/shelves-before-after.jpg`), and nothing a player stands on moved. It is paint: the shade does not turn with the sun. |
+| 26 | A lit centre for the board park (critic round 4, item 3) | The park's six masts stand on its two long sides, 70 m apart, and their pools stopped short of the middle lane, where a rider spends the session. Each mast now throws three tighter pools, the third toward the park's centre (`src/world/west/nightlights.ts`). | Yes. The centre ramp is the brightest ground in the park and the light falls off to blue around it (`media/remaster/park-centre-before-after.jpg`). Right under a mast the slab is now strongly warm. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -235,7 +236,9 @@ ring. Read with care: Odell's frame caught him mid-blink (three more
 shots of the same camera have his eyes open), so his item is the
 moment, not the face; the lid drop of experiment 20 was eased all the
 same. Acted on: 1 (experiment 25, the third approach, and the first
-that shows from the floor). Left for the next round: 3, 4 and 5.
+that shows from the floor) and 3 (experiment 26). Left: 5, because
+the ring is the true size of the hit and a warning is meant to win
+the eye. Open: 4.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
