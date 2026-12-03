@@ -91,10 +91,10 @@ function stokeDoor(g:Geo) {
     g.cyl(.073,.073,.24,8,{...iron,at:[-1.055,y,-.748]});
   }
   for(const y of [1.19,1.62])g.box(2.35,.12,.28,{...iron,at:[0,y,-.931],bevel:.025});
-  g.box(2.24,.35,.035,{at:[0,1.405,-1.016],color:0x9e4829,emit:.37,col:false});
+  g.box(2.24,.35,.035,{at:[0,1.405,-1.016],color:0xb8502a,emit:1.0,col:false});
   for(let j=0;j<13;j++){
     const x=(j-6)*.166;
-    g.box(.124,.07+(j%3)*.038,.066,{at:[x,1.27+(j%2)*.025,-.977],color:j%3?0xbf6433:0xd38a42,emit:.67,col:false,bevel:.014});
+    g.box(.124,.07+(j%3)*.038,.066,{at:[x,1.27+(j%2)*.025,-.977],color:j%3?0xd06a30:0xe89a44,emit:1.5,col:false,bevel:.014});
     g.box(.059,.335,.088,{...iron,at:[x,1.407,-.861],rot:[0,0,-.22],bevel:.012});
   }
   // Quarter-turn catch and the handwheel sit ahead of the hinged leaf.

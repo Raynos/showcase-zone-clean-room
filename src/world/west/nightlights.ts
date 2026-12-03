@@ -83,6 +83,15 @@ export function build(game: Game) {
       for (const d of into) addPool(x + Math.sin(ry) * d, y + from, z + Math.cos(ry) * d, _c.r, _c.g, _c.b, power, reach);
     }
   }
+  // the board park's far end: the drying shed's two lanterns light its deck and posts, and the kiln's stoking
+  // mouth throws its fire out onto the slab, so at night the shed, the kiln and the cliff behind them are three
+  // things and not one blue band
+  {
+    const sy = terrain.h(-116, 190);
+    for (const dz of [-4.8, 4.8]) addPool(-116.2, sy + 3.6, 190.28 + dz, 1, 0.72, 0.42, 16, 9);
+    addPool(-118.4, sy + 5.4, 190.28, 1, 0.74, 0.46, 9, 10);
+    addPool(-113.6, terrain.h(-113.6, 174.8) + 1.1, 174.8, 1, 0.45, 0.16, 15, 7.5);
+  }
   // the riding course: a lantern every 12 m on the outside of the track
   for (let i = 0; i < TRACK.length; i += 12) {
     const q = TRACK[i], x = q.x + q.dz * 3.4, z = q.z - q.dx * 3.4;

@@ -147,7 +147,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
   // a brimmed hat shades the brow: the brim sits 0.21 above the head joint in the rest pose
   const brim = BRIM_SHADE[look.hat ?? 'none'];
-  if (brim && inst.bones.head) { inst.root.updateMatrixWorld(true); mat.brim.value.set(inst.bones.head.getWorldPosition(_nv).y + 0.21, brim); }
+  if (inst.bones.head) {
+    inst.root.updateMatrixWorld(true);
+    const neck = inst.bones.head.getWorldPosition(_nv).y;
+    mat.headY.value = neck + 0.15;                     // the head's centre: the face's regions are measured from it
+    if (brim) mat.brim.value.set(neck + 0.21, brim);
+  }
   const H = look.height ?? 1;
   const root = new THREE.Group();
   const body = new THREE.Group();

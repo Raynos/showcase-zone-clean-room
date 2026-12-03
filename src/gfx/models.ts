@@ -88,6 +88,8 @@ export class ModelMaterial extends WorldMaterial {
   map2 = { value: null as THREE.Texture | null };
   /** the shade a hat's brim lays on the face: the brim's height in the model's rest pose, and how deep the shade is (0 = no brim) */
   brim = { value: new THREE.Vector2(0, 0) };
+  /** the height of the head's centre in the model's rest pose (0 = not a person): the face's regions are found from it */
+  headY = { value: 0 };
   constructor(texture: THREE.Texture, o: WorldMatOpts = {}, private readonly groom = false, private readonly skinRow?: number) {
     super({ rim: true, ...o });
     this.map2.value = texture;
@@ -107,15 +109,15 @@ vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor
         sh.uniforms.uCastMap = { value: cast };
         sh.uniforms.uCastRow = { value: skinRow };
         sh.uniforms.uCastReady = castReady;
-        sh.uniforms.uBrim = this.brim;
+        sh.uniforms.uBrim = this.brim; sh.uniforms.uHeadY = this.headY;
         sh.vertexShader = sh.vertexShader.replace('#include <common>',
-          '#include <common>\nattribute vec2 aSkinChart; varying vec2 vSkinChart; varying float vRestY;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinChart = aSkinChart; vRestY = position.y;');
+          '#include <common>\nattribute vec2 aSkinChart; varying vec2 vSkinChart; varying float vRestY; varying vec3 vRest;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinChart = aSkinChart; vRestY = position.y; vRest = position;');
       }
       const f0 = sh.fragmentShader;
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
-${cast ? 'uniform sampler2D uCastMap; uniform float uCastRow, uCastReady; uniform vec2 uBrim; varying vec2 vSkinChart; varying float vRestY;' : ''}
+${cast ? 'uniform sampler2D uCastMap; uniform float uCastRow, uCastReady; uniform vec2 uBrim; uniform float uHeadY; varying vec2 vSkinChart; varying float vRestY; varying vec3 vRest;' : ''}
 uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vMR; varying float vModelSlot;`)
         // The atlas alpha is paint coverage. Apply the palette here once so a
         // worn-through texel shows its baked steel and intact pigment keeps its dye.
@@ -146,6 +148,31 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
     vec4 tile=texture2D(uGrain,vWUv*18.0);
     relief=range*mix((tile.ba-.5)*.30,(tile.rg-.5)*.32,woven);
   }
+  // Skin at talking distance is not one finish: pores break the sheen on cheek, nose and brow, finer and
+  // tighter than any weave, and gone by three metres. (Lips and lids carry their own gloss from the model.)
+  float pores = (abs(vModelSlot-11.0)<.25 ? 1.0 : 0.0) * (1.0-smoothstep(1.1,3.2,length(vViewPosition)));
+  if (pores>0.0) {
+    vec4 fine=texture2D(uGrain,vWUv*52.0), wide=texture2D(uGrain,vWUv*17.0+.37);
+    relief=pores*((fine.ba-.5)*.20+(wide.ba-.5)*.10);
+    gTA.a=clamp(gTA.a*(1.0+pores*(fine.b-.5)*.7)-pores*.07,.2,1.0);
+  }
+  ${cast ? `// A face is several surfaces: lips are wet and red, lids thin and glossy with a cool hollow under the eye,
+  // cheeks matt and flushed, nose and brow oily. Each is found from the head's rest pose, where the model puts them.
+  if (uHeadY>0.0 && vSkinChart.x>.001) {
+    vec3 q = vRest - vec3(0.0, uHeadY, 0.0);
+    float ax = abs(q.x), front = smoothstep(.03,.075,q.z);
+    float lipU = step(-.0925,q.y)*smoothstep(0.0,.003,-.0925+.0118*pow(max(0.0,1.0-pow(q.x/.0345,2.0)),.8)-q.y);
+    float lipL = step(q.y,-.0925)*smoothstep(0.0,.003,q.y-(-.0925-.0138*pow(max(0.0,1.0-pow(q.x/.031,2.0)),.7)));
+    float lips = front*max(lipU,lipL);
+    float lid = front*exp(-pow((ax-.061)/.03,2.0)-pow((q.y-.004)/.011,2.0));
+    float hollow = front*exp(-pow((ax-.058)/.03,2.0)-pow((q.y+.036)/.011,2.0));
+    float cheek = front*exp(-pow((ax-.088)/.036,2.0)-pow((q.y+.062)/.026,2.0));
+    float oily = front*max(exp(-pow(q.x/.02,2.0)-pow((q.y+.045)/.03,2.0)), .8*exp(-pow(q.x/.06,2.0)-pow((q.y-.075)/.03,2.0)));
+    gTA.rgb *= mix(vec3(1.0), vec3(.9,.66,.64), .55*lips);
+    gTA.rgb *= mix(vec3(1.0), vec3(.86,.8,.86), .5*hollow);
+    gTA.rgb *= mix(vec3(1.0), vec3(1.07,.9,.87), .45*cheek);
+    gTA.a = clamp(gTA.a - .3*lips - .2*lid - .14*oily + .1*cheek + .05*hollow, .2, 1.0);
+  }` : ''}
   gTN = vec4(.5+relief,metal,1.0);`);
       // a hit lights the rim and lifts the model; it never whites it out (docs/LOOK.md, Robots)
       sh.fragmentShader = sh.fragmentShader.replace('outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);', /* glsl */ `{

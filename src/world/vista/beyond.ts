@@ -245,6 +245,16 @@ if (vBiome.y > .001) {
   float shelfLip = smoothstep(0.875, 0.89, shelfF);
   stone *= 1.0 - shelfOn * 0.6 * smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
   stone = mix(stone, stone * vec3(1.46, 1.38, 1.22) + 0.02, shelfOn * shelfLip);
+  // joints: a bed is not one slab. Two sets of cracks cut it into blocks a few metres across, staggered from
+  // course to course, and no two blocks weather to quite the same tone. (Gone by 400 m, where a block is under a pixel.)
+  float jointRow = floor(shelfB * 2.0);
+  float jointWarp = texture2D(uNoise, wp.xz * 0.013).r * 1.7;
+  float jointA = (wp.x * 0.62 + wp.z * 0.78) / 4.6 + jointRow * 0.43 + jointWarp;
+  float jointB = (wp.x * 0.78 - wp.z * 0.62) / 5.3 + jointRow * 0.29 - jointWarp;
+  float jointTone = texture2D(uNoise, vec2(floor(jointA) * 0.173 + floor(jointB) * 0.117, jointRow * 0.091) + 0.05).g;
+  float jointGap = min(min(min(fract(jointA), 1.0 - fract(jointA)) * 4.6, min(fract(jointB), 1.0 - fract(jointB)) * 5.3), min(fract(shelfB * 2.0), 1.0 - fract(shelfB * 2.0)) * 5.5);
+  float jointFade = wallL * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, wp)));
+  stone *= 1.0 + jointFade * ((jointTone - 0.5) * 0.42 - 0.36 * (1.0 - smoothstep(0.08, 0.42, jointGap)));
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
   float turf = bench * (1.0 - smoothstep(91.0, 135.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);

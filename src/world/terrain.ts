@@ -276,6 +276,16 @@ ${STORY_GLSL}`)
   float shelfShade = smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
   rA.rgb *= 1.0 - shelfOn * 0.6 * shelfShade;
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.46, 1.38, 1.22) + 0.02, shelfOn * shelfLip);
+  // joints: a bed is not one slab. Two sets of cracks cut it into blocks a few metres across, staggered from
+  // course to course, and no two blocks weather to quite the same tone. (Gone by 400 m, where a block is under a pixel.)
+  float jointRow = floor(shelfB * 2.0);
+  float jointWarp = texture2D(uNoise, vWPos.xz * 0.013).r * 1.7;
+  float jointA = (vWPos.x * 0.62 + vWPos.z * 0.78) / 4.6 + jointRow * 0.43 + jointWarp;
+  float jointB = (vWPos.x * 0.78 - vWPos.z * 0.62) / 5.3 + jointRow * 0.29 - jointWarp;
+  float jointTone = texture2D(uNoise, vec2(floor(jointA) * 0.173 + floor(jointB) * 0.117, jointRow * 0.091) + 0.05).g;
+  float jointGap = min(min(min(fract(jointA), 1.0 - fract(jointA)) * 4.6, min(fract(jointB), 1.0 - fract(jointB)) * 5.3), min(fract(shelfB * 2.0), 1.0 - fract(shelfB * 2.0)) * 5.5);
+  float jointFade = wallK * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, vWPos)));
+  rA.rgb *= 1.0 + jointFade * ((jointTone - 0.5) * 0.42 - 0.36 * (1.0 - smoothstep(0.08, 0.42, jointGap)));
   // where water comes down a face it leaves dark runs
   float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
   rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);

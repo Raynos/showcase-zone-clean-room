@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirty-seven experiments by judgment |
-| 6. Blind critic | seven rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty experiments by judgment |
+| 6. Blind critic | eight rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -116,6 +116,9 @@ phone size without being told where to look.
 | 35 | A face that attends, and a light in the eye (critic rounds 6 and 7) | Between lines a resident's face was a mask and the eyes were dull beads under a brim. In a conversation the higher brow lifts, one corner of the mouth sits higher and the eye over it narrows, the lips rest just apart, and the head is carried a little turned and tipped, each person their own way (`src/entities/humanoid/rig.ts`, `anim.ts`). A wet cornea always holds a small light from over the viewer's shoulder (`src/gfx/models.ts`). Round 7 saw a row of teeth in the first version; the lips now part a third as far. | Partly. Odell reads as mid-line, not moulded, and his eyes are alive (`media/remaster/attending-face-before-after.jpg`). The faces are still simple; the glint is a painted light and does not follow the sun. |
 | 36 | The machine's light on its plinth (critic round 7, item 4) | The vault machine's lit band was the brightest thing in its room and the plinth right under it stayed dull grey. The plinth's shoulder and a ring of floor now take the bands' light, the nearest band most, in the bands' own colour and strength, so it changes as the puzzle does (`src/world/vault.ts`). | Yes (`media/remaster/machine-bounce-before-after.jpg`: the plinth under a lit yellow band). |
 | 37 | Wear on the board park's slab (critic round 7, item 5) | Between the features the slab was bare. Scorch streaks from the hover pads now run down both lines, thickest on the run-in to a feature and where riders brake, with pale scrapes where a deck touched down and turning arcs round the club's ring (`src/world/west/park-paint.ts`). The first version was near black and read as drawn lines; it is now a tone under the slab's own. | Partly. The lines of travel show at night under the floods (`media/remaster/park-wear-before-after.jpg`); by day they are faint. |
+| 38 | A face of several surfaces (critic round 8, item 2) | At talking distance the lids, cheeks and lips had one smooth finish, plainer than the scuffs on a hard hat. The skin shader now finds the face's regions from the head's rest pose: lips redder and wet, lids glossy, a cool hollow under the eye, cheeks matt and flushed, nose and brow oily; and all skin within three metres carries fine pores that break the sheen (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). | Partly. The lips and the nose's light read on Odell; the pores are at the edge of what a phone shows (`media/remaster/face-regions-before-after.jpg`). Checked on Odell, Voss and Brask only. |
+| 39 | Jointed blocks in the cliff's paint (critic round 8, item 3) | Between the outcrops (33) a face was still one grain. Steep rock is now cut by two sets of joints into blocks a few metres across, staggered course to course, each block a slightly different tone with a dark crack round it; it fades out by 400 m (`src/world/terrain.ts`, `src/world/vista/beyond.ts`). | Partly. Blocks show on the lower walls of the Slagworks; on the upper faces they are faint (`media/remaster/rock-joints-before-after.jpg`). |
+| 40 | The board park's far end at night (critic round 8, item 5) | The drying shed, the kiln and the cliff behind them were one blue band. The shed's two lanterns now light its deck, posts and drying racks, and the kiln's stoking mouth burns brighter and throws its fire onto the slab (`src/world/west/nightlights.ts`, `park-kiln.ts`). | Yes. The shed is a warm room against the cliff (`media/remaster/park-shed-night-before-after.jpg`). The kiln's glow is on the side away from this camera and shows only as a rim. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -322,6 +325,28 @@ Slagworks is named for one crease, no longer for its whole grain.
 Acted on: 1 (experiment 35 again), 2 (experiment 33 widened), 4
 (experiment 36) and 5 (experiment 37). Item 3 is the size of the
 warning ring, which is the true size of the hit; left.
+Step 6 is not passed.
+
+### Blind critic, round 8 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+33 to 37. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Crate Fields fight | The warning ring is easier to see than the robot | No |
+| 2 | Odell close-up | Lids, cheeks and lip share one smooth finish | Yes, one finish |
+| 3 | Slagworks floor | Large faces filled with one fine grain | Yes, facets |
+| 4 | Board park bowl | The bowl's near wall fills the middle of the frame | No |
+| 5 | Board park, night | Shed, posts and cliff merge into one blue band | Yes, one shade |
+
+Best two, an eighth time: the town gate at night and the storm beacon.
+
+What moved: Odell's eyes and teeth, the vault machine's plinth and
+the park's bare slab are gone from the list. The Slagworks is named a
+fifth time, now for the grain between the outcrops.
+Acted on: 2 (experiment 38), 3 (experiment 39) and 5 (experiment 40).
+Items 1 and 4 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
