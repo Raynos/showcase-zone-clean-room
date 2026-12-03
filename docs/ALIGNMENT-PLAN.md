@@ -198,7 +198,14 @@ it paid off, and carry on by judgment where a step fails.
     metre ruler and survey crosses (`src/world/west/yard-paint.ts`,
     `media/remaster/yard-paint-before-after.jpg`). Cold slag spills on
     the Slagworks floor were tried twice and did not show; reverted.
-    Open: the Titan lift, the Slagworks floor, the course backs.
+    A second approach then closed the three open places (`LOOK.md`
+    experiment 18): the Slagworks floor in the ground material (pale
+    ash, clinker drifts, cinder haul roads), the Titan lift's landing
+    with a bench, notices, steam lines and a painted threshold
+    (`src/world/titan-landing.ts`), and stores along the backs of the
+    Weapon Range, Climb Yard and Grapple Course
+    (`src/world/west/yard-backs.ts`). Still thin: the Weapon Range's
+    and Climb Yard's pads are wide plain sand between their fittings.
 13. **An ending that lands.** Handing in Cratefall plays a zone-complete
     card with fanfare and the run's numbers, with Rook standing clear
     of Brask.
@@ -255,7 +262,7 @@ closed question.
 | D8 | Renderer branch is pushed; main is untouched | Standing |
 | D9 | Row 7: rework the shared cast head | Partial |
 | D10 | Reshape the rock and hills round the edge | Partial |
-| D11 | Row 12: Titan lift, course backs, Slagworks floor | Next |
+| D11 | Row 12: Titan lift, course backs, Slagworks floor | Done |
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |
 | D14 | Keep the camera's swing as built | Closed |
