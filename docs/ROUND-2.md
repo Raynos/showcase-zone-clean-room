@@ -12,7 +12,7 @@ Everything here was checked in a desktop browser at phone size
 
 | Row | What | State | Commits |
 |---|---|---|---|
-| 1 | Camera rule: ranged weapon is first person | Partial | `cc07981` |
+| 1 | Camera rule: ranged weapon is first person | Done | `cc07981`, `c335ffa` |
 | 2 | Horse and hoverboard everywhere | Done | `6f97261`, `9c72dee` |
 | 3 | Dead-stop colliders | Done | `a1c0178` and three more |
 | 4 | Stale state | Done | `76cf015` and five more |
@@ -31,9 +31,9 @@ Everything here was checked in a desktop browser at phone size
 
 What "partial" leaves open:
 
-- **Row 1.** The view follows the weapon in hand, and holster is
-  built (`c335ffa`). Still owed: a first-person fight in each band
-  from a fresh save, and right-click aim with a real mouse.
+- **Row 1** is done by a scripted first-person fight in each band
+  (`media/alignment/first-person-bands.jpg`). Not played by hand,
+  and right-click aim with a real mouse is not checked.
 - **Row 7.** Odell is on the cast model, in the target's hard hat,
   with clean brows. The faces' own forms and the shoulders are still
   plain next to Rook.

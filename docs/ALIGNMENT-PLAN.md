@@ -6,8 +6,8 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 3, 4, 5, 6, 8, 9, 10, 11, 13 and
-12, 14 and 15. Partial: rows 1 and 7. The remaster's stage 0 was tried
+**State:** 2026-12-03. Done: rows 1 to 6 and 8 to 15.
+Partial: row 7. The remaster's stage 0 was tried
 and not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`.
 In hand: the quarry dungeon of row 16 and the owner's decisions
 below.
@@ -39,9 +39,13 @@ below.
    an entry in the quick wheel on a phone and the U key on a desktop
    put the weapon away, with empty hands and the view from behind; an
    attack, a swap or the same entry draws again
-   (`media/alignment/holster-402.jpg`). Still to do: a fresh-save
-   fight in first person in each band; the right-click aim with a real
-   mouse.
+   (`media/alignment/holster-402.jpg`). A first-person fight was run
+   in each of the six bands in a new game, at the band's level with
+   one of its robots and a bow, crossbow or rifle: the view stayed
+   first person and the shots landed in all six
+   (`media/alignment/first-person-bands.jpg`). The fights were driven
+   by a script that aims and fires, not played by hand. Not checked:
+   right-click aim with a real mouse (`PHONE-CHECK.md`, last table).
 2. **Horse and hoverboard everywhere.** Both can be called from a HUD
    button anywhere outdoors, west and east of the wall.
    - Horse: the whistle already works outdoors on both sides once the

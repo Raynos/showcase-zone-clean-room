@@ -55,6 +55,14 @@ feels smooth, and where it stutters.
 | 12 | Settings, Touch, Ranged layout | Classic is the old one: compare |
 | 13 | Fire a grapple at a lit ring | You fly to it, or a small robot comes |
 
+## On a desktop with a mouse, one minute
+
+| # | Do this | Look for |
+|---|---|---|
+| 1 | Hold the right button, rifle out | The view aims down the sights |
+| 2 | Left click while holding right | It fires; letting go leaves the aim |
+| 3 | Press U | The weapon is put away; view from behind |
+
 ## What to send back
 
 Phone model and browser. For each failed line: its number, what you
