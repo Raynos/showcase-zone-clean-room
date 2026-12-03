@@ -496,7 +496,8 @@ def kit(m):
     opt(m, 'cape', 'chest')
     B.cloth(m, 'accent', 1.0).mat(lod=1); B.region(m, 'drape')
     # a mantle over the shoulders and a drape down the back
-    R = [(0.25, 0.085, 0.08), (0.215, 0.2, 0.135), (0.15, 0.262, 0.16), (0.09, 0.275, 0.165)]
+    # (the hem stands clear of a broad chest: any closer and a heavy build's jacket comes through it in patches)
+    R = [(0.25, 0.085, 0.152), (0.225, 0.15, 0.172), (0.205, 0.215, 0.176), (0.15, 0.262, 0.172), (0.09, 0.275, 0.168)]
     m.loft([B.ell(y, rx, rz, seg=12, p=2.2) for y, rx, rz in R], close_start=False, close_end=False)
     rows = []
     for y, w, z in ((0.12, 0.25, -0.15), (-0.1, 0.27, -0.17), (-0.32, 0.29, -0.19), (-0.52, 0.3, -0.2)):
@@ -506,9 +507,9 @@ def kit(m):
     B.region(m, 'none')
     m.fixed(GOLD, surf='metal', metal=0.9, rough=0.35, texel=0.8)
     for k in (1, -1):
-        m.sphere(0.028, 6, 4, at=(k * 0.125, 0.19, 0.13))
+        m.sphere(0.028, 6, 4, at=(k * 0.125, 0.19, 0.156))
     B.cloth(m, 'accent', 0.5).mat(lod=2)
-    R = [(0.25, 0.085, 0.08), (0.15, 0.262, 0.16), (0.09, 0.275, 0.165)]
+    R = [(0.25, 0.085, 0.152), (0.205, 0.215, 0.176), (0.09, 0.275, 0.168)]
     m.loft([B.ell(y, rx, rz, seg=6, p=2.2) for y, rx, rz in R], close_start=False, close_end=False)
     B.grid(m, [[r[0], r[3], r[6]] for r in rows[::3]], (0, -0.2, 2.0))
     B.grid(m, [[r[0], r[3], r[6]] for r in rows[::3]], (0, -0.2, -3.0))
@@ -519,13 +520,16 @@ def kit(m):
     opt(m, 'pauldron', 'armU_L')
     m.fixed(PLATE, surf='paint', metal=0.7, rough=0.42, texel=1.3, lod=1)
     m.push(at=(-0.03, -0.005, 0), rot=(0, 0, 0.4))
-    m.lathe([(0.106, -0.03), (0.126, -0.034), (0.13, -0.024), (0.12, 0.022), (0.092, 0.06), (0.046, 0.082), (0.0, 0.087)], 10, scale=(1.04, 1, 1.12), cap=False)
-    m.lathe([(0.102, -0.1), (0.114, -0.102), (0.119, -0.092), (0.119, -0.036), (0.108, -0.032)], 10, scale=(1.04, 1, 1.12), cap=False)
+    # (a shallow cop with a raised boss and two lames under it: a full dome this size reads as a helmet
+    # set down on the shoulder)
+    m.lathe([(0.096, -0.03), (0.114, -0.034), (0.118, -0.024), (0.11, 0.01), (0.092, 0.03), (0.07, 0.041), (0.063, 0.049), (0.04, 0.058), (0.0, 0.062)], 10, scale=(1.04, 1, 1.12), cap=False)
+    m.lathe([(0.092, -0.082), (0.104, -0.084), (0.108, -0.075), (0.108, -0.036), (0.098, -0.032)], 10, scale=(1.04, 1, 1.12), cap=False)
+    m.lathe([(0.086, -0.128), (0.097, -0.13), (0.101, -0.121), (0.101, -0.086), (0.092, -0.082)], 10, scale=(1.04, 1, 1.12), cap=False)
     m.fixed(GOLD, surf='metal', metal=0.9, rough=0.35, texel=0.6)
     for a in (-1.0, 0.0, 1.0):
-        m.sphere(0.012, 5, 3, at=(-0.125 * math.cos(a) * 1.04, -0.066, 0.125 * math.sin(a) * 1.12))
+        m.sphere(0.011, 5, 3, at=(-0.113 * math.cos(a) * 1.04, -0.058, 0.113 * math.sin(a) * 1.12))
     m.fixed(PLATE, surf='paint', metal=0.7, rough=0.42, texel=0.5, lod=2)
-    m.lathe([(0.118, -0.1), (0.13, -0.024), (0.092, 0.06), (0.0, 0.087)], 6, scale=(1.04, 1, 1.12), cap=False)
+    m.lathe([(0.1, -0.128), (0.118, -0.024), (0.092, 0.03), (0.0, 0.062)], 6, scale=(1.04, 1, 1.12), cap=False)
     m.pop()
     opt(m, 'pauldron', 'chest', '_strap')
     B.leather(m, 'leather', 0.8).mat(lod=1)

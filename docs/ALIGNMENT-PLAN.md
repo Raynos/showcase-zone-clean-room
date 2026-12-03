@@ -6,9 +6,9 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-03. Done: rows 1 to 6 and 8 to 15.
-Partial: row 7. The remaster's stage 0 was tried
-and not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`.
+**State:** 2026-12-03. Done: rows 1 to 15. The remaster's stage 0
+was tried, not adopted and then abandoned by the owner (`LOOK.md`).
+The round is written up in `ROUND-2.md`.
 Row 16 is half done: the quarry dungeon is in, the docks dungeon
 is being built. The owner's decisions are below.
 
@@ -144,9 +144,16 @@ it paid off, and carry on by judgment where a step fails.
    **Partial, 2026-12-02.** Odell was the one resident on his own
    photo-faced model; he now wears the cast model like everyone else,
    so the seam and the second face style are gone
-   (`media/remaster/cast-before-after.jpg`). Still to do: the shared
-   faces and shoulders are plain in close-up, and Brask's close-up is
-   blocked by the hero (row 6).
+   (`media/remaster/cast-before-after.jpg`).
+   **Done, 2026-12-03**, by the builder's judgment and open to the
+   owner's: the three close-ups side by side read as one cast
+   (`media/alignment/one-cast.jpg`). What looked like the hero
+   blocking Brask's close-up was Brask's own pauldron, a dome the
+   size of his head; it is now a shallow cop with two lames, and his
+   mantle no longer lets the jacket through
+   (`media/remaster/brask-before-after.jpg`). Still plain in
+   close-up: the shared faces, and shoulders that show their
+   facets.
 8. **Loading screen.** Replace the painted background with a frame of
    the running game.
    Done when: nothing before the title reads as concept art.

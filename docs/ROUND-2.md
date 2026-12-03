@@ -18,7 +18,7 @@ Everything here was checked in a desktop browser at phone size
 | 4 | Stale state | Done | `76cf015` and five more |
 | 5 | Phone HUD budget of seven | Done | `54a9a14`, `c0fd386` |
 | 6 | Camera framing | Done | `3681f42`, `9c75be4` |
-| 7 | One face style | Partial | `25beaea` |
+| 7 | One face style | Done | `25beaea` |
 | 8 | Loading screen | Done | `c7fe437` |
 | 9 | Skyline | Done | `718cc1a` |
 | 10 | Signs | Done | `f88bdb0` |
@@ -34,9 +34,9 @@ What "partial" leaves open:
 - **Row 1** is done by a scripted first-person fight in each band
   (`media/alignment/first-person-bands.jpg`). Not played by hand,
   and right-click aim with a real mouse is not checked.
-- **Row 7.** Odell is on the cast model, in the target's hard hat,
-  with clean brows. The faces' own forms and the shoulders are still
-  plain next to Rook.
+- **Row 7** is done by its own line: Odell, Voss and Brask side by
+  side read as one cast (`media/alignment/one-cast.jpg`). The faces'
+  own forms and the shoulders are still plain next to Rook.
 - **Row 12** is done; the Weapon Range's and Climb Yard's pads are
   still open ground between their fittings, now with worn tracks.
 - **Row 3.** The riding-course gate post did not reproduce in eight
@@ -72,7 +72,7 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Twenty-seven experiments: 12 yes, 10 partly, 5 no |
+| 5. Techniques | Twenty-eight experiments: 13 yes, 10 partly, 5 no |
 | 6. Blind critic | Four rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
