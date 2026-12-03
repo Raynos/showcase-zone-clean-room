@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-nine experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-one experiments by judgment |
 | 6. Blind critic | twenty-three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -158,6 +158,8 @@ phone size without being told where to look.
 | 77 | No blades on the cliffs (critic round 22, item 3) | A change of approach after five rounds of reshaping blocks. The cliff was shot with its rock dressing switched off, piece by piece, to find whose shapes the "triangular planes" were. The ground itself was clean. Three things stood out of it: scanned cliff panels draped across the ledges' risers, their triangles standing out as blades; level crag beds set on 60-degree ground, one end buried and one in the air; and outcrops on the far land's peaks, hanging off them like claws. Panels now keep off stepped ground (`src/world/escarpment.ts`), level beds off ground steeper than 45 degrees (`src/world/flora.ts`), and outcrops stand only on the zone's own walls, set deeper and away from peaks (`src/world/strata.ts`). A big block's top is one bedding surface with a laid-in cap, not a fan of tilted triangles. | Yes. The mountain over the works is the mountain, with a few beds low on it (`media/remaster/no-blades-before-after.jpg`). Rock dressing changed on every steep rim in the zone; fewer blocks are drawn than before. |
 | 78 | A lit band lights its rims (critic round 22, item 4) | The regulator's bands were bright glass with dark brass right against them. Each band now lights the two rims that hold it and a hand's breadth of shaft beyond, in its own colour and strength (`src/world/vault.ts`). | Yes. The lit band's rims glow and the resting bands tint theirs (`media/remaster/band-rims-before-after.jpg`; the machine lights a different band in each shot). Sixteen small additive meshes. |
 | 79 | A cheek that narrows the eye (critic round 22, item 1) | Tried raising the lower lid under the lifted mouth corner, for an eye that shares the expression. | No. Turned further, this model's lower lid opens a dark gap under the eye. Reverted. |
+| 80 | Beds painted further out (critic round 23, item 4) | The far land's painted shelves, joints and fractures fade out 110 to 210 m beyond the zone's edge; tried 210 to 340 m, in case the peak over the works stood past them. | No. The peak did not change: it already carries them. Reverted. |
+| 81 | A smile for a greeting (critic round 23, item 1) | Tried lifting and widening the mouth corners at three strengths for a speaker who has just said a welcome. The corner bones move 13 mm of skin, so past a millimetre or two the lip pinches to a point and shows its red inside. Tried giving the corners the cheek beside them (wider weights, the residents' model rebuilt): the pinch was the same. | No. Reverted, model and all. With 79, every pose lever on this face is now spent: brows and jaw work, lids open a gap, corners pinch. A face that can smile is a new face rig. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
