@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy experiments by judgment |
-| 6. Blind critic | eighteen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-three experiments by judgment |
+| 6. Blind critic | nineteen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -149,6 +149,9 @@ phone size without being told where to look.
 | 68 | A curve through the survey (critic round 18, item 3) | The far highland is a coarse survey stretched to a hundred metres a cell and read with straight lines between its points, so every cell was a flat face and every cell edge a straight crease up the mountain. It is now read with a curve through the points (`src/world/vista/beyond.ts`). Experiments 49, 50 and 54 added relief on top of those faces; this removes the faces. | Partly. The peak's flanks roll where they were cut (`media/remaster/curved-survey-before-after.jpg`). The far land's heights changed everywhere by up to a few metres, and the outcrops on it moved with them. The near slope on the right is the zone's own ground and is unchanged. |
 | 69 | The bowl's foot (critic round 18, item 4) | The bank met the slab on a hairline and read as a screen stood on the floor. The boards now land on a timber ground plate bolted to the slab, with a scuffed band of dirt against it (`src/world/west/hover.ts`). | Yes. The bank sits on something (`media/remaster/bowl-foot-before-after.jpg`). |
 | 70 | The regulator lights its own plinth (critic round 18, item 5) | The bands' glow on the stone under them (34) was weighted for a lit band and was nothing for bands at rest, which is how the room is first seen. It is three times stronger and rolls off, so a lit band does not burn the stone out (`src/world/vault.ts`). | Partly. The plinth's rim takes a pale wash of the lowest band's colour (`media/remaster/regulator-glow-before-after.jpg`). |
+| 71 | Lids over the iris, whites in the socket's shade (critic round 19, item 2) | With dark irises (67) and opened lids (64) the critic saw a bright rim of white round a small iris: glass. The lid lies over the top of the iris again, opening only a little for a listener, and the white of an eye is a quarter darker, as a white set back in a socket is (`src/entities/humanoid/rig.ts`, `src/entities/humanoid/looks.ts`, `src/gfx/models.ts`). The portrait's scene also waits, a second at most, for the sitter's head to be toward the lens: in round 19's frame his head was turned away, which four later shoots did not repeat. | Partly. The eye is an iris under a lid with a dim white (`media/remaster/lids-and-whites-before-after.jpg`). Rounds 17 and 19 asked for opposite things of the lids; this sits between them. Every resident's eye whites changed. |
+| 72 | Fallen stone under the beds (critic round 19, item 4) | Every block on the cliffs was 3 to 5 m, so near ledges and far peak had one chipped outline. Under each outcrop four to eight stones a metre or so across now lie strewn down the slope (`src/world/strata.ts`). | Partly. Hard to see from the works floor (`media/remaster/fallen-stone-before-after.jpg`); the outcrops themselves stand in new places, as the same dice now place the stones too. |
+| 73 | Lanterns down the park's lines (critic round 19, item 5) | The floods light the features and the slab between them was one moonlit blue, named four times. A knee-high lantern now stands every ten metres on alternate sides of the park's two lines, each lighting its own few metres of slab (`src/world/west/nightlights.ts`). | Partly. Warm points and pools lead down the line (`media/remaster/lane-lanterns-before-after.jpg`); the slab at the player's feet is still blue. Thirteen more baked pools; no frame cost. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -611,6 +614,30 @@ so both changed approach at the source: Odell's own eyes (experiment
 67) and the survey the peak is read from (experiment 68).
 Acted on: 1 (experiment 67), 3 (experiment 68), 4 (experiment 69) and
 5 (experiment 70). Item 2 is where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 19 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+67 to 70. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Crate Fields fight | The ring fills the frame; the mite is hidden | No |
+| 2 | Odell close-up | A bright rim of white round small irises | Yes, doll eyes |
+| 3 | First frame | Uprights and cables across the mesa | No |
+| 4 | Slagworks floor | Broad angular faces; one chipped outline | Yes, facets |
+| 5 | Board park, night | Blue concrete between player and ramp | Yes, bare ground |
+
+Best two, a nineteenth time: the town gate at night and the storm
+beacon.
+
+What moved: the bowl and the regulator are off the list, and Odell is
+no longer the first item. Round 17 asked for his eyes to be opened
+and round 19 for his lids to be lowered: two critics, opposite
+directions on one control.
+Acted on: 2 (experiment 71), 4 (experiment 72) and 5 (experiment 73).
+Items 1 and 3 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

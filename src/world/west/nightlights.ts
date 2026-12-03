@@ -96,6 +96,15 @@ export function build(game: Game) {
   // the one warm place in a yard of cold work lights
   addPool(-155.4, terrain.h(-155.4, -100) + 4.4, -100, 1, 0.66, 0.3, 16, 15);
   for (const [x, z] of [[-156.5, -112.5], [-121, -90]] as const) addPool(x, terrain.h(x, z) + 4.2, z, 1, 0.66, 0.3, 9, 11);
+  // the board park's two lines: a knee-high lantern every ten metres, on alternate sides, each lighting its own
+  // few metres of slab. The floods light the features; between them the slab was one moonlit blue.
+  for (const lz of [170, 186.6]) for (let x = -34, k = 0; x >= -104; x -= 10, k++) {
+    const z = lz + (k % 2 ? 2.7 : -2.7);
+    if (Math.hypot(x + 50, z - 194.5) < 10) continue;                        // the ring keeps its floor
+    const g = chunks.solid(x, z), y = terrain.h(x, z);
+    g.at(x, y, z, 0, () => trackLantern(g, 0xffb866));
+    addPool(x, y + 1.0, z, 1, 0.68, 0.36, 13, 7.5);
+  }
   // the riding course: a lantern every 12 m on the outside of the track
   for (let i = 0; i < TRACK.length; i += 12) {
     const q = TRACK[i], x = q.x + q.dz * 3.4, z = q.z - q.dx * 3.4;

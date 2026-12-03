@@ -65,6 +65,13 @@ const GOLDEN_SCENES = [
       await G.secs(6);
       // a portrait is not taken on a blink
       for (let i = 0; i < 30 && n.rig && n.rig.lids > 0.02; i++) await G.frames(1);
+      // nor while the sitter has looked away: wait (a second at most) until the head is toward the lens
+      const off = () => {
+        const h = n.rig.sockets.head; h.updateWorldMatrix(true, false);
+        const e = h.matrixWorld.elements, c = g.camera.position, tx = c.x - e[12], tz = c.z - e[14];
+        return Math.abs(Math.atan2(e[8] * tz - e[10] * tx, e[8] * tx + e[10] * tz));
+      };
+      for (let i = 0; i < 60 && n.rig && off() > 0.14; i++) await G.frames(1);
       G.quiet();
     },
   },

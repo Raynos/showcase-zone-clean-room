@@ -768,10 +768,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         // (no two lids rest alike, and a face attending to someone opens them a little: a gaze through slits
-        // cannot be read from across a counter)
+        // cannot be read from across a counter. Only a little: the lid still lies over the top of the iris)
         // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
         const squint = attend * (k * lean > 0 ? 1 : 0.25);
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.01 - attend * 0.05);
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.01 - attend * 0.02);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.02) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 1.9 : 0.6)) + browSkew * 0.9;

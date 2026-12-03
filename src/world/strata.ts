@@ -83,6 +83,17 @@ export function build(game: Game) {
           u += w;
         }
       });
+      // what has broken off a bed lies under it: stones a metre or so across, strewn down the slope from its foot.
+      // (a face carrying only blocks of one size has one outline at every distance)
+      for (let k = r.int(4, 8); k > 0; k--) {
+        const f = r.range(deep * 0.6, deep * 0.6 + 7), u = r.range(-len * 0.5, len * 0.5);
+        const tx = px - dx * f - dz * u, tz = pz - dz * f + dx * u;
+        if (reach(tx, tz)) continue;
+        const s = r.range(0.7, 1.9) * far;
+        size.set(s * r.range(1, 1.6), s * r.range(0.6, 1), s * r.range(0.8, 1.2));
+        g.add(jointBlock(r.int(0, 15), true), { at: [tx, H(tx, tz) - size.y * 0.3, tz], rot: [r.range(-0.3, 0.3), r.range(0, 6.28), r.range(-0.3, 0.3)], color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.34)), grad: 0.72, col: 'none' }, size);
+        n++;
+      }
     }
   };
   for (let z = Z0; z <= Z1; z += r.range(7, 12)) { walk(X0, z, 1, 0, X1 - X0); walk(X1, z, -1, 0, X1 - X0); }

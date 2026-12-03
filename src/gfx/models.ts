@@ -198,7 +198,11 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
 // under a brim or at dusk, is a dull bead. (The cornea is the only skin-smooth, unmetalled surface this glossy.)
 if (vMR.y < .16 && vMR.x < .1) {
   // (an iris in the shade of a brow still shows its colour: a black disc with a white spot is a doll's eye)
-  outgoingLight += diffuseColor.rgb * .3 * (1.0 - smoothstep(.2, .55, dot(diffuseColor.rgb, vec3(.3, .6, .1))));
+  float eyeLum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
+  outgoingLight += diffuseColor.rgb * .3 * (1.0 - smoothstep(.2, .55, eyeLum));
+  // (the white of an eye sits back in its socket and is never the brightest thing on a face: left bright, it
+  // rings the iris and the eye is glass)
+  outgoingLight *= mix(1.0, .74, smoothstep(.45, .8, eyeLum));
   float glintEye = smoothstep(.4, .8, pow(saturate(dot(normal, normalize(vec3(-.2, .08, .98)))), 260.0));
   outgoingLight = mix(outgoingLight, vec3(.95, .93, .9), glintEye * .65);
 }`);

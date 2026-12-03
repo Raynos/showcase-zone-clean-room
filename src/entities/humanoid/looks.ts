@@ -19,7 +19,7 @@ const HAIR = { black: 0x25201e, brown: 0x4a3122, auburn: 0x7a3b1e, blond: 0xd9b2
  */
 export const TOWN_LOOKS: Record<string, HumanLook> = {
   // Marshal: yard marshal, runs the gate and the first quest chain
-  quest1: { kind: 'townsfolk', skinStudy: 'deepLines', shape: 'long', age: 'elder', skin: 0xbc997e, hair: 0x544942, hairStyle: 'short', top: 0x4b5350, top2: 0x353c3c, cloth2: 0xd0c6ae, bottom: 0x403e39, accent: 0xa37848, boots: 0x48382c, eyes: 0x4a3524, hat: 'hardhat', head: 0.83, outfit: 'vest', sleeves: 'long', face: { smile: 0.1, eye: 1.1, lidDrop: 0.085, jawL: 1.035, nose: 1.03, noseL: 1.03, browTilt: 0.02, browThick: 0.80 }, extra: ['toolbelt'], height: 1.04, build: 1.03 },
+  quest1: { kind: 'townsfolk', skinStudy: 'deepLines', shape: 'long', age: 'elder', skin: 0xbc997e, hair: 0x544942, hairStyle: 'short', top: 0x4b5350, top2: 0x353c3c, cloth2: 0xd0c6ae, bottom: 0x403e39, accent: 0xa37848, boots: 0x48382c, eyes: 0x4a3524, hat: 'hardhat', head: 0.83, outfit: 'vest', sleeves: 'long', face: { smile: 0.1, eye: 1.1, lidDrop: 0.105, jawL: 1.035, nose: 1.03, noseL: 1.03, browTilt: 0.02, browThick: 0.80 }, extra: ['toolbelt'], height: 1.04, build: 1.03 },
   // Surveyor: maps the bands
   quest2: { kind: 'townsfolk', skinStudy: 'fineLines', shape: 'heart', age: 'adult', skin: SKIN.fair, hair: HAIR.auburn, hairStyle: 'bun', top: 0xd9c19a, bottom: 0x6e4a2a, accent: 0x46696a, boots: 0x4a3626, hat: 'strawhat', outfit: 'vest', sleeves: 'long', extra: ['glasses', 'toolbelt'], height: 0.97, build: 0.9 },
   // Warden-Captain: veteran of the east half
