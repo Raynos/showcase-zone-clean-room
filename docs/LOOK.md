@@ -72,6 +72,15 @@ Form comes first. The ranked gaps, by how much frame they fill:
 5. Signs: pixel lettering.
 6. Mid-distance ground: one smeared texture, no ruts, stones or tufts.
 
+### Experiments, one line each
+
+Same camera before and after; "paid off" means a person can see it at
+phone size without being told where to look.
+
+| # | Technique (manual) | What was tried | Paid off? |
+|---|---|---|---|
+| 1 | Low sun (3) | Midday sun 59° down to 41°, frames 02, 08, 11 | No. 02 and 08 could not be told apart; 11's foreground fell into one flat brown shade. Reverted. The lever is the shade's colour and the forms, not the sun's height. |
+
 ## The rules
 
 Derived from what the 25 remaster targets in `docs/golden/target/` have in
