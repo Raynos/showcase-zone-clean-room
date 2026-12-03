@@ -33,8 +33,14 @@ const noise = (x: number, z: number) => {
   const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
   return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
 };
-/** metres a cliff's face stands in or out at (x, z): spurs about 26 m apart, with a 10 m break on them */
-const spur = (x: number, z: number) => (noise(x / 26 + 3.1, z / 26 + 7.7) - 0.5) * 6.5 + (noise(x / 10 + 11.3, z / 10 + 5.9) - 0.5) * 2.2;
+/**
+ * Metres a cliff's face stands in or out at (x, z): spurs about 26 m apart, with a 10 m break on them.
+ * Their size is measured across the face, not up it: on a wall of 68 degrees, 3 m of height is a ripple 1 m
+ * deep. So the steeper the wall (`steep`, rise per metre) the more height a spur is given; the break less so,
+ * or it stands as a row of fins.
+ */
+const spur = (x: number, z: number, steep: number) => (noise(x / 26 + 3.1, z / 26 + 7.7) - 0.5) * 6.5 * Math.min(3, Math.max(1, steep))
+  + (noise(x / 10 + 11.3, z / 10 + 5.9) - 0.5) * 2.2 * Math.min(1.5, Math.max(1, steep));
 
 /** 1 where a hero can come to stand, by walking, hopping, falling or the grapple; 0 elsewhere. */
 export function reachOf(H: Float32Array, tv: number, cell: number): Uint8Array {
@@ -99,14 +105,16 @@ export function cutLedges(H: Float32Array, tv: number, cell: number): Uint8Array
     if (far[i] <= CLEAR) continue;
     const x = -HALF + ix * cell, z = -HALF + iz * cell;
     const steep = Math.hypot(before[i + 1] - before[i - 1], before[i + tv] - before[i - tv]) / (2 * cell);
-    // the east half, clear of the zone's edge (the land beyond is sewn to it), and only on a real slope
-    const w = ease(CLEAR, CLEAR + FADE, far[i]) * ease(34, 48, x) * ease(HALF - 2, HALF - 16, Math.max(Math.abs(x), Math.abs(z))) * ease(0.55, 0.85, steep);
+    // the east half, and only on a real slope. The land beyond is sewn to the zone's edge, so the steps die out
+    // there, but over the last 7 m and no more: the zone's walls stand in its last 20 m, and a fade as wide as
+    // the wall left it one smooth fold from foot to crest
+    const w = ease(CLEAR, CLEAR + FADE, far[i]) * ease(34, 48, x) * ease(HALF - 1, HALF - 8, Math.max(Math.abs(x), Math.abs(z))) * ease(0.55, 0.85, steep);
     if (w <= 0) continue;
     // (the beds dip: level bands on a hill read as contour lines, tilted ones as rock that was laid down and lifted)
     const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
     const bed = (before[i] - strike) / BED, q = Math.floor(bed), f = bed - q;
     // (and a face is not a plane: spurs and gullies a few tens of metres apart stand in and out of it)
-    H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i] + spur(x, z));
+    H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i] + spur(x, z, steep));
   }
   // no ledge may be a new place to stand: put back whatever the flood newly reaches, and its neighbours
   for (let round = 0; round < 12; round++) {

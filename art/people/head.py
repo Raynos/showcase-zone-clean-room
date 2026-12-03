@@ -226,6 +226,9 @@ def weights(x, y, z, ca, lower, corner_x=None):
             if w > 0.02: out['corner_' + s] = w; wc += w
     wn = math.exp(-(ax / 0.024) ** 2.5) * sm(0.02, -0.012, y) * sm(-0.074, -0.064, y) if ca > 0.5 else 0.0
     wk = 0.8 * G(ax, 0.085, 0.04) * G(y, -0.065, 0.035) * sm(-0.3, 0.4, ca)
+    # (on a fitted head that region is the side of the face by the ear. The cheek a smile lifts is the front of
+    # it, under the eye: the cheek bone holds that too)
+    if corner_x is not None: wk = max(wk, 0.7 * G(ax, 0.05, 0.026) * G(y, -0.05, 0.022) * sm(0.3, 0.7, ca))
     wj *= max(0.0, 1 - wc)
     if wj > 0.02: out['jaw'] = wj
     if wn > 0.02: out['nose'] = wn

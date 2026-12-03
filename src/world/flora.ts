@@ -115,9 +115,11 @@ export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
     // A crag this size is not one rock with chipped corners: that is a small stone enlarged. It is a bed
     // broken along its joints into blocks a few metres long, with part of a second course set back on top.
     const L = s * r.range(2.0, 2.6), tall = s * r.range(.85, 1.15), deep = s * r.range(.8, 1.05);
+    // (each block's foot sits in the recess under the block above, where little sky reaches: it is darker than
+    // its top. Under a flat night sky that is all that tells a ledge from the hollow beside it)
     const put = (u: number, y: number, w: number, h: number, d: number, back: number) =>
       g.add(jointBlock(r.int(0,15),true),{at:[u,y-s*.13,-back],rot:[dip+r.range(-.05,.05),yaw+r.range(-.16,.16),r.range(-.05,.05)],
-        color:mixHex(color,r.next()<.5?0x82796d:0xabab99,r.range(.1,.32)),grad:.78,col:'none'},new THREE.Vector3(w,h,d));
+        color:mixHex(color,r.next()<.5?0x82796d:0xabab99,r.range(.1,.32)),grad:.5,col:'none'},new THREE.Vector3(w,h,d));
     for (let u = -L / 2; u < L / 2 - 1.2;) {
       const w = Math.min(L / 2 - u, r.range(2.6, 5.2));
       if (r.next() > .1) {

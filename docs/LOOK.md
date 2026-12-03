@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-five experiments by judgment |
-| 6. Blind critic | twenty-four rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-eight experiments by judgment |
+| 6. Blind critic | twenty-five rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -158,12 +158,15 @@ phone size without being told where to look.
 | 77 | No blades on the cliffs (critic round 22, item 3) | A change of approach after five rounds of reshaping blocks. The cliff was shot with its rock dressing switched off, piece by piece, to find whose shapes the "triangular planes" were. The ground itself was clean. Three things stood out of it: scanned cliff panels draped across the ledges' risers, their triangles standing out as blades; level crag beds set on 60-degree ground, one end buried and one in the air; and outcrops on the far land's peaks, hanging off them like claws. Panels now keep off stepped ground (`src/world/escarpment.ts`), level beds off ground steeper than 45 degrees (`src/world/flora.ts`), and outcrops stand only on the zone's own walls, set deeper and away from peaks (`src/world/strata.ts`). A big block's top is one bedding surface with a laid-in cap, not a fan of tilted triangles. | Yes. The mountain over the works is the mountain, with a few beds low on it (`media/remaster/no-blades-before-after.jpg`). Rock dressing changed on every steep rim in the zone; fewer blocks are drawn than before. |
 | 78 | A lit band lights its rims (critic round 22, item 4) | The regulator's bands were bright glass with dark brass right against them. Each band now lights the two rims that hold it and a hand's breadth of shaft beyond, in its own colour and strength (`src/world/vault.ts`). | Yes. The lit band's rims glow and the resting bands tint theirs (`media/remaster/band-rims-before-after.jpg`; the machine lights a different band in each shot). Sixteen small additive meshes. |
 | 79 | A cheek that narrows the eye (critic round 22, item 1) | Tried raising the lower lid under the lifted mouth corner, for an eye that shares the expression. | No. Turned further, this model's lower lid opens a dark gap under the eye. Reverted. |
-| 80 | Beds painted further out (critic round 23, item 4) | The far land's painted shelves, joints and fractures fade out 110 to 210 m beyond the zone's edge; tried 210 to 340 m, in case the peak over the works stood past them. | No. The peak did not change: it already carries them. Reverted. |
+| 80 | Beds painted further out (critic round 23, item 4) | The far land's painted shelves, joints and fractures fade out 110 to 210 m beyond the zone's edge; tried 210 to 340 m, in case the peak over the works stood past them. | No. The peak did not change. Experiment 86 found why: that peak is the zone's own ground, not the far land. Reverted. |
 | 81 | A smile for a greeting (critic round 23, item 1) | Tried lifting and widening the mouth corners at three strengths for a speaker who has just said a welcome. The corner bones move 13 mm of skin, so past a millimetre or two the lip pinches to a point and shows its red inside. Tried giving the corners the cheek beside them (wider weights, the residents' model rebuilt): the pinch was the same. | No. Reverted, model and all. With 79, every pose lever on this face is now spent: brows and jaw work, lids open a gap, corners pinch. A face that can smile is a new face rig. |
 | 82 | Corner bones on the real corners (after 81) | The pinch in 81 was measured. The fitted head's mouth is wider than the skeleton's: its corners are 43 mm out, and the corner bones were weighted round 33 mm, so they took hold of the lips a centimetre inside the corners. That is why every lifted corner since experiment 35 was a pinched lip. The residents' corner bones now hold the real corners and carry the cheek beside and above them (`art/people/head.py`, `anatomy.py`; `public/models/folk.glb` rebuilt), and a resident with someone in front of them smiles as far as their nature goes (`src/entities/humanoid/rig.ts`). | Yes. Odell greets with a smile that lifts his cheeks (`media/remaster/real-corners-before-after.jpg`). 81's "every lever is spent" was wrong about the corners. Enlarged, the corners still come to a small point. Every resident's mouth moves differently now; the hero and adventurers are unchanged. |
 | 83 | Glass drums, not stripes (critic round 24, item 4) | Each of the regulator's bands was one flat colour out to the edge of the housing, which flattened the cylinder. The glass is now brightest where it faces the viewer and along its middle, and falls off toward the drum's edge and the rims (`src/world/vault.ts`). | Partly. The bands turn with the machine (`media/remaster/drum-glass-before-after.jpg`; the machine lights a different band in each shot). A fall-off by angle, not light traced through glass. |
-| 84 | The cheek bone lifts with the smile (critic round 24, item 1) | The critic wanted the cheeks to lift into the lower lids. Tried raising the face's one cheek bone with the smile, at three strengths. | No. Nothing moved: on the residents' fitted head that bone holds almost no skin. Reverted. |
+| 84 | The cheek bone lifts with the smile (critic round 24, item 1) | The critic wanted the cheeks to lift into the lower lids. Tried raising the face's one cheek bone with the smile, at three strengths. | No. Nothing moved under the eyes. Experiment 88 found why: on the residents' fitted head that bone held the side of the face by the ear. Reverted. |
 | 85 | The west's cliffs keep their beds (critic round 24, item 5) | Taking level blocks off ground steeper than 45 degrees was right for the east's mountains, which are themselves cut into ledges, and wrong for the west's cliffs, which are one surface: without the blocks the face over the lock-up was its painted joints, all one size. The rule now holds only in the east half (`src/world/flora.ts`). | Partly. The lock-up cliff has its large blocks again (`media/remaster/west-beds-before-after.jpg`), and the riding course's cliff some of its beds. The Slagworks, Plumb Heights and the board park are unchanged. It puts back what an earlier experiment took. |
+| 86 | Ledges reach the wall (critic round 25, item 4) | Measured, not guessed: the mountain over the Slagworks is the zone's own ground, a wall that climbs 57 m in the zone's last 20 m. The ledges cut into the east's mountains died out over the last 14 m before the zone's edge, so that wall kept almost none: one smooth fold from foot to crest, which is what rounds 23 and 25 both saw. The fade is now the last 7 m. And a spur's size was height, so on a wall of 68 degrees a 3 m spur stood 1 m out of the face: spurs are now given more height the steeper the wall (`src/world/ledges.ts`). | Partly. The peak has ribs and gullies and the face has buttresses (`media/remaster/wall-ledges-before-after.jpg`). The long flank on the right is unchanged, and the ribs are still sharp against the sky. No new ground can be stood on: the cut checks that itself. |
+| 87 | A block's foot is in shade (critic round 25, item 5) | Under a flat night sky a ledge and the hollow beside it were the same blue. Each large rock block is now darker at its foot than its top, as it would be in the recess under the block above (`src/world/flora.ts`). | Partly. The lock-up cliff's blocks separate a little more at night; by day the riding course's beds are a little darker underneath. A small change. |
+| 88 | Cheeks that rise with a smile (critic round 25, item 1) | The critic saw a smile the cheeks did not join. A 30 mm test lift of the face's cheek bone showed where it held skin on the residents' fitted head: the side of the face by the ear, not the front under the eye. It now holds the front of the cheek too (`art/people/head.py`; `public/models/folk.glb` rebuilt) and rises and stands forward with the smile; the two corners now lift almost alike (`src/entities/humanoid/rig.ts`). | Yes. Odell's cheeks fill under his eyes when he greets (`media/remaster/cheeks-before-after.jpg`). Enlarged, the corners of the mouth still show a spot of red. Residents with a heavy face get fuller cheeks from this; Voss was checked. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -801,6 +804,31 @@ cliff over the lock-up (last named in round 12).
 Acted on: 4 (experiment 83) and 5 (experiment 85: that cliff had
 lost its large blocks to the rule that fixed the Slagworks). Item 1
 was tried (experiment 84) and reverted. Step 6 is not passed.
+
+### Blind critic, round 25 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A curl of the mouth the cheeks do not join | Yes, doll eyes |
+| 2 | Board park bowl | The bowl's near wall hides the park | No |
+| 3 | Crate Fields fight | The ring spans the path; the mite is lost | No |
+| 4 | Slagworks | Broad triangular folds, knife-sharp ridges | Yes, facets |
+| 5 | Physics yard, night | Ledges and recesses the same blue | Yes, one shade |
+
+Best two, a twenty-fifth time: the town gate at night and the storm
+beacon.
+
+What moved: the regulator is off the list after experiment 83. The
+lock-up cliff is named for its shading now, not its one size of
+rock.
+Acted on: 4 (experiment 86), 5 (experiment 87) and 1 (experiment
+88). All three began with a measurement, and two of them found a
+fault that had stood since the thing was built: the ledges never
+reached the Slagworks' wall, and the residents' cheek bone held the
+wrong part of the face. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
