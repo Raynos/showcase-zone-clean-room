@@ -67,7 +67,7 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Twelve experiments: 7 yes, 2 partly, 3 no |
+| 5. Techniques | Thirteen experiments: 7 yes, 2 partly, 4 no |
 | 6. Blind critic | One round run; not passed |
 | 7. Fit the phone | Not run: no phone |
 | 8. Proof | Board published to the owner; not signed |
@@ -91,7 +91,8 @@ and needs a yes. Numbers and the tool: `LOOK.md`,
 7. The board park's painted lines.
 
 **What did not:** a lower midday sun; more firs on the foothills;
-stronger beds on rock faces. Each was reverted.
+stronger beds on rock faces; cold slag spills on the Slagworks floor.
+Each was reverted.
 
 **The blind critic's five**, from twelve current frames: the pale hill
 behind the board park has no size; the fight HUD swamps a small robot;

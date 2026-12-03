@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twelve experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirteen experiments by judgment |
 | 6. Blind critic | one round run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -91,6 +91,7 @@ phone size without being told where to look.
 | 10 | Warm lamps against a cool night (hero frame 06) | The lamps' share of the night raised from 0.85 to 1.5 (`GRADE.lampNight`), the floods' throw cut to match | Partly: `media/remaster/town-night-target-before-now.jpg`. The gate's stone and the wet cobbles now take the lamps' gold; the frame is still bluer and emptier than its target, which has lanterns on every pier and a lit street beyond the arch. |
 | 11 | A stand of trees to measure a hillside by (30) | The foothill firs doubled to 2,100 and allowed on steeper faces, to give the pale hill behind the board park a size | No. The hill a player sees there is the zone's own rim, not the foothills behind it; 80k triangles bought nothing in four views. Reverted. The rim's rock face is the open item. |
 | 12 | Beds and joints on a rock face (27) | Stronger beds and water streaks in the terrain's rock, then crisp seams and joints on every foothill face (the north wall has them and reads well) | No, twice: the before and after frames could not be told apart. Reverted. The pale hill west of the board park is a 40° turf slope in the foothill mesh seen through haze: it has no rock face to band. It needs form (benches and cliff bands in the foothills' height function), not paint. |
+| 13 | Dressing the open floor (row 12) | Cold slag spills on the Slagworks floor: flat dark plates with orange cracks, clinker and burnt ground under each, 70 and then 150 of them, no colliders | No, twice. Three fixed cameras could not be told apart from before; from a player's eye height a flat mark 15 m away is a few pixels tall. That floor's middle distance is already dense with ladles and heaps: the bare part is the terrain surface underfoot, a ground-material matter. Reverted. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
