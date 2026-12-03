@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and three experiments by judgment |
-| 6. Blind critic | thirty-five rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and four experiments by judgment |
+| 6. Blind critic | thirty-six rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -182,6 +182,7 @@ phone size without being told where to look.
 | 101 | A one-sided smile (critic rounds 31 and 33) | Two critics, two rounds apart, proposed the same thing unprompted: a half-smile, one corner lifting, the eye narrowing on that side. Round 33 also read the brows' inner ends as raised. The corner on the side a resident leans to now lifts about a quarter more and the other a quarter less, the lids narrow mostly on that side, and the oldest study's levelling tilt is a fifth smaller (`src/entities/humanoid/rig.ts`, `fit.ts`). | Partly. It is a wry half-smile, and to my eye a face with more of a person in it (`media/remaster/half-smile-before-after.jpg`). It is the fifth greeting this face has had; which one is his is the owner's call, and no blind round has settled it. |
 | 102 | No two ladles in the same state (critic round 34, item 4) | The critic read the works floor as rows of copies: the same flared rim and the same orange glow at the same height. Every ladle car was one pot at one size at one heat. From each car's own dice, so nothing built after it moves: its pot is 18% shorter to 18% taller and a little narrower or wider, three in ten stand cold under a dead crust and light nothing, and one in six is tipped over to pour (`src/world/dressing/kit.ts`, `bands.ts`). The collider is the car's and is unchanged. | Partly. The near pots differ in height and heat and a cold one stands dark among the lit ones (`media/remaster/ladles-differ-before-after.jpg`). The small flared pots further back in that frame are another prop and are as they were. |
 | 103 | A brim's shade that can be seen (critic round 35, item 2) | The critic said Odell's hard-hat brim barely darkens his forehead. A shot with the shade switched off showed the shade was there and doing something: without it his brow is the brightest thing on his face. It brought the brow down only to the cheeks' own value, which reads as no shade. The shade is now about a third deeper and its band is set a little lower, over the brow and the sockets (`src/gfx/models.ts`). | Partly. Under a straw hat the face is plainly in the hat's shade; under Odell's hard hat the brow is darker than the cheek, modestly (`media/remaster/brim-shade-before-after.jpg`). It is one fixed band, not a shadow cast by the sun, so it does not move with the hour. |
+| 104 | The lit band is round too (critic round 36, item 2) | Experiment 83 shaded the regulator's glass bands as a drum, and the critic stopped naming them until now: as bright at their curved edges as at the centre. The unlit bands were round; the lit one was not. It is 2.5 times over white, so a falloff to 0.4 at the edge still left it clipped from side to side, and the little that showed was behind the cage posts. The glow is now a core seen through a round shell, and the brighter the core the tighter it shows (`src/world/vault.ts`). | Yes. The lit band is hot at its middle and amber at its sides, and the dim ones are rounder than they were (`media/remaster/lit-band-round-before-after.jpg`). |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1111,6 +1112,40 @@ The Slagworks is not named at all, for the first time since round
 not named either; what is left of his complaint is the light on
 him. Acted on: 2 (experiment 103). The count since round 20: 1, 2,
 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3. Step 6 is not passed.
+
+### Blind critic, round 36 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Both eyes straight ahead, pinprick lights | Yes, doll eyes |
+| 2 | Vault logic room | Bands as bright at the edge as the middle | Yes, flat shade |
+| 3 | Board park bowl | The ramp across the eye line | No |
+| 4 | Crate Fields fight | The marker wins over the robot | No |
+| 5 | Storm beacon | Rain as scratches of one width | Yes, one depth |
+
+Best two, a thirty-sixth time: the town gate at night and the storm
+beacon, which is also its fifth worst.
+
+Acted on: 2 (experiment 104). Left: 1, where the complaint is back
+at his eyes and the request is a gaze just off the camera, when the
+camera is the person he is talking to; 5, in a frame every round
+has called one of the best two. The count since round 20: 1, 2, 3,
+2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3, 3.
+
+Seventeen rounds since the best one and no round has been clean.
+What the rounds are good for is plain by now, and it is not the
+pass: each one names five things, about three of them file under
+the list whichever five they are, and one in three of those has a
+real fault under it. Rounds 29 to 36 found seven: a doubled
+warning, brows that could not move, brows painted as a frown, a
+peak made of three rows of triangles, ladles that were one ladle, a
+brim's shade too shallow to see, a lit band that clipped flat. None
+of the seven was visible to me until a critic named the frame. Step
+6 is not passed, and by this record it is a rule that more rounds
+improve the room under without ever meeting.
 
 ### Draw cost against the baseline (2026-12-02)
 
