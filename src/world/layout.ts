@@ -347,7 +347,10 @@ export function heightRaw(x: number, z: number): number {
     if (w > 0) h = lerp(h, p.y, w);
   }
   h += rockAt(x, z);
-  const ridge = ridgeAt(x, z);
+  // (where the ridge north of the Slagworks meets the east rim it runs into the wall's foot and ends there.
+  // Carried on up the wall, the two summed into one peak: a pyramid, straight-edged from foot to point.
+  // Only that ridge: the south one, cut down the same way, could be climbed at its end and walked)
+  const ridge = ridgeAt(x, z) * (x > 200 && z > 0 ? smooth(4, 32, HALF - x) : 1);
   h += ridge;
   if (ridge > 2 && rd > 5) {
     // Massive limestone ribs stand above thinner beds that break back into
