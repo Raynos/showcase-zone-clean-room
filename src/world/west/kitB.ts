@@ -28,8 +28,18 @@ export interface MountApi {
   callHorse(fromX?: number, fromZ?: number): boolean;
   dismount(): void;
 }
+/** The grapple's line and reel (grapple.ts), lent to the hook rings out in the zone (grapple-hooks.ts). */
+export interface GrappleApi {
+  /** fire the line at a point and swing from it, as from a course ring: true when it went out */
+  swing(at: THREE.Vector3): boolean;
+  /** fire the line at `to()` (a heavy robot) and reel the hero in along it, stopping `stop` m short: true when it went out */
+  reelTo(to: () => THREE.Vector3 | null, stop: number): boolean;
+  /** the hero is on the line: a swing or a reel */
+  onLine(): boolean;
+}
 export const B = {
   mounts: null as MountApi | null,
+  grapple: null as GrappleApi | null,
   /** board combo banked: points + label */
   onBank: null as ((pts: number, label: string) => void) | null,
   /** a trick or grind just landed in the running combo */

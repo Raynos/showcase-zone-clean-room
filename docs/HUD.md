@@ -57,16 +57,17 @@ Loadout (the third slot opens at level 6), as combat already has it. The
 cluster shows the slotted skills and nothing for an empty or locked slot.
 
 **The context seat.** One seat above jump, in reach of the thumb, shows
-whichever of four buttons the moment needs (`Hud.ctxPick`), as Genshin's
+whichever of five buttons the moment needs (`Hud.ctxPick`), as Genshin's
 one context button does:
 
 - the interaction prompt first: while a prompt shows, the seat steps
   aside and the prompt has its turn (and its hold);
 - riding: Dismount or Step off;
 - in a fight: Overdrive once its meter is full (the kit instead while
-  health is under 35% with a kit left), else the heal kit while hurt,
-  else the weapon chip;
-- out of a fight: the heal kit while hurt, else Mount, else the chip.
+  health is under 35% with a kit left), else Grapple while a robot is in
+  its sights, else the heal kit while hurt, else the weapon chip;
+- out of a fight: the heal kit while hurt, else Grapple while a hook
+  ring is lit, else Mount, else the chip.
 
 A tap is the button's own action, on release. A hold of a third of a
 second on the seat or on the prompt opens the quick wheel under the
@@ -127,6 +128,17 @@ the feed: up to three single lines under the quest line, in the same
 column and type, that fade after nine seconds. In a fight the glyph and
 the zone's talk go and the feed is two lines of loot, quest and warning.
 Desktop: a chat window, bottom left, with tabs.
+
+**Grapple.** Earned by finishing the Grapple Course once (the course's
+own rings need nothing). From then on hook rings hang on tall things
+across the zone (`data/hooks.ts`), on both sides of the wall, and the
+ring in reach nearest the middle of the view lights amber with the
+reticle on it. In a fight a robot in reach can be the one in its sights
+instead (the target first). Grapple then takes the context seat; when
+the seat shows something else (the kit, Overdrive) it is in the wheel,
+and while the fight pull cools it is in the wheel dim with its seconds.
+No seat of its own, so the count of seven holds. Never mounted, never
+indoors. Desktop: hotbar, key Y, at what the middle of the view is on.
 
 **Holster.** In the wheel on foot: Holster puts the weapon on the back,
 so the hands are empty and the view is from behind, whatever the weapon.
@@ -680,7 +692,7 @@ small phone.
 
 **Desktop.** An MMO layout in its own right: a hotbar of 50 px square
 slots at the bottom centre in groups (attack and skills, then dodge, kit,
-swap, holster, mount, board), each with its key; the unit frame (level, name, health with
+swap, holster, mount, board, grapple), each with its key; the unit frame (level, name, health with
 numbers, energy, buffs) on top of it; a cast bar above that for a held
 heavy, a draw or a reload; an experience hairline under it. Target frame
 and boss bar top centre. Minimap top right with zone and clock, quest
@@ -750,6 +762,7 @@ after is the context seat. Shots: `docs/media/alignment/hud-budget-*.jpg`.
 | Holster, draw       | Wheel                          | Hotbar U      |
 | Mount               | Wheel; context seat            | Hotbar X      |
 | Hoverboard          | Wheel (beside Mount)           | Hotbar Z      |
+| Grapple             | Context seat while lit; wheel  | Hotbar Y      |
 | Weapon chip         | The context seat's default     | Hotbar F slot |
 | Fire                | Cluster primary                | Hotbar LMB    |
 | Left fire           | Only while aiming (for jump)   | Not shown     |

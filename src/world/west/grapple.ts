@@ -2,7 +2,8 @@
  * Grapple Course: five towers that climb to 28 m, joined only by grapple anchors. Aim at a
  * glowing ring and hit interact (or attack) to fire; the line reels you in and swings you; jump
  * lets go and keeps your momentum. Course id `grapple`. From the top tower a 150 m zipline runs
- * over the weapon range and the town wall to a platform inside Brasswick.
+ * over the weapon range and the town wall to a platform inside Brasswick. Finishing the course earns the
+ * grapple for the whole zone (grapple-hooks.ts), which borrows this file's line and reel (`B.grapple`).
  */
 import * as THREE from 'three';
 import { BRASS, IRON, OAK, VERDIGRIS, sheave } from './millwork';
@@ -150,7 +151,7 @@ export function build(game: Game) {
     });
     for (const sx of [-1, 1]) { lg.push().translate(s.x + sx * 2.2, s.top + 5.9, s.z + s.s / 2 + 0.2); cloth(lg, 1.3, 0.7, sx > 0 ? PAL.orange : PAL.cyanDeep, 'flag', 0.5); lg.pop(); }
     const g2 = chunks.solid(s.x, s.z);
-    g2.at(s.x + 6.2, terrain.h(s.x + 6.2, s.z + 4.5) - 0.05, s.z + 4.5, -0.5, () => courseSign(g2, ['GRAPPLE COURSE', 'LOOK AT A RING', 'INTERACT OR ATTACK - FIRE', 'JUMP - LET GO', 'CLIMB TO THE ZIPLINE'], pixelText, 6));
+    g2.at(s.x + 6.2, terrain.h(s.x + 6.2, s.z + 4.5) - 0.05, s.z + 4.5, -0.5, () => courseSign(g2, ['GRAPPLE COURSE', 'LOOK AT A RING', 'INTERACT OR ATTACK - FIRE', 'JUMP - LET GO', 'CLIMB TO THE ZIPLINE', 'FINISH: GRAPPLE ANYWHERE'], pixelText, 6));
   }
   // zip gantry on the top tower
   {
@@ -202,8 +203,9 @@ export function start(game: Game) {
   zipTrolley.visible = false; g.scene.add(zipTrolley);
 
   // ---- grapple mode ----
+  // `cur` is the course ring on the line (-1 for a hook out in the zone); `A` is where the line is fixed either way
   let cur = -1, L = 0, minL = 5, swingT = 0, throwT = 0, hot = -1, disabledCombat = false, loop = 0;
-  const hand = new THREE.Vector3();
+  const hand = new THREE.Vector3(), A = new THREE.Vector3();
   const gripOf = (p: Player, out: THREE.Vector3) => out.set(p.pos.x + Math.sin(p.yaw) * 0.12 + Math.cos(p.yaw) * 0.14, p.pos.y + GRIP_Y, p.pos.z + Math.cos(p.yaw) * 0.12 - Math.sin(p.yaw) * 0.14);
   const release = (p: Player, jumped: boolean) => {
     const v = _v.copy(p.vel);
@@ -221,7 +223,7 @@ export function start(game: Game) {
     name: 'grapple',
     enter: (p) => {
       swingT = 0; throwT = 0.14;
-      const a = ANCHORS[cur];
+      const a = A;
       gripOf(p, hand);
       L = Math.max(3, hand.distanceTo(a));
       minL = clamp(L * 0.42, 4.2, 7.5);
@@ -234,7 +236,7 @@ export function start(game: Game) {
       p.moveHeading = null;
     },
     update: (p, dt) => {
-      const inp = g.input, a = ANCHORS[cur], v = p.vel;
+      const inp = g.input, a = A, v = p.vel;
       const can = p.controllable && !p.dead;
       g.cameraRig.forward(_f); _r.set(-_f.z, 0, _f.x);
       const wx = can ? _r.x * inp.moveX + _f.x * inp.moveY : 0, wz = can ? _r.z * inp.moveX + _f.z * inp.moveY : 0;
@@ -253,7 +255,7 @@ export function start(game: Game) {
           L = Math.max(3, hand.distanceTo(a));
           g.sfx('grapple_hit', { pos: a }); g.cameraRig.shake(0.12); g.haptic(22);
           g.fx.hitSparks(a, _d.set(0, -1, 0), PAL.cyan, 0.8);
-          anchors[cur].k = 1;
+          if (cur >= 0) anchors[cur].k = 1;
           // a hop off the ground so the line can take the weight
           if (p.grounded) v.y = Math.max(v.y, 4.5);
         }
@@ -291,14 +293,82 @@ export function start(game: Game) {
       if ((p.grounded && swingT > 0.35) || swingT > 12 || p.dead) { release(p, false); return; }
     },
   };
-  const fire = (i: number) => {
+  /** Fire at a course ring (`i`), or at a point out in the zone (`i` = -1); a swing already on the line lets go first. */
+  const fire = (i: number, at: THREE.Vector3 = ANCHORS[i]) => {
     const p = g.player;
     if (p.mode === mode) { const v = _v.copy(p.vel); p.setMode(null); p.vel.copy(v); }
-    if (p.mode) return;
-    cur = i;
+    if (p.mode) return false;
+    cur = i; A.copy(at);
     const v = _v.copy(p.vel);
     p.setMode(mode);
     p.vel.copy(v);
+    return true;
+  };
+
+  // ---- reel mode: the line hooks a heavy robot and draws the hero in to it (grapple-hooks.ts) ----
+  let reelTo: (() => THREE.Vector3 | null) | null = null, reelStop = 2, reelT = 0, stuck = 0;
+  const reel: MoveMode = {
+    name: 'grapple',
+    enter: () => {
+      throwT = 0.14; reelT = 0; stuck = 0;
+      g.interact.blocked = true; g.combat.cancel();
+      g.sfx('grapple_fire'); g.haptic(10);
+    },
+    exit: (p) => {
+      rope.hide(); reelTo = null;
+      g.interact.blocked = false; g.fovExtra = 0; g.speedFx = 0;
+      p.moveHeading = null;
+    },
+    update: (p, dt) => {
+      const to = reelTo?.();
+      gripOf(p, hand);
+      if (!to || p.dead) { p.setMode(null); return; }
+      if (throwT > 0) {
+        throwT -= dt;
+        p.vel.y = Math.max(-45, p.vel.y - 24 * dt);
+        _d.set(p.vel.x * dt * 0.3, p.vel.y * dt, p.vel.z * dt * 0.3);
+        p.grounded = p.moveBy(_d, false);
+        if (p.grounded) p.vel.y = Math.max(0, p.vel.y);
+        rope.set(hand, _g.copy(hand).lerp(to, clamp01(1 - throwT / 0.14)));
+        if (throwT <= 0) { g.sfx('grapple_hit', { pos: to }); g.cameraRig.shake(0.12); g.haptic(22); g.fx.hitSparks(to, _d.set(0, -1, 0), PAL.cyan, 0.8); }
+        return;
+      }
+      reelT += dt;
+      // straight in along the line, to a stride short of the robot's body, at the height of its feet
+      _f.set(p.pos.x - to.x, 0, p.pos.z - to.z);
+      const fl = Math.hypot(_f.x, _f.z) || 1;
+      _g.set(to.x + (_f.x / fl) * reelStop, 0, to.z + (_f.z / fl) * reelStop);
+      _g.y = g.terrain.h(_g.x, _g.z) + 0.1;
+      _d.copy(_g).sub(p.pos);
+      const dist = _d.length(), step = Math.min(dist, 24 * dt);
+      if (dist > 0.01) _d.multiplyScalar(step / dist);
+      const before = _c.copy(p.pos);
+      p.grounded = p.moveBy(_d, false);
+      const moved = p.pos.distanceTo(before);
+      stuck = moved < step * 0.3 ? stuck + dt : 0;
+      p.yaw = Math.atan2(-_f.x, -_f.z);
+      p.vel.set(0, 0, 0);
+      rope.set(hand, to);
+      g.fovExtra = damp(g.fovExtra, 8, 6, dt); g.speedFx = 0.6;
+      if (dist < 0.35 || stuck > 0.15 || reelT > 1.4) {
+        p.setMode(null);
+        // a little hop to land on the feet in front of it
+        p.launch(-_f.x / fl * 2, 3, -_f.z / fl * 2);
+        g.sfx('grapple_release'); g.haptic(12); g.cameraRig.punch(3);
+      }
+    },
+  };
+  B.grapple = {
+    swing: (at) => fire(-1, at),
+    reelTo: (to, stop) => {
+      const p = g.player;
+      if (p.mode === mode) { const v = _v.copy(p.vel); p.setMode(null); p.vel.copy(v); }
+      if (p.mode) return false;
+      reelTo = to; reelStop = stop;
+      p.setMode(reel);
+      return true;
+    },
+    onLine: () => g.player.mode === mode || g.player.mode === reel,
   };
 
   // ---- zipline mode ----
@@ -419,7 +489,7 @@ export function start(game: Game) {
       const panel = !!g.panels?.isOpen;
       if (hot >= 0 && !panel) { if (g.combat.enabled) { g.combat.enabled = false; disabledCombat = true; } }
       else if (disabledCombat) { if (!panel) g.combat.enabled = true; disabledCombat = false; }
-      if (hot >= 0 && (inp.consume('interact') || inp.consume('attack'))) fire(hot);
+      if (hot >= 0 && (inp.consume('interact') || inp.consume('attack') || inp.consume('grapple'))) fire(hot);
       for (let i = 0; i < anchors.length; i++) {
         const a = anchors[i];
         if (!near) { a.m.visible = Math.abs(p.pos.x - a.pos.x) < 160 && Math.abs(p.pos.z - a.pos.z) < 160 && !g.interior; continue; }

@@ -63,7 +63,7 @@ export interface Hittable {
 export interface ActionSlot {
   /** `fire`, `fire2`, `aim` and `reload` are the shooter stance's (docs/COMBAT.md, "Combat to HUD interface") */
   id: 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount'
-    | 'fire' | 'fire2' | 'aim' | 'reload' | 'holster';
+    | 'fire' | 'fire2' | 'aim' | 'reload' | 'holster' | 'grapple';
   icon: string; label: string;
   state: 'ready' | 'cooldown' | 'noenergy' | 'locked' | 'hidden' | 'active';
   /** cd: 0..1 of the cooldown left. charge: 0..1 of a held attack or the Overdrive meter. count: kits, rounds in the magazine. */
@@ -1805,6 +1805,9 @@ export class Combat {
     if (st.d.loadout[1]) out.push({ id: 'swap', icon: 'swap', label: 'Swap', state: this.swapStrikeOpen ? 'active' : 'ready' });
     // the holster action: put the weapon away, or with empty hands draw it again (a phone has it in the quick wheel)
     out.push({ id: 'holster', icon: this.holstered ? k : 'holster', label: this.holstered ? 'Draw ' + st.weapon.name : 'Holster', state: pl.mode ? 'hidden' : 'ready' });
+    // the grapple out in the zone (world/west/grapple-hooks.ts): there once it is earned, lit while a ring or a robot is in its sights
+    const gr = (g.hooks.grappleSlot?.() as ActionSlot | null | undefined) ?? null;
+    if (gr) out.push(gr);
     if (!shoot) out.push({ id: 'target', icon: 'nexttarget', label: 'Target', state: 'ready' });
     // the mount button is not combat's: the mount system shows it through hud.setAct
     return out;

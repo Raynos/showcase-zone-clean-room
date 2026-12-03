@@ -28,7 +28,7 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
    *  any other robot shows a thin health bar once it is in the fight and nothing before. */
   focus?: boolean }
 interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw?: number }
-export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster'
+export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
 /** One button of the action bar, as combat describes it (docs/COMBAT.md, "Combat to HUD interface"). */
@@ -79,6 +79,8 @@ const ACT: Record<ActionId, ActSpec> = {
   board: { btn: 'board', cls: 'chip', key: 'Z' },
   // empty hands or draw again: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
   holster: { btn: 'holster', cls: 'chip', key: 'U' },
+  // the grapple out in the zone: a phone has it on the context seat while a ring or a robot is in its sights
+  grapple: { btn: 'grapple', cls: 'chip', key: 'Y' },
   // main fire is the attack input to combat; the other thumb's fire, aim and reload are their own
   fire: { btn: 'attack', cls: 'atk', key: 'LMB' },
   fire2: { btn: 'fire2', cls: 'f2', key: '' },
@@ -841,6 +843,9 @@ export class Hud {
     // the holster: empty hands and the view from behind, and the same entry draws again (in a fight only to draw)
     const ho = this.actBase.holster;
     if (this.riding === 'none' && ho && ho.state !== 'hidden' && (!fight || ho.icon !== 'holster')) out.push({ id: 'holster', icon: ho.icon, label: ho.label, run: tap('holster') });
+    // the grapple, when the seat is showing something else: lit while it has something in its sights, dim while the pull cools
+    const gr = this.actBase.grapple;
+    if (this.riding === 'none' && seat !== 'grapple' && gr && (gr.state === 'ready' || (gr.state === 'cooldown' && (gr.cdSec ?? 0) > 0))) out.push({ id: 'grapple', icon: 'grapple', label: gr.label || 'Grapple', off: gr.state !== 'ready', count: gr.state === 'cooldown' ? Math.ceil(gr.cdSec ?? 0) : undefined, run: tap('grapple') });
     const kit = this.actBase.kit, kits = st.count('kit');
     if (kits > 0 && seat !== 'kit') out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
     if (fight && this.riding === 'none') { this.wheelTail(out); return out; }
@@ -1002,8 +1007,8 @@ export class Hud {
    * The context seat's pick (docs/HUD.md, "The context seat"). The interaction prompt first: it is
    * what the player walked up to, and while it shows the seat steps aside. Riding, the seat is
    * Dismount. In a fight, Overdrive once it is full, unless health is low with a kit left; then the
-   * kit while hurt, then the weapon chip. Out of a fight the kit while hurt, then Mount, then the
-   * chip. What the seat is not showing is in the wheel a hold on it opens.
+   * grapple while it has a robot or a ring in its sights, the kit while hurt, then the weapon chip.
+   * Out of a fight the kit while hurt, then the grapple while lit, then Mount, then the chip. What the seat is not showing is in the wheel a hold on it opens.
    */
   private ctxPick(): ActionId | null {
     if (this.lastInteract) return null;
@@ -1013,13 +1018,17 @@ export class Hud {
     const odUp = !!od && od.state !== 'hidden' && od.state !== 'locked' && ((od.charge ?? 0) >= 0.995 || od.state === 'active');
     const kits = !!kit && kit.state !== 'hidden' && kit.state !== 'locked' && (kit.count ?? 0) > 0;
     const hurt = kits && this.hpFrac < HURT;
+    // the grapple while a ring or a robot is in its sights (world/west/grapple-hooks.ts)
+    const gr = this.actBase.grapple?.state === 'ready';
     if (od?.state === 'active') return 'overdrive';
     if (this.ctx === 'fight') {
       if (hurt && this.hpFrac < LOW) return 'kit';
       if (odUp) return 'overdrive';
+      if (gr) return 'grapple';
       return hurt ? 'kit' : 'swap';
     }
     if (hurt) return 'kit';
+    if (gr) return 'grapple';
     return mount && !mo!.off ? 'mount' : 'swap';
   }
   /** Draw the bar: the slots combat gave, with what `setAct` callers want laid over them. Every frame; unchanged buttons cost nothing. */

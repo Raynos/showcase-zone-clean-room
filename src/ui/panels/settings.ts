@@ -86,6 +86,7 @@ export const settingsPanel: PanelSpec = {
           h += C('Aim · Reload', 'Aim pulls in close. Reload, or fire on empty');
           h += C('Swap · Kit · Mount', 'One button over jump shows what the moment needs. Hold it, or a prompt, for the wheel');
           h += C('Holster', 'In the wheel: empty hands and the view from behind. Attack, or the same entry, draws again');
+          if (g.state.flag('grapple_call') || g.state.flag('course_grapple')) h += C('Grapple', 'A lit hook ring or a robot in range puts Grapple over jump. Tap it to swing or pull; jump lets go');
           h += C('Menus', 'The glyph in the top corner');
         } else {
           h += C('Move', K('W', 'A', 'S', 'D') + ' · sprint ' + K('Shift') + ' · jump ' + K('Space'));
@@ -97,6 +98,7 @@ export const settingsPanel: PanelSpec = {
           h += C('Aim · Reload', 'Right click · ' + K('R'));
           h += C('Swap · Kit · Mount', K('F', 'H', 'X'));
           h += C('Holster', K('U') + ' · empty hands and the view from behind; attack or ' + K('U') + ' draws again');
+          if (g.state.flag('grapple_call') || g.state.flag('course_grapple')) h += C('Grapple', K('Y') + ' · at the lit hook ring or robot in the middle of the view; ' + K('Space') + ' lets go');
           h += C('Interact', K('E'));
           h += C('Menus', K('I') + ' pack · ' + K('P') + ' character · ' + K('L') + ' quests · ' + K('M') + ' map · ' + K('Esc') + ' settings');
         }

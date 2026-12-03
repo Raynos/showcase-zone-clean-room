@@ -63,11 +63,11 @@ export interface Cluster {
   fan?: { at: ActionId; items: ActionId[] };
 }
 /**
- * A phone's context seat (docs/HUD.md): the weapon chip, the heal kit, Mount and Overdrive take turns on one
- * seat, whichever the moment needs (`Hud.ctxPick`). A hold on it opens the quick wheel, which has the rest.
+ * A phone's context seat (docs/HUD.md): the weapon chip, the heal kit, the grapple, Mount and Overdrive take
+ * turns on one seat, whichever the moment needs (`Hud.ctxPick`). A hold on it opens the quick wheel, which has the rest.
  */
-export const CTX_SEAT: ActionId[] = ['overdrive', 'kit', 'mount', 'swap'];
-const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['kit', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
+export const CTX_SEAT: ActionId[] = ['overdrive', 'kit', 'grapple', 'mount', 'swap'];
+const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['kit', x, y, 44], ['grapple', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
 export type Form = 'portrait' | 'landscape' | 'desktop';
 export type Stance = 'melee' | 'shooter';
 export interface Layout {
@@ -252,7 +252,7 @@ const DESKTOP: Layout = {
   },
   acts: {
     seats: [],
-    bar: [['attack', 'skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'holster', 'mount', 'board']],
+    bar: [['attack', 'skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'holster', 'mount', 'board', 'grapple']],
     hide: [...NEVER, 'jump', 'fire', 'fire2', 'aim', 'reload'],
   },
   stick: null,
@@ -260,7 +260,7 @@ const DESKTOP: Layout = {
 const DESKTOP_SHOOT = derive(DESKTOP, 'desktop-shooter', {
   acts: {
     seats: [],
-    bar: [['fire', 'aim', 'reload'], ['skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'holster', 'mount', 'board']],
+    bar: [['fire', 'aim', 'reload'], ['skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'holster', 'mount', 'board', 'grapple']],
     hide: [...NEVER, 'jump', 'attack', 'fire2'],
   },
 });
