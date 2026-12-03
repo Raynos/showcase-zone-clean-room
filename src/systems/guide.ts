@@ -24,6 +24,8 @@ const _v = new THREE.Vector3();
  */
 export class Guide implements System {
   private mark: HTMLElement; private arrow: HTMLElement; private dist: HTMLElement;
+  /** the distance's width as last written (px), to keep it inside the band */
+  private distW = 80;
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
   private goal: Target | null = null; private rest = 0; private router: WalkingRoute;
@@ -41,8 +43,10 @@ export class Guide implements System {
     .gmark.edge u { display: block; }
     .gmark.dock i { display: none; }
     .gmark.dock u { left: -6px; top: -5px; border-left-width: 6px; border-right-width: 6px; border-bottom-width: 10px; transform-origin: 6px 5px; }
-    .gmark.dock b { left: 11px; top: -7px; width: auto; white-space: nowrap; text-align: left; }
-    .gmark b { position: absolute; left: -40px; top: 13px; width: 80px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 1px 2px #000, 0 0 4px #000; }`;
+    .gmark.dock b { left: 11px; right: auto; translate: none; top: -7px; width: auto; max-width: none; white-space: nowrap; text-align: left; }
+    .gmark b { position: absolute; left: 0; translate: -50% 0; top: 13px; width: max-content; max-width: 150px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+    .gmark.hl b { left: -9px; translate: none; text-align: left; }
+    .gmark.hr b { left: auto; right: -9px; translate: none; text-align: right; }`;
     document.head.appendChild(css);
     this.mark = el('div', 'gmark', '<u></u><i></i><b></b>');
     this.arrow = this.mark.children[0] as HTMLElement; this.dist = this.mark.children[2] as HTMLElement;
@@ -199,13 +203,17 @@ export class Guide implements System {
     this.mark.classList.toggle('dock', !!dock);
     g.hud.wayDocked(!!dock);
     this.mark.classList.toggle('edge', edge);
+    // the distance hangs inward from a marker near the band's edge, so its words never leave the band: over the
+    // quest column on a phone held sideways, or off the screen's edge on an upright one
+    const hw = this.distW / 2, hl = !dock && sx - hw < x0, hr = !dock && !hl && sx + hw > x1;
+    this.mark.classList.toggle('hl', hl); this.mark.classList.toggle('hr', hr);
     this.mark.classList.add('on');
     this.mark.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     const range = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
     // The distance covers the whole trip. Name the entrance while the arrow
     // is directing the player to that intermediate gate.
     const txt = this.viaGate ? `via ${this.viaGate} · ${range}` : range;
-    if (this.dist.textContent !== txt) this.dist.textContent = txt;
+    if (this.dist.textContent !== txt) { this.dist.textContent = txt; this.distW = this.dist.offsetWidth; }
     void QUESTS;
   }
 }
