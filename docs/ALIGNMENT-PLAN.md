@@ -9,8 +9,8 @@ done-when line holds in the running game.
 **State:** 2026-12-03. Done: rows 1 to 6 and 8 to 15.
 Partial: row 7. The remaster's stage 0 was tried
 and not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`.
-In hand: the quarry dungeon of row 16 and the owner's decisions
-below.
+Row 16 is half done: the quarry dungeon is in, the docks dungeon
+is being built. The owner's decisions are below.
 
 ## How to work
 
@@ -248,6 +248,20 @@ Each is a large build. None starts without a yes.
     (`media/alignment/grapple-everywhere.jpg`).
 16. **Two more mini dungeons.** One up in the quarry cliffs and one
     deep under the docks, so the zone uses the cube's height.
+    - **The High Workings, done** (`de9fe78` to `dd11fa3`). A climb
+      up the Plumb Heights' west cliff to a mouth at 21 m, then a
+      cage up to three rooms 150 m above the zone: a hoist puzzle,
+      a fight on four ledges over a pit, and the Counterweight, a
+      plated boss cracked by dropping the crane's load on it, in
+      two phases. Ilse Marrow at Benchmark Camp gives the quest and
+      the map marks the climb. Played through on a phone-size
+      screen and on a desktop; a reload resumes at every stage
+      (`media/alignment/quarry-dungeon.jpg`).
+    - Not checked: the boss's last tuning on the phone screen, a
+      person's run (the script took 6 minutes; 8 to 10 is a guess),
+      whether a person can read the drop's timing, and handing the
+      quest in.
+    - **The docks dungeon:** in build.
 
 ## Decisions, 2026-12-02
 
@@ -257,9 +271,9 @@ closed question.
 | # | Decision | State |
 |---|---|---|
 | D1 | Row 15: build it, landmark hooks (40 to 60) | Done |
-| D2 | Row 16: the quarry cliffs dungeon first | Next |
-| D3 | Quarry dungeon: three rooms and a boss | Next |
-| D4 | Docks dungeon: show the first, then ask | Waits |
+| D2 | Row 16: the quarry cliffs dungeon first | Done |
+| D3 | Quarry dungeon: three rooms and a boss | Done |
+| D4 | Docks dungeon: show the first, then ask | In build |
 | D5 | Row 1: a holster entry in the hold wheel | Done |
 | D6 | New renderer: on a branch, in a worktree | Done |
 | D7 | Renderer goal: first true frame, then terrain, sky | Done |

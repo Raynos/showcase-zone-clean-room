@@ -16,8 +16,9 @@ It is one zone of a bigger MMO world, joined to its neighbours by
 roads, so it fits inside one 500 × 500 × 500 m cube and never grows.
 Four roads leave at the middle of the cube's four sides, halfway up,
 each running off the edge to the rest of the world; nothing beyond
-needs to exist yet. The mini dungeon and the boss arena sit inside
-the cube too, underground, and no two spaces overlap.
+needs to exist yet. The mini dungeons and the boss arena sit inside
+the cube too, below the ground and high above it, and no two spaces
+overlap.
 
 - **Two halves and a wall.** The west half is peaceful: the town and
   its courses, with no enemies. The east half is combat. The Blast
@@ -28,6 +29,8 @@ the cube too, underground, and no two spaces overlap.
 - **Under the ground:** the Training Vault lies 70 m below the
   Slagworks and the Titan Works 180 m below the Arc Field, each
   reached by a portal.
+- **Over the ground:** the High Workings sit 150 m up, above the
+  Plumb Heights, reached by a climb and a cage.
 - **Every way across:** on foot, on a horse or a hoverboard called
   anywhere outdoors, by the long zipline into town, and by the signal
   masts, a fast-travel net that joins the town to all six outposts.
@@ -122,6 +125,17 @@ bronze, silver and gold medal:
   puzzle, a red-brick pit with a sand ring for the fight, a green-lit
   cast shaft for the climb, and a limestone hall for its boss, the
   Vault Warden, in three phases.
+- **The High Workings (Plumb Heights, levels 7–9):** a mini dungeon
+  high in the quarry cliffs. A scramble face and a ladder climb the
+  west ridge to a timbered mouth, and a cage rides up into three
+  rooms. In the Winding Room a jib crane loads blocks of 1, 2, 4 and
+  5 tons into the hoist's cage; only 6 tons lifts it, and the jib
+  will not take the 5. The Benches are four rock ledges over a pit,
+  each with a robot crew that wakes as you climb; robots shoved over
+  the edge fall. At the top, the Crown holds the Counterweight, a
+  plated robot: a crane load trails you, and dropping it on the robot
+  cracks its plating. In its second phase it rams faster and the roof
+  sheds rubble. Ilse Marrow at Benchmark Camp gives the quest.
 - **The gauntlet:** a wave arena of three sealed courts and five
   waves in the Arc Field, with an elite in the middle waves.
 - **The Titan Works:** a raid-style final boss fight in a vast
