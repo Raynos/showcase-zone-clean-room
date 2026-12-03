@@ -139,6 +139,56 @@ export class CamOccluders {
     return best === Infinity ? null : Math.max(0, Math.min(best, len));
   }
 
+  /**
+   * How far a thin ray from `o` along the unit vector `d` (up to `len`) travels before it meets a wall,
+   * an eave or a ceiling seen from below, or null when it meets none. Faces turned up (a floor, a deck, a
+   * roof seen from above) are passed: they are ground in the picture, not something in front of it.
+   * `ceiling` tells afterwards whether the face met turns down (an eave, a canopy, a ceiling over the lens).
+   */
+  ceiling = false;
+  wall(o: THREE.Vector3, d: THREE.Vector3, len: number): number | null {
+    if (!this.n) return null;
+    const ex = o.x + d.x * len, ez = o.z + d.z * len;
+    const cx0 = Math.max(0, Math.floor((Math.min(o.x, ex) - this.x0) / CELL)), cx1 = Math.min(this.gw - 1, Math.floor((Math.max(o.x, ex) - this.x0) / CELL));
+    const cz0 = Math.max(0, Math.floor((Math.min(o.z, ez) - this.z0) / CELL)), cz1 = Math.min(this.gh - 1, Math.floor((Math.max(o.z, ez) - this.z0) / CELL));
+    if (cx0 > cx1 || cz0 > cz1) return null;
+    const allow = this.allowed();
+    const stamp = ++this.stamp;
+    let best = Infinity, down = false;
+    const T = this.tri, S = this.start, I = this.items, M = this.mark, G = this.grp;
+    for (let cz = cz0; cz <= cz1; cz++) for (let cx = cx0; cx <= cx1; cx++) {
+      const c = cz * this.gw + cx;
+      for (let k = S[c], e = S[c + 1]; k < e; k++) {
+        const t = I[k];
+        if (M[t] === stamp) continue;
+        M[t] = stamp;
+        if (!allow[G[t]]) continue;
+        const q = t * 9;
+        const ax = T[q] * IQ, ay = T[q + 1] * IQ, az = T[q + 2] * IQ;
+        const e1x = T[q + 3] * IQ - ax, e1y = T[q + 4] * IQ - ay, e1z = T[q + 5] * IQ - az;
+        const e2x = T[q + 6] * IQ - ax, e2y = T[q + 7] * IQ - ay, e2z = T[q + 8] * IQ - az;
+        const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+        if (nx * d.x + ny * d.y + nz * d.z >= 0) continue;
+        const nl = Math.hypot(nx, ny, nz);
+        if (ny > 0.7 * nl) continue;
+        const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x;
+        const det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-9) continue;
+        const inv = 1 / det;
+        const sx = o.x - ax, sy = o.y - ay, sz = o.z - az;
+        const u = (sx * px + sy * py + sz * pz) * inv;
+        if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+        const v = (d.x * qx + d.y * qy + d.z * qz) * inv;
+        if (v < 0 || u + v > 1) continue;
+        const h = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (h >= 0 && h <= len && h < best) { best = h; down = ny < -0.5 * nl; }
+      }
+    }
+    this.ceiling = down;
+    return best === Infinity ? null : best;
+  }
+
   private allowedFor: string | null | undefined = undefined;
   private allowedArr = new Uint8Array(0);
   private allowed(): Uint8Array {

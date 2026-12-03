@@ -5,12 +5,26 @@ import { angleDiff, clamp, damp, dampAngle, lerp, smooth, vnoise, wrapAngle } fr
 
 const _v = new THREE.Vector3(), _dir = new THREE.Vector3(), _t = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(0, 0, 0, 'YXZ'), _fp = new THREE.Vector3(), _fd = new THREE.Vector3();
+const _pv = new THREE.Vector3(), _pl = new THREE.Vector3(), _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3();
 /** radius of the ball swept for camera collision, metres */
 const LENS_R = 0.3;
 /** under this much free distance behind the hero the third-person lens swings round or rises (cramped) */
 const CRAMP = 1.5;
+/** how far the hero may walk before a cramped lens that came in short lets go of that distance, metres */
+const CRAMP_WALK = 1.5;
+/**
+ * The share of the picture a wall, a post or a ceiling nearer than the hero may fill before a lens the
+ * player is not steering swings or rises away from it (cramped). Measured with `clutter`.
+ */
+export const CLUTTER = 0.15;
+/** how far past the hero a wall still counts: a flat face right behind him is all the picture shows, metres */
+const BACKDROP = 1.2;
+/** how far past the hero a ceiling, an eave or a canopy over the top of the picture still counts, metres */
+const CEILING = 5;
 /** the high three-quarter pitch a cramped lens rises to when no side has room */
 const HIGH_34 = 0.85;
+/** large-target framing: a giant's half-span with its arms out, as a share of its height, and the most it widens the lens, degrees */
+const BIG_REACH = 0.42, BIG_FOV = 14;
 /** how far under the lens the drawn world must also be clear, metres (the bottom edge of the picture) */
 const DROP = 0.9;
 
@@ -119,6 +133,8 @@ export class CameraRig {
   private meleeFrame = 0;
   /** large-target framing: weight, and the solved pivot lift, pitch, pull-back and field of view */
   private bigK = 0; private bigLift = 0; private bigPitch = 0; private bigDist = 1; private bigFov = 0;
+  /** how far back the lens could go from the pivot along the orbit line, measured while a large target is framed */
+  private bigRoom = Infinity;
   /** how much of the picture a cutscene owns right now, 0..1 */
   get cineAmount() { return this.cineBlend; }
 
@@ -263,39 +279,123 @@ export class CameraRig {
    * Third person in a tight spot (a wall, a stall, a post or a crate stack right behind the hero, under
    * CRAMP of free distance for a moment): the lens would sit on the hero's head. Rather, it swings round the
    * obstacle to the nearest side with room, or where no side has room rises to a high three-quarter view;
-   * the hero's upper body dissolves near the lens as before (game.ts). Only while the player is not steering
-   * the camera; never in a cutscene, over the shoulder or in first person.
+   * the hero's upper body dissolves near the lens as before (game.ts). The same when the lens has room but a
+   * wall, a post or a ceiling beside the line fills a good share of the picture (CLUTTER): a container bank
+   * along the hero, a door pillar, the ceiling of an open shop front. Every way out is scored by the room it
+   * leaves and the wall it shows from where its lens would stand, and the best clearly better one is taken.
+   * With a target framed only the nearer turns are tried, so the target stays in the picture. Only while the
+   * player is not steering the camera; never in a cutscene, over the shoulder or in first person.
    */
   private crampT = 0;
-  /** where a cramped lens is going, held for a moment so an edge it brushes on the way does not undo it */
-  private crampYaw = 0; private crampHold = 0; private crampHigh = 0;
-  private cramped(pivot: THREE.Vector3, free: number, sh: number, dt: number) {
-    if (this.cine || sh > 0.05 || this.fpK > 0.05 || this.idleLook < 0.8 || this.distWant < CRAMP + 0.3) { this.crampT = 0; this.crampHold = 0; this.crampHigh = 0; return; }
-    this.crampHold -= dt; this.crampHigh -= dt;
-    if (this.crampHold > 0) { this.autoYaw(this.crampYaw, 2.4, dt, true); return; }
-    if (this.crampHigh > 0) { this.pitch = damp(this.pitch, HIGH_34, 2.2, dt); return; }
-    this.crampT = free < CRAMP ? this.crampT + dt : 0;
-    if (this.crampT < 0.3) return;
-    const room = (yaw: number, pitch: number) => {
-      const c = Math.cos(pitch);
-      _v.set(Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c);
-      const s = this.physics.spherecast(pivot, _v, this.distWant, LENS_R, RAY_WORLD);
-      // (a pivot already touching something sweeps nothing: a thin ray instead, as the orbit does)
-      let d = s === null ? this.distWant : s > 0.02 ? s : (this.physics.raycast(pivot, _v, this.distWant, RAY_WORLD)?.dist ?? this.distWant) - 0.35;
-      const o = this.occ ? this.occ.sweep(pivot, _v, this.distWant, LENS_R) : null;
-      if (o !== null) d = Math.min(d, o);
-      return d;
-    };
-    // the side with the most room (a little extra turn past the edge, so the line clears it), the nearer on a tie
-    let bestYaw = this.yaw, best = free;
-    for (const a of [0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 2.18, -2.18, Math.PI]) {
-      if(Math.abs(a)>1.35 && best>=CRAMP)break;
-      const d = room(this.yaw + a, this.pitch);
-      if (d > best + 0.4) { best = d; bestYaw = this.yaw + a + Math.sign(a) * 0.15; }
+  /** where a cramped lens is going (yaw and pitch), held for a moment so an edge it brushes on the way does not undo it */
+  private crampYaw = 0; private crampPitch = 0; private crampHold = 0;
+  /** after a swing, how long the follow assist leaves the yaw alone, so walking on does not turn the lens straight back into the wall */
+  private crampRest = 0;
+  /**
+   * A cramped lens may also come in short of the wall line, past a pillar or a door post that stood right beside
+   * it: the distance it keeps to, and where the hero was when it was set. It holds until the player steers or
+   * the hero walks on (CRAMP_WALK), then eases back out.
+   */
+  private crampDist = 0; private readonly crampAt = new THREE.Vector3();
+  /** how much of the picture is wall right now (clutter), measured a few times a second */
+  private clutNow = 0; private clutT = 0;
+  private cramped(pivot: THREE.Vector3, focus: THREE.Vector3, free: number, aim: boolean, sh: number, dt: number) {
+    if (this.cine || sh > 0.05 || this.fpK > 0.05 || this.idleLook < 0.8 || this.distWant < CRAMP + 0.3) { this.crampT = 0; this.crampHold = 0; this.crampRest = 0; this.crampDist = 0; return; }
+    if (this.crampDist > 0 && this.crampAt.distanceTo(focus) > CRAMP_WALK) this.crampDist = 0;
+    this.crampHold -= dt; this.crampRest -= dt;
+    if (this.crampHold > 0) {
+      this.autoYaw(this.crampYaw, 2.4, dt, true);
+      if (!aim) this.pitch = damp(this.pitch, this.crampPitch, 2.2, dt);
+      return;
     }
+    this.crampT = free < CRAMP || this.clutNow > CLUTTER ? this.crampT + dt : 0;
+    if (this.crampT < 0.3) return;
     this.crampT = 0;
-    if (best >= CRAMP) { this.crampYaw = bestYaw; this.crampHold = 1.4; }
-    else if (room(this.yaw, HIGH_34) > free + 0.4) this.crampHigh = 1.4;
+    // lower is better: a lens with no room is worse than any with room; then the share of wall in its picture,
+    // and a little for room given up and for the size of the turn
+    const score = (yaw: number, pitch: number, cap = Infinity) => {
+      const d = Math.min(cap, this.probe(pivot, focus, yaw, pitch));
+      if (d < CRAMP) return 2 - d / CRAMP;
+      _pl.copy(pivot).addScaledVector(_pv, d);
+      return 0.9 * this.clutter(_pl, pivot, 4, 6) + 0.1 * (1 - d / this.distWant);
+    };
+    const now = score(this.yaw, this.pitch, this.crampDist || Infinity);
+    let best = now, bestYaw = this.yaw, bestPitch = this.pitch, bestDist = 0;
+    // in closer on the same line, past whatever stands beside the lens
+    for (const k of [0.65, 0.45]) {
+      const cap = Math.max(CRAMP + 0.5, this.distWant * k);
+      if (this.crampDist && cap >= this.crampDist) continue;
+      const s = score(this.yaw, this.pitch, cap) + 0.06;
+      if (s < best - 0.05) { best = s; bestDist = cap; }
+    }
+    const turns = aim ? [0.45, -0.45, 0.9, -0.9] : [0.45, -0.45, 0.9, -0.9, 1.35, -1.35, 2.18, -2.18, Math.PI];
+    for (const a of turns) {
+      const s = score(this.yaw + a, this.pitch) + 0.04 * Math.abs(a);
+      // (a little extra turn past the edge, so the line clears it)
+      if (s < best - 0.05) { best = s; bestYaw = this.yaw + a + Math.sign(a) * 0.15; bestPitch = this.pitch; bestDist = 0; }
+    }
+    if (!aim) for (const a of [0, 0.45, -0.45]) {
+      const s = score(this.yaw + a, HIGH_34) + 0.06 + 0.04 * Math.abs(a);
+      if (s < best - 0.05) { best = s; bestYaw = this.yaw + a; bestPitch = HIGH_34; bestDist = 0; }
+    }
+    if (best >= now) return;
+    if (bestDist) { this.crampDist = bestDist; this.crampAt.copy(focus); return; }
+    this.crampYaw = bestYaw; this.crampPitch = bestPitch; this.crampHold = 1.4; this.crampRest = 3; this.crampDist = 0;
+  }
+
+  /**
+   * How far the lens may go from the pivot at this yaw and pitch (leaves the direction in _pv): the ball's sweep
+   * against the colliders and the drawn world, then the line from the hero's body to that lens, which a rail or
+   * a counter at the hero's chest can cut short even where the pivot above it sees past.
+   */
+  private probe(pivot: THREE.Vector3, focus: THREE.Vector3, yaw: number, pitch: number): number {
+    const c = Math.cos(pitch);
+    _pv.set(Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c);
+    const s = this.physics.spherecast(pivot, _pv, this.distWant, LENS_R, RAY_WORLD);
+    // (a pivot already touching something sweeps nothing: a thin ray instead, as the orbit does)
+    let d = s === null ? this.distWant : s > 0.02 ? s : (this.physics.raycast(pivot, _pv, this.distWant, RAY_WORLD)?.dist ?? this.distWant) - 0.35;
+    const o = this.occ ? this.occ.sweep(pivot, _pv, this.distWant, LENS_R) : null;
+    if (o !== null) d = Math.min(d, o);
+    _pl.copy(pivot).addScaledVector(_pv, Math.max(0, d)).sub(focus);
+    const L = _pl.length();
+    if (L > 0.1) {
+      _pl.multiplyScalar(1 / L);
+      const t = this.room(focus, _pl, L, 0.1);
+      if (t !== null && t < L) d *= Math.max(0, t - 0.04) / L;
+    }
+    return d;
+  }
+
+  /**
+   * How much of the picture is wall: the share of a grid of sight lines through the frame, from `lens` toward
+   * `at`, that meet a wall, a post or a ceiling before the depth of the hero (in full), just past him
+   * (BACKDROP) or, for a ceiling or a canopy over the top of the frame, well past him (CEILING; both at three
+   * quarters). The ground and floors are the picture, not in front of it, and do not count; the drawn solid
+   * world counts as well as the colliders.
+   */
+  clutter(lens: THREE.Vector3, at: THREE.Vector3, cols = 5, rows = 7): number {
+    _cf.subVectors(at, lens);
+    const D = _cf.length();
+    if (D < 0.7) return 1;
+    _cf.multiplyScalar(1 / D);
+    _cr.crossVectors(_cf, _up);
+    if (_cr.lengthSq() < 1e-6) _cr.set(1, 0, 0);
+    _cr.normalize();
+    _cu.crossVectors(_cr, _cf);
+    const tv = Math.tan((this.baseFov * Math.PI) / 360) * 0.92, th = tv * this.cam.aspect, depth = D - 0.6;
+    let hit = 0;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      _cd.copy(_cf).addScaledVector(_cr, ((i + 0.5) / cols * 2 - 1) * th).addScaledVector(_cu, ((j + 0.5) / rows * 2 - 1) * tv);
+      const k = _cd.length(), near = depth * k, back = (depth + BACKDROP) * k, len = (depth + CEILING) * k;
+      _cd.normalize();
+      const h = this.physics.raycast(lens, _cd, len, RAY_WORLD);
+      let d = h && h.normal.y < 0.7 ? h.dist : null, lid = !!h && h.normal.y < -0.5;
+      if (this.occ) { const o = this.occ.wall(lens, _cd, h ? h.dist : len); if (o !== null && (d === null || o < d)) { d = o; lid = this.occ.ceiling; } }
+      // in front of the hero it hides the picture; a wall right behind him is all the picture shows; a ceiling
+      // or a canopy over the lens is a lid on the picture however far past him it runs
+      if (d !== null) hit += d < near ? 1 : d < back || lid ? 0.75 : 0;
+    }
+    return hit / (rows * cols);
   }
 
   /** Turn toward a yaw by itself; with `latch`, a held stick keeps its world direction through the turn. */
@@ -313,9 +413,11 @@ export class CameraRig {
    * as that needs. Writes bigLift / bigPitch / bigDist / bigFov and returns how badly the plain
    * camera would have cut the target off (0 = it fits, 1 = well out of frame).
    */
-  private solveBig(feetY: number, topY: number, gap: number, dist: number, fovDeg: number): number {
+  private solveBig(feetY: number, topY: number, gap: number, dist: number, fovDeg: number, room = Infinity): number {
     const H = Math.max(0.5, topY - feetY);
     const TOP = 0.56, FEET = 0.6, HMIN = 0.55;
+    // a giant's reach: its arms out to the sides span most of its height, and a narrow portrait frame must hold them
+    const halfW = BIG_REACH * H, aspect = this.cam.aspect;
     // how far out of frame the top is with the camera as it stands
     // Judge the ordinary orbit. Measuring a shot that already framed the boss unwinds the
     // framing every time the boss fits and makes the composition breathe in and out.
@@ -327,11 +429,14 @@ export class CameraRig {
     const pull = clamp(H / dist - 0.45, 0.4, 2.5);
     let h = HMIN, look = 0, s = 0, depth = dist;
     for (s = 0; s <= 1.001; s += 0.2) {
-      const D = depth = dist * (1 + pull * s), T = Math.tan((fovDeg + 9 * s) * Math.PI / 360);
+      // pulled back only as far as the walls behind leave room (the lens would stop there anyway); past that
+      // the lens widens instead
+      const D = depth = Math.min(dist * (1 + pull * s), Math.max(dist, room)), T = Math.tan((fovDeg + BIG_FOV * s) * Math.PI / 360);
       const span = Math.atan(TOP * T) + Math.atan(FEET * T);
       const f = (hh: number) => Math.atan2(H - hh, D + gap) + Math.atan2(hh, D);
+      const wide = halfW / (D + gap) <= 0.94 * T * aspect || s > 0.999;
       h = HMIN;
-      if (f(HMIN) <= span) {
+      if (f(HMIN) <= span && wide) {
         // raising the camera opens the angle between feet and top: find the height that just fits both
         let lo = HMIN, hi = Math.min(4.5, H);
         if (f(hi) < span) h = hi;
@@ -343,7 +448,7 @@ export class CameraRig {
       look = Math.atan2(H - h, D + gap) - Math.atan(TOP * T);
     }
     s = Math.min(1, s);
-    this.bigFov = 9 * s;
+    this.bigFov = BIG_FOV * s;
     this.bigPitch = clamp(-look, -0.62, 0.6);
     this.bigDist = depth / (dist * Math.cos(this.bigPitch));
     this.bigLift = h - dist * this.bigDist * Math.sin(this.bigPitch) - 1;
@@ -408,8 +513,9 @@ export class CameraRig {
       this.pitch = damp(this.pitch, 0.2, 0.5, dt);
     } else if (this.autoFollow && this.idleLook > 1.1 && moving) {
       // follow assist: after a moment without steering, drift behind the direction of travel.
-      // Not while a target is framed: the two pulled the yaw opposite ways.
-      if (!aim) {
+      // Not while a target is framed: the two pulled the yaw opposite ways. Not for a moment after a cramped
+      // lens has swung clear of a wall either, or it would walk straight back into it.
+      if (!aim && this.crampRest <= 0) {
         const want = opts.moveHeading! + Math.PI; // camera sits behind the heading
         const d = angleDiff(this.yaw, want);
         // do not fight the player when they run toward the camera
@@ -433,7 +539,7 @@ export class CameraRig {
     let big = 0;
     if (aim && opts.aimHeight && opts.aimHeight > 2.4 && !this.cine) {
       const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
-      const need = this.solveBig(focus.y - 1, aim.y + opts.aimHeight, gap, baseDist, this.baseFov + (opts.fovExtra ?? 0));
+      const need = this.solveBig(focus.y - 1, aim.y + opts.aimHeight, gap, baseDist, this.baseFov + (opts.fovExtra ?? 0), this.bigRoom);
       big = smooth(2.4, 3.4, opts.aimHeight) * Math.max(need, this.bigK > 0.5 ? 0.6 : 0);
     }
     this.bigK = damp(this.bigK, big, big > this.bigK ? 2.2 : 1.4, dt);
@@ -508,10 +614,13 @@ export class CameraRig {
     // right down to the pivot if it must: the hero dissolves near the lens, a wall would not
     if (sweep !== null || drawn !== null) maxD = clamp(maxD, 0.08, this.distWant);
     const blocked = maxD < this.distWant - 0.05;
-    this.cramped(pivot, maxD, sh, dt);
-    // in at once (a wall is never seen through); out again over about a second, so a post or an edge
-    // the line brushes past does not pump the lens in and out
-    if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
+    // framing a giant: how far back the lens could go along this line, for the next frame's solve
+    if (this.bigK > 0.01 || big > 0) { const r = this.room(pivot, _dir, 40, LENS_R); this.bigRoom = r === null ? Infinity : r * cp; }
+    // a cramped lens that came in past a post keeps to that distance, eased (cramped). Otherwise in at once
+    // (a wall is never seen through); out again over about a second, so a post or an edge the line brushes
+    // past does not pump the lens in and out
+    if (this.crampDist > 0 && this.crampDist < maxD) { maxD = this.crampDist; this.distCur = damp(this.distCur, maxD, maxD < this.distCur ? 3 : 2.2, dt); }
+    else if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
     else this.distCur = damp(this.distCur, maxD, maxD - this.distCur > 1.5 ? 3 : 2.2, dt);
     const cam = this.cam;
     cam.position.copy(pivot).addScaledVector(_dir, this.distCur);
@@ -525,6 +634,7 @@ export class CameraRig {
 
     // The elevated or offset pivot can see past a stall post while the post still
     // cuts across the player's body. Clip the proposed lens from the torso as well.
+    let free = maxD;
     if (this.fpK < 1 && !this.cine) {
       _v.subVectors(cam.position, focus);
       const distance = _v.length();
@@ -536,7 +646,20 @@ export class CameraRig {
           this.distCur = Math.min(this.distCur, cam.position.distanceTo(pivot));
         }
       }
+      // a lens the body's line cuts short (a rail, a counter at the chest) is as cramped as one a wall stops on
+      // the orbit line; judged at the lens the orbit wants, not the one already pulled in, which sees past it
+      _pl.copy(pivot).addScaledVector(_dir, maxD).sub(focus);
+      const L = _pl.length();
+      if (L > 0.1) {
+        _pl.multiplyScalar(1 / L);
+        const t = this.room(focus, _pl, L, 0.10);
+        if (t !== null && t < L) free = Math.min(free, maxD * Math.max(0, t - 0.04) / L);
+      }
     }
+    // how much of the picture is wall, a few times a second while it could matter
+    if (this.cine || sh > 0.05 || this.fpK > 0.05) { this.clutNow = 0; this.clutT = 0; }
+    else if ((this.clutT -= dt) <= 0) { this.clutT = 0.1; this.clutNow = this.clutter(cam.position, pivot); }
+    this.cramped(pivot, focus, free, !!aim, sh, dt);
 
     // look
     _v.copy(pivot);
