@@ -51,7 +51,8 @@ Shots, same camera before and after:
 | 9 | `media/remaster/skyline-before-after.jpg` |
 | 10 | `media/remaster/signs-before-after.jpg` |
 | 11 | `media/remaster/night-west-before-after.jpg` |
-| 12 | `media/remaster/vault-rooms-before-after.jpg`, `park-paint-before-after.jpg` |
+| 12 | `media/remaster/vault-rooms-before-after.jpg` |
+| 12 | `media/remaster/park-paint-before-after.jpg` |
 | 13 | `media/alignment/ending-card-402.jpg` |
 | 14 | `media/alignment/supply-drop-402.jpg` |
 
@@ -69,7 +70,7 @@ The manual is an experiment. This is how far its loop got.
 | 5. Techniques | Twelve experiments: 7 yes, 2 partly, 3 no |
 | 6. Blind critic | One round run; not passed |
 | 7. Fit the phone | Not run: no phone |
-| 8. Proof | Board built; not signed |
+| 8. Proof | Board published to the owner; not signed |
 
 **Stage 0** (the newer renderer). A measured spike drew the room's
 loose meshes on `WebGPURenderer`, then stopped for over 100 seconds

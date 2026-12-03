@@ -15,7 +15,7 @@ before and after and one line here saying whether it did.
 | 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twelve experiments by judgment |
 | 6. Blind critic | one round run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on |
-| 8. Proof | board built from the hero frames (target, before, now); not signed |
+| 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
 ### The look in ten lines
 
