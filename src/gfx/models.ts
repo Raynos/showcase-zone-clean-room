@@ -168,6 +168,14 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
     float hollow = front*exp(-pow((ax-.058)/.03,2.0)-pow((q.y+.036)/.011,2.0));
     float cheek = front*exp(-pow((ax-.088)/.036,2.0)-pow((q.y+.062)/.026,2.0));
     float oily = front*max(exp(-pow(q.x/.02,2.0)-pow((q.y+.045)/.03,2.0)), .8*exp(-pow(q.x/.06,2.0)-pow((q.y-.075)/.03,2.0)));
+    // (in open shade a face still has form: the brow shades the socket, the nose shades the lip under it,
+    // the lower lip shades the chin, and the cheek falls away under the cheekbone)
+    float socket = front*exp(-pow((ax-.056)/.036,2.0)-pow((q.y-.008)/.015,2.0));
+    float underNose = front*exp(-pow(q.x/.022,2.0)-pow((q.y+.071)/.008,2.0));
+    float underLip = front*exp(-pow(q.x/.03,2.0)-pow((q.y+.121)/.01,2.0));
+    float noseSide = front*exp(-pow((ax-.021)/.008,2.0)-pow((q.y+.04)/.026,2.0));
+    float underCheek = exp(-pow((ax-.078)/.03,2.0)-pow((q.y+.092)/.03,2.0));
+    gTA.rgb *= mix(vec3(1.0), vec3(.56,.5,.52), min(1.0, .62*socket + .5*underNose + .42*underLip + .3*noseSide + .26*underCheek));
     gTA.rgb *= mix(vec3(1.0), vec3(.9,.66,.64), .55*lips);
     gTA.rgb *= mix(vec3(1.0), vec3(.86,.8,.86), .5*hollow);
     gTA.rgb *= mix(vec3(1.0), vec3(1.07,.9,.87), .45*cheek);

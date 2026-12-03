@@ -93,6 +93,21 @@ function wear(g: Geo, y: number) {
       streak(x, lz + off, scrape ? r.range(0.4, 1.3) : r.range(1.6, 6.5), scrape ? r.range(0.025, 0.05) : r.range(0.03, 0.08), r.range(-0.05, 0.05) + off * 0.012, scrape ? SCRAPE : r.pick(SCORCH));
     }
   }
+  // the run-in to a feature takes every rider on the line: a worn fan of dark tracks closing on it, pale scuffs
+  // where decks touched down, and the drips a parked board leaves
+  const DARK = [0x54585d, 0x5c6065, 0x4e5257];
+  for (const [lz, hot] of [[170, [-42, -62, -70, -91]], [186.6, [-55, -66, -79, -90]]] as const) for (const hx of hot) {
+    for (let i = 0; i < 26; i++) {
+      const out = r.range(0.5, 8) * (r.next() < 0.5 ? 1 : -1), spread = 0.25 + Math.abs(out) * 0.16;
+      const off = (r.next() + r.next() - 1) * spread;
+      streak(hx + out, lz + off, r.range(1.4, 4.6), r.range(0.05, 0.13), -off * 0.05 * Math.sign(out), r.pick(DARK));
+    }
+    for (let i = 0; i < 9; i++) streak(hx + r.range(-6, 6), lz + r.range(-1.2, 1.2), r.range(0.18, 0.4), r.range(0.1, 0.22), r.range(-0.6, 0.6), SCRAPE);
+    for (let i = 0; i < 5; i++) {
+      const rad = r.range(0.1, 0.32);
+      g.cyl(rad, rad, 0.006, 10, { at: [hx + r.range(-7, 7), y + 0.003, lz + r.range(-2.4, 2.4)], color: r.pick(DARK), ...PAINT });
+    }
+  }
   // riders cut from one line to the other across the open floor, and circle the ring
   for (let i = 0; i < 20; i++) {
     const a = r.range(0, Math.PI * 2), R = r.range(4.4, 8.5), arc = r.range(0.2, 0.5), steps = 6;

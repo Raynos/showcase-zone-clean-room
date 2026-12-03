@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-one experiments by judgment |
-| 6. Blind critic | twelve rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-five experiments by judgment |
+| 6. Blind critic | thirteen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -130,6 +130,10 @@ phone size without being told where to look.
 | 49 | The lock-up's own light (critic round 11, item 4) | The physics yard keeps cold white work lights, so under a blue night its walls, crates and rock were one blue. The lock-up's amber sign and status lamps now light the paving at its gate, and the bounce off lit ground (45) is nearly twice as strong, so the gate, its wall and the weighing beam over it are warm (`src/world/west/nightlights.ts`, `src/gfx/lighting.ts`). | Yes. The lock-up is the one warm place in the yard (`media/remaster/lockup-light-before-after.jpg`). After round 12 its pool is wider and the yard's two amber posts light what stands by them, so the wall beside the gate is warm too. The cliff above is still blue. |
 | 50 | Spurs, gullies and ragged beds (critic round 12, item 3) | The critic named long straight boundaries between light and dark on the mountain. Two causes. The highland behind the works is a coarse survey stretched to size, so its cells are flat faces a hundred metres across; spurs and gullies a few tens of metres apart now stand in and out of them, on the far land and on the zone's own out-of-reach cliffs (`src/world/vista/beyond.ts`, `src/world/ledges.ts`). And the straightest line of all was my own painted bed (25), ruled along its length; its edge now steps in and out and its shade is a third lighter (`src/world/terrain.ts`). | Yes. The big dark band is gone and the face is cut by gullies (`media/remaster/spurs-gullies-before-after.jpg`). The east half's far land and its out-of-reach slopes changed shape; nothing a player can stand on moved. Not checked: the far land from every vista. |
 | 51 | An elbow that bends as a curve (critic round 12, item 2) | A resident's sleeve bent through four rings at the elbow, so a bent arm turned a corner. It now bends through eight (`art/people/base.py`; `public/models/folk.glb` rebuilt). | Partly. The outside of Odell's elbow is a curve (`media/remaster/elbow-rings-before-after.jpg`); there are still no folds gathered inside it. |
+| 52 | A head that turns to the viewer (critic round 13, item 2; found while checking it) | Odell's head was turned a good twenty degrees off the camera in the close-up, by his body's facing and his talking gesture, and his eyes went with it. Two faults under that. The eyes (41) were aimed from where the head was last drawn, which after a camera cut is somewhere else, and eased to their mark, so a still caught them short. And the model's eyeball is large and shallow, so the true angle carried the iris into the corner. Now a head spoken to turns three quarters of the way to the viewer whatever the body is doing, the eyes take the rest from the head as posed this frame, jump to their mark, and turn by about half the true angle (`src/entities/humanoid/rig.ts`). | Yes. Odell and Voss face the viewer and look at them (`media/remaster/head-to-viewer-before-after.jpg`). This probably explains why the critic kept naming his stare in rounds 9 and 10. |
+| 53 | A face keeps its form in open shade (critic round 13, item 2) | Under a canopy a face is lit only by the sky, and the lids, cheeks and lip came out one value. The brow now shades the socket, the nose shades the lip under it, the lower lip shades the chin, and the cheek falls away under the cheekbone: fixed shade in the skin shader, placed from the head's rest pose (`src/gfx/models.ts`). | Partly. Odell's sockets and the underside of his nose are darker than his cheeks. It is painted shade: it does not move with the sun. |
+| 54 | Rock at more than one scale (critic round 13, item 4) | The spurs of 50 came out on the far land as sharp triangular folds, because part of that relief was finer than the far mesh can hold; it is now no finer than about 20 m. And one grain covered every fold: far rock now carries its big marks at a seventh of the scale, and the far land's tone drifts over tens of metres (`src/world/vista/beyond.ts`, `src/world/terrain.ts`). | Partly. The folds are softer and the faces differ in tone (`media/remaster/rock-scale-before-after.jpg`). |
+| 55 | Worn run-ins in the board park (critic round 13, item 5) | The wear of 37 was too faint at night to read. Each feature's run-in now has a fan of dark tracks closing on it, pale scuffs where decks touched down, and the drips a parked board leaves (`src/world/west/park-paint.ts`). | Yes. The tracks lead to the ramp under the floods (`media/remaster/run-in-wear-before-after.jpg`). |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -445,6 +449,29 @@ What moved: Odell's shoulders are off the list; the same frame is now
 named for his elbows.
 Acted on: 2 (experiment 51), 3 (experiment 50) and 5 (experiment 49,
 widened). Items 1 and 4 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 13 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+50 and 51. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Board park bowl | The camera stands nose to the bowl's wall | No |
+| 2 | Odell close-up | No shade in the sockets; the face is one value | Yes, flat shade |
+| 3 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 4 | Slagworks floor | Sharp triangular folds under one grain | Yes, facets |
+| 5 | Board park, night | Bare paving, no wear at the ramp's entrance | Yes, bare ground |
+
+Best two, a thirteenth time: the storm beacon and the town gate at
+night.
+
+What moved: the physics yard at night and Odell's elbows are off the
+list. The Slagworks' straight light-and-dark edges are no longer
+named; the spurs that replaced them are, as sharp folds.
+Acted on: 2 (experiments 52 and 53), 4 (experiment 54) and 5
+(experiment 55). Items 1 and 3 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

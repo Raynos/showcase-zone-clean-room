@@ -140,7 +140,8 @@ export function beyondH(x: number, z: number): number {
   let m = benched(x, z, d, northernScarp(x, z, highlandRelief(x, z, d)));
   // the survey behind the highland is coarse: stretched to size, its cells are flat faces a hundred metres
   // across with ruler-straight creases between them. Spurs and gullies a few tens of metres apart break them.
-  m += ((fbm(x * 0.031, z * 0.031, 3, 71) - 0.5) * 11 + (fbm(x * 0.078, z * 0.078, 2, 73) - 0.5) * 4) * smooth(8, 60, d);
+  // (nothing finer than about 20 m: the far land's mesh is 5 to 8 m, and finer relief on it is a row of triangles)
+  m += (fbm(x * 0.024, z * 0.024, 2, 71) - 0.5) * 13 * smooth(8, 60, d);
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;
@@ -242,6 +243,8 @@ if (vBiome.y > .001) {
   // the rim's shelves carry on up the walls behind it: the same beds, a lit lip over the shade of its
   // overhang (world/terrain.ts), thinning out toward the far ranges where a bed is too small to see
   float wallL = smoothstep(0.3, 0.5, 1.0 - wn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(wp.x), abs(wp.z)) - 250.0));
+  // (one grain from foot to peak reads as a small thing enlarged: the rock's tone drifts over tens of metres)
+  stone *= 0.78 + 0.44 * texture2D(uNoise, vec2(wp.x + wp.z * 0.6, wp.y * 1.6) * 0.0063).r;
   float shelfB = (wp.y - 2.6 * sin(wp.x * 0.021 + wp.z * 0.013) - 3.1 * sin(wp.z * 0.017 - wp.x * 0.009) - 0.13 * wp.z + 0.08 * wp.x) / 11.0;
   // (a bed's edge is not ruled: it steps in and out by a metre or two along its length)
   shelfB += (texture2D(uNoise, wp.xz * 0.019 + wp.y * 0.004).r - 0.5) * 0.3 + (texture2D(uNoise, wp.xz * 0.083).g - 0.5) * 0.12;

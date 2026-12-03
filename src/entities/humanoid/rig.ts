@@ -105,6 +105,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const _sole = new THREE.Vector3();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _inv = new THREE.Matrix4();
+const _aimQ = new THREE.Quaternion(), _aimY = new THREE.Vector3(0, 1, 0);
 const _side = new THREE.Vector3(), _back = new THREE.Vector3(), _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _anchor = new THREE.Vector3(), _ws = new THREE.Vector3();
 
 const BACK_MOUNT: Record<Exclude<WeaponKind, 'none'>, { pos: [number, number, number]; y: [number, number, number]; z: [number, number, number] }> = {
@@ -204,7 +205,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   }
   const jaw = B.jaw, corner = side((s) => B[`corner_${s}`]);
   const halfEyeSpacing = Math.abs(eye[L].position.x-eye[R].position.x) * .5 * fit.headScale * H;
-  let vergence = 0, gazeYaw = 0;
+  let vergence = 0, gazeYaw = 0, headAim = 0, headAimOn = false;
   const browY = brow[0].position.y + fit.face.browY, cornerAt = corner[0].position.clone();
   // one brow rides a little higher than the other, the same way every time this person is built
   const browSkew = fit.model === 'rook' ? 0 : (((Math.round((fit.face.jawW + fit.face.nose * 3.7 + fit.face.mouthW * 7.3) * 9973) % 200) / 100) - 1) * 0.045;
@@ -556,6 +557,17 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         hips.position.y+=Math.min(0,stance.lift[0],stance.lift[1]);
       }
       spine.quaternion.copy(P.spineQ); chest.quaternion.copy(P.chestQ); head.quaternion.copy(P.headQ);
+      // spoken to, a head turns most of the way to whoever it is speaking to, whatever the body and the
+      // gesture are doing: what is left is for the eyes
+      if (pose.eyeAt) {
+        head.updateWorldMatrix(true, false);
+        _inv.copy(head.matrixWorld).invert();
+        _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
+        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.72, -0.7, 0.7);
+        headAim = headAimOn ? headAim + (want - headAim) * Math.min(1, dt * 6) : want;
+        headAimOn = true;
+      } else { headAim *= Math.max(0, 1 - dt * 6); headAimOn = false; }
+      if (Math.abs(headAim) > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimY, headAim));
       for (let s = 0; s < 2; s++) {
         // arm, in chest space
         _sh.copy(shoulder[s]);
@@ -726,15 +738,19 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       if (pose.eyeAt && eye[0].parent) {
         // held on a point: the eyes turn by exactly what the head has not, and flick a little between
         // the listener's two eyes, as a person's do
+        // (the head's place as posed this frame, not as last drawn: after a cut the two differ)
+        eye[0].parent.updateWorldMatrix(true, false);
         _inv.copy(eye[0].parent.matrixWorld).invert();
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
         _a.y -= eye[0].position.y; _a.z -= eye[0].position.z;
-        ey = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) + glance * 0.07, -.5, .5);
+        // (the eyeball is large and shallow: about half the true angle carries the iris the right way)
+        ey = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.55 + glance * 0.07, -.4, .4);
         ep = THREE.MathUtils.clamp(Math.atan2(_a.y, Math.hypot(_a.x, _a.z)), -.3, .3);
       }
       // (two eyes turned in on a face a metre off read as a stare: they converge as if it were three)
       const focus = Math.atan2(halfEyeSpacing, Math.max(pose.eyeAt ? 3 : .70, pose.focusDistance ?? 16));
-      gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
+      // (eyes held on a point jump to it, as eyes do: easing there leaves them behind when the view cuts)
+      if (pose.eyeAt) gazeYaw = ey; else gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
       vergence += (focus - vergence) * (1 - Math.exp(-dt*12));
       const surprise = act === 'cheer' || act === 'wave' ? 1 : 0;
       const F = fit.face;

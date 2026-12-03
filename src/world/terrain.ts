@@ -241,6 +241,9 @@ ${STORY_GLSL}`)
   vec4 rA = mix(texture(uTexA, vec3(uvZ, ${T.ROCK}.0)), texture(uTexA, vec3(uvX, ${T.ROCK}.0)), bx);
   vec4 rN = mix(texture(uTexN, vec3(uvZ, ${T.ROCK}.0)), texture(uTexN, vec3(uvX, ${T.ROCK}.0)), bx);
   float rw = clamp((rockW - 0.5 + (rA.r - 0.5) * 0.6) * 3.0 + 0.5, 0.0, 1.0) * step(0.01, rockW);
+  // rock seen from far is not the same grain shrunk: its big marks carry, at a seventh of the scale
+  vec4 rM = mix(texture(uTexA, vec3(uvZ * 0.14 + 0.37, ${T.ROCK}.0)), texture(uTexA, vec3(uvX * 0.14 + 0.37, ${T.ROCK}.0)), bx);
+  rA.rgb *= mix(1.0, 0.42 + 1.25 * dot(rM.rgb, vec3(0.3333)), 0.8 * farK);
   // One reading of the stone repeats every 11 m, so a tall wall is wrinkles of one size. A second
   // reading three times larger, mixed in by patches tens of metres across on the face itself, breaks
   // the repeat and gives the wall forms between its silhouette and its grain.
