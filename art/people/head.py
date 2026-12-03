@@ -236,7 +236,9 @@ def weights(x, y, z, ca, lower, corner_x=None):
     # (a fitted head's eyebrows are painted on its skin, and skin that follows only the skull holds them still: no
     # pose of the brow bones moved them. The skin under each brow follows that brow's bone)
     if corner_x is not None and ca > 0.3:
-        wb = 0.8 * G(ax, 0.06, 0.036) * G(y, 0.019, 0.014) * sm(0.3, 0.7, ca)
+        # (held along its whole length: a weight that fell away toward the ends turned the middle of a brow and left
+        # its inner end, the part that says what the face means, where it was)
+        wb = 0.8 * sm(0.0, 0.02, ax) * (1 - sm(0.088, 0.118, ax)) * G(y, 0.019, 0.014) * sm(0.3, 0.7, ca)
         if wb > 0.02: out['brow_' + ('L' if x > 0 else 'R')] = wb
     tot = sum(out.values())
     if tot > 1.0: out = {b: w / tot for b, w in out.items()}; tot = 1.0

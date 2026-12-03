@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-seven experiments by judgment |
-| 6. Blind critic | thirty rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-eight experiments by judgment |
+| 6. Blind critic | thirty-one rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -176,6 +176,7 @@ phone size without being told where to look.
 | 95 | Two warnings on one spot are one (the fight ring, named in nearly every round) | I had left the fight's red ring for 29 rounds as a warning doing its work. Reading out the frame's live warnings showed two of them, the same size, on the same spot: two mites leap together, each marks where it will land, and both land on the hero. One ring was being drawn at twice the red. A warning that falls on another of the same size is now folded into it, and the one ring shows whichever is nearer to landing (`src/gfx/vfx/ground.ts`). | Yes. The ring's fill is half as heavy and the mites behind it are easier to find (`media/remaster/one-warning-before-after.jpg`). It is still a warning 3 m across around the hero: that is the leap's true reach. The lesson is the one from 86 and 91: I had called it a matter of taste without measuring it. |
 | 96 | Brows that move (critic round 30, item 1) | Five critics in a row had named Odell's brows: lowered, pinched, tight, knotted. Five trial shots, tilting his brow bones a quarter of a radian each way and lifting them 8 mm, came out the same picture. A resident's eyebrows are painted on the skin of a fitted head, and that skin followed only the skull: no brow pose in 30 rounds had ever shown on a resident. The skin under each brow now follows that brow's bone (`art/people/head.py`; `public/models/folk.glb` rebuilt), and a face turned to someone lifts its brows and raises their inner ends (`src/entities/humanoid/rig.ts`). | Yes. Odell's greeting is an open face for the first time (`media/remaster/brows-that-move-before-after.jpg`). Every resident's brows now move with effort, surprise, speech and each person's own lopsidedness, none of which had shown before; Odell, a mid-word frame, Voss and then ten more residents in conversation were looked at: none is broken (`media/remaster/brows-ten-residents.jpg`). |
 | 97 | A finer far land close in (critic round 30, item 4) | The critic named broad angular planes on the mountain over the Slagworks. Heights read along five bearings from that camera put the peak on the far land, 40 to 60 m outside the zone's edge: 38 m at the rim, 79 m at its summit 20 m further on. The far land's rows of vertices stood 8 m apart there, so the peak was three rows from foot to summit and its faces were single triangles. The rows are now 4 m apart, and 3.6 m along each side, for the first 100 m outside the edge (`src/world/vista/beyond.ts`). | Yes. The peak is rock with a rounded shoulder and broken faces, not a folded sheet (`media/remaster/near-peak-before-after.jpg`). About 18,000 triangles more on a mesh drawn once; the release check's frame-cost lines are the measure. Experiment 90 tried the same refinement for a different fault and it did nothing for that one; it was the right change for this. |
+| 98 | Level brows (critic round 31, item 1) | With brows that move, round 31 still called Odell's brow pinched. Five more poses hardly changed it, and a difference image showed why: the brow's weight fell away toward its ends, so a tilt turned the middle and left the inner end where it was. Each brow is now held along its whole length (`art/people/head.py`; `public/models/folk.glb` rebuilt). Then the cause itself: the oldest skin study's brows are painted level, and on this head they lie as a V. That study now carries a resting tilt that raises their inner ends (`browRest`, `src/entities/humanoid/fit.ts`, `rig.ts`), and the greeting's own tilt is cut to a third so level-browed residents are not made to look worried. | Yes. Odell's brows lie level over an eased smile (`media/remaster/level-brows-before-after.jpg`). Ten residents in conversation were looked at again after it and none is broken (`media/remaster/brows-ten-residents.jpg`). Each resident's own random brow tilt, up to 0.15 of a radian either way, now shows at full strength for the first time; I saw nothing wrong in those ten and have not seen the other residents. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -989,6 +990,29 @@ stands; 3, the board park bowl seen from against its outer bank,
 which already carries a steel coping, worn top boards and run-up
 marks (my own probe camera, in the bank's shade at that hour); 5,
 the fight's warnings, one ring now and not two (experiment 95).
+
+### Blind critic, round 31 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Two of its five
+are on the hunt list, the fewest since round 23.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Wide eyes under a pinched brow | Yes, doll eyes |
+| 2 | Board park bowl | The bowl's wall hides the course | No |
+| 3 | Crate Fields fight | Two health bars pull the eye apart | No |
+| 4 | Slagworks | A straight-cut summit, a slab face | Yes, facets |
+| 5 | Plumb Heights | Two posts run out of the top edge | No |
+
+Best two, a thirty-first time: the storm beacon and the town gate at
+night.
+
+The fight's ring is not named, for the first time since round 12.
+Acted on: 1 (experiment 98). Left: 4, where the mountain is rock now
+and the critic's words have moved from "broad angular planes" to its
+summit's corners; 2, 3 and 5, which are cameras and labels, not the
+look. The count since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2.
+Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

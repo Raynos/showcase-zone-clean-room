@@ -777,7 +777,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         // (and a face turned to someone opens: the brows lift and their inner ends come up. On the residents this moves
         // the skin their brows are painted on, art/people/head.py; until that was weighted to these bones no brow pose showed)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.12 * (k * lean > 0 ? 1.6 : 1.45)) + browSkew * 0.9;
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 + (F.browRest ?? 0) - attend * 0.05 * (k * lean > 0 ? 1.6 : 1.45)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
           + attend * breathe * (k * lean > 0 ? 0.0115 : 0.0098);
       }

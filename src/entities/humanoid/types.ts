@@ -165,6 +165,8 @@ export interface Face {
   eye: number; eyeTilt: number; lidDrop: number;
   /** brow tilt (radians, + frowns), thickness, height offset (m) */
   browTilt: number; browThick: number; browY: number;
+  /** a tilt the brows always carry (radians), to level brows whose paint slopes; unlike browTilt a greeting does not ease it */
+  browRest?: number;
   /** mouth width; smile -1..1 (negative turns the corners down) */
   mouthW: number; smile: number;
 }

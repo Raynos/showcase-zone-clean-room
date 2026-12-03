@@ -160,7 +160,8 @@ export function fitLook(look: HumanLook): Fit {
     shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5),
     backDepth: (ex.has('backpack') ? 0.3 : 0.165) * bz, headY: 0.15,
     ribbons: [],
-    face,
+    // (the oldest skin study's brows are painted level, and on this head they lie as a frown: its inner ends are raised to level them)
+    face: castSkinRow(look, age, seed) === CAST_SKINS.indexOf('deepLines') ? { ...face, browRest: face.browRest ?? -0.28 } : face,
   };
 }
 
