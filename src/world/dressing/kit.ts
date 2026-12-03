@@ -764,9 +764,26 @@ export function ladleCar(g: Geo, r: Rng) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(0.38, 0.38, 0.16, 10, { at: [sx * 1.0, 0.38, sz * 0.95], rot: [Math.PI / 2, 0, 0], color: 0x30343a, layer: T.METAL, col: 'none' });
   const tilt = r.range(-0.25, 0.25);
   g.push().translate(0, 1.7, 0).rotateZ(tilt);
-  g.cyl(1.25, 0.9, 1.9, 10, { at: [0, 0, 0], color: 0x3c3f45, layer: T.METAL, uvScale: 0.4, col: 'none', grad: 0.7 });
-  g.cyl(1.32, 1.32, 0.18, 10, { at: [0, 0.9, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.cyl(1.12, 1.12, 0.06, 10, { at: [0, 0.94, 0], color: 0xff7a1a, emit: 2.4, col: 'none' });
+  // a cast pot is not one dark cone: the shell under the rim is at a dull red heat from what it holds, its foot
+  // takes the glow off the floor it lights, two hoops bind it, it hangs on trunnions, and slag that has slopped
+  // over the lip has run down the side and frozen there, still bright where it left the rim
+  g.cyl(1.01, 0.9, 0.6, 16, { at: [0, -0.65, 0], color: 0x5b4034, layer: T.METAL, emit: 0.16, uvScale: 0.4, col: 'none', grad: 0.8 });
+  g.cyl(1.14, 1.01, 0.7, 16, { at: [0, 0, 0], color: 0x3c3f45, layer: T.METAL, uvScale: 0.4, col: 'none' });
+  g.cyl(1.25, 1.14, 0.6, 16, { at: [0, 0.65, 0], color: 0x6a3a2c, layer: T.METAL, emit: 0.3, uvScale: 0.4, col: 'none' });
+  for (const [y, rr] of [[-0.35, 1.01], [0.35, 1.14]] as const) g.cyl(rr + 0.05, rr + 0.045, 0.13, 16, { at: [0, y, 0], color: 0x2c2e33, layer: T.METAL, col: 'none' });
+  for (const sz of [-1, 1]) {
+    g.cyl(0.2, 0.2, 0.5, 10, { at: [0, 0.12, sz * 1.22], rot: [Math.PI / 2, 0, 0], color: 0x2c2e33, layer: T.METAL, col: 'none' });
+    g.box(0.62, 0.5, 0.08, { at: [0, 0.12, sz * 1.1], color: 0x33363b, layer: T.METAL, col: 'none' });
+  }
+  // (its own dice, cast from the tilt, so nothing built after a ladle moves)
+  const q = new Rng(Math.floor((tilt + 1) * 1e5));
+  for (let i = q.int(2, 3); i > 0; i--) {
+    const a = q.range(0, TAU), w = q.range(0.16, 0.3), l = q.range(0.35, 0.8), c = Math.cos(a), sn = Math.sin(a);
+    g.box(0.1, 0.34, w, { at: [c * 1.235, 0.8, sn * 1.235], rot: [0, -a, 0], color: 0xff7a1a, emit: 1.7, col: 'none' });
+    g.box(0.1, l, w * 0.8, { at: [c * 1.19, 0.63 - l / 2, sn * 1.19], rot: [0, -a, 0], color: 0x7a3418, emit: 0.55, col: 'none' });
+  }
+  g.cyl(1.32, 1.32, 0.18, 16, { at: [0, 0.9, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
+  g.cyl(1.12, 1.12, 0.06, 16, { at: [0, 0.94, 0], color: 0xff7a1a, emit: 2.4, col: 'none' });
   g.pop();
   for (const sz of [-1, 1]) g.box(0.3, 1.5, 0.2, { at: [0, 1.3, sz * 1.35], color: PAL.orangeDeep, layer: T.METAL, col: 'none' });
   g.colBox(3, 2.6, 2.6, { at: [0, 1.3, 0] });

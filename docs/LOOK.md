@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-four experiments by judgment |
-| 6. Blind critic | twenty rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-six experiments by judgment |
+| 6. Blind critic | twenty-one rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -153,6 +153,8 @@ phone size without being told where to look.
 | 72 | Fallen stone under the beds (critic round 19, item 4) | Every block on the cliffs was 3 to 5 m, so near ledges and far peak had one chipped outline. Under each outcrop four to eight stones a metre or so across now lie strewn down the slope (`src/world/strata.ts`). | Partly. Hard to see from the works floor (`media/remaster/fallen-stone-before-after.jpg`); the outcrops themselves stand in new places, as the same dice now place the stones too. |
 | 73 | Lanterns down the park's lines (critic round 19, item 5) | The floods light the features and the slab between them was one moonlit blue, named four times. A knee-high lantern now stands every ten metres on alternate sides of the park's two lines, each lighting its own few metres of slab (`src/world/west/nightlights.ts`). | Partly. Warm points and pools lead down the line (`media/remaster/lane-lanterns-before-after.jpg`); the slab at the player's feet is still blue. Thirteen more baked pools; no frame cost. |
 | 74 | A waiting face (critic round 20, item 2) | The critic wanted Odell's mouth just opening on his line. Tried at two openings, with the teeth put in deeper shade: this model's mouth shows a row of teeth the moment it parts, and a held row of teeth is a grimace (the same finding as 35). Reverted. What stayed: the listening brow lifts further on one side and both corners of the mouth sit up a little more (`src/entities/humanoid/rig.ts`). | No for the parted lips; partly for the rest, which is slight (`media/remaster/waiting-face-before-after.jpg`). A mouth that can part without showing a tooth row is a new mouth model, not a pose. |
+| 75 | Lower teeth behind the lip, lips that rest parted (critic round 21, item 1) | A change of approach after twenty rounds of posing this face. The row of teeth in a parted mouth (35, 74) was measured: the lower crowns stand 3 mm over the lower lip and drop with it, so any opening showed lower teeth and no upper ones. The residents' lower arch now sits 5 mm down, behind its lip (`art/people/anatomy.py`; `public/models/folk.glb` rebuilt), and a speaker waiting on the answer rests with the lips a little parted, moving with the breath (`src/entities/humanoid/rig.ts`). | Yes. At four openings the mouth is a clean dark opening with no tooth row, and Odell waits with parted lips (`media/remaster/parted-lips-before-after.jpg`). Every resident's speaking mouth changed with it. The hero and the adventurers keep their teeth as they were. |
+| 76 | A ladle that is hot (critic round 21, item 4) | The slag ladle was one dark ten-sided cone with a bright slit. Its shell is now three courses of sixteen sides: the foot takes the glow off the floor it lights, the course under the rim is at a dull red heat, two hoops bind it, it hangs on trunnions, and slag slopped over the lip has run down the side and frozen (`src/world/dressing/kit.ts`). | Partly. The side is no longer one dark tone (`media/remaster/ladle-shell-before-after.jpg`); the red course is an even band, with no falloff across it. Every ladle in the Slagworks changed. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -665,6 +667,32 @@ expression, not for where the eyes point.
 Acted on: 2 (experiment 74), as far as the model allows. Items 1, 3
 and 4 are where the camera stands; left. Item 5 is the critic's own
 "not on the list"; the bands' glow was already raised (experiment 70).
+Step 6 is not passed.
+
+### Blind critic, round 21 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiment
+74. Two of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes past the lens, pinched brow, slack mouth | Yes, doll eyes |
+| 2 | Crate Fields fight | The ring spans the foreground; robot lost | No |
+| 3 | Board park bowl | The near wall hides the riding surface | No |
+| 4 | Slagworks floor | The nearest vat's side is uniformly dark | Yes, flat shade |
+| 5 | First frame | A pole cuts the mesa ridge | No |
+
+Best two, a twenty-first time: the storm beacon and the town gate at
+night.
+
+What moved: nothing came off. Odell's close-up has now been named in
+every round, and each round's fix to his pose drew the opposite
+complaint from the next critic. A readout on the frame put his eyes
+within a hundredth of a radian of the lens, so "past the lens" is not
+the aim. Posing was the wrong lever: the change of approach is to the
+model (experiment 75).
+Acted on: 1 (experiment 75) and 4 (experiment 76). Items 2, 3 and 5
+are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

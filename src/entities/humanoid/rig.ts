@@ -759,8 +759,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const surprise = act === 'cheer' || act === 'wave' ? 1 : 0;
       const F = fit.face;
       // in a conversation a face attends: its brows lift, the higher one more, the eyes open a little and the corners
-      // of the mouth sit up, one higher than the other, and all of it eases in and breathes. Between words the lips
-      // close: a mouth left ajar shows its teeth and reads as a grimace
+      // of the mouth sit up, one higher than the other, and all of it eases in and breathes
       attend += ((pose.speak !== undefined ? 1 : 0) - attend) * Math.min(1, dt * 3);
       const lean = browSkew >= 0 ? 1 : -1, breathe = 0.85 + 0.15 * Math.sin(time * 0.9 + phase);
       for (let s = 0; s < 2; s++) {
@@ -782,10 +781,11 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
-      // (lips left parted after a line were tried twice: this model's mouth shows a row of teeth the moment it
-      // opens, and a held row of teeth is a grimace. The waiting face is carried by the brow and the corners)
-      const open = talk * chatter + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
-      jaw.rotation.x = open * 0.108 + effort * 0.03 - attend * (1 - Math.min(1, open * 8)) * 0.016;
+      // (their line said, a speaker waiting on the answer does not shut their face: the lips rest a little parted,
+      // and move with the breath. The residents' lower teeth sit behind the lower lip for this (art/people/anatomy.py):
+      // set as they bite, a parted mouth showed them as a row, which is a grimace)
+      const open = Math.max(talk * chatter, pose.speak !== undefined ? attend * 0.15 * breathe : 0) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
+      jaw.rotation.x = open * 0.108 + effort * 0.03;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0016;

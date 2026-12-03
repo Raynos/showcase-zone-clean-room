@@ -164,7 +164,15 @@ def teeth(m, base):
             arches[fields[1]] = arch
         elif fields[0]=='v': points.append(tuple(map(float,fields[1:])))
         elif fields[0]=='f': arch.append([int(v)-1 for v in fields[1:]])
-    points = register(np.asarray(points))
+    points = np.asarray(points)
+    if m.name == 'folk':
+        # Set as they bite, the lower crowns stand 3 mm over the lower lip, and the lip and the arch drop
+        # together: a resident's parted mouth showed a row of lower teeth and no upper ones, which is a
+        # grimace. A speaking mouth shows the edge of the upper teeth over a dark opening. The lower arch
+        # sits 5 mm down, behind its lip. (Residents only: they are the ones met in a close-up.)
+        low = sorted({v for f in arches['lower'] for v in f})
+        points[low, 1] -= .042
+    points = register(points)
     m.on('head')
     m.fixed(0xc2b294,surf='skin',rough=.36,texel=.75,lod=1)
     for name,faces in arches.items():
