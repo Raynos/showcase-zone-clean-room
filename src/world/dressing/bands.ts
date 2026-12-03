@@ -371,9 +371,10 @@ const KILN_FLUE: [number, number] = [-2.4, -0.95];
 const V4: Vig[] = [
   { r: 4.4, w: 3, f: (c, x, z, yaw, r, b) => { // slag pour: ladle on rails, ingots
     dirt(c, b, x, z, 5, 0.5);
-    at(c, x, z, yaw, 0, 0, 0, (g) => { rails(g, 8); ladleCar(g, r); });
-    // (a ladle of slag at white heat lights the floor round it, by day as well)
-    if (!c.mute) addPool(x, c.game.terrain.h(x, z) + 2.7, z, 1, 0.42, 0.1, 30, 7.5);
+    let cold = false;
+    at(c, x, z, yaw, 0, 0, 0, (g) => { rails(g, 8); cold = ladleCar(g, r); });
+    // (a ladle of slag at white heat lights the floor round it, by day as well; one that stands cold lights nothing)
+    if (!c.mute && !cold) addPool(x, c.game.terrain.h(x, z) + 2.7, z, 1, 0.42, 0.1, 30, 7.5);
     at(c, x, z, yaw, 2.6, 2.2, 0.3, (g) => ingots(g, r, 3));
     at(c, x, z, yaw, -2.4, 2.4, 1.2, (g) => ingots(g, r, 2));
     at(c, x, z, yaw, -3.2, -2.2, 0, (g) => slagHeap(g, r, 0.9));

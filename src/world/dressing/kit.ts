@@ -759,17 +759,23 @@ export function smelterStack(g: Geo, h = 26, rb = 3.2): [number, number, number]
   return [0,h+1,0];
 }
 /** Slag ladle on a rail bogie, tipped slightly, glowing inside. */
-export function ladleCar(g: Geo, r: Rng) {
+/** A slag ladle on its car. Returns true when this one stands cold: it lights nothing. */
+export function ladleCar(g: Geo, r: Rng): boolean {
   g.box(3.0, 0.3, 1.9, { at: [0, 0.55, 0], color: DARK, layer: T.METAL, col: 'none' });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(0.38, 0.38, 0.16, 10, { at: [sx * 1.0, 0.38, sz * 0.95], rot: [Math.PI / 2, 0, 0], color: 0x30343a, layer: T.METAL, col: 'none' });
   const tilt = r.range(-0.25, 0.25);
-  g.push().translate(0, 1.7, 0).rotateZ(tilt);
+  // No two pots in a works are in the same state. From the tilt's own dice (so nothing built after a ladle moves):
+  // its size, whether it stands cold with a dead crust or hot, and whether it is tipped over to pour.
+  const v = new Rng(Math.floor((tilt + 2) * 7.3e4));
+  const state = v.next(), cold = state < 0.3, tipped = state > 0.84;
+  const sy = v.range(0.82, 1.18), sr = v.range(0.9, 1.07), heat = cold ? 0.12 : 1;
+  g.push().translate(0, 1.7 + (sy - 1) * 0.95, 0).rotateZ(tilt + (tipped ? Math.sign(tilt || 1) * 0.38 : 0)).scale(sr, sy, sr);
   // a cast pot is not one dark cone: the shell under the rim is at a dull red heat from what it holds, its foot
   // takes the glow off the floor it lights, two hoops bind it, it hangs on trunnions, and slag that has slopped
   // over the lip has run down the side and frozen there, still bright where it left the rim
-  g.cyl(1.01, 0.9, 0.6, 16, { at: [0, -0.65, 0], color: 0x5b4034, layer: T.METAL, emit: 0.16, uvScale: 0.4, col: 'none', grad: 0.8 });
+  g.cyl(1.01, 0.9, 0.6, 16, { at: [0, -0.65, 0], color: cold ? 0x45392f : 0x5b4034, layer: T.METAL, emit: 0.16 * heat, uvScale: 0.4, col: 'none', grad: 0.8 });
   g.cyl(1.14, 1.01, 0.7, 16, { at: [0, 0, 0], color: 0x3c3f45, layer: T.METAL, uvScale: 0.4, col: 'none' });
-  g.cyl(1.25, 1.14, 0.6, 16, { at: [0, 0.65, 0], color: 0x6a3a2c, layer: T.METAL, emit: 0.3, uvScale: 0.4, col: 'none' });
+  g.cyl(1.25, 1.14, 0.6, 16, { at: [0, 0.65, 0], color: cold ? 0x4a3a33 : 0x6a3a2c, layer: T.METAL, emit: 0.3 * heat, uvScale: 0.4, col: 'none' });
   for (const [y, rr] of [[-0.35, 1.01], [0.35, 1.14]] as const) g.cyl(rr + 0.05, rr + 0.045, 0.13, 16, { at: [0, y, 0], color: 0x2c2e33, layer: T.METAL, col: 'none' });
   for (const sz of [-1, 1]) {
     g.cyl(0.2, 0.2, 0.5, 10, { at: [0, 0.12, sz * 1.22], rot: [Math.PI / 2, 0, 0], color: 0x2c2e33, layer: T.METAL, col: 'none' });
@@ -779,11 +785,11 @@ export function ladleCar(g: Geo, r: Rng) {
   const q = new Rng(Math.floor((tilt + 1) * 1e5));
   for (let i = q.int(2, 3); i > 0; i--) {
     const a = q.range(0, TAU), w = q.range(0.16, 0.3), l = q.range(0.35, 0.8), c = Math.cos(a), sn = Math.sin(a);
-    g.box(0.1, 0.34, w, { at: [c * 1.235, 0.8, sn * 1.235], rot: [0, -a, 0], color: 0xff7a1a, emit: 1.7, col: 'none' });
-    g.box(0.1, l, w * 0.8, { at: [c * 1.19, 0.63 - l / 2, sn * 1.19], rot: [0, -a, 0], color: 0x7a3418, emit: 0.55, col: 'none' });
+    g.box(0.1, 0.34, w, { at: [c * 1.235, 0.8, sn * 1.235], rot: [0, -a, 0], color: cold ? 0x3d2f29 : 0xff7a1a, emit: cold ? 0 : 1.7, col: 'none' });
+    g.box(0.1, l, w * 0.8, { at: [c * 1.19, 0.63 - l / 2, sn * 1.19], rot: [0, -a, 0], color: cold ? 0x33292a : 0x7a3418, emit: cold ? 0 : 0.55, col: 'none' });
   }
   g.cyl(1.32, 1.32, 0.18, 16, { at: [0, 0.9, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
-  g.cyl(1.12, 1.12, 0.06, 16, { at: [0, 0.94, 0], color: 0xff7a1a, emit: 2.4, col: 'none' });
+  g.cyl(1.12, 1.12, 0.06, 16, { at: [0, 0.94, 0], color: cold ? 0x2c2725 : 0xff7a1a, emit: cold ? 0 : 2.4, layer: cold ? T.ROCK : undefined, col: 'none' });
   // a lip that has poured a thousand heats is not a clean ring: slag has frozen on it in a low crust, no two pots alike
   for (let i = q.int(9, 14); i > 0; i--) {
     const a = q.range(0, TAU), k = q.range(0.07, 0.15), rr = 1.25 + q.range(-0.07, 0.05);
@@ -791,8 +797,9 @@ export function ladleCar(g: Geo, r: Rng) {
       color: q.pick([0x2b2624, 0x39312c, 0x1f1c1b, 0x4a3024]), layer: T.ROCK, col: 'none', jit: 0.3 });
   }
   g.pop();
-  for (const sz of [-1, 1]) g.box(0.3, 1.5, 0.2, { at: [0, 1.3, sz * 1.35], color: PAL.orangeDeep, layer: T.METAL, col: 'none' });
+  for (const sz of [-1, 1]) g.box(0.3, 1.5, 0.2, { at: [0, 1.3, sz * 1.35 * Math.max(1, sr)], color: PAL.orangeDeep, layer: T.METAL, col: 'none' });
   g.colBox(3, 2.6, 2.6, { at: [0, 1.3, 0] });
+  return cold;
 }
 /** Stack of cast ingots, a few still glowing. */
 export function ingots(g: Geo, r: Rng, n = 3) {

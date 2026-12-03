@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and one experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and two experiments by judgment |
 | 6. Blind critic | thirty-four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -180,6 +180,7 @@ phone size without being told where to look.
 | 99 | The whole face smiles (critic round 32, item 1) | Rounds 25, 29 and 32 each asked that Odell's cheeks and lower lids join his smile; round 28 called the build of that (experiment 88) a held grimace, and experiment 93 eased it. A grimace is a smiling mouth under frowning brows, and until experiment 98 his brows were a V that nothing could move. On level brows the fuller lift is back: corners and cheeks about half as high again, both lower lids up with it, the upper lids a little down, the near eye a touch more than the far (`src/entities/humanoid/rig.ts`). | Yes, by my eye: it reads as a smile and not as a strain (`media/remaster/whole-smile-before-after.jpg`). Ten residents in conversation looked at after it; none is broken. Whether it is his face is the owner's call. |
 | 100 | Fallen rock at the foot of the Slagworks' walls (critic round 32, item 4) | The critic named one scale of streak from foot to crest on the works' east wall. Square on, the wall's first ten metres are bare slope: beds start well over a player's head. I set fans of fallen stone along the foot and the odd knob above, on ground no player reaches. | No. Wall-coloured stones on a wall-coloured slope do not show at the 60 m that frame sees them from, and the frame did not change. Reverted. The wall is in its own shade at that hour; its ledges (85, 87) are there and show when it is lit. |
 | 101 | A one-sided smile (critic rounds 31 and 33) | Two critics, two rounds apart, proposed the same thing unprompted: a half-smile, one corner lifting, the eye narrowing on that side. Round 33 also read the brows' inner ends as raised. The corner on the side a resident leans to now lifts about a quarter more and the other a quarter less, the lids narrow mostly on that side, and the oldest study's levelling tilt is a fifth smaller (`src/entities/humanoid/rig.ts`, `fit.ts`). | Partly. It is a wry half-smile, and to my eye a face with more of a person in it (`media/remaster/half-smile-before-after.jpg`). It is the fifth greeting this face has had; which one is his is the owner's call, and no blind round has settled it. |
+| 102 | No two ladles in the same state (critic round 34, item 4) | The critic read the works floor as rows of copies: the same flared rim and the same orange glow at the same height. Every ladle car was one pot at one size at one heat. From each car's own dice, so nothing built after it moves: its pot is 18% shorter to 18% taller and a little narrower or wider, three in ten stand cold under a dead crust and light nothing, and one in six is tipped over to pour (`src/world/dressing/kit.ts`, `bands.ts`). The collider is the car's and is unchanged. | Partly. The near pots differ in height and heat and a cold one stands dark among the lit ones (`media/remaster/ladles-differ-before-after.jpg`). The small flared pots further back in that frame are another prop and are as they were. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1082,6 +1083,11 @@ Odell's eyes and brows are not named; his complaint has moved to the
 form of his mouth. The ten residents looked at after experiment 101
 are sound. The count since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3,
 4, 2, 2, 4, 3. Step 6 is not passed.
+
+Acted on: 4 (experiment 102). Left: 1, where the complaint is now
+the modelled form of his lower lip; 5, the bowl's lip, which carries
+a steel coping and scuffs and is in the bank's shade from that
+camera; 2 and 3, cameras.
 
 ### Draw cost against the baseline (2026-12-02)
 
