@@ -66,8 +66,8 @@ class RangeMaterial extends WorldMaterial {
       // over its foot, so the summits stand clear above a hazed base. Rain thickens both.
       sh.fragmentShader = ('#define YARD_NO_LAMP\n' + sh.fragmentShader).replace('#include <fog_fragment>', /* glsl */ `{
   vec4 yf = yardFog(vFogWorld);
-  float air = 1.0 - exp(-uFogX[2].z * 1.05 * vFogDepth);
-  float fa = mix(air, max(air, yf.a), 0.16);
+  float air = 1.0 - exp(-uFogX[2].z * 1.55 * vFogDepth);
+  float fa = mix(air, max(air, yf.a), 0.3);
   vec3 deep = mix(yf.rgb, uFogX[3].rgb, 0.7);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, deep, min(fa, 0.94));
 }`);

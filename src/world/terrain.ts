@@ -272,10 +272,10 @@ ${STORY_GLSL}`)
   float shelfB = (vWPos.y - 2.6 * sin(vWPos.x * 0.021 + vWPos.z * 0.013) - 3.1 * sin(vWPos.z * 0.017 - vWPos.x * 0.009)) / 11.0;
   float shelfF = fract(shelfB);
   float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallK;
-  float shelfLip = smoothstep(0.9, 0.915, shelfF);
-  float shelfShade = smoothstep(0.5, 0.9, shelfF) * (1.0 - shelfLip);
-  rA.rgb *= 1.0 - shelfOn * 0.46 * shelfShade;
-  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.3, 1.24, 1.12) + 0.012, shelfOn * shelfLip);
+  float shelfLip = smoothstep(0.875, 0.89, shelfF);
+  float shelfShade = smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
+  rA.rgb *= 1.0 - shelfOn * 0.6 * shelfShade;
+  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.46, 1.38, 1.22) + 0.02, shelfOn * shelfLip);
   // where water comes down a face it leaves dark runs
   float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
   rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);
