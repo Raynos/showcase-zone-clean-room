@@ -1,104 +1,215 @@
-# The Showcase MMO Zone
+# Cratefall
 
-A single hand-made MMO zone, played alone. It should feel like logging
-into an MMO when nobody else is online: a town full of people to talk
-to, wild areas full of enemies that get tougher as you go, a mini
-dungeon, and a raid-style final boss. It is also a showcase: every fun
-thing a game like this can do, packed into one place.
+A single hand-made MMO zone, played alone: the Proving Yard, a
+highland quarry country around Brasswick, a walled town of limestone
+and brass that builds extraordinary machines, under a cold mountain
+skyline. West of town the yards are at peace. East of the Blast Wall
+the machines have stopped taking orders, band after band of them, all
+the way to a 15 m giant made of crates. Think Guild Wars 2, Horizon
+Zero Dawn and Crimson Desert. It should feel like logging into an MMO
+when nobody else is online, and like the first day of the best job
+you ever had, from the first step to the last.
 
 ## Shape
 
-- It is a real zone of a bigger MMO world: a grid of 500 × 500 m zones
-  joined by roads. So it is exactly 500 × 500 m, with four road
-  entrances, one at the middle of each edge. Here the roads just lead
-  off the edge; nothing beyond needs to exist.
-- **Everything lives inside one 500 × 500 × 500 m cube**, with the
-  road level at its middle height (250 m below, 250 m above). Fit more
-  in by stacking, building interiors and going underground or into the
-  sky, never by making it bigger.
-- The mini dungeon and the boss arena are interiors reached by portals
-  or teleports, but each one physically sits somewhere inside the
-  cube, and no two spaces overlap. No portal leads outside the cube.
-  Pack the content in cleverly.
-- The **west half is peaceful**: no enemies. The **east half is
-  combat**. The town's east gate is the way across.
-- Day and night, weather and storms. Some enemies only come out at
-  night.
+It is one zone of a bigger MMO world, joined to its neighbours by
+roads, so it fits inside one 500 × 500 × 500 m cube and never grows.
+Four roads leave at the middle of the cube's four sides, halfway up,
+each running off the edge to the rest of the world; nothing beyond
+needs to exist yet. The mini dungeon and the boss arena sit inside
+the cube too, underground, and no two spaces overlap.
 
-## The west
+- **Two halves and a wall.** The west half is peaceful: the town and
+  its courses, with no enemies. The east half is combat. The Blast
+  Wall runs between them and Brasswick's East Gate is the way across.
+- **Six bands in the east**, each with its own look, landmark, machine
+  and danger, wilder the deeper you go. An elite holds each band
+  gate, and beating it opens the next band.
+- **Under the ground:** the Training Vault lies 70 m below the
+  Slagworks and the Titan Works 180 m below the Arc Field, each
+  reached by a portal.
+- **Every way across:** on foot, on a loaner horse, by the long
+  zipline into town, and by the signal masts, a fast-travel net that
+  joins the town to all six outposts.
+- **Day and night, rain and storms.** Some machines only clock on
+  after dark.
+- **Set pieces**, each a moment a player remembers and wants to show
+  someone, and each one works as a ten-second clip, filmed on a phone
+  in portrait, that makes someone ask "what game is that?":
+  - **The zipline home:** the long wire down into Brasswick, with the
+    whole town opening out under your boots.
+  - **Storm Hour:** the sky over the whole zone turns to an evening
+    storm, and stays that way until the fourth beacon is lit.
+  - **The supply drop:** freight drones cross the sky and a crate
+    comes down beside a live camp, for whoever gets there first.
+  - **Night shift:** the lights change, the day machines clock off
+    and tougher ones walk out.
+  - **The final bell:** the shift bell swings over the third court as
+    the gauntlet's last wave comes in.
+  - **The Titan wakes:** 15 m of crates stands up in the foundry hall
+    and the floor vents fire.
 
-- **The town**: walled, with a gate plaza and a main street. Its
-  people include three quest givers (one per level tier), a tinker who
-  sells upgrades, a weapons-shop keeper and a stable hand. It also has
-  a kill-contract board and a trophy wall.
-- A **weapon range** with practice dummies and long ranged lanes.
-- A **physics yard**: pressure plates that open a gate, crates,
-  see-saws, a ball run.
-- A **riding course** with a loaner horse from the stable: rings,
-  jumps and a lap timer.
-- A **movers run**: moving platforms, lifts, conveyors.
-- A **grapple course**, and a long zipline into town.
-- A **climb yard**: a scramble wall, ladders and swaying rope bridges.
-- **The Rock**: a crag with a squeeze cave and a lookout bench.
-- A **hoverboard park**: kickers, a halfpipe, rails, a bowl, tricks.
-- Each course keeps your personal best. Secrets, vistas, hidden caches
-  and collectibles all over.
+## In the zone
 
-## The east
+### Brasswick
 
-- **Levels 1 to 20**, levelled by fighting. Six level bands of three
-  levels each, getting harder the deeper you go, with an elite at each
-  band gate. Reaching 20 is a long grind, hours of play.
-- **The Training Vault**: the mini dungeon, behind a portal. Four
-  rooms: a puzzle, a fight, a climb and its boss, the Vault Warden.
-- **The gauntlet**: a wave-survival arena of three sealed courts and
-  five waves, with an elite in the middle waves.
-- **The Crate Titan's arena**: a raid-style final boss fight in a vast
-  hidden arena behind a boss portal. Its road opens after your first
-  gauntlet clear.
-- **Storm hour**: a quest turns the whole zone to an evening storm
-  until you light four beacons.
+- **The town is the hub:** walled, with a gate plaza, a main street
+  and a market square, slate roofs stepping down below the snowy
+  ridge, and no enemies. You start here as Rook, a traveller in
+  indigo with a red scarf.
+- **The Mainspring:** a brass armillary clock turning in a fountain
+  at the centre of the square, the landmark you steer home by.
+- **Three quest givers, one per level tier:** Yardmaster Odell (1–6),
+  Chief Engineer Ines (7–12) and Warden-Captain Brask (13–20).
+- Armourer Voss, who sells weapons at his counter; Pim the Tinker,
+  who sells upgrades from her workshop; and Stable Hand Wren, who
+  lends you Biscuit, a bay cob.
+- The kill-contract board and the trophy wall, and 38 residents, each
+  with something to say.
+
+### West of the wall
+
+Places to play, each a course of its own with a personal best and a
+bronze, silver and gold medal:
+
+- **The Weapon Range:** practice dummies, long ranged lanes and
+  Target Rush against the clock.
+- **The Physics Yard:** pressure plates that open a gate, crates,
+  see-saws and a ball run, and the Lock-up Puzzle.
+- **The Riding Course:** a track round the lake on horseback, twelve
+  rings, four fences and a lap timer.
+- **The Movers Run:** moving platforms, lifts and conveyors.
+- **The Grapple Course**, and the long zipline into town.
+- **The Climb Yard:** a scramble wall, ladders, swaying rope bridges
+  and the Summit Climb.
+- **The Rock:** a crag with a squeeze cave and a lookout bench.
+- **The Hoverboard Park:** kickers, a halfpipe, five rails, a bowl
+  and a scored Trick Session.
+
+### East of the wall
+
+- **Levels 1 to 20**, levelled by fighting. Six bands of three levels
+  each, and a field outpost in every band: a quest giver, a supply
+  stall, a daily board, a bench and a signal mast.
+  - **Crate Fields (1–3):** dry stone walls and the Great Stack above
+    wind-flattened grass. Outpost: Tallyline Post.
+  - **Pallet Docks (4–6):** a lattice crane over a muddy timber slip.
+    Outpost: Berth Nine.
+  - **Plumb Heights (7–9):** a survey tripod and the Great Plumb
+    against a broken escarpment. Outpost: Benchmark Camp.
+  - **The Slagworks (10–12):** twin furnace stacks, hot doors and
+    running slag. Outpost: Cinder Gate.
+  - **Rivet Row (13–15):** a slipway hammerhead over rows of steel
+    ribs. Outpost: Lineman's Rest.
+  - **The Arc Field (16–18):** lightning arrestors, porcelain
+    insulators and the Great Coil. Outpost: Last Light.
+- **The Training Vault:** the mini dungeon, behind a portal in the
+  Slagworks. Four rooms: a puzzle, a fight, a climb and its boss, the
+  Vault Warden, in three phases.
+- **The gauntlet:** a wave arena of three sealed courts and five
+  waves in the Arc Field, with an elite in the middle waves.
+- **The Titan Works:** a raid-style final boss fight in a vast
+  foundry hall behind the boss portal. Its road opens after your
+  first gauntlet clear.
+- **After hours**, for a level-20 character once the Titan is down:
+  the Vault and the Titan again, harder, under a shift rule and a par
+  time; Backhaul orders by the day and the week; and the Long Shift,
+  endless waves for a wave record.
+- Secrets, vistas, caches and brass cogs all over, from the rooftops
+  of Brasswick to the falling slag, all counted in the Tally Book.
+
+## Features
+
+- A walled hub town full of folk.
+- Eight courses with personal bests and medals.
+- A horse to ride, a hoverboard park, a grapple course and a long
+  zipline.
+- Six level bands, each with an outpost and a gate elite.
+- A fast-travel net of signal masts.
+- A mini dungeon, a wave arena and a raid-style final boss.
+- Night shift, rain and Storm Hour.
+- Supply drops.
+- Other adventurers out in the field, and zone chat.
+- After-hours content at level 20.
+
+## Main quest
+
+An epic quest line in many steps that takes you across the whole
+zone, from Odell's first job, First Day on the Yard, through all six
+bands, the Training Vault and the gauntlet, and ends in an epic final
+boss fight: Cratefall, against the Crate Titan. Odell hands you on to
+Ines and Ines to Brask, and Brasswick is where every step is handed
+in.
 
 ## Look
 
-Simple, stylised, polished and playful: a warm orange and cool grey
-workshop / test-yard palette with cyan accents. It should look
-finished, never like placeholder or a grey blockout.
+- Stylised and hand-crafted, warm and solid: pale limestone and worn
+  brass, timber frames and slate roofs, golden highland grass, quarry
+  cliffs, and a cold blue ridge with snow on it behind everything.
+- One low sun from the side, coloured shadows that are never grey,
+  and big painted clouds. Furnace orange in the Slagworks, navy plate
+  in Rivet Row, and cyan as the one accent that glows by day.
+- The machines have mass: tracks, forks, pistons and rivets, heavy
+  enough to look dangerous before a health bar appears.
+- It looks finished, never like placeholder or a grey blockout.
+- Guild Wars 2 as the inspiration.
 
 ## Weapons
 
-At least these:
-
-- Melee: sword, spear.
-- Ranged: bow, crossbow (with a few ammo types), rifle.
+- Melee: swords, from the Shop Blade to the Bandsaw Saber and the Arc
+  Cutter; and spears, from the Rebar Pike to the Jackhammer Lance and
+  the Stormrod.
+- Ranged: bows, from the Trainer Bow to the Tension Bow and the
+  Arcstring; crossbows, the Bolt Driver and the Twin Driver, loading
+  shock, blast and piercing bolts; and rifles, the Rivet Rifle and
+  the Rail Rifle.
+- Thirteen weapons in all, bought by level. Each kind has four skills
+  and, from level 10, an Overdrive: Bladestorm, Meteor Drive, Storm
+  Volley, Bolt Storm and Rail Lance.
+- Fights are read, not mashed: every machine shows its windup, a
+  dodge at the right moment opens a counter, enough stagger breaks a
+  machine open, and a broken elite can be finished.
+- Three perk trees to build in: Vanguard, Marksman and Engineer.
+  Every weapon has a trait of its own, and a rare's salvage can tune
+  it with one more.
 
 ## Enemies
 
-The enemies are robots. The zone should have at least these:
+- The enemies are machines, the yard's own, gone wrong.
+- Like an MMO, they come in level bands, each with its own part of
+  the zone and its own machine: Crate Mites (1–3), Pallet Jacks
+  (4–6), Plumb Drones (7–9), Welder Units (10–12), Riveters (13–15)
+  and Arc Sentries (16–18).
+- Each has a rare variant, a tougher night-shift variant and a named
+  rare worth chasing, such as Lucky Lid and Pallet Royale. Kill
+  enough in one band and a champion comes looking for you.
+- An elite holds each band gate, and each asks for one answer:
+  Gatecrasher (3), Big Pallet (6), Plumb Line Prime (9), Shift Boss
+  Slag (12), Old Reliable (15) and Foreman Unit 7 (18).
+- Night elites: Sir Nibbles, Hot Mess and Riveting Rita.
+- Level 20 is the endgame: bosses and after-hours content worth
+  coming back for.
+- A final boss at the end of the main quest, at level 20: the Crate
+  Titan, a 15 m giant made of crates, fought in three phases after an
+  intro cutscene.
 
-- One common kind per band: Crate Mite (L1–3), Pallet Jack (L4–6),
-  Plumb Drone (L7–9), Welder Unit (L10–12), Riveter (L13–15), Arc
-  Sentry (L16–18).
-- Rare variants that turn up among the commons.
-- Night-shift variants of each, a little tougher.
-- Elites: Big Pallet (L6), the Vault Warden (L12), Foreman Unit 7
-  (L18).
-- Night elites: Sir Nibbles, Hot Mess, Riveting Rita.
-- The final boss: the **Crate Titan** (L20), a 15 m giant made of
-  crates. It fights in three phases and has an intro cutscene.
+## Quests
 
-## Quests and economy
-
-- The zone is full of quests. Quest givers show a grey "!" while
-  you're too low for a quest and a yellow "!" once you can take it.
-- The kill-contract board pays for hunting each enemy kind, elite and
-  the boss, with a trophy and a joke title the first time.
-- The currency is Scrip. Kills also drop salvage parts. The weapons
-  shop sells weapons unlocked by level; the tinker sells upgrades,
-  including forge tiers that improve every weapon. Loot, chests and a
-  pack to carry it in.
-
-## HUD
-
-Mobile friendly, built for a phone held in portrait, with all the
-normal MMO features.
+- The zone is full of quests: the main line from the town's three
+  givers, and field jobs from each outpost's own giver. Quest givers
+  show a grey "!" while you're too low for a quest and a yellow "!"
+  once you can take it.
+- Field jobs are more than kill counts, for example scoping nests
+  unseen, walking a worker up the trail, holding a freight stack,
+  running a hot ingot to the sluice before it cools, and more.
+- Happenings: supply drops, Storm Hour, the night shift, and more.
+- Bounties, three at a time, for the band you are in, paid the moment
+  they are met.
+- The kill-contract board has a wanted poster for every machine kind,
+  every elite and the Titan, with a trophy on the wall and a joke
+  title for each first kill.
+- The currency is Scrip. Machines also drop salvage, from Scrap
+  Plating to Logic Cores. Voss sells weapons unlocked by level. Pim
+  sells upgrades, with forge tiers that make every weapon hit harder.
+- Loot, chests and a pack to carry it in, and brass cogs to trade at
+  the cog exchange.
