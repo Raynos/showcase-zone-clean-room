@@ -233,6 +233,11 @@ def weights(x, y, z, ca, lower, corner_x=None):
     if wj > 0.02: out['jaw'] = wj
     if wn > 0.02: out['nose'] = wn
     if wk > 0.02: out['cheek'] = wk * max(0.0, 1 - wj - wc)
+    # (a fitted head's eyebrows are painted on its skin, and skin that follows only the skull holds them still: no
+    # pose of the brow bones moved them. The skin under each brow follows that brow's bone)
+    if corner_x is not None and ca > 0.3:
+        wb = 0.8 * G(ax, 0.06, 0.036) * G(y, 0.019, 0.014) * sm(0.3, 0.7, ca)
+        if wb > 0.02: out['brow_' + ('L' if x > 0 else 'R')] = wb
     tot = sum(out.values())
     if tot > 1.0: out = {b: w / tot for b, w in out.items()}; tot = 1.0
     if tot < 0.98: out['head'] = 1.0 - tot

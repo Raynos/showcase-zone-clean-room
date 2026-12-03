@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-five experiments by judgment |
-| 6. Blind critic | twenty-nine rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-six experiments by judgment |
+| 6. Blind critic | thirty rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -173,7 +173,8 @@ phone size without being told where to look.
 | 92 | A greeting's brows and corners (critic round 27, item 1) | The critic read a pinched brow over a crooked half-smile. A listening face raised one brow well above the other, which suited a shut mouth and fought a smile. The two brows now rise almost alike, the two corners alike, and the corners lift without being drawn wide, which had shown the red inside the lip (`src/entities/humanoid/rig.ts`). | Partly. The face is more even and less of the red shows (`media/remaster/even-brows-before-after.jpg`). It is still a wide, flat smile on parted lips. |
 | 93 | An easier greeting (critic round 28, item 1) | Round 25 asked for cheeks that lift into the lower lids; round 28, given them, read a held grimace. The smile is eased to about six tenths of what it was, cheeks with it, and a listening face's brows no longer tilt up at their inner ends, which read as worry (`src/entities/humanoid/rig.ts`). | Yes, by my eye: of the three states side by side (`media/remaster/easy-greeting-three-states.jpg`: round 23's worried face, round 28's wide smile, this) it is the one that looks at ease. No red shows at the corners. Whether a critic agrees has been a coin toss on this face for 28 rounds. |
 | 94 | Slag on a ladle's lip (critic round 28, item 4) | Every ladle had the same clean ring for a lip. A low dark crust of frozen slag now sits on each, no two alike (`src/world/dressing/kit.ts`). A first try with larger lumps, some hot, read as orange boxes stacked on the rim. | Partly. A small change (`media/remaster/lip-crust-before-after.jpg`). The pots are still the same pot. |
-| 95 | Two warnings on one spot are one (the fight ring, named in 27 of 29 rounds) | I had left the fight's red ring for 29 rounds as a warning doing its work. Reading out the frame's live warnings showed two of them, the same size, on the same spot: two mites leap together, each marks where it will land, and both land on the hero. One ring was being drawn at twice the red. A warning that falls on another of the same size is now folded into it, and the one ring shows whichever is nearer to landing (`src/gfx/vfx/ground.ts`). | Yes. The ring's fill is half as heavy and the mites behind it are easier to find (`media/remaster/one-warning-before-after.jpg`). It is still a warning 3 m across around the hero: that is the leap's true reach. The lesson is the one from 86 and 91: I had called it a matter of taste without measuring it. |
+| 95 | Two warnings on one spot are one (the fight ring, named in nearly every round) | I had left the fight's red ring for 29 rounds as a warning doing its work. Reading out the frame's live warnings showed two of them, the same size, on the same spot: two mites leap together, each marks where it will land, and both land on the hero. One ring was being drawn at twice the red. A warning that falls on another of the same size is now folded into it, and the one ring shows whichever is nearer to landing (`src/gfx/vfx/ground.ts`). | Yes. The ring's fill is half as heavy and the mites behind it are easier to find (`media/remaster/one-warning-before-after.jpg`). It is still a warning 3 m across around the hero: that is the leap's true reach. The lesson is the one from 86 and 91: I had called it a matter of taste without measuring it. |
+| 96 | Brows that move (critic round 30, item 1) | Five critics in a row had named Odell's brows: lowered, pinched, tight, knotted. Five trial shots, tilting his brow bones a quarter of a radian each way and lifting them 8 mm, came out the same picture. A resident's eyebrows are painted on the skin of a fitted head, and that skin followed only the skull: no brow pose in 30 rounds had ever shown on a resident. The skin under each brow now follows that brow's bone (`art/people/head.py`; `public/models/folk.glb` rebuilt), and a face turned to someone lifts its brows and raises their inner ends (`src/entities/humanoid/rig.ts`). | Yes. Odell's greeting is an open face for the first time (`media/remaster/brows-that-move-before-after.jpg`). Every resident's brows now move with effort, surprise, speech and each person's own lopsidedness, none of which had shown before; Odell, a mid-word frame and Voss were looked at, no others. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -956,6 +957,30 @@ is not passed.
 Sent back again after that was written, I took the one thing I had
 called taste for 29 rounds and measured it instead: experiment 95.
 Round 29 had a real fault in it after all.
+
+### Blind critic, round 30 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Four of its five
+are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Knotted brows over a slight smile | Yes, doll eyes |
+| 2 | Plumb Heights | A post in the middle of the view | No |
+| 3 | Board park bowl | A thin clean rim, no wear at the lip | Yes, edges |
+| 4 | Slagworks | The mountain's broad angular planes | Yes, facets |
+| 5 | Crate Fields fight | The ring and arrow before the robot | Yes, HUD |
+
+Best two, a thirtieth time: the town gate at night and the storm
+beacon.
+
+Acted on: 1 (experiment 96), and it was the largest find of the
+night. The brows had been named for five rounds running and every
+answer to that had been a pose; none of the poses could show. The
+count since round 20 is 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4. It does not
+fall, and rounds 29 and 30, which I twice wrote off, each had a real
+fault under a complaint I had stopped reading. Step 6 is not
+passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
