@@ -50,7 +50,8 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
       if (s !== 'ready') throw new Error('card-' + asp + ': ' + s + ' ' + (await P.eval('CARD.error').catch(() => '')));
       for (let i = 0; i < cardFrames; i++) {
         await P.eval(`CARD.step(${i})`, 30000);
-        const r = await P.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+        // lossless all the same; the fast encoder halves a 1920x1080 frame (95 s to 40 s a card)
+        const r = await P.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true });
         writeFileSync(join(out, String(i).padStart(5, '0') + '.png'), Buffer.from(r.data, 'base64'));
       }
       return `card-${asp}: ${cardFrames} frames`;

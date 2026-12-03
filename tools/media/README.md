@@ -91,11 +91,15 @@ own HUD. `zone/market` is `market-p.jpg`, `market-l.jpg` and
   `l` and `d`, and a shot may carry `lens: { d: {...} }`; the runner
   resolves both for the view being shot (`M.lens`, `M.cam`), and
   `M.v` is that view. Fix a bad take with an override, never a pass.
-- **One run shoots it all.** `shoot.mjs --workers N` (default 6) runs
+- **One run shoots it all.** `shoot.mjs --workers N` (default 8) runs
   N browsers, sessions `<MEDIA_SESSION>-1..N`, on one queue of takes;
   `shoot.mjs all` also records the trailer, renders its sound and cuts
   it. `--view` still shoots one view of a section
-  (`shoot.mjs --view d zone/`).
+  (`shoot.mjs --view d zone/`). Why 8: on one game (M5 Max, 2026-12-03)
+  its 384 still takes took 438 s at 4 workers, 237 s at 8, 180 s at 12
+  and 172 s at 16; past 8 the machine saturates, every take runs
+  slower, and the game's wall-clock motion (grass, water) drifts
+  further from a serial take. `bench.mjs` measures a room's own knee.
 - **The README row:** `readme.mjs` writes a shot's takes on one line,
   linked `<img>` tags 180 px high (`--height`), portrait, landscape,
   desktop, so they show as one row; each links to its full-size file.

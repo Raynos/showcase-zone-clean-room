@@ -13,7 +13,7 @@
 //              cards, the soundtrack, then the cut), "trailer/<name>",
 //              "all" (all of these), or "list" to print the ids and views
 //   --view     shoot only these views of the picked items (e.g. "--view d")
-//   --workers  N browsers at once (default MEDIA_WORKERS, else 6), sharing one
+//   --workers  N browsers at once (default MEDIA_WORKERS, else 8), sharing one
 //              queue of (item, view) jobs and one server: agent-browser
 //              sessions <MEDIA_SESSION>-1..N. 1 is the old single browser,
 //              session MEDIA_SESSION itself
@@ -61,7 +61,7 @@ const URL0 = opt('url', 'http://127.0.0.1:5211').replace(/\/$/, '');
 const OUT = resolve(opt('out', join(ROOT, 'docs/media')));
 const EXTRA = opt('q', '');
 const ONLY = opt('view', '').split(',').filter(Boolean);
-const WORKERS = Math.max(1, Number(opt('workers', process.env.MEDIA_WORKERS || 6)) | 0);
+const WORKERS = Math.max(1, Number(opt('workers', process.env.MEDIA_WORKERS || 8)) | 0);
 const RECYCLE = Math.max(0, Number(opt('recycle', 40)) | 0);
 const BENCH = opt('bench', '');
 const FRAMES0 = opt('frames', '');
@@ -251,7 +251,8 @@ let trailer = null, FRAMES = '', audio = null;
 if (tpick.length) {
   FRAMES = FRAMES0 ? resolve(FRAMES0) : await frameDir(URL0);
   trailer = trailerKit({ kit: HERE, root: ROOT, url: URL0, frames: FRAMES, adapter: ADAPTER });
-  for (const asp of ['l', 'p']) for (const name of tpick) if (!ONLY.length || ONLY.includes(asp)) jobs.push({ trailer: true, name, asp });
+  // the cards first: 150 screenshots each, the longest jobs of all
+  for (const name of [...tpick].sort((x, y) => (y === 'card') - (x === 'card'))) for (const asp of ['l', 'p']) if (!ONLY.length || ONLY.includes(asp)) jobs.push({ trailer: true, name, asp });
   if (AUDIO && has('trailer/render.mjs') && has('trailer/audio.ts')) {
     // the soundtrack renders in its own browser beside the pool; it posts its WAVs to the same server
     audio = new Promise((ok) => {
@@ -284,11 +285,12 @@ await Promise.all(encodes);
 if (audio) await audio;
 if (trailer && !failed) {
   // one cut at the end, from every recorded shot
+  // (the two aspects cut side by side: separate files, separate frame lists)
   const dir = resolve(CUT || join(OUT, 'trailer'));
-  await new Promise((ok) => {
-    const c = spawn(process.execPath, [join(HERE, 'trailer/cut.mjs'), FRAMES, dir], { cwd: ROOT, stdio: 'inherit' });
+  await Promise.all(['l', 'p'].map((asp) => new Promise((ok) => {
+    const c = spawn(process.execPath, [join(HERE, 'trailer/cut.mjs'), FRAMES, dir, '--aspect', asp], { cwd: ROOT, stdio: 'inherit' });
     c.on('close', (code) => { if (code) { console.error('FAILED trailer/cut.mjs, exit', code); failed++; } ok(); });
-  });
+  })));
 } else if (trailer) console.error('trailer not cut: a job failed (fix it, then run trailer/cut.mjs)');
 const wall = Date.now() - T0;
 if (BENCH) {
