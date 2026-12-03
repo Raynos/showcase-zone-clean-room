@@ -266,10 +266,11 @@ closed question.
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |
 | D14 | Keep the camera's swing as built | Closed |
-| D15 | Ranged HUD: the orbit layout, aim a toggle | In build |
+| D15 | Ranged HUD: the orbit layout, aim a toggle | Done |
 | D16 | Target bar: half width for common enemies | Done |
 | D17 | Phone pass: the owner tests, by `PHONE-CHECK.md` | With owner |
 | D18 | Delete the unused Odell model files | Done |
+| D19 | No daily quests: nothing resets by the clock | In build |
 
 - **D6 to D8** are the one exception to "everything on `main`": the
   renderer work lives on the branch `renderer-webgpu` in its own
@@ -290,12 +291,19 @@ closed question.
   lids are in (`LOOK.md` experiment 17). The face's own forms and the
   flat shoulders are not reworked.
 - **D15:** the owner, of the ten variants: "F has potential", then
-  "but aim down sights should be a toggle". Being built as the orbit
-  layout: a larger fire with the skills and the context seat round
-  it, aim a tap-on, tap-off button. Chosen without the owner, and
-  open to reversal: aim sits in jump's seat with a ranged weapon out
-  (jump goes to the hold wheel), and the orbit is the phone default
-  with today's layout kept in Settings as Classic.
+  "but aim down sights should be a toggle". Built (`0a2e8e9`) as the
+  orbit layout: a larger fire with the skills and the context seat
+  round it, aim a tap-on, tap-off button in jump's seat, jump and
+  reload in the hold wheel. The owner confirmed both the seat and
+  the orbit as the phone default; today's layout is in Settings as
+  Classic. A desktop keeps Classic unless the player picks Orbit.
+  Proof: `media/alignment/ranged-hud-orbit.jpg`. Not checked: thumb
+  reach and feel on a real phone.
+- **D19:** the owner: "no daily quests", then "cut everything on a
+  calendar", with each outpost's board kept as "a job board with
+  fixed jobs", done once each per save. Covers the outposts' daily
+  boards, the after-hours daily and weekly orders, and the heroic
+  runs' and Long Shift's daily and weekly rules.
 - **D10, later:** the drawn ground is stepped on faces too steep to
   stand on (`LOOK.md` experiment 19). Ledges that show from the
   Slagworks need the walked ground changed, which changes where a
