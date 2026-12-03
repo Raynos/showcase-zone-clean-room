@@ -263,6 +263,15 @@ if (vBiome.y > .001) {
   float runLime = smoothstep(0.6, 0.77, texture2D(uNoise, vec2(runAcross * 0.017 + 0.63, wp.y * 0.0019 + 0.71)).g) * (1.0 - runWet);
   stone *= mix(vec3(1.0), vec3(0.6, 0.62, 0.68), wallL * runWet * 0.8);
   stone = mix(stone, stone * vec3(1.36, 1.31, 1.2), wallL * runLime * 0.6);
+  // faults: between a block a few metres across and the whole cliff there are the great fractures, tens of
+  // metres apart, that cut a face into buttresses. Two sets, steep and leaning opposite ways, each a dark
+  // cleft with the rock one side of it standing a shade lighter than the other.
+  float faultAlong = mix(wp.z, wp.x, runTurn);
+  float faultWarp = texture2D(uNoise, vec2(faultAlong, wp.y) * 0.0041).g * 2.2;
+  float faultA = (faultAlong + wp.y * 0.42) / 27.0 + faultWarp, faultB = (faultAlong - wp.y * 0.31) / 41.0 - faultWarp * 0.7;
+  float faultGap = min(min(fract(faultA), 1.0 - fract(faultA)) * 27.0, min(fract(faultB), 1.0 - fract(faultB)) * 41.0);
+  float faultTone = texture2D(uNoise, vec2(floor(faultA) * 0.317 + 0.11, floor(faultB) * 0.229 + 0.57)).r;
+  stone *= 1.0 + wallL * ((faultTone - 0.5) * 0.5 - 0.5 * (1.0 - smoothstep(0.25, 1.5, faultGap)));
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
   float turf = bench * (1.0 - smoothstep(91.0, 135.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);

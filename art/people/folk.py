@@ -697,7 +697,7 @@ def make():
     B.torso(m, 'top', 'top2', lod=1, collar='top2'); B.torso(m, 'top', 'top2', seg=8, texel=0.5, lod=2)
     B.belt(m, lod=1); B.belt(m, seg=8, lod=2)
     B.neck(m, seg=6, lod=2)
-    B.arms(m, sleeve='top', fore='skin', cuff=True, lod=1, cap='top2'); B.arms(m, sleeve='top', fore='skin', seg=6, texel=0.5, lod=2, cap='top2')
+    B.arms(m, sleeve='top', fore='skin', seg=14, cuff=True, lod=1, cap='top2', round_cap=True); B.arms(m, sleeve='top', fore='skin', seg=6, texel=0.5, lod=2, cap='top2')
     B.hands(m, 'skin', seg=5)
     B.boots(m, 'boots', cuff=('leather',), toe=None, welt=None, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)
     m.mat(lod=1); placket(m); m.mat(lod=0)

@@ -343,7 +343,7 @@ if ( uYard[4].x > 0.0 ) {
       vec4 yB2 = texture( uYardLamp[0], vec3( yUv + yOut * ${(24 / ZONE).toFixed(6)}, 0.0 ) );
       float yBh = max( yB.a, yB2.a ) * ${LAYER_SPAN.toFixed(1)} + ${LAYER_BASE[0].toFixed(1)};
       float yBf = exp( - max( 0.0, gYardW.y - yBh ) / 16.0 ) * ( 1.0 - gYardN.y / 0.6 );
-      reflectedLight.indirectDiffuse += material.diffuseColor * ( yB.rgb * yB.rgb + 0.6 * yB2.rgb * yB2.rgb ) * ( ${LAMP_MAX.toFixed(1)} * uYard[2].x * 0.07 * yBf * mix( 1.0, gYardAO, 0.6 ) );
+      reflectedLight.indirectDiffuse += material.diffuseColor * ( yB.rgb * yB.rgb + 0.6 * yB2.rgb * yB2.rgb ) * ( ${LAMP_MAX.toFixed(1)} * uYard[2].x * 0.13 * yBf * mix( 1.0, gYardAO, 0.6 ) );
     }
   }
 #endif

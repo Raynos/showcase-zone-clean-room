@@ -36,20 +36,20 @@ export function build(game: Game) {
     let last = -1e9;
     for (let i = 0; i < steps; i++) {
       const x = x0 + dx * i, z = z0 + dz * i, y = H(x, z), y1 = H(x + dx, z + dz);
-      if (y1 - y < 0.9) continue;                                           // only on a face (42 degrees and up)
+      if (y1 - y < 0.72) continue;                                          // only on a face (36 degrees and up)
       // and only where the face climbs this way more than across it: the other walks own the rest
-      if (Math.abs(H(x - dz, z + dx) - H(x + dz, z - dx)) * 0.5 > y1 - y) continue;
+      if (Math.abs(H(x - dz, z + dx) - H(x + dz, z - dx)) * 0.5 > (y1 - y) * 1.5) continue;
       const s = strike(x, z), q = Math.floor((y1 - s) / BED - LIP), lip = (q + LIP) * BED + s;
       if (lip < y || lip > y1 || lip - last < BED * 0.7 || lip < 9) continue;
       if (H(x + dx * 6, z + dz * 6) < lip + 3) continue;                    // not on a crest: the wall must go on up behind it
       last = lip;
-      if (r.next() > 0.62) continue;
+      if (r.next() > 0.8) continue;
       const f = (lip - y) / (y1 - y), px = x + dx * f, pz = z + dz * f;
       if (reach(px, pz)) continue;
       // near ground a player walks, only a bed well over their head
       const near = reach(px - dx * 6, pz - dz * 6) || reach(px - dx * 3 - dz * 5, pz - dz * 3 + dx * 5) || reach(px - dx * 3 + dz * 5, pz - dz * 3 - dx * 5);
       if (near && lip - H(px - dx * 6, pz - dz * 6) < 10) continue;
-      if (set.some(([ax, ay, az]) => Math.hypot(ax - px, az - pz) < 13 && Math.abs(ay - lip) < 7)) continue;
+      if (set.some(([ax, ay, az]) => Math.hypot(ax - px, az - pz) < 11 && Math.abs(ay - lip) < 6)) continue;
       const far = inZone(px, pz) ? 1 : 1.25;
       // the hill must be there at both ends of the block, or it hangs in the air off a flank
       let len = r.range(10, 20) * far;

@@ -294,6 +294,15 @@ ${STORY_GLSL}`)
   float runLime = smoothstep(0.6, 0.77, texture2D(uNoise, vec2(runAcross * 0.017 + 0.63, vWPos.y * 0.0019 + 0.71)).g) * (1.0 - runWet);
   rA.rgb *= mix(vec3(1.0), vec3(0.6, 0.62, 0.68), wallK * runWet * 0.8);
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.36, 1.31, 1.2), wallK * runLime * 0.6);
+  // faults: between a block a few metres across and the whole cliff there are the great fractures, tens of
+  // metres apart, that cut a face into buttresses. Two sets, steep and leaning opposite ways, each a dark
+  // cleft with the rock one side of it standing a shade lighter than the other.
+  float faultAlong = mix(vWPos.z, vWPos.x, runTurn);
+  float faultWarp = texture2D(uNoise, vec2(faultAlong, vWPos.y) * 0.0041).g * 2.2;
+  float faultA = (faultAlong + vWPos.y * 0.42) / 27.0 + faultWarp, faultB = (faultAlong - vWPos.y * 0.31) / 41.0 - faultWarp * 0.7;
+  float faultGap = min(min(fract(faultA), 1.0 - fract(faultA)) * 27.0, min(fract(faultB), 1.0 - fract(faultB)) * 41.0);
+  float faultTone = texture2D(uNoise, vec2(floor(faultA) * 0.317 + 0.11, floor(faultB) * 0.229 + 0.57)).r;
+  rA.rgb *= 1.0 + wallK * ((faultTone - 0.5) * 0.5 - 0.5 * (1.0 - smoothstep(0.25, 1.5, faultGap)));
   // where water comes down a face it leaves dark runs
   float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
   rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);

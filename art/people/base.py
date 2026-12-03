@@ -388,7 +388,7 @@ def tailored_sleeve(y, radius, depth, cx, side, segments):
     return ring
 
 
-def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=None):
+def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=None, round_cap=False):
     """
     Sleeve from the shoulder to the elbow, where it is rolled into a thick cuff, then the forearm: a deltoid
     cap, a biceps, the narrow of the elbow, the forearm's muscle below it and a flat wrist.
@@ -402,6 +402,10 @@ def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=
             R = [(0.052, 0.040, 0.0), (0.026, 0.085, 0.0), (-0.02, 0.097, 0.0), (-0.06, 0.096, -0.002), (-0.115, 0.090, -0.005), (-0.175, 0.083, -0.005),
                  (-0.23, 0.077, -0.002), (-0.275, 0.075, 0.002), (-0.315, 0.077, 0.0), (-0.35, 0.078, 0.0)]
             if lod == 2: R = [R[0], R[1], R[3], R[5], R[7], R[9]]
+            elif round_cap:
+                # at talking distance a shoulder is round: the cap turns over in six rings, not three
+                R = [(0.052, 0.040, 0.0), (0.046, 0.058, 0.0), (0.037, 0.073, 0.0), (0.026, 0.085, 0.0), (0.006, 0.0935, 0.0), (-0.02, 0.097, 0.0),
+                     (-0.04, 0.0972, -0.001)] + R[3:]
             W = [blend(U, F, sm(-0.225, -0.335, y)) for y, *_ in R]
             if m.name in ('folk', 'adv'):
                 rings = [tailored_sleeve(y - .012 * sm(-.07,.052,y), r, cz, cx, k, seg) for y,r,cz in R]
@@ -409,7 +413,7 @@ def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=
                 rings = [ell(Y_SHOULDER + y, r, r * 1.03, cx=cx, cz=cz, seg=seg) for y,r,cz in R]
             if cap:
                 # the shoulder cap takes the yoke's colour, down to the seam
-                c = 3 if lod != 2 else 2
+                c = 2 if lod == 2 else next(i for i, (y, *_) in enumerate(R) if abs(y + 0.06) < 1e-6)
                 wloft(m, rings[c:], W[c:], close_start=False)
                 cloth(m, cap, texel)
                 wloft(m, rings[:c + 1], W[:c + 1], close_end=False)
