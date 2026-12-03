@@ -783,6 +783,32 @@ Draw calls held (three more at most), triangles rose 1 to 4 per cent
 and no shader program was added. This says the round did not add
 cost; it does not say the game holds 60 fps on a phone.
 
+**Measured again after experiments 47 to 79 (2026-12-03, `b267ce8`).**
+The same method and frames, the current build alone, set against the
+baseline numbers above.
+
+| Frame | Calls | Triangles | Programs |
+|---|---|---|---|
+| 05 dialogue | 150 → 153 | 942k → 961k | 119 → 114 |
+| 06 town night | 115 → 114 | 795k → 820k | 120 → 115 |
+| 08 fields fight | 134 → 135 | 624k → 633k | 122 → 118 |
+| 11 Plumb Heights | 90 → 90 | 427k → 443k | 120 → 117 |
+| 17 storm beacon | 250 → 244 | 1,130k → 1,141k | 127 → 128 |
+| Physics yard, night | 98 → 98 | 390k → 393k | 118 → 114 |
+| Board park, night | 104 → 101 | 503k → 538k | 118 → 114 |
+
+Frames with no baseline, for the next comparison: the bowl by day 165
+calls and 715k triangles, the Slagworks floor 66 and 362k, the logic
+chamber 96 and 391k, the combat chamber 63 and 383k, the Slagworks
+at dusk 82 and 416k, the rock lookout 282 and 1,136k.
+
+Draw calls are within three of the baseline. Triangles are up 1 to 4
+per cent, and 7 per cent in the board park at night (the bowl's
+boards and the lanterns). The outcrops, crag beds and far-land
+changes of the night cost nothing that shows here, and experiment 77
+took most of the blocks off again. One program more in one frame.
+As before, this is draw cost on a desktop, not frame rate on a phone.
+
 ## The rules
 
 Derived from what the 25 remaster targets in `docs/golden/target/` have in

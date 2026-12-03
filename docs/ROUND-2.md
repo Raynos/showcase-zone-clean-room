@@ -126,7 +126,9 @@ target: flat front light, bare foreground, an empty middle distance.
 **Cost.** Against the baseline commit, on eight frames in a desktop
 browser at phone size: draw calls within three, triangles up 1 to 4
 per cent, no new shader program (`LOOK.md`, "Draw cost against the
-baseline"). Frame rate on a phone was not measured.
+baseline"). Measured again on `b267ce8` after the night's rounds:
+calls within three, triangles up 1 to 4 per cent and 7 in the board
+park at night. Frame rate on a phone was not measured.
 
 ## Decisions
 
