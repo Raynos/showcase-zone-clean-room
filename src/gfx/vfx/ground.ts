@@ -164,6 +164,17 @@ export class GroundMarks {
       }
       const m = t.mesh;
       if (!m.visible) continue;
+      // Two warnings for one spot are one warning. Robots that leap together at the hero each mark where they
+      // will land, and two marks drawn on the same ground were one ring at twice the red. The later one is
+      // folded into the first, which shows whichever of them is nearer to landing.
+      if (t.u.uShape.value === 0) {
+        let twin = -1;
+        for (let k = 0; k < n && twin < 0; k++) {
+          const p = k * 4;
+          if (B[p + 2] === 0 && C[p + 1] === t.u.uInner.value && Math.abs(A[p] - m.position.x) < 0.5 && Math.abs(A[p + 2] - m.position.z) < 0.5 && Math.abs(B[p] - m.scale.x) < 0.15 * m.scale.x) twin = p;
+        }
+        if (twin >= 0) { B[twin + 3] = Math.max(B[twin + 3], t.u.uT.value); C[twin + 2] = Math.max(C[twin + 2], t.u.uFade.value); continue; }
+      }
       const o = n++ * 4, c = t.u.uColor.value;
       A[o] = m.position.x; A[o + 1] = m.position.y; A[o + 2] = m.position.z; A[o + 3] = m.rotation.y;
       B[o] = m.scale.x; B[o + 1] = m.scale.z; B[o + 2] = t.u.uShape.value; B[o + 3] = t.u.uT.value;

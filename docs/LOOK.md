@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-four experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-five experiments by judgment |
 | 6. Blind critic | twenty-nine rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -173,6 +173,7 @@ phone size without being told where to look.
 | 92 | A greeting's brows and corners (critic round 27, item 1) | The critic read a pinched brow over a crooked half-smile. A listening face raised one brow well above the other, which suited a shut mouth and fought a smile. The two brows now rise almost alike, the two corners alike, and the corners lift without being drawn wide, which had shown the red inside the lip (`src/entities/humanoid/rig.ts`). | Partly. The face is more even and less of the red shows (`media/remaster/even-brows-before-after.jpg`). It is still a wide, flat smile on parted lips. |
 | 93 | An easier greeting (critic round 28, item 1) | Round 25 asked for cheeks that lift into the lower lids; round 28, given them, read a held grimace. The smile is eased to about six tenths of what it was, cheeks with it, and a listening face's brows no longer tilt up at their inner ends, which read as worry (`src/entities/humanoid/rig.ts`). | Yes, by my eye: of the three states side by side (`media/remaster/easy-greeting-three-states.jpg`: round 23's worried face, round 28's wide smile, this) it is the one that looks at ease. No red shows at the corners. Whether a critic agrees has been a coin toss on this face for 28 rounds. |
 | 94 | Slag on a ladle's lip (critic round 28, item 4) | Every ladle had the same clean ring for a lip. A low dark crust of frozen slag now sits on each, no two alike (`src/world/dressing/kit.ts`). A first try with larger lumps, some hot, read as orange boxes stacked on the rim. | Partly. A small change (`media/remaster/lip-crust-before-after.jpg`). The pots are still the same pot. |
+| 95 | Two warnings on one spot are one (the fight ring, named in 27 of 29 rounds) | I had left the fight's red ring for 29 rounds as a warning doing its work. Reading out the frame's live warnings showed two of them, the same size, on the same spot: two mites leap together, each marks where it will land, and both land on the hero. One ring was being drawn at twice the red. A warning that falls on another of the same size is now folded into it, and the one ring shows whichever is nearer to landing (`src/gfx/vfx/ground.ts`). | Yes. The ring's fill is half as heavy and the mites behind it are easier to find (`media/remaster/one-warning-before-after.jpg`). It is still a warning 3 m across around the hero: that is the leap's true reach. The lesson is the one from 86 and 91: I had called it a matter of taste without measuring it. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -951,6 +952,10 @@ pass rule, two rounds in a row with nothing from the list, has not
 been met and by this evidence will not be met by more rounds: it
 needs the owner's eye on the board, on Odell's face first. Step 6
 is not passed.
+
+Sent back again after that was written, I took the one thing I had
+called taste for 29 rounds and measured it instead: experiment 95.
+Round 29 had a real fault in it after all.
 
 ### Draw cost against the baseline (2026-12-02)
 
