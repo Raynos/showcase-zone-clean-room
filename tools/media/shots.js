@@ -267,7 +267,7 @@ const MEDIA_SHOTS = [
   { id: 'zone/titan-door', hour: 16, title: 'The boss portal to the Crate Titan',
     where: 'Arc Field: the Titan yard at (24, -118), its freight lift against the inner wall at (21, -116). The yard\'s door opens after the first gauntlet clear.',
     why: 'A raid door: the arena is hidden, reached through this portal (ZONE-DESCRIPTION.md).',
-    async setup(G, g) { G.level(20); g.state.setFlag?.('gauntlet_clear'); await MS.vista(G, g, 26.9, -118.1, 21.3, -115.7, { pitch: -0.08, zoom: 1.12 }); }, what: 'Rook faces the open freight lift in the Titan yard. The iron landing gates fold aside once the gauntlet is cleared.' },
+    async setup(G, g) { G.level(20); g.state.setFlag?.('gauntlet_clear'); await MS.vista(G, g, 26.9, -118.1, 21.3, -115.7, { pitch: -0.08, zoom: 1.12 }); }, what: "Rook faces the Titan Works freight lift against the yard's inner wall, its sign reading Test Hall and Freight Lift between two lanterns. Weak: the lift's timber doors show shut; the staging sets the gauntlet-clear flag after the yard is built, and the lift reads that flag only when it is built." },
   { id: 'zone/titan-arena', use: 'golden:crate-titan-phase2', title: 'The Crate Titan\'s arena',
     where: 'The arena interior at (80, -179, -120), phase 2 of the fight.',
     why: 'Phase two strips the chest shutters from the Titan and exposes the working firebox.', what: "The Unpacked Titan faces Rook across the iron runway. High windows light the hall behind it, and a red attack warning covers the floor between them." },

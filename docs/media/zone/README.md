@@ -452,7 +452,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook faces the open freight lift in the Titan yard. The iron landing gates fold aside once the gauntlet is cleared.
+- **What:** Rook faces the Titan Works freight lift against the yard's inner wall, its sign reading Test Hall and Freight Lift between two lanterns. Weak: the lift's timber doors show shut; the staging sets the gauntlet-clear flag after the yard is built, and the lift reads that flag only when it is built.
 - **Where:** Arc Field: the Titan yard at (24, -118), its freight lift against the inner wall at (21, -116). The yard's door opens after the first gauntlet clear.
 - **Why:** A raid door: the arena is hidden, reached through this portal (ZONE-DESCRIPTION.md).
 
