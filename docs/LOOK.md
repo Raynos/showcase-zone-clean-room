@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-four experiments by judgment |
-| 6. Blind critic | three rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-five experiments by judgment |
+| 6. Blind critic | four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -103,6 +103,7 @@ phone size without being told where to look.
 | 22 | Used ground on the plain pads (row 12's leftover) | The Weapon Range and the Climb Yard get the Slagworks' approach, in the ground material: damp earth beside dry, trodden tracks that wander between the fittings, a scuffed ring at the dummies and the target rush, chalk dust at the foot of the climbing towers (`src/world/terrain.ts`, `used`). | Partly. The sand now has two tones and dark tracks across it (`media/remaster/pad-ground-before-after.jpg`: range before and after, climb yard before and after). The tracks follow noise, not the routes between the fittings, and the pads are still open ground. |
 | 23 | Real ledges, above reach only (critic round 3, item 1; owner's yes) | The east half's ground is stepped into 11 m beds wherever a player cannot come to stand, in the walked heights themselves, so what is drawn is what is collided with (`src/world/ledges.ts`). Reach is measured by a flood over the height grid with the hero's own footing rule; after the cut the flood is run again and anything newly reachable is put back. It replaces experiment 19's drawn-only steps. Drops, hunts and wandering adventurers now ask the same reach before they pick ground. | Partly. 2,650 grid vertices are stepped and none became reachable. The upper parts of the mountains now break into faces (`media/remaster/ledges-before-after.jpg`). Their lower flanks did not change: at 36 to 46 degrees a hero can walk them, so by the owner's rule they stay as they are. |
 | 24 | Eye whites in shade (critic round 3, item 2, second approach) | The residents' eye white is painted darker, most under the upper lid and round its rim (`art/people/base.py`, `face_post`; `folk` rebuilt). Experiment 20 moved the gaze and the lids; this changes the eye itself. | Partly. The iris is no longer ringed in bright white and the eye sits in its socket (`media/remaster/eye-whites-before-after.jpg`). The eye is still a shallow ball with painted lids. |
+| 25 | Painted shelves on steep walls (critic round 4, item 1) | Two rounds of cut geometry did not move the Slagworks wall: it is 50 m tall at about 70 degrees, and a bed there is under three cells of the 2 m height grid, so a sharper cut only fluted it (tried, put back). So the third approach is paint. On ground too steep to stand on, every 11 m bed ends in a lit lip with the shade of its overhang beneath, deepest at the root; each shelf runs for a stretch and stops (`src/world/terrain.ts`). The beds and their fold are the cut ledges' own, and the far land behind the rim carries them on up (`src/world/vista/beyond.ts`). | Yes. The wall behind the furnaces reads as three or four benches instead of one rippled face (`media/remaster/shelves-before-after.jpg`), and nothing a player stands on moved. It is paint: the shade does not turn with the sun. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -211,6 +212,31 @@ player usually sees it). Acted on: 1 (experiment 19, a small gain),
 that lifts the camera over the hero toward a close target exists
 and is off until a player asks for it; 5, a matter of where the
 frame was shot from. Step 6 is not passed.
+
+### Blind critic, round 4 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+19 to 24.
+
+| # | Frame | What it saw | Read |
+|---|---|---|---|
+| 1 | Slagworks floor | Even ripples from summit to floor, few ledges | Scale |
+| 2 | Odell close-up | Eyes nearly shut, mouth a straight line | Weight |
+| 3 | Board park, night | Concrete one blue wash; lamps do not fall off | Light |
+| 4 | Board park, day | Far peaks repeat one pointed shape, facets show | Scale |
+| 5 | Crate Fields fight | The red warning ring outweighs the small robot | Choice |
+
+Best two, a fourth time: the town gate at night and the storm beacon.
+
+What moved: the vault room's symmetry left the list, and Odell is no
+longer a stare. What stayed: the Slagworks wall, first again, and the
+park's night. New: the far peaks' facets and the size of the warning
+ring. Read with care: Odell's frame caught him mid-blink (three more
+shots of the same camera have his eyes open), so his item is the
+moment, not the face; the lid drop of experiment 20 was eased all the
+same. Acted on: 1 (experiment 25, the third approach, and the first
+that shows from the floor). Left for the next round: 3, 4 and 5.
+Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

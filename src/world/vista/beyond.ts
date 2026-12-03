@@ -236,6 +236,15 @@ if (vBiome.y > .001) {
   float upland = vBiome.x * smoothstep(14.0, 58.0, wp.y);
   vec3 stone = mix(diffuseColor.rgb * alb, vec3(0.55, 0.515, 0.43) * (0.35 + rk * 0.85) *
     (0.84 + 0.32 * bedT) * (0.86 + 0.25 * macro2), upland * 0.88);
+  // the rim's shelves carry on up the walls behind it: the same beds, a lit lip over the shade of its
+  // overhang (world/terrain.ts), thinning out toward the far ranges where a bed is too small to see
+  float wallL = smoothstep(0.3, 0.5, 1.0 - wn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(wp.x), abs(wp.z)) - 250.0));
+  float shelfB = (wp.y - 2.6 * sin(wp.x * 0.021 + wp.z * 0.013) - 3.1 * sin(wp.z * 0.017 - wp.x * 0.009)) / 11.0;
+  float shelfF = fract(shelfB);
+  float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(wp.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallL;
+  float shelfLip = smoothstep(0.9, 0.915, shelfF);
+  stone *= 1.0 - shelfOn * 0.46 * smoothstep(0.5, 0.9, shelfF) * (1.0 - shelfLip);
+  stone = mix(stone, stone * vec3(1.3, 1.24, 1.12) + 0.012, shelfOn * shelfLip);
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
   float turf = bench * (1.0 - smoothstep(91.0, 135.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);

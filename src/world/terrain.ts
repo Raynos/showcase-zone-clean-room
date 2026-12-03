@@ -265,6 +265,17 @@ ${STORY_GLSL}`)
   float seam = 1.0 - smoothstep(0.0, 0.035, abs(bed.x - 0.5));
   float topP = smoothstep(0.62, 0.8, wn.y);
   rA.rgb *= mix(0.76, 1.1, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.32 * (1.0 - topP));
+  // shelves on a wall too steep to stand on: every bed ends in a lip that takes the light, with the
+  // shade of its overhang beneath, deepest at the root. The beds and their fold are the cut ledges'
+  // own (world/ledges.ts), so paint and cut agree where both show. Each shelf runs for a stretch and stops.
+  float wallK = smoothstep(0.40, 0.58, slope);
+  float shelfB = (vWPos.y - 2.6 * sin(vWPos.x * 0.021 + vWPos.z * 0.013) - 3.1 * sin(vWPos.z * 0.017 - vWPos.x * 0.009)) / 11.0;
+  float shelfF = fract(shelfB);
+  float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallK;
+  float shelfLip = smoothstep(0.9, 0.915, shelfF);
+  float shelfShade = smoothstep(0.5, 0.9, shelfF) * (1.0 - shelfLip);
+  rA.rgb *= 1.0 - shelfOn * 0.46 * shelfShade;
+  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.3, 1.24, 1.12) + 0.012, shelfOn * shelfLip);
   // where water comes down a face it leaves dark runs
   float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
   rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);
