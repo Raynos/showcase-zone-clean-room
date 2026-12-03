@@ -59,7 +59,7 @@ export const QUESTS: QuestDef[] = [
     objectives: [{ on: 'reach:physics', n: 1, text: 'Visit the Physics Yard' }, { on: 'reach:climb', n: 1, text: 'Visit the Climb Yard' }, { on: 'reach:movers', n: 1, text: 'Visit the Movers Run' }, { on: 'reach:hover', n: 1, text: 'Visit the Hoverboard Park' }, { on: 'reach:grapple', n: 1, text: 'Visit the Grapple Course' }, { on: 'reach:rock', n: 1, text: 'Climb to the Rock lookout' }] }),
   Q({ id: 'q_horse', tier: 1, name: 'Borrowed Hooves', giver: 'stable', level: 1, xp: questXp(1, 0.08), scrip: 40,
     intro: ['You look like you have never sat a horse. Biscuit here is patient.', 'Take her round the lake track. Ride through the rings and bring her back in one piece.'],
-    mid: 'Mount Biscuit at the paddock gate, then follow the track round the lake.', outro: ['She likes you. Whistle for her anywhere west of the wall and she will come.'],
+    mid: 'Mount Biscuit at the paddock gate, then follow the track round the lake.', outro: ['She likes you. Whistle for her anywhere under open sky, either side of the wall, and she will come.'],
     objectives: [{ on: 'course:riding', n: 1, text: 'Finish a lap of the riding course' }], onDone: 'horse_whistle' }),
   // ---------------- tier 2: Chief Engineer Ines ----------------
   Q({ id: 'q_heights', tier: 2, name: 'Look Up', giver: 'quest2', level: 7, requires: ['q_bigpallet'], xp: questXp(7, 0.1), scrip: 240,
