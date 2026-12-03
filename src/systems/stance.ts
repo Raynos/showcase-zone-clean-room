@@ -6,7 +6,8 @@ import { TELE_VIEW } from '../gfx/fx';
  * Combat stance: what the weapon in hand makes of the controls (docs/UI-ENGINE-PLAN.md, U5).
  * Melee is the action game: targets, lunges, strings. Shooter is the over-the-shoulder or
  * first-person shooter: a crosshair, free aim, aim down sights, magazines. It follows the weapon
- * and nothing else; the view (third or first person) is the player's separate choice.
+ * and nothing else. The view follows the stance (systems/view.ts, `ViewSystem.sync`): shooter is
+ * first person, melee is third, unless the player chose first person everywhere.
  *
  * The one state is `game.combat.stance`. The one way to change it is `setStance`, which combat
  * calls when the weapon in hand changes. Everything else reads it.

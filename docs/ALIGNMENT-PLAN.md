@@ -6,7 +6,8 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** written 2026-12-02. Nothing built yet. Start at row 1.
+**State:** written 2026-12-02. Row 1 is partial; rows 2 to 16 are not
+started. Next: finish row 1's checks, then row 2.
 
 ## How to work
 
@@ -26,6 +27,15 @@ done-when line holds in the running game.
    Today first person comes only from the aim button.
    Done when: drawing each ranged weapon goes first person, and swapping
    to a sword returns, in portrait, landscape and desktop.
+   **Partial, 2026-12-02.** The view now follows the weapon in hand
+   (`src/systems/view.ts`, `ViewSystem.sync`). Checked in the running
+   game on a dev save: bow, rifle and crossbow go first person and the
+   sword returns to third, at 402 × 874, 874 × 402 and 1440 × 900; on
+   the horse it is third person. Choosing "First person" in Settings
+   still gives first person everywhere. Still to do: there is no
+   holster action, so swapping to the melee weapon is the only way
+   back; a fresh-save fight in first person in each band; the
+   right-click aim with a real mouse; shots in `docs/media/`.
 2. **Horse and hoverboard everywhere.** Both can be called from a HUD
    button anywhere outdoors, west and east of the wall.
    - Horse: the whistle already works outdoors on both sides once the
@@ -64,7 +74,10 @@ done-when line holds in the running game.
 **Graphics rows follow the remaster manual.** Rows 7 to 12 are
 graphics work. Build each one the way `REMASTER-MANUAL.md` says, through
 the `remaster-room` skill and this room's `REMASTER.md`, never as a
-one-off patch on the old render path.
+one-off patch on the old render path. The manual and the skill are an
+experiment and nobody has run them yet: each technique may or may not
+work. Shoot the same view before and after, write in the row whether
+it paid off, and carry on by judgment where a step fails.
 
 7. **One face style.** Every resident is modelled to Rook's grade: no
    photo faces, no head-collar seam, crisp clothing, real hands.

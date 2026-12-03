@@ -794,7 +794,7 @@ export class Hud {
       out.push({ id: 'emote', icon: 'wave', label: 'Emote', run: () => this.chatApi!.emotes() });
       out.push({ id: 'chat', icon: 'chat', label: 'Chat', run: () => { this.chatApi!.open(); } });
     }
-    out.push({ id: 'view', icon: 'eye', label: g.cameraRig.view === 'first' ? 'Third person' : 'First person', run: () => { toggleView(g); } });
+    out.push({ id: 'view', icon: 'eye', label: g.state.d.settings.view === 'first' ? 'Third person' : 'First person', run: () => { toggleView(g); } });
     return out;
   }
   /** Open the wheel as a fan on the inward side of the weapon chip. */

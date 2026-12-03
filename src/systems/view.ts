@@ -61,15 +61,17 @@ const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-re
 const ease = (u: number) => { const x = clamp01(u); return x * x * (3 - 2 * x); };
 
 /**
- * Switch between third and first person. The only way the view changes: the title menu, Settings,
- * the HUD button and the V key all come here.
+ * Set the player's view choice. The title menu, Settings, the HUD button and the V key all come
+ * here. 'first' is first person everywhere. 'third' is the camera rule (README, "Camera"): third
+ * person, and first person while a ranged weapon is in hand. The picture itself follows from the
+ * choice in `ViewSystem.sync`.
  */
 export function setView(game: Game, v: View, o: { instant?: boolean; save?: boolean } = {}) {
-  game.view.apply(v, o.instant ?? false);
   const s = game.state.d.settings;
   if (s.view !== v) { s.view = v; if (o.save !== false) game.state.touch(); }
+  game.view.sync(o.instant ?? false);
 }
-export function toggleView(game: Game) { setView(game, game.cameraRig.view === 'first' ? 'third' : 'first'); }
+export function toggleView(game: Game) { setView(game, game.state.d.settings.view === 'first' ? 'third' : 'first'); }
 
 /**
  * First person from the hero's own body. Feeds the camera rig where the eyes are and how gently to
@@ -111,12 +113,27 @@ export class ViewSystem {
     });
   }
 
-  /** Called by setView only. */
-  apply(v: View, instant: boolean) {
+  /**
+   * The view the picture should be in right now. A player who chose first person gets it everywhere.
+   * Otherwise the camera rule: a bow, crossbow or rifle in hand is first person; a melee weapon is
+   * third person, and so is anything that takes the weapon out of the hands (a mount, a ladder, a
+   * zipline, a bench).
+   */
+  private want(): View {
+    const g = this.game;
+    if (g.state.d.settings.view === 'first') return 'first';
+    return g.combat?.stance === 'shooter' && !g.player?.mode ? 'first' : 'third';
+  }
+  /** Bring the picture in line with `want`. Called by setView and once a frame; the only caller of `apply`. */
+  sync(instant = false) {
+    const v = this.want();
+    if (instant || v !== this.game.cameraRig.view) this.apply(v, instant);
+  }
+  private apply(v: View, instant: boolean) {
     const g = this.game;
     g.cameraRig.setView(v, instant);
     if (v === 'first') this.hook();
-    g.hud?.menuBtns?.view?.classList.toggle('on', v === 'first');
+    g.hud?.menuBtns?.view?.classList.toggle('on', g.state.d.settings.view === 'first');
   }
   /** Give the hero's rig the draw rule (once per rig; it stays, and answers 'full' whenever the lens is not at the eyes). */
   private hook() {
@@ -206,6 +223,8 @@ export class ViewSystem {
   /** Once a frame, before the camera: the first-person feed, or null when there is nothing to feed. */
   feed(dt: number): FirstPersonFeed | null {
     const g = this.game, pl = g.player, rig = pl.rig, cr = g.cameraRig, s = g.state.d.settings;
+    // the camera rule: the weapon in hand, or a mount, may have changed the view since last frame
+    this.sync();
     // comfort: the field of view per orientation, and the eyes' share of screen shake (a head's shudder, less for reduced motion)
     cr.fpFovOffset = g.camera.aspect < 1 ? s.fpFov ?? 0 : s.fpFovWide ?? s.fpFov ?? 0;
     cr.fpShake = reducedMotion?.matches ? 0.35 : 1;
