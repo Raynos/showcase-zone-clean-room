@@ -136,7 +136,7 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
   // (a brim's shade is the hat's own shadow, warm and dark, not sky blue: deepest across the brow and the
   // sockets, fading out down the cheeks)
   // (and deep enough to be seen: a brow the sun lights most, shaded only to the cheeks' own value, reads as no shade at all)
-  if (vSkinChart.x>.001) diffuseColor.rgb *= mix(vec3(1.0), vec3(.27,.22,.24), uBrim.y*smoothstep(uBrim.x-.2,uBrim.x-.07,vRestY));` : ''}
+  if (vSkinChart.x>.001) diffuseColor.rgb *= mix(vec3(1.0), vec3(.27,.22,.24), uBrim.y*smoothstep(uBrim.x-.18,uBrim.x-.05,vRestY));` : ''}
   // Exposed alloy takes the smith's finish. Recesses retain their patina.
   float dressed = uForgeFinish*smoothstep(.65,.9,vMR.x)*smoothstep(.045,.37,dot(mt.rgb,vec3(.21,.72,.07)));
   vec3 alloy = mt.rgb + dressed*(vec3(.13,.14,.14) + mt.rgb*.09);
@@ -164,8 +164,8 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
   if (uHeadY>0.0 && vSkinChart.x>.001) {
     vec3 q = vRest - vec3(0.0, uHeadY, 0.0);
     float ax = abs(q.x), front = smoothstep(.03,.075,q.z);
-    float lipU = step(-.0925,q.y)*smoothstep(0.0,.003,-.0925+.0118*pow(max(0.0,1.0-pow(q.x/.0345,2.0)),.8)-q.y);
-    float lipL = step(q.y,-.0925)*smoothstep(0.0,.003,q.y-(-.0925-.0138*pow(max(0.0,1.0-pow(q.x/.031,2.0)),.7)));
+    float lipU = step(-.0925,q.y)*smoothstep(0.0,.003,-.0925+.0118*pow(max(0.0,1.0-pow(q.x/.042,2.0)),.8)-q.y);
+    float lipL = step(q.y,-.0925)*smoothstep(0.0,.003,q.y-(-.0925-.0138*pow(max(0.0,1.0-pow(q.x/.039,2.0)),.7)));
     float lips = front*max(lipU,lipL);
     float lid = front*exp(-pow((ax-.061)/.03,2.0)-pow((q.y-.004)/.011,2.0));
     float hollow = front*exp(-pow((ax-.058)/.03,2.0)-pow((q.y+.036)/.011,2.0));
@@ -202,7 +202,7 @@ if (vMR.y < .16 && vMR.x < .1) {
   float eyeLum = dot(diffuseColor.rgb, vec3(.3, .6, .1));
   // (an eye under a brim is in the brim's shade with the socket round it. Left out of that shade, the whites
   // and the glint stood bright in a dark socket: two lights in a mask)
-  ${cast ? 'float brimEye = uBrim.y * smoothstep(uBrim.x-.2, uBrim.x-.07, vRestY);' : 'float brimEye = 0.0;'}
+  ${cast ? 'float brimEye = uBrim.y * smoothstep(uBrim.x-.18, uBrim.x-.05, vRestY);' : 'float brimEye = 0.0;'}
   outgoingLight *= mix(1.0, .52, brimEye);
   outgoingLight += diffuseColor.rgb * .3 * (1.0 - smoothstep(.2, .55, eyeLum));
   // (the white of an eye sits back in its socket and is never the brightest thing on a face: left bright, it

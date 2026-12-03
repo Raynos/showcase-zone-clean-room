@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and five experiments by judgment |
-| 6. Blind critic | thirty-seven rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and six experiments by judgment |
+| 6. Blind critic | thirty-eight rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -184,6 +184,7 @@ phone size without being told where to look.
 | 103 | A brim's shade that can be seen (critic round 35, item 2) | The critic said Odell's hard-hat brim barely darkens his forehead. A shot with the shade switched off showed the shade was there and doing something: without it his brow is the brightest thing on his face. It brought the brow down only to the cheeks' own value, which reads as no shade. The shade is now about a third deeper and its band is set a little lower, over the brow and the sockets (`src/gfx/models.ts`). | Partly. Under a straw hat the face is plainly in the hat's shade; under Odell's hard hat the brow is darker than the cheek, modestly (`media/remaster/brim-shade-before-after.jpg`). It is one fixed band, not a shadow cast by the sun, so it does not move with the hour. |
 | 104 | The lit band is round too (critic round 36, item 2) | Experiment 83 shaded the regulator's glass bands as a drum, and the critic stopped naming them until now: as bright at their curved edges as at the centre. The unlit bands were round; the lit one was not. It is 2.5 times over white, so a falloff to 0.4 at the edge still left it clipped from side to side, and the little that showed was behind the cage posts. The glow is now a core seen through a round shell, and the brighter the core the tighter it shows (`src/world/vault.ts`). | Yes. The lit band is hot at its middle and amber at its sides, and the dim ones are rounder than they were (`media/remaster/lit-band-round-before-after.jpg`). |
 | 105 | Eyes in the brim's shade (critic round 37, item 1) | Experiment 103 made this one. The deeper brim shade fell on the skin and not on the eyes, which are another surface: round 37 saw dark sockets with two sharp white glints in them. The eye now takes the same shade as the socket round it, to about half, and its glint under a brim is cut by six tenths (`src/gfx/models.ts`). | Yes. Whites and glints sit back in the shade with the lids (`media/remaster/eyes-in-shade-before-after.jpg`). Four other hat wearers looked at; their eyes still show their colour. A fix that made the next fault: 103 should have been checked against the eyes when it was made. |
+| 106 | The face's regions on the face (after round 38; the largest find of the remaster) | The shader gives a resident's face its parts from the head's rest pose: red, wet lips; shade in the sockets, under the nose and under the lower lip; a flush on the cheeks; teeth dim behind the lips. Painting two of those regions in false colour showed every one of them 2 cm too high. The lips' red and gloss lay on the skin between nose and mouth, the sockets' shade lay on the brows, the shade meant for under the lower lip lay on the lip. The head's centre was measured after the fit lifts a resident's head joint 2 cm, and the shader measures from the pose before it. It is now measured before the fit (`src/entities/humanoid/rig.ts`); the brim's shade keeps its place; the lip region is as wide as the fitted mouth (`src/gfx/models.ts`). | Yes. A mouth with two lips, no wet patch under the nose, shade in the sockets and not on the brow (`media/remaster/face-regions-before-after.jpg`, false colour above, the face below). This stood since the residents took the fitted head, under 37 rounds that named this face: the pinched brow, the hard lower lip, the bright stare and the moulded look were in part this. All 38 residents were shot in conversation after it and none is broken (`media/remaster/every-resident.jpg`). Found by reading the shader to add something new, not by a critic. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1168,6 +1169,27 @@ The regulator's bands are off the list again. Item 1 is a fault my
 own last fix made, and is mended (experiment 105). The count since
 round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3, 3, 3.
 Step 6 is not passed.
+
+### Blind critic, round 38 (2026-12-03), the last
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A smile the cheeks and lids ignore | Yes, doll eyes |
+| 2 | Crate Fields fight | The ring easier to see than the fight | No |
+| 3 | Board park bowl | The bank across the eye line | No |
+| 4 | Slagworks | Long streaks, no smaller fracture | Yes, one size |
+| 5 | Proving Yard, night | Lock-up cliff as crisp as the far ridge | Yes, depth |
+
+Best two, a thirty-eighth time: the town gate at night and the storm
+beacon.
+
+The owner then set two hours and a stop, and the rounds end here:
+no round was run after experiment 106. The count from round 20 to
+38: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3, 3, 3, 3. Step 6
+is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

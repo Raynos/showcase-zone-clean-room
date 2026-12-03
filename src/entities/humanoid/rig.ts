@@ -143,14 +143,19 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const fit = fitLook(look);
   // townsfolk throw their shadow from the far body; the hero's geometry is re-indexed for first person below, so it keeps one level
   const inst = instantiate(fit.model, fit.palette, fit.hide, 2.4, { skinRow: fit.skinRow, shadowDist: Infinity, shadowLow: look.kind !== 'hero', lodDist: fit.lodDist });
+  // The shader finds the face's regions and a brim's shade from the model's rest pose, so the head joint is
+  // measured in that pose, before the fit moves it. Measured after, it was 2 cm high on every resident: the
+  // lips' red and gloss lay on the skin under the nose, the sockets' shade on the brows, the shade under the
+  // lower lip on the lip itself.
+  inst.root.updateMatrixWorld(true);
+  const restNeck = inst.bones.head ? inst.bones.head.getWorldPosition(_nv).y : 0;
   applyFit(inst, fit);
   const mat = inst.material;
   mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
   // a brimmed hat shades the brow: the brim sits 0.21 above the head joint in the rest pose
   const brim = BRIM_SHADE[look.hat ?? 'none'];
   if (inst.bones.head) {
-    inst.root.updateMatrixWorld(true);
-    const neck = inst.bones.head.getWorldPosition(_nv).y;
+    const neck = restNeck;
     mat.headY.value = neck + 0.15;                     // the head's centre: the face's regions are measured from it
     if (brim) mat.brim.value.set(neck + 0.21, brim);
   }
