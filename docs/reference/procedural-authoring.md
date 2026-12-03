@@ -3,7 +3,7 @@
 > Written by: Claude
 
 > **State:** current, 2026-12-02. A research note behind the second edition of
-> [REMASTER-MANUAL.md](../REMASTER-MANUAL.md), which cites it as *proc*. Every asset in code and maths: no Blender,
+> [HOW-TO-GRAPHICS-BIBLE.md](../HOW-TO-GRAPHICS-BIBLE.md) (first written for the old remaster manual), which cites it as *proc*. Every asset in code and maths: no Blender,
 > no downloaded models, no scanned textures, no generated images. Costs marked "estimate" are unmeasured.
 
 How to read this note:

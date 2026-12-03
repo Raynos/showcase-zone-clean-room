@@ -3,7 +3,7 @@
 > Written by: Claude
 
 > **State:** current, 2026-12-02. A research note behind the second edition of
-> [REMASTER-MANUAL.md](../REMASTER-MANUAL.md), which cites it as *max*. It builds on
+> [HOW-TO-GRAPHICS-BIBLE.md](../HOW-TO-GRAPHICS-BIBLE.md) (first written for the old remaster manual), which cites it as *max*. It builds on
 > [threejs-ecosystem.md](threejs-ecosystem.md) (cited here as *eco*) and [reference-games.md](reference-games.md)
 > (cited as *games*) and does not repeat them. Costs marked "estimate" are unmeasured.
 
@@ -731,9 +731,9 @@ How to read this note:
   of props for the cost of a few. Games: all. three: `InstancedMesh`,
   `BatchedMesh` (`WEBGL_multi_draw` on 99.99% of iOS; consecutive draws
   merge in r187); `GL` and `WGPU+fb`. Cost: cheap; the phone limit is
-  draws (Brasscap: 184 draws at 58 to 60 fps, manual §3). Fails as: no
-  per-instance culling without InstancedMesh2 or a BVH. Source: *eco*
-  §2.14.
+  draws (the Western room: 184 draws at 58 to 60 fps, manual §3). Fails
+  as: no per-instance culling without InstancedMesh2 or a BVH. Source:
+  *eco* §2.14.
 - **Rung 2: discrete detail levels with dithered fades.** Three to five
   levels by screen size, a 0.3 s dither fade, lower levels for shadow
   casters. Gain: no popping on a walk. Games: Elden Ring dithers

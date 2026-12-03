@@ -2,8 +2,8 @@
 
 > Written by: Claude (lane fable-gfx-three)
 
-> **State:** research notes, 2026-12-02, behind [REMASTER-MANUAL.md](../REMASTER-MANUAL.md) and the
-> [audit](../2026-12-02-graphics-audit.md). Not maintained after that date.
+> **State:** research notes, 2026-12-02, behind [HOW-TO-GRAPHICS-BIBLE.md](../HOW-TO-GRAPHICS-BIBLE.md) (first written for the old remaster manual) and the
+> audit. Not maintained after that date.
 
 How to read this file:
 
@@ -930,13 +930,13 @@ shipped setting.
 - **WebGPURenderer CPU per draw**: about 2x WebGLRenderer (desktop
   numbers in 1.3). Phone CPUs feel this first (inference).
 
-### 5.3 Local Wildshard measurements (meta repo)
+### 5.3 Local measurements
 
 - iOS kills the iPhone 17 Pro tab near **2,147 MB**. Pine plays at about
-  1.43 GB. Model accuracy is about ±15%. Source: J445 in
-  `docs/plans-adam/support/seamless-traversal/appendix-a-data-and-budgets.md`.
+  1.43 GB. Model accuracy is about ±15% (J445, a budget
+  appendix kept elsewhere).
 - Jake's bar (J343): "60 fps desktop, 30 fps or more on iPhone 17 Pro".
-  The Driftwood phone-low floor is 60 fps (J464).
+  The coast room phone-low floor is 60 fps (J464).
 
 ### 5.4 Measuring on the phone itself
 
