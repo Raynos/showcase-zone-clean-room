@@ -21,7 +21,8 @@ import { beyondH } from './vista/beyond';
  */
 const BED = 11, LIP = 0.88;
 const Z0 = -70, Z1 = 246, X0 = 150, X1 = 318;
-const STONE = [0x7a8088, 0x6f757e, 0x848990, 0x777c80];
+// (the wall's own stone: a bed is part of the face it stands out of. Paler and bluer, it was a slab laid against it)
+const STONE = [0x6e695f, 0x655f56, 0x777166, 0x6a655c];
 
 export function build(game: Game) {
   const t = game.terrain, r = new Rng(9091);
@@ -72,7 +73,7 @@ export function build(game: Game) {
           size.set(w, h, d);
           g.add(jointBlock(r.int(0, 15), true), {
             at: [u, y, -back], rot: [dip + r.range(-0.04, 0.04), r.range(-0.16, 0.16), r.range(-0.04, 0.04)],
-            color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.34)), grad: 0.72, col: 'none',
+            color: mixHex(r.pick(STONE), 0x57524a, r.range(0, 0.34)), grad: 0.72, col: 'none',
           }, size);
           n++;
         };
@@ -94,7 +95,7 @@ export function build(game: Game) {
         if (reach(tx, tz)) continue;
         const s = r.range(0.7, 1.9) * far;
         size.set(s * r.range(1, 1.6), s * r.range(0.6, 1), s * r.range(0.8, 1.2));
-        g.add(jointBlock(r.int(0, 15), true), { at: [tx, H(tx, tz) - size.y * 0.3, tz], rot: [r.range(-0.3, 0.3), r.range(0, 6.28), r.range(-0.3, 0.3)], color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.34)), grad: 0.72, col: 'none' }, size);
+        g.add(jointBlock(r.int(0, 15), true), { at: [tx, H(tx, tz) - size.y * 0.3, tz], rot: [r.range(-0.3, 0.3), r.range(0, 6.28), r.range(-0.3, 0.3)], color: mixHex(r.pick(STONE), 0x57524a, r.range(0, 0.34)), grad: 0.72, col: 'none' }, size);
         n++;
       }
     }

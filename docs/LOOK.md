@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-eight experiments by judgment |
-| 6. Blind critic | twenty-five rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-nine experiments by judgment |
+| 6. Blind critic | twenty-six rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -167,6 +167,7 @@ phone size without being told where to look.
 | 86 | Ledges reach the wall (critic round 25, item 4) | Measured, not guessed: the mountain over the Slagworks is the zone's own ground, a wall that climbs 57 m in the zone's last 20 m. The ledges cut into the east's mountains died out over the last 14 m before the zone's edge, so that wall kept almost none: one smooth fold from foot to crest, which is what rounds 23 and 25 both saw. The fade is now the last 7 m. And a spur's size was height, so on a wall of 68 degrees a 3 m spur stood 1 m out of the face: spurs are now given more height the steeper the wall (`src/world/ledges.ts`). | Partly. The peak has ribs and gullies and the face has buttresses (`media/remaster/wall-ledges-before-after.jpg`). The long flank on the right is unchanged, and the ribs are still sharp against the sky. No new ground can be stood on: the cut checks that itself. |
 | 87 | A block's foot is in shade (critic round 25, item 5) | Under a flat night sky a ledge and the hollow beside it were the same blue. Each large rock block is now darker at its foot than its top, as it would be in the recess under the block above (`src/world/flora.ts`). | Partly. The lock-up cliff's blocks separate a little more at night; by day the riding course's beds are a little darker underneath. A small change. |
 | 88 | Cheeks that rise with a smile (critic round 25, item 1) | The critic saw a smile the cheeks did not join. A 30 mm test lift of the face's cheek bone showed where it held skin on the residents' fitted head: the side of the face by the ear, not the front under the eye. It now holds the front of the cheek too (`art/people/head.py`; `public/models/folk.glb` rebuilt) and rises and stands forward with the smile; the two corners now lift almost alike (`src/entities/humanoid/rig.ts`). | Yes. Odell's cheeks fill under his eyes when he greets (`media/remaster/cheeks-before-after.jpg`). Enlarged, the corners of the mouth still show a spot of red. Residents with a heavy face get fuller cheeks from this; Voss was checked. |
+| 89 | Beds of the wall's own stone (critic round 26, item 3) | Enlarged, the rock beds on the Slagworks' walls were paler and bluer than the face they stand out of, so each read as a slab laid against it. They are now the wall's own brown-grey (`src/world/strata.ts`). | Partly. The beds belong to the face (`media/remaster/wall-stone-before-after.jpg`). The peak itself is still one pyramid with straight edges: that is the shape of the ground, and three rounds of dressing it (86, 87, this) have not moved the critic. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -829,6 +830,38 @@ Acted on: 4 (experiment 86), 5 (experiment 87) and 1 (experiment
 fault that had stood since the thing was built: the ledges never
 reached the Slagworks' wall, and the residents' cheek bone held the
 wrong part of the face. Step 6 is not passed.
+
+### Blind critic, round 26 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. It put four of
+its five on the hunt list, the most since round 18.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A crooked half-smile; a moulded face | Yes, doll eyes |
+| 2 | Board park bowl | The bowl's wall across the frame | No |
+| 3 | Slagworks | The peak is broad triangular planes | Yes, facets |
+| 4 | Crate Fields fight | The ring wide, the robot small | Yes, emphasis |
+| 5 | Physics yard, night | A bare apron of plates, one sheen | Yes, bare ground |
+
+Best two, a twenty-sixth time: the storm beacon and the town gate at
+night.
+
+What moved: the lock-up cliff is off the list (experiments 85 and
+87); the yard's floor under it is on, for the first time. The fight
+ring, off the list in every earlier round, was counted on it.
+Acted on: 3 (experiment 89). The rest were left.
+
+Where this stands, plainly. Since round 20 the count has gone 1, 2,
+3, 2, 3, 3, 4. The fixes are real (rounds 24 to 26 found three
+faults that had stood since the things were built) but the count
+does not fall, because a critic asked for its five worst of twelve
+frames always has five, and which of them it files under the list
+changes from critic to critic. Three things are named in nearly
+every round and have not moved: Odell's face, the bowl's camera and
+the fight ring. The Slagworks' peak has now had three fix rounds
+without moving. By the manual's own stop rule this is where the
+rounds stop and the board goes to the owner. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
