@@ -771,7 +771,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         // (no two lids rest alike, and a face attending to someone opens them a little: a gaze through slits
         // cannot be read from across a counter. Only a little: the lid still lies over the top of the iris)
         // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
-        const squint = attend * (k * lean > 0 ? 1 : 0.8);
+        const squint = attend * (k * lean > 0 ? 1.15 : 0.45);
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.022 - attend * 0.01);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.04) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
@@ -797,7 +797,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0012;
         // (someone with you in front of them is pleased to be, each as far as their nature goes: the corners lift, one
         // a little more, and take the cheeks with them. The residents' corner bones hold the real corners of their mouths for this, art/people/anatomy.py)
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.0075 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.01 : 0.99);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.0075 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.28 : 0.74);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

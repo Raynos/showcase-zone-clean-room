@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred experiments by judgment |
-| 6. Blind critic | thirty-two rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and one experiments by judgment |
+| 6. Blind critic | thirty-three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -179,6 +179,7 @@ phone size without being told where to look.
 | 98 | Level brows (critic round 31, item 1) | With brows that move, round 31 still called Odell's brow pinched. Five more poses hardly changed it, and a difference image showed why: the brow's weight fell away toward its ends, so a tilt turned the middle and left the inner end where it was. Each brow is now held along its whole length (`art/people/head.py`; `public/models/folk.glb` rebuilt). Then the cause itself: the oldest skin study's brows are painted level, and on this head they lie as a V. That study now carries a resting tilt that raises their inner ends (`browRest`, `src/entities/humanoid/fit.ts`, `rig.ts`), and the greeting's own tilt is cut to a third so level-browed residents are not made to look worried. | Yes. Odell's brows lie level over an eased smile (`media/remaster/level-brows-before-after.jpg`). Ten residents in conversation were looked at again after it and none is broken (`media/remaster/brows-ten-residents.jpg`). Each resident's own random brow tilt, up to 0.15 of a radian either way, now shows at full strength for the first time; I saw nothing wrong in those ten and have not seen the other residents. |
 | 99 | The whole face smiles (critic round 32, item 1) | Rounds 25, 29 and 32 each asked that Odell's cheeks and lower lids join his smile; round 28 called the build of that (experiment 88) a held grimace, and experiment 93 eased it. A grimace is a smiling mouth under frowning brows, and until experiment 98 his brows were a V that nothing could move. On level brows the fuller lift is back: corners and cheeks about half as high again, both lower lids up with it, the upper lids a little down, the near eye a touch more than the far (`src/entities/humanoid/rig.ts`). | Yes, by my eye: it reads as a smile and not as a strain (`media/remaster/whole-smile-before-after.jpg`). Ten residents in conversation looked at after it; none is broken. Whether it is his face is the owner's call. |
 | 100 | Fallen rock at the foot of the Slagworks' walls (critic round 32, item 4) | The critic named one scale of streak from foot to crest on the works' east wall. Square on, the wall's first ten metres are bare slope: beds start well over a player's head. I set fans of fallen stone along the foot and the odd knob above, on ground no player reaches. | No. Wall-coloured stones on a wall-coloured slope do not show at the 60 m that frame sees them from, and the frame did not change. Reverted. The wall is in its own shade at that hour; its ledges (85, 87) are there and show when it is lit. |
+| 101 | A one-sided smile (critic rounds 31 and 33) | Two critics, two rounds apart, proposed the same thing unprompted: a half-smile, one corner lifting, the eye narrowing on that side. Round 33 also read the brows' inner ends as raised. The corner on the side a resident leans to now lifts about a quarter more and the other a quarter less, the lids narrow mostly on that side, and the oldest study's levelling tilt is a fifth smaller (`src/entities/humanoid/rig.ts`, `fit.ts`). | Partly. It is a wry half-smile, and to my eye a face with more of a person in it (`media/remaster/half-smile-before-after.jpg`). It is the fifth greeting this face has had; which one is his is the owner's call, and no blind round has settled it. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1036,6 +1037,29 @@ Odell's brow is not named, for the first time since round 25.
 Acted on: 1 (experiment 99) and 4 (experiment 100, which did
 nothing and is reverted). The count since round 20: 1, 2, 3, 2, 3,
 3, 4, 4, 3, 3, 4, 2, 2. Step 6 is not passed.
+
+### Blind critic, round 33 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Four of its five
+are on the hunt list as it files them.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Crate Fields fight | The ring spans the frame's width | Yes, HUD |
+| 2 | Odell close-up | A fixed smile, raised inner brows | Yes, doll eyes |
+| 3 | Board park bowl | The bowl's wall at eye level | No |
+| 4 | Slagworks | The mountain mottled foot to peak | Yes, one size |
+| 5 | Proving Yard, night | One slab grid, glossy, empty | Yes, shine |
+
+Best two, a thirty-third time: the town gate at night and the storm
+beacon.
+
+Two to four, with one change between the rounds (experiment 99).
+The fight's ring is the same ring rounds 31 and 32 filed off the
+list; the night yard's floor has not changed since round 12 and was
+last named in round 9. Acted on: 2 (experiment 101). The count
+since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4. Step 6 is
+not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
