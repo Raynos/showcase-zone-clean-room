@@ -266,7 +266,7 @@ closed question.
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |
 | D14 | Keep the camera's swing as built | Closed |
-| D15 | Ranged HUD: ten variants on a board; owner picks | With owner |
+| D15 | Ranged HUD: the orbit layout, aim a toggle | In build |
 | D16 | Target bar: half width for common enemies | Done |
 | D17 | Phone pass: the owner tests, by `PHONE-CHECK.md` | With owner |
 | D18 | Delete the unused Odell model files | Done |
@@ -289,6 +289,17 @@ closed question.
 - **D9:** Odell's hard hat, rounder hats, clean brows and resting
   lids are in (`LOOK.md` experiment 17). The face's own forms and the
   flat shoulders are not reworked.
+- **D15:** the owner, of the ten variants: "F has potential", then
+  "but aim down sights should be a toggle". Being built as the orbit
+  layout: a larger fire with the skills and the context seat round
+  it, aim a tap-on, tap-off button. Chosen without the owner, and
+  open to reversal: aim sits in jump's seat with a ranged weapon out
+  (jump goes to the hold wheel), and the orbit is the phone default
+  with today's layout kept in Settings as Classic.
+- **D10, later:** the drawn ground is stepped on faces too steep to
+  stand on (`LOOK.md` experiment 19). Ledges that show from the
+  Slagworks need the walked ground changed, which changes where a
+  player can climb: the owner's call.
 
 ## Not in this plan
 
