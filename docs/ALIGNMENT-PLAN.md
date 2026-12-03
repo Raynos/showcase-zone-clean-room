@@ -106,6 +106,12 @@ it paid off, and carry on by judgment where a step fails.
    and portrait); the two painted images are gone from the build.
 9. **Skyline.** Real distant forms replace the flat painted card.
    Done when: the skyline shifts with the camera from the town wall.
+   **Done, 2026-12-02.** The three painted range cards and their two
+   pictures are gone. The alpine wall is now real ground built in code
+   (`src/world/vista/ranges.ts`), 215 to 610 m outside the zone, with
+   snow, forest and bedded rock, so it shifts against the foothills as
+   the camera moves (`media/remaster/skyline-before-after.jpg`). The
+   foothills in front of it are still pale and smooth: a remaster item.
 10. **Signs.** Words sit on sign objects. No pixel lettering painted on
     walls, in town, at the Rock or in the vault.
     **Done, 2026-12-02.** All 96 signs are set in one family of drawn

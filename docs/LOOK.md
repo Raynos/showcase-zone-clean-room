@@ -83,6 +83,7 @@ phone size without being told where to look.
 | 2 | Words on signs (somebody chose) | Every wall and board word set in one family of drawn capitals, `src/world/lettering.ts`, in place of 3 × 5 block letters; frames 02, 06, 08 | Yes, at a glance: `media/remaster/signs-before-after.jpg`. All 96 signs changed through the one helper. |
 | 3 | No generated picture ships (rule 10) | Loading screen: the painted town swapped for a frame of the game itself, the square at 08:12, `public/ui/loading-square*.webp` | Yes: nothing before the title now promises a look the game does not have. |
 | 4 | One face style (nothing breaks) | Odell moved off his own photo-faced model onto the cast model every other resident wears | Partly: `media/remaster/cast-before-after.jpg` (old Odell first, then Odell, Voss, Brask, Pim's neighbour). The collar seam and the second style are gone and the givers read as one cast. The shared faces are still plain and the shoulders angular at this distance: that is model work, group F. |
+| 5 | Far distance as real ground (46), terrain with a history (39) | The painted range cards replaced by a mesh range 215 to 610 m outside the zone, `src/world/vista/ranges.ts`: creased ridges, forest, bedded rock, snow by height, slope and aspect, its own clear-air haze | Yes: `media/remaster/skyline-before-after.jpg` (before above, after below). Peaks now stand behind the town and slide against the foothills as you walk. About 51k triangles in 12 sectors, no texture. Open: the foothills in front are still pale and smooth. |
 
 ## The rules
 

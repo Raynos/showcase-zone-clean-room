@@ -9,23 +9,6 @@ import { startWorkshop } from './workshop';
 import { roadDist, TOWN } from './layout';
 import { Rng } from '../core/util';
 
-function rangeGeometry(radius: number, height: number, facing: number) {
-  const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
-  const segments = 56, angle = 2.45;
-  for(let i=0;i<=segments;i++){
-    const t=i/segments, a=facing+(t-0.5)*angle;
-    const x=radius*Math.cos(a), z=radius*Math.sin(a);
-    positions.push(x,-14,z,x,height-14,z);
-    uvs.push(t,0,t,1);
-    if(i) { const n=i*2; indices.push(n-2,n-1,n,n,n-1,n+1); }
-  }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geo.setIndex(indices);
-  return geo;
-}
-
 /** Crossed botanical cards at the fountain's damp edge and in islands of field grass. */
 function meadow(game:Game, load:THREE.TextureLoader) {
   const atlas=load.load('tex/highland-herbs.webp');
@@ -112,7 +95,7 @@ function meadow(game:Game, load:THREE.TextureLoader) {
   game.addSystem({update(){wind.value=game.time;patch.visible=!game.interior;}});
 }
 
-/** The range is a distant angular impostor. The road, foothills and aqueduct in front retain parallax. */
+/** The highland dressing of the zone. (The far range itself is real ground: `vista/ranges.ts`.) */
 export function startHighland(game:Game){
   const load=new PaintLoader();
   meadow(game,load);
@@ -120,20 +103,6 @@ export function startHighland(game:Game){
   placeFieldstone(game);
   startCrawlerTracks(game);
   startWorkshop(game,load);
-  const map=load.load('tex/highland-range.webp');
-  map.colorSpace=THREE.SRGBColorSpace;
-  const relief=new THREE.MeshBasicMaterial({map,alphaTest:0.43,side:THREE.DoubleSide,fog:true});
-  const ranges=new THREE.Group();
-  ranges.name='Alpine headwall';
-  // At the western end of the map the summits are still hundreds of metres behind the village.
-  const west=new THREE.Mesh(rangeGeometry(554,220,Math.PI-0.08),relief);
-  const north=new THREE.Mesh(rangeGeometry(571,173,Math.PI*1.74),relief);
-  const scarpMap=load.load('tex/highland-escarpment.webp');
-  scarpMap.colorSpace=THREE.SRGBColorSpace;
-  const scarpMaterial=new THREE.MeshBasicMaterial({map:scarpMap,alphaTest:0.44,side:THREE.DoubleSide,fog:true});
-  const east=new THREE.Mesh(rangeGeometry(605,149,0.48),scarpMaterial);
-  ranges.add(west,north,east);
-  game.scene.add(ranges);
   // Maintain a single world-space grain across all the original clock inlays.
   const flags=load.load('tex/highland-flags.webp');
   flags.colorSpace=THREE.SRGBColorSpace;
@@ -177,9 +146,5 @@ export function startHighland(game:Game){
   game.scene.add(facade);
   game.addSystem({update(){
     square.visible=facade.visible=!game.interior;
-    ranges.visible=!game.interior;
-    const dusk=game.env.nightAmt, cloud=game.env.w.dim;
-    relief.color.setRGB(Math.max(0.045,0.91-0.80*dusk-0.25*cloud),Math.max(0.055,0.94-0.79*dusk-0.23*cloud),0.98-0.72*dusk-0.17*cloud);
-    scarpMaterial.color.copy(relief.color);
   }});
 }

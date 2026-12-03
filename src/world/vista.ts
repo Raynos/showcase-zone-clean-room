@@ -11,17 +11,19 @@ import { startCinematics, type Cinematics } from './vista/cinematics';
 import { startTrophyWall } from './trophies';
 import { buildSeals } from './vista/seals';
 import { buildThinBands } from './vista/fill';
+import { buildRanges } from './vista/ranges';
 
 /**
  * World scale and drama: what lies beyond the wall, what stands on the skyline, what crosses the
  * sky, and the moments the camera is taken to show them. Each part lives in `vista/`.
  */
-export interface Vista { beyond?: Beyond; beams?: THREE.Mesh | null; cine?: Cinematics; fill?: { pieces: number; tris: number } }
+export interface Vista { beyond?: Beyond; ranges?: THREE.Group; beams?: THREE.Mesh | null; cine?: Cinematics; fill?: { pieces: number; tris: number } }
 
 export function build(game: Game) {
   const v: Vista = {};
   (game as any).vista = v;
   v.beyond = buildBeyond(game);
+  v.ranges = buildRanges(game);
   v.beams = buildBeams(game);
   if (v.beams) game.scene.add(v.beams);
   buildSeals(game);
