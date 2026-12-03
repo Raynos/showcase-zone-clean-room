@@ -173,7 +173,9 @@ export function beyondH(x: number, z: number): number {
 /** rows of the skirt: distance outside the edge, segments along each side, segments round each corner */
 const ROWS: Array<[number, number, number]> = [[0, 250, 1], [4, 125, 2], [10, 84, 4]];
 // Concentrate samples on the foothills and thin towards the outer skirt.
-for (const d of [18, 28, 38, 47, 55, 63, 71, 79, 87, 95, 103, 111, 119, 127, 135, 143, 151, 159, 167, 175, 183, 191, 199, 207, 215, 228, 242]) ROWS.push([d, d > 30 && d < 220 ? 96 : 72, Math.ceil((d * Math.PI / 2) / (d > 30 && d < 220 ? 6 : 7.5))]);
+// (4 m apart for the first 100 m: a peak that stands 50 m behind the rim is 150 m from a camera on the works floor,
+// and at 8 m its faces were the mesh's own triangles, three rows from foot to summit)
+for (const d of [16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 103, 111, 119, 127, 135, 143, 151, 159, 167, 175, 183, 191, 199, 207, 215, 228, 242]) ROWS.push([d, d < 100 ? 140 : d < 220 ? 96 : 72, Math.ceil((d * Math.PI / 2) / (d < 100 ? 4 : d < 220 ? 6 : 7.5))]);
 /** side i: start corner and direction of travel; the outward normal is the side's own axis */
 const SIDES: Array<{ x: number; z: number; dx: number; dz: number; nx: number; nz: number }> = [
   { x: -HALF, z: HALF, dx: 1, dz: 0, nx: 0, nz: 1 }, { x: HALF, z: HALF, dx: 0, dz: -1, nx: 1, nz: 0 },

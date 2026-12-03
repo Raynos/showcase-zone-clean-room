@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-six experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-seven experiments by judgment |
 | 6. Blind critic | thirty rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -174,7 +174,8 @@ phone size without being told where to look.
 | 93 | An easier greeting (critic round 28, item 1) | Round 25 asked for cheeks that lift into the lower lids; round 28, given them, read a held grimace. The smile is eased to about six tenths of what it was, cheeks with it, and a listening face's brows no longer tilt up at their inner ends, which read as worry (`src/entities/humanoid/rig.ts`). | Yes, by my eye: of the three states side by side (`media/remaster/easy-greeting-three-states.jpg`: round 23's worried face, round 28's wide smile, this) it is the one that looks at ease. No red shows at the corners. Whether a critic agrees has been a coin toss on this face for 28 rounds. |
 | 94 | Slag on a ladle's lip (critic round 28, item 4) | Every ladle had the same clean ring for a lip. A low dark crust of frozen slag now sits on each, no two alike (`src/world/dressing/kit.ts`). A first try with larger lumps, some hot, read as orange boxes stacked on the rim. | Partly. A small change (`media/remaster/lip-crust-before-after.jpg`). The pots are still the same pot. |
 | 95 | Two warnings on one spot are one (the fight ring, named in nearly every round) | I had left the fight's red ring for 29 rounds as a warning doing its work. Reading out the frame's live warnings showed two of them, the same size, on the same spot: two mites leap together, each marks where it will land, and both land on the hero. One ring was being drawn at twice the red. A warning that falls on another of the same size is now folded into it, and the one ring shows whichever is nearer to landing (`src/gfx/vfx/ground.ts`). | Yes. The ring's fill is half as heavy and the mites behind it are easier to find (`media/remaster/one-warning-before-after.jpg`). It is still a warning 3 m across around the hero: that is the leap's true reach. The lesson is the one from 86 and 91: I had called it a matter of taste without measuring it. |
-| 96 | Brows that move (critic round 30, item 1) | Five critics in a row had named Odell's brows: lowered, pinched, tight, knotted. Five trial shots, tilting his brow bones a quarter of a radian each way and lifting them 8 mm, came out the same picture. A resident's eyebrows are painted on the skin of a fitted head, and that skin followed only the skull: no brow pose in 30 rounds had ever shown on a resident. The skin under each brow now follows that brow's bone (`art/people/head.py`; `public/models/folk.glb` rebuilt), and a face turned to someone lifts its brows and raises their inner ends (`src/entities/humanoid/rig.ts`). | Yes. Odell's greeting is an open face for the first time (`media/remaster/brows-that-move-before-after.jpg`). Every resident's brows now move with effort, surprise, speech and each person's own lopsidedness, none of which had shown before; Odell, a mid-word frame and Voss were looked at, no others. |
+| 96 | Brows that move (critic round 30, item 1) | Five critics in a row had named Odell's brows: lowered, pinched, tight, knotted. Five trial shots, tilting his brow bones a quarter of a radian each way and lifting them 8 mm, came out the same picture. A resident's eyebrows are painted on the skin of a fitted head, and that skin followed only the skull: no brow pose in 30 rounds had ever shown on a resident. The skin under each brow now follows that brow's bone (`art/people/head.py`; `public/models/folk.glb` rebuilt), and a face turned to someone lifts its brows and raises their inner ends (`src/entities/humanoid/rig.ts`). | Yes. Odell's greeting is an open face for the first time (`media/remaster/brows-that-move-before-after.jpg`). Every resident's brows now move with effort, surprise, speech and each person's own lopsidedness, none of which had shown before; Odell, a mid-word frame, Voss and then ten more residents in conversation were looked at: none is broken (`media/remaster/brows-ten-residents.jpg`). |
+| 97 | A finer far land close in (critic round 30, item 4) | The critic named broad angular planes on the mountain over the Slagworks. Heights read along five bearings from that camera put the peak on the far land, 40 to 60 m outside the zone's edge: 38 m at the rim, 79 m at its summit 20 m further on. The far land's rows of vertices stood 8 m apart there, so the peak was three rows from foot to summit and its faces were single triangles. The rows are now 4 m apart, and 3.6 m along each side, for the first 100 m outside the edge (`src/world/vista/beyond.ts`). | Yes. The peak is rock with a rounded shoulder and broken faces, not a folded sheet (`media/remaster/near-peak-before-after.jpg`). About 18,000 triangles more on a mesh drawn once; the release check's frame-cost lines are the measure. Experiment 90 tried the same refinement for a different fault and it did nothing for that one; it was the right change for this. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -981,6 +982,13 @@ count since round 20 is 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4. It does not
 fall, and rounds 29 and 30, which I twice wrote off, each had a real
 fault under a complaint I had stopped reading. Step 6 is not
 passed.
+
+Also acted on: 4 (experiment 97). Left: 2, a signpost standing in
+the middle of the Plumb Heights view, which is where the path's sign
+stands; 3, the board park bowl seen from against its outer bank,
+which already carries a steel coping, worn top boards and run-up
+marks (my own probe camera, in the bank's shade at that hour); 5,
+the fight's warnings, one ring now and not two (experiment 95).
 
 ### Draw cost against the baseline (2026-12-02)
 
