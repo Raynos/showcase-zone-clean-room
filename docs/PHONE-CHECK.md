@@ -1,6 +1,6 @@
 # Phone check
 
-**State:** 2026-12-02. Owed. Nothing in round two was run on a real
+**State:** 2026-12-03. Owed. Nothing in round two was run on a real
 phone: every frame and number came from a desktop browser at 402 × 874
 with synthetic touch. This is the list to walk on the phone itself.
 
@@ -33,7 +33,7 @@ feels smooth, and where it stutters.
 | 1 | The storm beacon in a storm | Most draw calls of any view (250) |
 | 2 | Odell's close-up | Most triangles near the camera |
 | 3 | The town square at night | Lamps, wet ground, the crowd |
-| 4 | The board park at midnight | Twelve flood pools, new this round |
+| 4 | The board park at midnight | Eighteen flood pools |
 | 5 | The Titan fight | The widest camera in the game |
 | 6 | Plumb Heights looking west | The longest view |
 
@@ -54,6 +54,23 @@ feels smooth, and where it stutters.
 | 11 | Reach every ranged button | No stretch, no miss, either hand |
 | 12 | Settings, Touch, Ranged layout | Classic is the old one: compare |
 | 13 | Fire a grapple at a lit ring | You fly to it, or a small robot comes |
+| 14 | An outpost's Job Board | Fixed jobs, each paid once; no timers |
+| 15 | The Slagworks' east wall | Shelves in the rock, not one rippled face |
+| 16 | The board park at night | The centre ramp is the bright spot |
+
+## The High Workings, about ten minutes
+
+Take "The High Workings" from Ilse Marrow at Benchmark Camp (level 8)
+and follow the marker to the cliff.
+
+| # | Do this | Look for |
+|---|---|---|
+| 1 | Climb the scramble face and the ladder | Each prompt is easy to hit |
+| 2 | Load the cage in the Winding Room | You can tell why 5 tons is refused |
+| 3 | Fight up the Benches | The camera copes on the ledges |
+| 4 | Drop the load on the Counterweight | The drop's timing can be read |
+| 5 | Time the whole run | Eight to ten minutes is the aim |
+| 6 | Reload the page part way | You come back at the same stage |
 
 ## On a desktop with a mouse, one minute
 
