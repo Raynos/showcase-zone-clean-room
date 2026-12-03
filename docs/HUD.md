@@ -624,10 +624,12 @@ action. Three shapes, chosen by the screen alone:
   - *Sets*: nearest to done first, paid ones last. Each shows what it
     pays as chips (scrip, an item with its art, a title, a perk point, a
     tuning) and is one tap from its entries.
-  - *Shifts* (after hours): orders with their pay as chips, the freight
-    track as pegs on one bar, and a record card for each run: best, a
-    medal row with the par figures, the day's rule as a named chip with
-    its one line, and the week's bonus. Course medals are a table.
+  - *Shifts* (after hours): a record card for each run: best, a medal
+    row with the par figures, the next run's rule as a named chip with
+    its one line, and what the first clear pays (ticked once paid). The
+    Long Shift's card adds a bar toward its 20-wave reward. Nothing on
+    the tab counts down or says when anything resets: nothing does.
+    Course medals are a table.
   - *Trade*: Old Bram's exchange is a shop row for row, priced in cogs.
     Away from his bench the prices are dimmed and one line says why.
 - **Medals** (`common.ts`, `medal`, `medalRow`) are a ribbon and a disc

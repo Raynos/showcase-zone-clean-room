@@ -17,7 +17,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [The kill-contract board](#the-kill-contract-board)
 - [The Tally Book](#the-tally-book)
 - [Old Bram's cog exchange](#old-brams-cog-exchange)
-- [After hours: Backhaul and records](#after-hours-backhaul-and-records)
+- [After hours: the records](#after-hours-the-records)
 - [After hours: Overtime](#after-hours-overtime)
 - [After hours: the Long Shift](#after-hours-the-long-shift)
 - [The Long Shift running](#the-long-shift-running)
@@ -151,15 +151,15 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - **Why:** Brass cogs found across the zone buy kits, scrip, tunings and a title (docs/AAA-PLAN.md, Collections).
 - **Staged by:** `pn:tally-trade` in `tools/media/shots.js`.
 
-## After hours: Backhaul and records
+## After hours: the records
 
-<a href="after-hours-backhaul-p.jpg"><img src="after-hours-backhaul-p.jpg" height="180" alt="After hours: Backhaul and records, portrait 402x874"></a> <a href="after-hours-backhaul-l.jpg"><img src="after-hours-backhaul-l.jpg" height="180" alt="After hours: Backhaul and records, landscape 874x402"></a> <a href="after-hours-backhaul-d.jpg"><img src="after-hours-backhaul-d.jpg" height="180" alt="After hours: Backhaul and records, desktop 1440x900"></a>
+<a href="after-hours-backhaul-p.jpg"><img src="after-hours-backhaul-p.jpg" height="180" alt="After hours: the records, portrait 402x874"></a> <a href="after-hours-backhaul-l.jpg"><img src="after-hours-backhaul-l.jpg" height="180" alt="After hours: the records, landscape 874x402"></a> <a href="after-hours-backhaul-d.jpg"><img src="after-hours-backhaul-d.jpg" height="180" alt="After hours: the records, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book's shifts tab: the Freight track for this week (Backhaul), and the after-hours records: Training Vault best 7:12 with today's Overtime rule, week paid, the Titan's Arena times.
+- **What:** The Tally Book's shifts tab: the after-hours records: Training Vault best 7:12 with the next run's Overtime rule and its first clear paid, the Titan's Arena times, the Long Shift's best and its 20-wave reward.
 - **Where:** Tally Book, After hours; opens with the first Titan kill.
-- **Why:** Daily and weekly orders that raise robots in an ordered band to the player's level (src/systems/overtime/).
+- **Why:** Overtime and the Long Shift, each with rewards paid once per save (src/systems/overtime/).
 - **Staged by:** `pn:tally-after` in `tools/media/shots.js`.
 
 ## After hours: Overtime
@@ -168,9 +168,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault door: Start Overtime under today's rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.
+- **What:** The Training Vault door: Start Overtime under this run's rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.
 - **Where:** The vault door or the arena door after the first Titan kill.
-- **Why:** The vault or the Titan at level 20, one of four rules a day, medals against par (docs/AAA-PLAN.md, After hours).
+- **Why:** The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).
 - **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.
 
 ## After hours: the Long Shift

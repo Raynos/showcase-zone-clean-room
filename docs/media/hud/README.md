@@ -432,7 +432,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault's door choice: Start Overtime (today's rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.
+- **What:** The Training Vault's door choice: Start Overtime (this run's rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.
 - **Where:** The vault or arena door after the first Titan kill.
-- **Why:** After hours: the day's rule and the medal row (docs/AAA-PLAN.md, After hours).
+- **Why:** After hours: this run's rule and the medal row (docs/AAA-PLAN.md, After hours).
 - **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.
