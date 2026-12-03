@@ -58,6 +58,11 @@ function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz:
 }
 /** how close the hero may stand to anyone before he is eased away, metres between centres */
 const SOFT_R = 0.75;
+/**
+ * Dialogue: how far from the speaker the hero is stood, and how far in front of him the close-up's lens stays at
+ * the least, so his shoulder and whatever he carries on his back (a sword hilt, a pike, a rifle) are behind it.
+ */
+const HERO_MARK = 3.0, HERO_CLEAR = 0.7;
 function hash(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
 function makePath(pts: Array<[number, number]>): Path {
@@ -332,22 +337,22 @@ export class Npcs implements System {
       n.lineN++;
     }
     g.sfx('dialog_blip');
-    // ---- the hero's mark: never inside the speaker or on top of them. Closer than 2.3 m he steps back along
-    // the line between them to 2.3 m, where the close-up below has him just behind its lens (dissolved), unless
-    // the ground there is blocked; the cut to the close-up hides the step
+    // ---- the hero's mark: never inside the speaker or on top of them. Closer than HERO_MARK he steps back along
+    // the line between them to it, where the close-up below has him a clear step behind its lens, unless the
+    // ground there is blocked; the blend to the close-up hides the step
     // If that line is blocked (a counter, a wall, a post behind him), the next clear bearing round the speaker is
     // taken instead, nearest his own first; standing right on the speaker, he steps out in front of them.
     {
       const mx = pl.pos.x - n.x, mz = pl.pos.z - n.z, md = Math.hypot(mx, mz);
-      if (md < 2.25 && g.hooks.mountState?.() !== 'horse') {
+      if (md < HERO_MARK - 0.05 && g.hooks.mountState?.() !== 'horse') {
         const a0 = md > 0.05 ? Math.atan2(mx, mz) : n.yaw;
         _v.set(n.x, n.y + 1.0, n.z);
         for (let k = 0; k <= 12; k++) {
           const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
           _v2.set(Math.sin(a), 0, Math.cos(a));
-          const hit = g.physics.raycast(_v, _v2, 2.7, RAY_WORLD);
+          const hit = g.physics.raycast(_v, _v2, HERO_MARK + 0.4, RAY_WORLD);
           if (hit) continue;
-          const x = n.x + _v2.x * 2.3, z = n.z + _v2.z * 2.3, y = g.groundY(x, z, n.y + 1.5);
+          const x = n.x + _v2.x * HERO_MARK, z = n.z + _v2.z * HERO_MARK, y = g.groundY(x, z, n.y + 1.5);
           if (Math.abs(y - n.y) > 0.6) continue;
           pl.teleport(x, y, z, Math.atan2(-_v2.x, -_v2.z));
           break;
@@ -366,15 +371,17 @@ export class Npcs implements System {
     const eye = eyeBone ? eyeBone.getWorldPosition(_v).y : n.y + n.height * 0.9 - sit;
     let fov = 50;
     if (portrait) {
-      // a 3/4 portrait from beside the player, framed into the upper half (the sheet covers the rest)
-      const distance = 2.36, lateral = 0.45 * side;
-      fov = 42;
+      // a 3/4 portrait from beside the player, framed into the upper half (the sheet covers the rest). The lens
+      // stays a clear step in front of the hero (HERO_CLEAR), so nothing he carries on his back or shoulder can
+      // cross the speaker's face; nearer than the usual distance it widens to keep the same head and shoulders
+      const distance = clamp(d - HERO_CLEAR, 1.3, 2.36), lateral = 0.45 * side;
+      fov = (2 * Math.atan((Math.tan((21 * Math.PI) / 180) * 2.36) / distance) * 180) / Math.PI;
       this.camLook.set(n.x, eye - 0.36, n.z);
       this.camPos.set(n.x - ux * distance + rx * lateral, eye + 0.04, n.z - uz * distance + rz * lateral);
     } else {
       // landscape and desktop: head and shoulders on the left third (the choices are on the right), from a lens a
       // step in front of the hero and to his left, so the speaker's body opens toward the empty side of the frame
-      const want = 2.0, ahead = Math.max(0.35, d - want), lat = 0.5, dc = Math.hypot(d - ahead, lat);
+      const want = 2.0, ahead = Math.min(Math.max(HERO_CLEAR, d - want), Math.max(0.35, d - 1.2)), lat = 0.5, dc = Math.hypot(d - ahead, lat);
       // the same head-and-shoulders whatever the distance: about 1.5 m of the speaker down the frame
       fov = clamp((2 * Math.atan(0.74 / dc) * 180) / Math.PI, 30, 58);
       const th = Math.tan((fov * Math.PI) / 360) * g.camera.aspect, shift = 0.36 * th * dc;
