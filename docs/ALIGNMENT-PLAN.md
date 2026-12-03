@@ -8,7 +8,9 @@ done-when line holds in the running game.
 
 **State:** 2026-12-02. Done: rows 2, 3, 4, 5, 6, 8, 9, 10, 11, 13 and
 14. Partial: rows 1, 7 and 12. The remaster's stage 0 was tried and
-not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`. Rows 15 and 16 wait for a yes.
+not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`. In hand: row 15, the
+holster for row 1, the quarry dungeon of row 16, and the owner's
+decisions below.
 
 ## How to work
 
@@ -222,6 +224,41 @@ Each is a large build. None starts without a yes.
     and in fights: it moves the hero and pulls an enemy.
 16. **Two more mini dungeons.** One up in the quarry cliffs and one
     deep under the docks, so the zone uses the cube's height.
+
+## Decisions, 2026-12-02
+
+The owner's answers, asked one by one. Each is a row of work or a
+closed question.
+
+| # | Decision | State |
+|---|---|---|
+| D1 | Row 15: build it, landmark hooks (40 to 60) | In hand |
+| D2 | Row 16: the quarry cliffs dungeon first | Next |
+| D3 | Quarry dungeon: three rooms and a boss | Next |
+| D4 | Docks dungeon: show the first, then ask | Waits |
+| D5 | Row 1: a holster entry in the hold wheel | In hand |
+| D6 | New renderer: on a branch, in a worktree | In hand |
+| D7 | Renderer goal: first true frame, then terrain, sky | In hand |
+| D8 | Renderer branch is pushed; main is untouched | Standing |
+| D9 | Row 7: rework the shared cast head | Next |
+| D10 | Reshape the rock and hills round the edge | Next |
+| D11 | Row 12: Titan lift, course backs, Slagworks floor | Next |
+| D12 | Keep the new arrival spot | Closed |
+| D13 | Keep night lamps at 1.5 | Closed |
+| D14 | Keep the camera's swing as built | Closed |
+| D15 | Ranged skills 2 and 3: a board of the options | Owed |
+| D16 | The fight's target bar: a board of the options | Owed |
+| D17 | Phone pass: the owner tests; a checklist is owed | Owed |
+| D18 | Delete the unused Odell model files | Done |
+
+- **D6 to D8** are the one exception to "everything on `main`": the
+  renderer work lives on the branch `renderer-webgpu` in its own
+  worktree until the owner says merge.
+- **D3:** a climb in through the cliff, a hoist puzzle, a fight on
+  ledges and a small boss at the top, about 8 to 10 minutes.
+- **D10:** geometry only: benches, cliff bands and ledges in the
+  foothill height function and the rim. No collider changes inside
+  the zone.
 
 ## Not in this plan
 

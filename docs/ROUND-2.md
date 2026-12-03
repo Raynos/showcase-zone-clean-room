@@ -121,16 +121,8 @@ browser at phone size: draw calls within three, triangles up 1 to 4
 per cent, no new shader program (`LOOK.md`, "Draw cost against the
 baseline"). Frame rate on a phone was not measured.
 
-## What needs a decision
+## Decisions
 
-- Rows 15 and 16: start them or drop them.
-- Stage 0: fund the renderer move as its own project, or stay on
-  `WebGLRenderer`.
-- The new arrival spot and the stronger night lamps are matters of
-  taste: say if either should go back.
-- The camera now swings on its own in a tight spot once the player
-  has not steered for 0.8 s. At the Rock's bend that turns it to face
-  the hero. Say if that should be tamer.
-- The phone HUD moved Overdrive, the kit, mount and weapon swap onto
-  one seat, with a hold for the rest. Ranged skills 2 and 3 take a
-  hold.
+The owner answered every open question on 2026-12-02. They are listed
+in `ALIGNMENT-PLAN.md` under "Decisions" (D1 to D18) and the work they
+start is tracked there.
