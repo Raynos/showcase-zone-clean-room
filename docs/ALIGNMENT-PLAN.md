@@ -82,6 +82,12 @@ it paid off, and carry on by judgment where a step fails.
 7. **One face style.** Every resident is modelled to Rook's grade: no
    photo faces, no head-collar seam, crisp clothing, real hands.
    Done when: Odell, Voss and Brask side by side read as one cast.
+   **Partial, 2026-12-02.** Odell was the one resident on his own
+   photo-faced model; he now wears the cast model like everyone else,
+   so the seam and the second face style are gone
+   (`media/remaster/cast-before-after.jpg`). Still to do: the shared
+   faces and shoulders are plain in close-up, and Brask's close-up is
+   blocked by the hero (row 6).
 8. **Loading screen.** Replace the painted background with a frame of
    the running game.
    Done when: nothing before the title reads as concept art.
