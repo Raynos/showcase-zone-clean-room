@@ -29,6 +29,8 @@ export const GATE = {
   east: { x: 7, z: 0 }, west: { x: -104, z: 0 }, north: { x: -22, z: -42 }, south: { x: -22, z: 42 },
 };
 export const SPAWN = { x: -8.5, z: -4.3, yaw: -1.47 };
+/** where a new game opens: on the street west of the square in the morning sun, the clock tower and its arch ahead and the first quest giver ten metres off (the hero comes back to SPAWN after that) */
+export const ARRIVAL = { x: -30, z: 6, yaw: -Math.PI / 2 };
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number; y: number; name: string }
 /** Flattened course pads in the peaceful west. */

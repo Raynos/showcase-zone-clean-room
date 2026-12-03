@@ -35,7 +35,7 @@ import { Environment } from './world/environment';
 import { FLORA_KEEPOUT, scatterFlora } from './world/flora';
 import { Rain } from './gfx/rain';
 import { Grass } from './world/grass';
-import { BANDS, LAKE, PADS, ROCK, SPAWN, TOWN, bandAt, inTown } from './world/layout';
+import { ARRIVAL, BANDS, LAKE, PADS, ROCK, SPAWN, TOWN, bandAt, inTown } from './world/layout';
 import { Terrain } from './world/terrain';
 
 export interface System { update(dt: number, rdt: number): void }
@@ -186,7 +186,7 @@ export class Game {
     // place the player
     const d = this.state.d;
     const fresh = d.playTime < 1;
-    const at = fresh ? { x: SPAWN.x, y: this.terrain.h(SPAWN.x, SPAWN.z), z: SPAWN.z, yaw: SPAWN.yaw } : this.resolvePos(d.pos[0], d.pos[1], d.pos[2], d.yaw);
+    const at = fresh ? { x: ARRIVAL.x, y: this.terrain.h(ARRIVAL.x, ARRIVAL.z), z: ARRIVAL.z, yaw: ARRIVAL.yaw } : this.resolvePos(d.pos[0], d.pos[1], d.pos[2], d.yaw);
     this.player.teleport(at.x, at.y + 0.1, at.z, at.yaw);
     this.cameraRig.snap(this.player.yaw + Math.PI, 0.16);
     // from here on every save, periodic or not, carries the player's position
