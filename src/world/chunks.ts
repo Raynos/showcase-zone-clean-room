@@ -59,7 +59,12 @@ export const CASTER = {
 };
 
 /** Vertex colour is stored as sqrt(c / COLOR_MAX) in a byte, emission as sqrt(e / EMIT_MAX). */
-const COLOR_MAX = 2, EMIT_MAX = 6.25;
+export const COLOR_MAX = 2, EMIT_MAX = 6.25;
+/**
+ * `?gpu` (gfx/gpu): the newer renderer never reports an upload, and reads each array's type again
+ * whenever it builds a pipeline, so the CPU copies are kept and only the upload is recorded.
+ */
+const KEEP_CPU = typeof location !== 'undefined' && /[?&]gpu\b/.test(location.search);
 /** Size keys above any real size: ground-hugging slabs (never cast), then hand-built triangles. */
 const KEY_FLAT = 1e9, KEY_ALWAYS = 1e6;
 /** Glowing primitives under GLOW_CAST metres are trim (never cast) that carries GLOW_FAR times as far as its size would. */
@@ -732,7 +737,7 @@ export class Chunks {
   /** The vertex attributes of a store, each letting go of its CPU copy once the GPU has it. */
   private attributes(st: Store, cls: string) {
     const nv = st.nv;
-    const drop = (a: THREE.BufferAttribute) => a.onUpload(function (this: THREE.BufferAttribute) { (this as { array: ArrayLike<number> }).array = new Uint8Array(0); });
+    const drop = (a: THREE.BufferAttribute) => KEEP_CPU ? a : a.onUpload(function (this: THREE.BufferAttribute) { (this as { array: ArrayLike<number> }).array = new Uint8Array(0); });
     // Leaves stay in float (the wind moves them in metres, in the vertex shader), and so do the interiors, whose
     // meshes are handled by name.
     const snapped = st.leaf || cls === 'named' ? null : snap(st.P, nv, cls === 'far');
@@ -795,7 +800,7 @@ export class Chunks {
     geo.setAttribute('aAO', a.ao);
     // (the CPU copy is only there to be uploaded: it is let go as soon as the GPU has it)
     geo.setIndex(new THREE.BufferAttribute(I, 1).onUpload(function (this: THREE.BufferAttribute) {
-      (this as { array: ArrayLike<number> }).array = new Uint8Array(0);
+      if (!KEEP_CPU) (this as { array: ArrayLike<number> }).array = new Uint8Array(0);
       cell.uploaded = true;
     }));
     geo.boundingBox = box;

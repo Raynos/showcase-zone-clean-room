@@ -46,6 +46,8 @@ const _v = new THREE.Vector3();
 
 export class Game {
   renderer!: Renderer;
+  /** `?gpu`: the WebGPURenderer path (gfx/gpu), which then draws every frame in place of `renderer` */
+  gpu: import('./gfx/gpu').GpuView | null = null;
   scene = new THREE.Scene();
   /** far plane: the zone is 500 m square, so nothing in it is ever further than its 735 m diagonal; the sky dome sits at 0.9 of this */
   camera = new THREE.PerspectiveCamera(60, 1, 0.3, 840);
@@ -212,7 +214,9 @@ export class Game {
     // warm the shaders before the first visible frame
     this.cameraRig.update(0.016, this.player.pos, { lookX: 0, lookY: 0, zoom: 0, moveHeading: null, speed: 0 });
     this.env.update(0.016, this.camera, this.player.pos, this.renderer);
-    try { this.renderer.gl.compile(this.scene, this.camera); } catch { /* optional */ }
+    // `?gpu`: the static world is drawn by three's WebGPURenderer instead (gfx/gpu, docs/RENDERER-PORT.md)
+    if (params.has('gpu')) this.gpu = await (await import('./gfx/gpu')).GpuView.create(this);
+    else try { this.renderer.gl.compile(this.scene, this.camera); } catch { /* optional */ }
     this.last = performance.now();
     performance.mark('cratefall-ready');
     this.started = true;
@@ -566,7 +570,7 @@ export class Game {
     this.chunks.update(this.camera, this.renderer.height * this.renderer.pixelRatio, this.renderer.quality.viewDist);
     this.mirror.render(this.renderer.gl, this.scene, this.camera, Math.floor(this.renderer.width * this.renderer.pixelRatio), Math.floor(this.renderer.height * this.renderer.pixelRatio));
     this.farCull.hide(this.scene, this.camera, this.renderer.height * this.renderer.pixelRatio);
-    this.renderer.render(this.scene, this.camera, rdt);
+    if (this.gpu) this.gpu.render(rdt); else this.renderer.render(this.scene, this.camera, rdt);
     this.farCull.show();
     inp.endFrame();
   }
