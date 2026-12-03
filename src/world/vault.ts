@@ -17,7 +17,8 @@ import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import type { InteriorLook } from './environment';
 import { PAL, VAULT, VAULT_PORTAL } from './layout';
-import { cloth, crate, pixelText } from './props';
+import { barrel, bench, cloth, crate, gear, hayBale, pipeRun, pixelText, sack, workbench } from './props';
+import { addPool } from '../gfx/lighting';
 import { addEmitter } from '../systems/emitters';
 import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics/exam';
 
@@ -48,22 +49,33 @@ function stoneArch(g: Geo, rx: number, rise: number, spring: number, depth: numb
 }
 
 /** A shielded glass lamp under a pitched hood, against the wall in local XY. */
-function wallLamp(g: Geo, x: number, y: number, z: number, yaw: number) {
+function wallLamp(g: Geo, x: number, y: number, z: number, yaw: number, color = 0xffcd85, emit = 0.90) {
   g.at(x,y,z,yaw,()=>{
     g.box(0.55,0.93,0.26,{at:[0,0,-0.03],color:CAST_IRON,layer:T.METAL});
-    g.cyl(0.28,0.20,0.66,6,{at:[0,0,0.22],color:0xffcd85,emit:0.90});
+    g.cyl(0.28,0.20,0.66,6,{at:[0,0,0.22],color,emit});
     g.cyl(0.16,0.43,0.28,6,{at:[0,0.45,0.22],color:BRONZE,layer:T.METAL});
     g.cyl(0.26,0.16,0.16,6,{at:[0,-0.40,0.22],color:CAST_IRON,layer:T.METAL});
     for(const side of [-1,1]) g.box(0.04,0.66,0.04,{at:[side*0.16,0,0.39],color:CAST_IRON,layer:T.METAL});
   });
 }
 
-function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, doors: RoomDoor[], o: { floor?: number } = {}) {
+/**
+ * What one chamber is built of and lit by. The four chambers share a plan (piers, a barrel vault,
+ * wall lamps) and differ in this: the receiving hall and the examination hall are dressed limestone
+ * under warm lamps, the logic chamber is cold slate under blue-white lamps, the combat chamber is
+ * sooty red brick under ember lamps, the ascent is a cast shaft under green signal lamps.
+ */
+interface RoomStyle { floor?: number; wall?: number; wallLayer?: number; pier?: number; soffit?: number; soffitLayer?: number; lamp?: number; lampEmit?: number }
+const LOGIC_STYLE: RoomStyle = { floor: 0x8c949b, wall: 0x8793a0, pier: 0x98a4ae, soffit: 0x66707c, lamp: 0xa9e2ff, lampEmit: 1.3 };
+const COMBAT_STYLE: RoomStyle = { floor: 0x99938a, wall: 0xa0664f, wallLayer: T.REDBRICK, pier: 0x77695c, soffit: 0x6a5446, lamp: 0xff8d3a, lampEmit: 1.4 };
+const ASCENT_STYLE: RoomStyle = { wall: 0x79807c, wallLayer: T.CONCRETE, pier: 0x626866, soffit: 0x59605d, lamp: 0x9df0c4, lampEmit: 1.3 };
+
+function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number, y: number, h: number, doors: RoomDoor[], o: RoomStyle = {}) {
   const w=x1-x0, d=z1-z0, cx=(x0+x1)/2, cz=(z0+z1)/2, th=1.6;
   g.box(w+th*2,1.2,d+th*2,{at:[cx,y-0.6,cz],color:BASALT,layer:T.CONCRETE,col:true,uvScale:0.4});
   flagFloor(g,x0,x1,z0,z1,y,o.floor??0x998f80);
   const wall = (x:number,z:number,sw:number,sd:number,py=y,ph=h) => {
-    g.box(sw,ph,sd,{at:[x,py+ph/2,z],color:LIMESTONE,layer:T.BRICK,col:true,grad:0.71,uvScale:0.29});
+    g.box(sw,ph,sd,{at:[x,py+ph/2,z],color:o.wall??LIMESTONE,layer:o.wallLayer??T.BRICK,col:true,grad:0.71,uvScale:0.29});
   };
   const rise=Math.min(h*0.31,w*0.22), spring=h-rise-0.60;
   const bays=Math.max(2,Math.round(d/8.5));
@@ -74,10 +86,10 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
     g.box(0.32,0.19,d,{at:[face-side*0.13,y+1.02,cz],color:0x9f988c,layer:T.CONCRETE});
     for(let i=0;i<bays;i++){
       const z=z0+(i+0.5)*d/bays;
-      g.box(0.65,spring,0.84,{at:[face-side*0.28,y+spring/2,z],color:0xa8a08e,layer:T.BRICK,uvScale:0.34,grad:0.72});
+      g.box(0.65,spring,0.84,{at:[face-side*0.28,y+spring/2,z],color:o.pier??0xa8a08e,layer:T.BRICK,uvScale:0.34,grad:0.72});
       g.box(0.91,0.54,1.15,{at:[face-side*0.31,y+0.28,z],color:BASALT,layer:T.CONCRETE});
       g.box(0.91,0.32,1.1,{at:[face-side*0.31,y+spring-0.13,z],color:0xc3bba7,layer:T.CONCRETE});
-      wallLamp(g,face-side*0.57,y+Math.min(3.65,spring-0.75),z,-side*Math.PI/2);
+      wallLamp(g,face-side*0.57,y+Math.min(3.65,spring-0.75),z,-side*Math.PI/2,o.lamp,o.lampEmit);
     }
   }
   for(const side of ['n','s'] as const){
@@ -111,13 +123,41 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
     const arc:Array<[number,number]>=[];
     for(let i=0;i<=14;i++){const a=i*Math.PI/14;arc.push([w/2*Math.cos(a),rise*Math.sin(a)]);}
     arc.push([-w/2, rise+0.8],[w/2,rise+0.8]);
-    roof.extrude(arc,d+0.14,{color:0x887e6d,layer:T.REDBRICK,uvScale:0.29,col:'none'});
+    roof.extrude(arc,d+0.14,{color:o.soffit??0x887e6d,layer:o.soffitLayer??T.REDBRICK,uvScale:0.29,col:'none'});
   });
   for(let i=0;i<bays;i++){
     const z=z0+(i+0.5)*d/bays;
     roof.at(cx,y,z,0,()=>stoneArch(roof,w/2-0.57,rise,spring,0.76,0.52));
   }
 }
+/**
+ * A hung ring of lamps over the middle of a chamber: an iron hoop on three chains, a lamp at every
+ * spoke. Its pool on the floor is baked from the ring's own height. Local floor is the builder's.
+ */
+function corona(g: Geo, x: number, y: number, z: number, R: number, hang: number, color: number, n = 8) {
+  g.torus(R, 0.07, 6, 28, { at: [x, y, z], rot: [Math.PI / 2, 0, 0], color: CAST_IRON, layer: T.METAL, col: 'none' });
+  g.torus(R * 0.55, 0.045, 5, 20, { at: [x, y + 0.5, z], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL, col: 'none' });
+  for (let i = 0; i < n; i++) {
+    const a = i * TAU / n, cx = x + R * Math.cos(a), cz = z + R * Math.sin(a);
+    g.cyl(0.11, 0.08, 0.3, 6, { at: [cx, y - 0.24, cz], color, emit: 1.5, col: 'none' });
+    g.cyl(0.15, 0.05, 0.12, 6, { at: [cx, y - 0.03, cz], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    if (i % 2 === 0) g.tube([[cx, y, cz], [x + R * 0.55 * Math.cos(a), y + 0.5, z + R * 0.55 * Math.sin(a)]], 0.022, 4, { color: CAST_IRON, layer: T.METAL, col: 'none' });
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = i * TAU / 3 + 0.4, cx = x + R * 0.55 * Math.cos(a), cz = z + R * 0.55 * Math.sin(a);
+    g.box(0.035, hang, 0.035, { at: [cx, y + 0.5 + hang / 2, cz], color: CAST_IRON, layer: T.METAL, col: 'none' });
+  }
+  const c = new THREE.Color(color);
+  addPool(X + x, Y + y, z, c.r, c.g, c.b, 8, 20);
+}
+/** A long banner on a side wall (`side` -1 west, 1 east), hung from a bronze rail at height `top`. */
+function wallBanner(g: Geo, face: number, side: number, top: number, z: number, len: number, color: number, emblem = 0xc7a875) {
+  g.at(face - side * 0.42, top, z, -side * Math.PI / 2, () => {
+    g.box(2.14, 0.16, 0.41, { color: BRONZE, layer: T.METAL, col: 'none' });
+    cloth(g, len, 1.82, color, 'banner', 0, emblem);
+  });
+}
+
 function platMesh(w: number, d: number, trim: number = 0xba9d68, way?: ShuttleWay): THREE.Mesh {
   const g = new Geo();
   g.box(w, 0.5, d, { at: [0, -0.25, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, bevel: 0.06 });
@@ -145,7 +185,20 @@ export function build(game: Game) {
     g.at(0,0,61.6,0,()=>vaultApproachPortal(g,1.6,'CHAMBER 1  LOGIC'));
     g.at(0,0,58.4,Math.PI,()=>vaultApproachPortal(g,1.6,'RECEIVING HALL'));
     // -------- chamber 1: logic plates --------
-    room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5, sharedArch: true }, { side: 'n', w: 5, h: 5 }]);
+    room(g, roof, -12, 12, 30, 60, 0, 9, [{ side: 's', w: 5, h: 5, sharedArch: true }, { side: 'n', w: 5, h: 5 }], LOGIC_STYLE);
+    // the regulator's own room: a lamp ring round its head, each plate's colour hung on the wall beside
+    // it, the works' gearing on the end walls, and the examiners' benches under the lamps
+    corona(g, 0, 7.05, 45, 2.5, 1.2, 0xa9e2ff);
+    PLATE_POS.forEach(([px, pz], i) => wallBanner(g, Math.sign(px) * 12, Math.sign(px), 6.4, pz + (pz > 45 ? 1.3 : -1.3), 4.3, PLATE_COL[i], 0xe8e2d0));
+    for (const sx of [-1, 1]) {
+      g.at(sx * 8.6, 4.6, 59.55, 0, () => { g.rotateX(Math.PI / 2); gear(g, 1.5, 14, 0.2, 0xb5935a, { spokes: true }); });
+      g.at(sx * 6.4, 5.5, 59.55, 0, () => { g.rotateX(Math.PI / 2); gear(g, 0.8, 9, 0.2, 0x9c8053); });
+      g.at(sx * 8.4, 4.8, 30.45, 0, () => { g.rotateX(Math.PI / 2); gear(g, 1.25, 12, 0.2, 0xb5935a, { spokes: true }); });
+      g.at(sx * 11.1, 0, 33.6, -sx * Math.PI / 2, () => workbench(g, 2.4));
+      g.at(sx * 11.3, 0, 56.4, -sx * Math.PI / 2, () => bench(g, 2.2));
+      // the regulator's air line runs the length of the wall under the lamps
+      g.at(sx * 11.55, 2.35, 30.3, -Math.PI / 2, () => pipeRun(g, 29.4, 0.09, 0x8a7a55));
+    }
     // central pylon
     regulator(g,45);
     // Differential regulator. The four rods meet their respective indicator on the central shaft.
@@ -170,7 +223,19 @@ export function build(game: Game) {
     });
     g.push().translate(0, 7.6, 30.9); pixelText(g, 'CHAMBER 2  COMBAT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 2: combat --------
-    room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], { floor: 0x99938a });
+    room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], COMBAT_STYLE);
+    // the pit: raked sand inside the ring under a ring of fire lamps, black and gold colours on the walls,
+    // and what a drill hall keeps against them (bales, sandbags, water butts). Nothing here has a
+    // collider: the fight has the whole floor.
+    g.cyl(4.42, 4.42, 0.05, 36, { at: [0, 0.045, 9], color: 0x9c8a6c, layer: T.SAND, uvScale: 0.5, col: 'none' });
+    corona(g, 0, 7.4, 9, 3.4, 1.6, 0xff8d3a, 10);
+    for (const sx of [-1, 1]) {
+      for (const bz of [-3.2, 4.6, 13.4, 21.2]) wallBanner(g, sx * 14, sx, 7.2, bz, 4.6, 0x2b2623, 0xd8b673);
+      hayBale(g, { x: sx * 12.9, z: 24.3, ry: 0.2 * sx, col: false }); hayBale(g, { x: sx * 12.7, z: 22.6, ry: 1.4, col: false }); hayBale(g, { x: sx * 12.85, y: 0.55, z: 23.6, ry: 0.5, col: false });
+      for (let i = 0; i < 4; i++) sack(g, 1, { x: sx * (13.1 - (i % 2) * 0.55), z: -6.3 + i * 0.5, y: i > 1 ? 0.32 : 0 });
+      barrel(g, 1, { x: sx * 13.0, z: -4.3, col: false }); barrel(g, 0.9, { x: sx * 12.2, z: -6.9, col: false });
+      g.at(sx * 13.35, 0, 9, -sx * Math.PI / 2, () => bench(g, 2.6));
+    }
     // thresholds: two rooms' end walls stand 0.8 m apart, and the floor slabs stop at the walls, so
     // each doorway had a 5 x 0.8 m slot the hero's capsule (0.72 m across) could drop through
     // (QA 2026-11-26: walking south at x 199.9, the hero sank at z 28.2 and fell to y -260)
@@ -183,7 +248,15 @@ export function build(game: Game) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
     g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 3: the ascent shaft --------
-    room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP, sharedArch:true }]);
+    room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP, sharedArch:true }], ASCENT_STYLE);
+    // the shaft: hoist chains hang its full height and the stores for the lift stand at its foot
+    for (const [cx, cz, len] of [[-3.5, -30, 13], [2.5, -20, 16], [7.2, -17.5, 10], [-7.5, -33, 8]] as const) {
+      g.box(0.05, len, 0.05, { at: [cx, UP + 8.2 - len / 2, cz], color: CAST_IRON, layer: T.METAL, col: 'none' });
+      g.torus(0.16, 0.035, 5, 10, { at: [cx, UP + 8.2 - len - 0.12, cz], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    }
+    for (const [cx, cz, n] of [[8.7, -14.2, 2], [-8.6, -30.5, 2], [8.6, -39.6, 1]] as const) for (let i = 0; i < n; i++)
+      crate(g, 1.1, { x: cx, y: i * 1.1, z: cz, ry: cx * 0.3 + i * 0.5, color: i % 2 ? 0x8a8f7c : PAL.crate, alt: i % 2 === 0, col: false });
+    barrel(g, 1, { x: 7.4, z: -13.6, color: 0x5d6b63, col: false }); barrel(g, 1, { x: -8.9, z: -28.6, color: 0x5d6b63, col: false });
     const ledge = (x0: number, x1: number, z0: number, z1: number, h: number, sup = true) => {
       const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       g.box(w, 0.5, d, { at: [cx, h - 0.25, cz], color: PAL.slate, layer: T.PLATE, col: true, uvScale: 0.35, bevel: 0.05 });

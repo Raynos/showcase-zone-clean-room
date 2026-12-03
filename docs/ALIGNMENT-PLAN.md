@@ -7,7 +7,7 @@ build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
 **State:** 2026-12-02. Done: rows 2, 8, 9, 10, 11, 13 and 14. Partial:
-rows 1 and 7. In hand: rows 3 and 4 (colliders, stale state) and row 5
+rows 1, 7 and 12. In hand: rows 3 and 4 (colliders, stale state) and row 5
 (phone HUD). The remaster's stage 0 was tried and not adopted
 (`LOOK.md`). Rows 15 and 16 wait for a yes.
 
@@ -138,6 +138,15 @@ it paid off, and carry on by judgment where a step fails.
     shape and dressing. The Titan lift, the Slagworks floor, the
     hoverboard park and the course backs are dressed toward the town's
     density.
+    **Partial, 2026-12-02.** The vault's chambers no longer repeat:
+    the logic chamber is cold slate under a blue-white lamp ring with
+    each plate's colour hung beside it, the combat chamber is red
+    brick under ember lamps with a sand ring, bales and sandbags, the
+    ascent is a green-lit cast shaft with hoist chains and stores
+    (`src/world/vault.ts`, `media/remaster/vault-rooms-before-after.jpg`).
+    The rooms keep their plans; nothing added has a collider on the
+    fight floor. Open: the Titan lift, the Slagworks floor, the
+    hoverboard park, the course backs.
 13. **An ending that lands.** Handing in Cratefall plays a zone-complete
     card with fanfare and the run's numbers, with Rook standing clear
     of Brask.
