@@ -61,9 +61,10 @@ done-when line holds in the running game.
 
 ## 2. The look the remaster cost
 
-**Held.** Rows 7 to 12 overlap the graphics remaster (`REMASTER.md`),
-which rebuilds every asset in code once the owner starts it. They wait
-for his word on which of the two carries them.
+**Graphics rows follow the remaster manual.** Rows 7 to 12 are
+graphics work. Build each one the way `REMASTER-MANUAL.md` says, through
+the `remaster-room` skill and this room's `REMASTER.md`, never as a
+one-off patch on the old render path.
 
 7. **One face style.** Every resident is modelled to Rook's grade: no
    photo faces, no head-collar seam, crisp clothing, real hands.
