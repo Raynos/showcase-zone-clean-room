@@ -99,6 +99,13 @@ export const ARENA = { x: 80, y: -180, z: -140, r: 62 };
  */
 export const WORKINGS = { x: 128, y: 150, z: 0 };
 export const WORKINGS_MOUTH = { x: 123.4, y: 21, z: 90, foot: { x: 134, z: 88 }, bench: 13.5 };
+/**
+ * The Drowned Locks: the dock dungeon 60 m under the Pallet Docks (x 56..116, y -65..-42, z 102..216). Its way in
+ * is Culvert Nine, the docks' drainage outfall in the foot of the band's north ridge east of Berth Nine: a headwall
+ * with a penstock gate, wound up from the top of the wall (a ladder up its east end).
+ */
+export const LOCKS = { x: 70, y: -60, z: 0 };
+export const LOCKS_OUTFALL = { x: 97, z: 95.6, sill: 0.6, top: 6.4, ladderX: 102.6 };
 /** The masonry and the daylight projection share the test hall's aperture dimensions. */
 export const HALL_GLAZING = { bays:32, wall:59, roof:50, halfWidth:4.12, spring:39, sill:32.6 };
 
