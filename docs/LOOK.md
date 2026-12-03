@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-two experiments by judgment |
-| 6. Blind critic | twenty-three rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-five experiments by judgment |
+| 6. Blind critic | twenty-four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -161,6 +161,9 @@ phone size without being told where to look.
 | 80 | Beds painted further out (critic round 23, item 4) | The far land's painted shelves, joints and fractures fade out 110 to 210 m beyond the zone's edge; tried 210 to 340 m, in case the peak over the works stood past them. | No. The peak did not change: it already carries them. Reverted. |
 | 81 | A smile for a greeting (critic round 23, item 1) | Tried lifting and widening the mouth corners at three strengths for a speaker who has just said a welcome. The corner bones move 13 mm of skin, so past a millimetre or two the lip pinches to a point and shows its red inside. Tried giving the corners the cheek beside them (wider weights, the residents' model rebuilt): the pinch was the same. | No. Reverted, model and all. With 79, every pose lever on this face is now spent: brows and jaw work, lids open a gap, corners pinch. A face that can smile is a new face rig. |
 | 82 | Corner bones on the real corners (after 81) | The pinch in 81 was measured. The fitted head's mouth is wider than the skeleton's: its corners are 43 mm out, and the corner bones were weighted round 33 mm, so they took hold of the lips a centimetre inside the corners. That is why every lifted corner since experiment 35 was a pinched lip. The residents' corner bones now hold the real corners and carry the cheek beside and above them (`art/people/head.py`, `anatomy.py`; `public/models/folk.glb` rebuilt), and a resident with someone in front of them smiles as far as their nature goes (`src/entities/humanoid/rig.ts`). | Yes. Odell greets with a smile that lifts his cheeks (`media/remaster/real-corners-before-after.jpg`). 81's "every lever is spent" was wrong about the corners. Enlarged, the corners still come to a small point. Every resident's mouth moves differently now; the hero and adventurers are unchanged. |
+| 83 | Glass drums, not stripes (critic round 24, item 4) | Each of the regulator's bands was one flat colour out to the edge of the housing, which flattened the cylinder. The glass is now brightest where it faces the viewer and along its middle, and falls off toward the drum's edge and the rims (`src/world/vault.ts`). | Partly. The bands turn with the machine (`media/remaster/drum-glass-before-after.jpg`; the machine lights a different band in each shot). A fall-off by angle, not light traced through glass. |
+| 84 | The cheek bone lifts with the smile (critic round 24, item 1) | The critic wanted the cheeks to lift into the lower lids. Tried raising the face's one cheek bone with the smile, at three strengths. | No. Nothing moved: on the residents' fitted head that bone holds almost no skin. Reverted. |
+| 85 | The west's cliffs keep their beds (critic round 24, item 5) | Taking level blocks off ground steeper than 45 degrees was right for the east's mountains, which are themselves cut into ledges, and wrong for the west's cliffs, which are one surface: without the blocks the face over the lock-up was its painted joints, all one size. The rule now holds only in the east half (`src/world/flora.ts`). | Partly. The lock-up cliff has its large blocks again (`media/remaster/west-beds-before-after.jpg`), and the riding course's cliff some of its beds. The Slagworks, Plumb Heights and the board park are unchanged. It puts back what an earlier experiment took. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -773,6 +776,31 @@ set beside the accepted ones. Nothing is broken. Two differ in their
 rock: the cliff behind the riding course has lost its dark beds and
 is a plain banded face, and the Slagworks mountain at dusk shows its
 ledges.
+
+### Blind critic, round 24 (2026-12-03)
+
+The rounds were taken up again after experiment 82 found a real
+fault in the residents' mouths. The same twelve cameras and prompt,
+a fresh critic. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A shallow grin the cheeks do not join | Yes, doll eyes |
+| 2 | Board park bowl | The ramp broadside, a wall of planks | No |
+| 3 | Crate Fields fight | The ring spans the foreground; robot lost | No |
+| 4 | Vault, logic | Each band one strip of colour; flat cylinder | Yes, one colour |
+| 5 | Physics yard, night | The cliff's bumps are all one size | Yes, one-size noise |
+
+Best two, a twenty-fourth time: the town gate at night and the storm
+beacon.
+
+What moved: the Slagworks cliff is off the list, and Odell is seen
+to smile. Two frames that had been clean came back: the regulator
+(named for its unlit rims in round 22, for flat glass now) and the
+cliff over the lock-up (last named in round 12).
+Acted on: 4 (experiment 83) and 5 (experiment 85: that cliff had
+lost its large blocks to the rule that fixed the Slagworks). Item 1
+was tried (experiment 84) and reverted. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

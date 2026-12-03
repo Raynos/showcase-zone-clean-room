@@ -505,8 +505,17 @@ export class Vault implements System {
       const {tread,glass}=pressureTread(i,PLATE_COL[i]);
       tread.position.set(X+px,Y+.135,pz);
       this.group.add(tread); this.treads.push(tread); this.plateGlow.push(glass);
-      const lens=new THREE.Mesh(new THREE.CylinderGeometry(1.073,1.073,.34,32,1,true),
-        new THREE.MeshBasicMaterial({color:PLATE_COL[i]}));
+      // (a drum of lit glass is not one flat colour: it is brightest where it faces you and along its middle, and
+      // falls off toward the edge of the drum and the rims that hold it, or it is a stripe painted on a cylinder)
+      const glassMat = new THREE.MeshBasicMaterial({color:PLATE_COL[i]});
+      glassMat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vDrum;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDrum = vec2(normalize(normalMatrix * vec3(position.x, 0.0, position.z)).z, position.y / 0.17);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vDrum;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= (0.4 + 0.6 * smoothstep(0.0, 0.8, vDrum.x)) * (1.0 - 0.3 * vDrum.y * vDrum.y);');
+      };
+      glassMat.customProgramCacheKey = () => 'vault-drum-glass';
+      const lens=new THREE.Mesh(new THREE.CylinderGeometry(1.073,1.073,.34,32,1,true), glassMat);
       lens.position.set(X,Y+1.73+i*.78,45); this.group.add(lens); this.lamps.push(lens);
     });
     // the bands' light on what stands under them: the plinth's shoulder and a ring of floor, fading outward.

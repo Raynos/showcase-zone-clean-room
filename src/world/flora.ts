@@ -226,8 +226,10 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
         const footprint = (large ? 3.2 : 2.7) * big;
         if (!freeGround(px, pz, footprint) || keptOut(px, pz, footprint)) continue;
         // (a bed lies level: on ground steeper than 45 degrees one end is buried and the other stands out of the
-        // face as a blade)
-        if (large && slope > 0.3) continue;
+        // face as a blade. That holds in the east half, where the mountains are themselves cut into ledges
+        // (ledges.ts). The west's cliffs are one surface, and these blocks are the only middle scale they have:
+        // without them a face is its painted joints, all one size)
+        if (large && slope > 0.3 && px > 34) continue;
         const g = chunks.solid(px, pz);
         if (large) {
           const bedded = onRidge && px < 132 && Math.abs(pz) < 95;
