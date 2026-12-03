@@ -13,7 +13,7 @@ before and after and one line here saying whether it did.
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and one experiments by judgment |
-| 6. Blind critic | thirty-three rounds run, not passed (below) |
+| 6. Blind critic | thirty-four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -1060,6 +1060,28 @@ list; the night yard's floor has not changed since round 12 and was
 last named in round 9. Acted on: 2 (experiment 101). The count
 since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4. Step 6 is
 not passed.
+
+### Blind critic, round 34 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list, counting Odell, which it files as
+"related to doll eyes, but the mouth gives it away".
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A hard lower lip, cheeks hardly crease | Yes, nearly |
+| 2 | Crate Fields fight | The ring hides the mite that cast it | No |
+| 3 | Plumb Heights | Two uprights out of the top edge | No |
+| 4 | Slagworks | The same vat rim at the same height | Yes, copies |
+| 5 | Board park bowl | The lip uniformly sharp and dark | Yes, edges |
+
+Best two, a thirty-fourth time: the town gate at night and the storm
+beacon.
+
+Odell's eyes and brows are not named; his complaint has moved to the
+form of his mouth. The ten residents looked at after experiment 101
+are sound. The count since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3,
+4, 2, 2, 4, 3. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
