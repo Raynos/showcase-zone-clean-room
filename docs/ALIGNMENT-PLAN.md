@@ -398,6 +398,9 @@ closed question.
   - D4: the docks dungeon is started once the quarry one is in,
     without the "show, then ask" stop.
   - Row 7 marked done on the builder's judgment (see the row).
+  - The sword and spear camera leans to show the opponent against
+    two robots as well as one (`LOOK.md`, experiment 32). It changes
+    how those fights feel.
 - **Checks run overnight, 2026-12-03.** After the ranged layout, the
   calendar cut and the ledges, the room's bot played a fresh save for
   45 minutes with touch input only: level 8, twelve quests handed in,

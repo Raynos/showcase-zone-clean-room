@@ -111,9 +111,20 @@ function room(g: Geo, roof: Geo, x0: number, x1: number, z0: number, z1: number,
     if(w>=22){
       for(const s of [-1,1]){
         const x=cx+s*(door.w/2+sw*0.48), hanger=y+dy+Math.min(door.h+1.35,h-dy-0.6);
-        g.at(x,hanger,trimZ+face*0.37,side==='n'?0:Math.PI,()=>{
+        // a door is not flanked by a matched pair: the room's colour hangs on one side, the orders board on the other
+        if (s === (side==='n' ? 1 : -1)) g.at(x,hanger,trimZ+face*0.37,side==='n'?0:Math.PI,()=>{
           g.box(2.14,0.16,0.41,{color:BRONZE,layer:T.METAL});
           cloth(g,Math.min(4.05,hanger-y-0.6),1.82,dy>0?0x35444a:0x764a36,'banner',0,0xc7a875);
+        });
+        else g.at(x,y+dy,trimZ+face*0.2,side==='n'?0:Math.PI,()=>{
+          g.box(1.9,1.4,0.07,{at:[0,2.25,0],color:0x5d4a34,layer:T.TIMBER,col:'none'});
+          g.box(1.66,1.16,0.03,{at:[0,2.25,0.04],color:0x3a3027,layer:T.PLANKS,col:'none',uvScale:0.8});
+          for(const [sx,sy,sw2,sh,tilt] of [[-0.48,2.42,0.5,0.66,0.03],[0.12,2.36,0.56,0.74,-0.02],[0.58,2.02,0.34,0.42,0.05],[-0.5,1.9,0.44,0.3,-0.04]] as const){
+            g.box(sw2,sh,0.012,{at:[sx,sy,0.062],rot:[0,0,tilt],color:0xe6dcc4,layer:T.FLAT,col:'none'});
+            for(let i=0;i<Math.floor(sh/0.11)-1;i++)g.box(sw2*0.74,0.02,0.006,{at:[sx,sy+sh*0.32-i*0.1,0.07],rot:[0,0,tilt],color:0x4b453c,layer:T.FLAT,col:'none'});
+          }
+          g.box(0.5,0.34,0.3,{at:[-1.3,3.05,0.16],color:BRONZE,layer:T.METAL,col:'none',bevel:0.03});
+          g.box(0.34,0.22,0.2,{at:[-1.3,3.0,0.2],color:0xffc27a,emit:1.5,col:'none'});
         });
       }
     }
@@ -234,13 +245,51 @@ export function build(game: Game) {
       g.cyl(r, r * 1.15, 0.022, 9, { at: [d * Math.cos(a), 0.064, 9 + d * Math.sin(a)], color: i % 3 ? 0x6c655b : 0x605a52, layer: T.SAND, uvScale: 0.5, col: 'none' });
     }
     corona(g, 0, 7.4, 9, 3.4, 1.6, 0xff8d3a, 10);
-    for (const sx of [-1, 1]) {
-      for (const bz of [-3.2, 4.6, 13.4, 21.2]) wallBanner(g, sx * 14, sx, 7.2, bz, 4.6, 0x2b2623, 0xd8b673);
-      hayBale(g, { x: sx * 12.9, z: 24.3, ry: 0.2 * sx, col: false }); hayBale(g, { x: sx * 12.7, z: 22.6, ry: 1.4, col: false }); hayBale(g, { x: sx * 12.85, y: 0.55, z: 23.6, ry: 0.5, col: false });
-      for (let i = 0; i < 4; i++) sack(g, 1, { x: sx * (13.1 - (i % 2) * 0.55), z: -6.3 + i * 0.5, y: i > 1 ? 0.32 : 0 });
-      barrel(g, 1, { x: sx * 13.0, z: -4.3, col: false }); barrel(g, 0.9, { x: sx * 12.2, z: -6.9, col: false });
-      g.at(sx * 13.35, 0, 9, -sx * Math.PI / 2, () => bench(g, 2.6));
-    }
+    // the two long walls are not a pair. West: the hall's four colours, the bales, the sandbags and the bench the
+    // waiting sit on. East: the armourer's side, with two colours, two racks of drill spears, a tally of bouts
+    // chalked on a board, the grindstone bench and the crated stock.
+    for (const bz of [-3.2, 4.6, 13.4, 21.2]) wallBanner(g, -14, -1, 7.2, bz, 4.6, 0x2b2623, 0xd8b673);
+    for (const bz of [4.6, 21.2]) wallBanner(g, 14, 1, 7.2, bz, 4.6, 0x2b2623, 0xd8b673);
+    hayBale(g, { x: -12.9, z: 24.3, ry: -0.2, col: false }); hayBale(g, { x: -12.7, z: 22.6, ry: 1.4, col: false }); hayBale(g, { x: -12.85, y: 0.55, z: 23.6, ry: 0.5, col: false });
+    for (let i = 0; i < 4; i++) sack(g, 1, { x: -(13.1 - (i % 2) * 0.55), z: -6.3 + i * 0.5, y: i > 1 ? 0.32 : 0 });
+    barrel(g, 1, { x: -13.0, z: -4.3, col: false }); barrel(g, 0.9, { x: -12.2, z: -6.9, col: false });
+    g.at(-13.35, 0, 9, Math.PI / 2, () => bench(g, 2.6));
+    for (const [rz, n] of [[-3.2, 5], [13.4, 4]] as const) g.at(13.55, 0, rz, -Math.PI / 2, () => {
+      // a rack: two posts, two rails, the spears stood in it butt down and leaning on the top rail
+      for (const px of [-1.5, 1.5]) g.box(0.14, 2.5, 0.14, { at: [px, 1.25, 0], color: 0x6f5639, layer: T.TIMBER, col: 'none' });
+      for (const ry of [0.5, 2.2]) g.box(3.2, 0.1, 0.12, { at: [0, ry, 0.06], color: 0x6f5639, layer: T.TIMBER, col: 'none' });
+      for (let i = 0; i < n; i++) {
+        const sx = -1.1 + (i * 2.2) / (n - 1) + (i % 2) * 0.07, lean = 0.06 + (i % 3) * 0.015;
+        g.cyl(0.024, 0.028, 3.3, 6, { at: [sx, 1.66, 0.3 - lean * 1.6], rot: [-lean, 0, (i % 2 ? 1 : -1) * 0.012], color: 0xb39a6c, layer: T.TIMBER, col: 'none' });
+        g.cyl(0.0, 0.05, 0.3, 6, { at: [sx, 3.44, 0.3 - lean * 3.4], rot: [-lean, 0, 0], color: 0x9aa0a4, layer: T.METAL, col: 'none' });
+      }
+    });
+    g.at(13.5, 0, 9, -Math.PI / 2, () => {
+      // the tally board: a slate in an oak frame, the bouts chalked in fives, this week's name over them
+      g.box(2.9, 1.9, 0.08, { at: [0, 2.3, 0], color: 0x6f5639, layer: T.TIMBER, col: 'none' });
+      g.box(2.6, 1.6, 0.04, { at: [0, 2.3, 0.05], color: 0x23272a, layer: T.FLAT, col: 'none' });
+      g.push().translate(0, 2.9, 0.08); pixelText(g, 'BOUTS', 0.035, { color: 0xd9d4c6, layer: T.FLAT, depth: 0.01 }); g.pop();
+      for (let i = 0; i < 17; i++) {
+        const five = Math.floor(i / 5), k = i % 5, row = Math.floor(five / 2), bx = -0.95 + (five % 2) * 1.1 + k * 0.13;
+        if (k < 4) g.box(0.018, 0.26, 0.012, { at: [bx, 2.5 - row * 0.42, 0.08], rot: [0, 0, (i % 3 - 1) * 0.04], color: 0xd9d4c6, layer: T.FLAT, col: 'none' });
+        else g.box(0.018, 0.62, 0.012, { at: [bx - 0.33, 2.5 - row * 0.42, 0.08], rot: [0, 0, 1.05], color: 0xd9d4c6, layer: T.FLAT, col: 'none' });
+      }
+    });
+    g.at(13.2, 0, 22.9, -Math.PI / 2, () => {
+      workbench(g, 2.4);
+      // the grindstone on the bench end, in its trough
+      g.box(0.5, 0.2, 0.34, { at: [0.75, 1.05, 0], color: 0x4a3b2c, layer: T.TIMBER, col: 'none' });
+      g.cyl(0.26, 0.26, 0.09, 16, { at: [0.75, 1.3, 0], rot: [Math.PI / 2, 0, 0], color: 0x9c9a92, layer: T.FREESTONE, col: 'none' });
+    });
+    crate(g, 1.1, { x: 12.9, z: -5.4, ry: 0.15, col: false }); crate(g, 0.9, { x: 12.95, y: 1.1, z: -5.3, ry: -0.3, alt: true, col: false }); crate(g, 1, { x: 12.8, z: -6.9, ry: 0.5, alt: true, col: false });
+    barrel(g, 0.95, { x: 12.9, z: 20.6, col: false });
+    // left on the sand since the last bout: the rake, and a bucket by the ring
+    g.at(-2.9, 0.075, 11.6, 0.7, () => {
+      g.cyl(0.02, 0.02, 1.9, 6, { at: [0, 0.03, 0], rot: [Math.PI / 2, 0, 0], color: 0xb39a6c, layer: T.TIMBER, col: 'none' });
+      g.box(0.62, 0.04, 0.05, { at: [0, 0.03, 0.95], color: 0x5a4a38, layer: T.TIMBER, col: 'none' });
+      for (let i = 0; i < 7; i++) g.box(0.014, 0.09, 0.014, { at: [-0.27 + i * 0.09, 0.0, 0.95], color: 0x3d4248, layer: T.METAL, col: 'none' });
+    });
+    g.cyl(0.17, 0.13, 0.3, 10, { at: [4.9, 0.2, 5.6], color: 0x6f5639, layer: T.TIMBER, col: 'none' });
     // thresholds: two rooms' end walls stand 0.8 m apart, and the floor slabs stop at the walls, so
     // each doorway had a 5 x 0.8 m slot the hero's capsule (0.72 m across) could drop through
     // (QA 2026-11-26: walking south at x 199.9, the hero sank at z 28.2 and fell to y -260)

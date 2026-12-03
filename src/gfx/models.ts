@@ -86,6 +86,8 @@ export class ModelMaterial extends WorldMaterial {
   palette = { value: new Float32Array(PAL_N * 3).fill(1 / HEADROOM) };
   forgeFinish = { value: 0 };
   map2 = { value: null as THREE.Texture | null };
+  /** the shade a hat's brim lays on the face: the brim's height in the model's rest pose, and how deep the shade is (0 = no brim) */
+  brim = { value: new THREE.Vector2(0, 0) };
   constructor(texture: THREE.Texture, o: WorldMatOpts = {}, private readonly groom = false, private readonly skinRow?: number) {
     super({ rim: true, ...o });
     this.map2.value = texture;
@@ -105,14 +107,15 @@ vModelSlot = mod(aSlot + 0.5, 32.0) - 0.5; vMR = aMRE.xy; vEmit = aMRE.z; vColor
         sh.uniforms.uCastMap = { value: cast };
         sh.uniforms.uCastRow = { value: skinRow };
         sh.uniforms.uCastReady = castReady;
+        sh.uniforms.uBrim = this.brim;
         sh.vertexShader = sh.vertexShader.replace('#include <common>',
-          '#include <common>\nattribute vec2 aSkinChart; varying vec2 vSkinChart;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinChart = aSkinChart;');
+          '#include <common>\nattribute vec2 aSkinChart; varying vec2 vSkinChart; varying float vRestY;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvSkinChart = aSkinChart; vRestY = position.y;');
       }
       const f0 = sh.fragmentShader;
       sh.fragmentShader = f0
         .replace('#include <common>', /* glsl */ `#include <common>
-${cast ? 'uniform sampler2D uCastMap; uniform float uCastRow, uCastReady; varying vec2 vSkinChart;' : ''}
+${cast ? 'uniform sampler2D uCastMap; uniform float uCastRow, uCastReady; uniform vec2 uBrim; varying vec2 vSkinChart; varying float vRestY;' : ''}
 uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vMR; varying float vModelSlot;`)
         // The atlas alpha is paint coverage. Apply the palette here once so a
         // worn-through texel shows its baked steel and intact pigment keeps its dye.
@@ -127,6 +130,8 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
   }` : ''}
   float mPaint = smoothstep(0.02, 0.9, mt.a);
   diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, mPaint);
+  ${cast ? `// under a brim the brow is in its shade, deepest at the brim and gone by the cheek; the sky still fills it a little blue
+  if (vSkinChart.x>.001) diffuseColor.rgb *= mix(vec3(1.0), vec3(.5,.53,.62), uBrim.y*smoothstep(uBrim.x-.125,uBrim.x-.02,vRestY));` : ''}
   // Exposed alloy takes the smith's finish. Recesses retain their patina.
   float dressed = uForgeFinish*smoothstep(.65,.9,vMR.x)*smoothstep(.045,.37,dot(mt.rgb,vec3(.21,.72,.07)));
   vec3 alloy = mt.rgb + dressed*(vec3(.13,.14,.14) + mt.rgb*.09);

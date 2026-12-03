@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-nine experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); thirty-two experiments by judgment |
 | 6. Blind critic | five rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -108,6 +108,9 @@ phone size without being told where to look.
 | 27 | Varied builds for the far range (critic round 4, item 4) | The far summits were given two ridge grains and a build that varies by mountain, needle to broad shoulder (`src/world/vista/ranges.ts`, `rangeH`). | No, put back. The peaks stopped repeating, but most of them also dropped below the foothills: from the board park the skyline lost its row of summits and read emptier (`media/remaster/far-range-tried.jpg`, before left, after right). The facets the critic saw are vertex colour on 7 m cells; snow and rock by the fragment would be the next thing to try. |
 | 28 | Brask's pauldron and mantle | His close-up had a steel dome the size of his head on one shoulder, and his jacket came through his red mantle in patches. The pauldron is now a shallow cop with a raised boss and two lames, and the mantle's hem stands clear of a broad chest (`art/people/folk.py`; `folk` rebuilt). | Yes. The shoulder reads as armour and the mantle is whole but for one small patch by the placket (`media/remaster/brask-before-after.jpg`). |
 | 29 | Haze on the far range (critic round 5, item 4) | From the board park the viaduct on the foothills dissolved in haze while the range behind it stood darker and sharper. The far range now takes half as much air again by distance and more of the valley's mist (`src/world/vista/ranges.ts`). | Yes. The summits sit behind the foothills in value, and the storm beacon's skyline still reads (`media/remaster/far-haze-before-after.jpg`). |
+| 30 | Shade under a brim (critic round 5, item 3) | Odell's hard hat juts past his brow, yet brow and cheek were equally bright. A resident in a brimmed hat (hard hat, straw, felt, cap) now has the brow in the brim's shade: deepest at the brim, gone by the cheek, a little blue from the sky (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). It is a baked shade, the same from every side and at every hour. | Yes. The hat and the face read as lit together (`media/remaster/brim-shade-before-after.jpg`). Not checked: at night under a lamp, where a shade from above is less true. |
+| 31 | Two walls that are not a pair (critic round 5, item 5) | The vault's combat chamber was mirrored down its axis: the same stores, banners and bench on both walls, and a matched pair of banners at every door. The west wall keeps the hall's colours, bales and bench; the east is the armourer's side, with racks of drill spears, a tally board, a grindstone bench and crates; a rake and a bucket are left on the sand. Every wide vault room's door now has its banner on one side and an orders board on the other (`src/world/vault.ts`). | Yes. From the door the frame is no longer a mirror (`media/remaster/vault-walls-before-after.jpg`: before, after, and the east wall). The ring lamp, the lettering, the door and the pad stay on the axis by design. |
+| 32 | The duel's framing against two (critic round 5, item 1) | With a sword or a spear and one opponent, the camera leans so the opponent shows beside the hero. Against two it did not, and a small robot hid behind the hero's back. It now leans against one or two; from three the camera pulls back instead, as before (`src/game.ts`). | Yes, in the frame: the mite stands clear of the hero's shoulder (`media/remaster/fight-framing-before-after.jpg`). This changes how a two-robot fight feels in the hand; the builder's choice, open to the owner's. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -267,12 +270,8 @@ Best two, a fifth time: the storm beacon and the town gate at night.
 What moved: the park's night left the list, and Odell is named for
 his hat's shade, no longer for his eyes. The Slagworks wall fell from
 first to second. Acted on: 2 (the shelves of experiment 25 given a
-thicker lip and deeper shade) and 4 (experiment 29). Left: 1, which is
-the owner's to decide (the camera's lift over the hero toward a close
-target exists and is off by default; turning it on changes how every
-fight feels); 5, where the frame was shot from the room's axis. Open:
-3, a band of shade under a brim, which the residents' shared head
-does not have.
+thicker lip and deeper shade) and 4 (experiment 29), then the other
+three: 3 (experiment 30), 5 (experiment 31) and 1 (experiment 32).
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

@@ -486,7 +486,8 @@ export class Game {
     this.cameraRig.update(rdt, pl.pos.clone().setY(pl.pos.y + 1.0), {
       lookX: inp.lookX, lookY: inp.lookY, zoom: inp.zoom, moveHeading: pl.moveHeading, speed: sp,
       aimTarget: eng.framed ? eng.framed.pos : null, aimHeight: eng.framed ? eng.framed.height + ((eng.framed as Partial<import('./systems/mobs').Mob>).lift ?? 0) : 0,
-      meleeDuel: this.mobs.inCombat === 1 && (this.combat.kind === 'sword' || this.combat.kind === 'spear'),
+      // one opponent or two: past that the camera pulls back instead, and no single robot is worth leaning toward
+      meleeDuel: this.mobs.inCombat >= 1 && this.mobs.inCombat <= 2 && (this.combat.kind === 'sword' || this.combat.kind === 'spear'),
       flee: eng.flee, latch: inp.holdingMove, fp: this.view.feed(rdt),
       fovExtra: (pl.sprinting ? 5 : 0) + (this.combat.aiming ? -16 * this.combat.draw : 0) + this.fovExtra,
       distMul: this.camDist * (this.combat.aiming ? 0.62 : this.mobs.inCombat > 2 ? 1.12 : 1),

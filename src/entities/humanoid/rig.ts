@@ -136,6 +136,8 @@ export type HumanoidDevRig = HumanoidRig & {
 };
 
 const _m4 = new THREE.Matrix4(), _nv = new THREE.Vector3(), _nw = new THREE.Vector3();
+/** how deep the shade under each brimmed hat is */
+const BRIM_SHADE: Record<string, number> = { hardhat: 0.9, strawhat: 1, felt: 0.85, cap: 0.6 };
 export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const fit = fitLook(look);
   // townsfolk throw their shadow from the far body; the hero's geometry is re-indexed for first person below, so it keeps one level
@@ -143,6 +145,9 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   applyFit(inst, fit);
   const mat = inst.material;
   mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
+  // a brimmed hat shades the brow: the brim sits 0.21 above the head joint in the rest pose
+  const brim = BRIM_SHADE[look.hat ?? 'none'];
+  if (brim && inst.bones.head) { inst.root.updateMatrixWorld(true); mat.brim.value.set(inst.bones.head.getWorldPosition(_nv).y + 0.21, brim); }
   const H = look.height ?? 1;
   const root = new THREE.Group();
   const body = new THREE.Group();
