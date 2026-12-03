@@ -8,8 +8,8 @@ import { RING as RANGE_RING } from '../world/west/range';
 import { BANDS, GAUNTLET, PADS, ROCK, TITAN_GATE, TOWN, VAULT, VAULT_PORTAL } from '../world/layout';
 import { WalkingRoute } from './route';
 
-/** A waypoint; `r` marks an area rather than a point (the map can ring it). */
-export interface Target { x: number; z: number; y?: number; label: string; r?: number }
+/** A waypoint; `r` marks an area rather than a point (the map can ring it); `via` is walked to first (a door's mouth). */
+export interface Target { x: number; z: number; y?: number; label: string; r?: number; via?: { x: number; z: number } }
 /** Other systems' answers for objective keys this file does not know (the field runner's `flag:fq:` keys). */
 export const GUIDE_TARGETS: Array<(key: string) => Target | null> = [];
 /** People the waypoint points at when nothing is tracked and they have work (field outposts add theirs). */
@@ -57,6 +57,7 @@ export class Guide implements System {
     this.rest = 0; this.viaGate = '';
     const g = this.game, p = g.player.pos;
     if (!goal || g.interior) return goal;
+    if (goal.via) { this.rest = Math.hypot(goal.x - goal.via.x, goal.z - goal.via.z); return { x: goal.via.x, z: goal.via.z, label: goal.label }; }
     const hop = this.router.next(goal.x,goal.z);
     if (hop.gate) this.viaGate = hop.label;
     if (!hop.gate && !hop.detour) return goal;
@@ -120,7 +121,13 @@ export class Guide implements System {
       BEACONS.forEach((b, i) => { if (g.state.flag('beacon_' + i)) return; const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < bd) { bd = d; best = { x: b.x, z: b.z, label: b.name }; } });
       return best;
     }
-    if (type === 'flag' && a === 'gauntlet_clear') { const s = g.interact.list.find((i) => i.id === 'gauntlet_start'); return s ? { x: s.pos.x, z: s.pos.z, label: 'The Gauntlet' } : { x: GAUNTLET.courts[0].x, z: GAUNTLET.courts[0].z + GAUNTLET.size / 2 + 4, label: 'The Gauntlet' }; }
+    if (type === 'flag' && a === 'gauntlet_clear') {
+      // a run under way: the court it wants you in, through the door's mouth (world/east.ts)
+      const run = g.east?.runWay?.() as Target | null | undefined;
+      if (run) return run;
+      const s = g.interact.list.find((i) => i.id === 'gauntlet_start');
+      return s ? { x: s.pos.x, z: s.pos.z, label: 'The Gauntlet' } : { x: GAUNTLET.courts[0].x, z: GAUNTLET.courts[0].z + GAUNTLET.size / 2 + 4, label: 'The Gauntlet' };
+    }
     return null;
   }
   /** Inside the vault the only objective is its Warden: a direction to the boss hall, one floor up at the far end. */

@@ -155,6 +155,10 @@ export function buildEast(game: Game) {
         split('z', hs, ci === 0);                  // south: entrance on court A only
         split('x', hs, ci > 0);                    // east: door toward the previous court
         if (ci === 2) split('x', -hs, false);      // far west end
+        // courts I and II run their north and south walls on west to the next court's door wall: the strip
+        // in front of that wall was an open alley out of the courts mid-run
+        // (from that wall's face, x = -hs - 3.5, into this court's corner tower)
+        if (ci < 2) for (const z of [-hs, hs]) seg(-hs - 1.75, z, 3.5, 1);
         if (ci === 2) { g.at(hs, 0, 0, Math.PI / 2, () => court3Threshold(g)); g.at(-hs, 0, 0, Math.PI / 2, () => court3Backdrop(g)); }
         // Each court's machinery sits on its closed north wall. The centre stays open for the spawns.
         g.at(0,0,-hs,0,()=>{
@@ -446,6 +450,21 @@ export class East implements System {
 
   // ---- gauntlet ----
   private courtFloor() { return GAUNTLET.y + 0.33; }
+  /**
+   * Where a live run wants the player: the court of the wave in hand, or of the next one between waves.
+   * A court through a door is walked to by the door's mouth first: the threshold piers stand proud of the
+   * wall, and a straight line from a corner of the court before runs into the pocket beside a pier.
+   */
+  runWay(): { x: number; z: number; label: string; via?: { x: number; z: number } } | null {
+    if (this.gState === 'idle' || this.gState === 'done') return null;
+    const k = this.gState === 'between' ? this.gWave + 1 : Math.max(0, this.gWave);
+    const ci = WAVES[Math.min(k, WAVES.length - 1)].court, c = GAUNTLET.courts[ci], p = this.game.player.pos;
+    const way = { x: c.x, z: c.z, label: `Court ${['I', 'II', 'III'][ci]}` };
+    if (ci === 0) return way;
+    // the door is on the court's east wall; lined up on the opening, the court itself is a straight walk
+    const door = c.x + GAUNTLET.size / 2, lined = p.x < door + 7 && Math.abs(p.z - c.z) < 1.6;
+    return p.x > door + 0.5 && !lined ? { ...way, via: { x: door + 4.5, z: c.z } } : way;
+  }
   startGauntlet() {
     const g = this.game;
     this.gState = 'pre'; this.gWave = -1; this.gDelay = 2.2;

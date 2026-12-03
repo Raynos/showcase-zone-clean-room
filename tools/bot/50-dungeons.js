@@ -234,6 +234,9 @@
       else if (r === 'clear') await B.walk(court[0], court[1], { r: 4, timeout: 3, fight: true });
       await B.collectLoot(1.5);
     } else if (e.gState === 'between' || e.gState === 'pre') {
+      // through the next door's mouth first, as the waypoint goes: a straight line from a corner meets a pier
+      const way = e.runWay && e.runWay();
+      if (way && way.via) await B.walk(way.via.x, way.via.z, { r: 1.5, timeout: 8 });
       await B.walk(court[0], court[1], { r: 2.5, timeout: 12, until: () => e.gState === 'fight' });
       await B.tick();
     } else { B.stop(); await B.sleep(0.5); }
