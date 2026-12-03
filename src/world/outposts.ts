@@ -14,7 +14,7 @@ import { T } from '../gfx/textures';
 import { GUIDE_GIVERS, GUIDE_TARGETS } from '../systems/guide';
 import { KEY_IDS } from '../systems/npcs';
 import { FOLK, type FolkDef } from '../systems/npcs/cast';
-import { DailyBoards } from '../systems/objectives/daily';
+import { JobBoards } from '../systems/objectives/boards';
 import { FieldRunner } from '../systems/objectives/runner';
 import { Travel, arrival } from '../systems/travel';
 import { Ctx, burrow, capacitorBank, drum, ingots, ladleCar, palletStack, pipeRack, rangePole, rivetPile, sandbags, tarpPile, tripod } from './dressing/kit';
@@ -27,13 +27,13 @@ import type { NpcSpot } from './town';
 /**
  * Field outposts (data/outposts.ts): a small camp per band built from the world kit, with a lattice
  * signal mast in the band's colour you can pick out from 100 m, a quest giver at a table, a supply
- * stall and its keeper, the band's daily board, a bench, sandbag walls and lamps. Everything static
+ * stall and its keeper, the band's job board, a bench, sandbag walls and lamps. Everything static
  * goes into the world chunks (no draw calls of its own); the two people are ordinary town-style NPCs
  * (rig near, one baked mesh far, gone past 70 m). The quest props the field jobs need (burrows,
  * survey stakes, the crucible, the manifold...) are built here too.
  *
  * start() wires the camp up: the people, the prompts, map markers, the safe ring, the signal-post
- * net (systems/travel.ts), the field quests' runner and the daily boards.
+ * net (systems/travel.ts), the field quests' runner and the job boards.
  */
 
 const DARK = 0x2a2e35;
@@ -533,9 +533,9 @@ const TOWN_BENCH = { x: -29.6, z: 12.1 };
 export function start(game: Game) {
   if (OFF) return;
   const g = game, town = g.town as { npcs: NpcSpot[] } | null;
-  const travel = new Travel(g), runner = new FieldRunner(g), daily = new DailyBoards(g);
+  const travel = new Travel(g), runner = new FieldRunner(g), boards = new JobBoards(g);
   travel.busy = () => runner.busy();
-  (g as unknown as { field: unknown }).field = { travel, runner, daily, outposts: OUTPOSTS };
+  (g as unknown as { field: unknown }).field = { travel, runner, boards, outposts: OUTPOSTS };
   Object.assign(FOLK, FIELD_FOLK);
   const benches: Array<{ x: number; z: number }> = [TOWN_BENCH];
   for (const o of OUTPOSTS) {
@@ -551,7 +551,7 @@ export function start(game: Game) {
     const ok = () => !g.interior && !!g.panels && !g.panels.isOpen && !g.player.dead;
     g.interact.add({ id: `post_${o.id}`, pos: v(-4.2, -0.6), radius: 2.6, icon: 'bolt', priority: 2, label: () => (travel.unlocked(o.id) ? 'Signal Post · travel' : 'Signal Post'), enabled: ok, onUse: () => { travel.unlock(o.id); void travel.open(o.id); } });
     g.interact.add({ id: `stall_${o.id}`, pos: v(4.6, -1.5), radius: 2.4, icon: 'kit', priority: 2, label: 'Supplies', enabled: ok, onUse: () => g.panels?.open('shop', { tab: 'supplies', from: o.vendor }) });
-    g.interact.add({ id: `board_${o.id}`, pos: v(5.2, 2.4), radius: 2.6, icon: 'board', priority: 2, label: () => (daily.ready(o.band) ? 'Daily Board · reward ready' : 'Daily Board'), enabled: ok, onUse: () => void daily.open(o.band) });
+    g.interact.add({ id: `board_${o.id}`, pos: v(5.2, 2.4), radius: 2.6, icon: 'board', priority: 2, label: () => (boards.ready(o.band) ? 'Job Board · reward ready' : 'Job Board'), enabled: ok, onUse: () => void boards.open(o.band) });
     const [bx, bz] = wp(o, -4.0, 2.7);
     benches.push({ x: bx, z: bz });
     duskBench(g, `bench_${o.id}`, v(-4.0, 3.0, 0.6));
@@ -588,7 +588,7 @@ export function start(game: Game) {
     }
     return best;
   };
-  g.addSystem(new Camps(g, travel, daily));
+  g.addSystem(new Camps(g, travel, boards));
 }
 
 /** Sit and the clock runs on to dusk (the same as Old Bram's bench in the plaza). */
@@ -607,7 +607,7 @@ function duskBench(g: Game, id: string, pos: THREE.Vector3) {
  */
 class Camps {
   private held = false; private inside: OutpostDef | null = null;
-  constructor(private g: Game, private travel: Travel, private daily: DailyBoards) { g.plateFns.push(() => this.plates()); }
+  constructor(private g: Game, private travel: Travel, private boards: JobBoards) { g.plateFns.push(() => this.plates()); }
   update() {
     const g = this.g, p = g.player.pos;
     let inside: OutpostDef | null = null;
@@ -637,8 +637,8 @@ class Camps {
       if (d > 30) continue;
       const [tx, tz] = wp(o, -4.2, -1.3), [bx, bz] = wp(o, 5.6, 1.6);
       if (d < 16) g.hud.plate('post_' + o.id, { x: tx, y: g.terrain.h(tx, tz) + 2.2, z: tz }, { name: 'Signal Post', title: this.travel.unlocked(o.id) ? 'Fast travel' : undefined, cls: 'npc', scale: 0.9 });
-      const ready = this.daily.ready(o.band);
-      if (d < 14 || ready) g.hud.plate('board_' + o.id, { x: bx, y: g.terrain.h(bx, bz) + 2.9, z: bz }, { name: 'Daily Board', title: ready ? 'Reward ready' : undefined, cls: 'npc', mark: ready ? 'y' : '', markText: '!', scale: 0.9 });
+      const ready = this.boards.ready(o.band);
+      if (d < 14 || ready) g.hud.plate('board_' + o.id, { x: bx, y: g.terrain.h(bx, bz) + 2.9, z: bz }, { name: 'Job Board', title: ready ? 'Reward ready' : this.boards.finished(o.band) ? 'All jobs done' : undefined, cls: 'npc', mark: ready ? 'y' : '', markText: '!', scale: 0.9 });
     }
   }
 }

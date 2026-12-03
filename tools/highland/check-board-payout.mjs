@@ -8,16 +8,16 @@ import { browserUrl, connect } from '../media/cdp.mjs';
 function snapshot() {
   const g = game,
     d = g.state.d,
-    daily = g.field.daily.jobs(2).find((j) => j.def.on === 'kind');
+    job = g.field.boards.jobs(2).find((j) => j.def.on === 'kind');
   return {
     xp: d.xp,
     scrip: d.scrip,
     kills: d.kills.pallet || 0,
     bounties: d.grind.bountiesDone,
-    paid: daily.paid,
-    dailyXp: daily.xp,
-    dailyScrip: daily.scrip,
-    progress: daily.prog,
+    paid: job.paid,
+    jobXp: job.xp,
+    jobScrip: job.scrip,
+    progress: job.prog,
     pin: g.quests.tracked,
     tracker: g.hud.tracker.querySelector('.q:not(.gr-bq):not(.out) .qt')?.textContent,
     log: g.hud.chatApi.recent(60),
@@ -26,7 +26,7 @@ function snapshot() {
 }
 async function hunt(G, g) {
   const d = g.state.d,
-    daily = g.field.daily,
+    boards = g.field.boards,
     grind = g.grind;
   G.clearMobs();
   G.noCamps();
@@ -44,8 +44,8 @@ async function hunt(G, g) {
   d.grind.bounties = [bounty];
   d.grind.bountyBand = 2;
   bounty.prog = 9;
-  const job = daily.jobs(2).find((j) => j.def.on === 'kind');
-  d.field.daily.prog[job.key] = 9;
+  const job = boards.jobs(2).find((j) => j.def.on === 'kind');
+  d.field.jobs.prog[job.key] = 9;
   const board = G.interactable('board_b2'),
     x = board.pos.x - 15,
     z = board.pos.z;
@@ -109,7 +109,7 @@ const url = new URL(process.argv[2] || 'http://localhost:5197');
 async function boot(golden) {
   url.search = (golden ? 'golden&' : '') + 'dev&nosw&q=low';
   await page.open(url.href);
-  for (let i = 0; i < 200 && !(await page.eval('!!window.game?.started && !!game.field?.daily')); i++)
+  for (let i = 0; i < 200 && !(await page.eval('!!window.game?.started && !!game.field?.boards')); i++)
     await new Promise((resolve) => setTimeout(resolve, 150));
   await page.eval('window.boardSnap=' + snapshot);
 }
@@ -128,10 +128,7 @@ try {
   const lib = (n) => readFileSync(new URL('../golden/' + n, import.meta.url), 'utf8');
   await page.viewport(402, 874, 1);
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  // Select a fixed local calendar day on which Berth Nine actually posts the ten-jack job.
-  await page.initScript(
-    'window.Date=class extends Date { constructor(...a){super(...(a.length?a:[2026,11,2,12]))} }',
-  );
+  // Berth Nine's board always posts the ten-jack job (data/quests-field.ts BOARD_JOBS); no date is involved.
   await page.initScript(lib('init.js'));
   await boot(true);
   await page.eval(lib('lib.js'));
@@ -154,9 +151,9 @@ try {
   console.log('rendered System chat', receipts);
   await boot(false);
   const loaded = await page.eval('boardSnap()');
-  await page.eval('game.field.daily.open(2);true');
+  await page.eval('game.field.boards.open(2);true');
   const replay = await page.eval(
-    '({panel:document.querySelector(".pn-mcard")?.innerText,buttons:document.querySelectorAll("[data-claim]").length,duplicate:game.field.daily.claim("2:kind"),state:boardSnap()})',
+    '({panel:document.querySelector(".pn-mcard")?.innerText,buttons:document.querySelectorAll("[data-claim]").length,duplicate:game.field.boards.claim("2:kind"),state:boardSnap()})',
   );
   console.log('reload', JSON.stringify({ loaded, replay }));
   assert.equal(r.killContext, 'fight');
@@ -171,8 +168,8 @@ try {
   assert.match(r.prompt, /reward ready/);
   assert.match(r.board.panel, /Collect/i);
   assert(r.return.distance > 9 && r.return.explore > 0 && r.return.missingPin === 0);
-  assert.equal(claimed.xp - r.board.xp, claimed.dailyXp);
-  assert.equal(claimed.scrip - r.board.scrip, claimed.dailyScrip);
+  assert.equal(claimed.xp - r.board.xp, claimed.jobXp);
+  assert.equal(claimed.scrip - r.board.scrip, claimed.jobScrip);
   assert.match(claimed.log.join('\n'), /Board job paid: Scrap 10 pallet jacks/);
   assert.match(claimed.panel, /Paid/i);
   assert.equal(replay.buttons, 0);

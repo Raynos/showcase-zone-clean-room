@@ -11,6 +11,7 @@
 import { killXp, xpPerMin } from './balance';
 import type { QuestDef } from './quests';
 import type { RobotKind } from '../entities/robots/types';
+import type { Reward } from './tally';
 
 /** XP for `min` minutes of a job at `level` (the band's per-minute rate), to the nearest ten. */
 export const fieldXp = (level: number, min: number) => Math.round((killXp(level) * xpPerMin(level) * min) / 10) * 10;
@@ -183,16 +184,34 @@ export const FIELD_NAMES: Record<string, { name: string; title: string }> = {
 };
 
 /**
- * Daily board jobs: two a band each day (by the calendar), paid on the spot from the outpost board.
- * `on` is what counts: a robot broken, a finisher, a rare or night robot scrapped, a cratefall
- * opened, or a robot of the band's kind scrapped, each in the board's own band.
+ * Job board jobs: the kinds of side job an outpost's board can post. `on` is what counts: a robot
+ * broken, a finisher, a rare or night robot scrapped, a cratefall opened, or a robot of the band's
+ * kind scrapped, each in the board's own band.
  */
-export interface DailyDef { id: string; text: string; on: 'break' | 'finisher' | 'rare' | 'night' | 'drop' | 'kind' | 'streak'; n: number; min: number }
-export const DAILY_POOL: DailyDef[] = [
-  { id: 'break', text: 'Break robots open', on: 'break', n: 4, min: 0.5 },
-  { id: 'finisher', text: 'Finish an elite', on: 'finisher', n: 1, min: 0.5 },
-  { id: 'rare', text: 'Scrap a rare', on: 'rare', n: 1, min: 0.6 },
-  { id: 'night', text: 'Scrap night-shift robots', on: 'night', n: 4, min: 0.5 },
-  { id: 'drop', text: 'Open a supply drop', on: 'drop', n: 1, min: 0.6 },
-  { id: 'kind', text: 'Scrap the band\'s robots', on: 'kind', n: 10, min: 0.4 },
-];
+export interface BoardJobDef { id: 'break' | 'finisher' | 'rare' | 'night' | 'drop' | 'kind'; text: string; on: BoardJobDef['id']; n: number; min: number }
+export const BOARD_JOB_KINDS: Record<BoardJobDef['id'], BoardJobDef> = {
+  break: { id: 'break', text: 'Break robots open', on: 'break', n: 4, min: 0.5 },
+  finisher: { id: 'finisher', text: 'Finish an elite', on: 'finisher', n: 1, min: 0.5 },
+  rare: { id: 'rare', text: 'Scrap a rare', on: 'rare', n: 1, min: 0.6 },
+  night: { id: 'night', text: 'Scrap night-shift robots', on: 'night', n: 4, min: 0.5 },
+  drop: { id: 'drop', text: 'Open a supply drop', on: 'drop', n: 1, min: 0.6 },
+  kind: { id: 'kind', text: 'Scrap the band\'s robots', on: 'kind', n: 10, min: 0.4 },
+};
+/**
+ * Each outpost's job board: a fixed list of side jobs for its band, each done once per save and paid
+ * once at the board. Nothing here turns over. Every board has the band's own robots; the first band
+ * keeps to plain work, and the later bands, with their elites and rares, add finishers and rares.
+ */
+export const BOARD_JOBS: Record<number, BoardJobDef['id'][]> = {
+  1: ['kind', 'break', 'drop'],
+  2: ['kind', 'break', 'finisher', 'drop'],
+  3: ['kind', 'rare', 'night'],
+  4: ['kind', 'night', 'finisher', 'break'],
+  5: ['kind', 'break', 'rare'],
+  6: ['kind', 'finisher', 'rare', 'drop'],
+};
+/**
+ * Every job on all six boards done and collected: paid once, at the board where the last one is
+ * collected.
+ */
+export const BOARDS_ALL: Reward[] = [{ k: 'title', t: 'Backhauler' }, { k: 'tune', unique: true }, { k: 'tune', unique: false }, { k: 'item', id: 'core', n: 2 }, { k: 'scrip', n: 500 }];

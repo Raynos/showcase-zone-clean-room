@@ -1,6 +1,6 @@
 /**
  * Field outposts: one camp per combat band, at its way in or its heart, plus the signal post by
- * Brasswick's east gate. Each has a quest giver from the band's own story, a supply stall, a daily
+ * Brasswick's east gate. Each has a quest giver from the band's own story, a supply stall, a job
  * board for the band, a bench to wait out the day, and a signal mast the fast-travel net runs on
  * (systems/travel.ts). The sites were picked clear of camps, elites, set pieces and the trails'
  * own ground; world dressing keeps off them (world/dressing.ts reserves OUTPOSTS).
