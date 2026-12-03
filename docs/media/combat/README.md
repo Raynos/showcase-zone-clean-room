@@ -72,7 +72,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook holds the Trainer Bow at full draw. The aim reticle hangs over the field as a Pallet Jack closes from the right.
+- **What:** Rook holds the Trainer Bow at full draw in first person, as every ranged weapon now is, the reticle over the Crate Fields. Weak: the targeted Pallet Jack has closed in under the lens and is out of the frame.
 - **Where:** As above, Trainer Bow, robot at 10 m.
 - **Why:** Charged shots and weak points; a full draw staggers a common robot (docs/COMBAT.md).
 
@@ -82,7 +82,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Bolt Driver's three-bolt burst at a Pallet Jack from over the shoulder: bolt trails and a hit number on the robot.
+- **What:** The Bolt Driver in first person against a Pallet Jack that has charged up to it: 17 of 18 bolts loaded, the reticle on its hull, a hit number above. Weak: at this range the robot fills the frame and the burst's trails do not read.
 - **Where:** As above, Bolt Driver, robot at 7 m.
 - **Why:** A press looses three bolts from a magazine of six; the first carries the chosen ammunition (docs/COMBAT.md).
 
@@ -92,7 +92,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Rivet Rifle from the shooter stance at a Pallet Jack 7 m off, a hit puff and a small number on the robot, two mites behind it.
+- **What:** The Rivet Rifle in first person against a Pallet Jack that has charged to point-blank: a hit number on it and 4 of 5 rounds left. Weak: at this range the robot fills the frame.
 - **Where:** As above, Rivet Rifle, three robots in a line at 12 m.
 - **Why:** Slow, piercing, charged: a round goes through up to three robots (docs/COMBAT.md).
 
@@ -132,7 +132,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Arrow Rain: white arrow streaks falling on a mite and a Pallet Jack, a red marker on the ground where they land.
+- **What:** Arrow Rain in first person: white arrow streaks falling round a Pallet Jack inside the skill's ring, hit numbers on it, the drawn bow at the left.
 - **Where:** As above, Trainer Bow, a camp at 10 m.
 - **Why:** An area skill for the bow.
 
@@ -142,7 +142,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook fires at a Pallet Jack from a few paces away. The chassis fills the lower sightline and its red ram warning crosses the grass.
+- **What:** The Concussion Round in first person into a Pallet Jack at close range: hit numbers on its hull and the Rivet Rifle across the lower frame. Weak: in landscape and on desktop the robot is mostly behind the rifle.
 - **Where:** As above, Rivet Rifle.
 - **Why:** A blast round that knocks a group back.
 
@@ -192,7 +192,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A Shock Arrow in rain: rain streaks, a Pallet Jack and a drone ahead, a small spark where the arrow hit. Weak: the chain to the other robots is a thin flash and does not read at phone size.
+- **What:** A Shock Arrow in rain, in first person: the Pallet Jack lit pale blue by the shock, a mite to its left, rain over the field and the bow drawn at the left. Weak: the chain to the other robots does not read at phone size.
 - **Where:** Crate Fields in rain; a Shock Arrow into a camp.
 - **Why:** Shock interrupts; in rain or storm it chains up to 7 m to three robots (docs/COMBAT.md, Statuses).
 
@@ -202,7 +202,7 @@ Tell sheets for each elite and boss mechanic: [elites/README.md](elites/README.m
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A Jam Bolt into a Pallet Jack: yellow crackle lines around the robot and the bolt's red trail, the number on the hit.
+- **What:** A Jam Bolt into a Pallet Jack at point-blank, in first person: yellow crackle lines and gear sparks round the robot, a hit number on it, the Bolt Driver across the frame.
 - **Where:** Crate Fields, a Jam Bolt from the Bolt Driver.
 - **Why:** Jam halves speed and stretches wind-ups (docs/COMBAT.md, Statuses).
 

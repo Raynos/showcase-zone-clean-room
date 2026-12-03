@@ -64,7 +64,7 @@ Plate and a heat glow that builds to a vent. Answer: back off while it vents, th
 
 <a href="riveting-rita.jpg"><img src="riveting-rita.jpg" height="180" alt="Riveting Rita (night elite, band 6), tell sheet"></a>
 
-Her front is riveted and a ring is driven round her. Answer: get inside the ring, where her front opens.
+Her front is riveted and a ring is driven round her. Answer: get inside the ring, where her front opens. Weak: a tree in her yard now stands between the fixed cameras and her in most frames; the sheet's staging (tools/vfx/mech.js) has not been moved off it.
 
 ## Lucky Lid (rare mite)
 

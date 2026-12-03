@@ -113,6 +113,10 @@ const MS = {
   elite(g, id) { return g.mobs.elites.map((x) => x.def).find((d) => d.id === id); },
 };
 
+// a ranged weapon now goes first person: the tracked hold's side offset would turn the view off
+// the robot, so ranged shots look straight down the track at it
+const FP_AIM = { p: { off: 0 }, l: { off: 0 }, d: { off: 0 } };
+
 const MEDIA_SHOTS = [
   // ================================================================ zone
   { id: 'zone/brasswick-square', use: 'golden:town-square-morning', title: 'Brasswick, the town square',
@@ -403,18 +407,18 @@ const MEDIA_SHOTS = [
     where: 'As above, Rebar Pike, robot at 4.2 m.',
     why: 'Fast pokes, long reach, slow recovery, the best breaker (docs/COMBAT.md, Weapon identity).',
     async setup(G, g) { MS.arm(G, g, 5, 'rebar_pike'); await MS.duel(G, g, 'pallet', { dist: 4.2 }); await G.comboFreeze(2); }, what: 'The Rebar Pike\'s thrust reaching a Pallet Jack at spear length, the hit flash and numbers on the robot.' },
-  { id: 'combat/bow-draw', hour: 12.5, title: 'Bow: full draw',
+  { id: 'combat/bow-draw', lens: FP_AIM, hour: 12.5, title: 'Bow: full draw',
     where: 'As above, Trainer Bow, robot at 10 m.',
     why: 'Charged shots and weak points; a full draw staggers a common robot (docs/COMBAT.md).',
-    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10 }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: "Rook holds the Trainer Bow at full draw. The aim reticle hangs over the field as a Pallet Jack closes from the right." },
-  { id: 'combat/crossbow-burst', hour: 12.5, title: 'Crossbow: a burst',
+    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10 }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: "Rook holds the Trainer Bow at full draw in first person, as every ranged weapon now is, the reticle over the Crate Fields. Weak: the targeted Pallet Jack has closed in under the lens and is out of the frame." },
+  { id: 'combat/crossbow-burst', lens: FP_AIM, hour: 12.5, title: 'Crossbow: a burst',
     where: 'As above, Bolt Driver, robot at 7 m.',
     why: 'A press looses three bolts from a magazine of six; the first carries the chosen ammunition (docs/COMBAT.md).',
-    async setup(G, g) { MS.arm(G, g, 10, 'bolt_driver'); await MS.duel(G, g, 'pallet', { dist: 7 }); G.camFree(); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.18); }, what: 'The Bolt Driver\'s three-bolt burst at a Pallet Jack from over the shoulder: bolt trails and a hit number on the robot.' },
-  { id: 'combat/rifle-shot', hour: 12.5, title: 'Rifle: a piercing round',
+    async setup(G, g) { MS.arm(G, g, 10, 'bolt_driver'); await MS.duel(G, g, 'pallet', { dist: 7 }); G.camFree(); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.18); }, what: "The Bolt Driver in first person against a Pallet Jack that has charged up to it: 17 of 18 bolts loaded, the reticle on its hull, a hit number above. Weak: at this range the robot fills the frame and the burst's trails do not read." },
+  { id: 'combat/rifle-shot', lens: FP_AIM, hour: 12.5, title: 'Rifle: a piercing round',
     where: 'As above, Rivet Rifle, three robots in a line at 12 m.',
     why: 'Slow, piercing, charged: a round goes through up to three robots (docs/COMBAT.md).',
-    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); await MS.duel(G, g, 'pallet', { dist: 7, extra: 2, zoom: 1.0, off: 0.3 }); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.12); }, what: 'The Rivet Rifle from the shooter stance at a Pallet Jack 7 m off, a hit puff and a small number on the robot, two mites behind it.' },
+    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); await MS.duel(G, g, 'pallet', { dist: 7, extra: 2, zoom: 1.0, off: 0.3 }); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.12); }, what: "The Rivet Rifle in first person against a Pallet Jack that has charged to point-blank: a hit number on it and 4 of 5 rounds left. Weak: at this range the robot fills the frame." },
   { id: 'combat/skill-arc-wave', hour: 12.5, title: 'Sword skill: Arc Wave',
     where: 'As above, level 10.',
     why: 'Four skills per weapon, three slotted; skills cost energy and cool down (docs/COMBAT.md, Skills).',
@@ -425,12 +429,12 @@ const MEDIA_SHOTS = [
   { id: 'combat/skill-javelin', hour: 12.5, title: 'Spear skill: Javelin',
     where: 'As above, Rebar Pike, robot at 9 m.', why: 'A thrown spear: the spear\'s answer to range.',
     async setup(G, g) { MS.arm(G, g, 10, 'rebar_pike'); MS.skills(g, 'spear', ['javelin', 'sweep', 'impale']); await MS.duel(G, g, 'pallet', { dist: 9 }); await G.tap('skill1', 3); await G.secs(0.45); }, what: 'Javelin: the pike thrown at a Pallet Jack, its streak and the hit on the robot.' },
-  { id: 'combat/skill-arrow-rain', hour: 12.5, title: 'Bow skill: Arrow Rain',
+  { id: 'combat/skill-arrow-rain', lens: FP_AIM, hour: 12.5, title: 'Bow skill: Arrow Rain',
     where: 'As above, Trainer Bow, a camp at 10 m.', why: 'An area skill for the bow.',
-    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'Arrow Rain: white arrow streaks falling on a mite and a Pallet Jack, a red marker on the ground where they land.' },
-  { id: 'combat/skill-concussion', hour: 12.5, title: 'Rifle skill: Concussion Round',
+    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: "Arrow Rain in first person: white arrow streaks falling round a Pallet Jack inside the skill's ring, hit numbers on it, the drawn bow at the left." },
+  { id: 'combat/skill-concussion', lens: FP_AIM, hour: 12.5, title: 'Rifle skill: Concussion Round',
     where: 'As above, Rivet Rifle.', why: 'A blast round that knocks a group back.',
-    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 5.2, extra: 2, x: 49, z: -14, zoom: 0.85 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: "Rook fires at a Pallet Jack from a few paces away. The chassis fills the lower sightline and its red ram warning crosses the grass." },
+    async setup(G, g) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 5.2, extra: 2, x: 49, z: -14, zoom: 0.85 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: "The Concussion Round in first person into a Pallet Jack at close range: hit numbers on its hull and the Rivet Rifle across the lower frame. Weak: in landscape and on desktop the robot is mostly behind the rifle." },
   { id: 'combat/overdrive-bladestorm', hour: 12.5, title: 'Overdrive: Bladestorm (sword)',
     where: 'As above, level 12, meter full.',
     why: 'One shared meter from damage, perfect dodges and breaks; each weapon spends it on its own ultimate (docs/COMBAT.md, Overdrive).',
@@ -466,14 +470,14 @@ const MEDIA_SHOTS = [
       const f = g.interact.list.find((i) => i.id === 'finisher'); if (f && f.enabled()) f.onUse(); else G.note('no finisher offered');
       await G.secs(0.91);
     }, what: "Rook drives the sword into the broken Shift Boss. The finisher camera closes in as the blow lights the armour and the furnace mouth behind it." },
-  { id: 'combat/statuses-shock-rain', hour: 13, weather: 'rain', title: 'Status: Shock chaining in rain',
+  { id: 'combat/statuses-shock-rain', lens: FP_AIM, hour: 13, weather: 'rain', title: 'Status: Shock chaining in rain',
     where: 'Crate Fields in rain; a Shock Arrow into a camp.',
     why: 'Shock interrupts; in rain or storm it chains up to 7 m to three robots (docs/COMBAT.md, Statuses).',
-    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['shock_arrow', 'piercer', 'arrow_rain']); await MS.duel(G, g, 'pallet', { dist: 9, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.8); }, what: 'A Shock Arrow in rain: rain streaks, a Pallet Jack and a drone ahead, a small spark where the arrow hit. Weak: the chain to the other robots is a thin flash and does not read at phone size.' },
-  { id: 'combat/status-jam', hour: 13, title: 'Status: Jam',
+    async setup(G, g) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['shock_arrow', 'piercer', 'arrow_rain']); await MS.duel(G, g, 'pallet', { dist: 9, extra: 2 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.8); }, what: "A Shock Arrow in rain, in first person: the Pallet Jack lit pale blue by the shock, a mite to its left, rain over the field and the bow drawn at the left. Weak: the chain to the other robots does not read at phone size." },
+  { id: 'combat/status-jam', lens: FP_AIM, hour: 13, title: 'Status: Jam',
     where: 'Crate Fields, a Jam Bolt from the Bolt Driver.',
     why: 'Jam halves speed and stretches wind-ups (docs/COMBAT.md, Statuses).',
-    async setup(G, g) { MS.arm(G, g, 10, 'bolt_driver'); MS.skills(g, 'crossbow', ['jam_bolt', 'barrage', 'flip_volley']); await MS.duel(G, g, 'pallet', { dist: 7 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'A Jam Bolt into a Pallet Jack: yellow crackle lines around the robot and the bolt\'s red trail, the number on the hit.' },
+    async setup(G, g) { MS.arm(G, g, 10, 'bolt_driver'); MS.skills(g, 'crossbow', ['jam_bolt', 'barrage', 'flip_volley']); await MS.duel(G, g, 'pallet', { dist: 7 }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: "A Jam Bolt into a Pallet Jack at point-blank, in first person: yellow crackle lines and gear sparks round the robot, a hit number on it, the Bolt Driver across the frame." },
   { id: 'combat/telegraph', hour: 12.5, title: 'A telegraph: red means leave',
     where: 'Crate Fields, a Pallet Jack winding up its big attack.',
     why: 'Red floor shapes mean leave; each attack has its own wind-up pose; the shortest is 0.5 s (docs/COMBAT.md, Telegraphs).',
@@ -579,7 +583,7 @@ const MEDIA_SHOTS = [
   { id: 'features/contracts', use: 'pn:board', title: 'The kill-contract board',
     where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: "The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout." },
   { id: 'features/tally-book', use: 'pn:tally-finds', title: 'The Tally Book',
-    where: 'Menu tray, Tally.', why: '155 entries in twelve kinds, read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book: 63 of 155 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.' },
+    where: 'Menu tray, Tally.', why: '154 entries in twelve kinds (the plan named 155), read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book: 62 of 154 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.' },
   { id: 'features/cog-exchange', use: 'pn:tally-trade', title: 'Old Bram\'s cog exchange',
     where: 'Old Bram, Brasswick (-28, 10).', why: 'Brass cogs found across the zone buy kits, scrip, tunings and a title (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book\'s trade tab: 9 brass cogs to spend, and what Old Bram has in his drawers (repair kits, scrip, blast bolts, a logic core, a weapon tuning) with prices in cogs.' },
   { id: 'features/after-hours-backhaul', use: 'pn:tally-after', title: 'After hours: the records',
@@ -587,7 +591,7 @@ const MEDIA_SHOTS = [
     why: 'Overtime and the Long Shift, each with rewards paid once per save (src/systems/overtime/).', what: 'The Tally Book\'s shifts tab: the after-hours records: Training Vault best 7:12 with the next run\'s Overtime rule and its first clear paid, the Titan\'s Arena times, the Long Shift\'s best and its 20-wave reward.' },
   { id: 'features/after-hours-overtime', use: 'pn:choice-overtime', title: 'After hours: Overtime',
     where: 'The vault door or the arena door after the first Titan kill.',
-    why: 'The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault door: Start Overtime under this run\'s rule (thin overalls, 25% more damage taken), bronze, silver and gold times, or a Normal Run.' },
+    why: 'The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault door: Start Overtime under this run\'s rule (Double Time: signature moves come twice as often), its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.' },
   { id: 'features/after-hours-long-shift', use: 'pn:choice-longshift', title: 'After hours: the Long Shift',
     where: 'The gauntlet start post (88, -203).', why: 'Endless waves at level 20 in court A, medals by waves.', what: 'The Gauntlet\'s choice: Start the Long Shift (\'wave after wave of level 20 robots until you drop or walk out\', with 15, 10 and 3 wave medals) or the normal Gauntlet.' },
   { id: 'features/long-shift-wave', hour: 13, title: 'The Long Shift running',
@@ -599,7 +603,7 @@ const MEDIA_SHOTS = [
       g.player.invuln=90; g.overtime.shift.start();
       await G.until(() => g.overtime.shift.wave === 1 && g.mobs.list.length >= 3, 420);
       await G.secs(1.5); G.quiet();
-    }, what: "Rook enters Court I as the Long Shift begins. A Plumb Drone’s red attack marks cross the flagstones beneath the wave counter." },
+    }, what: "Rook stands in Court I as the Long Shift begins: wave 1 with 4 left on the counter, a level 20 Pallet Jack targeted, and red markers at the screen's edges pointing to robots out of view." },
   { id: 'features/adventurers', hour: 11, title: 'Simulated adventurers',
     where: 'Follow a named adventurer in the Crate Fields outside Brasswick.',
     why: 'Other adventurers fight, travel and chat in the open world as ambient life; they never join the player\'s party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).',
@@ -610,11 +614,11 @@ const MEDIA_SHOTS = [
       if(!nearest) throw new Error('No adventurer in the eastern bands');
       const facing = nearest.yaw+0.36;
       G.place(nearest.x+Math.sin(facing)*3.55,nearest.z+Math.cos(facing)*3.55,facing+MPI);
-      g.view.apply('first',true); await G.frames(18);
+      g.view.apply('first',true); g.state.d.settings.view = 'first'; await G.frames(18);
       const eye=g.camera.position;
       G.cam(Math.atan2(eye.x-nearest.x,eye.z-nearest.z),Math.atan2(eye.y-nearest.y-1.10,Math.hypot(eye.x-nearest.x,eye.z-nearest.z)));
       G.note('adventurer '+nearest.def.name); await G.frames(8); G.quiet();
-    }, what: "Dace Morrow braces his polearm against a Crate Mite on the road outside Brasswick. His blue quilted jack, ochre armband and borrowed shoulder plate distinguish him from the other travellers." },
+    }, what: "Hollis Brae, a level 4 adventurer titled Mostly Unbitten, on the field road outside Brasswick in a broad hat and green quilted coat, seen in first person with a Crate Mite at the lower left. Who is nearest depends on where the adventurers have walked; on this seed it is Hollis." },
   { id: 'features/zone-chat', hour: 11, title: 'Zone chat',
     where: 'The chat glyph, bottom corner.',
     why: 'The player cannot type: quick replies and emotes, and the zone\'s adventurers answer (src/ui/chat.ts, src/systems/chat/).',
