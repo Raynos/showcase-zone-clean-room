@@ -6,9 +6,9 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 8, 9, 10, 11, 13 and 14. Partial:
-rows 1, 7 and 12. In hand: rows 3 and 4 (colliders, stale state) and row 5
-(phone HUD). The remaster's stage 0 was tried and not adopted
+**State:** 2026-12-02. Done: rows 2, 5, 8, 9, 10, 11, 13 and 14.
+Partial: rows 1, 7 and 12. In hand: rows 3 and 4 (colliders, stale
+state) and row 6 (camera framing). The remaster's stage 0 was tried and not adopted
 (`LOOK.md`). Rows 15 and 16 wait for a yes.
 
 ## How to work
@@ -74,6 +74,15 @@ rows 1, 7 and 12. In hand: rows 3 and 4 (colliders, stale state) and row 5
    including mounted and at level 20.
    Done when: a level-20 portrait capture of each context counts seven
    or fewer.
+   **Done, 2026-12-02** (`54a9a14`, `c0fd386`). Worst case at level 20
+   was 13 (rifle aimed at an interactable); every context now counts
+   seven or fewer in portrait and landscape. One context seat above
+   jump carries the prompt, dismount, Overdrive, the kit, mount or the
+   weapon chip by need; a hold opens the wheel with the rest. Ranged
+   skills share one seat (tap skill 1, hold for 2 and 3). Sheets:
+   `media/alignment/hud-budget-portrait.jpg`, `hud-budget-landscape.jpg`.
+   Counted on a desktop browser at phone size with synthetic touch; a
+   real phone is not checked.
 6. **Camera framing.** In tight spaces the camera pulls in or swings
    and never fills the frame with wall. Dialogue frames the giver's
    face clear of the hero's weapon. The 15 m Titan is framed whole.
@@ -145,8 +154,12 @@ it paid off, and carry on by judgment where a step fails.
     ascent is a green-lit cast shaft with hoist chains and stores
     (`src/world/vault.ts`, `media/remaster/vault-rooms-before-after.jpg`).
     The rooms keep their plans; nothing added has a collider on the
-    fight floor. Open: the Titan lift, the Slagworks floor, the
-    hoverboard park, the course backs.
+    fight floor. The hoverboard park's slab now carries its club's
+    paint: a dashed jump line and rail line with chevrons, hatched
+    boxes at the turn-around walls, each line's name stencilled where a
+    rider drops in (`src/world/west/park-paint.ts`,
+    `media/remaster/park-paint-before-after.jpg`). Open: the Titan
+    lift, the Slagworks floor, the course backs.
 13. **An ending that lands.** Handing in Cratefall plays a zone-complete
     card with fanfare and the run's numbers, with Rook standing clear
     of Brask.

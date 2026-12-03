@@ -1,0 +1,73 @@
+import type { Game } from '../../game';
+import type { Geo } from '../../gfx/geo';
+import { T } from '../../gfx/textures';
+import { pixelText } from '../props';
+import { PARK } from './kitB';
+
+/**
+ * The hoverboard park's floor paint: what a club lays on a slab so a rider can read the lines.
+ *
+ *   the jump line (z = 170)   cream dashes, an orange chevron run into each kicker
+ *   the rail line (z = 187.5) teal dashes past the flat bar, the funbox and the snake
+ *   a hatched box at the foot of each turn-around wall
+ *   the name of each line stencilled where a rider drops in, and the club's ring on the open floor
+ *
+ * Paint is 2 cm of flat colour on the slab with no collider: the board rides straight over it.
+ * Nothing is laid on the stone transfer road (z 177.65 to 181.48), the pipe or the bowl.
+ */
+const CREAM = 0xe6dcc4, ORANGE = 0xc2733a, TEAL = 0x4f7f80, TH = 0.02;
+const PAINT = { layer: T.FLAT, col: 'none' } as const;
+
+/** Dashes along x from x0 to x1 (x0 > x1: the lines run west). */
+function dashes(g: Geo, y: number, x0: number, x1: number, z: number, color: number, w = 0.16, len = 1.4, gap = 1.6, skip: Array<[number, number]> = []) {
+  for (let x = x0; x - len >= x1; x -= len + gap) {
+    if (skip.some(([a, b]) => x - len < a && x > b)) continue;
+    g.box(len, TH, w, { at: [x - len / 2, y + TH / 2, z], color, ...PAINT });
+  }
+}
+/** A chevron on the floor pointing west, its tip at (x, z). */
+function chevron(g: Geo, y: number, x: number, z: number, color: number, s = 1) {
+  for (const side of [-1, 1])
+    g.box(1.25 * s, TH, 0.2 * s, { at: [x + 0.42 * s, y + TH / 2, z + side * 0.42 * s], rot: [0, -side * 0.78, 0], color, ...PAINT });
+}
+/** A hatched rectangle: a border and diagonal bars. */
+function hatch(g: Geo, y: number, x0: number, x1: number, z0: number, z1: number, color: number) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
+  for (const s of [-1, 1]) {
+    g.box(w, TH, 0.14, { at: [cx, y + TH / 2, cz + s * d / 2], color, ...PAINT });
+    g.box(0.14, TH, d, { at: [cx + s * w / 2, y + TH / 2, cz], color, ...PAINT });
+  }
+  const n = Math.max(2, Math.round(d / 1.5));
+  for (let i = 0; i < n; i++) g.box(w * 0.95, TH, 0.14, { at: [cx, y + TH / 2, z0 + (i + 0.5) * d / n], rot: [0, 0.35, 0], color, ...PAINT });
+}
+/** A word stencilled flat on the slab, read by a rider heading west. */
+function stencil(g: Geo, y: number, x: number, z: number, text: string, color = CREAM, cell = 0.2) {
+  g.at(x, y + TH, z, Math.PI / 2, () => { g.rotateX(-Math.PI / 2); pixelText(g, text, cell, { color, layer: T.FLAT, depth: TH }); });
+}
+
+export function build(game: Game) {
+  const y = PARK.base;
+  const g = game.chunks.solid((PARK.sx0 + PARK.sx1) / 2, (PARK.sz0 + PARK.sz1) / 2);
+  // the jump line: dashes between the features (which stand on the slab and cover their own stretch)
+  const jump: Array<[number, number]> = [[-43, -62], [-70, -91]];
+  dashes(g, y, -38.6, -101, 170, CREAM, 0.18, 1.4, 1.6, jump);
+  for (const x of [-40.4, -41.7, -43, -66.5, -68, -69.5]) chevron(g, y, x, 170, ORANGE);
+  for (const z of [167.4, 172.6]) g.box(64, TH, 0.1, { at: [-67, y + TH / 2, z], color: CREAM, ...PAINT });
+  hatch(g, y, -103.6, -101.4, 166.6, 173.4, ORANGE);
+  hatch(g, y, -33.2, -31, 166.6, 173.4, ORANGE);
+  stencil(g, y, -34.7, 170, 'JUMP LINE');
+  // the rail line
+  dashes(g, y, -31, -108, 185.4, TEAL, 0.16, 1.2, 1.8, [[-56, -78]]);
+  for (const x of [-33, -53.6, -88.6]) chevron(g, y, x, 185.4, TEAL, 0.85);
+  stencil(g, y, -30.4, 187, 'RAILS', TEAL);
+  // drop-in marks for the two sunk pieces, clear of their lips
+  stencil(g, y, -60.5, 199.4, 'HALF PIPE', CREAM, 0.17);
+  stencil(g, y, -34.4, 201.8, 'BOWL', CREAM, 0.17);
+  // the club's ring on the open floor between the rails and the bowl
+  for (let i = 0; i < 28; i++) {
+    const a = i * Math.PI * 2 / 28;
+    g.box(0.5, TH, 0.16, { at: [-50 + 3.3 * Math.cos(a), y + TH / 2, 194.5 + 3.3 * Math.sin(a)], rot: [0, -a + Math.PI / 2, 0], color: i % 2 ? ORANGE : CREAM, ...PAINT });
+  }
+  stencil(g, y, -50.9, 194.5, 'BOARD', CREAM, 0.2);
+  stencil(g, y, -49.1, 194.5, 'CLUB', ORANGE, 0.2);
+}
