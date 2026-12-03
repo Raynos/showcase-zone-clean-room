@@ -101,6 +101,16 @@ function boardwalk(game: Game) {
   const hw = WALK_W / 2;
   const hp = stations.reduce((b, s) => (Math.hypot(s.x - HAIRPIN[0], s.z - HAIRPIN[1]) < Math.hypot(b.x - HAIRPIN[0], b.z - HAIRPIN[1]) ? s : b), stations[0]);
   const onLanding = (x: number, z: number) => x > hp.x - 2.0 && x < hp.x + 3.1 && z > hp.z - 3.4 && z < hp.z + 1.6;
+  // The deck underfoot is one continuous ribbon through every station, each edge set out along that station's own
+  // normal. Straight slabs per segment left the next slab's end standing proud of the last on the inside of every
+  // bend (up to 0.3 m at the hairpin), and the hero stopped dead on it. The slabs below are only a backing now.
+  {
+    const v: number[] = [], idx: number[] = [];
+    for (const s of stations) v.push(s.x + s.tz * hw, s.h, s.z - s.tx * hw, s.x - s.tz * hw, s.h, s.z + s.tx * hw);
+    for (let i = 0; i < n - 1; i++) { const a = i * 2, b = a + 2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const deck = game.physics.addTrimesh(new Float32Array(v), new Uint32Array(idx));
+    game.physics.meta.set(deck.handle, { tag: 'wood' });
+  }
   for (let i = 0; i < n - 1; i++) {
     const a = stations[i], b = stations[i + 1];
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, mh = (a.h + b.h) / 2;
@@ -108,8 +118,8 @@ function boardwalk(game: Game) {
     const len = Math.hypot(d, b.h - a.h);
     const g = chunks.solid(mx, mz);
     g.push().translate(mx, mh, mz);
-    // deck: collider slab + individual planks
-    g.colBox(WALK_W, 0.3, len + 0.25, { rot: [pitch, yaw, 0], at: [0, -0.15, 0], tag: 'wood' });
+    // deck: a backing slab under the walking ribbon (above) + individual planks
+    g.colBox(WALK_W, 0.3, len + 0.25, { rot: [pitch, yaw, 0], at: [0, -0.55, 0], tag: 'wood' });
     g.push().rotateY(yaw).rotateX(pitch);
     const np = 3;
     for (let k = 0; k < np; k++) g.box(WALK_W + rng.range(-0.08, 0.12), 0.09, len / np - 0.04, { at: [rng.range(-0.04, 0.04), -0.045, -len / 2 + (k + 0.5) * (len / np)], rot: [0, rng.range(-0.025, 0.025), 0], color: (i + k) % 2 ? 0xb98548 : 0xa9753f, layer: T.PLANKS, uvScale: 0.9, jit: 0.08, col: 'none' });
