@@ -347,7 +347,26 @@ export function build(game: Game) {
     for (const x of [-7.5,7.5]) combatArcade(g,x);
     g.torus(4.5, 0.1, 4, 36, { at: [0, 0.07, 9], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
-    g.push().translate(0, 8.4, -7.1); pixelText(g, 'CHAMBER 3  ASCENT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    // the far wall is not a pair either. West of the door the hall's honours hang: three bucklers over crossed
+    // drill spears. East of it the next chamber's name, and the bout bell on its bracket. From the vault, off
+    // the pit's axis, hangs the long colour of the last champion.
+    g.push().translate(4.7, 7.0, -7.1); pixelText(g, 'CHAMBER 3', 0.075, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    g.push().translate(4.7, 6.25, -7.1); pixelText(g, 'ASCENT', 0.075, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    for (const s of [-1, 1]) g.box(0.07, 4.4, 0.07, { at: [-4.9, 4.9, -7.12], rot: [0, 0, s * 0.62], color: 0x6f5639, layer: T.TIMBER, col: 'none' });
+    [[-6.25, 4.6, 0x8c2f24], [-4.9, 5.1, 0xb08a3c], [-3.55, 4.6, 0x8c2f24]].forEach(([bx, by, c]) => {
+      g.cyl(0.58, 0.58, 0.07, 16, { at: [bx, by, -7.02], rot: [Math.PI / 2, 0, 0], color: c, layer: T.TIMBER, col: 'none' });
+      g.torus(0.58, 0.035, 5, 18, { at: [bx, by, -6.98], color: BRONZE, layer: T.METAL });
+      g.cyl(0.15, 0.1, 0.12, 10, { at: [bx, by, -6.93], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL, col: 'none' });
+    });
+    g.box(0.07, 0.07, 0.75, { at: [3.35, 4.9, -6.82], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    g.box(0.05, 0.6, 0.05, { at: [3.35, 4.62, -7.1], rot: [0.7, 0, 0], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    g.cylUp(0.1, 0.27, 0.36, 12, { at: [3.35, 4.42, -6.5], color: 0xb5935a, layer: T.METAL });
+    g.cyl(0.03, 0.03, 0.14, 6, { at: [3.35, 4.84, -6.5], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    g.at(-3.4, 9.3, 1.5, 0.22, () => {
+      g.box(1.7, 0.09, 0.09, { color: BRONZE, layer: T.METAL, col: 'none' });
+      for (const sx of [-0.7, 0.7]) g.box(0.025, 0.7, 0.025, { at: [sx, 0.35, 0], color: 0x3a3b3f, layer: T.METAL, col: 'none' });
+      cloth(g, 2.9, 1.5, 0x2b2623, 'banner', 0, 0xd8b673);
+    });
     // -------- chamber 3: the ascent shaft --------
     room(g, roof, -10, 10, -42, -12, 0, UP + 9, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 6, h: 5.5, y: UP, sharedArch:true }], ASCENT_STYLE);
     // the shaft: hoist chains hang its full height and the stores for the lift stand at its foot

@@ -133,7 +133,9 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
   float mPaint = smoothstep(0.02, 0.9, mt.a);
   diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, mPaint);
   ${cast ? `// under a brim the brow is in its shade, deepest at the brim and gone by the cheek; the sky still fills it a little blue
-  if (vSkinChart.x>.001) diffuseColor.rgb *= mix(vec3(1.0), vec3(.5,.53,.62), uBrim.y*smoothstep(uBrim.x-.125,uBrim.x-.02,vRestY));` : ''}
+  // (a brim's shade is the hat's own shadow, warm and dark, not sky blue: deepest across the brow and the
+  // sockets, fading out down the cheeks)
+  if (vSkinChart.x>.001) diffuseColor.rgb *= mix(vec3(1.0), vec3(.4,.35,.37), uBrim.y*smoothstep(uBrim.x-.17,uBrim.x-.045,vRestY));` : ''}
   // Exposed alloy takes the smith's finish. Recesses retain their patina.
   float dressed = uForgeFinish*smoothstep(.65,.9,vMR.x)*smoothstep(.045,.37,dot(mt.rgb,vec3(.21,.72,.07)));
   vec3 alloy = mt.rgb + dressed*(vec3(.13,.14,.14) + mt.rgb*.09);
