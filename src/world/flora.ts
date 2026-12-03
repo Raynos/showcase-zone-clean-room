@@ -168,7 +168,8 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
     // rocks love slopes, ridges and the rim
     if (slope > 0.2 || onRidge || edge < 30) {
       if (roll < (edge < 30 ? 0.62 : onRidge ? 0.55 : 0.3)) {
-        const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : roll < 0.2 ? 0x8a9099 : 0x7d858f;
+        // (crags on the rim are outcrops of the wall they stand on: its own pale stone, not a darker one laid against it)
+        const col = band?.id === 3 ? 0xb66a3c : band?.id === 4 ? 0x45444a : band?.id === 6 ? 0x7c90a2 : edge < 30 ? (roll < 0.2 ? 0xc6c2b4 : 0xb6b2a5) : roll < 0.2 ? 0x8a9099 : 0x7d858f;
         const large = edge < 30 || onRidge;
         const big = edge < 30 ? rng.range(4.5, 8.5) : onRidge ? rng.range(2.6, 4.6) : rng.range(0.8, 1.8);
         // A crag's outer blocks can start 1.52 scales from its centre.

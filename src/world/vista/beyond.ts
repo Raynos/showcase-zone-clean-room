@@ -108,6 +108,23 @@ function butteHeight(x: number, z: number, floor: number) {
   return highest;
 }
 
+/**
+ * Foothill benches. A smooth 40° hillside has no size: nothing on it says whether it is 30 m or
+ * 300 m tall. Resistant beds step the slopes behind the rim into treads a tree can stand on and
+ * outcrops that turn to bare rock, one about every BED metres of height, so a hill can be counted.
+ * The beds dip and fold a little along strike. Off where the northern scarp already carries its own.
+ */
+const BED = 21;
+function benched(x: number, z: number, d: number, h: number) {
+  const w = smooth(20, 58, d) * (1 - scarpWeight(x, z));
+  if (w <= 0) return h;
+  const strike = 3.2 * Math.sin(x * 0.017 + z * 0.011) + 7 * (fbm(x * 0.016, z * 0.016, 2, 641) - 0.5);
+  const bed = (h - strike) / BED, q = Math.floor(bed), f = bed - q;
+  // a gentle tread, a steep outcrop, a gentle shoulder above it
+  const terrace = (q + 0.2 * f + 0.8 * smooth(0.34, 0.74, f)) * BED + strike;
+  return h + w * (terrace - h);
+}
+
 /** Height of the land outside the zone. On the edge it is exactly the terrain's own height. */
 export function beyondH(x: number, z: number): number {
   const cx = clamp(x, -HALF, HALF), cz = clamp(z, -HALF, HALF);
@@ -120,7 +137,7 @@ export function beyondH(x: number, z: number): number {
   const floor = 1.2 + d * 0.085 + (fbm(x * 0.02, z * 0.02, 2, 31) - 0.5) * 3;
   // the tablelands stand close behind the rim and break up into peaks further out
   const yard = yardAt(x, z), mesa = mesaAt(x, z) * smooth(128, 64, d);
-  let m = northernScarp(x, z, highlandRelief(x, z, d));
+  let m = benched(x, z, d, northernScarp(x, z, highlandRelief(x, z, d)));
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;

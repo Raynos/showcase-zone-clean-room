@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifteen experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); sixteen experiments by judgment |
 | 6. Blind critic | two rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -94,6 +94,7 @@ phone size without being told where to look.
 | 13 | Dressing the open floor (row 12) | Cold slag spills on the Slagworks floor: flat dark plates with orange cracks, clinker and burnt ground under each, 70 and then 150 of them, no colliders | No, twice. Three fixed cameras could not be told apart from before; from a player's eye height a flat mark 15 m away is a few pixels tall. That floor's middle distance is already dense with ladles and heaps: the bare part is the terrain surface underfoot, a ground-material matter. Reverted. |
 | 14 | Paint on a bare plate (row 12, critic 4) | The Physics Yard's plate: a bracketed bay per heavy crate, a dashed lane to each crate plate, a keep-clear box at the gate, a metre ruler down the south edge and a survey cross every five metres (`src/world/west/yard-paint.ts`) | Partly. Standing on it, yes: the lanes point at the puzzle and the ruler gives the plate a size. From the critic's camera at the entrance, three crosses and thin brackets; the first round at 10 cm line width showed nothing at all, so lines went to 14 to 18 cm (`media/remaster/yard-paint-before-after.jpg`). |
 | 15 | Pools of light, not a wash (critic round 2, 4) | The board park's twelve flood pools baked from 9 m with a 20 m radius in place of 14 m and 34 m (`src/world/west/nightlights.ts`) | Yes. The slab was one even pale blue with no falloff; it now has a lit pool on the funbox, a darker foreground and a brightest point (`media/remaster/park-night-pools-before-after.jpg`). The other yards keep the wide pool: their frames did not draw the complaint. |
+| 16 | Rock with more than one size (critic round 2, items 2 and 5) | Three changes to the rock round the zone's edge. The rim's crags take the wall's own pale stone in place of a darker blue-grey (`src/world/flora.ts`). The wall's stone is read a second time three times larger and mixed in by patches on the face, with stronger beds and water runs (`src/world/terrain.ts`). The foothills outside step into benches every 21 m (`src/world/vista/beyond.ts`, `benched`). | Partly. The crags paid off: the dark flat slabs laid against the wall are now its outcrops. The second reading breaks the 11 m repeat and gives the wall bands, a modest gain. The benches barely show through the haze from inside the zone. Experiment 12 tried beds here and was judged from the board park, where the rim is far away: the rim cameras used this time are the ones that show it (`media/remaster/rim-rock-before-after.jpg`). The wall is still one surface with no ledges that catch light: that needs geometry on the rim. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 

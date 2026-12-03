@@ -241,7 +241,7 @@ closed question.
 | D7 | Renderer goal: first true frame, then terrain, sky | In hand |
 | D8 | Renderer branch is pushed; main is untouched | Standing |
 | D9 | Row 7: rework the shared cast head | Next |
-| D10 | Reshape the rock and hills round the edge | Next |
+| D10 | Reshape the rock and hills round the edge | Partial |
 | D11 | Row 12: Titan lift, course backs, Slagworks floor | Next |
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |

@@ -231,6 +231,12 @@ ${STORY_GLSL}`)
   vec4 rA = mix(texture(uTexA, vec3(uvZ, ${T.ROCK}.0)), texture(uTexA, vec3(uvX, ${T.ROCK}.0)), bx);
   vec4 rN = mix(texture(uTexN, vec3(uvZ, ${T.ROCK}.0)), texture(uTexN, vec3(uvX, ${T.ROCK}.0)), bx);
   float rw = clamp((rockW - 0.5 + (rA.r - 0.5) * 0.6) * 3.0 + 0.5, 0.0, 1.0) * step(0.01, rockW);
+  // One reading of the stone repeats every 11 m, so a tall wall is wrinkles of one size. A second
+  // reading three times larger, mixed in by patches tens of metres across on the face itself, breaks
+  // the repeat and gives the wall forms between its silhouette and its grain.
+  float wall = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.0092, 0.0071)), vWPos.y * 0.019) + 0.21).b;
+  vec3 rL = texture(uTexA, vec3((bx > 0.5 ? vWPos.zy : vWPos.xy) * 0.031 + 0.37, ${T.ROCK}.0)).rgb;
+  rA.rgb = mix(rA.rgb, rL * 1.05, smoothstep(0.28, 0.72, wall) * 0.62) * mix(0.82, 1.15, smoothstep(0.25, 0.75, macro2 * 0.45 + wall * 0.55));
   #ifdef HIGHLAND_EXPOSURE
     // Use the native stone at the perimeter. The photographed joint pattern
     // and surface normals follow the measured exposure farther inside.
@@ -248,7 +254,10 @@ ${STORY_GLSL}`)
   float bedT = smoothstep(0.30, 0.70, bed.x);
   float seam = 1.0 - smoothstep(0.0, 0.035, abs(bed.x - 0.5));
   float topP = smoothstep(0.62, 0.8, wn.y);
-  rA.rgb *= mix(0.86, 1.07, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.16 * (1.0 - topP));
+  rA.rgb *= mix(0.76, 1.1, bedT) * mix(vec3(1.0), vec3(1.14, 0.98, 0.84), smoothstep(0.6, 0.64, bed.y)) * (1.0 - seam * 0.32 * (1.0 - topP));
+  // where water comes down a face it leaves dark runs
+  float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
+  rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.13, 1.10, 1.04) + 0.01, topP);
   // The exposed survey basin cuts through alternating shale and resistant
   // sandstone. Map the dip in world space so outcrops across a ravine agree.
