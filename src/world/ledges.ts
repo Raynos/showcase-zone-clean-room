@@ -26,6 +26,15 @@ const STAND = 1.3;
 /** cells of clear ground between reachable ground and the first step, and the cells the step fades in over */
 const CLEAR = 1, FADE = 2;
 const ease = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const hash = (ix: number, iz: number) => { const v = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return v - Math.floor(v); };
+/** smooth noise, 0..1, one cell per unit */
+const noise = (x: number, z: number) => {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+  const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+};
+/** metres a cliff's face stands in or out at (x, z): spurs about 26 m apart, with a 10 m break on them */
+const spur = (x: number, z: number) => (noise(x / 26 + 3.1, z / 26 + 7.7) - 0.5) * 6.5 + (noise(x / 10 + 11.3, z / 10 + 5.9) - 0.5) * 2.2;
 
 /** 1 where a hero can come to stand, by walking, hopping, falling or the grapple; 0 elsewhere. */
 export function reachOf(H: Float32Array, tv: number, cell: number): Uint8Array {
@@ -96,7 +105,8 @@ export function cutLedges(H: Float32Array, tv: number, cell: number): Uint8Array
     // (the beds dip: level bands on a hill read as contour lines, tilted ones as rock that was laid down and lifted)
     const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
     const bed = (before[i] - strike) / BED, q = Math.floor(bed), f = bed - q;
-    H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i]);
+    // (and a face is not a plane: spurs and gullies a few tens of metres apart stand in and out of it)
+    H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i] + spur(x, z));
   }
   // no ledge may be a new place to stand: put back whatever the flood newly reaches, and its neighbours
   for (let round = 0; round < 12; round++) {

@@ -94,7 +94,8 @@ export function build(game: Game) {
   }
   // the physics yard's lock-up: its amber sign and the three status lamps under it light the paving at the gate,
   // the one warm place in a yard of cold work lights
-  addPool(-155.4, terrain.h(-155.4, -100) + 4.4, -100, 1, 0.66, 0.3, 11, 9.5);
+  addPool(-155.4, terrain.h(-155.4, -100) + 4.4, -100, 1, 0.66, 0.3, 16, 15);
+  for (const [x, z] of [[-156.5, -112.5], [-121, -90]] as const) addPool(x, terrain.h(x, z) + 4.2, z, 1, 0.66, 0.3, 9, 11);
   // the riding course: a lantern every 12 m on the outside of the track
   for (let i = 0; i < TRACK.length; i += 12) {
     const q = TRACK[i], x = q.x + q.dz * 3.4, z = q.z - q.dx * 3.4;

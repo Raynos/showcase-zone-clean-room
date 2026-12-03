@@ -270,11 +270,13 @@ ${STORY_GLSL}`)
   // own (world/ledges.ts), so paint and cut agree where both show. Each shelf runs for a stretch and stops.
   float wallK = smoothstep(0.40, 0.58, slope);
   float shelfB = (vWPos.y - 2.6 * sin(vWPos.x * 0.021 + vWPos.z * 0.013) - 3.1 * sin(vWPos.z * 0.017 - vWPos.x * 0.009) - 0.13 * vWPos.z + 0.08 * vWPos.x) / 11.0;
+  // (a bed's edge is not ruled: it steps in and out by a metre or two along its length)
+  shelfB += (texture2D(uNoise, vWPos.xz * 0.019 + vWPos.y * 0.004).r - 0.5) * 0.3 + (texture2D(uNoise, vWPos.xz * 0.083).g - 0.5) * 0.12;
   float shelfF = fract(shelfB);
   float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallK;
   float shelfLip = smoothstep(0.875, 0.89, shelfF);
   float shelfShade = smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
-  rA.rgb *= 1.0 - shelfOn * 0.6 * shelfShade;
+  rA.rgb *= 1.0 - shelfOn * 0.42 * shelfShade;
   rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.46, 1.38, 1.22) + 0.02, shelfOn * shelfLip);
   // joints: a bed is not one slab. Two sets of cracks cut it into blocks a few metres across, staggered from
   // course to course, and no two blocks weather to quite the same tone. (Gone by 400 m, where a block is under a pixel.)

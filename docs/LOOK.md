@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty-nine experiments by judgment |
-| 6. Blind critic | eleven rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-one experiments by judgment |
+| 6. Blind critic | twelve rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -127,7 +127,9 @@ phone size without being told where to look.
 | 46 | An iris with colour (critic round 10, item 1) | With the stare gone (41) the critic named what was left: black irises with a large white spot under heavy brows. The glint is a quarter the size, an iris in a brow's shade keeps some of its colour, the upper lid rests on the top of the iris, and the brows ease up while a face attends (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). | Partly. Odell's eyes are brown with a small light (`media/remaster/eye-iris-before-after.jpg`). His brows are still his own, and low. |
 | 47 | Round shoulders (critic round 11, item 1) | In a close-up a resident's shoulder turned over in three rings and the sleeve had ten sides: the bends could be counted. The cap now turns over in six rings and the sleeve has fourteen sides (`art/people/base.py`, `folk.py`; `public/models/folk.glb` rebuilt). Residents only: the hero and the adventurers are seen from further off and keep their sleeves. | Yes. Odell's shoulders are round against the background (`media/remaster/round-shoulders-before-after.jpg`). The model is 3 KB larger. |
 | 48 | Great fractures, and outcrops on every face (critic round 11, item 3) | Between a block a few metres across and the whole cliff there was still nothing. Two sets of steep fractures tens of metres apart now cut each face into buttresses, a dark cleft with the rock lighter on one side of it than the other, and outcrops stand on gentler faces (36 degrees up) and on faces that run across the search, about half as many again (`src/world/terrain.ts`, `vista/beyond.ts`, `strata.ts`). | Partly. Rows of blocks now climb the upper faces (`media/remaster/cliff-faults-before-after.jpg`: before, after, from the north); the fractures are faint. Not checked: frame rate on a phone with the extra blocks. |
-| 49 | The lock-up's own light (critic round 11, item 4) | The physics yard keeps cold white work lights, so under a blue night its walls, crates and rock were one blue. The lock-up's amber sign and status lamps now light the paving at its gate, and the bounce off lit ground (45) is nearly twice as strong, so the gate, its wall and the weighing beam over it are warm (`src/world/west/nightlights.ts`, `src/gfx/lighting.ts`). | Yes. The lock-up is the one warm place in the yard (`media/remaster/lockup-light-before-after.jpg`). The cliff above is still blue. |
+| 49 | The lock-up's own light (critic round 11, item 4) | The physics yard keeps cold white work lights, so under a blue night its walls, crates and rock were one blue. The lock-up's amber sign and status lamps now light the paving at its gate, and the bounce off lit ground (45) is nearly twice as strong, so the gate, its wall and the weighing beam over it are warm (`src/world/west/nightlights.ts`, `src/gfx/lighting.ts`). | Yes. The lock-up is the one warm place in the yard (`media/remaster/lockup-light-before-after.jpg`). After round 12 its pool is wider and the yard's two amber posts light what stands by them, so the wall beside the gate is warm too. The cliff above is still blue. |
+| 50 | Spurs, gullies and ragged beds (critic round 12, item 3) | The critic named long straight boundaries between light and dark on the mountain. Two causes. The highland behind the works is a coarse survey stretched to size, so its cells are flat faces a hundred metres across; spurs and gullies a few tens of metres apart now stand in and out of them, on the far land and on the zone's own out-of-reach cliffs (`src/world/vista/beyond.ts`, `src/world/ledges.ts`). And the straightest line of all was my own painted bed (25), ruled along its length; its edge now steps in and out and its shade is a third lighter (`src/world/terrain.ts`). | Yes. The big dark band is gone and the face is cut by gullies (`media/remaster/spurs-gullies-before-after.jpg`). The east half's far land and its out-of-reach slopes changed shape; nothing a player can stand on moved. Not checked: the far land from every vista. |
+| 51 | An elbow that bends as a curve (critic round 12, item 2) | A resident's sleeve bent through four rings at the elbow, so a bent arm turned a corner. It now bends through eight (`art/people/base.py`; `public/models/folk.glb` rebuilt). | Partly. The outside of Odell's elbow is a curve (`media/remaster/elbow-rings-before-after.jpg`); there are still no folds gathered inside it. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -422,6 +424,27 @@ round 5; the same frame is now named for his shoulders. The Slagworks'
 level bands are no longer named, its faces still are.
 Acted on: 1 (experiment 47), 3 (experiment 48) and 4 (experiment 49).
 Items 2 and 5 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 12 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+47 to 49. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 2 | Odell close-up | Sleeves turn a sharp corner at the elbow | Yes, facets |
+| 3 | Slagworks floor | Long straight edges between light and dark faces | Yes, facets |
+| 4 | Board park bowl | The camera stands nose to the bowl's wall | No |
+| 5 | Physics yard, night | Wall, crates and cliff in one blue shade | Yes, one shade |
+
+Best two, a twelfth time: the town gate at night and the storm beacon.
+
+What moved: Odell's shoulders are off the list; the same frame is now
+named for his elbows.
+Acted on: 2 (experiment 51), 3 (experiment 50) and 5 (experiment 49,
+widened). Items 1 and 4 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

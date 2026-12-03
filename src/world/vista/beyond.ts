@@ -138,6 +138,9 @@ export function beyondH(x: number, z: number): number {
   // the tablelands stand close behind the rim and break up into peaks further out
   const yard = yardAt(x, z), mesa = mesaAt(x, z) * smooth(128, 64, d);
   let m = benched(x, z, d, northernScarp(x, z, highlandRelief(x, z, d)));
+  // the survey behind the highland is coarse: stretched to size, its cells are flat faces a hundred metres
+  // across with ruler-straight creases between them. Spurs and gullies a few tens of metres apart break them.
+  m += ((fbm(x * 0.031, z * 0.031, 3, 71) - 0.5) * 11 + (fbm(x * 0.078, z * 0.078, 2, 73) - 0.5) * 4) * smooth(8, 60, d);
   if (mesa > 0) {
     // ---- sandstone country: tablelands that step up away from the zone, cut apart by canyons
     const t = fbm(x * 0.0085, z * 0.0085, 2, 91) * 4.4 + smooth(0, 190, d) * 1.5 + 0.4;
@@ -240,10 +243,12 @@ if (vBiome.y > .001) {
   // overhang (world/terrain.ts), thinning out toward the far ranges where a bed is too small to see
   float wallL = smoothstep(0.3, 0.5, 1.0 - wn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(wp.x), abs(wp.z)) - 250.0));
   float shelfB = (wp.y - 2.6 * sin(wp.x * 0.021 + wp.z * 0.013) - 3.1 * sin(wp.z * 0.017 - wp.x * 0.009) - 0.13 * wp.z + 0.08 * wp.x) / 11.0;
+  // (a bed's edge is not ruled: it steps in and out by a metre or two along its length)
+  shelfB += (texture2D(uNoise, wp.xz * 0.019 + wp.y * 0.004).r - 0.5) * 0.3 + (texture2D(uNoise, wp.xz * 0.083).g - 0.5) * 0.12;
   float shelfF = fract(shelfB);
   float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(wp.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallL;
   float shelfLip = smoothstep(0.875, 0.89, shelfF);
-  stone *= 1.0 - shelfOn * 0.6 * smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
+  stone *= 1.0 - shelfOn * 0.42 * smoothstep(0.3, 0.875, shelfF) * (1.0 - shelfLip);
   stone = mix(stone, stone * vec3(1.46, 1.38, 1.22) + 0.02, shelfOn * shelfLip);
   // joints: a bed is not one slab. Two sets of cracks cut it into blocks a few metres across, staggered from
   // course to course, and no two blocks weather to quite the same tone. (Gone by 400 m, where a block is under a pixel.)

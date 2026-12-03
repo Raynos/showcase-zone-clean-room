@@ -405,7 +405,10 @@ def arms(m, sleeve='top', fore='skin', seg=10, texel=1.0, cuff=True, lod=0, cap=
             elif round_cap:
                 # at talking distance a shoulder is round: the cap turns over in six rings, not three
                 R = [(0.052, 0.040, 0.0), (0.046, 0.058, 0.0), (0.037, 0.073, 0.0), (0.026, 0.085, 0.0), (0.006, 0.0935, 0.0), (-0.02, 0.097, 0.0),
-                     (-0.04, 0.0972, -0.001)] + R[3:]
+                     (-0.04, 0.0972, -0.001)] + R[3:6]
+                # and the elbow bends through eight rings, so a bent arm is a curve and not a corner
+                R += [(-0.205, 0.080, -0.004), (-0.23, 0.077, -0.002), (-0.2525, 0.0758, 0.0), (-0.275, 0.075, 0.002), (-0.295, 0.0758, 0.001),
+                      (-0.315, 0.077, 0.0), (-0.3325, 0.0776, 0.0), (-0.35, 0.078, 0.0)]
             W = [blend(U, F, sm(-0.225, -0.335, y)) for y, *_ in R]
             if m.name in ('folk', 'adv'):
                 rings = [tailored_sleeve(y - .012 * sm(-.07,.052,y), r, cz, cx, k, seg) for y,r,cz in R]
