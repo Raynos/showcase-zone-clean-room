@@ -1,4 +1,4 @@
-# Renderer port: the static world on WebGPURenderer
+# Renderer port: the world on WebGPURenderer
 
 A second render path, on the branch `renderer-webgpu`. Add `?gpu` to
 the URL (`?dev&gpu`, `?dev&gpu&q=medium`) and three's `WebGPURenderer`
@@ -39,6 +39,23 @@ the left. The grass field, the slag ground, the road and the far rock
 read the same. The near crag differs: on the left it carries moss and
 weathering from the surface detail and darker faces from the baked
 occlusion, neither of which the new path has yet.
+
+**Sky: drawn.** The dome and the cumulus cards draw in nodes
+(`gfx/gpu/sky.ts`), from the WebGL sky's own uniforms each frame, and
+the sky is taken into a small light probe (64 px, sun at a quarter, as
+the default path does) that lights the world and the ground.
+
+![Evening by the gate, desktop](media/remaster/renderer-port-3-sky-desktop.jpg)
+
+![Evening by the gate, phone size](media/remaster/renderer-port-3-sky-phone.jpg)
+
+Half past five, clear weather, looking up past the gantry at the town
+gate: sky, clouds, far ranges, terrain and static world on both sides.
+The clouds, their lit and shaded sides, the gradient and the painted
+ranges match. The WebGL sky is warmer and more lilac low down; the
+streaks of light on the ground on the left are the lamp bake, which the
+new path does not have. The drone is in different places because it
+flies.
 
 ## Why the spike stalled
 
@@ -97,6 +114,8 @@ works, and the shadow pass draws the chunks with their own caster cut
 | Sun shadow | `gfx/gpu/index.ts` | one map, 120 m |
 | Height fog | `gfx/gpu/fog.ts` | the yard's fog |
 | Terrain | `gfx/gpu/terrain.ts` | nodes, see below |
+| Sky and clouds | `gfx/gpu/sky.ts` | nodes, see below |
+| Light probe | `gfx/gpu/index.ts` | sky, 64 px |
 | Grade | `gfx/gpu/grade.ts` | tone map and grade |
 
 - The path is a second scene of stand-ins: each shares its source
@@ -118,6 +137,13 @@ works, and the shadow pass draws the chunks with their own caster cut
   weights: each effect is applied scaled by how much of it there is.
   The tyre-track map is three bytes a texel, which WebGPU has no format
   for, so the path keeps an RGBA copy of it.
+- The sky in nodes: gradient, sun, halo, stars, moon, aurora, cirrus,
+  the overcast and storm deck with sheet lightning, the painted far
+  ranges and the haze, and the cumulus cards lit from their
+  six-direction atlas. Both draw at the far plane from the camera's
+  turn alone. The shader's gated parts are all computed and kept or
+  dropped with `select`. The probe is taken again when the hour moves
+  by a fifth of an hour or the cloud cover changes, as on WebGL.
 - The grade: exposure, the brightest-channel tone map, vibrance,
   saturation, contrast, tints, vignette, display encode and the toe.
 
@@ -146,18 +172,34 @@ shadow passes and the full-screen passes.
 | WebGL, world only | 2.4 (3.5) ms | 128 | 727 k |
 | WebGPU, shadow | 1.4 (2.2) ms | 138 | 706 k |
 
+| Gate, evening | Processor | Draws | Triangles |
+|---|---|---|---|
+| WebGL, desktop | 5.8 (6.8) ms | 259 | 1,284 k |
+| WebGPU, desktop | 5.6 (6.8) ms | 445 | 1,283 k |
+| WebGL, phone size | 4.0 (4.3) ms | 214 | 1,062 k |
+| WebGPU, phone size | 4.0 (5.0) ms | 400 | 1,126 k |
+
+- The gate frames have world, terrain, sky and clouds on both paths.
+  The new path's extra draws there are its one wide shadow map, which
+  takes more casters than WebGL's fitted cascades, and the shadow
+  pass's own per-chunk draws. On the desktop WebGL frame the game's
+  own resolution scaler had dropped to 0.95.
+
 - First frame on the new path: 81 ms desktop (112 ms with the
-  terrain), 97 ms phone size: the processor time of the first render
-  call, with every pipeline built in it. The WebGL path compiles its programs at boot; its first frame was
-  not measured on the same terms.
+  terrain, 219 ms with terrain and sky at the gate), 97 ms phone size
+  (170 ms at the gate): the processor time of the first render call,
+  with every pipeline and the first light probe built in it. The WebGL
+  path compiles its programs at boot; its first frame was not measured
+  on the same terms.
 - WebGL draws two shadow cascades fitted to the view; the new path one
   120 m map, so its shadow counts are not like for like.
 
 ## What does not match yet
 
-- No image-based light: the new path has no environment map, so metal
-  (the lamp posts, iron trim) is darker and has no sky sheen. Comes
-  with the sky.
+- Sky: the evening sky is cooler and bluer low down than on WebGL,
+  which is warmer and more lilac there; the cause was not found. The
+  light probe is taken from the dome only, without the clouds, as on
+  WebGL. Indoors, the probe and the sky are not checked.
 - Surface detail (`gfx/surface.ts`): ground stories, weathering, moss
   on the tracks, rivets, patina. The moss on the wooden track is the
   plainest gap in the frames above.
@@ -176,7 +218,7 @@ shadow passes and the full-screen passes.
 - Terrain: the scanned cliff exposures (`world/escarpment.ts`), which
   wear their own copy of the ground material, are not drawn; the
   ground contact map and the wet-soil sheen come with the lighting.
-- Not drawn at all: sky, grass, water, characters, effects.
+- Not drawn at all: grass, water, characters, effects.
 
 ## The rest of the port, estimated
 
@@ -187,7 +229,7 @@ not measurements. They assume the WebGPU backend and the approach above
 | Piece | Sessions | What it is |
 |---|---|---|
 | Terrain | done | (one session) |
-| Sky | 1 | dome, clouds, env map |
+| Sky | done | (one session) |
 | Grass | 2 | instanced blades, wind |
 | Water | 1–2 | lake, vertex-animated |
 | Characters | 3–4 | skinned, rim, models |
@@ -203,9 +245,9 @@ not measurements. They assume the WebGPU backend and the approach above
   material; effects are `gfx/fx.ts` and `gfx/vfx/`, about 3,200 lines.
 - The lamp bake is the largest single shader: about 600 lines of
   patched lighting reading six top-down maps.
-- In all, about 20 to 24 sessions before the `?gpu` path draws what the
-  default path draws, and only then can the phone answer whether it
-  should be the default.
+- In all, about 18 to 22 more sessions before the `?gpu` path draws
+  what the default path draws, and only then can the phone answer
+  whether it should be the default.
 
 ## Running it
 

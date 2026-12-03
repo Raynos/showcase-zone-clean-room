@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import { WorldMaterial } from '../material';
 import { YardFog } from './fog';
 import { Grade } from './grade';
+import { GpuSky } from './sky';
 import { syncTerrain, terrainNodeMaterial } from './terrain';
 import { syncWorld, worldNodeFor } from './world';
 
@@ -30,6 +31,12 @@ export class GpuView {
   private pipeline: THREE.RenderPipeline;
   private proxies = new Map<THREE.Object3D, THREE.Mesh>();
   private terrainMat: THREE.MeshStandardNodeMaterial | null = null;
+  private sky: GpuSky;
+  /** the image-based light: the sky taken into a small probe, again whenever it has drifted (as world/environment.ts) */
+  private pmrem: THREE.PMREMGenerator;
+  private envScene = new THREE.Scene();
+  private envRT: THREE.RenderTarget | null = null;
+  private envHour = -99; private envCover = -9;
   private frames = 0;
   private scanAt = 0;
   private w = 0; private h = 0; private pr = 0;
@@ -62,6 +69,12 @@ export class GpuView {
     sh.bias = -0.0004; sh.normalBias = 0.05; sh.radius = 2.2;
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fogNode = this.fog.node;
+    this.sky = new GpuSky(game.env.sky);
+    this.scene.add(this.sky.dome, this.sky.cards);
+    const probe = new THREE.Mesh(this.sky.dome.geometry, this.sky.dome.material);
+    probe.frustumCulled = false;
+    this.envScene.add(probe);
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.background = new THREE.Color(0x000000);
     this.camera.matrixAutoUpdate = false;
     const samples = game.renderer.quality.msaa > 0 ? 4 : 0;
@@ -141,6 +154,9 @@ export class GpuView {
     if (game.scene.fog) (this.scene.background as THREE.Color).copy((game.scene.fog as THREE.FogExp2).color);
     this.grade.sync(r.post, r.width / r.height);
     syncWorld(); if (this.terrainMat) syncTerrain();
+    this.sky.dome.visible = env.sky.mesh.visible; this.sky.cards.visible = env.sky.cards.visible;
+    this.updateEnv();
+    this.sky.sync();
     for (const [m, p] of this.proxies) {
       let vis = true;
       for (let o: THREE.Object3D | null = m; o; o = o.parent) if (!o.visible) { vis = false; break; }
@@ -149,6 +165,20 @@ export class GpuView {
       p.matrix.copy(m.matrixWorld); p.matrixWorld.copy(m.matrixWorld);
       if ((m as THREE.InstancedMesh).isInstancedMesh) (p as THREE.InstancedMesh).count = (m as THREE.InstancedMesh).count;
     }
+  }
+
+  private updateEnv() {
+    const env = this.game.env;
+    const dh = Math.min(Math.abs(env.hour - this.envHour), 24 - Math.abs(env.hour - this.envHour));
+    if (this.envRT && dh < 0.2 && Math.abs(env.w.cover - this.envCover) < 0.08) return;
+    this.envHour = env.hour; this.envCover = env.w.cover;
+    // (without a blown-out sun disc in it)
+    this.sky.sync(0.25);
+    const old = this.envRT;
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { size: 64 });
+    old?.dispose();
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = env.interior ? 0.36 : 0.42;
   }
 
   render(_dt: number) {
