@@ -6,7 +6,8 @@
  * Offsets are px at scale 1, measured inward from the safe-area edge the slot hangs from, so the
  * same numbers serve a left-handed mirror (left and right anchors swap; the numbers do not change).
  * A layout is picked by form (portrait phone, landscape phone, desktop) and stance (melee,
- * shooter). There is one layout per pair: no variants.
+ * shooter). There is one layout per pair, except that the shooter stance has two the player
+ * chooses between in Settings (`RangedLayout`): the orbit layout and the classic one.
  *
  * The rule the seats obey on a landscape phone (tools/hud-matrix/check.js checks it): nothing but
  * the interaction prompt touches the middle of the view, 30 to 70% of the width by 22 to 75% of the
@@ -61,6 +62,13 @@ export interface Cluster {
    * thumb. The others get no button on foot (a seat of theirs is only for the board's tricks).
    */
   fan?: { at: ActionId; items: ActionId[] };
+  /**
+   * Buttons that live in the quick wheel on foot instead of on a seat (a seat of theirs is only for riding):
+   * the orbit layout's jump, whose seat aim has, and its reload while the magazine is short.
+   */
+  wheel?: ActionId[];
+  /** desktop: hotbar slot sizes in px where they are not the usual 50 */
+  barD?: Partial<Record<ActionId, number>>;
 }
 /**
  * A phone's context seat (docs/HUD.md): the weapon chip, the heal kit, the grapple, Mount and Overdrive take
@@ -70,6 +78,8 @@ export const CTX_SEAT: ActionId[] = ['overdrive', 'kit', 'grapple', 'mount', 'sw
 const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['kit', x, y, 44], ['grapple', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
 export type Form = 'portrait' | 'landscape' | 'desktop';
 export type Stance = 'melee' | 'shooter';
+/** The shooter stance's two layouts (Settings, Controls): the orbit layout, and the classic one it replaced as the phone default. */
+export type RangedLayout = 'orbit' | 'classic';
 export interface Layout {
   /** portrait, landscape, desktop (with a stance suffix when not melee) */
   id: string;
@@ -161,6 +171,25 @@ const LAND_SHOOT = derive(LAND, 'landscape-shooter', {
     fan: { at: 'skill1', items: ['skill2', 'skill3'] },
   },
 });
+/**
+ * The orbit layout, the shooter stance's phone default: a larger fire (84 pt) with the three skills and
+ * the context seat round it at one distance, dodge and aim on the edge. Aim is a toggle and has jump's
+ * seat; jump is in the quick wheel on foot and back on its seat in the saddle. Reload is automatic on an
+ * empty magazine, and in the wheel while the magazine is short. Seven buttons for the right thumb in
+ * every state; the other thumb's fire still comes while aiming.
+ */
+const LAND_ORBIT = derive(LAND, 'landscape-orbit', {
+  acts: {
+    seats: [
+      ['fire', 112, 100, 84], ['dodge', 34, 54, 50], ['aim', 26, 118, 48], ['jump', 26, 118, 48],
+      ['skill1', 188, 52, 50], ['skill2', 174, 165, 50], ['skill3', 116, 194, 50],
+      ...ctxSeat(56, 172),
+    ],
+    far: [['fire2', 40, 196, 48]],
+    hide: [...NEVER, 'attack'],
+    wheel: ['jump', 'reload'],
+  },
+});
 
 // ---------------------------------------------------------------- portrait phone (402x874 is the target)
 /**
@@ -218,6 +247,19 @@ const PORTRAIT_SHOOT = derive(PORTRAIT, 'portrait-shooter', {
     fan: { at: 'skill1', items: ['skill2', 'skill3'] },
   },
 });
+/** The orbit layout upright: the same ring, rebuilt for the narrower half (see `LAND_ORBIT`). */
+const PORTRAIT_ORBIT = derive(PORTRAIT, 'portrait-orbit', {
+  acts: {
+    seats: [
+      ['fire', 110, 110, 84], ['dodge', 28, 72, 50], ['aim', 26, 141, 48], ['jump', 26, 141, 48],
+      ['skill1', 195, 79, 50], ['skill2', 192, 148, 50], ['skill3', 141, 195, 50],
+      ...ctxSeat(72, 192),
+    ],
+    far: [['fire2', 38, 250, 48]],
+    hide: [...NEVER, 'attack'],
+    wheel: ['jump', 'reload'],
+  },
+});
 
 // ---------------------------------------------------------------- desktop (mouse and keyboard)
 /**
@@ -264,12 +306,35 @@ const DESKTOP_SHOOT = derive(DESKTOP, 'desktop-shooter', {
     hide: [...NEVER, 'jump', 'attack', 'fire2'],
   },
 });
+/**
+ * The orbit layout's hotbar: fire in the middle and larger (68 px), two skills either side of it, then the
+ * small utilities (42 px). The taller bar lifts the unit frame, the cast bar and the caption by 18 px.
+ */
+const DESKTOP_ORBIT = derive(DESKTOP, 'desktop-orbit', {
+  slots: {
+    status: { at: 'bc', y: 106, w: 380, cls: 'unit' },
+    cast: { at: 'bc', y: 168, w: 220 },
+    caption: { at: 'bc', y: 202, w: 320 },
+    prompt: { at: 'bc', y: 248 },
+  },
+  acts: {
+    seats: [],
+    bar: [['skill1', 'skill2'], ['fire'], ['skill3', 'overdrive'], ['aim', 'reload', 'dodge', 'kit', 'swap', 'holster', 'mount', 'board', 'grapple']],
+    barD: { fire: 68, aim: 42, reload: 42, dodge: 42, kit: 42, swap: 42, holster: 42, mount: 42, board: 42, grapple: 42 },
+    hide: [...NEVER, 'jump', 'attack', 'fire2'],
+  },
+});
 
 const TABLE: Record<Form, Record<Stance, Layout>> = {
   portrait: { melee: PORTRAIT, shooter: PORTRAIT_SHOOT },
   landscape: { melee: LAND, shooter: LAND_SHOOT },
   desktop: { melee: DESKTOP, shooter: DESKTOP_SHOOT },
 };
+const ORBIT: Record<Form, Layout> = { portrait: PORTRAIT_ORBIT, landscape: LAND_ORBIT, desktop: DESKTOP_ORBIT };
+/** The shooter layout in use: the player's choice, else the orbit layout on a phone and the classic hotbar on a desktop. */
+export function rangedFor(form: Form, choice: RangedLayout | undefined): RangedLayout {
+  return choice ?? (form === 'desktop' ? 'classic' : 'orbit');
+}
 
 /** Which form a viewport and input give: a mouse on a big window is the desktop, otherwise the shape decides. */
 export function formFor(w: number, h: number, touch: boolean): Form {
@@ -277,6 +342,6 @@ export function formFor(w: number, h: number, touch: boolean): Form {
   if (!touch && w >= 900 && h >= 520) return 'desktop';
   return 'landscape';
 }
-export function pickLayout(form: Form, stance: Stance): Layout {
-  return TABLE[form][stance];
+export function pickLayout(form: Form, stance: Stance, ranged: RangedLayout = 'classic'): Layout {
+  return stance === 'shooter' && ranged === 'orbit' ? ORBIT[form] : TABLE[form][stance];
 }

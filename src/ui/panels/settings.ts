@@ -3,6 +3,7 @@ import { FP_FOV } from '../../core/camera';
 import { QUALITY } from '../../gfx/renderer';
 import { setView } from '../../systems/view';
 import { icon } from '../icons';
+import { rangedFor } from '../layout';
 import { applyComfort, btn, cap, playTime, type PanelSpec } from './common';
 
 const QN = ['auto', 'low', 'medium', 'high', 'ultra'];
@@ -72,18 +73,22 @@ export const settingsPanel: PanelSpec = {
         const touch = g.hud.touchUi;
         let h = touch ? sec('Touch') + group(toggle('lefty', 'Left-handed controls', 'swap', s.lefty, 'Stick on the right, buttons on the left')
           + toggle('haptics', 'Vibration', 'blast', s.haptics, g.haptics.mode === 'none' ? 'This browser cannot vibrate, so this does nothing here' : 'A buzz on hits and button presses')) : '';
+        // the shooter stance's two layouts (ui/layout.ts): the orbit layout is a phone's default
+        const ranged = rangedFor(g.hud.layout.form, s.rangedLayout), orbit = ranged === 'orbit';
+        h += sec('Ranged layout') + group(seg('rangedLayout', 'Ranged layout', ranged, [['orbit', 'Orbit'], ['classic', 'Classic']]), true)
+          + `<div class="pn-note">${orbit ? (touch ? 'Orbit: a larger fire with the skills round it. Aim is in jump\'s place; jump and reload are in the wheel' : 'Orbit: fire in the middle of the hotbar, the skills either side of it') : (touch ? 'Classic: aim and reload beside fire; the skills share one button' : 'Classic: fire, aim and reload first on the hotbar')}</div>`;
         // how to play: what the hand in use does, nothing about the other device
-        const C = (a: string, b: string) => `<div><b>${a}</b><span>${b}</span></div>`, K = (...k: string[]) => k.map((x) => `<kbd>${x}</kbd>`).join(' ');
+        const C =(a: string, b: string) => `<div><b>${a}</b><span>${b}</span></div>`, K = (...k: string[]) => k.map((x) => `<kbd>${x}</kbd>`).join(' ');
         h += sec('How to play') + '<div class="pn-group bev pad pn-ctl">';
         if (touch) {
           h += C('Move', 'Left thumb, anywhere low on the left. Push all the way to sprint');
           h += C('Look', 'Drag anywhere else. Pinch to zoom');
           h += C('Attack', 'The big button. Hold a bow or rifle to draw, drag from it to aim');
-          h += C('Skills', 'The cyan buttons. A third opens at level 6. With a bow or rifle they share one: hold it for the other two');
+          h += C('Skills', 'The cyan buttons. A third opens at level 6' + (orbit ? '' : '. With a bow or rifle they share one: hold it for the other two'));
           h += C('Overdrive', 'The gold button over jump, in a fight once its ring is full. Opens at level 10');
           h += C('Roll · Jump', 'Roll through a hit. Jump again in the air');
           h += C('Target', 'Tap a robot, or the target button for the next. Hold it to let go');
-          h += C('Aim · Reload', 'Aim pulls in close. Reload, or fire on empty');
+          h += C('Aim · Reload', orbit ? 'Aim pulls in close, in jump\'s place with a bow or rifle. Fire on empty reloads; the wheel has reload and jump' : 'Aim pulls in close. Reload, or fire on empty');
           h += C('Swap · Kit · Mount', 'One button over jump shows what the moment needs. Hold it, or a prompt, for the wheel');
           h += C('Holster', 'In the wheel: empty hands and the view from behind. Attack, or the same entry, draws again');
           if (g.state.flag('grapple_call') || g.state.flag('course_grapple')) h += C('Grapple', 'A lit hook ring or a robot in range puts Grapple over jump. Tap it to swing or pull; jump lets go');
@@ -176,6 +181,7 @@ export const settingsPanel: PanelSpec = {
         if (a === 'tab') { tab = v as Tab; host.body.scrollTop = 0; render(); }
         else if (a === 'view') { setView(g, v === 'first' ? 'first' : 'third'); g.sfx('ui_click'); render(); }
         else if (a === 'quality') { s.quality = v; if (v === 'auto') clearAutoTier(); st.touch(); g.sfx('ui_click'); applyQuality(); render(); }
+        else if (a === 'rangedLayout') { s.rangedLayout = v === 'classic' ? 'classic' : 'orbit'; st.touch(); g.sfx('ui_click'); g.hud.applyLayout(); render(); }
         else if (a === 'adsMode') { s.adsMode = v === 'hold' ? 'hold' : 'tap'; st.touch(); g.sfx('ui_click'); render(); }
         else if (a === 'toggle' && v === 'reduceMotion') {
           // the device's own preference cannot be argued with from here

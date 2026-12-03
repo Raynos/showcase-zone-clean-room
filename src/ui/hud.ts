@@ -8,7 +8,7 @@ import { OVERDRIVE_LEVEL, SLOT3_LEVEL, WEAPONS } from '../data/weapons';
 import { BLAST_WALL } from '../world/layout';
 import { toggleView } from '../systems/view';
 import { icon } from './icons';
-import { CTX_SEAT, formFor, OUTSIDE, pickLayout, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
+import { CTX_SEAT, formFor, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
 import { Notices, type MomentOpts, type TipOpts } from './notices';
 import { readMech } from './mechRead';
 import type { Mob } from '../systems/mobs';
@@ -228,7 +228,7 @@ export class Hud {
     const t0 = performance.now(), g = this.game, touch = g.input.isTouch;
     this.touchWas = touch;
     const form: Form = formFor(this.w, this.h, touch);
-    const L = pickLayout(form, this.stance);
+    const L = pickLayout(form, this.stance, rangedFor(form, g.state.d.settings.rangedLayout));
     const sig = L.id + '|' + this.w + 'x' + this.h + (this.mirror ? 'L' : 'R') + (touch ? 't' : 'm');
     if (!force && sig === this.layoutSig) return;
     this.layoutSig = sig;
@@ -837,6 +837,13 @@ export class Hud {
     const g = this.game, st = g.state, inp = g.input, out: QuickItem[] = [];
     const tap = (b: Btn) => () => { inp.press(b); inp.release(b); };
     const od = this.actBase.overdrive, seat = this.ctxNow, fight = this.ctx === 'fight';
+    // what the layout keeps here on foot leads (the orbit layout's jump, and its reload while the magazine is short)
+    if (this.riding === 'none') for (const id of this.layout.acts.wheel ?? []) {
+      const s = this.actBase[id];
+      if (!s || s.state === 'hidden' || s.state === 'locked') continue;
+      if (id === 'reload' && !(s.state === 'active' || (s.count !== undefined && !!s.mag && s.count < s.mag))) continue;
+      out.push({ id, icon: s.icon, label: s.label, off: id === 'reload' && s.state === 'active', count: id === 'reload' ? s.count : undefined, run: tap(ACT[id].btn) });
+    }
     if (fight && this.riding === 'none' && od && seat !== 'overdrive' && od.state !== 'hidden' && od.state !== 'locked' && (od.charge ?? 0) >= 0.995) out.push({ id: 'overdrive', icon: od.icon || 'star', label: od.label || 'Overdrive', run: tap('overdrive') });
     const sw = this.actBase.swap, other = st.d.loadout[st.d.active ? 0 : 1];
     if (seat !== 'swap' && sw && sw.state !== 'hidden' && other && WEAPONS[other]) out.push({ id: 'swap', icon: WEAPONS[other].kind, label: WEAPONS[other].name, run: tap('swap') });
@@ -918,7 +925,12 @@ export class Hud {
     this.barEl.innerHTML = '';
     for (const grp of A.bar ?? []) {
       const ge = el('div', 'hb-g');
-      for (const id of grp) { const a = this.acts[id]; ge.appendChild(a.root); a.root.classList.add('in-bar'); a.root.style.left = a.root.style.top = ''; a.root.style.removeProperty('--d'); seated.add(id); }
+      for (const id of grp) {
+        const a = this.acts[id], d = A.barD?.[id];
+        ge.appendChild(a.root); a.root.classList.add('in-bar'); a.root.style.left = a.root.style.top = '';
+        if (d) a.root.style.setProperty('--d', d + 'px'); else a.root.style.removeProperty('--d');
+        seated.add(id);
+      }
       this.barEl.appendChild(ge);
     }
     const across = this.w - this.safe.l - this.safe.r;
@@ -991,8 +1003,8 @@ export class Hud {
       if (id === 'jump') return true;
       return this.riding === 'board' && (id === 'skill1' || id === 'skill2' || id === 'dodge');
     }
-    // the skills a held seat fans out have no button of their own
-    if (this.layout.acts.fan?.items.includes(id)) return false;
+    // the skills a held seat fans out have no button of their own, nor what the layout keeps in the quick wheel
+    if (this.layout.acts.fan?.items.includes(id) || this.layout.acts.wheel?.includes(id)) return false;
     switch (id) {
       case 'fire2': return this.aiming;
       // aiming down sights the other thumb fires, and jump steps aside for it
