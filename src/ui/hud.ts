@@ -28,7 +28,7 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
    *  any other robot shows a thin health bar once it is in the fight and nothing before. */
   focus?: boolean }
 interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw?: number }
-export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board'
+export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
 /** One button of the action bar, as combat describes it (docs/COMBAT.md, "Combat to HUD interface"). */
@@ -77,6 +77,8 @@ const ACT: Record<ActionId, ActSpec> = {
   mount: { btn: 'mount', cls: 'chip', key: 'X' },
   // the hoverboard call: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
   board: { btn: 'board', cls: 'chip', key: 'Z' },
+  // empty hands or draw again: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
+  holster: { btn: 'holster', cls: 'chip', key: 'U' },
   // main fire is the attack input to combat; the other thumb's fire, aim and reload are their own
   fire: { btn: 'attack', cls: 'atk', key: 'LMB' },
   fire2: { btn: 'fire2', cls: 'f2', key: '' },
@@ -836,6 +838,9 @@ export class Hud {
     if (fight && this.riding === 'none' && od && seat !== 'overdrive' && od.state !== 'hidden' && od.state !== 'locked' && (od.charge ?? 0) >= 0.995) out.push({ id: 'overdrive', icon: od.icon || 'star', label: od.label || 'Overdrive', run: tap('overdrive') });
     const sw = this.actBase.swap, other = st.d.loadout[st.d.active ? 0 : 1];
     if (seat !== 'swap' && sw && sw.state !== 'hidden' && other && WEAPONS[other]) out.push({ id: 'swap', icon: WEAPONS[other].kind, label: WEAPONS[other].name, run: tap('swap') });
+    // the holster: empty hands and the view from behind, and the same entry draws again (in a fight only to draw)
+    const ho = this.actBase.holster;
+    if (this.riding === 'none' && ho && ho.state !== 'hidden' && (!fight || ho.icon !== 'holster')) out.push({ id: 'holster', icon: ho.icon, label: ho.label, run: tap('holster') });
     const kit = this.actBase.kit, kits = st.count('kit');
     if (kits > 0 && seat !== 'kit') out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
     if (fight && this.riding === 'none') { this.wheelTail(out); return out; }

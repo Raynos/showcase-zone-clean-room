@@ -93,8 +93,9 @@ go. Tab still cycles.
 when nothing else needs it, shows the other weapon. Tap swaps (on
 release). A hold opens the quick wheel: in a fight Overdrive (when full
 and not on the seat) and the swap (as the other weapon's name) lead, then
-Heal Kit, Emote, Chat, View; out of a fight Heal Kit, Mount, Board,
-Emote, Chat, View, and the swap when the seat shows something else. Point
+Draw (with empty hands), Heal Kit, Emote, Chat, View; out of a fight
+Holster or Draw, Heal Kit, Mount, Board, Emote, Chat, View, and the swap
+when the seat shows something else. Point
 at one, or slide onto it, and let go; or let go and tap one; a tap
 elsewhere closes it. With one weapon the chip shows three dots and a tap
 opens the wheel. The wheel holds only what the player has and has no
@@ -126,6 +127,15 @@ the feed: up to three single lines under the quest line, in the same
 column and type, that fade after nine seconds. In a fight the glyph and
 the zone's talk go and the feed is two lines of loot, quest and warning.
 Desktop: a chat window, bottom left, with tabs.
+
+**Holster.** In the wheel on foot: Holster puts the weapon on the back,
+so the hands are empty and the view is from behind, whatever the weapon.
+The same entry then reads Draw and the weapon's name; in a fight it is in
+the wheel only to draw. An attack, a skill or Overdrive with empty hands
+draws the last weapon: a blade swings on the same press, a bow, crossbow
+or rifle only comes up to the eyes, and the next press shoots. A swap
+draws the weapon it brings in. "First person" in Settings still wins.
+No thumb seat of its own. Desktop: hotbar, key U.
 
 **View toggle.** In the wheel and in Settings. Desktop: micro menu.
 
@@ -670,7 +680,7 @@ small phone.
 
 **Desktop.** An MMO layout in its own right: a hotbar of 50 px square
 slots at the bottom centre in groups (attack and skills, then dodge, kit,
-swap, mount, board), each with its key; the unit frame (level, name, health with
+swap, holster, mount, board), each with its key; the unit frame (level, name, health with
 numbers, energy, buffs) on top of it; a cast bar above that for a held
 heavy, a draw or a reload; an experience hairline under it. Target frame
 and boss bar top centre. Minimap top right with zone and clock, quest
@@ -737,6 +747,7 @@ after is the context seat. Shots: `docs/media/alignment/hud-budget-*.jpg`.
 | Target              | Tap or hold the target frame   | Tab           |
 | Heal kit            | Wheel; context seat when hurt  | Hotbar H      |
 | Swap                | Context seat (chip); wheel     | Hotbar F      |
+| Holster, draw       | Wheel                          | Hotbar U      |
 | Mount               | Wheel; context seat            | Hotbar X      |
 | Hoverboard          | Wheel (beside Mount)           | Hotbar Z      |
 | Weapon chip         | The context seat's default     | Hotbar F slot |

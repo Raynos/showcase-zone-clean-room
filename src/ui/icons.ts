@@ -38,6 +38,7 @@ const P: Record<string, string> = {
   lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   board: '<path d="M3 14c3 2 15 2 18 0M6 15v3m12-3v3M8 11l3-5 2 3 2-2 1 4"/>',
   grapple: '<path d="M4 20L15 9m-2-5a5 5 0 0 1 7 7m-7-7l-1 3m8 4l-3 1"/>',
+  holster: '<path d="M10 10h4l-.6 10h-2.8zM7.5 10h9M12 10V3.5M10.5 5h3"/>',
   check: '<path d="M4 12.5l5 5L20 6.5"/>',
   exclaim: '<path d="M12 4v10"/><circle cx="12" cy="19" r="1.2"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2M5 19l2-2m10-10l2-2"/>',

@@ -85,6 +85,7 @@ export const settingsPanel: PanelSpec = {
           h += C('Target', 'Tap a robot, or the target button for the next. Hold it to let go');
           h += C('Aim · Reload', 'Aim pulls in close. Reload, or fire on empty');
           h += C('Swap · Kit · Mount', 'One button over jump shows what the moment needs. Hold it, or a prompt, for the wheel');
+          h += C('Holster', 'In the wheel: empty hands and the view from behind. Attack, or the same entry, draws again');
           h += C('Menus', 'The glyph in the top corner');
         } else {
           h += C('Move', K('W', 'A', 'S', 'D') + ' · sprint ' + K('Shift') + ' · jump ' + K('Space'));
@@ -95,6 +96,7 @@ export const settingsPanel: PanelSpec = {
           h += C('Target', K('Tab') + ' cycles robots');
           h += C('Aim · Reload', 'Right click · ' + K('R'));
           h += C('Swap · Kit · Mount', K('F', 'H', 'X'));
+          h += C('Holster', K('U') + ' · empty hands and the view from behind; attack or ' + K('U') + ' draws again');
           h += C('Interact', K('E'));
           h += C('Menus', K('I') + ' pack · ' + K('P') + ' character · ' + K('L') + ' quests · ' + K('M') + ' map · ' + K('Esc') + ' settings');
         }

@@ -116,8 +116,8 @@ export class ViewSystem {
   /**
    * The view the picture should be in right now. A player who chose first person gets it everywhere.
    * Otherwise the camera rule: a bow, crossbow or rifle in hand is first person; a melee weapon is
-   * third person, and so is anything that takes the weapon out of the hands (a mount, a ladder, a
-   * zipline, a bench).
+   * third person, and so are empty hands (the holster action: combat `holstered` puts the stance to
+   * melee) and anything that takes the weapon out of the hands (a mount, a ladder, a zipline, a bench).
    */
   private want(): View {
     const g = this.game;
@@ -248,7 +248,7 @@ export class ViewSystem {
     pl.pose.fpCalm = still;
     // a weapon just swapped to is in the hand (FP_READY)
     this.readyT += dt;
-    if (this.readyT < FP_READY && !pl.pose.drawn && !pl.mode && !pl.dead && (pl.pose.weapon === 'sword' || pl.pose.weapon === 'spear')) pl.pose.drawn = true;
+    if (this.readyT < FP_READY && !pl.pose.drawn && !pl.mode && !pl.dead && !g.combat.holstered && (pl.pose.weapon === 'sword' || pl.pose.weapon === 'spear')) pl.pose.drawn = true;
     this.useT += dt;
     pl.pose.fpUse = Math.min(1, this.useT / (still ? FP_USE * 0.7 : FP_USE));
     this.inside(dt);

@@ -63,7 +63,7 @@ export interface Hittable {
 export interface ActionSlot {
   /** `fire`, `fire2`, `aim` and `reload` are the shooter stance's (docs/COMBAT.md, "Combat to HUD interface") */
   id: 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount'
-    | 'fire' | 'fire2' | 'aim' | 'reload';
+    | 'fire' | 'fire2' | 'aim' | 'reload' | 'holster';
   icon: string; label: string;
   state: 'ready' | 'cooldown' | 'noenergy' | 'locked' | 'hidden' | 'active';
   /** cd: 0..1 of the cooldown left. charge: 0..1 of a held attack or the Overdrive meter. count: kits, rounds in the magazine. */
@@ -175,6 +175,12 @@ export class Combat {
   autoTargetOff = false;
   /** melee or shooter (systems/stance.ts): follows the weapon; change it only through setStance */
   stance: Stance = 'melee';
+  /**
+   * Hands empty (the holster action): the weapon on the back, the melee stance and so the view from behind
+   * (systems/view.ts). An attack, a skill or Overdrive draws the weapon again, as do a swap and the holster
+   * action itself. A melee weapon swings on the same press; a ranged one only comes up to the eyes.
+   */
+  holstered = false;
   /** the shooter stance: aim, guns, crosshair (systems/shooter.ts) */
   readonly shooter: Shooter;
   /** every robot's weak points (systems/weakpoints.ts) */
@@ -618,9 +624,10 @@ export class Combat {
     this.fireCd = Math.max(0, this.fireCd - dt);
     if (this.overcharge > 0) this.overcharge -= dt;
     // the weapon changed under us (Loadout tab, a shop): whatever the old one was doing ends here
-    if (this.kind !== this.lastKind) { if (this.lastKind) { this.clearAttack(); if (!this.skill) pl.action = null; this.mag = XBOW.mag; this.reloadT = 0; this.combo = 0; } this.lastKind = this.kind; }
-    // the stance follows the weapon in hand (systems/stance.ts)
-    if (stanceFor(this.kind) !== this.stance) setStance(g, stanceFor(this.kind));
+    if (this.kind !== this.lastKind) { if (this.lastKind) { this.clearAttack(); if (!this.skill) pl.action = null; this.mag = XBOW.mag; this.reloadT = 0; this.combo = 0; this.holstered = false; } this.lastKind = this.kind; }
+    // the stance follows the weapon in hand (systems/stance.ts); empty hands are the melee stance
+    const want = this.holstered ? 'melee' : stanceFor(this.kind);
+    if (want !== this.stance) setStance(g, want);
     const shoot = this.stance === 'shooter';
     this.weak.update();
     // target upkeep
@@ -686,6 +693,14 @@ export class Combat {
     }
     // on the ground nothing else happens: swaps, skills and attacks wait for the feet
     const up = can && !pl.down;
+    // ---- holster: the action toggles; an attack, a skill or Overdrive with empty hands draws first ----
+    if (inp.pressed('holster') && pl.controllable && !pl.dead && !pl.mode) this.setHolster(!this.holstered);
+    if (this.holstered && up && (this.buf === 'attack' || this.buf === 'skill1' || this.buf === 'skill2' || this.buf === 'skill3' || this.buf === 'overdrive')) {
+      const ranged = this.kind !== 'sword' && this.kind !== 'spear';
+      this.setHolster(false);
+      // a blade swings on the same press; a bow, crossbow or rifle only comes up to the eyes (the view changes first)
+      if (ranged) this.buf = null;
+    }
     // ---- counter: an attack press just after a perfect dodge ----
     if (this.counterT > 0 && this.buf === 'attack' && up && !this.skill) { this.buf = null; this.counter(); }
     // ---- swap: in a swing's recovery or just after a hit lands, the incoming weapon enters with a strike ----
@@ -694,7 +709,7 @@ export class Combat {
       if (strike || !this.busy) {
         this.buf = null;
         if (st.swapWeapon()) {
-          g.sfx('swap'); this.clearAttack(); pl.action = null; this.lastKind = this.kind;
+          g.sfx('swap'); this.clearAttack(); pl.action = null; this.lastKind = this.kind; this.holstered = false;
           this.combo = 0; this.mag = XBOW.mag; this.reloadT = 0;
           if (strike) this.swapStrike();
         } else g.hud.toast('No second weapon equipped', 'warn');
@@ -703,7 +718,7 @@ export class Combat {
     if (pl.controllable && inp.pressed('potion')) this.usePotion();
 
     // ---- skills and the ultimate ----
-    if (up && !pl.rolling && !this.skill && !this.committed) {
+    if (up && !pl.rolling && !this.skill && !this.committed && !this.holstered) {
       const i = this.buf === 'skill1' ? 0 : this.buf === 'skill2' ? 1 : this.buf === 'skill3' ? 2 : -1;
       if (i >= 0) {
         const sk = this.skillSlots[i as 0 | 1 | 2];
@@ -716,7 +731,8 @@ export class Combat {
 
     // ---- basic attacks ----
     pl.faceYaw = null; pl.actionSlow = 1;
-    if (melee) this.updateMelee(dt, up);
+    if (this.holstered) { /* empty hands: nothing to swing or shoot until a press draws */ }
+    else if (melee) this.updateMelee(dt, up);
     else if (shoot) this.shooter.update(dt, rdt, up && !pl.rolling && !this.skill);
     else this.updateRanged(dt, up);
     if (this.skill === 'whirlwind') pl.actionSlow = 0.75;
@@ -732,7 +748,7 @@ export class Combat {
     pl.pose.weapon = this.kind;
     // A hostile closing to fight should find the blade in hand before the first blow.
     const onGuard = (this.kind === 'sword' || this.kind === 'spear') && !!g.engage.framed && !pl.mode;
-    pl.pose.drawn = pl.sinceCombat < 6 || this.busy || shoot || onGuard;
+    pl.pose.drawn = !this.holstered && (pl.sinceCombat < 6 || this.busy || shoot || onGuard);
     if (shoot) { /* the shooter poses the body (aim pitch, shoulder, reload) */ }
     else if (this.drawing || this.aiming) {
       const tt = this.target;
@@ -749,6 +765,17 @@ export class Combat {
     this.updateZones(dt);
     if (this.buf && (this.bufT -= dt) <= 0) this.buf = null;
     this.feedHud();
+  }
+  /**
+   * Empty the hands or draw again (`holstered`). Holstering waits for a skill to finish and drops a
+   * basic attack in progress; the stance and the view follow next frame (setStance, ViewSystem.sync).
+   */
+  setHolster(on: boolean) {
+    if (on === this.holstered || (on && this.skill)) return;
+    const g = this.game;
+    if (on) { this.clearAttack(); this.buf = null; g.player.action = null; }
+    this.holstered = on;
+    g.sfx('swap', { pitch: on ? 0.8 : 1.12, vol: 0.7 });
   }
   /** Drop any basic attack in progress: swing, held charge, draw, aim, burst. */
   private clearAttack() {
@@ -1776,6 +1803,8 @@ export class Combat {
     out.push(kit);
     // swap lights up while it would bring the other weapon in with a strike
     if (st.d.loadout[1]) out.push({ id: 'swap', icon: 'swap', label: 'Swap', state: this.swapStrikeOpen ? 'active' : 'ready' });
+    // the holster action: put the weapon away, or with empty hands draw it again (a phone has it in the quick wheel)
+    out.push({ id: 'holster', icon: this.holstered ? k : 'holster', label: this.holstered ? 'Draw ' + st.weapon.name : 'Holster', state: pl.mode ? 'hidden' : 'ready' });
     if (!shoot) out.push({ id: 'target', icon: 'nexttarget', label: 'Target', state: 'ready' });
     // the mount button is not combat's: the mount system shows it through hud.setAct
     return out;
