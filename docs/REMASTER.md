@@ -3,6 +3,8 @@
 A graphics remaster takes this room to the maximum look and feel. The
 method is `docs/REMASTER-MANUAL.md`; the `remaster-room` skill is the
 way in. It starts when Jake says to remaster this room, not before.
+The audit and the research notes behind the manual are in `docs/` and
+`docs/reference/`.
 
 ## Keep
 

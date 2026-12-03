@@ -23,6 +23,9 @@ nothing.
 2. Manual §1 to §3: the intent, the six reads, the facts to hold.
 3. `README.md`, `ZONE-DESCRIPTION.md`, `NEXT.md`, `docs/media/README.md`
    and the render folder.
+4. A research note in `docs/reference/` only when a technique sends you
+   there; `docs/2026-12-02-graphics-audit.md` is the audit behind the
+   manual.
 
 *Done when* you can say which of the six reads the room fails in each
 hero view, before any code changes.
@@ -58,6 +61,9 @@ view, and Jake signs the before-and-after board (§6 step 8).
 
 ## When the manual is wrong
 
-The manual and this skill are copies. Their source is shard-showcase
-`docs/graphics/`; fix a wrong step there and re-run its
-`room/room-copy.mjs`, so every room gets the fix.
+The manual, the audit, the notes and this skill are copies. Their
+source is `docs/graphics/` on the main branch of shard-showcase
+(`~/projects/games/wildshard/shard-showcase`; fetch first). Fix a wrong
+step there and re-run its `room/room-copy.mjs`, so every room gets the
+fix. If this session cannot push there, fix the copy here and say so in
+the commit, so the source can follow.
