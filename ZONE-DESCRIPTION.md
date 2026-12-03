@@ -103,7 +103,8 @@ bronze, silver and gold medal:
 
 - **Levels 1 to 20**, levelled by fighting. Six bands of three levels
   each, and a field outpost in every band: a quest giver, a supply
-  stall, a daily board, a bench and a signal mast.
+  stall, a job board, a bench and a signal mast. A board lists
+  three or four fixed jobs for its band; each is paid once.
   - **Crate Fields (1–3):** dry stone walls and the Great Stack above
     wind-flattened grass. Outpost: Tallyline Post.
   - **Pallet Docks (4–6):** a lattice crane over a muddy timber slip.
@@ -128,8 +129,8 @@ bronze, silver and gold medal:
   first gauntlet clear.
 - **After hours**, for a level-20 character once the Titan is down:
   the Vault and the Titan again, harder, under a shift rule and a par
-  time; Backhaul orders by the day and the week; and the Long Shift,
-  endless waves for a wave record.
+  time; and the Long Shift, endless waves for a wave record.
+- Nothing resets by the clock: there are no daily or weekly quests.
 - Secrets, vistas, caches and brass cogs all over, from the rooftops
   of Brasswick to the falling slag, all counted in the Tally Book.
 

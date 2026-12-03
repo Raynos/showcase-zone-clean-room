@@ -274,7 +274,7 @@ closed question.
 | D16 | Target bar: half width for common enemies | Done |
 | D17 | Phone pass: the owner tests, by `PHONE-CHECK.md` | With owner |
 | D18 | Delete the unused Odell model files | Done |
-| D19 | No daily quests: nothing resets by the clock | In build |
+| D19 | No daily quests: nothing resets by the clock | Done |
 
 - **D6 to D8** are the one exception to "everything on `main`": the
   renderer work lives on the branch `renderer-webgpu` in its own
@@ -308,6 +308,16 @@ closed question.
   fixed jobs", done once each per save. Covers the outposts' daily
   boards, the after-hours daily and weekly orders, and the heroic
   runs' and Long Shift's daily and weekly rules.
+  Built (`ed1fe83`, `92b171a`): nothing in the game reads the
+  calendar. Each outpost has a Job Board of three or four fixed jobs,
+  paid once. Backhaul orders, clocking in and the weekly freight track
+  are gone; their rewards moved to finishing all six boards and to a
+  first Long Shift of 20 waves. A heroic run's rule now moves on one
+  step each time a run of that kind ends. An old save loads without
+  paying anything twice. Proof: `media/alignment/no-calendar.jpg`.
+  Not checked: whether 20 waves in one Long Shift can be reached in
+  play. Open to reversal: the rule also moves on after a failed run,
+  and "Backhauler" can now be earned before the Titan.
 - **D10, later:** the drawn ground is stepped on faces too steep to
   stand on (`LOOK.md` experiment 19). Ledges that show from the
   Slagworks need the walked ground changed, which changes where a
