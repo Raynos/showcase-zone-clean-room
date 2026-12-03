@@ -28,9 +28,10 @@ the cube too, underground, and no two spaces overlap.
 - **Under the ground:** the Training Vault lies 70 m below the
   Slagworks and the Titan Works 180 m below the Arc Field, each
   reached by a portal.
-- **Every way across:** on foot, on a loaner horse, by the long
-  zipline into town, and by the signal masts, a fast-travel net that
-  joins the town to all six outposts.
+- **Every way across:** on foot, on a horse or a hoverboard called
+  anywhere outdoors, by the long zipline into town, and by the signal
+  masts, a fast-travel net that joins the town to all six outposts.
+  Neither mount fights: a hit throws the rider.
 - **Day and night, rain and storms.** Some machines only clock on
   after dark.
 - **Set pieces**, each a moment a player remembers and wants to show
@@ -84,7 +85,8 @@ bronze, silver and gold medal:
   and the Summit Climb.
 - **The Rock:** a crag with a squeeze cave and a lookout bench.
 - **The Hoverboard Park:** kickers, a halfpipe, five rails, a bowl
-  and a scored Trick Session.
+  and a scored Trick Session. Finishing one earns the board for the
+  whole zone.
 
 ### East of the wall
 
@@ -122,8 +124,8 @@ bronze, silver and gold medal:
 
 - A walled hub town full of folk.
 - Eight courses with personal bests and medals.
-- A horse to ride, a hoverboard park, a grapple course and a long
-  zipline.
+- A horse and a hoverboard to ride anywhere outdoors, a hoverboard
+  park, a grapple course and a long zipline.
 - Six level bands, each with an outpost and a gate elite.
 - A fast-travel net of signal masts.
 - A mini dungeon, a wave arena and a raid-style final boss.

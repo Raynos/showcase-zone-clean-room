@@ -6,8 +6,9 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** written 2026-12-02. Row 1 is partial; rows 2 to 16 are not
-started. Next: finish row 1's checks, then row 2.
+**State:** 2026-12-02. Done: rows 2, 8 and 10. Partial: rows 1 and 7.
+In hand: rows 3 and 4 (colliders, stale state), 13 and 14 (ending,
+supply drops), and row 9 (skyline). Rows 15 and 16 wait for a yes.
 
 ## How to work
 
@@ -51,6 +52,15 @@ started. Next: finish row 1's checks, then row 2.
    - Neither goes into the Training Vault or the Titan Works.
    Done when: a fresh save earns both, then crosses town, a western
    course and two eastern bands on each without leaving the mount.
+   **Done, 2026-12-02** (`6f97261`, `9c72dee`). Finishing a Trick
+   Session earns the board; it is called from the quick wheel on the
+   phone (no new thumb button) or Z on desktop, and rides open ground
+   with its own terrain-following mode. Riding out of the park gate
+   keeps you on it. Attacks, skills and dodges do nothing on either
+   mount, a robot's first hit throws the rider, and both are refused
+   in the vault and the Titan Works. Checked from a fresh save at
+   402 × 874: town, the Weapon Range, the riding course, band 1 and
+   band 4 on each. Not ridden: bands 2, 3, 5 and 6, and landscape.
 3. **Dead-stop colliders.** The gauntlet's court II to III pier, the
    riding-course gate post, the Rock's planked steps and the summit
    bridge lip slide the hero.
