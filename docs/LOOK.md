@@ -138,6 +138,11 @@ What it showed:
   this view with its shadow passes: over the manual's 280 and 900k
   before anything is added.
 
+A second try, on the branch `renderer-webgpu`, got the static world,
+the terrain, the sky and the clouds drawing behind `?gpu`. The owner
+abandoned the experiment for this zone on 2026-12-03: the room stays
+on `WebGLRenderer`, and stage 0 is closed as not adopted.
+
 Decision, by judgment as the plan allows: **not adopted now.** The room
 stays on `WebGLRenderer` and the manual's right-hand column. Stage 0 is
 a rewrite of the render layer and the chunk format, with the textured

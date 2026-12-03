@@ -80,9 +80,10 @@ The manual is an experiment. This is how far its loop got.
 **Stage 0** (the newer renderer). A measured spike drew the room's
 loose meshes on `WebGPURenderer`, then stopped for over 100 seconds
 when 30 of the static world's packed chunks were added. The game's 123
-shader programs would each need rewriting. It is a project of its own
-and needs a yes. Numbers and the tool: `LOOK.md`,
-`tools/remaster/gpu-spike.js`.
+shader programs would each need rewriting. A second try on a branch
+drew the static world, the terrain and the sky. The owner abandoned
+the experiment for this zone on 2026-12-03; `main` never carried it.
+Numbers and the tool: `LOOK.md`, `tools/remaster/gpu-spike.js`.
 
 **What paid off**, in the order a player would notice:
 

@@ -281,9 +281,9 @@ closed question.
 | D3 | Quarry dungeon: three rooms and a boss | Done |
 | D4 | Docks dungeon: show the first, then ask | In build |
 | D5 | Row 1: a holster entry in the hold wheel | Done |
-| D6 | New renderer: on a branch, in a worktree | Done |
-| D7 | Renderer goal: first true frame, then terrain, sky | Done |
-| D8 | Renderer branch is pushed; main is untouched | Standing |
+| D6 | New renderer: on a branch, in a worktree | Abandoned |
+| D7 | Renderer goal: first true frame, then terrain, sky | Abandoned |
+| D8 | Renderer branch is pushed; main is untouched | Closed |
 | D9 | Row 7: rework the shared cast head | Partial |
 | D10 | Reshape the rock and hills round the edge | Partial |
 | D11 | Row 12: Titan lift, course backs, Slagworks floor | Done |
@@ -304,6 +304,11 @@ closed question.
   unchanged. Not yet ported: grass, water, characters, effects, the
   lamp bake, cloud shadows and every post effect. Seen on a desktop
   only. The write-up is `docs/RENDERER-PORT.md` on the branch.
+  **Abandoned, 2026-12-03.** The owner: "lets abandon the webgpu
+  experiment for this zone". No more work goes into it. The
+  worktree is removed; the branch `renderer-webgpu` is left as it
+  was pushed (`c9ebd81`), as the record, and `main` never carried
+  any of it.
 - **D3:** a climb in through the cliff, a hoist puzzle, a fight on
   ledges and a small boss at the top, about 8 to 10 minutes.
 - **D10:** geometry only: benches, cliff bands and ledges in the
@@ -348,7 +353,8 @@ closed question.
   overnight building mode" and "no more questions". Calls made
   without asking, each open to reversal:
   - D6 to D8: the owner asked to see a board for the renderer
-    branch; it is published, and the branch is parked as it stands.
+    branch; it was published and the branch parked. The owner then
+    abandoned the experiment (above), which settles it.
   - D4: the docks dungeon is started once the quarry one is in,
     without the "show, then ask" stop.
 
