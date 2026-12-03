@@ -13,15 +13,20 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
    in everything a thumb reaches in play: the cluster, the context seat
    and the interaction prompt (the stick, the minimap, the menu glyph and
    the chat glyph are not counted). Melee: the primary, dodge, jump, up to
-   three skills and the context seat. Shooter stance: fire, aim, dodge,
-   jump, one skill seat, the context seat, and reload while the magazine
-   is short; aiming down sights the left fire comes and jump steps aside.
+   three skills and the context seat. Shooter stance, the orbit layout
+   (a phone's default): fire, the three skills, the context seat, dodge
+   and aim; jump and reload are in the quick wheel, and aiming down
+   sights the left fire comes for the other thumb, so the button thumb
+   keeps seven. The classic layout (Settings): fire, aim, dodge, jump,
+   one skill seat, the context seat, and reload while the magazine is
+   short; aiming down sights the left fire comes and jump steps aside.
    Riding: jump and the context seat (and the board's two tricks and flip
    in the park). A level 1 hero sees six. Nothing is taken off the phone:
    what has no button now is one hold away (the wheel, the skill fan).
 2. **One primary button.** Attack (or Fire) is the only large, warm
-   button: 72 pt, 18% of a landscape phone's height. Every other is 44 to
-   52 pt. Nothing a thumb uses in a fight is under 44 pt.
+   button: 72 pt, 18% of a landscape phone's height (84 pt in the orbit
+   layout). Every other is 44 to 52 pt. Nothing a thumb uses in a fight
+   is under 44 pt.
 3. **Icons, not words.** No button carries a label. A skill's name is in
    Character, Loadout; it is shown over the health bar the first three
    times the skill is used, and on a desktop when the pointer is on its
@@ -56,7 +61,8 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
 Loadout (the third slot opens at level 6), as combat already has it. The
 cluster shows the slotted skills and nothing for an empty or locked slot.
 
-**The context seat.** One seat above jump, in reach of the thumb, shows
+**The context seat.** One seat above jump (in the orbit layout, on the
+ring round fire, above aim), in reach of the thumb, shows
 whichever of five buttons the moment needs (`Hud.ctxPick`), as Genshin's
 one context button does:
 
@@ -197,15 +203,33 @@ a conversation, a menu or a cutscene has the screen. Those rules are
 the zone's, not the lane's: `enclosed` and `screenBusy` in
 `systems/intro.ts`.
 
-**Shooter stance.** Fire is the primary. Aim and dodge are permanent;
-jump is too, except while aiming down sights, when the left-thumb fire
-button takes its turn (the right thumb is busy on the view). Reload
-appears only while the magazine is short of full (the bow has none) and
-carries the magazine count. The three skills share one seat, where the
-third skill sits in melee: a tap is the first skill, a hold fans out the
-other two with their names and cooldowns (slide onto one, or let go and
-tap). Two pips on the seat's rim say the other two are there, lit while
-each is ready. The context seat is as in melee, on the same seat.
+**Shooter stance.** Fire is the primary: a tap or a hold shoots, and
+the bow still draws on a hold and looses on release. A phone has two
+layouts for it, chosen in Settings, Controls ("Ranged layout": Orbit or
+Classic). The orbit layout is the default on a phone, upright and on its
+side; a desktop keeps the classic hotbar until the player picks Orbit.
+Melee is the same in both.
+
+*Orbit.* A larger fire (84 pt) with the three skills and the context
+seat round it at one distance, each skill its own button; dodge and aim
+on the edge. Aim has jump's seat and is a toggle: a tap aims down the
+sights, a tap again leaves (Settings, Aiming can make it a hold). Jump
+is in the quick wheel on foot, at its head, and back on its seat in the
+saddle, where aim and the skills go. Reload has no button: an empty
+magazine, or fire on one, reloads, and the wheel carries Reload while
+the magazine is short. Aiming down sights the left-thumb fire comes
+over the stick, as in the classic layout; the button thumb keeps seven
+in every state (from the hip, aimed, riding, with the grapple).
+
+*Classic.* Aim and dodge are permanent; jump is too, except while aiming
+down sights, when the left-thumb fire button takes its turn (the right
+thumb is busy on the view). Reload appears only while the magazine is
+short of full (the bow has none) and carries the magazine count. The
+three skills share one seat, where the third skill sits in melee: a tap
+is the first skill, a hold fans out the other two with their names and
+cooldowns (slide onto one, or let go and tap). Two pips on the seat's
+rim say the other two are there, lit while each is ready. The context
+seat is as in melee, on the same seat.
 
 **Riding.** The cluster shows what a rider can do: jump, and on the board
 in the park its two tricks and the flip. The context seat is Dismount.
@@ -555,12 +579,14 @@ action. Three shapes, chosen by the screen alone:
   in a fight, indoors, during a timed run or an escort, or too soon
   (`hooks.travelBlocked`). Settings keeps the return to the square.
 - **Settings.** Seven groups, each a screen or less. The first is named
-  for the hand in use, Touch or Keys (left-handed, vibration, and how
+  for the hand in use, Touch or Keys (left-handed, vibration, the
+  ranged layout, Orbit or Classic, with a line on what each is, and how
   to play with that hand, not both). Camera (view, look speed, invert,
   follow; first-person field of view upright and sideways, the tilt
   toward a close target (off until asked for) and the wider view beside
-  big robots). Aiming (aim button stays or holds, speed when aimed, aim
-  assist and its two strengths, gyro). Display (quality, frame-rate
+  big robots). Aiming (aim button stays or holds, stays by default on
+  a phone and with the right mouse button; speed when aimed, aim assist
+  and its two strengths, gyro). Display (quality, frame-rate
   counter, damage numbers). Sound (everything, music, effects,
   ambience: `master`, `music`, `sfx`, `ambience`). Comfort (reduce
   motion, screen shake, head bob and its amount, flashes). Game (return
@@ -699,7 +725,23 @@ and boss bar top centre. Minimap top right with zone and clock, quest
 tracker (three quests) under it. Chat window bottom left. Micro menu
 bottom right with keys, scrip above it.
 
-**Shooter stance.** Phone: fire takes attack's seat, aim the inner arc
+**Shooter stance, orbit** (`PORTRAIT_ORBIT`, `LAND_ORBIT`,
+`DESKTOP_ORBIT`; the default on a phone). Portrait: fire 84 pt at 110
+in, 110 up; skill 1 at 195, 79; skill 2 at 192, 148; skill 3 at 141,
+195; the context seat at 72, 192; aim (48 pt) at 26, 141, the seat jump
+takes in the saddle; dodge at 28, 72. Landscape: fire 84 pt at 112, 100;
+skill 1 at 188, 52; skill 2 at 174, 165; skill 3 at 116, 194; the
+context seat at 56, 172; aim at 26, 118; dodge at 34, 54. The skills
+are 50 pt. The left fire is where the classic layout has it. Jump and
+reload are `wheel` in the table: no button on foot, the head of the
+quick wheel instead. Desktop: one hotbar row of skill 1 and 2 (Q, 2),
+fire in the middle at 68 px (LMB), skill 3 and Overdrive (T, G), then
+the utilities at 42 px (RMB aim, R, C, H, F, U, X, Z, Y). The taller
+bar lifts the unit frame, cast bar, caption and prompt by 18 px. Mouse
+and keys are as in the classic layout.
+
+**Shooter stance, classic** (`PORTRAIT_SHOOT`, `LAND_SHOOT`,
+`DESKTOP_SHOOT`). Phone: fire takes attack's seat, aim the inner arc
 seat, reload beside fire, the one skill seat where the third skill sits
 in melee (`fan` in the table), the left fire above the stick while
 aiming. Skill 2 also has aim's seat, used only by the board's second
@@ -748,12 +790,19 @@ after is the context seat. Shots: `docs/media/alignment/hud-budget-*.jpg`.
 | Trick session in the park     | 6      | 5     |
 | Dialogue                      | 0      | 0     |
 
+The rifle rows above are the classic layout. The orbit layout, counted
+on the matrix states `shooter-rifle`, `shooter-ads`, `lefty-shooter-ads`
+and `shooter-ride` at both sizes: seven for the button thumb from the
+hip and aimed (aimed, the left fire is the other thumb's eighth), and
+jump and the context seat riding. Proof:
+`docs/media/alignment/ranged-hud-orbit.jpg`.
+
 ## Where every old control went
 
 | Old control         | Phone                          | Desktop       |
 |---------------------|--------------------------------|---------------|
-| Attack, dodge, jump | Cluster                        | Hotbar, keys  |
-| Skills 1 to 3       | Cluster; shooter: one seat, fan| Hotbar Q R T  |
+| Attack, dodge, jump | Cluster; orbit: jump in wheel  | Hotbar, keys  |
+| Skills 1 to 3       | Cluster; classic: a seat, fan  | Hotbar Q R T  |
 | Locked skill, lock  | Not shown                      | Not shown     |
 | Overdrive           | Context seat, full, in a fight | Hotbar G      |
 | Target              | Tap or hold the target frame   | Tab           |
@@ -765,9 +814,9 @@ after is the context seat. Shots: `docs/media/alignment/hud-budget-*.jpg`.
 | Grapple             | Context seat while lit; wheel  | Hotbar Y      |
 | Weapon chip         | The context seat's default     | Hotbar F slot |
 | Fire                | Cluster primary                | Hotbar LMB    |
-| Left fire           | Only while aiming (for jump)   | Not shown     |
-| Aim                 | Cluster                        | Hotbar RMB    |
-| Reload              | Cluster, magazine not full     | Hotbar R      |
+| Left fire           | While aiming, over the stick   | Not shown     |
+| Aim                 | Cluster; orbit: jump's seat    | Hotbar RMB    |
+| Reload              | Classic: cluster; orbit: wheel | Hotbar R      |
 | Pack, Quests, Map   | Menu tray                      | Micro menu    |
 | Character, Settings | Menu tray                      | Micro menu    |
 | Tally Book          | Menu tray                      | Micro menu, K |
@@ -826,15 +875,19 @@ every action it has; the HUD decides which the moment shows (`gate` in
 `hud.ts`): `locked` and `hidden` never, `target` never, and on a phone
 one of Overdrive, the kit, mount and the swap on the context seat
 (`ctxPick`, `CTX_SEAT` in `layout.ts`), a layout's `fan` items only
-through their seat's hold, reload only with `count < mag`, `fire2` only
-while `aim` is `active` (and jump not then). `label` is never printed on
+through their seat's hold, a layout's `wheel` items only in the quick
+wheel on foot (the orbit layout's jump and reload), reload only with
+`count < mag`, `fire2` only while `aim` is `active` (and in the classic
+layout jump not then). `label` is never printed on
 a button. `hud.setAct(id, {...})`
 still overlays an icon, `off` or `hidden` for as long as it is called
 every frame (mounts use it).
 
 **Quick wheel.** `hud.wheel` is a `QuickWheel` (`ui/quick.ts`);
 `hud.openWheel()` opens it at the context seat (or the prompt that has
-its turn). The shooter's skill fan is the same wheel. Chat registers its items through
+its turn). It leads with the layout's `wheel` items on foot (Jump, and
+Reload while the magazine is short). The classic shooter's skill fan is
+the same wheel. Chat registers its items through
 `hud.chatApi = { open, emotes }`.
 
 **The quest column changes once.** `hud.setTracker(html)` takes the
@@ -855,11 +908,12 @@ like any headline. A brass cog entered in the book is the toast kind
 slot, and the notice lane keeps clear of it wherever the column pushes
 the lane.
 
-**Testing.** `tools/hud-matrix.sh` stages twenty-four states at five sizes
+**Testing.** `tools/hud-matrix.sh` stages twenty-eight states at five sizes
 and checks overlaps, clipping, safe areas, the clear centre (the notice
 lane may reach 28% of the height under a target frame), touch sizes
 (44 pt; 40 for chips and glyphs), 8 pt between buttons, the budget
-(seven thumb buttons, the prompt included), a
+(seven thumb buttons, the prompt included; the left fire, which is the
+other thumb's, is not counted), a
 fight's two feed lines, and that no system draws a toast, card or meter
 of its own.
 A control cut by a screen edge or lying partly outside the safe area
