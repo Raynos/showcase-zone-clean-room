@@ -23,7 +23,7 @@ const A = { x: -204, z: -50, half: 3, h: 10 };
 const B = { x: -204, z: -76, half: 3, h: 10, nest: 15.5, nestHalf: 2.2 };
 const S = { x: -230, z: -76, half: 3.8, h: 16.5 };
 const BOULDER = { x: -197, z: -66, w: 4.6, h: 3.4, d: 2.4 };
-const _v = new THREE.Vector3(), _f = new THREE.Vector3();
+const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Quaternion();
 
 interface Surface {
   id: string; kind: 'wall' | 'ladder';
@@ -146,6 +146,12 @@ export function build(game: Game) {
   const anchor = (x: number, y: number, z: number, ry: number) => g.at(x, y, z, ry, () => ropeAnchor(g));
   anchor(A.x, Y + A.h, A.z - A.half - 0.6, 0); anchor(B.x, Y + B.h, B.z + B.half + 0.4, 0);
   anchor(B.x - B.nestHalf + 0.05, Y + B.nest, B.z, Math.PI / 2); anchor(S.x + S.half - 0.1, Y + S.h, S.z, Math.PI / 2);
+  // a threshold board laid over each end of both bridges: the end planks sink below the deck edge under the
+  // hero's weight, and the board keeps that a short slope up onto the deck rather than a lip to find a jump for
+  const lipBoard = (x: number, y: number, z: number, ry: number) => g.at(x, y, z, ry, () =>
+    g.box(1.24, 0.06, 1.6, { at: [0.59, -0.18, 0], rot: [0, 0, -0.245], color: OAK, layer: T.TIMBER, col: true, tag: 'wood' }));
+  lipBoard(A.x, Y + A.h, A.z - A.half - 0.7, Math.PI / 2); lipBoard(B.x, Y + B.h, B.z + B.half + 0.5, -Math.PI / 2);
+  lipBoard(B.x - B.nestHalf, Y + B.nest, B.z, Math.PI); lipBoard(S.x + S.half, Y + S.h, S.z, 0);
 
   // ---- dressing on the flat ----
   g = chunks.solid(-200, -88);
@@ -360,6 +366,16 @@ export function start(game: Game) {
         out.set(lerp(b.ax, b.bx, t) + (b.alongX ? 0 : sway), lerp(b.ay, b.by, t) - b.sag * w - dip, lerp(b.az, b.bz, t) + (b.alongX ? sway : 0));
       }, { tag: 'wood', offsetY: -0.08 });
       knots.push(mesh.position);
+      // each plank segment lies on the chord of the hanging curve, not flat: flat ones stood a step of 0.2 to 0.4 m
+      // above the one before on the climb to either end (the summit lip among them), and the hero stopped dead there
+      {
+        const yAt = (u: number) => lerp(b.ay, b.by, u) - b.sag * Math.sin(Math.PI * u);
+        const slope = Math.atan2(yAt((i + 1) / b.n) - yAt(i / b.n), seg);
+        const tilt = b.alongX ? Math.sign(b.bx - b.ax) * slope : -Math.sign(b.bz - b.az) * slope;
+        if (b.alongX) mesh.rotation.z = tilt; else mesh.rotation.x = tilt;
+        _q.setFromEuler(mesh.rotation);
+        m.collider.setRotationWrtParent(_q);
+      }
       // rope rails so you cannot simply stroll off the side
       for (const s of [-1, 1]) game.physics.world.createCollider((b.alongX ? RAPIER.ColliderDesc.cuboid(seg / 2 + 0.03, 0.75, 0.04).setTranslation(0, 0.7, s * 0.88) : RAPIER.ColliderDesc.cuboid(0.04, 0.75, seg / 2 + 0.03).setTranslation(s * 0.88, 0.7, 0)), m.body);
     }
