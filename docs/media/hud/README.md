@@ -93,10 +93,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A rifle from the hip at a Pallet Jack: a small crosshair, the aim button (a white reticle) beside the attack button, the same cluster otherwise.
+- **What:** A Rivet Rifle from the hip at a Pallet Jack, in first person as every ranged weapon now is: a small crosshair and the round count (5/5), fire in the attack seat with aim (a white reticle) and the skills around it.
 - **Where:** Rifle in hand in the Crate Fields, robots ahead.
 - **Why:** A ranged weapon swaps the cluster: fire takes attack's seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).
-- **Staged by:** `hm:shooter-rifle` in `tools/media/shots.js`.
+- **Staged by:** `hm:shooter-rifle` plus its own setup in `tools/media/shots.js`.
 
 ## Shooter stance, aimed down sights
 
@@ -135,7 +135,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402. Single view: The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).)
 
-- **What:** The quick wheel opened from the cluster: Heal kit, Mount, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.
+- **What:** The quick wheel opened from the cluster: the second weapon (Trainer Bow), Holster, Heal kit, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.
 - **Where:** Long-press the weapon chip.
 - **Why:** Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).
 - **Staged by:** `hm:wheel-open` in `tools/media/shots.js`.
@@ -278,9 +278,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book on its finds tab: 63 of 155 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.
+- **What:** The Tally Book on its finds tab: 62 of 154 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.
 - **Where:** Menu tray, Tally.
-- **Why:** One log of 155 finds across twelve kinds, with a clue for each missing entry (docs/AAA-PLAN.md, Collections).
+- **Why:** One log of 154 finds across twelve kinds (the plan named 155), with a clue for each missing entry (docs/AAA-PLAN.md, Collections).
 - **Staged by:** `pn:tally-finds` in `tools/media/shots.js`.
 
 ## Panel: Tally Book sets
@@ -300,7 +300,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Settings on the Touch tab: left-handed controls, vibration, and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).
+- **What:** Settings on its first tab (Touch on a phone: left-handed controls and vibration; Keys on a desktop), the ranged layout (Orbit, a phone's default, or Classic, a desktop's) and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).
 - **Where:** Menu tray, Settings.
 - **Why:** Controls first; camera, aiming, display, sound, comfort and game follow.
 - **Staged by:** `pn:settings` in `tools/media/shots.js`.
@@ -432,7 +432,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault's door choice: Start Overtime (this run's rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.
+- **What:** The Training Vault's door choice: Start Overtime under this run's rule (Double Time: signature moves come twice as often), with its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.
 - **Where:** The vault or arena door after the first Titan kill.
 - **Why:** After hours: this run's rule and the medal row (docs/AAA-PLAN.md, After hours).
 - **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.

@@ -294,7 +294,18 @@ const MEDIA_SHOTS = [
     why: 'The state chip and a one-line answer sit under the target frame; the elite\'s introduction runs in the notice lane (docs/HUD.md).', what: "Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them." },
   { id: 'hud/shooter-hip', use: 'hm:shooter-rifle', views: ['p', 'l', 'd'], title: 'Shooter stance, from the hip',
     where: 'Rifle in hand in the Crate Fields, robots ahead.',
-    why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A rifle from the hip at a Pallet Jack: a small crosshair, the aim button (a white reticle) beside the attack button, the same cluster otherwise.' },
+    // a ranged weapon now goes first person, and the borrowed fight's mite ran into the lens: stage the
+    // two robots out in front, unaggroed, with the Pallet Jack targeted
+    async setup(G, g) {
+      G.clearMobs();
+      const a = MPI / 2 + 0.3;
+      const pallet = G.spawn('pallet', 40 + Math.sin(a) * 9, 6 + Math.cos(a) * 9, { level: 3 });
+      G.spawn('mite', 40 + Math.sin(a - 0.3) * 12, 6 + Math.cos(a - 0.3) * 12, { level: 2 });
+      await G.settleMobs();
+      g.combat.target = pallet; g.player.invuln = 60;
+      await G.secs(0.6); G.quiet();
+    },
+    why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A Rivet Rifle from the hip at a Pallet Jack, in first person as every ranged weapon now is: a small crosshair and the round count (5/5), fire in the attack seat with aim (a white reticle) and the skills around it.' },
   { id: 'hud/shooter-aimed', hour: 12.5, views: ['p', 'l', 'd'], title: 'Shooter stance, aimed down sights',
     where: 'Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.',
     async setup(G, g) { await MS.scopeMachine(G, g, true); },
@@ -316,7 +327,7 @@ const MEDIA_SHOTS = [
     single: 'The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).',
     title: 'The quick wheel',
     where: 'Long-press the weapon chip.',
-    why: 'Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).', what: 'The quick wheel opened from the cluster: Heal kit, Mount, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.' },
+    why: 'Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).', what: 'The quick wheel opened from the cluster: the second weapon (Trainer Bow), Holster, Heal kit, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.' },
   { id: 'hud/menu-tray', use: 'hm:tray-open', views: ['p', 'l', 'd'], title: 'The menu tray',
     where: 'Tap the menu glyph (top right on a phone; the micro menu on a desktop).',
     why: 'Five panels behind one glyph instead of five buttons on screen (docs/HUD.md, Panels).', what: 'The menu tray from the top right: Pack, Quests, Map, Character, Tally and Settings, with the time, the place, the scrip and the level and XP. On desktop the frame shows no tray: the same buttons sit at the right end of the bottom bar with their keys.' },
@@ -349,11 +360,11 @@ const MEDIA_SHOTS = [
   { id: 'hud/map-travel', use: 'pn:map-travel', title: 'Panel: fast travel over the map',
     where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.' },
   { id: 'hud/tally-book', use: 'pn:tally-finds', title: 'Panel: the Tally Book',
-    where: 'Menu tray, Tally.', why: 'One log of 155 finds across twelve kinds, with a clue for each missing entry (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book on its finds tab: 63 of 155 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.' },
+    where: 'Menu tray, Tally.', why: 'One log of 154 finds across twelve kinds (the plan named 155), with a clue for each missing entry (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book on its finds tab: 62 of 154 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.' },
   { id: 'hud/tally-sets', use: 'pn:tally-sets', title: 'Panel: Tally Book sets',
     where: 'Tally, Sets.', why: '18 sets pay scrip, items, titles, perk points; never XP.', what: 'The Tally Book\'s sets: 3 of 18 paid, bars for \'Every cog in the yard\', \'Every elite and boss\', \'Every vista\', \'A medal on every course\', each with its title, perk point and scrip reward.' },
   { id: 'hud/settings', use: 'pn:settings', title: 'Panel: settings',
-    where: 'Menu tray, Settings.', why: 'Controls first; camera, aiming, display, sound, comfort and game follow.', what: 'Settings on the Touch tab: left-handed controls, vibration, and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).' },
+    where: 'Menu tray, Settings.', why: 'Controls first; camera, aiming, display, sound, comfort and game follow.', what: 'Settings on its first tab (Touch on a phone: left-handed controls and vibration; Keys on a desktop), the ranged layout (Orbit, a phone\'s default, or Classic, a desktop\'s) and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).' },
   { id: 'hud/settings-comfort', use: 'pn:settings-comfort', title: 'Panel: comfort settings',
     where: 'Settings, Comfort.', why: 'Motion, shake, head bob and flashes, for first person especially (docs/FIRST-PERSON.md, Comfort settings).', what: 'The Comfort tab: reduce motion, screen shake, head bob and its amount, and flash strength. Each slider says what it changes.' },
   { id: 'hud/shop', use: 'pn:shop', title: 'Panel: the armourer',
@@ -377,7 +388,7 @@ const MEDIA_SHOTS = [
   { id: 'hud/title', use: 'pn:title', views: ['p', 'l', 'd'], title: 'The title screen',
     where: 'Load the game without ?dev.', why: 'The title sits over the live town scene (golden frame 1).', what: "Cratefall: Highland Foundry opens over the live town. Enter Brasswick starts a new game at the east gate with Yardmaster Odell. Settings and the view toggle sit below it." },
   { id: 'hud/overtime-choice', use: 'pn:choice-overtime', title: 'The Overtime choice',
-    where: 'The vault or arena door after the first Titan kill.', why: 'After hours: this run\'s rule and the medal row (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault\'s door choice: Start Overtime (this run\'s rule: thin overalls, 25% more damage taken; bronze, silver and gold times) or a Normal Run.' },
+    where: 'The vault or arena door after the first Titan kill.', why: 'After hours: this run\'s rule and the medal row (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault\'s door choice: Start Overtime under this run\'s rule (Double Time: signature moves come twice as often), with its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.' },
 
   // ================================================================ combat
   { id: 'combat/sword-string', hour: 12.5, title: 'Sword: the third light of the string',
