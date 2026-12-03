@@ -68,8 +68,8 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Fourteen experiments: 7 yes, 3 partly, 4 no |
-| 6. Blind critic | One round run; not passed |
+| 5. Techniques | Fifteen experiments: 8 yes, 3 partly, 4 no |
+| 6. Blind critic | Two rounds run; not passed |
 | 7. Fit the phone | Not run: no phone |
 | 8. Proof | Board published to the owner; not signed |
 
@@ -99,9 +99,12 @@ Each was reverted.
 behind the board park has no size; the fight HUD swamps a small robot;
 Odell has doll eyes; the physics yard is bare plate at night (now
 painted, a partial gain); the combat chamber's sand read as an insert
-(fixed). The first is the top
-open graphics item: that hill is a 40° turf slope in the foothill mesh
-and needs form, not paint.
+(fixed). A second round on the same cameras dropped the plate, the
+sand and the pale hill, and named Odell's face, faceted cliff over the
+lock-up at night, the fight's long target bar, the park's even night
+light (fixed) and the Slagworks hill's one-size wrinkles. The open
+graphics items are therefore two: the residents' faces, and the form
+of rock and hill around the edge of the zone.
 
 **Hero frames against their targets.** Frame 02 (arrival) moved most.
 Frame 06 (town at night) is warmer and still bluer and emptier than

@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fourteen experiments by judgment |
-| 6. Blind critic | one round run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifteen experiments by judgment |
+| 6. Blind critic | two rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -93,6 +93,7 @@ phone size without being told where to look.
 | 12 | Beds and joints on a rock face (27) | Stronger beds and water streaks in the terrain's rock, then crisp seams and joints on every foothill face (the north wall has them and reads well) | No, twice: the before and after frames could not be told apart. Reverted. The pale hill west of the board park is a 40° turf slope in the foothill mesh seen through haze: it has no rock face to band. It needs form (benches and cliff bands in the foothills' height function), not paint. |
 | 13 | Dressing the open floor (row 12) | Cold slag spills on the Slagworks floor: flat dark plates with orange cracks, clinker and burnt ground under each, 70 and then 150 of them, no colliders | No, twice. Three fixed cameras could not be told apart from before; from a player's eye height a flat mark 15 m away is a few pixels tall. That floor's middle distance is already dense with ladles and heaps: the bare part is the terrain surface underfoot, a ground-material matter. Reverted. |
 | 14 | Paint on a bare plate (row 12, critic 4) | The Physics Yard's plate: a bracketed bay per heavy crate, a dashed lane to each crate plate, a keep-clear box at the gate, a metre ruler down the south edge and a survey cross every five metres (`src/world/west/yard-paint.ts`) | Partly. Standing on it, yes: the lanes point at the puzzle and the ruler gives the plate a size. From the critic's camera at the entrance, three crosses and thin brackets; the first round at 10 cm line width showed nothing at all, so lines went to 14 to 18 cm (`media/remaster/yard-paint-before-after.jpg`). |
+| 15 | Pools of light, not a wash (critic round 2, 4) | The board park's twelve flood pools baked from 9 m with a 20 m radius in place of 14 m and 34 m (`src/world/west/nightlights.ts`) | Yes. The slab was one even pale blue with no falloff; it now has a lit pool on the funbox, a darker foreground and a brightest point (`media/remaster/park-night-pools-before-after.jpg`). The other yards keep the wide pool: their frames did not draw the complaint. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -147,9 +148,33 @@ current frames, the six reads and the hunt list. Its five worst:
 Best two: the town gate at night (lamp strips on wet cobbles) and the
 storm beacon (one brightest point).
 
-Acted on: 5 (the sand is darker and trodden past its rim) and 1 (two
-tries, both failed: experiments 11 and 12). Open: 2, 3, 4 and 1. A
-second critic has not been run, so step 6 is not passed.
+Acted on: 5 (the sand is darker and trodden past its rim), 4 (paint
+on the plate, experiment 14) and 1 (two tries, both failed:
+experiments 11 and 12). Open: 2, 3 and 1.
+
+### Blind critic, round 2 (2026-12-02)
+
+The same twelve cameras, re-shot from the current build, the same
+prompt, a fresh critic.
+
+| # | Frame | What it saw | Read |
+|---|---|---|---|
+| 1 | Odell close-up | Hard planes at lids and cheeks | Light |
+| 2 | Physics yard, night | Cliff over the gate is broad facets | Scale |
+| 3 | Crate Fields fight | The long target bar pulls the eye first | Choice |
+| 4 | Board park, night | Slab one pale blue, no falloff from lamps | Light |
+| 5 | Slagworks floor | The hill is fine wrinkles of one size | Scale |
+
+Best two again: the town gate at night and the storm beacon.
+
+What moved between rounds: the yard's bare plate, the combat
+chamber's sand and the park's pale hill left the list. What stayed:
+Odell's face and the fight's target bar. Acted on: 4 (experiment 15).
+Left: 3, because the target frame carries the same long bar and it is
+the HUD's target frame by design; 1, which is a model job (row 7); 2
+and 5, which are the form of rock and hill and belong with the
+foothill item above. Step 6 is not passed: a critic still finds five
+hunt-list items in twelve frames.
 
 ## The rules
 

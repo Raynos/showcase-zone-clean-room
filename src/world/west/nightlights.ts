@@ -51,20 +51,23 @@ function trackLantern(g: Geo, color: number) {
 }
 
 type Side = 'x0' | 'x1' | 'z0' | 'z1';
-/** [pad, light colour, mast height, heads, masts as (side, how far along it 0..1), how far in its pools lie if not at INTO] */
-const YARDS: Array<[string, number, number, number, Array<[Side, number]>, number[]?]> = [
+/**
+ * [pad, light colour, mast height, heads, masts as (side, how far along it 0..1), how far in its pools lie if not at INTO,
+ *  the pool's own (height it is baked from, strength, radius) if not FROM, THROW, REACH]
+ */
+const YARDS: Array<[string, number, number, number, Array<[Side, number]>, number[]?, [number, number, number]?]> = [
   ['range', 0xffb866, 7.5, 2, [['x1', 0.3], ['x1', 0.72], ['z1', 0.5]]],
   ['physics', 0xd6ecff, 8.5, 3, [['x0', 0.5], ['x1', 0.5], ['z0', 0.5]]],
   ['climb', 0xffe0b4, 9, 3, [['x1', 0.3], ['x1', 0.7], ['z1', 0.45]]],
   ['movers', 0x7fe3cf, 7.5, 2, [['x0', 0.5], ['x1', 0.5], ['z1', 0.5]]],
-  ['hover', 0xfff4e0, 11, 3, [['z0', 0.2], ['z0', 0.5], ['z0', 0.8], ['z1', 0.2], ['z1', 0.5], ['z1', 0.8]], [12, 29]],
+  ['hover', 0xfff4e0, 11, 3, [['z0', 0.2], ['z0', 0.5], ['z0', 0.8], ['z1', 0.2], ['z1', 0.5], ['z1', 0.8]], [10, 25], [9, 14, 20]],
   ['grapple', 0xa9d4ff, 7.5, 2, [['x0', 0.5], ['x1', 0.5]]],
 ];
 
 export function build(game: Game) {
   const { chunks, terrain } = game;
   const OUT = 1.4;
-  for (const [id, color, h, heads, masts, into = [INTO]] of YARDS) {
+  for (const [id, color, h, heads, masts, into = [INTO], [from, power, reach] = [FROM, THROW, REACH]] of YARDS) {
     const p = PADS[id];
     if (!p) continue;
     for (const [side, t] of masts) {
@@ -77,7 +80,7 @@ export function build(game: Game) {
       const y = terrain.h(x, z);
       g.at(x, y, z, ry, () => floodMast(g, h, color, heads));
       _c.setHex(color);
-      for (const d of into) addPool(x + Math.sin(ry) * d, y + FROM, z + Math.cos(ry) * d, _c.r, _c.g, _c.b, THROW, REACH);
+      for (const d of into) addPool(x + Math.sin(ry) * d, y + from, z + Math.cos(ry) * d, _c.r, _c.g, _c.b, power, reach);
     }
   }
   // the riding course: a lantern every 12 m on the outside of the track
