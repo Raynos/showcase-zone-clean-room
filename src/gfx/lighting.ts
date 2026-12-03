@@ -32,7 +32,21 @@ const VAULT_TOP = -35, ARENA_TOP = -100;
 /** lowest lamp height each layer can store, and the range above it */
 const LAYER_BASE = [-12, -80, -190], LAYER_SPAN = 96;
 
-export function lampLayer(y: number) { return y < ARENA_TOP ? 2 : y < VAULT_TOP ? 1 : 0; }
+/**
+ * Interiors high in the cube (the High Workings, 150 m up): above SKY_BOTTOM a fragment inside the zone
+ * reads the vault's layer, with lamp heights stored from SKY_BASE. Their floor plans never share ground
+ * with the vault's, so the two never meet in one texel.
+ */
+export const SKY_BOTTOM = 100;
+const SKY_BASE = 100;
+export function lampLayer(y: number) { return y > SKY_BOTTOM ? 1 : y < ARENA_TOP ? 2 : y < VAULT_TOP ? 1 : 0; }
+/** The floors of the interiors high in the cube: height under (x, z), or null. The lamp bake lays their light on them. */
+export const SKY_FLOORS: Array<(x: number, z: number) => number | null> = [];
+export function skyFloor(x: number, z: number): number | null {
+  for (const f of SKY_FLOORS) { const h = f(x, z); if (h !== null) return h; }
+  return null;
+}
+const SKY_GLSL = `( gYardW.y > ${SKY_BOTTOM.toFixed(1)} && max( abs( gYardW.x ), abs( gYardW.z ) ) < ${(ZONE / 2).toFixed(1)} )`;
 
 /**
  * Shared uniform block, `uniform vec4 uYard[6]`. A typed array is handed to every program by
@@ -187,7 +201,7 @@ gYardAO = 1.0; gYardFar = 1.0;
 }
 #endif
 #ifdef YARD_GAO
-if ( gYardW.y > ${VAULT_TOP.toFixed(1)} ) {
+if ( gYardW.y > ${VAULT_TOP.toFixed(1)} && !${SKY_GLSL} ) {
   float gao = texture2D( uYardMap[0], gYardW.xz * ${(1 / ZONE).toFixed(6)} + 0.5 ).r;
   #ifdef YARD_VAO
     // only what lies on the ground reads the ground map: paving yes, a roof or a crate top no
@@ -227,7 +241,7 @@ if ( uYard[4].x > 0.0 ) {
     // The same six low gutter seats cut into the cambered haul road. The water
     // line breaks on the grain at their rims; rain can damp a crown without pooling on it.
     float slagFloor = 0.0, slagPool = 0.0;
-    if ( gYardW.y > ${VAULT_TOP.toFixed(1)} && gYardW.x > 120.0 && gYardW.x <= 250.0 && abs( gYardW.z ) < 80.0 ) {
+    if ( gYardW.y > ${VAULT_TOP.toFixed(1)} && gYardW.y < ${SKY_BOTTOM.toFixed(1)} && gYardW.x > 120.0 && gYardW.x <= 250.0 && abs( gYardW.z ) < 80.0 ) {
       vec2 p = gYardW.xz;
       slagFloor = smoothstep( 120.0, 125.0, p.x ) * ( 1.0 - smoothstep( 74.0, 80.0, abs( p.y ) ) );
       #ifdef YARD_VAO
@@ -289,13 +303,14 @@ if ( uYard[4].x > 0.0 ) {
   src += /* glsl */ `
 #if defined( RE_Direct ) && !defined( YARD_NO_LAMP )
   if ( uYard[2].x > 0.0 ) {
-    float yLay = gYardW.y < ${ARENA_TOP.toFixed(1)} ? 2.0 : ( gYardW.y < ${VAULT_TOP.toFixed(1)} ? 1.0 : 0.0 );
+    bool ySky = ${SKY_GLSL};
+    float yLay = ySky ? 1.0 : gYardW.y < ${ARENA_TOP.toFixed(1)} ? 2.0 : ( gYardW.y < ${VAULT_TOP.toFixed(1)} ? 1.0 : 0.0 );
     vec2 yUv = gYardW.xz * ${(1 / ZONE).toFixed(6)} + 0.5;
     vec4 yC = texture( uYardLamp[0], vec3( yUv, yLay ) );
     if ( yC.r + yC.g + yC.b > 0.012 ) {
       vec4 yO = texture( uYardLamp[0], vec3( yUv, yLay + 3.0 ) );
       vec2 yOff = ( yO.rg - ${(128 / 255).toFixed(5)} ) * ${(OFF_MAX * 2 * 255 / 254).toFixed(4)};
-      float yH = yC.a * ${LAYER_SPAN.toFixed(1)} + ( yLay > 1.5 ? ${LAYER_BASE[2].toFixed(1)} : ( yLay > 0.5 ? ${LAYER_BASE[1].toFixed(1)} : ${LAYER_BASE[0].toFixed(1)} ) );
+      float yH = yC.a * ${LAYER_SPAN.toFixed(1)} + ( ySky ? ${SKY_BASE.toFixed(1)} : ( yLay > 1.5 ? ${LAYER_BASE[2].toFixed(1)} : ( yLay > 0.5 ? ${LAYER_BASE[1].toFixed(1)} : ${LAYER_BASE[0].toFixed(1)} ) ) );
       float yUp = yH - gYardW.y, yHl = yO.b * 32.0, yD2 = dot( yOff, yOff );
       // the map holds the light at ground level: correct for how far this fragment really is from the lamp
       float yAtt = min( ( yD2 + yHl * yHl + 0.5 ) / ( yD2 + yUp * yUp + 0.5 ), 2.0 );
@@ -529,7 +544,8 @@ export function bakeLamps(ground: Array<(x: number, z: number) => number>, gain 
       lampData[c] = Math.round(Math.sqrt(Math.min(1, r / LAMP_MAX)) * 255);
       lampData[c + 1] = Math.round(Math.sqrt(Math.min(1, g / LAMP_MAX)) * 255);
       lampData[c + 2] = Math.round(Math.sqrt(Math.min(1, b / LAMP_MAX)) * 255);
-      lampData[c + 3] = Math.round(Math.min(1, Math.max(0, (A[a + 5] / w - LAYER_BASE[lay]) / LAYER_SPAN)) * 255);
+      const lampY = A[a + 5] / w, base = lay === 1 && lampY > SKY_BOTTOM ? SKY_BASE : LAYER_BASE[lay];
+      lampData[c + 3] = Math.round(Math.min(1, Math.max(0, (lampY - base) / LAYER_SPAN)) * 255);
       lampData[o] = Math.round(128 + Math.max(-1, Math.min(1, A[a + 3] / w / OFF_MAX)) * 127);
       lampData[o + 1] = Math.round(128 + Math.max(-1, Math.min(1, A[a + 4] / w / OFF_MAX)) * 127);
       lampData[o + 2] = Math.round(Math.min(1, A[a + 6] / w / 32) * 255);

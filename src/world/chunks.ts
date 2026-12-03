@@ -3,7 +3,7 @@ import type { Physics } from '../core/physics';
 import { foliageDepthMaterial } from '../gfx/foliage';
 import { CamOccluders, OCC_MIN } from '../core/camocc';
 import { Geo, type ColliderSpec } from '../gfx/geo';
-import { addLamp, bakeLamps, GroundOcc, lampLayer } from '../gfx/lighting';
+import { addLamp, bakeLamps, GroundOcc, lampLayer, skyFloor } from '../gfx/lighting';
 import { WorldMaterial } from '../gfx/material';
 import { MIRROR_LAYER } from '../gfx/mirror';
 import { HALF } from './layout';
@@ -485,7 +485,8 @@ export class Chunks {
     const t0 = performance.now();
     this.bakeOcclusion();
     const terrain = this.ground ?? (() => 0), floor = this.floorY;
-    bakeLamps([terrain, () => floor[1], () => floor[2]]);
+    // (the vault's layer also holds the interiors high in the cube, each on its own floors)
+    bakeLamps([terrain, (x, z) => skyFloor(x, z) ?? floor[1], () => floor[2]]);
     const bakeMs = Math.round(performance.now() - t0);
     let tris = 0, meshes = 0;
     const solidMat = packedMaterial(false), leafMat = packedMaterial(true);
