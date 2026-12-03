@@ -1146,7 +1146,9 @@ function applyAction(P: Pose, hp: HumanPose, st: AnimState) {
       twist(P, 0.04 * g3 * k + 0.03 * sw, 0.1 * Math.sin(c) * k - 0.05 * sw, 0.04 * g2 * k, 0);
       // a nod: down, a smaller one, and back
       const nd = hp.nod ?? 0, nod = nd > 0 && nd < 1 ? Math.sin(nd * TAU * 1.5) * (1 - nd) * 0.3 + Math.sin(nd * Math.PI) * 0.1 : 0;
-      qmul(P.headQ, 0.06 * g3 * k + nod, 0.1 * Math.sin(c * 2) * k, 0.04 * Math.sin(c) * (0.4 + 0.6 * k) + 0.03 * sw);
+      // (nobody holds their head square to the person they talk to: each carries it a little turned and tipped, their own way)
+      const cant = style % 2 ? 1 : -1;
+      qmul(P.headQ, 0.06 * g3 * k + nod - 0.02, 0.1 * Math.sin(c * 2) * k + cant * 0.07, 0.04 * Math.sin(c) * (0.4 + 0.6 * k) + 0.03 * sw + cant * 0.06);
       for (let s = 0; s < 2; s++) { tmpB.handPos[s].copy(P.handPos[s]); tmpB.handQ[s].copy(P.handQ[s]); }
       if (style === 1) {
         // firm: the left thumb in the belt, the right hand chopping each point down in front

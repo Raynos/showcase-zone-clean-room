@@ -716,7 +716,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       // (the eyeball is large and shallow, so a small turn carries the iris a long way)
       const wandering = pose.focusDistance === undefined && Math.abs(pose.lookYaw) < .08;
       // (eyes held on someone still move: a small shift every few seconds, never a fixed stare)
-      const ey = THREE.MathUtils.clamp(pose.lookYaw * .42 + (wandering ? glance*.55*(1-effort)*(1-talk) : pose.focusDistance !== undefined ? glance*.07 : 0), -.36, .36);
+      const ey = THREE.MathUtils.clamp(pose.lookYaw * .42 + (wandering ? glance*.55*(1-effort)*(1-talk) : pose.focusDistance !== undefined ? glance*.12 : 0), -.36, .36);
       const focus = Math.atan2(halfEyeSpacing, Math.max(.70, pose.focusDistance ?? 16));
       gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
       vergence += (focus - vergence) * (1 - Math.exp(-dt*12));
@@ -732,8 +732,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         // (no two lids rest alike, and a face attending to someone near lets them down a little)
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08);
-        lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;
+        // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
+        const squint = attend * (k * lean > 0 ? 1 : 0.25);
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.035);
+        lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.1) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1 - attend * 0.05 * (k * lean > 0 ? 1.6 : 0.4)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
@@ -743,12 +745,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
-      const open = Math.max(talk * chatter, attend * 0.2 * breathe) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
+      const open = Math.max(talk * chatter, attend * 0.07 * breathe) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
       jaw.rotation.x = open * 0.108 + effort * 0.03;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase);
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0021 : 0.0004);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0036 : 0.0002);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

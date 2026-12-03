@@ -407,6 +407,7 @@ export class Vault implements System {
   // logic
   private treads: THREE.Mesh[] = [];
   private plateGlow: THREE.Mesh[] = []; private lamps: THREE.Mesh[] = []; private pips: THREE.Mesh[] = [];
+  private bounce = new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
   private seq: number[] = []; private round = 0; private step = 0; private showT = 0; private on = -1; private plateT = [0, 0, 0, 0]; private errT = 0;
   // combat
   private wave = -1; private waveMobs: Mob[] = []; private waveDelay = 0;
@@ -447,6 +448,21 @@ export class Vault implements System {
         new THREE.MeshBasicMaterial({color:PLATE_COL[i]}));
       lens.position.set(X,Y+1.73+i*.78,45); this.group.add(lens); this.lamps.push(lens);
     });
+    // the bands' light on what stands under them: the plinth's shoulder and a ring of floor, fading outward.
+    // It is the bands' own colour and strength, so it changes when they do.
+    {
+      const fade = (geo: THREE.BufferGeometry, bright: (v: THREE.Vector3) => number) => {
+        const pos = geo.getAttribute('position'), col = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) { const k = bright(v.fromBufferAttribute(pos, i)); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k * k; }
+        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        return geo;
+      };
+      const shoulder = new THREE.Mesh(fade(new THREE.CylinderGeometry(1.535, 1.865, .55, 32, 3, true), (v) => 0.35 + 0.65 * (v.y / .55 + .5)), this.bounce);
+      shoulder.position.set(X, Y + .275, 45);
+      const floor = new THREE.Mesh(fade(new THREE.RingGeometry(1.86, 4.4, 40, 4).rotateX(-Math.PI / 2), (v) => 0.8 * clamp(1 - (Math.hypot(v.x, v.z) - 1.86) / 2.54, 0, 1)), this.bounce);
+      floor.position.set(X, Y + .03, 45);
+      for (const m of [shoulder, floor]) { m.renderOrder = 2; this.group.add(m); }
+    }
     for (let i = 0; i < 3; i++) {
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: 0x20262c }));
       p.position.set(X + (i - 1) * 1.1, Y + 6.3, 30.95); this.group.add(p); this.pips.push(p);
@@ -759,6 +775,9 @@ export class Vault implements System {
     else {
       for (let i = 0; i < 4; i++) { this.treads[i].position.y=Y+.135; (this.plateGlow[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(0.9); (this.lamps[i].material as THREE.MeshBasicMaterial).color.setHex(PLATE_COL[i]).multiplyScalar(1.2); }
     }
+    // every band lights what is under the machine, the nearest most
+    this.bounce.color.setRGB(0, 0, 0);
+    this.lamps.forEach((l, i) => { const c = (l.material as THREE.MeshBasicMaterial).color, w = [0.2, 0.11, 0.07, 0.045][i] ?? 0; this.bounce.color.r += c.r * w; this.bounce.color.g += c.g * w; this.bounce.color.b += c.b * w; });
     if (this.stage === 'combatWait' || this.stage === 'combat') this.updateCombat(dt);
     if (this.stage === 'ascent' || this.stage === 'bossWait') {
       if (!this.reachedGallery && p.y > Y + 8.6 && p.z < -36 && g.player.grounded) {

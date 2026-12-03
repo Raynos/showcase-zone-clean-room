@@ -1,6 +1,7 @@
 import type { Game } from '../../game';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
+import { Rng } from '../../core/util';
 import { pixelText } from '../props';
 import { PARK } from './kitB';
 
@@ -70,4 +71,34 @@ export function build(game: Game) {
   }
   stencil(g, y, -50.9, 194.5, 'BOARD', CREAM, 0.2);
   stencil(g, y, -49.1, 194.5, 'CLUB', ORANGE, 0.2);
+  wear(g, y);
+}
+
+/**
+ * Where the boards go, the slab shows it: long scorch streaks from the hover pads down each line, thickest on
+ * the run-in to a feature and where riders brake after it, pale scrapes where a deck has touched down, and
+ * the turning arcs round the club's ring. Thinner than the paint and under it; no collider.
+ */
+function wear(g: Geo, y: number) {
+  const r = new Rng(5151), SCORCH = [0x6a6e73, 0x74777b, 0x62666b], SCRAPE = 0xb4b1a8;
+  const streak = (x: number, z: number, len: number, w: number, yaw: number, color: number) =>
+    g.box(len, 0.008, w, { at: [x, y + 0.004, z], rot: [0, yaw, 0], color, ...PAINT });
+  // [line's z, east end, west end, how many, the x of the spots where traffic bunches]
+  for (const [lz, x0, x1, n, hot] of [[170, -34, -100, 110, [-42, -62, -70, -91]], [186.6, -32, -106, 130, [-55, -66, -79, -90]]] as const) {
+    for (let i = 0; i < n; i++) {
+      // two in three streaks sit by a bunching spot; the rest anywhere on the line
+      const x = r.next() < 0.66 ? r.pick(hot) + r.range(-5, 5) : r.range(x1, x0);
+      const off = (r.next() + r.next() + r.next() - 1.5) * 1.5;
+      const scrape = r.next() < 0.2;
+      streak(x, lz + off, scrape ? r.range(0.4, 1.3) : r.range(1.6, 6.5), scrape ? r.range(0.025, 0.05) : r.range(0.03, 0.08), r.range(-0.05, 0.05) + off * 0.012, scrape ? SCRAPE : r.pick(SCORCH));
+    }
+  }
+  // riders cut from one line to the other across the open floor, and circle the ring
+  for (let i = 0; i < 20; i++) {
+    const a = r.range(0, Math.PI * 2), R = r.range(4.4, 8.5), arc = r.range(0.2, 0.5), steps = 6;
+    for (let k = 0; k < steps; k++) {
+      const t = a + (k / steps) * arc;
+      streak(-50 + R * Math.cos(t), 194.5 + R * Math.sin(t), (R * arc) / steps + 0.08, 0.045, -t + Math.PI / 2, SCORCH[i % 3]);
+    }
+  }
 }
