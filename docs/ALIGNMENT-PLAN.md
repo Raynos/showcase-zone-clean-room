@@ -261,6 +261,12 @@ Each is a large build. None starts without a yes.
       person's run (the script took 6 minutes; 8 to 10 is a guess),
       whether a person can read the drop's timing, and handing the
       quest in.
+    - A dressing pass after the build: the Crown's blank end wall
+      has the down cage's winding sheave, pilasters, a string
+      course and banners; the Benches have rock courses, a shored
+      pit wall, warm lamps over the pit and the crew's kit at each
+      face (`media/alignment/quarry-dungeon-dressing.jpg`: the
+      Crown before and after, then the Benches).
     - **The docks dungeon:** in build.
 
 ## Decisions, 2026-12-02

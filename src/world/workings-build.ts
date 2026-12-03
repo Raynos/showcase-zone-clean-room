@@ -5,7 +5,7 @@ import { addPool, SKY_FLOORS } from '../gfx/lighting';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import { WORKINGS, WORKINGS_MOUTH } from './layout';
-import { barrel, crate, gear, pixelText, sack, workbench } from './props';
+import { barrel, cloth, crate, gear, ladderProp, pixelText, sack, workbench } from './props';
 import { accessLadder } from './west/climb-works';
 import { courseBoard } from './west/kitA';
 import { scrambleHolds } from './west/quarry-rock';
@@ -292,6 +292,11 @@ function buildBenches(g: Geo, roof: Geo) {
       g.at(sx, b.y, b.z0 + 6.3, 0, () => stairs(g, sw, next.y - b.y, 6.3, 0xb7a185, T.ROCK));
       g.box(0.12, 1.0, 6.4, { at: [sx + sw / 2 + 0.05, b.y + (next.y - b.y) / 2 + 0.9, b.z0 + 3.15], rot: [Math.atan2(next.y - b.y, 6.3), 0, 0], color: IRON, layer: T.METAL, ...N });
       flood(g, r.x0 + 0.5, b.y, b.z0 + 7.4, Math.PI / 2 + 0.4, 0xe4ecff, 6.5, 14);
+      // what the crew left at the foot of the next face: a ladder, drill steels, sacks and a barrel (none solid)
+      g.at(-4 + i * 1.3, b.y, b.z0 + 0.95, 0, () => ladderProp(g, next.y - b.y + 0.7));
+      for (let k = 0; k < 3; k++) g.cyl(0.025, 0.025, 2.6 + k * 0.3, 5, { at: [0.6 + k * 0.22 - i, b.y + 1.25, b.z0 + 0.42], rot: [-0.24, 0, (k - 1) * 0.06], color: IRON, layer: T.METAL, ...N });
+      sack(g, 0.95, { x: -1.6 - i, z: b.z0 + 0.6, y: b.y }); sack(g, 0.85, { x: -2.2 - i, z: b.z0 + 0.75, y: b.y });
+      barrel(g, 0.9, { x: -7 + i * 0.8, z: b.z0 + 0.8, y: b.y, col: false });
     }
   }
   flood(g, r.x0 + 0.6, BENCHES[3].y, 40, Math.PI / 2 + 0.3, 0xe4ecff, 6.5, 14);
@@ -299,6 +304,24 @@ function buildBenches(g: Geo, roof: Geo) {
   wallX(g, r.x0 - th / 2, th, r.z0 - 1.6, r.z1 + 1.6, 0, r.top, ROCK, T.ROCK);
   wallX(g, r.x1 + th / 2, th, r.z0 - 1.6, r.z1 + 1.6, 0, r.top, ROCK, T.ROCK);
   for (const [z, y0, y1] of [[48, 2, 6], [60, 1, 3.5], [66, 3, 8]] as const) g.box(0.5, y1 - y0, 2.4, { at: [r.x1 - 0.2, (y0 + y1) / 2, z], color: ROCK_DARK, layer: T.ROCK, uvScale: 0.3, bevel: 0.12, ...N });
+  // beds in the raw rock: harder courses stand proud of both walls, each running for a stretch and stopping
+  const beds = new Rng(4127);
+  for (const s of [-1, 1]) {
+    const face = s < 0 ? r.x0 : r.x1;
+    for (let yb = 3.2; yb < r.top - 1.5; yb += beds.range(2.6, 4.2)) {
+      let z = r.z0 - 1 + beds.range(0, 4);
+      while (z < r.z1) {
+        const z1 = Math.min(r.z1 + 1, z + beds.range(6, 14)), out = s < 0 ? beds.range(0.14, 0.26) : beds.range(0.25, 0.55);
+        g.box(out * 2, beds.range(0.9, 1.9), z1 - z, { at: [face, yb + beds.range(-0.3, 0.3), (z + z1) / 2], color: beds.chance(0.5) ? ROCK_DARK : ROCK, layer: T.ROCK, uvScale: 0.3, bevel: 0.05, grad: 0.6, ...N });
+        z = z1 + beds.range(1.5, 5);
+      }
+    }
+  }
+  // the pit wall is shored: oak props on two walers
+  for (let z = r.z0 + 3; z < r.z1 - 1; z += 5.6) g.box(0.32, 10, 0.32, { at: [r.x1 - 0.2, 5, z], color: OAK, layer: T.TIMBER, uvScale: 0.5, ...N });
+  for (const yy of [4.8, 9.2]) g.box(0.24, 0.3, d - 3, { at: [r.x1 - 0.44, yy, cz], color: OAK_DARK, layer: T.TIMBER, uvScale: 0.5, ...N });
+  // two warm lamps hang over the pit from the tie bars, against the benches' cold floods
+  for (const z of [44, 58]) pendant(g, 7.6, r.top - 1.35, z, 12, 0xffc06a, 0, 7, 16);
   // the pit: a red lamp to say "down here", a broken tub, spoil
   g.cyl(0.18, 0.18, 0.3, 8, { at: [r.x1 - 0.4, 3.2, 52], color: 0xff5a3a, emit: 1.8, ...N });
   addPool(X + r.x1 - 1.2, Y + 3.2, 52, 1, 0.35, 0.2, 4, 12);
@@ -358,6 +381,21 @@ function buildCrown(g: Geo, roof: Geo) {
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.cyl(0.1, 0.08, 0.3, 6, { at: [3.2 * Math.cos(a), y + 9.35, 20 + 3.2 * Math.sin(a)], color: 0xffe2b0, emit: 1.5, ...N }); }
   addPool(X, Y + y + 9.3, 20, 1, 0.9, 0.75, 8, 18);
   g.push().translate(0, y + 10.6, r.z0 + 0.06); pixelText(g, 'THE CROWN', 0.14, { color: 0xe8d4a8, emit: 0.3 }); g.pop();
+  // the north wall: the way out is a cage, so its winding sheave hangs over the arch with both ropes down behind
+  // it, between two pilasters; the plinth and a string course at the crane rails' height carry round, and a
+  // banner hangs in each outer bay
+  const nz = r.z0;
+  g.box(w, 1.0, 0.25, { at: [0, y + 0.5, nz + 0.13], color: 0x8a8070, layer: T.FREESTONE, uvScale: 0.4, ...N });
+  g.box(w, 0.5, 0.3, { at: [0, y + 8.7, nz + 0.15], color: ASHLAR_DARK, layer: T.FREESTONE, uvScale: 0.35, ...N });
+  for (const s of [-1, 1]) {
+    g.box(0.9, r.h, 0.6, { at: [s * 6.2, y + r.h / 2, nz + 0.3], color: ASHLAR_DARK, layer: T.FREESTONE, uvScale: 0.35, ...N });
+    g.box(1.0, 0.7, 1.0, { at: [s * 6.2, y + 8.1, nz + 0.5], color: ASHLAR_DARK, layer: T.FREESTONE, bevel: 0.06, ...N });
+    g.box(2.7, 0.12, 0.12, { at: [s * 10.2, y + 8.2, nz + 0.22], color: IRON, layer: T.METAL, ...N });
+    g.push().translate(s * 10.2, y + 8.14, nz + 0.22); cloth(g, 5.4, 2.3, 0x764a36, 'banner', 0, 0xc7a875); g.pop();
+    g.box(0.05, y + 6.6 - (y + 3.0), 0.05, { at: [s * 1.36, y + 4.8, nz + 0.75], color: 0x2e2a26, layer: T.METAL, ...N });
+  }
+  g.at(0, y + 6.6, nz + 0.75, 0, () => gear(g, 1.5, 18, 0.22, BRASS, { spokes: true, ring: true }));
+  g.box(0.6, 0.6, 0.8, { at: [0, y + 6.6, nz + 0.4], color: IRON, layer: T.METAL, bevel: 0.05, ...N });
 }
 
 /** Static shell. */
