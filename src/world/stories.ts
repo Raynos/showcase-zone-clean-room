@@ -14,10 +14,11 @@ import { HALF } from './layout';
  * half-metre texels. Squared, so the kink at the centreline is smoothed away.
  */
 export const SM = 512, TM = 1024;
-const TRACK_R = 3;
+export const TRACK_R = 3;
 // A phase takes 6 m to turn once, so even the tightest bends interpolate smoothly
 // between texels. The shader divides each turn into 22 real tread pitches.
-const TREAD_CYCLE = 6, SHOES_PER_CYCLE = 22;
+const TREAD_CYCLE = 6;
+export const SHOES_PER_CYCLE = 22;
 /** half the distance between a vehicle's wheels: the ruts run this far either side of the line */
 export const GAUGE = 0.85;
 

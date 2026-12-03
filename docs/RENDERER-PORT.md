@@ -27,6 +27,19 @@ does not draw yet hidden (characters, grass, effects) and its bloom,
 occlusion and god rays off. Its sky and terrain still show where the new
 path has only the fog colour; those are the next two pieces below.
 
+**Terrain: drawn.** The ground's 25 slabs draw with their own material
+in nodes (`gfx/gpu/terrain.ts`), and pick their fine or coarse triangles
+and their shadow casters as they do on WebGL.
+
+![Ridge over the Crate Fields, desktop](media/remaster/renderer-port-2-terrain-desktop.jpg)
+
+The ridge east of the town at noon, looking over the Crate Fields:
+terrain and static world on both sides, grass and characters hidden on
+the left. The grass field, the slag ground, the road and the far rock
+read the same. The near crag differs: on the left it carries moss and
+weathering from the surface detail and darker faces from the baked
+occlusion, neither of which the new path has yet.
+
 ## Why the spike stalled
 
 `tools/remaster/gpu-spike.js` drew the loose meshes but stopped for over
@@ -83,6 +96,7 @@ works, and the shadow pass draws the chunks with their own caster cut
 | Sun and hemisphere | `gfx/gpu/index.ts` | from the game |
 | Sun shadow | `gfx/gpu/index.ts` | one map, 120 m |
 | Height fog | `gfx/gpu/fog.ts` | the yard's fog |
+| Terrain | `gfx/gpu/terrain.ts` | nodes, see below |
 | Grade | `gfx/gpu/grade.ts` | tone map and grade |
 
 - The path is a second scene of stand-ins: each shares its source
@@ -95,6 +109,15 @@ works, and the shadow pass draws the chunks with their own caster cut
   drift, edge wear, decals, fallen-leaf drifts, leaf cards with their
   alpha cut and the wind sway. It is written as plain expressions with
   one mask for the cut-outs, so every branch is sampled for every pixel.
+- The terrain material in nodes: colour and splat maps; grass, dirt,
+  gravel and sand on their own rotated grids with ragged edges between
+  them; far re-tiling; biplanar rock with painted beds and the survey
+  basin's strata; leaf litter; the Arc Field's fused glass; ground
+  stories (wear, oil, scorch, tyre ruts with tread); and the normal
+  built from all of them, faceted on near rock. Its branches are
+  weights: each effect is applied scaled by how much of it there is.
+  The tyre-track map is three bytes a texel, which WebGPU has no format
+  for, so the path keeps an RGBA copy of it.
 - The grade: exposure, the brightest-channel tone map, vibrance,
   saturation, contrast, tints, vignette, display encode and the toe.
 
@@ -113,14 +136,19 @@ shadow passes and the full-screen passes.
 | WebGPU, no shadow | 0.9 (1.0) ms | 93 | 490 k |
 | WebGPU, shadow | 2.0 (2.8) ms | 172 | 753 k |
 
+| Ridge, 1440 × 900 | Processor | Draws | Triangles |
+|---|---|---|---|
+| WebGL, world and ground | 3.1 (3.6) ms | 215 | 784 k |
+| WebGPU, world and ground | 2.4 (3.1) ms | 197 | 766 k |
+
 | Phone size, `q=medium` | Processor | Draws | Triangles |
 |---|---|---|---|
 | WebGL, world only | 2.4 (3.5) ms | 128 | 727 k |
 | WebGPU, shadow | 1.4 (2.2) ms | 138 | 706 k |
 
-- First frame on the new path: 81 ms desktop, 97 ms phone size, the
-  processor time of the first render call with every pipeline built in
-  it. The WebGL path compiles its programs at boot; its first frame was
+- First frame on the new path: 81 ms desktop (112 ms with the
+  terrain), 97 ms phone size: the processor time of the first render
+  call, with every pipeline built in it. The WebGL path compiles its programs at boot; its first frame was
   not measured on the same terms.
 - WebGL draws two shadow cascades fitted to the view; the new path one
   120 m map, so its shadow counts are not like for like.
@@ -145,7 +173,10 @@ shadow passes and the full-screen passes.
   hurt, flash and fade are not ported.
 - The near-lens dissolve, the hole crowns open round the hero, and the
   hit flash on world meshes.
-- Not drawn at all: terrain, sky, grass, water, characters, effects.
+- Terrain: the scanned cliff exposures (`world/escarpment.ts`), which
+  wear their own copy of the ground material, are not drawn; the
+  ground contact map and the wet-soil sheen come with the lighting.
+- Not drawn at all: sky, grass, water, characters, effects.
 
 ## The rest of the port, estimated
 
@@ -155,7 +186,7 @@ not measurements. They assume the WebGPU backend and the approach above
 
 | Piece | Sessions | What it is |
 |---|---|---|
-| Terrain | 1 | splat, rock, stories |
+| Terrain | done | (one session) |
 | Sky | 1 | dome, clouds, env map |
 | Grass | 2 | instanced blades, wind |
 | Water | 1–2 | lake, vertex-animated |

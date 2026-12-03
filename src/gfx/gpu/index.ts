@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import { WorldMaterial } from '../material';
 import { YardFog } from './fog';
 import { Grade } from './grade';
+import { syncTerrain, terrainNodeMaterial } from './terrain';
 import { syncWorld, worldNodeFor } from './world';
 
 /**
@@ -28,6 +29,7 @@ export class GpuView {
   private grade = new Grade();
   private pipeline: THREE.RenderPipeline;
   private proxies = new Map<THREE.Object3D, THREE.Mesh>();
+  private terrainMat: THREE.MeshStandardNodeMaterial | null = null;
   private frames = 0;
   private scanAt = 0;
   private w = 0; private h = 0; private pr = 0;
@@ -69,28 +71,36 @@ export class GpuView {
     this.scan();
   }
 
-  /** Stand-ins for the static world: the chunk meshes and every loose mesh that wears the world material. */
+  /**
+   * Stand-ins for the static world: the chunk meshes, every loose mesh that wears the world
+   * material, and the terrain's slabs.
+   */
   private scan() {
-    const game = this.game, chunks = game.chunks.group;
+    const game = this.game, chunks = game.chunks.group, ground = game.terrain.material;
     const seen = new Set<THREE.Object3D>();
     game.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return;
       const mat = m.material as THREE.Material;
-      if (!(mat instanceof WorldMaterial)) return;
+      let gpuMat: THREE.Material;
+      if (mat === ground) gpuMat = (this.terrainMat ??= terrainNodeMaterial(game.terrain));
+      else if (!(mat instanceof WorldMaterial)) return;
       // (rim-lit world materials are characters')
-      if ((mat as unknown as { key: string }).key.split('|')[1].includes('r')) return;
+      else if ((mat as unknown as { key: string }).key.split('|')[1].includes('r')) return;
+      else gpuMat = worldNodeFor(mat, m.geometry);
       seen.add(m);
       if (this.proxies.has(m)) return;
       const p = (m as THREE.InstancedMesh).isInstancedMesh
-        ? new THREE.InstancedMesh(m.geometry, worldNodeFor(mat, m.geometry), (m as THREE.InstancedMesh).count)
-        : new THREE.Mesh(m.geometry, worldNodeFor(mat, m.geometry));
+        ? new THREE.InstancedMesh(m.geometry, gpuMat, (m as THREE.InstancedMesh).count)
+        : new THREE.Mesh(m.geometry, gpuMat);
       if ((m as THREE.InstancedMesh).isInstancedMesh) (p as THREE.InstancedMesh).instanceMatrix = (m as THREE.InstancedMesh).instanceMatrix;
       p.matrixAutoUpdate = false;
       p.frustumCulled = m.frustumCulled;
       // the chunks cull by their own boxes (world/chunks.ts)
       // and pick which of their primitives cast in the shadow pass
       if (m.parent === chunks) { p.intersectsFrustum = m.intersectsFrustum; p.onBeforeShadow = m.onBeforeShadow; p.onAfterShadow = m.onAfterShadow; }
+      // the terrain picks fine or coarse triangles by distance before it draws, and its casters for the shadow pass
+      if (mat === ground) { p.intersectsFrustum = m.intersectsFrustum; p.onBeforeRender = m.onBeforeRender; p.onBeforeShadow = m.onBeforeShadow; }
       p.layers.mask = m.layers.mask;
       p.renderOrder = m.renderOrder;
       p.castShadow = m.castShadow; p.receiveShadow = m.receiveShadow;
@@ -113,6 +123,8 @@ export class GpuView {
     cam.layers.mask = c.layers.mask;
     cam.updateProjectionMatrix();
     cam.matrix.copy(c.matrixWorld); cam.matrixWorld.copy(c.matrixWorld); cam.matrixWorldInverse.copy(c.matrixWorldInverse);
+    // (the terrain reads the camera's position to pick its triangles)
+    c.matrixWorld.decompose(cam.position, cam.quaternion, cam.scale);
     // the sun (or the moon: whichever is the key light) and the sky's fill
     const env = game.env;
     this.sun.color.copy(env.sun.color); this.sun.intensity = env.sun.intensity;
@@ -128,7 +140,7 @@ export class GpuView {
     this.fog.sync(game.scene.fog as THREE.FogExp2 | null);
     if (game.scene.fog) (this.scene.background as THREE.Color).copy((game.scene.fog as THREE.FogExp2).color);
     this.grade.sync(r.post, r.width / r.height);
-    syncWorld();
+    syncWorld(); if (this.terrainMat) syncTerrain();
     for (const [m, p] of this.proxies) {
       let vis = true;
       for (let o: THREE.Object3D | null = m; o; o = o.parent) if (!o.visible) { vis = false; break; }
