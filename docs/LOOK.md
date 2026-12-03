@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and four experiments by judgment |
-| 6. Blind critic | thirty-six rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and five experiments by judgment |
+| 6. Blind critic | thirty-seven rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -183,6 +183,7 @@ phone size without being told where to look.
 | 102 | No two ladles in the same state (critic round 34, item 4) | The critic read the works floor as rows of copies: the same flared rim and the same orange glow at the same height. Every ladle car was one pot at one size at one heat. From each car's own dice, so nothing built after it moves: its pot is 18% shorter to 18% taller and a little narrower or wider, three in ten stand cold under a dead crust and light nothing, and one in six is tipped over to pour (`src/world/dressing/kit.ts`, `bands.ts`). The collider is the car's and is unchanged. | Partly. The near pots differ in height and heat and a cold one stands dark among the lit ones (`media/remaster/ladles-differ-before-after.jpg`). The small flared pots further back in that frame are another prop and are as they were. |
 | 103 | A brim's shade that can be seen (critic round 35, item 2) | The critic said Odell's hard-hat brim barely darkens his forehead. A shot with the shade switched off showed the shade was there and doing something: without it his brow is the brightest thing on his face. It brought the brow down only to the cheeks' own value, which reads as no shade. The shade is now about a third deeper and its band is set a little lower, over the brow and the sockets (`src/gfx/models.ts`). | Partly. Under a straw hat the face is plainly in the hat's shade; under Odell's hard hat the brow is darker than the cheek, modestly (`media/remaster/brim-shade-before-after.jpg`). It is one fixed band, not a shadow cast by the sun, so it does not move with the hour. |
 | 104 | The lit band is round too (critic round 36, item 2) | Experiment 83 shaded the regulator's glass bands as a drum, and the critic stopped naming them until now: as bright at their curved edges as at the centre. The unlit bands were round; the lit one was not. It is 2.5 times over white, so a falloff to 0.4 at the edge still left it clipped from side to side, and the little that showed was behind the cage posts. The glow is now a core seen through a round shell, and the brighter the core the tighter it shows (`src/world/vault.ts`). | Yes. The lit band is hot at its middle and amber at its sides, and the dim ones are rounder than they were (`media/remaster/lit-band-round-before-after.jpg`). |
+| 105 | Eyes in the brim's shade (critic round 37, item 1) | Experiment 103 made this one. The deeper brim shade fell on the skin and not on the eyes, which are another surface: round 37 saw dark sockets with two sharp white glints in them. The eye now takes the same shade as the socket round it, to about half, and its glint under a brim is cut by six tenths (`src/gfx/models.ts`). | Yes. Whites and glints sit back in the shade with the lids (`media/remaster/eyes-in-shade-before-after.jpg`). Four other hat wearers looked at; their eyes still show their colour. A fix that made the next fault: 103 should have been checked against the eyes when it was made. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1146,6 +1147,27 @@ brim's shade too shallow to see, a lit band that clipped flat. None
 of the seven was visible to me until a critic named the frame. Step
 6 is not passed, and by this record it is a rule that more rounds
 improve the room under without ever meeting.
+
+### Blind critic, round 37 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Dark sockets, two sharp white glints | Yes, doll eyes |
+| 2 | Board park bowl | The bowl's wall at chest height | No |
+| 3 | Crate Fields fight | The arrow and oval over the robot | Yes, HUD |
+| 4 | Plumb Heights | Uprights and cables across the mesa | No |
+| 5 | Proving Yard, night | Near ledges and far cliff one blue | Yes, depth |
+
+Best two, a thirty-seventh time: the town gate at night and the
+storm beacon.
+
+The regulator's bands are off the list again. Item 1 is a fault my
+own last fix made, and is mended (experiment 105). The count since
+round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3, 3, 3.
+Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

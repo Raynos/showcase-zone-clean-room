@@ -72,8 +72,8 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | A hundred and four experiments: 50 yes, 42 partly, 12 no |
-| 6. Blind critic | Thirty-six rounds run; not passed |
+| 5. Techniques | A hundred and five experiments: 51 yes, 42 partly, 12 no |
+| 6. Blind critic | Thirty-seven rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
 
