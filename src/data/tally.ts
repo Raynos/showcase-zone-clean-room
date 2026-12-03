@@ -37,7 +37,7 @@ export const CATS: TallyCat[] = [
   { id: 'medal', short: 'Medals', name: 'Course medals', icon: 'trophy', blurb: 'A bronze or better on every course west of the wall.' },
   { id: 'trophy', short: 'Trophies', name: 'Trophy wall', icon: 'trophy', blurb: 'Contract trophies, claimed at the board in Brasswick.' },
   { id: 'armoury', short: 'Armoury', name: 'Armoury', icon: 'sword', blurb: 'Every weapon Voss stocks, owned.' },
-  { id: 'after', short: 'After hours', name: 'After hours', icon: 'moon', blurb: 'Overtime runs, the Long Shift and backhaul orders, once the Titan is down.' },
+  { id: 'after', short: 'After hours', name: 'After hours', icon: 'moon', blurb: 'Overtime runs and the Long Shift, once the Titan is down.' },
 ];
 export const CAT_BY_ID = Object.fromEntries(CATS.map((c) => [c.id, c])) as Record<CatId, TallyCat>;
 
@@ -156,7 +156,6 @@ for (const [id, name, clue] of [
   ['ot_titan_gold', 'Gold: the Titan', 'Break the Titan on overtime inside the gold time'],
   ['ot_shift_10', 'Ten on the Long Shift', 'Clear ten waves on the Long Shift at the gauntlet'],
   ['ot_shift_20', 'Twenty on the Long Shift', 'Clear twenty waves on the Long Shift'],
-  ['ot_week', 'A full week of freight', "Fill a week's backhaul track"],
   ['ot_golds', 'Gold standard', 'Gold on every course west of the wall'],
 ] as const) add('after', id.startsWith('ot_vault') ? 7 : id.startsWith('ot_titan') ? 7 : id === 'ot_shift_10' || id === 'ot_shift_20' ? 6 : 0, name, { k: 'own', id }, clue);
 

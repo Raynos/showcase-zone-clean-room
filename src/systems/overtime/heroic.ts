@@ -6,7 +6,7 @@ import type { RobotKind } from '../../entities/robots/types';
 import type { Tally } from '../tally';
 import { playDt } from '../playclock';
 import { choose } from './choose';
-import { dayNo, fmtPar, otSave, weekNo } from './save';
+import { fmtPar, otSave } from './save';
 
 const INTERIOR: Record<OtAct, string> = { vault: 'vault', titan: 'arena' };
 const BOSS: Record<OtAct, string> = { vault: 'warden', titan: 'titan' };
@@ -17,8 +17,8 @@ interface Run { act: OtAct; rule: OtRule; t: number; arrived: boolean; failed: b
 /**
  * Overtime: the Training Vault and the Titan's arena once more, harder. A layer over the normal runs,
  * never an edit of them: the portals ask which run (the normal one stays the default), and while an
- * overtime run is on, robots that spawn in it are raised (data/overtime.ts OT), one shift rule of the
- * day applies, and a clock runs against par. A death, leaving, or the bronze time running out ends
+ * overtime run is on, robots that spawn in it are raised (data/overtime.ts OT), the run's shift rule
+ * applies (it moves on each time a run of that kind ends), and a clock runs against par. A death, leaving, or the bronze time running out ends
  * the overtime; the visit then carries on as a normal run.
  */
 export class Heroic {
@@ -26,7 +26,7 @@ export class Heroic {
   private pending: { act: OtAct; t: number } | null = null;
   private later: Array<{ t: number; f: () => void }> = [];
 
-  constructor(private game: Game, private note: (on: 'overtime', n: number) => void) {
+  constructor(private game: Game) {
     const g = game, ev = g.state.events;
     for (const act of ['vault', 'titan'] as OtAct[]) this.wrapPortal(act);
     // kits and incoming damage go through the combat system's own calls, wrapped here only while a rule wants them
@@ -41,8 +41,11 @@ export class Heroic {
     ev.on('playerDeath', () => { const r = this.run; if (r && r.arrived && !r.failed && !r.done) this.fail(r, 'Down on the job'); });
   }
 
-  /** the rule of the day for a run: the two runs never share one */
-  rule(act: OtAct, day = dayNo()): OtRule { return OT_RULES[(day + (act === 'titan' ? 2 : 0)) % OT_RULES.length]; }
+  /**
+   * The rule the next run of this kind is under: it moves one along the list every time a run of that
+   * kind ends, cleared or failed, so every rule comes round. The titan starts two along from the vault.
+   */
+  rule(act: OtAct): OtRule { const r = otSave(this.game).runs[act]; return OT_RULES[(r.clears + r.fails + (act === 'titan' ? 2 : 0)) % OT_RULES.length]; }
   unlocked() { return this.game.state.flag('titan_dead') > 0; }
   /** an overtime run is on, not failed, in its own interior, and (with `rule`) has that rule */
   live(rule?: OtRule['id']): boolean {
@@ -65,12 +68,12 @@ export class Heroic {
       });
     };
   }
-  /** The choice at the portal: the normal run, or overtime with today's rule. */
+  /** The choice at the portal: the normal run, or overtime under this run's rule. */
   private async choose(act: OtAct): Promise<'normal' | 'over' | null> {
     const g = this.game, def = OT[act], rec = otSave(g).runs[act], rule = this.rule(act);
     const best = rec.best ? `Best ${fmtTime(rec.best)} · ${MEDALS[rec.medal] || 'no medal yet'}` : 'No overtime clear yet';
     const pick = await choose(g, def.place, 'Overtime: level 20 robots with more health and bite, and a clock. A death or the bronze time ends it.', [
-      { id: 'over', title: 'Start overtime', sub: 'Against the clock, under the rule of the day', pri: true, chip: { name: rule.name, text: rule.line, label: "Today's rule" },
+      { id: 'over', title: 'Start overtime', sub: 'Against the clock, under this run\'s rule', pri: true, chip: { name: rule.name, text: rule.line, label: 'This run\'s rule' },
         pars: { gold: fmtPar(def.gold), silver: fmtPar(def.silver), bronze: fmtPar(def.bronze), earned: rec.medal }, best },
       { id: 'normal', title: 'Normal run', sub: act === 'vault' ? 'The four chambers as they always are' : 'The Titan as it always is' },
     ]);
@@ -115,14 +118,13 @@ export class Heroic {
     const tally = (g as unknown as { tally?: Tally }).tally;
     r.done = true;
     const t = r.t, medal = t <= def.gold ? 3 : t <= def.silver ? 2 : t <= def.bronze ? 1 : 0;
-    const pb = !rec.best || t < rec.best;
+    const pb = !rec.best || t < rec.best, firstClear = rec.clears === 0;
     if (pb) rec.best = t;
     rec.medal = Math.max(rec.medal, medal); rec.clears++;
     const pay: string[] = [];
     if (def.pay[medal]) { st.addScrip(def.pay[medal]); pay.push(`${def.pay[medal].toLocaleString('en-US')} scrip`); }
-    const wk = weekNo();
-    if (rec.week !== wk) { rec.week = wk; rec.weekDone = 0; }
-    if (!rec.weekDone) { rec.weekDone = 1; if (tally) pay.push('weekly: ' + tally.grant(def.weekly, def.name)); }
+    // the first clear in a save pays once (a save that has cleared before was paid then)
+    if (firstClear && tally) pay.push('first clear: ' + tally.grant(def.first, def.name));
     for (let m = rec.firsts + 1; m <= medal; m++) {
       const key = (['bronze', 'silver', 'gold'] as const)[m - 1];
       if (tally) pay.push(`first ${key}: ` + tally.grant(def.firsts[key], def.name));
@@ -131,7 +133,6 @@ export class Heroic {
     st.touch(); st.save();
     tally?.own(r.act === 'vault' ? 'ot_vault' : 'ot_titan');
     if (medal >= 3) tally?.own(r.act === 'vault' ? 'ot_vault_gold' : 'ot_titan_gold');
-    this.note('overtime', medal);
     // after the boss's own moment: the Warden's CERTIFIED, the Titan's long fall
     this.after(r.act === 'titan' ? 11.5 : 3.5, () => {
       g.hud.banner(medal ? `${MEDALS[medal].toUpperCase()} · OVERTIME` : 'OVERTIME CLEARED', `${fmtTime(t)}${pb ? ' · new best' : ` · best ${fmtTime(rec.best)}`}`, 'reward');

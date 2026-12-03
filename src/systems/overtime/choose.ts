@@ -5,7 +5,7 @@ export type Choice = ChoiceOpt;
 
 /**
  * A short choice on the panel family's choice sheet (ui/panels.ts, `choose`): a heading, a line, and a
- * stacked button for each answer. The `pri` answer is the sheet's one accent; its rule of the day, par
+ * stacked button for each answer. The `pri` answer is the sheet's one accent; its rule, par
  * times and best go above the buttons as a chip, a medal row and a line. Resolves to the chosen id, or
  * null when the sheet is put off.
  */

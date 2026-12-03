@@ -5,15 +5,15 @@ import type { Mob } from '../mobs';
 import type { Tally } from '../tally';
 import { playDt } from '../playclock';
 import { choose } from './choose';
-import { otSave, weekNo } from './save';
+import { otSave } from './save';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
  * The Long Shift: endless waves in the gauntlet's first court, for a level-20 character who has broken
  * the Titan. Each wave is bigger and tougher than the last (data/overtime.ts SHIFT); the shift ends when
- * the player goes down or leaves the court. The record is the most waves cleared in one shift, all time
- * and this week. Started from the gauntlet's own prompt, which asks which run; the gauntlet itself is
+ * the player goes down or leaves the court. The record is the most waves cleared in one shift in the
+ * save. Started from the gauntlet's own prompt, which asks which run; the gauntlet itself is
  * left as it is.
  */
 export class LongShift {
@@ -26,7 +26,7 @@ export class LongShift {
   private out = 0;
   private run = 0;
 
-  constructor(private game: Game, private note: (on: 'shift', n: number) => void) {
+  constructor(private game: Game) {
     // an instanced fight: the open world's robots outside court A leave the player alone (systems/mobs.ts)
     game.mobs.instanced.push(() => this.on);
     const g = game, it = g.interact.list.find((i) => i.id === 'gauntlet_start');
@@ -46,11 +46,11 @@ export class LongShift {
   private holdCp = false;
   unlocked() { return this.game.state.flag('titan_dead') > 0; }
   private async choose(): Promise<'gauntlet' | 'shift' | null> {
-    const g = this.game, s = otSave(g).shift, wk = s.week === weekNo() ? s.weekBest : 0;
+    const g = this.game, s = otSave(g).shift;
     const pick = await choose(g, 'The Gauntlet', 'The Long Shift keeps the first court running: wave after wave of level 20 robots until you drop or walk out.', [
       { id: 'shift', title: 'Start the Long Shift', sub: 'Wave after wave in the first court', pri: true,
         pars: { gold: String(SHIFT.gold), silver: String(SHIFT.silver), bronze: String(SHIFT.bronze), unit: 'waves', earned: s.best >= SHIFT.gold ? 3 : s.best >= SHIFT.silver ? 2 : s.best >= SHIFT.bronze ? 1 : 0 },
-        best: s.best ? `Best ${s.best} waves · this week ${wk} of ${SHIFT.weekly}` : `No shift worked yet · ${SHIFT.weekly} waves in one shift pays the week's bonus` },
+        best: s.best ? `Best ${s.best} waves${s.far ? '' : ` · ${SHIFT.far} in one shift pays a title`}` : 'No shift worked yet · every medal pays the first time' },
       { id: 'gauntlet', title: 'The gauntlet', sub: 'Three courts, five waves, as it always is' },
     ]);
     return pick as 'gauntlet' | 'shift' | null;
@@ -87,7 +87,7 @@ export class LongShift {
   }
   /** The shift is over: records, the medal, the pay. */
   private end(why: string) {
-    const g = this.game, s = otSave(g).shift, wk = weekNo(), n = this.cleared;
+    const g = this.game, s = otSave(g).shift, n = this.cleared;
     const tally = (g as unknown as { tally?: Tally }).tally;
     this.on = false; this.run++;
     for (const m of this.mobs) if (m.alive) g.mobs.remove(m);
@@ -95,23 +95,21 @@ export class LongShift {
     g.mobs.bounds = null;
     if (!this.holdCp) g.combat.checkpoint = null;
     if (g.musicOverride === 'gauntlet') g.musicOverride = null;
-    if (s.week !== wk) { s.week = wk; s.weekBest = 0; s.weekPaid = 0; }
-    const pb = n > s.best, wpb = n > s.weekBest;
-    s.best = Math.max(s.best, n); s.weekBest = Math.max(s.weekBest, n);
+    const pb = n > s.best;
+    s.best = Math.max(s.best, n);
     const pay: string[] = [];
     if (n > 0) { g.state.addScrip(SHIFT.perWave * n); pay.push(`${(SHIFT.perWave * n).toLocaleString('en-US')} scrip`); }
     const medal = n >= SHIFT.gold ? 3 : n >= SHIFT.silver ? 2 : n >= SHIFT.bronze ? 1 : 0;
     for (let m = s.firsts + 1; m <= medal; m++) { const k = (['bronze', 'silver', 'gold'] as const)[m - 1]; if (tally) pay.push(`first ${k}: ` + tally.grant(SHIFT.firsts[k], 'the Long Shift')); }
     s.firsts = Math.max(s.firsts, medal);
-    if (!s.weekPaid && n >= SHIFT.weekly) { s.weekPaid = 1; if (tally) pay.push('weekly: ' + tally.grant(SHIFT.weeklyGive, 'the Long Shift')); }
+    if (!s.far && n >= SHIFT.far) { s.far = 1; if (tally) pay.push(`first ${SHIFT.far} waves: ` + tally.grant(SHIFT.farGive, 'the Long Shift')); }
     if (n >= 10) tally?.own('ot_shift_10');
     if (n >= 20) tally?.own('ot_shift_20');
     g.state.touch(); g.state.save();
-    this.note('shift', n);
     const medalName = ['', 'BRONZE', 'SILVER', 'GOLD'][medal];
-    g.hud.banner(medal ? `${medalName} · LONG SHIFT` : 'SHIFT OVER', `${n} wave${n === 1 ? '' : 's'} cleared${pb ? ' · new best' : wpb ? ' · best this week' : ` · best ${s.best}`}`, medal ? 'reward' : 'danger');
+    g.hud.banner(medal ? `${medalName} · LONG SHIFT` : 'SHIFT OVER', `${n} wave${n === 1 ? '' : 's'} cleared${pb ? ' · new best' : ` · best ${s.best}`}`, medal ? 'reward' : 'danger');
     g.sfx(pb ? 'course_pb' : 'wave_clear');
-    g.hud.log(`Long Shift over (${why.toLowerCase()}): ${n} waves. Best ${s.best}, this week ${s.weekBest}.${pay.length ? ` Paid: ${pay.join('; ')}.` : ''}`, pay.length ? 'loot' : 'warn');
+    g.hud.log(`Long Shift over (${why.toLowerCase()}): ${n} waves. Best ${s.best}.${pay.length ? ` Paid: ${pay.join('; ')}.` : ''}`, pay.length ? 'loot' : 'warn');
   }
 
   update(dt: number) {

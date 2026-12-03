@@ -3,20 +3,21 @@ import type { Reward } from './tally';
 
 /**
  * After hours: what a level-20 character does once the Crate Titan is down (systems/overtime/).
- * Three repeatable activities, each with its own record and reward track, on a day and a week
- * counted from the device's own clock:
+ * Two repeatable activities, each with its own record and rewards paid once per save. Nothing here
+ * reads the date or resets by the clock:
  *
  *  - Overtime: the Training Vault and the Titan's arena again, harder, with a shift rule and a par
  *    time. Entered from the same portals; the normal runs are untouched.
- *  - Backhaul orders: the board's endgame tier. Three a day (two bands and a course west of the
- *    wall) and two a week, with robots in an ordered band raised to the player's level.
  *  - The Long Shift: endless waves in the gauntlet's first court, for a wave record.
  */
 
 // ---------------------------------------------------------------- overtime runs
 export type OtAct = 'vault' | 'titan';
 export interface OtRule { id: 'nokits' | 'foremen' | 'hardhats' | 'thin' | 'double'; name: string; line: string }
-/** One rule a run, drawn by the day (a different one for each run). */
+/**
+ * One rule a run. Each run's rule moves on to the next in this list every time an overtime run of
+ * that kind ends, cleared or not, so every rule comes round; the two runs start two apart.
+ */
 export const OT_RULES: OtRule[] = [
   { id: 'nokits', name: 'No Kits', line: 'Repair kits stay in the pack' },
   { id: 'foremen', name: 'Foremen on the Floor', line: 'Every fourth robot is an elite' },
@@ -30,8 +31,8 @@ export interface OtDef {
   level: number; hp: number; dmg: number;
   /** par times in seconds, from arrival to the boss's fall. Past bronze the shift is over. */
   gold: number; silver: number; bronze: number;
-  /** paid on every finish (by medal: none, bronze, silver, gold); the first clear of a week adds `weekly` */
-  pay: number[]; weekly: Reward[];
+  /** paid on every finish (by medal: none, bronze, silver, gold); the first clear in a save adds `first` */
+  pay: number[]; first: Reward[];
   /** the first time each medal is reached */
   firsts: Record<'bronze' | 'silver' | 'gold', Reward[]>;
 }
@@ -41,7 +42,7 @@ export const OT: Record<OtAct, OtDef> = {
     // pars (QA round four, a29ad1d): the competent bot cleared it clean in 4:35 under Thin Overalls;
     // the careless bot died at 1:44, and a death ends the run, so no par reaches it
     gold: 5 * 60 + 15, silver: 7 * 60, bronze: 10 * 60,
-    pay: [0, 600, 900, 1300], weekly: [{ k: 'item', id: 'core', n: 2 }, { k: 'scrip', n: 800 }],
+    pay: [0, 600, 900, 1300], first: [{ k: 'item', id: 'core', n: 2 }, { k: 'scrip', n: 800 }],
     firsts: { bronze: [{ k: 'title', t: 'Overtime Examiner' }], silver: [{ k: 'item', id: 'core', n: 2 }], gold: [{ k: 'title', t: 'Top of the Class' }, { k: 'tune', unique: true }] },
   },
   titan: {
@@ -49,7 +50,7 @@ export const OT: Record<OtAct, OtDef> = {
     // pars (QA round four, a29ad1d), modelled: the normal Titan falls in 249-305 s to every weapon
     // class and overtime gives it 40% more health; the competent bot died at 2:58 under No Kits
     gold: 6 * 60 + 30, silver: 8 * 60 + 30, bronze: 11 * 60,
-    pay: [0, 900, 1400, 2000], weekly: [{ k: 'item', id: 'heartcrate', n: 1 }, { k: 'scrip', n: 1200 }],
+    pay: [0, 900, 1400, 2000], first: [{ k: 'item', id: 'heartcrate', n: 1 }, { k: 'scrip', n: 1200 }],
     firsts: { bronze: [{ k: 'title', t: 'Night Crew' }], silver: [{ k: 'item', id: 'core', n: 3 }], gold: [{ k: 'title', t: 'Crate Breaker' }, { k: 'tune', unique: true }] },
   },
 };
@@ -79,45 +80,6 @@ export function medalOf(c: { score?: boolean; gold: number; silver: number; bron
 /** what the first medal of each tier on a course pays (bronze, silver, gold) */
 export const MEDAL_PAY = [0, 150, 300, 600];
 
-// ---------------------------------------------------------------- backhaul orders
-export type OrderOn = 'scrap' | 'break' | 'elite' | 'rare' | 'camp' | 'course' | 'shift' | 'overtime' | 'tour';
-export interface OrderDef { id: string; on: OrderOn; n: number; text: string; scrip: number; pts: number }
-/** Daily orders for a band: two of these a day, each in a different band. `text` takes the band's name. */
-export const DAILY_BAND: OrderDef[] = [
-  { id: 'scrap', on: 'scrap', n: 15, text: 'Scrap 15 robots in {band}', scrip: 450, pts: 1 },
-  { id: 'break', on: 'break', n: 6, text: 'Break 6 robots in {band}', scrip: 450, pts: 1 },
-  { id: 'camp', on: 'camp', n: 2, text: 'Clear 2 camps in {band}', scrip: 500, pts: 1 },
-  { id: 'elite', on: 'elite', n: 1, text: 'Bring down an elite in {band}', scrip: 600, pts: 1 },
-];
-/** The third daily order is always a course west of the wall, at silver or better. */
-export const DAILY_COURSE: OrderDef = { id: 'course', on: 'course', n: 1, text: 'Silver or better: {course}', scrip: 400, pts: 1 };
-/** Two of these a week. */
-export const WEEKLY: OrderDef[] = [
-  { id: 'tour', on: 'tour', n: 6, text: 'Grand tour: 10 robots in each of the six bands', scrip: 2000, pts: 3 },
-  { id: 'elites', on: 'elite', n: 4, text: 'Bring down 4 elites anywhere east of the wall', scrip: 1800, pts: 3 },
-  { id: 'rares', on: 'rare', n: 3, text: 'Break 3 rare robots', scrip: 1800, pts: 3 },
-  { id: 'courses', on: 'course', n: 4, text: 'Silver or better on 4 different courses', scrip: 1600, pts: 3 },
-  { id: 'shift', on: 'shift', n: 8, text: 'Clear 8 waves in one Long Shift', scrip: 1600, pts: 3 },
-  { id: 'overtime', on: 'overtime', n: 1, text: 'Finish an overtime run with a medal', scrip: 1600, pts: 3 },
-];
-/** kills a band needs for the grand tour */
-export const TOUR_EACH = 10;
-/** The weekly freight track: points from orders this week open these, in turn (a full week is 3 x 7 + 6 = 27). */
-export const TRACK: Array<{ at: number; give: Reward[] }> = [
-  { at: 4, give: [{ k: 'item', id: 'core', n: 2 }, { k: 'scrip', n: 500 }] },
-  { at: 9, give: [{ k: 'tune', unique: false }] },
-  { at: 15, give: [{ k: 'item', id: 'heartcrate', n: 1 }, { k: 'scrip', n: 1500 }] },
-  { at: 22, give: [{ k: 'tune', unique: true }, { k: 'title', t: 'Backhauler' }] },
-];
-/** Lifetime freight points: a title at this many */
-export const LIFETIME_TITLE: [number, string] = [60, 'Freight Baron'];
-/**
- * Revisits: while the player is clocked in, robots that spawn in a band with an open order fight at
- * the player's level less one (elites at the player's level), keeping their kind's own health and
- * damage. Nothing else changes, and nothing changes outside an ordered band.
- */
-export const REVISIT = { common: -1, elite: 0 };
-
 // ---------------------------------------------------------------- the long shift
 /** Endless waves in the gauntlet's first court. A wave is cleared when its last robot falls. */
 export const SHIFT = {
@@ -134,12 +96,12 @@ export const SHIFT = {
    *  cleared 3; the competent bot cleared 5 and then stepped off the court in wave 6 (silver and
    *  gold are not measured) */
   bronze: 3, silver: 10, gold: 15,
-  /** the weekly target: waves cleared in one shift, this week */
-  weekly: 10,
   /** the first time each milestone is reached */
-  firsts: { bronze: [{ k: 'scrip', n: 800 }] as Reward[], silver: [{ k: 'title', t: 'Long Shifter' }, { k: 'item', id: 'core', n: 2 }] as Reward[], gold: [{ k: 'title', t: 'Iron Lungs' }, { k: 'tune', unique: true }] as Reward[] },
-  /** scrip a wave cleared, and the weekly target's reward */
-  perWave: 60, weeklyGive: [{ k: 'tune', unique: false }, { k: 'scrip', n: 1000 }] as Reward[],
+  firsts: { bronze: [{ k: 'scrip', n: 800 }] as Reward[], silver: [{ k: 'title', t: 'Long Shifter' }, { k: 'item', id: 'core', n: 2 }, { k: 'tune', unique: false }, { k: 'scrip', n: 1000 }] as Reward[], gold: [{ k: 'title', t: 'Iron Lungs' }, { k: 'tune', unique: true }] as Reward[] },
+  /** past the medals: the first shift to clear this many waves pays `farGive`, once per save */
+  far: 20, farGive: [{ k: 'title', t: 'Freight Baron' }, { k: 'item', id: 'heartcrate', n: 1 }, { k: 'scrip', n: 1500 }] as Reward[],
+  /** scrip a wave cleared */
+  perWave: 60,
 };
 /** Wave n's robots, by how far in: [kind, variant] pool, drawn in order and repeated. */
 export function shiftWave(n: number): Array<[RobotKind, RobotVariant]> {

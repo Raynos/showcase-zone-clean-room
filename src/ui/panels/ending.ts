@@ -55,7 +55,7 @@ export const endingPanel: PanelSpec = {
         </div>
         <div class="zc-stats">${list.map(([ic, tone, fig, label], i) => `<div class="zc-st bev" style="--i:${i}"><div class="pn-disc sm ${tone}">${icon(ic, 17, 2.2)}</div><div class="grow"><b>${fig}</b><small>${label}</small></div></div>`).join('')}</div>
         <div class="zc-foot">
-          <div class="pn-note c">The yard never stops: overtime at the portals, backhaul at the board, the Long Shift at the gauntlet.</div>
+          <div class="pn-note c">The yard never stops: overtime at the portals and the Long Shift at the gauntlet.</div>
           <div class="pn-btn pri lg" data-a="done">Back to the yard<kbd>Enter</kbd></div>
         </div>
       </div></div>`;

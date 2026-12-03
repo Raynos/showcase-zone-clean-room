@@ -4,7 +4,6 @@ import { GUIDE_IDLE, type Target } from '../guide';
 
 /** What after hours opens, and the thing in the world that starts each. */
 const STARTERS: Array<{ id: string; flag: string; prompts: string[]; name: string; line: string }> = [
-  { id: 'orders', flag: 'ah_orders', prompts: ['contract_board'], name: 'Backhaul orders', line: 'at the Contract Board in Brasswick' },
   { id: 'overtime', flag: 'ah_overtime', prompts: ['boss_portal', 'vault_portal'], name: 'Overtime', line: "at the Titan's and the vault's portals" },
   { id: 'shift', flag: 'ah_shift', prompts: ['gauntlet_start'], name: 'The Long Shift', line: 'at the gauntlet' },
 ];
@@ -14,9 +13,9 @@ const _v = new THREE.Vector3();
  * The ending hands over (docs/PLAYTEST.md, round two, finding 6). After the Titan falls:
  *  - the job is tracked again ("Return to Brask") and, back in the open, a headline says the Titan is down
  *    and where Brask is;
- *  - when Cratefall is handed in, the AFTER HOURS headline (overtime/index.ts) follows, and each of the three
- *    things it opens is offered once by what starts it, in the world: a "!" over the board, the portals and
- *    the gauntlet, a waypoint to the nearest one not yet tried when nothing else is tracked, and a line on the
+ *  - when Cratefall is handed in, the AFTER HOURS headline (overtime/index.ts) follows, and each of the two
+ *    things it opens is offered once by what starts it, in the world: a "!" over the portals and the
+ *    gauntlet, a waypoint to the nearest one not yet tried when nothing else is tracked, and a line on the
  *    tracker. Using a starter's prompt once is the offer taken; it then goes quiet.
  */
 export class HandOver {
@@ -38,7 +37,7 @@ export class HandOver {
     g.plateFns.push(() => this.plates());
   }
 
-  /** The Titan is down and Cratefall handed in (or never taken): the three offers stand. */
+  /** The Titan is down and Cratefall handed in (or never taken): the offers stand. */
   offering() {
     const g = this.game, q = g.state.d.quests.q_titan;
     return g.state.flag('titan_dead') > 0 && (!q || q.state === 'done');

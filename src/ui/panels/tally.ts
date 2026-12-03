@@ -1,9 +1,9 @@
-import { COURSE_PARS, MEDALS, OT, SHIFT, TRACK, medalOf, type OtAct } from '../../data/overtime';
+import { COURSE_PARS, MEDALS, OT, SHIFT, medalOf, type OtAct } from '../../data/overtime';
 import { ITEMS } from '../../data/items';
 import { AREAS, CATS, EXCHANGE, SETS, type CatId, type Reward, type TallyEntry } from '../../data/tally';
 import { fmtTime } from '../../core/util';
 import type { Overtime } from '../../systems/overtime';
-import { fmtPar, otSave, resetIn, weekNo } from '../../systems/overtime/save';
+import { fmtPar, otSave } from '../../systems/overtime/save';
 import { Tally, tallySave } from '../../systems/tally';
 import { icon } from '../icons';
 import { art, btn, esc, itemTile, medal, medalRow, scripHtml, type PanelSpec } from './common';
@@ -41,7 +41,7 @@ export const tallyPanel: PanelSpec = {
     const T = () => (g as unknown as { tally: Tally }).tally, O = () => (g as unknown as { overtime?: Overtime }).overtime;
     let tab: string = arg?.tab ?? 'finds', cat: View = arg?.cat ?? 'cog', sig = '';
     const atBram = () => { const b = T().exchangeAt; return !!b && !g.interior && Math.hypot(g.player.pos.x - b.x, g.player.pos.z - b.z) < 6; };
-    const signature = () => tab + cat + T().totals().n + st.count('cog') + (atBram() ? 'B' : '') + JSON.stringify(tallySave(g).sets) + JSON.stringify(tallySave(g).bought) + JSON.stringify((st.d as unknown as { overtime?: unknown }).overtime ?? null) + st.d.scrip + (tab === 'after' ? Math.floor(Date.now() / 60000) : 0);
+    const signature = () => tab + cat + T().totals().n + st.count('cog') + (atBram() ? 'B' : '') + JSON.stringify(tallySave(g).sets) + JSON.stringify(tallySave(g).bought) + JSON.stringify((st.d as unknown as { overtime?: unknown }).overtime ?? null) + st.d.scrip;
     const bar = (f: number, text: string, cls = '') => `<div class="pn-bar kill ${cls}"><i style="transform:scaleX(${Math.max(0, Math.min(1, f))})"></i><span>${text}</span></div>`;
     const stamp = `<div class="stamp">${icon('check', 22, 3)}</div>`;
     /** how full something is, as a ring with the figure in it */
@@ -110,40 +110,26 @@ export const tallyPanel: PanelSpec = {
     // ---------------------------------------------------------------- after hours
     const after = () => {
       const ot = O(), o = otSave(g);
-      if (!ot?.open) return `<div class="pn-empty"><div class="ei">${icon('moon', 40, 1.6)}</div><b>After hours</b><span>Break the Crate Titan, and Brask has more work: overtime at the vault and the arena, backhaul orders at the board, and the Long Shift at the gauntlet.</span></div>`;
-      const ord = ot.orders, tr = ord.track();
+      if (!ot?.open) return `<div class="pn-empty"><div class="ei">${icon('moon', 40, 1.6)}</div><b>After hours</b><span>Break the Crate Titan, and Brask has more work: overtime at the vault and the arena, and the Long Shift at the gauntlet.</span></div>`;
       let h = '';
       // Cratefall handed in: its zone-complete card, to see again
       if (st.d.quests.q_titan?.state === 'done') h += `<div class="pn-row con tb-zc" data-a="zonecard"><div class="wi sm">${icon('trophy', 24)}</div><div class="grow"><b>Zone complete</b><small>See the Cratefall card and the run's numbers again</small></div><div class="go">${icon('chev', 16, 2.4)}</div></div>`;
-      // backhaul
-      h += `<div class="pn-sec">Backhaul orders<em>new in ${resetIn('day')}</em></div>`;
-      if (!ord.clocked) h += `<div class="pn-note top">Clock in to take today's orders. Robots in an ordered band then fight at your level until its orders are met.</div><div class="pn-acts wide tb-clock">${btn(`${icon('board', 16)} Clock in for the day`, 'clock', '', 'pri glow')}</div>`;
-      const row = (j: ReturnType<typeof ord.daily>[number]) => `<div class="pn-row con${j.paid ? ' done' : ''}"><div class="grow"><b>${esc(j.text)}</b>${ord.clocked || j.weekly ? bar(j.prog / j.n, j.paid ? 'Paid' : `${j.prog} / ${j.n}`) : ''}
-        <div class="pn-rew tb-rw">${scripHtml(j.def.scrip, 13)}<span class="fr">${icon('rise', 13, 2.2)}+${j.def.pts} freight</span></div></div>${j.paid ? stamp : ''}</div>`;
-      for (const j of ord.daily()) h += row(j);
-      h += `<div class="pn-sec">This week<em>new in ${resetIn('week')}</em></div>`;
-      for (const j of ord.weekly()) h += row(j);
-      // the freight track: its steps as pegs on one bar
-      const top = TRACK[TRACK.length - 1].at, next = tr.next;
-      h += `<div class="pn-row con tb-track${next ? '' : ' done'}"><div class="grow"><b>Freight track<em>${tr.pts} this week</em></b>
-        <div class="tb-pegs"><i style="transform:scaleX(${Math.min(1, tr.pts / top)})"></i>${TRACK.map((s, i) => `<span class="${i < tr.paid ? 'on' : ''}" style="left:${(100 * s.at) / top}%"><b>${s.at}</b></span>`).join('')}</div>
-        <div class="pn-rew tb-rw"><span class="rl">${next ? `At ${next.at}` : 'This week'}</span>${next ? rewardChips(next.give) : '<span class="fr">Every step paid</span>'}</div><small>${tr.life} hauled all time</small></div></div>`;
 
       // records: one card a run, each with its medal row
-      h += `<div class="pn-sec">Records<em>week ends in ${resetIn('week')}</em></div><div class="tb-recs">`;
+      h += '<div class="pn-sec">Records</div><div class="tb-recs">';
       for (const act of ['vault', 'titan'] as OtAct[]) {
-        const d = OT[act], r = o.runs[act], rule = ot.heroic.rule(act), wk = r.week === weekNo() && !!r.weekDone;
+        const d = OT[act], r = o.runs[act], rule = ot.heroic.rule(act), wk = r.clears > 0;
         h += `<div class="pn-row con tb-rec${wk ? ' done' : ''}"><div class="grow"><div class="rt"><b>${d.place}</b><span class="bst">${r.best ? `<em>Best</em>${fmtTime(r.best)}` : '<em>Best</em>—'}</span></div>
           ${medalRow({ gold: fmtPar(d.gold), silver: fmtPar(d.silver), bronze: fmtPar(d.bronze), earned: r.medal })}
-          <div class="rule"><em>${icon('moon', 11, 2.4)}${rule.name}</em><span>${rule.line}</span></div>
-          <div class="wk"><span class="rl">${wk ? 'Week paid' : 'First clear this week'}</span><div class="pn-rew tb-rw">${rewardChips(d.weekly)}</div>${wk ? `<u>${icon('check', 12, 3.4)}</u>` : ''}</div>
+          <div class="rule"><em>${icon('moon', 11, 2.4)}${rule.name}</em><span>Next run: ${rule.line.charAt(0).toLowerCase() + rule.line.slice(1)}</span></div>
+          <div class="wk"><span class="rl">${wk ? 'First clear paid' : 'First clear'}</span><div class="pn-rew tb-rw">${rewardChips(d.first)}</div>${wk ? `<u>${icon('check', 12, 3.4)}</u>` : ''}</div>
           <small>${r.clears} cleared · ${r.fails} failed</small></div></div>`;
       }
-      const s = o.shift, swk = s.week === weekNo() ? s.weekBest : 0, spaid = !!s.weekPaid && s.week === weekNo();
+      const s = o.shift, spaid = !!s.far;
       h += `<div class="pn-row con tb-rec${spaid ? ' done' : ''}"><div class="grow"><div class="rt"><b>The Long Shift</b><span class="bst"><em>Best</em>${s.best ? `${s.best} waves` : '—'}</span></div>
         ${medalRow({ gold: String(SHIFT.gold), silver: String(SHIFT.silver), bronze: String(SHIFT.bronze), unit: 'waves', earned: s.best >= SHIFT.gold ? 3 : s.best >= SHIFT.silver ? 2 : s.best >= SHIFT.bronze ? 1 : 0 })}
-        ${bar(swk / SHIFT.weekly, `This week ${swk} / ${SHIFT.weekly} waves`)}
-        <div class="wk"><span class="rl">${spaid ? 'Week paid' : `${SHIFT.weekly} waves in one shift`}</span><div class="pn-rew tb-rw">${rewardChips(SHIFT.weeklyGive)}</div>${spaid ? `<u>${icon('check', 12, 3.4)}</u>` : ''}</div>
+        ${bar(s.best / SHIFT.far, spaid ? `${SHIFT.far} waves reached` : `Best ${s.best} / ${SHIFT.far} waves`)}
+        <div class="wk"><span class="rl">${spaid ? `${SHIFT.far} waves paid` : `${SHIFT.far} waves in one shift`}</span><div class="pn-rew tb-rw">${rewardChips(SHIFT.farGive)}</div>${spaid ? `<u>${icon('check', 12, 3.4)}</u>` : ''}</div>
         <small>At the gauntlet · ${s.runs} shift${s.runs === 1 ? '' : 's'} worked</small></div></div>`;
       h += '</div>';
 
@@ -177,7 +163,7 @@ export const tallyPanel: PanelSpec = {
 
     const render = () => {
       sig = signature();
-      host.setTabs([{ id: 'finds', label: 'Finds', ic: 'cog' }, { id: 'sets', label: 'Sets', ic: 'trophy' }, { id: 'after', label: 'Shifts', ic: 'moon', pip: !!O()?.open && !O()!.orders.clocked }, { id: 'trade', label: 'Trade', ic: 'swap' }], tab);
+      host.setTabs([{ id: 'finds', label: 'Finds', ic: 'cog' }, { id: 'sets', label: 'Sets', ic: 'trophy' }, { id: 'after', label: 'Shifts', ic: 'moon' }, { id: 'trade', label: 'Trade', ic: 'swap' }], tab);
       const top = host.body.scrollTop;
       host.body.innerHTML = `<div class="tb tb-${tab}">${tab === 'finds' ? finds() : tab === 'sets' ? sets() : tab === 'after' ? after() : trade()}</div>`;
       host.body.scrollTop = top;
@@ -191,7 +177,6 @@ export const tallyPanel: PanelSpec = {
         else if (a === 'cat') { cat = v as View; g.sfx('ui_tab'); render(); }
         // a set, or the empty exchange, points at its kind of find
         else if (a === 'goto') { tab = 'finds'; cat = v as View; g.sfx('ui_tab'); host.body.scrollTop = 0; render(); }
-        else if (a === 'clock') { if (!O()?.orders.clockIn()) g.sfx('ui_deny'); render(); }
         else if (a === 'trade') { T().trade(v, atBram()); render(); }
         else if (a === 'zonecard') (g as unknown as { ending?: { show(first?: boolean, over?: boolean): void } }).ending?.show(false, true);
       },

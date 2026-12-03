@@ -59,22 +59,12 @@ body.desktop .tb-cat:hover:not(.on) { color: #fff; }
 .pn-rew.tb-rw > .rl { padding: 0 2px 0 0; }
 .pn-rew.tb-rw > .it { padding-left: 3px; color: var(--text); }
 .pn-rew.tb-rw .pn-it { width: 18px; border-width: 1px; border-radius: 5px; box-shadow: none; }
-.pn-rew.tb-rw .ttl { color: #dcd3ff; } .pn-rew.tb-rw .pk { color: var(--cyan); } .pn-rew.tb-rw .tn { color: var(--amber); } .pn-rew.tb-rw .fr { color: var(--text); }
+.pn-rew.tb-rw .ttl { color: #dcd3ff; } .pn-rew.tb-rw .pk { color: var(--cyan); } .pn-rew.tb-rw .tn { color: var(--amber); }
 .pn-row.done .pn-rew.tb-rw > span:not(.rl) { opacity: .6; }
 
 /* ---------- sets ---------- */
 .tb-set .go { flex: none; width: 30px; display: grid; place-items: center; color: var(--text-3); }
 .tb-set.press { filter: brightness(1.2); }
-
-/* ---------- the freight track: its steps as pegs on one bar ---------- */
-.tb-track .grow > b em { margin-left: 8px; font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--dim); }
-.tb-pegs { position: relative; height: 10px; margin: 12px 8px 20px 2px; border-radius: 5px; background: var(--ink-0); box-shadow: var(--lit-well), 0 1px 0 rgba(255, 255, 255, .08); }
-.tb-pegs > i { position: absolute; inset: 0; border-radius: 5px; transform-origin: 0 50%; background: linear-gradient(180deg, #ffd49a, var(--orange) 45%, var(--orange-deep)); }
-.tb-pegs span { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box; border-radius: 50%; border: 2px solid #6c7480; background: #14181e; }
-.tb-pegs span.on { border-color: #fff; background: var(--green); }
-.tb-pegs span b { position: absolute; left: 50%; top: 15px; translate: -50% 0; font-size: 11px; font-weight: 800; color: var(--text-3); }
-.tb-pegs span.on b { color: var(--text); }
-.tb-track small { display: block; margin-top: 6px; font-size: 12px; color: var(--dim); }
 
 /* ---------- records: a card a run, with its medal row ---------- */
 .tb-recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 8px; }
@@ -122,7 +112,6 @@ body.desktop .tb-cat:hover:not(.on) { color: #fff; }
 .tb-trade .pn-row.maxed .grow, .tb-trade .pn-row.maxed > .wi, .tb-trade .pn-row.maxed > .pn-it { opacity: .6; }
 .pn-empty.sm { padding: 12px 22px 8px; }
 .pn-empty.sm .ei { width: 64px; height: 64px; }
-.tb-clock { margin-bottom: 10px; }
 
 /* ---------- a window: a phone on its side, a desktop ---------- */
 @media (min-width: 700px), (orientation: landscape) {
@@ -134,7 +123,6 @@ body.desktop .tb-cat:hover:not(.on) { color: #fff; }
   .tb-places { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
   .tb-sets, .tb-trade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; align-items: start; }
   .tb-sets > .tb-head, .tb-trade > .tb-purse, .tb-trade > .pn-note, .tb-trade > .pn-sec, .tb-trade > .pn-empty, .tb-sets > .pn-empty { grid-column: 1 / -1; }
-  .tb-after > .pn-acts.tb-clock { max-width: 320px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .tb-head { margin-bottom: 10px; }

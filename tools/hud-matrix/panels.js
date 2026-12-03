@@ -38,9 +38,8 @@ const pnTally = (g) => {
   const have = g.state.count('cog');
   if (have < 9) g.state.addItem('cog', 9 - have, true);
   const o = (d.overtime = d.overtime || {});
-  const wk = Math.floor((Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) + 3) / 7);
-  o.runs = { vault: { best: 432, medal: 2, clears: 3, fails: 1, week: wk, weekDone: 1, firsts: 3 }, titan: { best: 0, medal: 0, clears: 0, fails: 2, week: 0, weekDone: 0, firsts: 0 } };
-  o.shift = { best: 11, runs: 4, firsts: 3, week: wk, weekBest: 7, weekPaid: 0 };
+  o.runs = { vault: { best: 432, medal: 2, clears: 3, fails: 1, firsts: 3 }, titan: { best: 0, medal: 0, clears: 0, fails: 2, firsts: 0 } };
+  o.shift = { best: 11, runs: 4, firsts: 3, far: 0 };
   g.state.touch();
   T.update(0, 1); T.update(0, 1);
   g.hud.notices.clear();
@@ -133,8 +132,8 @@ const PN_STATES = [
     async setup(G, g) { await pnBase(G, g); pnTally(g); await pnOpen(g, 'tally', { tab: 'finds', cat: 'vista' }); } },
   { n: 33, name: 'tally-sets', what: 'Tally Book: sets with what they pay, the nearest to done first', hour: 11,
     async setup(G, g) { await pnBase(G, g); pnTally(g); await pnOpen(g, 'tally', { tab: 'sets' }); } },
-  { n: 34, name: 'tally-after', what: 'Tally Book: backhaul orders, the freight track, the records with their medal rows', hour: 11,
-    async setup(G, g) { await pnBase(G, g); pnTally(g); await pnOpen(g, 'tally', { tab: 'after' }); const b = document.querySelector('.pn-body'); b.scrollTop = 560; await pnWait(200); } },
+  { n: 34, name: 'tally-after', what: 'Tally Book: the after-hours records with their medal rows and what each pays once', hour: 11,
+    async setup(G, g) { await pnBase(G, g); pnTally(g); await pnOpen(g, 'tally', { tab: 'after' }); } },
   { n: 35, name: 'tally-trade', what: "Tally Book: Old Bram's cog exchange, a shop priced in cogs", hour: 11,
     async setup(G, g) { await pnBase(G, g); pnTally(g); await pnOpen(g, 'tally', { tab: 'trade' }); } },
   { n: 36, name: 'tally-fresh', what: 'Tally Book on a new save: after hours still shut (the empty state)', hour: 11,
