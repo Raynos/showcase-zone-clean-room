@@ -61,6 +61,10 @@ done-when line holds in the running game.
 
 ## 2. The look the remaster cost
 
+**Held.** Rows 7 to 12 overlap the graphics remaster (`REMASTER.md`),
+which rebuilds every asset in code once the owner starts it. They wait
+for his word on which of the two carries them.
+
 7. **One face style.** Every resident is modelled to Rook's grade: no
    photo faces, no head-collar seam, crisp clothing, real hands.
    Done when: Odell, Voss and Brask side by side read as one cast.
