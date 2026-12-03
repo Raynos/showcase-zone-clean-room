@@ -201,15 +201,53 @@ export function build(game: Game) {
     // it, the works' gearing on the end walls, and the examiners' benches under the lamps
     corona(g, 0, 7.05, 45, 2.5, 1.2, 0xa9e2ff);
     PLATE_POS.forEach(([px, pz], i) => wallBanner(g, Math.sign(px) * 12, Math.sign(px), 6.4, pz + (pz > 45 ? 1.3 : -1.3), 4.3, PLATE_COL[i], 0xe8e2d0));
+    // (the room is not a mirror: the works stand on the west side, the examiners keep the east)
     for (const sx of [-1, 1]) {
-      g.at(sx * 8.6, 4.6, 59.55, 0, () => { g.rotateX(Math.PI / 2); gear(g, 1.5, 14, 0.2, 0xb5935a, { spokes: true }); });
-      g.at(sx * 6.4, 5.5, 59.55, 0, () => { g.rotateX(Math.PI / 2); gear(g, 0.8, 9, 0.2, 0x9c8053); });
-      g.at(sx * 8.4, 4.8, 30.45, 0, () => { g.rotateX(Math.PI / 2); gear(g, 1.25, 12, 0.2, 0xb5935a, { spokes: true }); });
-      g.at(sx * 11.1, 0, 33.6, -sx * Math.PI / 2, () => workbench(g, 2.4));
-      g.at(sx * 11.3, 0, 56.4, -sx * Math.PI / 2, () => bench(g, 2.2));
+      g.at(sx * 8.6, 4.6, 59.07, 0, () => { gear(g, 1.5, 14, 0.2, 0xb5935a, { spokes: true }); });
+      g.at(sx * 6.4, 5.5, 59.07, 0, () => { gear(g, 0.8, 9, 0.2, 0x9c8053); });
       // the regulator's air line runs the length of the wall under the lamps
       g.at(sx * 11.55, 2.35, 30.3, -Math.PI / 2, () => pipeRun(g, 29.4, 0.09, 0x8a7a55));
     }
+    // the gear train on the far wall, west of the door: one great wheel, two that it drives
+    // (a gear is built facing along z: turned again it lay flat, and showed from the floor as a dash on the wall)
+    g.at(-5.0, 5.3, 30.93, 0, () => { gear(g, 1.7, 16, 0.22, 0xb5935a, { spokes: true }); });
+    g.at(-3.25, 7.35, 30.93, 0, () => { gear(g, 0.85, 9, 0.2, 0x9c8053, { spokes: true }); });
+    g.at(-7.4, 6.6, 30.93, 0, () => { gear(g, 0.95, 10, 0.2, 0x9c8053); });
+    g.at(-8.9, 4.6, 30.93, 0, () => { gear(g, 0.7, 8, 0.2, 0x9c8053); });
+    g.at(-11.1, 0, 33.6, Math.PI / 2, () => workbench(g, 2.4));
+    g.at(11.3, 0, 56.4, -Math.PI / 2, () => bench(g, 2.2));
+    g.at(11.3, 0, 34.2, -Math.PI / 2, () => bench(g, 2.2));
+    // the air main: from a receiver against the west wall, up it, and across under the vault to the regulator's head
+    g.cylUp(0.62, 0.62, 2.5, 14, { at: [-10.9, 0.3, 54.6], color: 0x6f6a5c, layer: T.METAL, col: true });
+    g.cylUp(0.3, 0.62, 0.3, 14, { at: [-10.9, 2.8, 54.6], color: 0x6f6a5c, layer: T.METAL });
+    g.cylUp(0.7, 0.7, 0.3, 14, { at: [-10.9, 0, 54.6], color: CAST_IRON, layer: T.METAL });
+    for (const y of [0.9, 2.2]) g.torus(0.635, 0.035, 5, 18, { at: [-10.9, y, 54.6], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
+    // (it crosses the room on the skew, toward the entrance side: the receiver stands clear of the plates)
+    g.tube([[-10.9, 3.0, 54.6], [-10.9, 6.3, 54.6], [-0.8, 6.3, 45.6]], 0.2, 8, { curve: false, color: 0xa08a58, layer: T.METAL, col: 'none' });
+    for (const t of [0.33, 0.66]) g.box(0.05, 2.7, 0.05, { at: [-10.9 + 10.1 * t, 7.75, 54.6 - 9 * t], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    // the hoist that changes the regulator's bands: a rail under the vault, and a spare band hanging from its block
+    g.box(24, 0.22, 0.16, { at: [0, 8.35, 48.6], color: CAST_IRON, layer: T.METAL, col: 'none' });
+    g.at(3.3, 0, 48.6, 0, () => {
+      g.box(0.5, 0.34, 0.4, { at: [0, 8.1, 0], color: 0x5c5a50, layer: T.METAL, col: 'none' });
+      for (const sx of [-0.09, 0.09]) g.box(0.03, 4.5, 0.03, { at: [sx, 5.7, 0], color: 0x3a3b3f, layer: T.METAL, col: 'none' });
+      g.torus(0.16, 0.045, 5, 12, { at: [0, 3.35, 0], color: CAST_IRON, layer: T.METAL, arc: Math.PI * 1.5 });
+      // (a band is a drum of coloured glass in an iron frame, dark until the regulator lights it)
+      g.cylUp(0.9, 0.9, 0.56, 20, { at: [0, 2.2, 0], color: 0x6a4f9a, layer: T.FLAT, col: 'none' });
+      for (const y of [2.2, 2.76]) g.torus(0.92, 0.05, 5, 22, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], color: BRONZE, layer: T.METAL });
+      for (let k = 0; k < 8; k++) g.box(0.06, 0.56, 0.06, { at: [Math.cos(k * 0.785) * 0.92, 2.48, Math.sin(k * 0.785) * 0.92], color: CAST_IRON, layer: T.METAL, col: 'none' });
+      for (const a of [0.4, 2.5, 4.6]) g.box(0.025, 0.75, 0.025, { at: [Math.cos(a) * 0.46, 3.05, Math.sin(a) * 0.46], rot: [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9], color: 0x3a3b3f, layer: T.METAL, col: 'none' });
+    });
+    g.at(-5.6, 6.3, 49.9, Math.atan2(10.1, -9), () => {                       // the stop valve, its wheel toward the door
+      g.box(0.5, 0.5, 0.42, { color: CAST_IRON, layer: T.METAL, col: 'none' });
+      g.torus(0.34, 0.035, 5, 16, { at: [0, 0, 0.42], color: 0xa33b2e, layer: T.METAL });
+      g.cyl(0.04, 0.04, 0.4, 6, { at: [0, 0, 0.25], rot: [Math.PI / 2, 0, 0], color: CAST_IRON, layer: T.METAL });
+    });
+    // the examiners' tally on the east wall: a slate in an oak frame, a row of chalk strokes for each candidate
+    g.box(0.08, 2.5, 4.5, { at: [11.9, 3.3, 45], color: 0x2f3438, layer: T.FLAT, col: 'none' });
+    for (const [y, h, z, d] of [[4.6, 0.12, 45, 4.74], [2.0, 0.12, 45, 4.74], [3.3, 2.72, 42.69, 0.12], [3.3, 2.72, 47.31, 0.12]]) g.box(0.14, h, d, { at: [11.88, y, z], color: 0x6a5238, layer: T.TIMBER, col: 'none' });
+    for (let row = 0; row < 5; row++) for (let k = 0; k < [9, 6, 11, 4, 8][row]; k++)
+      g.box(0.02, k % 5 === 4 ? 0.05 : 0.3, k % 5 === 4 ? 0.5 : 0.035, { at: [11.84, 4.25 - row * 0.44, 43.2 + k * 0.17 - (k % 5 === 4 ? 0.34 : 0)], rot: [k % 5 === 4 ? 0 : 0.12, 0, 0], color: 0xd9d6cb, layer: T.FLAT, col: 'none' });
+    g.box(0.3, 0.06, 4.5, { at: [11.75, 1.9, 45], color: 0x6a5238, layer: T.TIMBER, col: 'none' });
     // central pylon
     regulator(g,45);
     // Differential regulator. The four rods meet their respective indicator on the central shaft.
@@ -232,7 +270,9 @@ export function build(game: Game) {
       const dx = -px, dz = 45 - pz, len = Math.hypot(dx, dz);
       g.box(0.22, 0.05, len - 3.6, { at: [px / 2, 0.07, (pz + 45) / 2], rot: [0, Math.atan2(dx, dz), 0], color: BRONZE, layer:T.METAL });
     });
-    g.push().translate(0, 7.6, 30.9); pixelText(g, 'CHAMBER 2  COMBAT', 0.12, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    // (lettered on the wall east of the door, where the regulator does not stand in front of it)
+    g.push().translate(4.5, 6.75, 30.9); pixelText(g, 'CHAMBER 2', 0.075, { color: 0xe0cba3, emit: 0.18 }); g.pop();
+    g.push().translate(4.5, 6.0, 30.9); pixelText(g, 'COMBAT', 0.075, { color: 0xe0cba3, emit: 0.18 }); g.pop();
     // -------- chamber 2: combat --------
     room(g, roof, -14, 14, -8, 26, 0, 10, [{ side: 's', w: 5, h: 5 }, { side: 'n', w: 5, h: 5 }], COMBAT_STYLE);
     // the pit: raked sand inside the ring under a ring of fire lamps, black and gold colours on the walls,

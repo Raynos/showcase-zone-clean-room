@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-eight experiments by judgment |
-| 6. Blind critic | fourteen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); sixty-one experiments by judgment |
+| 6. Blind critic | fifteen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -137,6 +137,9 @@ phone size without being told where to look.
 | 56 | Eye contact that holds (critic round 14, item 1) | After 52 Odell's head still stopped short of the viewer and his eyes did not make up the rest. The head now turns nearly all the way (0.86 of the angle) and the eyes take what is left at close to its true size. The portrait still also waited on chance: the still is taken on a fixed frame and that frame can be a blink, so the close-up's scene now waits until the lids are open (`src/entities/humanoid/rig.ts`, `tools/golden/scenes.js`). | Yes. Odell faces the viewer with his eyes on them (`media/remaster/eye-contact-before-after.jpg`). |
 | 57 | Boards you can count on the bowl's bank (critic round 14, item 2) | The bank was one surface with a diagonal grain, battens and marks on it (47). It is now laid in separate boards running up the slope, about nine to a bay, each its own tone, a pale new one here and there, under a steel coping at the deck's edge with pale wear where boards cross it (`src/world/west/hover.ts`). | Yes. The wall reads as planks at the player's scale (`media/remaster/bowl-boards-before-after.jpg`). About 180 more boxes in the park; not measured on a phone. |
 | 58 | The works' fires carry by day (critic round 14, item 5) | Lamp light is turned down to 0.3 by day, which is right for a lantern and wrong for a ladle of slag. In the Slagworks the lamp map now counts in full by day, and each slag ladle lays a warm pool on the floor round it (`src/world/environment.ts`, `src/world/dressing/bands.ts`). | Yes. The floor by the vats and the foot of the cliff behind them are warm (`media/remaster/slag-light-before-after.jpg`). It applies to every light in the Slagworks, its lamps included. |
+| 59 | A listening face (critic round 15, item 1) | Five rounds on Odell's eyes did not move him off the list, so the approach changed: the fault is not where the eyes point but that a face square to the viewer, level and still, is a bust. A resident spoken to now holds their head cocked to one side and a shade off the line to the viewer, with a slow sway; one brow lifts and the furrow lets go; one corner of the mouth sits up (`src/entities/humanoid/rig.ts`). | Partly. Odell reads as a man with something to say (`media/remaster/listening-face-before-after.jpg`). His mouth is still shut after his line is out; a thin seam shows between the lips. |
+| 60 | Rim crags as beds of blocks (critic round 15, item 4) | The sharp planes on the Slagworks' east slope were not the ground: they were the rim's crags, each one rock model scaled up to 12 m, so its chipped corners became planes the size of a house. A crag over 3.5 m is now a bed broken into blocks 3 to 5 m long with part of a second course set back on top, as the outcrops of 39 are (`src/world/flora.ts`). | Yes. The slope carries beds of stone, not slabs (`media/remaster/rim-crags-before-after.jpg`). All 235 large crags round the zone changed, about twice the blocks each; not measured on a phone. |
+| 61 | A chamber that is not a mirror (critic round 15, item 5) | The logic chamber's plates and regulator are the puzzle and stay where they are; everything else was mirrored about the door. The works now stand on the west (a gear train by the door, the air main crossing under the vault from its receiver) and the examiners keep the east (their tally slate, benches, a hoist with a spare band); the next chamber's name is lettered east of the door, where the regulator does not stand in front of it. The chamber's gears had also been laid flat by a second turn and showed as dashes on the wall; they stand upright now (`src/world/vault.ts`). | Yes. No half of the frame repeats the other (`media/remaster/chamber-one-sided-before-after.jpg`). The player, regulator and door are still in one line: that is the room's plan. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -498,6 +501,31 @@ bare paving at night are off the list. The bowl was named for where
 the camera stands until now; this round it is named for its surface.
 Acted on: 1 (experiment 56), 2 (experiment 57) and 5 (experiment 58).
 Items 3 and 4 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 15 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+56 to 58. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes straight ahead, pinched brow, held mouth | Yes, doll eyes |
+| 2 | Board park bowl | The camera looks into the bowl's wall | No |
+| 3 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 4 | Slagworks floor | Large sharp planes up the right-hand slope | Yes, facets |
+| 5 | Vault, logic | Player, regulator, lamp ring and sign on one line | Yes, symmetry |
+
+Best two, a fifteenth time: the town gate at night and the storm
+beacon.
+
+What moved: the bowl's surface and the vats' missing glow are off the
+list; the bowl is back to where the camera stands. Odell is named a
+fifth time, now for looking straight ahead, which is what experiments
+52 and 56 made him do. That is two fix rounds that did not move him,
+so the approach changed (experiment 59).
+Acted on: 1 (experiment 59), 4 (experiment 60) and 5 (experiment 61).
+Items 2 and 3 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

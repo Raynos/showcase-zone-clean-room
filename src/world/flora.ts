@@ -81,6 +81,24 @@ export function jointBlock(variant: number) {
 export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
   g.mat(color,T.ROCK).uvScale(.22).sway(0);
   const dip=r.range(-.15,.13), yaw=r.range(-.20,.20);
+  if (s > 3.5) {
+    // A crag this size is not one rock with chipped corners: that is a small stone enlarged. It is a bed
+    // broken along its joints into blocks a few metres long, with part of a second course set back on top.
+    const L = s * r.range(2.0, 2.6), tall = s * r.range(.85, 1.15), deep = s * r.range(.8, 1.05);
+    const put = (u: number, y: number, w: number, h: number, d: number, back: number) =>
+      g.add(jointBlock(r.int(0,15)),{at:[u,y-s*.13,-back],rot:[dip+r.range(-.05,.05),yaw+r.range(-.16,.16),r.range(-.05,.05)],
+        color:mixHex(color,r.next()<.5?0x82796d:0xabab99,r.range(.1,.32)),grad:.78,col:'none'},new THREE.Vector3(w,h,d));
+    for (let u = -L / 2; u < L / 2 - 1.2;) {
+      const w = Math.min(L / 2 - u, r.range(2.6, 5.2));
+      if (r.next() > .1) {
+        const h = tall * r.range(.7, 1.05), d = deep * r.range(.72, 1);
+        put(u + w / 2, 0, w * 1.12, h, d, (deep - d) * .5);
+        if (r.next() < .4) put(u + w / 2 + r.range(-.5, .5), h * .82, w * r.range(.7, .95), tall * r.range(.3, .5), d * .7, deep * .22);
+      }
+      u += w;
+    }
+    return;
+  }
   const n=r.int(2,4);
   for(let i=0;i<n;i++){
     // The long block lies on strike. Its apron is a fan of shorter pieces
