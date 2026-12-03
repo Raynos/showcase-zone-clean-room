@@ -149,7 +149,7 @@ export class Locks implements System {
       this.torrentT = Math.max(0.0001, this.torrentT - dt);
       const k = this.torrentT / 4.5;
       _v.set(OUT.x + rand(-1.3, 1.3), OUT.sill + 0.3 + rand(0, 1.2 * k), OUT.z + 0.4);
-      g.fx.emit(_v, { count: Math.ceil(5 * k + 1), speed: [4, 9 * k + 2], dir: _w.set(0, 0.15, 1), spread: 0.35, life: [0.5, 1.0], size: [0.2, 0.55], color: 0xa8d4d8, color2: 0x6f9ea4, gravity: 12, alpha: 0.8 });
+      g.fx.emit(_v, { count: Math.ceil(10 * k + 2), speed: [4, 9 * k + 2], dir: _w.set(0, 0.15, 1), spread: 0.35, life: [0.6, 1.2], size: [0.3, 0.85], color: 0xb8e0e4, color2: 0x6f9ea4, gravity: 12, alpha: 0.85 });
       if (Math.random() < dt * 6) g.fx.dust(_w.set(OUT.x + rand(-2, 2), OUT.sill + 0.1, OUT.z + rand(2, 5)), 2, 1.2, 0x9fc0c4);
       // anyone on the apron in front of the arch is knocked off their feet
       const p = g.player.pos;
