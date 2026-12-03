@@ -6,9 +6,8 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 5, 8, 9, 10, 11, 13 and 14.
-Partial: rows 1, 7 and 12. In hand: rows 3 and 4 (colliders, stale
-state) and row 6 (camera framing). The remaster's stage 0 was tried and not adopted
+**State:** 2026-12-02. Done: rows 2, 3, 4, 5, 8, 9, 10, 11, 13 and 14.
+Partial: rows 1, 7 and 12. In hand: row 6 (camera framing). The remaster's stage 0 was tried and not adopted
 (`LOOK.md`). Rows 15 and 16 wait for a yes.
 
 ## How to work
@@ -66,10 +65,25 @@ state) and row 6 (camera framing). The remaster's stage 0 was tried and not adop
    riding-course gate post, the Rock's planked steps and the summit
    bridge lip slide the hero.
    Done when: walking the guided line through each never stops him.
+   **Done, 2026-12-02** (`a1c0178`, `0ff9afd`, `dadaccd`, `648fa78`).
+   Gauntlet: the waypoint between waves 4 and 5 goes through the door
+   and two 2.5 m gaps at the wall ends are closed (8 walks from court
+   II, none stopped). The Rock's boardwalk is one continuous deck. The
+   Climb Yard's bridges hang as one walkway with a threshold board at
+   each end (48 crossings clean). Movers Run's exit stair is narrower,
+   0.3 m north and funnelled by wing rails (40 walks clean). The riding
+   gate post did not reproduce in 8 headings and was left alone.
 4. **Stale state.** Clear "GATE SEALED" on the Gatecrasher kill, the
    practice targets after Target Rush, the vault tracker that reports
    the Warden dead early, and the wrong place card on resume.
    Done when: each is replayed from a fresh save and reads right.
+   **Done, 2026-12-02** (`76cf015`, `13ca4aa`, `5661012`, `d130cb0`,
+   `030a78a`, `4055419`). "GATE SEALED" clears on the kill. A selected
+   range dummy lets go at 18 m (24 m with a ranged weapon). An open
+   single-kill objective reads "0/1". The place card on resume names
+   where the hero stands. The hero steps round a speaker he is inside
+   of. The title sends a new player to Odell in the square. Replayed
+   from checkpoint saves with `?dev`; the place card and title without.
 5. **Phone HUD budget.** Seven thumb buttons at most, in every context,
    including mounted and at level 20.
    Done when: a level-20 portrait capture of each context counts seven

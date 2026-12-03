@@ -227,7 +227,12 @@ export function build(game: Game) {
     // the pit: raked sand inside the ring under a ring of fire lamps, black and gold colours on the walls,
     // and what a drill hall keeps against them (bales, sandbags, water butts). Nothing here has a
     // collider: the fight has the whole floor.
-    g.cyl(4.42, 4.42, 0.05, 36, { at: [0, 0.045, 9], color: 0x9c8a6c, layer: T.SAND, uvScale: 0.5, col: 'none' });
+    g.cyl(4.42, 4.42, 0.05, 36, { at: [0, 0.045, 9], color: 0x6c655b, layer: T.SAND, uvScale: 0.5, col: 'none' });
+    // sand does not stop at a ring: it is kicked over the bronze and trodden across the flags
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.399, d = 4.3 + 1.9 * ((i * 0.618) % 1), r = 0.35 + 0.75 * ((i * 0.381) % 1);
+      g.cyl(r, r * 1.15, 0.022, 9, { at: [d * Math.cos(a), 0.064, 9 + d * Math.sin(a)], color: i % 3 ? 0x6c655b : 0x605a52, layer: T.SAND, uvScale: 0.5, col: 'none' });
+    }
     corona(g, 0, 7.4, 9, 3.4, 1.6, 0xff8d3a, 10);
     for (const sx of [-1, 1]) {
       for (const bz of [-3.2, 4.6, 13.4, 21.2]) wallBanner(g, sx * 14, sx, 7.2, bz, 4.6, 0x2b2623, 0xd8b673);
