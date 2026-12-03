@@ -52,7 +52,7 @@ feels smooth, and where it stutters.
 | 9 | Shoot while aimed | Left-thumb fire above the stick works |
 | 10 | Hold the context seat, rifle out | The wheel opens; Jump is first |
 | 11 | Reach every ranged button | No stretch, no miss, either hand |
-| 12 | Settings, Touch, Ranged layout | Classic is the old one: which is better |
+| 12 | Settings, Touch, Ranged layout | Classic is the old one: compare |
 | 13 | Fire a grapple at a lit ring | You fly to it, or a small robot comes |
 
 ## What to send back
