@@ -1,0 +1,103 @@
+# Cratefall alignment plan
+
+Bring the game in line with its brief (`../README.md`) and its zone
+description (`../ZONE-DESCRIPTION.md`). The rows come from the brief,
+the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
+build brief (`BORROW-R2.md`). No scoring; a row is done when its
+done-when line holds in the running game.
+
+**State:** written 2026-12-02. Nothing built yet. Start at row 1.
+
+## How to work
+
+- Everything on `main`, committed by path, pushed after each commit.
+- Non-visual work goes to Opus subagents. One browser session, closed
+  after each look.
+- Check each row in a real browser from a fresh save, in phone portrait
+  (402 × 874) and on desktop, and keep a shot in `docs/media/`.
+- Mark each row here as it lands: `done`, `partial` or `skipped`, with
+  its commit. At the end write `docs/ROUND-2.md` as `BORROW-R2.md` asks.
+
+## 1. In line with the brief
+
+1. **Camera rule.** A bow, crossbow or rifle in hand puts the game in
+   first person. Holstering or taking a melee weapon returns to third
+   person. The switch is smooth, and the right-click toggle stays.
+   Today first person comes only from the aim button.
+   Done when: drawing each ranged weapon goes first person, and swapping
+   to a sword returns, in portrait, landscape and desktop.
+2. **Horse and hoverboard everywhere.** Both can be called from a HUD
+   button anywhere outdoors, west and east of the wall.
+   - Horse: the whistle already works outdoors on both sides once the
+     riding lap is done, but the game says "west of the wall". Fix the
+     wording and check every band.
+   - Hoverboard: today it is fenced into the park and rides the park's
+     own height field. It needs a ride mode for open terrain that
+     collides with the world, a call button, and a way to earn the
+     board. Tricks, rails and scoring stay in the park.
+   - Neither goes into the Training Vault or the Titan Works.
+   Done when: a fresh save earns both, then crosses town, a western
+   course and two eastern bands on each without leaving the mount.
+3. **Dead-stop colliders.** The gauntlet's court II to III pier, the
+   riding-course gate post, the Rock's planked steps and the summit
+   bridge lip slide the hero.
+   Done when: walking the guided line through each never stops him.
+4. **Stale state.** Clear "GATE SEALED" on the Gatecrasher kill, the
+   practice targets after Target Rush, the vault tracker that reports
+   the Warden dead early, and the wrong place card on resume.
+   Done when: each is replayed from a fresh save and reads right.
+5. **Phone HUD budget.** Seven thumb buttons at most, in every context,
+   including mounted and at level 20.
+   Done when: a level-20 portrait capture of each context counts seven
+   or fewer.
+6. **Camera framing.** In tight spaces the camera pulls in or swings
+   and never fills the frame with wall. Dialogue frames the giver's
+   face clear of the hero's weapon. The 15 m Titan is framed whole.
+   Done when: the armoury, a Docks container bank, the Rock's bend, a
+   gauntlet pillar, Odell, Brask and the Titan each pass in portrait.
+
+## 2. The look the remaster cost
+
+7. **One face style.** Every resident is modelled to Rook's grade: no
+   photo faces, no head-collar seam, crisp clothing, real hands.
+   Done when: Odell, Voss and Brask side by side read as one cast.
+8. **Loading screen.** Replace the painted background with a frame of
+   the running game.
+   Done when: nothing before the title reads as concept art.
+9. **Skyline.** Real distant forms replace the flat painted card.
+   Done when: the skyline shifts with the camera from the town wall.
+10. **Signs.** Words sit on sign objects. No pixel lettering painted on
+    walls, in town, at the Rock or in the vault.
+11. **Night in the west.** The courses keep their shapes and colours
+    after dark, and the town's warm light carries into the palette.
+    Done when: the physics yard and the riding course read as two
+    places at midnight.
+
+## 3. What is thin
+
+12. **Rooms worth entering.** Each of the four vault rooms has its own
+    shape and dressing. The Titan lift, the Slagworks floor, the
+    hoverboard park and the course backs are dressed toward the town's
+    density.
+13. **An ending that lands.** Handing in Cratefall plays a zone-complete
+    card with fanfare and the run's numbers, with Rook standing clear
+    of Brask.
+14. **Supply drops in reach.** A drop lands in the band the player is
+    in, so a fresh player reaches the first one.
+
+## 4. Bigger builds, the owner's pick
+
+Each is a large build. None starts without a yes.
+
+15. **A grapple that works everywhere.** Hook points across the zone
+    and in fights: it moves the hero and pulls an enemy.
+16. **Two more mini dungeons.** One up in the quarry cliffs and one
+    deep under the docks, so the zone uses the cube's height.
+
+## Not in this plan
+
+- The peaceful west and combat east stay.
+- Reward pacing, the horse model, the minimap, eastern camp jobs,
+  particles and frame rate, as `BORROW-R2.md` says.
+- Touch feel and frame rate on a real iPhone 17 Pro: these need the
+  owner and the phone.
