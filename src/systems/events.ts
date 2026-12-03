@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Emitter, TAU, clamp, rand } from '../core/util';
 import { killScrip, killXp } from '../data/balance';
 import { CAMPS, ELITES, ENEMIES } from '../data/enemies';
+import { OUTPOSTS } from '../data/outposts';
+import { RAY_SOLID } from '../core/physics';
 import { WEAPONS } from '../data/weapons';
 import { RARE_TUNE_CHANCE, ROLLED, TRAITS } from '../data/traits';
 import type { RobotKind } from '../entities/robots/types';
@@ -20,8 +22,9 @@ import '../ui/living.css';
 /**
  * Zone events. Today: the cratefall, the thing the game is named for.
  *
- * Every pass of the freighter (world/vista/traffic.ts) aims one crate at open ground in the band
- * that fits the player's level. The pass is announced with a banner, a horn and a countdown card;
+ * Every pass of the freighter (world/vista/traffic.ts) aims one crate at open ground a short run from
+ * the player in the band they stand in (from town or the west: the band that fits their level, a run in
+ * from its door), and being out in the bands with nothing falling brings the next pass soon. The pass is announced with a banner, a horn and a countdown card;
  * the drop is marked on the minimap, the map and by a beam that stands over the whole zone. Robots
  * are drawn to it when it lands, so it is a fight to open; opening it is a short channel that a hit
  * or a step breaks. Inside are scrip, salvage, a kit, a better than usual chance at gear, and XP.
@@ -61,7 +64,9 @@ const SAVE_KEY = 'cratefall.living.v1';
 const LIFE = 150, GOLD_LIFE = 180;
 const GUARD_IN = 115, GUARD_OUT = 170;
 const CHANNEL = 2.6, GOLD_CHANNEL = 3.4;
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+/** seconds after a drop ends before being out in the bands hurries the next pass */
+const BREATHER = 75;
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 
 /** A beam of light over the drop: additive, no fog, flickering, wide enough to read from across the zone. */
 function beamMat(color: number) {
@@ -140,6 +145,8 @@ export class ZoneEvents implements System {
     g.plateFns.push(() => this.plates());
     if (this.cf) {
       this.cf.aim = () => this.pickAim();
+      // no crate, aimed or not, comes down inside a rock, a shed or a stack
+      this.cf.setGround((x, z) => this.bare(x, z));
       this.cf.onExpire((c) => { if (this.ev && c.id === this.ev.id && this.ev.phase !== 'opened') this.expire(); });
       this.cf.onLand((d) => this.landed(d));
     }
@@ -177,31 +184,56 @@ export class ZoneEvents implements System {
     if (Math.hypot(x - TITAN_GATE.x, z - TITAN_GATE.z) < 36 || Math.hypot(x - VAULT_PORTAL.x, z - VAULT_PORTAL.z) < 24) return false;
     for (const e of ELITES) if (Math.hypot(x - e.x, z - e.z) < 30) return false;
     for (const c of CAMPS) if (Math.hypot(x - c.x, z - c.z) < c.r + [12, 8, 5][k]) return false;
-    return ctx ? ctx.free(x, z, [3.5, 2.8, 2.2][k], false) : true;
+    // nor in an outpost's yard, where nothing may be fought
+    for (const o of OUTPOSTS) if (Math.hypot(x - o.x, z - o.z) < o.safe + 6) return false;
+    if (ctx && !ctx.free(x, z, [3.5, 2.8, 2.2][k], false)) return false;
+    return this.bare(x, z);
   }
-  /** Where this pass's crate should come down: open ground in the right band, a run away from the player or the band's way in. */
+  /**
+   * Nothing solid stands on the ground where the crate would sit or round its edge (a rock, a wall, a shed, a
+   * stack, a crate already down): a ray from well above each of five points meets the terrain itself.
+   */
+  private bare(x: number, z: number): boolean {
+    const g = this.game;
+    for (let i = 0; i < 5; i++) {
+      const a = (i * TAU) / 4, r = i ? 2.2 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, h = g.terrain.h(px, pz);
+      const hit = g.physics.raycast(_v.set(px, h + 30, pz), DOWN, 32, RAY_SOLID);
+      if (hit && hit.point.y > h + 0.45) return false;
+    }
+    return true;
+  }
+  /**
+   * Where this pass's crate should come down: open ground a short run from the player in the band they stand in;
+   * from town or the west, in the band their level fits, a run in from its door.
+   */
   pickAim(): { x: number; z: number } | null {
     const g = this.game;
     this.aimPt = null;
     // the cratefall waits its turn: level 2 and a first trip out of town (systems/intro.ts)
     if (!eventsOpen(g) || this.busy() || (this.ev && this.ev.phase !== 'opened' && this.ev.phase !== 'expired')) return null;
-    const lvl = g.state.d.level, band = this.bandFor(lvl), p = g.player.pos;
-    const inBand = bandAt(p.x, p.z)?.id === band.id;
+    const lvl = g.state.d.level, p = g.player.pos, here = bandAt(p.x, p.z);
+    const band = here ?? this.bandFor(lvl), inBand = !!here;
     // where the player would come from: themselves when already out there, else the band's door
     let fx = p.x, fz = p.z;
     if (!inBand) {
       if (band.id === 1) { fx = GATE.east.x + 10; fz = GATE.east.z; }
       else { const ids: Record<number, string> = { 2: 'g12', 3: 'g23', 4: 'g34', 5: 'g45', 6: 'g56' }; const gt = BAND_GATES.find((b) => b.id === ids[band.id])!; fx = gt.x; fz = gt.z; }
     }
-    const near = inBand ? [40, 95] : band.id === 1 ? [45, 85] : [30, 85];
+    // a short run: near enough to see it land and get there before it is reclaimed, far enough to be a run
+    const near = inBand ? [40, 90] : band.id === 1 ? [45, 85] : [30, 85];
     let best: { x: number; z: number } | null = null, bs = -1e9;
-    // half the tries on the ring the player would run to, half anywhere in the band; looser rules if nothing fits
-    for (let k = 0; k < 3 && !best; k++) {
-      for (let i = 0; i < 140; i++) {
+    // the ring the player would run to first, loosening the rules step by step (a band thick with camps leaves
+    // little open ground); anywhere in the band only when the ring has nothing at all
+    for (let k = 0; k < 6 && !best; k++) {
+      const ring = k < 3, kk = k % 3;
+      for (let i = 0; i < 160; i++) {
         let x: number, z: number;
-        if (i % 2) { const an = rand(0, TAU), r = rand(near[0], near[1]); x = clamp(fx + Math.cos(an) * r, band.x0 + 14, band.x1 - 14); z = clamp(fz + Math.sin(an) * r, band.z0 + 14, band.z1 - 14); }
-        else { x = rand(band.x0 + 14, band.x1 - 14); z = rand(band.z0 + 14, band.z1 - 14); }
-        if (!this.okSpot(x, z, k)) continue;
+        if (ring) {
+          // (a point past the band's edge is passed over, not pulled in: pulled in, it lands at the player's feet)
+          const an = rand(0, TAU), r = rand(near[0], near[1]); x = fx + Math.cos(an) * r; z = fz + Math.sin(an) * r;
+          if (x < band.x0 + 14 || x > band.x1 - 14 || z < band.z0 + 14 || z > band.z1 - 14) continue;
+        } else { x = rand(band.x0 + 14, band.x1 - 14); z = rand(band.z0 + 14, band.z1 - 14); if (Math.hypot(x - fx, z - fz) < 25) continue; }
+        if (!this.okSpot(x, z, kk)) continue;
         const d = Math.hypot(x - fx, z - fz);
         const s = -Math.abs(d - (near[0] + near[1]) / 2) - (d < near[0] ? 40 : 0) + rand(0, 12);
         if (s > bs) { bs = s; best = { x, z }; }
@@ -265,6 +297,7 @@ export class ZoneEvents implements System {
     if (!e || e.phase === 'opened' || e.phase === 'expired') return;
     this.clearGuards(true);
     e.phase = 'expired'; e.endT = 0;
+    this.endedAt = this.game.time;
     this.cf?.setLife(e.id, 0);
     this.game.hud.log('The freighter reclaimed the supply drop.', 'sys');
     this.on.emit('expire', e);
@@ -337,6 +370,7 @@ export class ZoneEvents implements System {
   private open() {
     const g = this.game, st = g.state, e = this.ev!;
     e.phase = 'opened'; e.endT = 0;
+    this.endedAt = g.time;
     if (g.player.action === 'interact') g.player.action = null;
     const pos = _v.set(e.x, e.y + 2.2, e.z), gold = e.variant === 'gold', storm = e.variant === 'storm';
     // the lid goes
@@ -429,6 +463,7 @@ export class ZoneEvents implements System {
     const g = this.game, cf = this.cf;
     noteLeftTown(g);
     if (!cf) return;
+    this.hurryNext(dt, cf);
     // an announcement held back by a conversation or a cutscene plays once the screen is free; the first
     // cratefall then says what it is (in the tip lane, when it has room)
     if (!this.announced && !screenBusy(g)) this.announce();
@@ -536,6 +571,21 @@ export class ZoneEvents implements System {
       }
     }
   }
+
+  /**
+   * Out in the bands with nothing falling, the next pass comes within a few seconds rather than a whole period
+   * later, so a player who crosses the wall meets a drop near them in their first minute or two out there, not
+   * only the one that came down at the door while they were in town. A pause after each drop keeps the pace.
+   */
+  private hurryNext(dt: number, cf: Cratefall) {
+    const g = this.game, p = g.player.pos, e = this.ev;
+    const idle = !e || e.phase === 'opened' || e.phase === 'expired';
+    if (g.interior || !bandAt(p.x, p.z) || !idle || !eventsOpen(g) || this.busy() || g.time - this.endedAt < BREATHER) { this.eastT = 0; return; }
+    if ((this.eastT += dt) > 6) cf.hurry(15);
+  }
+  private eastT = 0;
+  /** game time the last drop was opened or reclaimed */
+  private endedAt = -1e9;
 
   private drawCard(e: CrateEvent | null) {
     // the card is overworld news: not before the drop is announced, and not in the vault, the gauntlet or the arena

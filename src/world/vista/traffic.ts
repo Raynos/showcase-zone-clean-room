@@ -47,6 +47,10 @@ export interface Cratefall {
    * as near to it as open ground allows
    */
   callPass(at?: { x: number; z: number }): void;
+  /** bring the next pass to within `secs` (no change while one is overhead or it is already that close) */
+  hurry(secs: number): void;
+  /** one more test every landing spot must pass (a zone event's: nothing solid standing there) */
+  setGround(fn: ((x: number, z: number) => boolean) | null): void;
   /**
    * asked as each pass starts (unless callPass already aimed it): a point to aim one crate at, so a
    * zone event can pick where the drop that matters lands; null leaves the pass to chance
@@ -241,10 +245,12 @@ export function startTraffic(game: Game): Cratefall {
   const shipPos = { x: 0, y: 0, z: 0 };
   let pass: Pass | null = null, plan: Pass, wait = 42;
 
+  let groundFn: ((x: number, z: number) => boolean) | null = null;
   const okGround = (x: number, z: number) => {
     if (x < 16 || x > HALF - 14 || Math.abs(z) > HALF - 14) return false;
     if (ridgeAt(x, z) > 0.3 || roadDist(x, z) < 5 || terrain.slope(x, z) > 0.16) return false;
-    return ctx ? ctx.free(x, z, 3, false) : true;
+    if (ctx && !ctx.free(x, z, 3, false)) return false;
+    return groundFn ? groundFn(x, z) : true;
   };
   const landNear = (x: number, z: number, spread: number): [number, number] | null => {
     for (let i = 0; i < 24; i++) {
@@ -264,8 +270,11 @@ export function startTraffic(game: Game): Cratefall {
       // a crate leaves the bay with the ship's speed and lands some way ahead of where it was let go
       const ux = cx + dx * (s + 40), uz = cz + dz * (s + 40);
       const fx = clamp(ux, 20, HALF - 16), fz = clamp(uz, -HALF + 16, HALF - 16);
-      // the aimed crate looks close first and widens until it finds open ground
-      const spot = aim && i === 0 ? landNear(fx, fz, 14) ?? landNear(fx, fz, 32) ?? landNear(fx, fz, 64) : landNear(fx, fz, 55);
+      // the aimed crate lands on its aim when that is open ground (the aim was chosen as such), else looks close
+      // first and widens until it finds some
+      const spot: [number, number] | null = aim && i === 0
+        ? (okGround(fx, fz) ? [fx, fz] : landNear(fx, fz, 14) ?? landNear(fx, fz, 32) ?? landNear(fx, fz, 64))
+        : landNear(fx, fz, 55);
       if (!spot) return;
       const [lx, lz] = spot;
       p.drops.push({ id: ids++, t: (s + SHIP_REACH) / SHIP_SPEED, lx, ly: terrain.h(lx, lz), lz, band: bandAt(lx, lz)?.id ?? 0, state: 0, ft: 0, sx: 0, sy: 0, sz: 0, spin: rng.range(0, TAU), puff: 0 });
@@ -444,6 +453,8 @@ export function startTraffic(game: Game): Cratefall {
     onLand: (fn) => ev.on('land', fn),
     onExpire: (fn) => ev.on('expire', fn),
     callPass: (at) => { if (at) plan = makePlan(at); wait = 0; },
+    hurry: (secs) => { if (!pass && wait > secs) wait = secs; },
+    setGround: (fn) => { groundFn = fn; },
     aim: null,
     gild: (id) => { gilded.add(id); },
     setLife: (id, left) => { const c = ground.find((g) => g.id === id); if (c) c.ttl = c.age + Math.max(0, left); },
