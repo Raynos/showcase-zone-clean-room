@@ -1,0 +1,117 @@
+# Cratefall, round two: what was built
+
+**State:** 2026-12-02. The work asked for in `ALIGNMENT-PLAN.md`, row
+by row, and the graphics remaster run by `REMASTER-MANUAL.md`. The
+plan holds the detail of each row; `LOOK.md` holds each graphics
+experiment and whether it paid off. This page is the short account.
+
+Everything here was checked in a desktop browser at phone size
+(402 × 874) with synthetic touch. **No real phone was used.**
+
+## The plan, row by row
+
+| Row | What | State | Commits |
+|---|---|---|---|
+| 1 | Camera rule: ranged weapon is first person | Partial | `cc07981` |
+| 2 | Horse and hoverboard everywhere | Done | `6f97261`, `9c72dee` |
+| 3 | Dead-stop colliders | Done | `a1c0178` and three more |
+| 4 | Stale state | Done | `76cf015` and five more |
+| 5 | Phone HUD budget of seven | Done | `54a9a14`, `c0fd386` |
+| 6 | Camera framing | In hand | none yet |
+| 7 | One face style | Partial | `25beaea` |
+| 8 | Loading screen | Done | `c7fe437` |
+| 9 | Skyline | Done | `718cc1a` |
+| 10 | Signs | Done | `f88bdb0` |
+| 11 | Night in the west | Done | `444dd13`, `0c0e036` |
+| 12 | Rooms worth entering | Partial | `b0d6750`, `3706943` |
+| 13 | An ending that lands | Done | `0a38d6b` |
+| 14 | Supply drops in reach | Done | `ef1eec2` |
+| 15 | Grapple everywhere | Not started: waits for a yes | |
+| 16 | Two more mini dungeons | Not started: waits for a yes | |
+
+What "partial" leaves open:
+
+- **Row 1.** The view follows the weapon in hand. Still owed: the
+  holster decision, a first-person fight in each band from a fresh
+  save, right-click aim with a real mouse, and shots in `media/`.
+- **Row 7.** Odell is on the cast model. The shared faces and
+  shoulders are still plain next to Rook.
+- **Row 12.** The vault's chambers and the hoverboard park are
+  dressed. The Titan lift, the Slagworks floor and the course backs
+  are not.
+- **Row 3.** The riding-course gate post did not reproduce in eight
+  headings and was left alone.
+
+Shots, same camera before and after:
+
+| Row | Shot |
+|---|---|
+| 5 | `media/alignment/hud-budget-portrait.jpg`, `hud-budget-landscape.jpg` |
+| 7 | `media/remaster/cast-before-after.jpg` |
+| 9 | `media/remaster/skyline-before-after.jpg` |
+| 10 | `media/remaster/signs-before-after.jpg` |
+| 11 | `media/remaster/night-west-before-after.jpg` |
+| 12 | `media/remaster/vault-rooms-before-after.jpg`, `park-paint-before-after.jpg` |
+| 13 | `media/alignment/ending-card-402.jpg` |
+| 14 | `media/alignment/supply-drop-402.jpg` |
+
+## The remaster, step by step
+
+The manual is an experiment. This is how far its loop got.
+
+| Step | State |
+|---|---|
+| 1. Baseline | Done: six hero frames at `cc07981`, reads written |
+| 2. Declare | Done: the look in ten lines, `LOOK.md` |
+| 3. References | The 25 target images in `highland/targets/` |
+| 4. Cameras | The 25 golden frames, `tools/golden.sh` |
+| 5. Stage 0 | Tried, not adopted |
+| 5. Techniques | Twelve experiments: 7 yes, 2 partly, 3 no |
+| 6. Blind critic | One round run; not passed |
+| 7. Fit the phone | Not run: no phone |
+| 8. Proof | Board built; not signed |
+
+**Stage 0** (the newer renderer). A measured spike drew the room's
+loose meshes on `WebGPURenderer`, then stopped for over 100 seconds
+when 30 of the static world's packed chunks were added. The game's 123
+shader programs would each need rewriting. It is a project of its own
+and needs a yes. Numbers and the tool: `LOOK.md`,
+`tools/remaster/gpu-spike.js`.
+
+**What paid off**, in the order a player would notice:
+
+1. The first frame of a new game: 22 m west, facing the clock tower in
+   the sun (`media/remaster/arrival-target-before-now.jpg`).
+2. The far range as real ground in place of painted cards.
+3. Every sign in one family of drawn capitals.
+4. The western courses told apart by light at midnight.
+5. The vault's chambers each their own stone and lamp colour.
+6. The loading screen as a frame of the game.
+7. The board park's painted lines.
+
+**What did not:** a lower midday sun; more firs on the foothills;
+stronger beds on rock faces. Each was reverted.
+
+**The blind critic's five**, from twelve current frames: the pale hill
+behind the board park has no size; the fight HUD swamps a small robot;
+Odell has doll eyes; the physics yard is bare plate at night; the
+combat chamber's sand read as an insert (fixed). The first is the top
+open graphics item: that hill is a 40° turf slope in the foothill mesh
+and needs form, not paint.
+
+**Hero frames against their targets.** Frame 02 (arrival) moved most.
+Frame 06 (town at night) is warmer and still bluer and emptier than
+its target. Frames 05, 08, 11 and 17 changed only in lettering and
+Odell's model. Frame 11 (Plumb Heights) is the furthest from its
+target: flat front light, bare foreground, an empty middle distance.
+
+## What needs a decision
+
+- Rows 15 and 16: start them or drop them.
+- Stage 0: fund the renderer move as its own project, or stay on
+  `WebGLRenderer`.
+- The new arrival spot and the stronger night lamps are matters of
+  taste: say if either should go back.
+- The phone HUD moved Overdrive, the kit, mount and weapon swap onto
+  one seat, with a hold for the rest. Ranged skills 2 and 3 take a
+  hold.

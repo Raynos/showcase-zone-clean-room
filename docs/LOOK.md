@@ -12,10 +12,10 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); groups go on by judgment |
-| 6. Blind critic | not started |
-| 7. Fit the phone | not started |
-| 8. Proof | not started |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twelve experiments by judgment |
+| 6. Blind critic | one round run, not passed (below) |
+| 7. Fit the phone | not run: no phone to measure on |
+| 8. Proof | board built from the hero frames (target, before, now); not signed |
 
 ### The look in ten lines
 
@@ -90,6 +90,7 @@ phone size without being told where to look.
 | 9 | The first frame is a composed shot (hero frame 02) | A new game opened beside the fountain, in a building's shadow, with the armillary crowding the left third. It now opens 22 m west on the street (`ARRIVAL` in `src/world/layout.ts`): the clock tower and its arch ahead, Odell ten metres off, the cobbles in morning sun. Returning to town still lands at the fountain | Yes, the largest single move on a hero frame so far: `media/remaster/arrival-target-before-now.jpg` (target, before, now). |
 | 10 | Warm lamps against a cool night (hero frame 06) | The lamps' share of the night raised from 0.85 to 1.5 (`GRADE.lampNight`), the floods' throw cut to match | Partly: `media/remaster/town-night-target-before-now.jpg`. The gate's stone and the wet cobbles now take the lamps' gold; the frame is still bluer and emptier than its target, which has lanterns on every pier and a lit street beyond the arch. |
 | 11 | A stand of trees to measure a hillside by (30) | The foothill firs doubled to 2,100 and allowed on steeper faces, to give the pale hill behind the board park a size | No. The hill a player sees there is the zone's own rim, not the foothills behind it; 80k triangles bought nothing in four views. Reverted. The rim's rock face is the open item. |
+| 12 | Beds and joints on a rock face (27) | Stronger beds and water streaks in the terrain's rock, then crisp seams and joints on every foothill face (the north wall has them and reads well) | No, twice: the before and after frames could not be told apart. Reverted. The pale hill west of the board park is a 40° turf slope in the foothill mesh seen through haze: it has no rock face to band. It needs form (benches and cliff bands in the foothills' height function), not paint. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -127,6 +128,26 @@ stays on `WebGLRenderer` and the manual's right-hand column. Stage 0 is
 a rewrite of the render layer and the chunk format, with the textured
 town and the wet nights (the "keep" list) at risk through all of it. It
 needs the owner's yes as its own project, and a phone to measure on.
+
+### Blind critic, round 1 (2026-12-02)
+
+A fresh critic (codex, no knowledge of the work) was given twelve
+current frames, the six reads and the hunt list. Its five worst:
+
+| # | Frame | What it saw | Read |
+|---|---|---|---|
+| 1 | Board park | The hill ahead is one pale-green face, no size | Scale |
+| 2 | Crate Fields fight | Health bar and attack ring swamp the mite | Choice |
+| 3 | Odell close-up | Fixed stare, level brows: doll eyes | Weight |
+| 4 | Physics yard, night | Bare steel plate between two crate groups | Scale |
+| 5 | Combat chamber | Sand ring reads as a coloured insert | Light |
+
+Best two: the town gate at night (lamp strips on wet cobbles) and the
+storm beacon (one brightest point).
+
+Acted on: 5 (the sand is darker and trodden past its rim) and 1 (two
+tries, both failed: experiments 11 and 12). Open: 2, 3, 4 and 1. A
+second critic has not been run, so step 6 is not passed.
 
 ## The rules
 

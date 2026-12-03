@@ -57,7 +57,9 @@ the cube too, underground, and no two spaces overlap.
 - **The town is the hub:** walled, with a gate plaza, a main street
   and a market square, slate roofs stepping down below the snowy
   ridge, and no enemies. You start here as Rook, a traveller in
-  indigo with a red scarf.
+  indigo with a red scarf, on the street west of the square in the
+  morning sun: the clock tower and its arch ahead, Yardmaster Odell
+  ten metres off.
 - **The Mainspring:** a brass armillary clock turning in a fountain
   at the centre of the square, the landmark you steer home by.
 - **Three quest givers, one per level tier:** Yardmaster Odell (1–6),
@@ -85,8 +87,12 @@ bronze, silver and gold medal:
   and the Summit Climb.
 - **The Rock:** a crag with a squeeze cave and a lookout bench.
 - **The Hoverboard Park:** kickers, a halfpipe, five rails, a bowl
-  and a scored Trick Session. Finishing one earns the board for the
-  whole zone.
+  and a scored Trick Session, its lines painted on the slab.
+  Finishing one earns the board for the whole zone.
+- **After dark** each course keeps its own light: amber floods on
+  the range, cold white on the Physics Yard, warm white on the climb
+  wall, teal over the Movers Run, stadium white on the park, pale
+  blue on the grapple course and low lanterns round the riding track.
 
 ### East of the wall
 
@@ -106,7 +112,9 @@ bronze, silver and gold medal:
   - **The Arc Field (16–18):** lightning arrestors, porcelain
     insulators and the Great Coil. Outpost: Last Light.
 - **The Training Vault:** the mini dungeon, behind a portal in the
-  Slagworks. Four rooms: a puzzle, a fight, a climb and its boss, the
+  Slagworks. Four rooms, each its own: a cold slate hall for the
+  puzzle, a red-brick pit with a sand ring for the fight, a green-lit
+  cast shaft for the climb, and a limestone hall for its boss, the
   Vault Warden, in three phases.
 - **The gauntlet:** a wave arena of three sealed courts and five
   waves in the Arc Field, with an elite in the middle waves.
@@ -141,7 +149,8 @@ zone, from Odell's first job, First Day on the Yard, through all six
 bands, the Training Vault and the gauntlet, and ends in an epic final
 boss fight: Cratefall, against the Crate Titan. Odell hands you on to
 Ines and Ines to Brask, and Brasswick is where every step is handed
-in.
+in. Handing in Cratefall plays a zone-complete card with a fanfare
+and the run's numbers.
 
 ## Look
 
