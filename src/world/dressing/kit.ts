@@ -784,6 +784,12 @@ export function ladleCar(g: Geo, r: Rng) {
   }
   g.cyl(1.32, 1.32, 0.18, 16, { at: [0, 0.9, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
   g.cyl(1.12, 1.12, 0.06, 16, { at: [0, 0.94, 0], color: 0xff7a1a, emit: 2.4, col: 'none' });
+  // a lip that has poured a thousand heats is not a clean ring: slag has frozen on it in a low crust, no two pots alike
+  for (let i = q.int(9, 14); i > 0; i--) {
+    const a = q.range(0, TAU), k = q.range(0.07, 0.15), rr = 1.25 + q.range(-0.07, 0.05);
+    g.box(k * q.range(1.4, 2.6), k * 0.6, k * q.range(0.9, 1.5), { at: [Math.cos(a) * rr, 0.985 + k * 0.2, Math.sin(a) * rr], rot: [q.range(-0.25, 0.25), -a + q.range(-0.6, 0.6), q.range(-0.25, 0.25)],
+      color: q.pick([0x2b2624, 0x39312c, 0x1f1c1b, 0x4a3024]), layer: T.ROCK, col: 'none', jit: 0.3 });
+  }
   g.pop();
   for (const sz of [-1, 1]) g.box(0.3, 1.5, 0.2, { at: [0, 1.3, sz * 1.35], color: PAL.orangeDeep, layer: T.METAL, col: 'none' });
   g.colBox(3, 2.6, 2.6, { at: [0, 1.3, 0] });

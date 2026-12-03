@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-two experiments by judgment |
-| 6. Blind critic | twenty-seven rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-four experiments by judgment |
+| 6. Blind critic | twenty-eight rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -171,6 +171,8 @@ phone size without being told where to look.
 | 90 | A bluff for a crest; a finer far land (critic round 26, item 3) | Two guesses at what the Slagworks' pyramid was. First the rim's ridged crest: levelled into a stepped bluff along that stretch. The wall beside the peak went level and the peak stayed. Then the far land behind it: its mesh made twice as fine in the first 150 m (25k triangles) and gullies cut into tall hills there. Nothing in the frame changed. Taking away the nearest far butte for one shot changed nothing either. | No. All reverted. Three wrong guesses in a row at what one peak is made of; the fourth was a measurement (91). |
 | 91 | The ridge ends at the wall's foot (critic round 26, item 3) | The peak was two things summed: the ridge that divides the Slagworks from the band north of it ran on up the east rim, 20 m of ridge on top of 37 m of wall, and the two made one pyramid, straight-edged from foot to point. The ridge now runs into the rim's foot and ends there (`src/world/layout.ts`). | Yes. The pyramid is gone: a broken grey wall 47 m high, and behind it the red butte of the far land, which the peak had hidden (`media/remaster/ridge-end-before-after.jpg`). The ridge still stands 22 m and more along its whole length and no point of its crest can be reached, so the two bands are still divided. The south ridge was cut the same way at first; its crest then read as reachable for 40 m, a way over the divide, so it is left as it was. |
 | 92 | A greeting's brows and corners (critic round 27, item 1) | The critic read a pinched brow over a crooked half-smile. A listening face raised one brow well above the other, which suited a shut mouth and fought a smile. The two brows now rise almost alike, the two corners alike, and the corners lift without being drawn wide, which had shown the red inside the lip (`src/entities/humanoid/rig.ts`). | Partly. The face is more even and less of the red shows (`media/remaster/even-brows-before-after.jpg`). It is still a wide, flat smile on parted lips. |
+| 93 | An easier greeting (critic round 28, item 1) | Round 25 asked for cheeks that lift into the lower lids; round 28, given them, read a held grimace. The smile is eased to about six tenths of what it was, cheeks with it, and a listening face's brows no longer tilt up at their inner ends, which read as worry (`src/entities/humanoid/rig.ts`). | Yes, by my eye: of the three states side by side (`media/remaster/easy-greeting-three-states.jpg`: round 23's worried face, round 28's wide smile, this) it is the one that looks at ease. No red shows at the corners. Whether a critic agrees has been a coin toss on this face for 28 rounds. |
+| 94 | Slag on a ladle's lip (critic round 28, item 4) | Every ladle had the same clean ring for a lip. A low dark crust of frozen slag now sits on each, no two alike (`src/world/dressing/kit.ts`). A first try with larger lumps, some hot, read as orange boxes stacked on the rim. | Partly. A small change (`media/remaster/lip-crust-before-after.jpg`). The pots are still the same pot. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -891,6 +893,29 @@ is the true reach of an attack, drawn so its safe edge can be read
 on grass and paving, and the arrow points at an attacker off the
 screen. A warning that is seen before the robot is the point of it.
 Items 2 and 5 are where the camera stands. Step 6 is not passed.
+
+### Blind critic, round 28 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | High lower lids, pinched brows: a grimace | Yes, doll eyes |
+| 2 | Crate Fields fight | The ring wins over the robot | No |
+| 3 | Board park bowl | The bowl's outer wall, not its floor | No |
+| 4 | Slagworks | The ladles repeat; a clean near rim | Yes, edges |
+| 5 | Plumb Heights | Far mesa as crisp as the near rock | Yes, depth |
+
+Best two, a twenty-eighth time: the town gate at night and the storm
+beacon.
+
+What moved: the Slagworks' mountain stays off the list; its ladles
+are on it. The lock-up yard is off it. Odell's lifted cheeks, asked
+for in round 25, are now the complaint.
+Acted on: 1 (experiment 93) and 4 (experiment 94). Item 5 was left:
+that frame's far mesa has not changed since round 12 and was not
+named in between. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 

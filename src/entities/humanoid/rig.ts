@@ -775,7 +775,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.01 - attend * 0.02);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.02) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 1.75 : 1.35)) + browSkew * 0.9;
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.045 * (k * lean > 0 ? 1.75 : 1.35)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
           + attend * breathe * (k * lean > 0 ? 0.0085 : 0.0062);
       }
@@ -789,13 +789,13 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const open = Math.max(talk * chatter, pose.speak !== undefined ? attend * 0.15 * breathe : 0) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
       jaw.rotation.x = open * 0.108 + effort * 0.03;
       // (a smile is not the mouth alone: the cheeks rise with its corners and stand a little forward under the eyes)
-      if (cheekB && cheekAt) { const lift = attend * (0.008 + 0.045 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
+      if (cheekB && cheekAt) { const lift = attend * (0.005 + 0.03 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0012;
         // (someone with you in front of them is pleased to be, each as far as their nature goes: the corners lift, one
         // a little more, and take the cheeks with them. The residents' corner bones hold the real corners of their mouths for this, art/people/anatomy.py)
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.008 + 0.045 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.01 : 0.99);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.005 + 0.03 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.01 : 0.99);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 
