@@ -13,7 +13,7 @@ before and after and one line here saying whether it did.
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-four experiments by judgment |
-| 6. Blind critic | twenty-eight rounds run, not passed (below) |
+| 6. Blind critic | twenty-nine rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -916,6 +916,41 @@ for in round 25, are now the complaint.
 Acted on: 1 (experiment 93) and 4 (experiment 94). Item 5 was left:
 that frame's far mesa has not changed since round 12 and was not
 named in between. Step 6 is not passed.
+
+### Blind critic, round 29 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic. Three of its
+five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | A tight brow over a small smile | Yes, doll eyes |
+| 2 | Crate Fields fight | The ring wider than the road | No |
+| 3 | Board park bowl | The bowl's near wall at eye level | No |
+| 4 | Slagworks | Far vats as distinct as near ones | Yes, depth |
+| 5 | First frame | The minimap overlaps the clock face | Yes, HUD |
+
+Best two, a twenty-ninth time: the storm beacon and the town gate at
+night.
+
+Nothing was acted on, and this is the reason. For Odell this critic
+asks that the lift in his cheeks narrow his lower eyelids. Round 25
+asked the same, experiment 88 built it, and round 28 called the
+result a held grimace with lower lids too high, so experiment 93
+eased it. The same face is now sent back toward the state the last
+critic rejected. That is not a fault being found; it is two readers
+who disagree, and a third fix would only pick one of them. The
+other two listed items are each named for the first time in 29
+rounds, in frames that have not changed.
+
+The count since round 20: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3. Rounds 24
+to 28 were worth running: they found four faults that had stood
+since the things were built (mouth corners, cheek bone, ledges short
+of the wall, a ridge carried up the rim). Round 29 found none. The
+pass rule, two rounds in a row with nothing from the list, has not
+been met and by this evidence will not be met by more rounds: it
+needs the owner's eye on the board, on Odell's face first. Step 6
+is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
