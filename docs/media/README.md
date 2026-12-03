@@ -26,16 +26,17 @@ the owner's decisions `../AAA-PLAN.md`.
 
 ## Playable Highland Foundry
 
-| Gallery | Coverage |
+| Gallery | What is in it |
 | --- | --- |
-| [Zone](zone/README.md) | 41 views from Brasswick, the western courses and six eastern bands through the Titan foundry, each in portrait, landscape and desktop |
-| [Golden comparisons](golden/README.md) | 25 current gameplay frames in portrait, landscape and desktop, with the source composition and approved direction |
-| [HUD](hud/README.md) | 36 interface states in 106 captures |
-| [Combat](combat/README.md) | 27 scenes of weapons, attacks, hits and recoveries in 81 captures |
-| [Elite and boss mechanics](combat/elites/README.md) | 13 labelled sequences at fighting distance and from farther away |
-| [Features](features/README.md) | 29 scenes of quests, riding, equipment and weather in 87 captures |
-| [Gameplay clips](clips/README.md) | 18 silent clips at 30 fps, each with a poster |
-| [Trailers](trailer/README.md) | 15- and 30-second cuts in portrait and landscape, with stereo sound |
+| [Zone](zone/README.md) | 41 views, Brasswick to the Titan foundry |
+| [Golden](golden/README.md) | 25 frames beside their targets |
+| [HUD](hud/README.md) | 36 interface states in 106 takes |
+| [Combat](combat/README.md) | 27 scenes of weapons and hits in 81 takes |
+| [Elites](combat/elites/README.md) | 13 mechanic sheets, near and far |
+| [Features](features/README.md) | 29 scenes in 87 takes |
+| [Clips](clips/README.md) | 18 silent clips at 30 fps, with posters |
+| [Trailers](trailer/README.md) | 15 s and 30 s cuts, both aspects, stereo |
+| [Alignment](alignment/README.md) | 14 proof sheets, kept as made |
 
 The 158 gameplay and interface scenes have 472 captures across portrait, landscape and desktop. The quick wheel and left-handed controls each have two touch captures. Each row in a gallery links directly to the full-size images.
 
@@ -51,7 +52,14 @@ comparison are in the [remaster review](../highland/REMASTER.md).
 
 ## How it was shot
 
-The December 2 gallery contains **507 JPEGs and 22 videos**. Most pictures and footage come from production build `ed09b08`. The integrated riding retakes use `99f6824`. Both were served locally.
+The December 3 gallery contains **507 JPEGs and 22 videos**, all shot on
+one production build, `f565b75`, served locally. Every still, golden
+frame, mechanic sheet, clip and trailer shot was taken again on it; no
+take from an older build is left in those sections. Up to four browser
+sessions shot against the one server at once, each a section or a view
+at a time. The takes were judged on contact sheets after an automatic
+check for black and flat frames, and a caption was rewritten only where
+the new take differs from it.
 
 Portrait (`<name>-p.jpg`, 402 × 874) and landscape (`<name>-l.jpg`, 874 × 402) use touch controls in emulated Chromium viewports at device ratio 2, then scale down. Desktop (`<name>-d.jpg`, 1440 × 900) uses mouse and keyboard. Each layout has its own HUD. The stills use JPEG quality 80. A section README shows a shot's
 takes side by side in one row, each linked to its full-size file. The
@@ -60,7 +68,18 @@ Highland concepts they are measured against do. A lens framed for an
 upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
-The later build supplies the stable and course views, mounted HUD, horse and travelling-adventurer features, riding golden frame, riding clip and the horse shot in both trailer orientations. The 13 mechanic sheets use the integrated encounter rigs. The four trailer cuts retain their original stereo mixes. [Trailer edit and shot list](trailer/README.md)
+The 13 mechanic sheets come from the encounter rigs in `tools/vfx/`, in
+landscape, scaled to 1700 px wide. The trailers keep their edit and
+their original stereo mixes over re-recorded shots.
+[Trailer edit and shot list](trailer/README.md)
+
+Not re-shot: the [alignment](alignment/README.md) and `remaster/` sheets.
+Each is the proof of one change, made by a script not kept in `tools/`,
+on the build that made the change.
+
+Since the alignment plan's first row, every ranged weapon is held in
+first person, so the bow, crossbow and rifle stills (combat and HUD) now
+look down the weapon instead of over Rook's shoulder.
 
 The right-hand side of the quarry comparison is a frame from the game.
 The left-hand side is the approved concept. Some detail views use higher
@@ -83,7 +102,16 @@ the in-game 24-hour clock.
   each Warden phase.
 - Foliage frames the right edge of the wide Rock Lookout views.
 - Captions that start "Weak:" mark frames kept because they are the best
-  available, with what is wrong in them.
+  available, with what is wrong in them. On this build: the Titan Works
+  freight lift shows shut (zone); the first-person ranged shots, where
+  the Pallet Jack charges to point-blank or out of the lens (combat
+  bow-draw, crossbow-burst, rifle-shot, skill-concussion), the shock
+  chain, the meteor crater and the telegraph (combat); Riveting Rita's
+  sheet, where a tree in her yard blocks the fixed cameras (elites); and
+  the empty street in one clip.
+- `tools/vfx/mech.sh` stages more mechanics than the 13 sheets kept
+  here (among them Champion Grudge, Overseer Volt and Proctor Slagjaw);
+  the library has no sheet for them yet.
 
 ## Single-view shots
 
@@ -116,7 +144,7 @@ The scripts are in `tools/media/`:
 | `shoot.mjs` | Shoots stills and clips into `docs/media` |
 | `readme.mjs` | Regenerates the section READMEs from the lists |
 | `check.mjs` | Checks the library: floors, takes, links, formats |
-| `floors.json` | Floors per section and view, the formats, and the sections kept as shot |
+| `floors.json` | Floors per section and view, formats, sheet folders |
 
 Many items borrow their staging from the existing scene sets instead of
 copying it: the golden frames (`tools/golden/scenes.js`, `use:
@@ -126,8 +154,8 @@ scene's own seed), the HUD matrix (`tools/hud-matrix/states.js` and
 sheets come from `tools/vfx/mech.sh`.
 
 ```sh
-# 1. build a committed HEAD in a scratch worktree, outside the repo
-git worktree add --detach /tmp/cf-media HEAD
+# 1. build a committed HEAD in a scratch folder, outside the repo
+mkdir /tmp/cf-media && git archive HEAD | tar -x -C /tmp/cf-media
 ln -s "$PWD/node_modules" /tmp/cf-media/node_modules
 (cd /tmp/cf-media && npx vite build)
 node tools/release/serve.mjs --dir /tmp/cf-media/dist --port 5211 --base / &
@@ -135,6 +163,7 @@ node tools/release/serve.mjs --dir /tmp/cf-media/dist --port 5211 --base / &
 # 2. shoot (one agent-browser session, "media", closed at the end;
 #    MEDIA_SESSION=<name> for another). Every still is shot in p, l and d;
 #    a long section goes in runs of under 40 ids, one view at a time.
+#    Sessions run in parallel: up to four MEDIA_SESSION names on one server.
 node tools/media/shoot.mjs list                 # every id and its views
 node tools/media/shoot.mjs --view l zone/       # one view of a section
 node tools/media/shoot.mjs zone/ hud/bag        # sections and/or ids, all views
@@ -143,7 +172,7 @@ node tools/media/shoot.mjs clips                # all clips
 # 3. the golden frames' now row (there is no separate golden script now)
 #    and the elite tell sheets
 node tools/media/shoot.mjs golden/
-VFX_SESSION=media MECH_URL=http://localhost:5211 tools/vfx/mech.sh /tmp/mech all
+VFX_SESSION=media MECH_URL=http://localhost:5211 tools/vfx/mech.sh /tmp/mech --land all
 #    then scale each sheet into docs/media/combat/elites/ (README there)
 
 # 4. captions: edit shots.js / clips.js after looking, then
@@ -151,7 +180,7 @@ node tools/media/readme.mjs
 node tools/media/check.mjs --allow-name cratefall   # the game's own name is on its word list
 
 # 5. clean up
-kill %1; git worktree remove --force /tmp/cf-media
+kill %1; rm -rf /tmp/cf-media
 ```
 
 Judge every picture before committing it: reject a black or loading frame,
@@ -162,4 +191,4 @@ prints the page error and the item id; fix the setup in `shots.js` or
 
 The media check validates every required layout against the shot list and the per-view floors.
 
-The gallery occupies about 146 MB in Git working files. Its 22 videos account for about 74 MB. The average desktop JPEG is 256 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.
+The gallery occupies about 153 MB in Git working files, the alignment and remaster sheets included. Its 22 videos account for about 69 MB. The average desktop JPEG is 247 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.
