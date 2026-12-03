@@ -18,7 +18,7 @@ line, note pass or what you saw.
 | 4 | Swap to the sword | View returns to third person |
 | 5 | Fight a Crate Mite | Short target bar; you find the mite first |
 | 6 | Count the thumb buttons | Never more than seven |
-| 7 | Hold skill 1 with the bow out | Skills 2 and 3 fan out |
+| 7 | The cluster with the bow out | A large fire, three skills round it |
 | 8 | Turn the phone sideways | Nothing under the notch or home bar |
 | 9 | Stand with your back to the armoury | Camera swings; no wall of ceiling |
 | 10 | Whistle for the horse outdoors | It comes; a hit throws you off |
@@ -48,6 +48,12 @@ feels smooth, and where it stutters.
 | 5 | Handing in Cratefall | The zone-complete card and fanfare |
 | 6 | A supply drop | It lands in reach, on standable ground |
 | 7 | A tight spot, any | The camera's swing: helpful or annoying |
+| 8 | Tap aim with the rifle out | Stays aimed; a second tap leaves |
+| 9 | Shoot while aimed | Left-thumb fire above the stick works |
+| 10 | Hold the context seat, rifle out | The wheel opens; Jump is first |
+| 11 | Reach every ranged button | No stretch, no miss, either hand |
+| 12 | Settings, Touch, Ranged layout | Classic is the old one: which is better |
+| 13 | Fire a grapple at a lit ring | You fly to it, or a small robot comes |
 
 ## What to send back
 
