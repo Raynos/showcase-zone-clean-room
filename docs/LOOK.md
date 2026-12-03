@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-one experiments by judgment |
-| 6. Blind critic | twenty-six rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); ninety-two experiments by judgment |
+| 6. Blind critic | twenty-seven rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -170,6 +170,7 @@ phone size without being told where to look.
 | 89 | Beds of the wall's own stone (critic round 26, item 3) | Enlarged, the rock beds on the Slagworks' walls were paler and bluer than the face they stand out of, so each read as a slab laid against it. They are now the wall's own brown-grey (`src/world/strata.ts`). | Partly. The beds belong to the face (`media/remaster/wall-stone-before-after.jpg`). The peak itself is still one pyramid with straight edges: that is the shape of the ground, and three rounds of dressing it (86, 87, this) have not moved the critic. |
 | 90 | A bluff for a crest; a finer far land (critic round 26, item 3) | Two guesses at what the Slagworks' pyramid was. First the rim's ridged crest: levelled into a stepped bluff along that stretch. The wall beside the peak went level and the peak stayed. Then the far land behind it: its mesh made twice as fine in the first 150 m (25k triangles) and gullies cut into tall hills there. Nothing in the frame changed. Taking away the nearest far butte for one shot changed nothing either. | No. All reverted. Three wrong guesses in a row at what one peak is made of; the fourth was a measurement (91). |
 | 91 | The ridge ends at the wall's foot (critic round 26, item 3) | The peak was two things summed: the ridge that divides the Slagworks from the band north of it ran on up the east rim, 20 m of ridge on top of 37 m of wall, and the two made one pyramid, straight-edged from foot to point. The ridge now runs into the rim's foot and ends there (`src/world/layout.ts`). | Yes. The pyramid is gone: a broken grey wall 47 m high, and behind it the red butte of the far land, which the peak had hidden (`media/remaster/ridge-end-before-after.jpg`). The ridge still stands 22 m and more along its whole length and no point of its crest can be reached, so the two bands are still divided. The south ridge was cut the same way at first; its crest then read as reachable for 40 m, a way over the divide, so it is left as it was. |
+| 92 | A greeting's brows and corners (critic round 27, item 1) | The critic read a pinched brow over a crooked half-smile. A listening face raised one brow well above the other, which suited a shut mouth and fought a smile. The two brows now rise almost alike, the two corners alike, and the corners lift without being drawn wide, which had shown the red inside the lip (`src/entities/humanoid/rig.ts`). | Partly. The face is more even and less of the red shows (`media/remaster/even-brows-before-after.jpg`). It is still a wide, flat smile on parted lips. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -864,6 +865,32 @@ every round and have not moved: Odell's face, the bowl's camera and
 the fight ring. The Slagworks' peak has now had three fix rounds
 without moving. By the manual's own stop rule this is where the
 rounds stop and the board goes to the owner. Step 6 is not passed.
+
+### Blind critic, round 27 (2026-12-03)
+
+Sent back once more. The same twelve cameras and prompt, a fresh
+critic. It put four of its five on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Pinched brow, crooked half-smile, fixed | Yes, doll eyes |
+| 2 | Board park bowl | The ramp square across the view | No |
+| 3 | Crate Fields fight | Ring, line and arrow before the robot | Yes, HUD |
+| 4 | Physics yard, night | Near ledges and far cliff one blue | Yes, depth |
+| 5 | Plumb Heights | Poles and wires, nothing to settle on | Yes, focus |
+
+Best two, a twenty-seventh time: the storm beacon and the town gate
+at night.
+
+What moved: the Slagworks is off the list after experiment 91, for
+the first time since round 21. Plumb Heights is on it for the first
+time, for its composition.
+Acted on: 1 (experiment 92).
+Left, and why: item 3 is three warnings doing their work. The ring
+is the true reach of an attack, drawn so its safe edge can be read
+on grass and paving, and the arrow points at an attacker off the
+screen. A warning that is seen before the robot is the point of it.
+Items 2 and 5 are where the camera stands. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
