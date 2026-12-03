@@ -220,7 +220,7 @@ const MEDIA_CLIPS = [
     why: 'A town full of people: townsfolk at their work, smiths, adventurers passing (src/systems/npcs.ts, src/systems/living.ts).',
     async setup(G, g) { G.place(-40, -18, CPI * 0.84); G.cam(-0.5, 0.1, 1.2); await G.secs(1.2); G.quiet(); this.t = 0; },
     each(G, g) { if (G._hold) { G._hold.yaw -= 0.0018; } },
-    async act(G, g) { await CL.walk(G, g, 0, -0.55, 8.5); }, what: 'A slow walk through the market and along the houses: stalls, awnings, a cart, townsfolk walking their routes.' },
+    async act(G, g) { await CL.walk(G, g, 0, -0.55, 8.5); }, what: 'Weak: no townsfolk cross this street in the take. A slow walk through the market and along the houses: stalls, awnings, a cart, the lamps along the wall.' },
   { id: 'clips/hoverboard', secs: 8, hour: 14, poster: 0.5, title: 'The hoverboard',
     where: 'The hoverboard park (-67, 187); the board rack at (-40, 159).',
     why: 'Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).',
@@ -232,7 +232,7 @@ const MEDIA_CLIPS = [
     async act(G, g) { await CL.walk(G, g, 0, -1, 3); await G.tap('jump', 3); await CL.walk(G, g, -0.4, -1, 4.5); }, what: 'Rook rides the concrete lanes, passes a grind rail and takes the board along the park fence.' },
   { id: 'clips/bow-full-draw', secs: 6, shake: true, hour: 12.5, poster: 0.62, title: 'Bow: a full draw',
     where: 'The open berth in Pallet Docks, with a Trainer Bow and a Pallet Jack.',
-    why: 'A full draw staggers a common robot. The third-person view shows the string and the impact together.',
+    why: 'A full draw staggers a common robot. A bow in hand puts the view in first person, so the drawn bow and the impact share the frame.',
     async setup(G, g) {
       MS.arm(G, g, 10, 'trainer_bow');
       this.m = await MS.duel(G, g, 'pallet', { dist: 12, x: 46, z: 184, yaw: CPI, hpMul: 18 });
