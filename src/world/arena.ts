@@ -11,6 +11,7 @@ import { CASE_PICKUP, receivingPassage, riggedDrop, roofPrincipal, suspendedStoc
 import { ductStart, ductEnd, furnaceFloor, furnaceSlot } from './titan-floor';
 import { stoneArch } from './west/millwork';
 import { TransferLift } from './transferlift';
+import { landingStores } from './titan-landing';
 import { barrierMat } from '../gfx/energy';
 import { SP } from '../gfx/fx';
 import type { Telegraph } from '../gfx/fx';
@@ -103,6 +104,7 @@ export function build(game: Game) {
           g.cyl(3.4, 3.8, 0.3, 20, { at: [0, 0.15, 14], color: PAL.concrete, layer: T.CONCRETE, col: true });
           for (const [cx, cz, n] of [[-4.4, 3, 2], [4.3, 6, 3], [-4.3, 11.5, 1], [4.4, 12.5, 2]] as const) for (let j = 0; j < n; j++)
             crate(g, 1.4, { x: cx, y: j * 1.4, z: cz, ry: cx + j * 0.5, color: j % 2 ? 0xb98548 : PAL.crate, alt: j % 2 === 1, col: j === 0 });
+          landingStores(g);
           return;
         }
         windowWall(g,W,k === 2);
