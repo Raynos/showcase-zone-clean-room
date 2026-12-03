@@ -85,6 +85,9 @@ it paid off, and carry on by judgment where a step fails.
 8. **Loading screen.** Replace the painted background with a frame of
    the running game.
    Done when: nothing before the title reads as concept art.
+   **Done, 2026-12-02.** The loading screen now shows the town square
+   as the game draws it (`public/ui/loading-square*.webp`, landscape
+   and portrait); the two painted images are gone from the build.
 9. **Skyline.** Real distant forms replace the flat painted card.
    Done when: the skyline shifts with the camera from the town wall.
 10. **Signs.** Words sit on sign objects. No pixel lettering painted on

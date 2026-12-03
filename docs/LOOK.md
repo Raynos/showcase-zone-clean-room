@@ -81,6 +81,7 @@ phone size without being told where to look.
 |---|---|---|---|
 | 1 | Low sun (3) | Midday sun 59° down to 41°, frames 02, 08, 11 | No. 02 and 08 could not be told apart; 11's foreground fell into one flat brown shade. Reverted. The lever is the shade's colour and the forms, not the sun's height. |
 | 2 | Words on signs (somebody chose) | Every wall and board word set in one family of drawn capitals, `src/world/lettering.ts`, in place of 3 × 5 block letters; frames 02, 06, 08 | Yes, at a glance: `media/remaster/signs-before-after.jpg`. All 96 signs changed through the one helper. |
+| 3 | No generated picture ships (rule 10) | Loading screen: the painted town swapped for a frame of the game itself, the square at 08:12, `public/ui/loading-square*.webp` | Yes: nothing before the title now promises a look the game does not have. |
 
 ## The rules
 
