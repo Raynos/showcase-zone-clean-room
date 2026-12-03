@@ -93,7 +93,8 @@ export function cutLedges(H: Float32Array, tv: number, cell: number): Uint8Array
     // the east half, clear of the zone's edge (the land beyond is sewn to it), and only on a real slope
     const w = ease(CLEAR, CLEAR + FADE, far[i]) * ease(34, 48, x) * ease(HALF - 2, HALF - 16, Math.max(Math.abs(x), Math.abs(z))) * ease(0.55, 0.85, steep);
     if (w <= 0) continue;
-    const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009);
+    // (the beds dip: level bands on a hill read as contour lines, tilted ones as rock that was laid down and lifted)
+    const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
     const bed = (before[i] - strike) / BED, q = Math.floor(bed), f = bed - q;
     H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i]);
   }

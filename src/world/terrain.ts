@@ -269,7 +269,7 @@ ${STORY_GLSL}`)
   // shade of its overhang beneath, deepest at the root. The beds and their fold are the cut ledges'
   // own (world/ledges.ts), so paint and cut agree where both show. Each shelf runs for a stretch and stops.
   float wallK = smoothstep(0.40, 0.58, slope);
-  float shelfB = (vWPos.y - 2.6 * sin(vWPos.x * 0.021 + vWPos.z * 0.013) - 3.1 * sin(vWPos.z * 0.017 - vWPos.x * 0.009)) / 11.0;
+  float shelfB = (vWPos.y - 2.6 * sin(vWPos.x * 0.021 + vWPos.z * 0.013) - 3.1 * sin(vWPos.z * 0.017 - vWPos.x * 0.009) - 0.13 * vWPos.z + 0.08 * vWPos.x) / 11.0;
   float shelfF = fract(shelfB);
   float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallK;
   float shelfLip = smoothstep(0.875, 0.89, shelfF);

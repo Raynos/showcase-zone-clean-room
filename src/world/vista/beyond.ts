@@ -239,7 +239,7 @@ if (vBiome.y > .001) {
   // the rim's shelves carry on up the walls behind it: the same beds, a lit lip over the shade of its
   // overhang (world/terrain.ts), thinning out toward the far ranges where a bed is too small to see
   float wallL = smoothstep(0.3, 0.5, 1.0 - wn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(wp.x), abs(wp.z)) - 250.0));
-  float shelfB = (wp.y - 2.6 * sin(wp.x * 0.021 + wp.z * 0.013) - 3.1 * sin(wp.z * 0.017 - wp.x * 0.009)) / 11.0;
+  float shelfB = (wp.y - 2.6 * sin(wp.x * 0.021 + wp.z * 0.013) - 3.1 * sin(wp.z * 0.017 - wp.x * 0.009) - 0.13 * wp.z + 0.08 * wp.x) / 11.0;
   float shelfF = fract(shelfB);
   float shelfOn = smoothstep(0.36, 0.46, texture2D(uNoise, vec2(dot(wp.xz, vec2(0.0087, 0.0061)), floor(shelfB) * 0.173 + 0.31)).g) * wallL;
   float shelfLip = smoothstep(0.875, 0.89, shelfF);
@@ -303,7 +303,7 @@ if (vBiome.y > .001) {
   // each jointed block of a cliff faces its own way a little (the same blocks the paint draws)
   vec3 jn = normalize(vLandNormal);
   float jFade = smoothstep(0.3, 0.5, 1.0 - jn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(cp.x), abs(cp.z)) - 250.0)) * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, cp)));
-  float jB = (cp.y - 2.6 * sin(cp.x * 0.021 + cp.z * 0.013) - 3.1 * sin(cp.z * 0.017 - cp.x * 0.009)) / 11.0;
+  float jB = (cp.y - 2.6 * sin(cp.x * 0.021 + cp.z * 0.013) - 3.1 * sin(cp.z * 0.017 - cp.x * 0.009) - 0.13 * cp.z + 0.08 * cp.x) / 11.0;
   float jRow = floor(jB * 2.0), jWarp = texture2D(uNoise, cp.xz * 0.013).r * 1.7;
   float jA = (cp.x * 0.62 + cp.z * 0.78) / 4.6 + jRow * 0.43 + jWarp, jC = (cp.x * 0.78 - cp.z * 0.62) / 5.3 + jRow * 0.29 - jWarp;
   vec2 jLean = texture2D(uNoise, vec2(floor(jA) * 0.291 + jRow * 0.153, floor(jC) * 0.217) + 0.41).rg - 0.5;

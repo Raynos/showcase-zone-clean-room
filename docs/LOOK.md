@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty-three experiments by judgment |
-| 6. Blind critic | nine rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty-six experiments by judgment |
+| 6. Blind critic | ten rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -122,6 +122,9 @@ phone size without being told where to look.
 | 41 | Eyes on the viewer, a mouth at rest (critic round 9, item 1) | Four rounds of small changes to Odell's face had not taken it off the list, so the approach changed: the stare was not the eyes' aim but two things a still shows at once, eyes turned in hard on a camera a metre away and lips left ajar over a row of teeth. In a conversation the eyes now hold the viewer exactly, whatever the head is doing, and converge as on a face three metres off; between words the lips close; the lids open a little and both corners of the mouth sit up; teeth stand in the mouth's shade (`src/entities/humanoid/rig.ts`, `src/systems/npcs.ts`, `src/gfx/models.ts`). | Yes. Odell looks at you with his mouth shut (`media/remaster/face-gaze-before-after.jpg`). It undoes the parted lips of 35. |
 | 42 | Run-off down the cliffs, and blocks that face their own way (critic round 9, item 3) | A cliff's big faces were stripes one way only. Long streaks now run down the fall line across the beds, dark where water stays and pale where lime has dried, and each jointed block (39) leans its normal a little so the sun finds many faces in one (`src/world/terrain.ts`, `src/world/vista/beyond.ts`). The outcrops (33) are no longer slabs: each is a run of blocks of differing height and depth, some fallen away, a second course set back on some (`src/world/strata.ts`). | Partly. Streaks cross the upper face and the outcrops have broken tops (`media/remaster/cliff-runoff-before-after.jpg`). The leaning blocks hardly show on a face in shade. Not checked: frame rate on a phone with about twice the outcrop blocks. |
 | 43 | The bowl's outer bank (critic round 9, item 4) | The bank up to the bowl's deck was one sweep of the same boards. Battens now hold the boards down over each frame, and each bay has the line its riders favour: a darker track from the pads and pale scuffs beside it (`src/world/west/hover.ts`). A first version with steel plates and black scorch read as bin bags and paint; it was cut back to this. | Partly. The battens give the bank bays; the wear is faint (`media/remaster/bowl-bank-before-after.jpg`). |
+| 44 | Beds that dip (critic round 10, item 3) | The Slagworks' wall had been named seven times, the last for level bands from foot to peak. Level bands on a hill are what a contour map draws, so they read as the mesh; rock that was laid down and lifted is tilted. Every bed now dips about seven degrees: the cut ledges (23), the painted shelves (25), the outcrops (33) and the joints (39) all follow one tilted bedding line (`src/world/ledges.ts`, `strata.ts`, `terrain.ts`, `vista/beyond.ts`). | Yes. The bands cross the wall on a slant and read as strata (`media/remaster/dipping-beds-before-after.jpg`). The ledges are cut ground, so the east half's out-of-reach slopes changed shape; nothing a player can stand on moved. |
+| 45 | Lit ground lights the wall behind it (critic round 10, item 5) | The lamp map is a plan of the ground, so a wall or cliff took nothing from the lamps in front of it and a rock face behind a floodlit yard was one blue. Any steep surface now takes a share of the light on the ground some metres out from it, fading with height (`src/gfx/lighting.ts`). Three tries at lighting the cliff with lamps of its own came first and did nothing, for the same reason; they were taken out. | Partly. The lock-up's wall and the crates in front of it are warm on the yard side, and the town's gate tower is a little warmer (`media/remaster/wall-bounce-before-after.jpg`). The cliff well above the yard is as it was: the yard's light does not reach that high. Not checked: its cost on a phone (two more reads of the lamp map on steep surfaces at night). |
+| 46 | An iris with colour (critic round 10, item 1) | With the stare gone (41) the critic named what was left: black irises with a large white spot under heavy brows. The glint is a quarter the size, an iris in a brow's shade keeps some of its colour, the upper lid rests on the top of the iris, and the brows ease up while a face attends (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). | Partly. Odell's eyes are brown with a small light (`media/remaster/eye-iris-before-after.jpg`). His brows are still his own, and low. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -372,6 +375,27 @@ Odell is named a fourth time and the Slagworks a sixth, so both got a
 change of approach and not another adjustment (experiments 41 and 42).
 Acted on: 1 (experiment 41), 3 (experiment 42) and 4 (experiment 43).
 Items 2 and 5 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 10 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+41 to 43. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Fixed gaze under heavy brows; lids clear of the iris | Yes, doll eyes |
+| 2 | Board park bowl | The camera stands nose to the bowl's wall | No |
+| 3 | Slagworks floor | Angular faces and level bands, foot to peak | Yes, facets |
+| 4 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 5 | Physics yard, night | Cliff recesses and faces are one blue | Yes, one shade |
+
+Best two, a tenth time: the town gate at night and the storm beacon.
+
+What moved: Odell's teeth and the bowl's plain boards are gone from
+the list (the bowl is now named only for where the camera stands).
+Acted on: 1 (experiment 46), 3 (experiment 44) and 5 (experiment 45).
+Items 2 and 4 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

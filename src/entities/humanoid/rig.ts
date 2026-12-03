@@ -750,12 +750,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         // (no two lids rest alike, and a face attending to someone near lets them down a little)
         // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
         const squint = attend * (k * lean > 0 ? 1 : 0.25);
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.018 - attend * 0.03);
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.018 + attend * 0.03);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.05) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1 - attend * 0.05 * (k * lean > 0 ? 1.6 : 0.4)) + browSkew * 0.9;
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 1.4 : 0.8)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
-          + attend * breathe * (k * lean > 0 ? 0.0052 : 0.0014);
+          + attend * breathe * (k * lean > 0 ? 0.0058 : 0.003);
       }
       // the jaw drops to talk; the corners of the mouth carry its width and its mood
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)

@@ -28,7 +28,7 @@ export function build(game: Game) {
   const inZone = (x: number, z: number) => Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1;
   const H = (x: number, z: number) => (inZone(x, z) ? t.h(x, z) : beyondH(x, z));
   const reach = (x: number, z: number) => inZone(x, z) && t.reachable(x, z);
-  const strike = (x: number, z: number) => 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009);
+  const strike = (x: number, z: number) => 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
   const size = new THREE.Vector3(), set: Array<[number, number, number]> = [];
   let n = 0;
   // walk from (x, z) in the direction (dx, dz); at each bedding line crossed on a face that climbs that way, an outcrop may stand
