@@ -185,8 +185,10 @@
           const a = btns[i], b = btns[j], gap = Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
           if (gap < 8) issues.push({ kind: 'tight', what: a.id + ' × ' + b.id, px: Math.round(gap) });
         }
-        // the prompt has the context seat's turn while it shows: it counts as a thumb button
-        const ib = document.querySelector('.ibtn.on'), thumbs = cluster + chips + (ib && vis(ib) ? 1 : 0);
+        // the prompt has the context seat's turn while it shows: it counts as a thumb button. The budget is the
+        // button thumb's: the other thumb's fire, which comes over the stick while aiming, is not in it
+        const ib = document.querySelector('.ibtn.on'), f2 = document.querySelector('.abtn[data-act="fire2"]');
+        const thumbs = cluster + chips + (ib && vis(ib) ? 1 : 0) - (f2 && vis(f2) && f2.getBoundingClientRect().width > 2 ? 1 : 0);
         if (thumbs > 7) issues.push({ kind: 'budget', what: thumbs + ' thumb buttons (cluster, context seat, prompt), the cap is 7' });
       }
       return JSON.stringify({ layout: hud.layout.id, w: W, h: Hh, safe: S, ms: +hud.lastLayoutMs.toFixed(2), boxes: units.length, cluster, chips, touch, controls, ctx: hud.ctx, issues });

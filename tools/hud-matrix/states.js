@@ -355,6 +355,58 @@ const HM_STATES = [
       await G.secs(0.35);
     },
   },
+  {
+    n: 25, name: 'shooter-classic-ads', what: 'The classic ranged layout (Settings), aiming with rounds spent: left fire in, jump aside, reload beside fire', hour: 12.5,
+    async setup(G, g) {
+      g.state.d.settings.rangedLayout = 'classic';
+      await hmFields(G, g, 12);
+      G.weapon('rivet_rifle', 0); G.weapon('shop_blade', 1);
+      await hmFight(G, g);
+      await G.secs(0.8); G.quiet();
+      await G.tap('attack', 3); await G.secs(0.5); await G.tap('attack', 3); await G.secs(0.4);
+      await G.tap('aim', 3); await G.secs(0.6);
+    },
+  },
+  {
+    n: 26, name: 'lefty-shooter-ads', what: 'Left-handed, the orbit layout aiming with the grapple earned and a kit: the ring mirrored, the left fire on the other side', hour: 12.5,
+    async setup(G, g) {
+      g.state.d.settings.lefty = true;
+      g.state.setFlag('course_grapple'); g.state.addItem('kit', 2, true);
+      await hmFields(G, g, 12);
+      G.weapon('rivet_rifle', 0); G.weapon('shop_blade', 1);
+      await hmFight(G, g);
+      await G.secs(0.8); G.quiet();
+      await G.tap('attack', 3); await G.secs(0.5);
+      await G.tap('aim', 3); await G.secs(0.6);
+    },
+  },
+  {
+    n: 27, name: 'shooter-ride', what: 'A rifle in hand on the horse: jump back on its seat, aim and the skills gone', hour: 9,
+    async setup(G, g) {
+      G.noCamps(); G.clearMobs(); G.level(12);
+      g.quests.accept('q_welcome');
+      g.state.setFlag('horse_whistle'); g.state.setFlag('course_grapple');
+      G.weapon('rivet_rifle', 0); G.weapon('shop_blade', 1);
+      G.place(-70, 30, 0);
+      G.cam(HM_PI, 0.12, 1.1);
+      await G.secs(0.5);
+      await G.tap('mount', 3);
+      await G.until(() => g.player.mode && g.player.mode.name === 'ride', 900);
+      await G.secs(0.8); G.quiet();
+    },
+  },
+  {
+    n: 28, name: 'shooter-wheel', what: 'The orbit layout in a fight with rounds spent, the quick wheel open: jump and reload lead it', hour: 12.5,
+    async setup(G, g) {
+      await hmFields(G, g, 12);
+      G.weapon('rivet_rifle', 0); G.weapon('shop_blade', 1);
+      await hmFight(G, g);
+      await G.secs(0.8); G.quiet();
+      await G.tap('attack', 3); await G.secs(0.5);
+      window.HM_AFTER = (o) => { if (!o.mouse) g.hud.openWheel(); };
+      await G.secs(0.4);
+    },
+  },
 ];
 // the crate drop's line as systems/events.ts draws it (the event itself is the zone's to schedule)
 function hmCrate() {
