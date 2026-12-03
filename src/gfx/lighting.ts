@@ -440,6 +440,16 @@ export function addLamp(x: number, y: number, z: number, r: number, g: number, b
   lamps.push(x, y, z, (r + m * 0.12) * k, (g + m * 0.12) * k, (b + m * 0.12) * k, Math.min(24, 6 + 9 * Math.sqrt(power)));
   lampWidths.push(width > 0 ? width : 0.25 + 0.45 * Math.sqrt(power));
 }
+/**
+ * Light on the ground with no lamp to see at its source: the pool a flood mast throws into a yard.
+ * It is baked with the lamps and nothing else knows of it (no halo, no streak on wet ground).
+ * `power` is on the lamps' scale, `reach` its radius in metres.
+ */
+export function addPool(x: number, y: number, z: number, r: number, g: number, b: number, power: number, reach: number) {
+  const k = power / (Math.max(r, g, b, 1e-4) * 1.12);
+  pools.push(x, y, z, r * k, g * k, b * k, reach);
+}
+const pools: number[] = [];
 /** how wide each registered lamp is across (metres): the width of the streak it lays on wet ground */
 const lampWidths: number[] = [];
 export function lampWidthList(): readonly number[] { return lampWidths; }
@@ -481,8 +491,9 @@ export function bakeLamps(ground: Array<(x: number, z: number) => number>, gain 
   });
   const acc = [0, 1, 2].map(() => null as Float32Array | null);
   const STRIDE = 8; // r g b, offset x z, lamp height, lamp height above ground, weight
-  for (let i = 0; i < lamps.length; i += 7) {
-    const ex = lamps[i], ey = lamps[i + 1], ez = lamps[i + 2], cr = lamps[i + 3], cg = lamps[i + 4], cb = lamps[i + 5], reach = lamps[i + 6];
+  const all = pools.length ? lamps.concat(pools) : lamps;
+  for (let i = 0; i < all.length; i += 7) {
+    const ex = all[i], ey = all[i + 1], ez = all[i + 2], cr = all[i + 3], cg = all[i + 4], cb = all[i + 5], reach = all[i + 6];
     const lay = lampLayer(ey), gnd = ground[lay], fl = floors[lay];
     const A = (acc[lay] ??= new Float32Array(R * R * STRIDE));
     const i0 = Math.max(0, Math.floor((ex - reach + ZONE / 2) / texel)), i1 = Math.min(R - 1, Math.ceil((ex + reach + ZONE / 2) / texel));

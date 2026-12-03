@@ -6,9 +6,10 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 8, 9, 10, 13 and 14. Partial:
-rows 1 and 7. In hand: rows 3 and 4 (colliders, stale state), row 5
-(phone HUD) and the remaster's stage 0. Rows 15 and 16 wait for a yes.
+**State:** 2026-12-02. Done: rows 2, 8, 9, 10, 11, 13 and 14. Partial:
+rows 1 and 7. In hand: rows 3 and 4 (colliders, stale state) and row 5
+(phone HUD). The remaster's stage 0 was tried and not adopted
+(`LOOK.md`). Rows 15 and 16 wait for a yes.
 
 ## How to work
 
@@ -122,6 +123,14 @@ it paid off, and carry on by judgment where a step fails.
     after dark, and the town's warm light carries into the palette.
     Done when: the physics yard and the riding course read as two
     places at midnight.
+    2026-12-02, done: each course has its own light after dark
+    (`src/world/west/nightlights.ts`). Amber floods on the range, cold
+    white on the physics yard, warm white on the climb wall, teal over
+    Movers Run, white stadium floods on the hoverboard park, pale blue
+    on the grapple course, a ring of low amber lanterns round the
+    riding track. Same cameras before and after:
+    `media/remaster/night-west-before-after.jpg`. The masts have no
+    collider.
 
 ## 3. What is thin
 
