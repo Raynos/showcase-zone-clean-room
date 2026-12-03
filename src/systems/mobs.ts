@@ -649,6 +649,9 @@ export class Mob implements Hittable {
     else if (S.t.burn > 0) { const b = 0.2 + 0.12 * Math.sin(t * 17) * Math.sin(t * 5.3); if (b > w) { col = 0xff5a10; w = b; } }
     else if (S.t.shock > 0) { const b = Math.random() < 0.25 ? 0.55 : 0.12; if (b > w) { col = 0x9ff6ff; w = b; } }
     else if (S.t.jam > 0) { const b = Math.sin(t * 11) > 0.55 ? 0.45 : 0.26; if (b > w) { col = 0xffc21a; w = b; } }
+    // (the robot that is winding up carries the warning's own red on its rim, growing as the blow comes: the
+    // ring on the floor says where, and this says who. Without it the ring was easier to find than its source)
+    else if (st === 'windup' && this.tele) { const b = 0.3 + 0.4 * Math.min(1, this.pose.charge); if (b > w) { col = TELE_RED; w = b; } }
     else if (this.heatGlow > 0.02) { const b = this.heatGlow * (0.8 + 0.2 * Math.sin(t * 13)); if (b > w) { col = 0xff8a2a; w = b; } }
     if (col !== this.tintCol) { this.tintCol = col; _c.setHex(col); for (const m of this.rig.materials) m.flash.value.set(_c.r, _c.g, _c.b, w); }
     else for (const m of this.rig.materials) m.flash.value.w = w;

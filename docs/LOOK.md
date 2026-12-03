@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and six experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); a hundred and eight experiments by judgment |
 | 6. Blind critic | thirty-eight rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -185,6 +185,8 @@ phone size without being told where to look.
 | 104 | The lit band is round too (critic round 36, item 2) | Experiment 83 shaded the regulator's glass bands as a drum, and the critic stopped naming them until now: as bright at their curved edges as at the centre. The unlit bands were round; the lit one was not. It is 2.5 times over white, so a falloff to 0.4 at the edge still left it clipped from side to side, and the little that showed was behind the cage posts. The glow is now a core seen through a round shell, and the brighter the core the tighter it shows (`src/world/vault.ts`). | Yes. The lit band is hot at its middle and amber at its sides, and the dim ones are rounder than they were (`media/remaster/lit-band-round-before-after.jpg`). |
 | 105 | Eyes in the brim's shade (critic round 37, item 1) | Experiment 103 made this one. The deeper brim shade fell on the skin and not on the eyes, which are another surface: round 37 saw dark sockets with two sharp white glints in them. The eye now takes the same shade as the socket round it, to about half, and its glint under a brim is cut by six tenths (`src/gfx/models.ts`). | Yes. Whites and glints sit back in the shade with the lids (`media/remaster/eyes-in-shade-before-after.jpg`). Four other hat wearers looked at; their eyes still show their colour. A fix that made the next fault: 103 should have been checked against the eyes when it was made. |
 | 106 | The face's regions on the face (after round 38; the largest find of the remaster) | The shader gives a resident's face its parts from the head's rest pose: red, wet lips; shade in the sockets, under the nose and under the lower lip; a flush on the cheeks; teeth dim behind the lips. Painting two of those regions in false colour showed every one of them 2 cm too high. The lips' red and gloss lay on the skin between nose and mouth, the sockets' shade lay on the brows, the shade meant for under the lower lip lay on the lip. The head's centre was measured after the fit lifts a resident's head joint 2 cm, and the shader measures from the pose before it. It is now measured before the fit (`src/entities/humanoid/rig.ts`); the brim's shade keeps its place; the lip region is as wide as the fitted mouth (`src/gfx/models.ts`). | Yes. A mouth with two lips, no wet patch under the nose, shade in the sockets and not on the brow (`media/remaster/face-regions-before-after.jpg`, false colour above, the face below). This stood since the residents took the fitted head, under 37 rounds that named this face: the pinched brow, the hard lower lip, the bright stare and the moulded look were in part this. All 38 residents were shot in conversation after it and none is broken (`media/remaster/every-resident.jpg`). Found by reading the shader to add something new, not by a critic. |
+| 107 | An upper lid shades the eye | An eye lit evenly from lid to lid is a painted disc. The top of each resident's eyeball now takes shade from the lid above it, fading out by the middle of the iris (`src/gfx/models.ts`). | Partly. The whites no longer burn at the lid's edge and the eye sits a little further back (`media/remaster/lid-shade-before-after.jpg`, before above). It is a small change at conversation distance, and it does not give the gaze a direction: that wants lids modelled to wrap the ball, which is not done. |
+| 108 | The attacker carries the warning's red | Critics said for many rounds that the ring on the floor was easier to find than the robot it warned of. A robot winding up an attack that draws a warning now carries the warning's own red on its rim, growing as the blow comes (`src/systems/mobs.ts`). The ring says where, the rim says who. | Yes. In the day and night fight frames the mite about to leap is the red one and its neighbours are not (`media/remaster/attacker-marked-before-after.jpg`, before on the left). The ring keeps its size: it is the leap's true reach. No critic has seen this. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -1187,7 +1189,7 @@ Best two, a thirty-eighth time: the town gate at night and the storm
 beacon.
 
 The owner then set two hours and a stop, and the rounds end here:
-no round was run after experiment 106. The count from round 20 to
+experiments 106 to 108 were made after it and no critic has seen them. The count from round 20 to
 38: 1, 2, 3, 2, 3, 3, 4, 4, 3, 3, 4, 2, 2, 4, 3, 3, 3, 3, 3. Step 6
 is not passed.
 
