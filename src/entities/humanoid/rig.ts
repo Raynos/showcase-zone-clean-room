@@ -774,21 +774,22 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.01 - attend * 0.02);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.02) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 1.9 : 0.6)) + browSkew * 0.9;
+        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 2.4 : 0.7)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
-          + attend * breathe * (k * lean > 0 ? 0.0082 : 0.0026);
+          + attend * breathe * (k * lean > 0 ? 0.0105 : 0.003);
       }
       // the jaw drops to talk; the corners of the mouth carry its width and its mood
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
+      // (lips left parted after a line were tried twice: this model's mouth shows a row of teeth the moment it
+      // opens, and a held row of teeth is a grimace. The waiting face is carried by the brow and the corners)
       const open = talk * chatter + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
-      // (a mouth at rest in company is shut on purpose: the lips press, and no teeth show along the seam)
       jaw.rotation.x = open * 0.108 + effort * 0.03 - attend * (1 - Math.min(1, open * 8)) * 0.016;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0016;
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.003 : 0.0016);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0052 : 0.0026);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-three experiments by judgment |
-| 6. Blind critic | nineteen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); seventy-four experiments by judgment |
+| 6. Blind critic | twenty rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -152,6 +152,7 @@ phone size without being told where to look.
 | 71 | Lids over the iris, whites in the socket's shade (critic round 19, item 2) | With dark irises (67) and opened lids (64) the critic saw a bright rim of white round a small iris: glass. The lid lies over the top of the iris again, opening only a little for a listener, and the white of an eye is a quarter darker, as a white set back in a socket is (`src/entities/humanoid/rig.ts`, `src/entities/humanoid/looks.ts`, `src/gfx/models.ts`). The portrait's scene also waits, a second at most, for the sitter's head to be toward the lens: in round 19's frame his head was turned away, which four later shoots did not repeat. | Partly. The eye is an iris under a lid with a dim white (`media/remaster/lids-and-whites-before-after.jpg`). Rounds 17 and 19 asked for opposite things of the lids; this sits between them. Every resident's eye whites changed. |
 | 72 | Fallen stone under the beds (critic round 19, item 4) | Every block on the cliffs was 3 to 5 m, so near ledges and far peak had one chipped outline. Under each outcrop four to eight stones a metre or so across now lie strewn down the slope (`src/world/strata.ts`). | Partly. Hard to see from the works floor (`media/remaster/fallen-stone-before-after.jpg`); the outcrops themselves stand in new places, as the same dice now place the stones too. |
 | 73 | Lanterns down the park's lines (critic round 19, item 5) | The floods light the features and the slab between them was one moonlit blue, named four times. A knee-high lantern now stands every ten metres on alternate sides of the park's two lines, each lighting its own few metres of slab (`src/world/west/nightlights.ts`). | Partly. Warm points and pools lead down the line (`media/remaster/lane-lanterns-before-after.jpg`); the slab at the player's feet is still blue. Thirteen more baked pools; no frame cost. |
+| 74 | A waiting face (critic round 20, item 2) | The critic wanted Odell's mouth just opening on his line. Tried at two openings, with the teeth put in deeper shade: this model's mouth shows a row of teeth the moment it parts, and a held row of teeth is a grimace (the same finding as 35). Reverted. What stayed: the listening brow lifts further on one side and both corners of the mouth sit up a little more (`src/entities/humanoid/rig.ts`). | No for the parted lips; partly for the rest, which is slight (`media/remaster/waiting-face-before-after.jpg`). A mouth that can part without showing a tooth row is a new mouth model, not a pose. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -638,6 +639,32 @@ and round 19 for his lids to be lowered: two critics, opposite
 directions on one control.
 Acted on: 2 (experiment 71), 4 (experiment 72) and 5 (experiment 73).
 Items 1 and 3 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 20 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+71 to 73. One of its five is on the hunt list, the fewest in any
+round.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Crate Fields fight | The ring is easier to find than the robot | No |
+| 2 | Odell close-up | Eyes ahead, slack cheeks and mouth | Yes, doll eyes |
+| 3 | Board park bowl | The bowl's wall hides the riding surface | No |
+| 4 | First frame | Tripod and uprights cut the ridge to slivers | No |
+| 5 | Vault, logic | The yellow band spills little on its rims | No |
+
+Best two, a twentieth time: the town gate at night and the storm
+beacon.
+
+What moved: the Slagworks' cliffs and the park's night paving are off
+the list. The cliffs had been on it in fourteen of the nineteen
+rounds before. Only Odell's close-up is left, and it is named for
+expression, not for where the eyes point.
+Acted on: 2 (experiment 74), as far as the model allows. Items 1, 3
+and 4 are where the camera stands; left. Item 5 is the critic's own
+"not on the list"; the bands' glow was already raised (experiment 70).
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
