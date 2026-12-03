@@ -563,7 +563,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         head.updateWorldMatrix(true, false);
         _inv.copy(head.matrixWorld).invert();
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
-        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.72, -0.7, 0.7);
+        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8);
         headAim = headAimOn ? headAim + (want - headAim) * Math.min(1, dt * 6) : want;
         headAimOn = true;
       } else { headAim *= Math.max(0, 1 - dt * 6); headAimOn = false; }
@@ -725,6 +725,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       let shut = 0;
       if (blink > 0) { blink -= dt; const u = 1 - Math.max(0, blink) / 0.17; shut = u < 0.4 ? u / 0.4 : 1 - (u - 0.4) / 0.6; }
       if (dead || pose.locomotion === 'down') shut = 1;
+      rig.lids = shut;
       effort += ((EFFORT.test(act) || pose.locomotion === 'roll' ? 1 : 0) - effort) * Math.min(1, dt * 10);
       talk += ((act === 'talk' || act === 'cheer' ? 1 : 0) - talk) * Math.min(1, dt * 8);
       // the eyes lead the head, and wander a little when nothing holds them
@@ -744,7 +745,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
         _a.y -= eye[0].position.y; _a.z -= eye[0].position.z;
         // (the eyeball is large and shallow: about half the true angle carries the iris the right way)
-        ey = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.55 + glance * 0.07, -.4, .4);
+        ey = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.8 + glance * 0.05, -.4, .4);
         ep = THREE.MathUtils.clamp(Math.atan2(_a.y, Math.hypot(_a.x, _a.z)), -.3, .3);
       }
       // (two eyes turned in on a face a metre off read as a stare: they converge as if it were three)
@@ -781,7 +782,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       jaw.rotation.x = open * 0.108 + effort * 0.03;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
-        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase);
+        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0016;
         const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0026 : 0.0012);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }

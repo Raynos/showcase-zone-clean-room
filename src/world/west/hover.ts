@@ -38,8 +38,8 @@ function bankDressing(g: Geo, r2: number, r3: number, H: number) {
   const out = r3 - r2, L = Math.hypot(H, out), tilt = Math.atan2(H, out);
   const hash = (i: number, s: number) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
   // lay a strip on the bank at angle a round the bowl: centred a fraction t down the slope, len along it
-  const lay = (a: number, t: number, w: number, len: number, thick: number, o: { color: number; layer: number; uvScale?: number }) => {
-    const r = r2 + t * out, lift = thick * 0.5 + 0.006;
+  const lay = (a: number, t: number, w: number, len: number, thick: number, o: { color: number; layer: number; uvScale?: number }, up = 0) => {
+    const r = r2 + t * out, lift = thick * 0.5 + 0.006 + up;
     g.at(Math.sin(a) * (r + lift * Math.sin(tilt)), H * (1 - t) + lift * Math.cos(tilt), Math.cos(a) * (r + lift * Math.sin(tilt)), a, () =>
       g.box(w, thick, len, { ...o, rot: [tilt, 0, 0], col: false }));
   };
@@ -48,6 +48,22 @@ function bankDressing(g: Geo, r2: number, r3: number, H: number) {
     const a = (i / N) * PI * 2;
     lay(a, 0.5, 0.13, L - 0.06, 0.035, { color: 0x6a5740, layer: T.TIMBER, uvScale: 0.6 });
   }
+  // the boards themselves, each its own length of timber running up the bank: no two weathered alike, a new
+  // pale one here and there where one was replaced, and the gaps between them opening toward the foot
+  const BOARD = [0x9c7c5c, 0xa48361, 0x8f7152, 0xab8a68, 0x977657, 0x886c50], M = N * 9;
+  for (let i = 0; i < M; i++) {
+    if (i % 9 === 0) continue;                                               // a batten lies here
+    const a = (i / M) * PI * 2, fresh = hash(i, 21) < 0.06, old = hash(i, 22) < 0.1;
+    lay(a, 0.5, (r2 * PI * 2) / M - 0.012, L - 0.05 - 0.05 * hash(i, 23), 0.012,
+      { color: fresh ? 0xc4a57c : old ? 0x77604a : BOARD[Math.floor(hash(i, 24) * BOARD.length)], layer: T.TIMBER, uvScale: 0.5 });
+  }
+  // a steel coping over the board ends at the deck's edge, bright where every board has crossed it
+  g.torus(r2 + 0.02, 0.055, 6, 66, { at: [0, H + 0.015, 0], rot: [PI / 2, 0, 0], color: 0xa4a7a6, layer: T.METAL });
+  for (let i = 0; i < 70; i++) {
+    const bay = Math.floor(hash(i, 31) * N), fav = (bay + 0.3 + 0.4 * hash(bay, 7)) / N * PI * 2;
+    lay(fav + (hash(i, 32) - 0.5) * 0.09, 0.03 + 0.1 * hash(i, 33), 0.05 + 0.1 * hash(i, 34), L * (0.04 + 0.08 * hash(i, 35)), 0.004,
+      { color: [0xcbb592, 0xc2ab88, 0xd3bf9d][i % 3], layer: T.TIMBER, uvScale: 0.5 }, 0.013);
+  }
   // run-ups: most bays have one line the riders favour, scorched dark, with pale touches beside it
   for (let i = 0; i < 260; i++) {
     const bay = Math.floor(hash(i, 1) * N), fav = (bay + 0.3 + 0.4 * hash(bay, 7)) / N * PI * 2;
@@ -55,7 +71,7 @@ function bankDressing(g: Geo, r2: number, r3: number, H: number) {
     const pale = hash(i, 4) < 0.38, len = L * (pale ? 0.12 + 0.2 * hash(i, 5) : 0.3 + 0.5 * hash(i, 5));
     const t = pale ? 0.12 + 0.76 * hash(i, 6) : Math.min(0.9 - len / L / 2, 0.3 + 0.5 * hash(i, 6));
     lay(a, Math.max(len / L / 2 + 0.07, t), pale ? 0.03 + 0.04 * hash(i, 8) : 0.05 + 0.09 * hash(i, 8), len, 0.004,
-      { color: pale ? [0xbfa27c, 0xb89b78, 0xc6aa85][i % 3] : [0x86694e, 0x8c7054, 0x7c6148][i % 3], layer: T.PLANKS, uvScale: 0.5 });
+      { color: pale ? [0xc6aa85, 0xbfa27c, 0xcdb18c][i % 3] : [0x6f573f, 0x775d44, 0x664f3a][i % 3], layer: T.TIMBER, uvScale: 0.5 }, 0.013);
   }
 }
 /** Transition node offsets from the flat (denser where it curves most). */

@@ -48,6 +48,8 @@ export const GRADE = {
   expDay: 1.1, expNight: 0.9, vibDay: 0.09, vibNight: 0.3, satDay: 0.98, satNight: 1.05, conDay: 1.06, conNight: 1.04,
   /** baked lamp light: gain by day, after dark and indoors */
   lampDay: 0.3, lampNight: 1.5, lampIn: 1.2,
+  /** in the Slagworks by day: its lights are slag and furnace mouths, far brighter than a lamp, under smoke */
+  lampSlag: 1.0,
   /** floor gloss after dark, indoors and in the Slagworks (hosed down, never dry); rain is its own term */
   sheenNight: 0.85, sheenIn: 1, sheenSlag: 0.8, streak: 1.0,
   /** how much of the ground stands in puddles: after dark (dew), in the Slagworks, indoors, in full rain */
@@ -479,7 +481,7 @@ export class Environment {
     const dark = Math.min(1, Math.max(k.night, this.w.dim * 1.6));
     // lamps and furnaces already carry the street at dusk, while the sun is still on the horizon
     const lampK = Math.min(1, Math.max(dark, k.sunset * 0.7));
-    YARD[8] = lerp(lerp(GRADE.lampDay, GRADE.lampNight, lampK), GRADE.lampIn, im);
+    YARD[8] = lerp(lerp(Math.max(GRADE.lampDay, this.slagMix * GRADE.lampSlag), GRADE.lampNight, lampK), GRADE.lampIn, im);
     {
       // wet ground (gfx/lighting.ts): floors are glossy enough to mirror the lamps after dark, indoors and
       // in the Slagworks; rain soaks everything, fills the puddles and lays the sky on the ground

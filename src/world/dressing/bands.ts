@@ -7,6 +7,7 @@ import { stackHoist } from './stack-hoist';
 import { plumbRig } from './plumb-rig';
 import { hammerhead } from '../vista/skyline';
 import { Rng, TAU, lerp } from '../../core/util';
+import { addPool } from '../../gfx/lighting';
 import { CAMPS, ELITES } from '../../data/enemies';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
@@ -371,6 +372,8 @@ const V4: Vig[] = [
   { r: 4.4, w: 3, f: (c, x, z, yaw, r, b) => { // slag pour: ladle on rails, ingots
     dirt(c, b, x, z, 5, 0.5);
     at(c, x, z, yaw, 0, 0, 0, (g) => { rails(g, 8); ladleCar(g, r); });
+    // (a ladle of slag at white heat lights the floor round it, by day as well)
+    if (!c.mute) addPool(x, c.game.terrain.h(x, z) + 2.7, z, 1, 0.42, 0.1, 30, 7.5);
     at(c, x, z, yaw, 2.6, 2.2, 0.3, (g) => ingots(g, r, 3));
     at(c, x, z, yaw, -2.4, 2.4, 1.2, (g) => ingots(g, r, 2));
     at(c, x, z, yaw, -3.2, -2.2, 0, (g) => slagHeap(g, r, 0.9));
@@ -464,6 +467,7 @@ function smelter(c: Ctx) {
     g.push().translate(-1, 0, 6.0); const [bx, bz] = rel(x, z, yaw, -1, 6.0); basin(c, g, bx, bz, y, 2.2); g.pop();
     g.push().translate(6, 0, 5.4).rotateY(0.1); pipeRack(g, 11, 3.4, 0xff7a1a); g.pop();
     g.push().translate(8.4, 0, 1.0); ladleCar(g, r); g.pop();
+    { const [lx, lz] = rel(x, z, yaw, 8.4, 1.0); addPool(lx, y + 2.7, lz, 1, 0.42, 0.1, 30, 7.5); }
     g.push().translate(-9.6, 0, 5.6).rotateY(0.3); ingots(g, r, 4); g.pop();
     g.push().translate(-11, 0, 0.5).rotateY(Math.PI / 2); scaffold(g, r, 4.4, 2); g.pop();
     for (const x of [-3.6, 1.6]) g.box(0.14, 1.88, 0.19, { at: [x, 7.0, -1.78], color: IRON, layer: T.METAL, col: 'none' });

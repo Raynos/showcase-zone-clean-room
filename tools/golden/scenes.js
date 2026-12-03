@@ -62,7 +62,10 @@ const GOLDEN_SCENES = [
       await G.secs(0.5);
       G.use('npc_quest1');
       // dialogue camera blends in and the typewriter finishes
-      await G.secs(6); G.quiet();
+      await G.secs(6);
+      // a portrait is not taken on a blink
+      for (let i = 0; i < 30 && n.rig && n.rig.lids > 0.02; i++) await G.frames(1);
+      G.quiet();
     },
   },
   {

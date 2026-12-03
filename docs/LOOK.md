@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-five experiments by judgment |
-| 6. Blind critic | thirteen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); fifty-eight experiments by judgment |
+| 6. Blind critic | fourteen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -134,6 +134,9 @@ phone size without being told where to look.
 | 53 | A face keeps its form in open shade (critic round 13, item 2) | Under a canopy a face is lit only by the sky, and the lids, cheeks and lip came out one value. The brow now shades the socket, the nose shades the lip under it, the lower lip shades the chin, and the cheek falls away under the cheekbone: fixed shade in the skin shader, placed from the head's rest pose (`src/gfx/models.ts`). | Partly. Odell's sockets and the underside of his nose are darker than his cheeks. It is painted shade: it does not move with the sun. |
 | 54 | Rock at more than one scale (critic round 13, item 4) | The spurs of 50 came out on the far land as sharp triangular folds, because part of that relief was finer than the far mesh can hold; it is now no finer than about 20 m. And one grain covered every fold: far rock now carries its big marks at a seventh of the scale, and the far land's tone drifts over tens of metres (`src/world/vista/beyond.ts`, `src/world/terrain.ts`). | Partly. The folds are softer and the faces differ in tone (`media/remaster/rock-scale-before-after.jpg`). |
 | 55 | Worn run-ins in the board park (critic round 13, item 5) | The wear of 37 was too faint at night to read. Each feature's run-in now has a fan of dark tracks closing on it, pale scuffs where decks touched down, and the drips a parked board leaves (`src/world/west/park-paint.ts`). | Yes. The tracks lead to the ramp under the floods (`media/remaster/run-in-wear-before-after.jpg`). |
+| 56 | Eye contact that holds (critic round 14, item 1) | After 52 Odell's head still stopped short of the viewer and his eyes did not make up the rest. The head now turns nearly all the way (0.86 of the angle) and the eyes take what is left at close to its true size. The portrait still also waited on chance: the still is taken on a fixed frame and that frame can be a blink, so the close-up's scene now waits until the lids are open (`src/entities/humanoid/rig.ts`, `tools/golden/scenes.js`). | Yes. Odell faces the viewer with his eyes on them (`media/remaster/eye-contact-before-after.jpg`). |
+| 57 | Boards you can count on the bowl's bank (critic round 14, item 2) | The bank was one surface with a diagonal grain, battens and marks on it (47). It is now laid in separate boards running up the slope, about nine to a bay, each its own tone, a pale new one here and there, under a steel coping at the deck's edge with pale wear where boards cross it (`src/world/west/hover.ts`). | Yes. The wall reads as planks at the player's scale (`media/remaster/bowl-boards-before-after.jpg`). About 180 more boxes in the park; not measured on a phone. |
+| 58 | The works' fires carry by day (critic round 14, item 5) | Lamp light is turned down to 0.3 by day, which is right for a lantern and wrong for a ladle of slag. In the Slagworks the lamp map now counts in full by day, and each slag ladle lays a warm pool on the floor round it (`src/world/environment.ts`, `src/world/dressing/bands.ts`). | Yes. The floor by the vats and the foot of the cliff behind them are warm (`media/remaster/slag-light-before-after.jpg`). It applies to every light in the Slagworks, its lamps included. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -472,6 +475,29 @@ list. The Slagworks' straight light-and-dark edges are no longer
 named; the spurs that replaced them are, as sharp folds.
 Acted on: 2 (experiments 52 and 53), 4 (experiment 54) and 5
 (experiment 55). Items 1 and 3 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 14 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+52 to 55. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes past the player; mouth pinched shut | Yes, doll eyes |
+| 2 | Board park bowl | A wall of diagonal grain, no boards or fixings | Yes, one noise |
+| 3 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 4 | First frame | Uprights and cables across the mesa's cap | No |
+| 5 | Slagworks floor | Hot rims, no glow on the floor beside them | Yes, no bounce |
+
+Best two, a fourteenth time: the town gate at night and the storm
+beacon.
+
+What moved: Odell's flat shade, the Slagworks' folds and the park's
+bare paving at night are off the list. The bowl was named for where
+the camera stands until now; this round it is named for its surface.
+Acted on: 1 (experiment 56), 2 (experiment 57) and 5 (experiment 58).
+Items 3 and 4 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

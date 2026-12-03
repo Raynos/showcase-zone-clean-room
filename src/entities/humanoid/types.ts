@@ -211,6 +211,8 @@ export interface HumanLook {
 export interface HumanoidRig {
   /** feet at origin, facing +Z */
   root: THREE.Group;
+  /** how far the lids are shut this frame, 0 open to 1 shut (a still must not land on a blink) */
+  lids?: number;
   sockets: { handR: THREE.Object3D; handL: THREE.Object3D; back: THREE.Object3D; head: THREE.Object3D; chest: THREE.Object3D; hips: THREE.Object3D };
   materials: WorldMaterial[];
   /** Parent a weapon model into the right place for its kind (in hand when pose.drawn, on the back otherwise). */
