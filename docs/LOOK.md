@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-one experiments by judgment |
 | 6. Blind critic | three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -99,6 +99,7 @@ phone size without being told where to look.
 | 18 | The thin places, second approach | Three places the first round of props did not reach. The Slagworks floor is changed in the ground material: pale ash, rusty clinker in drifts and dark cinder haul roads with a rut down each side (`src/world/terrain.ts`). The landing outside the Titan's hall gets a fitter's bench under a tool board, a waiting bench under the hall's notices, steam lines, stores and a painted threshold (`src/world/titan-landing.ts`). The backs of the Weapon Range, the Climb Yard and the Grapple Course get their stores: target butts, bales, arrow barrels, crash mats, rope, a ladder, cable drums (`src/world/west/yard-backs.ts`). | Yes for the Slagworks floor: shapes tens of metres across read from every camera where flat marks a metre wide did not (`media/remaster/slagworks-floor-before-after.jpg`). Yes for the landing: both walls and the floor now carry something (`media/remaster/titan-landing-before-after.jpg`). Partly for the course backs: the edges are furnished, but the pads themselves are wide plain sand and a camera standing mid-pad still sees mostly sand (`media/remaster/yard-backs-before-after.jpg`). |
 | 19 | Cliffs with steps (critic round 3, item 1) | The drawn ground of the east half's cliffs is stepped into 11 m beds, a narrow tread and a tall riser, on faces steeper than the hero can stand on. The heights the game walks on and collides with are unchanged (`src/world/terrain.ts`, `shown`). | Partly, and small. A first setting stepped every slope over 31 degrees and gave the Slagworks mountain clear ledges, but the hero sank to the shoulders where such ground is walkable. Limited to faces past 52 degrees, only the steepest parts step (`media/remaster/cliff-steps-before-after.jpg`). Real ledges need the walked heights changed too, which changes where a player can climb: an owner's call. |
 | 20 | A look, not a stare (critic round 3, item 2) | In a conversation a resident looks a third of the way from the lens toward the hero, the eyes shift a little every few seconds, the lids rest lower while attending to someone, and no two lids rest alike (`src/systems/npcs.ts`, `src/entities/humanoid/rig.ts`). | Partly. Less white shows over the iris and the gaze is off the lens (`media/remaster/odell-eyes-before-after.jpg`). The eye itself is still a large flat ball in a simple socket. |
+| 21 | Warm pools on cool ground (critic round 3, item 4) | The board park's twelve flood pools are warm (`0xffd49a`, not near-white), half again as strong and 17 m across in place of 20 (`src/world/west/nightlights.ts`). Experiment 15 changed the pools' shape; the moonlight still drowned them. | Yes. The slab now has warm ground under each mast and moonlit blue between (`media/remaster/park-floods-before-after.jpg`: before, after, then standing in a pool). From the critic's camera the middle of the slab is still blue; the pools show at its sides. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -202,8 +203,11 @@ the Slagworks mountain, now named for its form and not its texture.
 New: the fight's framing (the hero stands between the camera and a
 small robot) and the vault room's symmetry (its camera is the
 room's axis, which is how the critic's frame was shot, not how a
-player usually sees it). Acted on: 1 (experiment 19, a small gain)
-and 2 (experiment 20). Step 6 is not passed.
+player usually sees it). Acted on: 1 (experiment 19, a small gain),
+2 (experiment 20) and 4 (experiment 21). Left: 3, because the tilt
+that lifts the camera over the hero toward a close target exists
+and is off until a player asks for it; 5, a matter of where the
+frame was shot from. Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
