@@ -196,7 +196,7 @@ const DUMMIES: Array<{ x: number; z: number; tier: 0 | 1 | 2 | 3 }> = [
 
 class PopTarget implements Hittable {
   pos = new THREE.Vector3(); radius = 0.62; height = 2.0; alive = false; targetable = false;
-  name = 'Range Target'; cls = 'normal'; hpFrac = 1;
+  name = 'Range Target'; cls = 'normal'; hpFrac = 1; drill = true;
   mesh: THREE.Mesh; up = 0; want = false; auto = -1; autoDelay = 1.5;
   carriage?: THREE.Mesh;
   /** lane mover: slide between z0 and z1 */
@@ -287,7 +287,7 @@ function dummyMesh(tier: number): THREE.Mesh {
 
 class Dummy implements Hittable {
   pos = new THREE.Vector3(); radius = 0.55; height = 2.1; alive = true; targetable = true;
-  name: string; cls: string; hp = 1; maxHp = 1; practice = false;
+  name: string; cls: string; hp = 1; maxHp = 1; practice = false; drill = true;
   mesh: THREE.Mesh;
   private ax = 0; private az = 0; private vx = 0; private vz = 0;   // tilt angles (local) and velocities
   private downT = 0; private dx = 0; private dz = 1;

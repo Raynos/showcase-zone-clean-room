@@ -51,6 +51,8 @@ export interface Hittable {
    * something that can fall comes into reach.
    */
   practice?: boolean;
+  /** A range fitting (a dummy, a pop-up target): the selection lets go of it once the player walks off. */
+  drill?: boolean;
   /** A shootable fitting whose melee target is a larger supporting structure. */
   shotSphere?: { center: THREE.Vector3; radius: number };
   center(out: THREE.Vector3): THREE.Vector3;
@@ -623,7 +625,10 @@ export class Combat {
     this.weak.update();
     // target upkeep
     const t = this.target;
-    if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > 55)) this.target = null;
+    // (a range dummy or target lets go sooner: walked away from it, it is not what the player is on any more;
+    // the shooter's crosshair already lets go of whatever it leaves)
+    const far = t?.drill && !shoot ? (this.kind === 'sword' || this.kind === 'spear' ? 18 : 24) : 55;
+    if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > far)) this.target = null;
     // the shooter stance targets nothing: a tap on the view is a look, the target button is the aim (systems/shooter.ts)
     if (!shoot) for (const tap of inp.taps) this.tapTarget(tap.x, tap.y);
     if (!shoot && inp.pressed('target')) this.cycle();
