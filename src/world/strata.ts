@@ -11,8 +11,8 @@ import { beyondH } from './vista/beyond';
  *
  * The walls round the works are the zone's rim and the mountain behind it, 70 degrees and steeper, and from
  * the works floor each was one surface with a painted grain. A face that size wants a middle scale: ledges
- * that take the light on top and hold shade beneath. Each outcrop is a long block lying on the strike with
- * shorter ones broken off beside it, its top on the same bedding line as the painted shelves (terrain.ts),
+ * that take the light on top and hold shade beneath. Each outcrop is a run of blocks lying on the strike,
+ * broken along its joints, its top on the same bedding line as the painted shelves (terrain.ts),
  * so paint and stone agree. A face is found by walking the ground east, west, north and south and stopping
  * wherever it climbs steeply that way, so cliffs of every bearing carry them.
  *
@@ -63,16 +63,24 @@ export function build(game: Game) {
       const yaw = Math.atan2(-dx, -dz) + r.range(-0.1, 0.1), dip = r.range(-0.04, 0.04);
       g.mat(STONE[0], T.ROCK).uvScale(0.16).sway(0);
       g.at(px + dx * deep * 0.1, lip - tall * 0.92, pz + dz * deep * 0.1, yaw, () => {
-        const pieces = r.int(1, 3);
-        for (let k = 0; k <= pieces; k++) {
-          const main = k === 0, w = main ? 1 : r.range(0.38, 0.62), off = main ? 0 : (k % 2 ? 1 : -1) * len * r.range(0.42, 0.6);
-          size.set(len * w, tall * (main ? 1 : r.range(0.55, 0.85)), deep * (main ? 1 : r.range(0.6, 0.9)));
+        // a bed is not one slab: it is a run of blocks broken along its joints, each its own height and
+        // depth, here and there one fallen away, and a second course set back on top of some of them
+        const put = (u: number, y: number, w: number, h: number, d: number, back: number) => {
+          size.set(w, h, d);
           g.add(jointBlock(r.int(0, 15)), {
-            at: [off, main ? 0 : -tall * r.range(0.05, 0.3), main ? 0 : deep * r.range(0, 0.12)],
-            rot: [dip + r.range(-0.03, 0.03), r.range(-0.12, 0.12), r.range(-0.03, 0.03)],
-            color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.3)), grad: 0.72, col: 'none',
+            at: [u, y, -back], rot: [dip + r.range(-0.04, 0.04), r.range(-0.16, 0.16), r.range(-0.04, 0.04)],
+            color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.34)), grad: 0.72, col: 'none',
           }, size);
           n++;
+        };
+        for (let u = -len / 2; u < len / 2 - 1.4;) {
+          const w = Math.min(len / 2 - u, r.range(2.8, 5.4) * far);
+          if (r.next() > 0.12) {
+            const h = tall * r.range(0.72, 1.04), d = deep * r.range(0.72, 1);
+            put(u + w / 2, 0, w * 1.12, h, d, (deep - d) * 0.5);
+            if (r.next() < 0.42) put(u + w / 2 + r.range(-0.6, 0.6), h * 0.82, w * r.range(0.7, 0.95), tall * r.range(0.3, 0.5), d * 0.7, deep * 0.24);
+          }
+          u += w;
         }
       });
     }

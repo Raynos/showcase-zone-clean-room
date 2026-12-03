@@ -28,6 +28,36 @@ const tri = new Tri();
 const SESSION = 60;
 const DECK = 0x847e6b, WOOD = 0xa48361;
 
+/**
+ * The bowl's outer bank is the way up to its deck, and it is used: battens hold the boards down over each
+ * frame, and every run-up has left its mark: a darker
+ * track from the pads where riders climb, and pale scuffs where a deck touched.
+ * Drawn only: nothing here is stood on or struck.
+ */
+function bankDressing(g: Geo, r2: number, r3: number, H: number) {
+  const out = r3 - r2, L = Math.hypot(H, out), tilt = Math.atan2(H, out);
+  const hash = (i: number, s: number) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // lay a strip on the bank at angle a round the bowl: centred a fraction t down the slope, len along it
+  const lay = (a: number, t: number, w: number, len: number, thick: number, o: { color: number; layer: number; uvScale?: number }) => {
+    const r = r2 + t * out, lift = thick * 0.5 + 0.006;
+    g.at(Math.sin(a) * (r + lift * Math.sin(tilt)), H * (1 - t) + lift * Math.cos(tilt), Math.cos(a) * (r + lift * Math.sin(tilt)), a, () =>
+      g.box(w, thick, len, { ...o, rot: [tilt, 0, 0], col: false }));
+  };
+  const N = 22;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * PI * 2;
+    lay(a, 0.5, 0.13, L - 0.06, 0.035, { color: 0x6a5740, layer: T.TIMBER, uvScale: 0.6 });
+  }
+  // run-ups: most bays have one line the riders favour, scorched dark, with pale touches beside it
+  for (let i = 0; i < 260; i++) {
+    const bay = Math.floor(hash(i, 1) * N), fav = (bay + 0.3 + 0.4 * hash(bay, 7)) / N * PI * 2;
+    const a = fav + (hash(i, 2) - 0.5) * (hash(i, 3) < 0.7 ? 0.05 : 0.24);
+    const pale = hash(i, 4) < 0.38, len = L * (pale ? 0.12 + 0.2 * hash(i, 5) : 0.3 + 0.5 * hash(i, 5));
+    const t = pale ? 0.12 + 0.76 * hash(i, 6) : Math.min(0.9 - len / L / 2, 0.3 + 0.5 * hash(i, 6));
+    lay(a, Math.max(len / L / 2 + 0.07, t), pale ? 0.03 + 0.04 * hash(i, 8) : 0.05 + 0.09 * hash(i, 8), len, 0.004,
+      { color: pale ? [0xbfa27c, 0xb89b78, 0xc6aa85][i % 3] : [0x86694e, 0x8c7054, 0x7c6148][i % 3], layer: T.PLANKS, uvScale: 0.5 });
+  }
+}
 /** Transition node offsets from the flat (denser where it curves most). */
 function arcNodes(R: number, n = 11): number[] {
   const o: number[] = [], th = (70 * PI) / 180;
@@ -120,6 +150,7 @@ function buildFeat(g: Geo, f: Feat) {
       bowlTransition(g, f, radii);
       top(polarPatch([r1, r2], seg, f.f), DECK, T.PLATE, 0.4);
       top(polarPatch([r2, r2 + (r3 - r2) * 0.5, r3], seg, f.f), WOOD, T.PLANKS, 0.5);
+      bankDressing(g, r2, r3, p.H);
       g.torus(r1, 0.08, 6, 44, { at: [0, p.H + 0.01, 0], rot: [PI / 2, 0, 0], color: BRASS, layer: T.METAL });
       g.torus(r1 + 0.4, 0.03, 4, 44, { at: [0, p.H + 0.02, 0], rot: [PI / 2, 0, 0], color: CHALK, layer:T.ROCK });
       g.torus(r0 * 0.6, 0.05, 5, 28, { at: [0, 0.03, 0], rot: [PI / 2, 0, 0], color: BRASS, layer:T.METAL });

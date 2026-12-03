@@ -286,6 +286,14 @@ ${STORY_GLSL}`)
   float jointGap = min(min(min(fract(jointA), 1.0 - fract(jointA)) * 4.6, min(fract(jointB), 1.0 - fract(jointB)) * 5.3), min(fract(shelfB * 2.0), 1.0 - fract(shelfB * 2.0)) * 5.5);
   float jointFade = wallK * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, vWPos)));
   rA.rgb *= 1.0 + jointFade * ((jointTone - 0.5) * 0.42 - 0.36 * (1.0 - smoothstep(0.08, 0.42, jointGap)));
+  // water runs down a cliff from its ledges and leaves long streaks down the fall line: dark where it stays wet,
+  // pale where lime has dried. They cross the beds, so a face is not only stripes one way.
+  float runTurn = smoothstep(-0.25, 0.25, abs(wn.z) - abs(wn.x));
+  float runAcross = mix(vWPos.z, vWPos.x, runTurn);
+  float runWet = smoothstep(0.55, 0.72, texture2D(uNoise, vec2(runAcross * 0.021, vWPos.y * 0.0023 + 0.2)).r) * (0.5 + 0.5 * smoothstep(0.3, 0.7, texture2D(uNoise, vec2(runAcross * 0.11, vWPos.y * 0.012)).g));
+  float runLime = smoothstep(0.6, 0.77, texture2D(uNoise, vec2(runAcross * 0.017 + 0.63, vWPos.y * 0.0019 + 0.71)).g) * (1.0 - runWet);
+  rA.rgb *= mix(vec3(1.0), vec3(0.6, 0.62, 0.68), wallK * runWet * 0.8);
+  rA.rgb = mix(rA.rgb, rA.rgb * vec3(1.36, 1.31, 1.2), wallK * runLime * 0.6);
   // where water comes down a face it leaves dark runs
   float run = texture2D(uNoise, vec2(dot(vWPos.xz, vec2(0.083, 0.061)), vWPos.y * 0.0055 + 0.63)).r;
   rA.rgb *= 1.0 - 0.2 * smoothstep(0.56, 0.78, run) * (1.0 - topP) * smoothstep(0.3, 0.6, slope);
@@ -399,6 +407,9 @@ ${STORY_GLSL}`)
   // near rock reads as cut facets: the flat normal of the ground's own 2 m triangles
   vec3 facet = normalize(cross(dFdx(vWPos), dFdy(vWPos))); facet *= sign(dot(facet, wn));
   hard = normalize(mix(hard, facet + (hard - wn) * 0.5, 0.75 * (1.0 - smoothstep(40.0, 90.0, length(vWPos - cameraPosition)))));
+  // each jointed block of a cliff faces its own way a little, so one face of the hill is many faces to the sun
+  vec2 jointLean = texture2D(uNoise, vec2(floor(jointA) * 0.291 + jointRow * 0.153, floor(jointB) * 0.217) + 0.41).rg - 0.5;
+  hard = normalize(hard + (rtx * jointLean.x * 1.7 + vec3(0.0, 1.0, 0.0) * jointLean.y * 1.1) * jointFade);
   gTerrN = normalize(mix(soft, hard, rw) + vec3(stTilt.x, 0.0, stTilt.y));
   #ifdef HIGHLAND_EXPOSURE
     vec3 across = cross(dFdy(vWPos), wn), along = cross(wn, dFdx(vWPos));

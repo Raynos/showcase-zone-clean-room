@@ -737,7 +737,7 @@ export class Npcs implements System {
 
     // eyes on the player (or a lazy glance about)
     let ly = 0, lp = 0;
-    p.focusDistance = undefined;
+    p.focusDistance = undefined; p.eyeAt = undefined;
     if (lookAtPlayer && d > 0.4) {
       // in conversation they look toward the dialogue camera, where the player is looking from, but not down
       // the lens: a third of the way across to the hero they are talking to, so it is a look and not a stare
@@ -748,6 +748,8 @@ export class Npcs implements System {
       if (Math.abs(rel) < 2.0) {
         ly = clamp(rel, -1.05, 1.05);
         p.focusDistance = cam ? Math.hypot(cam.x - n.x, cam.z - n.z) : d;
+        // the head turns part of the way; the eyes go all the way, to whoever is being spoken to
+        if (cam) p.eyeAt = cam;
         lp = cam ? clamp((cam.y - n.y - n.height * 0.9) / Math.max(1, Math.hypot(cam.x - n.x, cam.z - n.z)), -0.3, 0.3) : clamp((1.6 - n.height * 0.92) / Math.max(1, d), -0.3, 0.3);
       }
     } else if (!action && p.locomotion === 'ground' && !n.path) {

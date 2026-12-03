@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty experiments by judgment |
-| 6. Blind critic | eight rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); forty-three experiments by judgment |
+| 6. Blind critic | nine rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -119,6 +119,9 @@ phone size without being told where to look.
 | 38 | A face of several surfaces (critic round 8, item 2) | At talking distance the lids, cheeks and lips had one smooth finish, plainer than the scuffs on a hard hat. The skin shader now finds the face's regions from the head's rest pose: lips redder and wet, lids glossy, a cool hollow under the eye, cheeks matt and flushed, nose and brow oily; and all skin within three metres carries fine pores that break the sheen (`src/gfx/models.ts`, `src/entities/humanoid/rig.ts`). | Partly. The lips and the nose's light read on Odell; the pores are at the edge of what a phone shows (`media/remaster/face-regions-before-after.jpg`). Checked on Odell, Voss and Brask only. |
 | 39 | Jointed blocks in the cliff's paint (critic round 8, item 3) | Between the outcrops (33) a face was still one grain. Steep rock is now cut by two sets of joints into blocks a few metres across, staggered course to course, each block a slightly different tone with a dark crack round it; it fades out by 400 m (`src/world/terrain.ts`, `src/world/vista/beyond.ts`). | Partly. Blocks show on the lower walls of the Slagworks; on the upper faces they are faint (`media/remaster/rock-joints-before-after.jpg`). |
 | 40 | The board park's far end at night (critic round 8, item 5) | The drying shed, the kiln and the cliff behind them were one blue band. The shed's two lanterns now light its deck, posts and drying racks, and the kiln's stoking mouth burns brighter and throws its fire onto the slab (`src/world/west/nightlights.ts`, `park-kiln.ts`). | Yes. The shed is a warm room against the cliff (`media/remaster/park-shed-night-before-after.jpg`). The kiln's glow is on the side away from this camera and shows only as a rim. |
+| 41 | Eyes on the viewer, a mouth at rest (critic round 9, item 1) | Four rounds of small changes to Odell's face had not taken it off the list, so the approach changed: the stare was not the eyes' aim but two things a still shows at once, eyes turned in hard on a camera a metre away and lips left ajar over a row of teeth. In a conversation the eyes now hold the viewer exactly, whatever the head is doing, and converge as on a face three metres off; between words the lips close; the lids open a little and both corners of the mouth sit up; teeth stand in the mouth's shade (`src/entities/humanoid/rig.ts`, `src/systems/npcs.ts`, `src/gfx/models.ts`). | Yes. Odell looks at you with his mouth shut (`media/remaster/face-gaze-before-after.jpg`). It undoes the parted lips of 35. |
+| 42 | Run-off down the cliffs, and blocks that face their own way (critic round 9, item 3) | A cliff's big faces were stripes one way only. Long streaks now run down the fall line across the beds, dark where water stays and pale where lime has dried, and each jointed block (39) leans its normal a little so the sun finds many faces in one (`src/world/terrain.ts`, `src/world/vista/beyond.ts`). The outcrops (33) are no longer slabs: each is a run of blocks of differing height and depth, some fallen away, a second course set back on some (`src/world/strata.ts`). | Partly. Streaks cross the upper face and the outcrops have broken tops (`media/remaster/cliff-runoff-before-after.jpg`). The leaning blocks hardly show on a face in shade. Not checked: frame rate on a phone with about twice the outcrop blocks. |
+| 43 | The bowl's outer bank (critic round 9, item 4) | The bank up to the bowl's deck was one sweep of the same boards. Battens now hold the boards down over each frame, and each bay has the line its riders favour: a darker track from the pads and pale scuffs beside it (`src/world/west/hover.ts`). A first version with steel plates and black scorch read as bin bags and paint; it was cut back to this. | Partly. The battens give the bank bays; the wear is faint (`media/remaster/bowl-bank-before-after.jpg`). |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -347,6 +350,28 @@ the park's bare slab are gone from the list. The Slagworks is named a
 fifth time, now for the grain between the outcrops.
 Acted on: 2 (experiment 38), 3 (experiment 39) and 5 (experiment 40).
 Items 1 and 4 are where the camera stands; left.
+Step 6 is not passed.
+
+### Blind critic, round 9 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+38 to 40. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes stare ahead; lip tight over the teeth | Yes, doll eyes |
+| 2 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 3 | Slagworks floor | Lit faces read as slabs with stripes | Yes, facets |
+| 4 | Board park bowl | The bank is the same boards all the way | Yes, one-size noise |
+| 5 | First frame, vista | Masts stand in front of the notch | No |
+
+Best two, a ninth time: the town gate at night and the storm beacon.
+
+What moved: the park's blue band at night is gone from the list.
+Odell is named a fourth time and the Slagworks a sixth, so both got a
+change of approach and not another adjustment (experiments 41 and 42).
+Acted on: 1 (experiment 41), 3 (experiment 42) and 4 (experiment 43).
+Items 2 and 5 are where the camera stands; left.
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)

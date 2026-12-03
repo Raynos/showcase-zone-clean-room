@@ -172,6 +172,11 @@ uniform sampler2D uModelMap, uGrain; uniform float uForgeFinish; varying vec2 vM
     gTA.rgb *= mix(vec3(1.0), vec3(.86,.8,.86), .5*hollow);
     gTA.rgb *= mix(vec3(1.0), vec3(1.07,.9,.87), .45*cheek);
     gTA.a = clamp(gTA.a - .3*lips - .2*lid - .14*oily + .1*cheek + .05*hollow, .2, 1.0);
+  }
+  // teeth stand behind the lips, in their shade: through a mouth just open they are a dim line, not a white row
+  if (uHeadY>0.0 && vSkinChart.x<=.001) {
+    vec3 q = vRest - vec3(0.0, uHeadY, 0.0);
+    if (abs(q.x)<.04 && abs(q.y+.0925)<.024 && q.z>.04 && q.z<.125) gTA.rgb *= vec3(.4,.34,.33);
   }` : ''}
   gTN = vec4(.5+relief,metal,1.0);`);
       // a hit lights the rim and lifts the model; it never whites it out (docs/LOOK.md, Robots)

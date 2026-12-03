@@ -255,6 +255,14 @@ if (vBiome.y > .001) {
   float jointGap = min(min(min(fract(jointA), 1.0 - fract(jointA)) * 4.6, min(fract(jointB), 1.0 - fract(jointB)) * 5.3), min(fract(shelfB * 2.0), 1.0 - fract(shelfB * 2.0)) * 5.5);
   float jointFade = wallL * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, wp)));
   stone *= 1.0 + jointFade * ((jointTone - 0.5) * 0.42 - 0.36 * (1.0 - smoothstep(0.08, 0.42, jointGap)));
+  // water runs down a cliff from its ledges and leaves long streaks down the fall line: dark where it stays wet,
+  // pale where lime has dried. They cross the beds, so a face is not only stripes one way.
+  float runTurn = smoothstep(-0.25, 0.25, abs(wn.z) - abs(wn.x));
+  float runAcross = mix(wp.z, wp.x, runTurn);
+  float runWet = smoothstep(0.55, 0.72, texture2D(uNoise, vec2(runAcross * 0.021, wp.y * 0.0023 + 0.2)).r) * (0.5 + 0.5 * smoothstep(0.3, 0.7, texture2D(uNoise, vec2(runAcross * 0.11, wp.y * 0.012)).g));
+  float runLime = smoothstep(0.6, 0.77, texture2D(uNoise, vec2(runAcross * 0.017 + 0.63, wp.y * 0.0019 + 0.71)).g) * (1.0 - runWet);
+  stone *= mix(vec3(1.0), vec3(0.6, 0.62, 0.68), wallL * runWet * 0.8);
+  stone = mix(stone, stone * vec3(1.36, 1.31, 1.2), wallL * runLime * 0.6);
   float bench = smoothstep(0.48, 0.86, wn.y + (macro2 - 0.5) * 0.14);
   float turf = bench * (1.0 - smoothstep(91.0, 135.0, wp.y + (macro2 - 0.5) * 22.0));
   vec3 grass = mix(vec3(0.12, 0.19, 0.086), vec3(0.34, 0.36, 0.17), macro);
@@ -292,6 +300,14 @@ if (vBiome.y > .001) {
   vec2 c1 = texture2D(uNoise, cp.xz * 0.011 + cp.y * 0.006).rg - 0.5;
   vec2 c2 = texture2D(uNoise, vec2(cp.x + cp.z, cp.y * 1.7) * 0.027 + 0.3).rg - 0.5;
   vec3 dn = vec3(c1.x * 1.1 + c2.x * 0.7, 0.0, c1.y * 1.1 + c2.y * 0.7);
+  // each jointed block of a cliff faces its own way a little (the same blocks the paint draws)
+  vec3 jn = normalize(vLandNormal);
+  float jFade = smoothstep(0.3, 0.5, 1.0 - jn.y) * (1.0 - vBiome.y) * (1.0 - smoothstep(110.0, 210.0, max(abs(cp.x), abs(cp.z)) - 250.0)) * (1.0 - smoothstep(240.0, 420.0, distance(cameraPosition, cp)));
+  float jB = (cp.y - 2.6 * sin(cp.x * 0.021 + cp.z * 0.013) - 3.1 * sin(cp.z * 0.017 - cp.x * 0.009)) / 11.0;
+  float jRow = floor(jB * 2.0), jWarp = texture2D(uNoise, cp.xz * 0.013).r * 1.7;
+  float jA = (cp.x * 0.62 + cp.z * 0.78) / 4.6 + jRow * 0.43 + jWarp, jC = (cp.x * 0.78 - cp.z * 0.62) / 5.3 + jRow * 0.29 - jWarp;
+  vec2 jLean = texture2D(uNoise, vec2(floor(jA) * 0.291 + jRow * 0.153, floor(jC) * 0.217) + 0.41).rg - 0.5;
+  dn += (normalize(cross(jn, vec3(0.0, 1.0, 0.0)) + vec3(1e-4, 0.0, 0.0)) * jLean.x * 1.7 + vec3(0.0, 1.0, 0.0) * jLean.y * 1.1) * jFade;
   normal = normalize(mix(normal,normalize(mat3(viewMatrix)*reefNormal),.83*vBiome.y)
       + (viewMatrix * vec4(dn, 0.0)).xyz * mix(.9,.28,vBiome.y));
 }`)
