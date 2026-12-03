@@ -72,6 +72,21 @@ and follow the marker to the cliff.
 | 5 | Time the whole run | Eight to ten minutes is the aim |
 | 6 | Reload the page part way | You come back at the same stage |
 
+## The Drowned Locks, about ten minutes
+
+Take "The Drowned Locks" from Marlo Venn at Berth Nine (level 5) and
+follow the marker east to Culvert Nine.
+
+| # | Do this | Look for |
+|---|---|---|
+| 1 | Climb the headwall, wind the wheel | The flood reads; the ladder is easy |
+| 2 | Work the lock to bridge the canal | You can tell what each lever does |
+| 3 | Fight in the Bilge | The warning before an arc is in time |
+| 4 | Dodge Old Barnacle's breach | The red ring can be read and left |
+| 5 | Look round the Graving Dock | The gate, crane and piers hold up |
+| 6 | Time the whole run | Eight to ten minutes is the aim |
+| 7 | Reload the page part way | You come back at the same stage |
+
 ## On a desktop with a mouse, one minute
 
 | # | Do this | Look for |

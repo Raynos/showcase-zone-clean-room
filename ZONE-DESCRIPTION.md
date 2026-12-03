@@ -28,7 +28,8 @@ overlap.
   gate, and beating it opens the next band.
 - **Under the ground:** the Training Vault lies 70 m below the
   Slagworks and the Titan Works 180 m below the Arc Field, each
-  reached by a portal.
+  reached by a portal. The Drowned Locks lie 60 m under the Pallet
+  Docks, reached down a culvert.
 - **Over the ground:** the High Workings sit 150 m up, above the
   Plumb Heights, reached by a climb and a cage.
 - **Every way across:** on foot, on a horse or a hoverboard called
@@ -125,6 +126,17 @@ bronze, silver and gold medal:
   puzzle, a red-brick pit with a sand ring for the fight, a green-lit
   cast shaft for the climb, and a limestone hall for its boss, the
   Vault Warden, in three phases.
+- **The Drowned Locks (Pallet Docks, levels 5–6):** a mini dungeon
+  under the docks: a lock, a bilge and a graving dock nobody has
+  pumped out since the breakout. Culvert Nine, east of Berth Nine,
+  is the way in: climb the headwall, wind up its penstock to let the
+  flood out, then go down the culvert. Work the lock the way a lock
+  works, with paddles, gates and capstans, so a pontoon bridges the
+  upper canal. Hold the dry grates in the Bilge while its switchgear
+  arcs into the water, robots and all. Then put down Old Barnacle, a
+  Crate Mite grown huge in the flooded dock: its shell turns blades,
+  so dodge its breach and hit it while it lies stranded. Marlo Venn
+  sends you, and a cage takes you back up.
 - **The High Workings (Plumb Heights, levels 7–9):** a mini dungeon
   high in the quarry cliffs. A scramble face and a ladder climb the
   west ridge to a timbered mouth, and a cage rides up into three

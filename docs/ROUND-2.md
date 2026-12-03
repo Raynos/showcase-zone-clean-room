@@ -27,7 +27,7 @@ Everything here was checked in a desktop browser at phone size
 | 13 | An ending that lands | Done | `0a38d6b` |
 | 14 | Supply drops in reach | Done | `ef1eec2` |
 | 15 | Grapple everywhere | Done | `5e68c89` |
-| 16 | Two more mini dungeons | Quarry in, docks in build | `de9fe78` |
+| 16 | Two more mini dungeons | Done, both | `de9fe78`, `c75f83b` |
 
 What "partial" leaves open:
 

@@ -6,11 +6,11 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-03. Done: rows 1 to 15. The remaster's stage 0
-was tried, not adopted and then abandoned by the owner (`LOOK.md`).
-The round is written up in `ROUND-2.md`.
-Row 16 is half done: the quarry dungeon is in, the docks dungeon
-is being built. The owner's decisions are below.
+**State:** 2026-12-03. Done: rows 1 to 16, each by the builder's
+checks; none is checked on a real phone yet (`PHONE-CHECK.md`). The
+remaster's stage 0 was tried, not adopted and then abandoned by the
+owner (`LOOK.md`). The round is written up in `ROUND-2.md`. The
+owner's decisions are below.
 
 ## How to work
 
@@ -274,7 +274,40 @@ Each is a large build. None starts without a yes.
       pit wall, warm lamps over the pit and the crew's kit at each
       face (`media/alignment/quarry-dungeon-dressing.jpg`: the
       Crown before and after, then the Benches).
-    - **The docks dungeon:** in build.
+    - **The Drowned Locks, done** (`c75f83b` to `d6ed39f`). A
+      drainage headwall east of Berth Nine, Culvert Nine: climb it,
+      wind up its penstock to let the flood out, go down the
+      culvert. Three rooms 60 m under the docks: a lock worked as a
+      lock is worked, so a pontoon bridges the upper canal; the
+      Bilge, where switchgear arcs into the water every 8 to 10 s
+      and hits the hero and the robots alike unless they stand on a
+      dry grate; and the Graving Dock, where Old Barnacle, a huge
+      Crate Mite, dives and breaches at a marked ring and is
+      stranded on its back when the ring is dodged. Marlo Venn at
+      Berth Nine gives the quest and the map marks the culvert.
+      Played through by touch on a phone-size screen and by keys on
+      a desktop, each from taking the quest to handing it in; a
+      reload resumes at every stage
+      (`media/alignment/docks-dungeon.jpg`).
+    - Not checked: a real phone; a person's run (the scripts took
+      6 minutes, and a person working out the lock will take
+      longer); robots hitting the hero on the ladder; ranged
+      weapons fired over the live water. One early desktop run sent
+      the hero back to a checkpoint with no death logged, and it
+      was not seen again.
+    - The builder's choices, all open to the owner: the name, the
+      story and Marlo Venn as giver; the eight-step lock with no
+      clock; the Bilge's shock at 16% for the hero and 30% for
+      robots; the boss's numbers (about 100 s to beat); the rewards
+      (610 XP, 300 scrip and a Power Cell from the quest); a
+      container pad that stood on the culvert's apron is gone.
+    - A dressing pass after the build: the Graving Dock was a bare
+      box. It has stone piers and a string course down both walls,
+      the caisson gate at the flooded end with draught marks beside
+      it, roof girders, a travelling crane over the keel blocks,
+      shores leaning in two bays, and more lamps
+      (`media/alignment/docks-dungeon-dressing.jpg`: from the door
+      and from the side, before then after).
 
 ## Decisions, 2026-12-02
 
@@ -286,7 +319,7 @@ closed question.
 | D1 | Row 15: build it, landmark hooks (40 to 60) | Done |
 | D2 | Row 16: the quarry cliffs dungeon first | Done |
 | D3 | Quarry dungeon: three rooms and a boss | Done |
-| D4 | Docks dungeon: show the first, then ask | In build |
+| D4 | Docks dungeon: show the first, then ask | Done |
 | D5 | Row 1: a holster entry in the hold wheel | Done |
 | D6 | New renderer: on a branch, in a worktree | Abandoned |
 | D7 | Renderer goal: first true frame, then terrain, sky | Abandoned |

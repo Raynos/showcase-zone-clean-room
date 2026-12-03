@@ -313,10 +313,92 @@ function buildDock(g: Geo, roof: Geo) {
   // the chest's plinth
   g.box(2.4, 0.3, 1.8, { at: [CHEST3.x, r.floor + 0.15, CHEST3.z], color: 0x2b2d30, layer: T.METAL, col: true, bevel: 0.04 });
   // the lamps: red dock lamps along both walls, floods on the flooded end
-  for (const z of [172, 184, 196]) for (const s of [-1, 1]) bulkhead(g, s < 0 ? r.x0 + 0.02 : r.x1 - 0.02, r.floor + 4.2, z, s < 0 ? Math.PI / 2 : -Math.PI / 2, lamp, 6, 13);
-  for (const x of [18, 38]) pendant(g, x, top, 205, 3.4, 0xd0f0ff, 5, 12);
-  pendant(g, 28, top, 182, 3.0, lamp, 7, 16);
-  g.push().translate((r.x0 + r.x1) / 2, r.floor + 8.6, r.z1 - 0.02); g.rotateY(Math.PI); pixelText(g, 'GRAVING DOCK', 0.1, { color: 0xe8e2cf, emit: 0.45 }); g.pop();
+  for (const z of [174, 190, 206]) for (const s of [-1, 1]) bulkhead(g, s < 0 ? r.x0 + 0.02 : r.x1 - 0.02, r.floor + 4.6, z, s < 0 ? Math.PI / 2 : -Math.PI / 2, z > r.pool ? 0xbfe8f4 : lamp, 12, 16);
+  for (const x of [18, 38]) pendant(g, x, top, 205, 3.4, 0xd0f0ff, 8, 15);
+  pendant(g, 28, top, 182, 3.0, lamp, 9, 17);
+  pendant(g, 28, top, 197, 3.0, lamp, 8, 16);
+  g.push().translate((r.x0 + r.x1) / 2, r.floor + 9.7, r.z1 - 0.02); g.rotateY(Math.PI); pixelText(g, 'GRAVING DOCK', 0.2, { color: 0xe8e2cf, emit: 0.45 }); g.pop();
+  dockFittings(g, roof);
+}
+
+/**
+ * What makes the graving dock a dock and gives its walls a size: stone piers and a string course down both
+ * sides, the caisson gate that holds the tide out at the flooded end, draught marks beside it, iron roof
+ * girders, and a travelling crane on rails over the floor. The floor itself stays clear for the fight: the
+ * only solid pieces are the piers on the altars and the stores against the east altar.
+ */
+function dockFittings(g: Geo, roof: Geo) {
+  const r = R3, top = r.floor + r.h, PIER = 0x8e9198, CAP = 0xa3a59f, GATE = 0x34454a, RIB = 0x283438, CRANE = 0xb08a2c, mid = (r.x0 + r.x1) / 2;
+  const course = r.floor + 9.5;
+  // ---- both side walls: a pier every eight metres, standing on the altar (or in the water), under a string course
+  for (const s of [-1, 1]) {
+    const xw = s < 0 ? r.x0 : r.x1;
+    for (const z of [170, 178, 186, 194, 202, 210]) {
+      const y0 = z > r.pool ? r.bed : r.floor + 0.8;
+      g.box(0.7, course - y0, 1.3, { at: [xw - s * 0.35, (course + y0) / 2, z], color: PIER, layer: T.FREESTONE, col: z < r.pool, uvScale: 0.3, grad: 0.7, bevel: 0.04 });
+      g.box(0.95, 0.4, 1.6, { at: [xw - s * 0.47, course - 0.2, z], color: CAP, layer: T.FREESTONE, bevel: 0.05, ...N });
+      // the corbel that carries the crane rail
+      g.box(1.5, 0.5, 0.7, { at: [xw - s * 0.75, course + 0.45, z], color: PIER, layer: T.FREESTONE, bevel: 0.05, ...N });
+    }
+    g.box(0.34, 0.5, r.z1 - r.z0, { at: [xw - s * 0.17, course + 0.05, (r.z0 + r.z1) / 2], color: CAP, layer: T.FREESTONE, uvScale: 0.3, ...N });
+    // the crane rail, a riveted girder from end to end
+    g.box(0.36, 0.7, r.z1 - r.z0 - 0.4, { at: [xw - s * 1.25, course + 1.05, (r.z0 + r.z1) / 2], color: IRON, layer: T.METAL, ...N });
+    g.box(0.6, 0.08, r.z1 - r.z0 - 0.4, { at: [xw - s * 1.25, course + 1.44, (r.z0 + r.z1) / 2], color: 0x5a6066, layer: T.METAL, ...N });
+    // a gutter at the altar's foot
+    g.box(0.4, 0.014, r.pool - r.z0, { at: [xw - s * 1.62, r.floor + 0.007, (r.z0 + r.pool) / 2], color: 0x2c3033, layer: T.FLAT, ...N });
+    // shores left leaning in two bays: oak baulks against the wall
+    for (const [z, n] of [[182, 3], [198, 2]] as const) for (let i = 0; i < n; i++)
+      g.box(0.26, 5.4 - i * 0.5, 0.26, { at: [xw - s * (1.05 + i * 0.05), r.floor + 0.8 + (5.4 - i * 0.5) * 0.48, z + s * 0.6 + (i - 1) * 0.42], rot: [0, 0, s * (0.2 + i * 0.03)], color: i % 2 ? 0x7b6247 : OAK, layer: T.TIMBER, ...N });
+  }
+  // ---- joints in the floor, bay by bay
+  for (const z of [174, 182, 190]) g.box(r.x1 - r.x0 - 3.6, 0.012, 0.08, { at: [mid, r.floor + 0.006, z], color: 0x4a4e52, layer: T.FLAT, ...N });
+  // ---- the flooded end: the caisson gate between its jambs, holding the tide out
+  const gw = 17, gy0 = r.bed, gy1 = r.floor + 7.2, zf = r.z1 - 0.3;
+  g.box(gw, gy1 - gy0, 0.5, { at: [mid, (gy0 + gy1) / 2, zf], color: GATE, layer: T.METAL, uvScale: 0.35, ...N });
+  for (let x = -gw / 2 + 0.2; x <= gw / 2 - 0.1; x += 2.075) g.box(0.3, gy1 - gy0, 0.34, { at: [mid + x, (gy0 + gy1) / 2, zf - 0.38], color: RIB, layer: T.METAL, ...N });
+  for (const y of [r.water + 0.5, r.floor + 3.2, gy1 - 0.25]) g.box(gw, 0.36, 0.42, { at: [mid, y, zf - 0.42], color: RIB, layer: T.METAL, ...N });
+  // weed and rust below the old high-water line
+  g.box(gw - 0.4, 2.1, 0.06, { at: [mid, r.water + 1.9, zf - 0.27], color: SLIME, layer: T.ROCK, uvScale: 0.5, ...N });
+  for (const s of [-1, 1]) {
+    g.box(1.7, gy1 - gy0 + 1.2, 1.1, { at: [mid + s * (gw / 2 + 0.85), (gy0 + gy1 + 1.2) / 2, r.z1 - 0.55], color: PIER, layer: T.FREESTONE, uvScale: 0.3, grad: 0.7, bevel: 0.05, ...N });
+    // a valve wheel on each jamb, and the pipe it closes
+    g.torus(0.55, 0.06, 6, 16, { at: [mid + s * (gw / 2 + 0.85), r.floor + 2.2, r.z1 - 1.22], color: 0xa33c2c, layer: T.METAL, ...N });
+    for (let i = 0; i < 2; i++) g.box(1.06, 0.06, 0.06, { at: [mid + s * (gw / 2 + 0.85), r.floor + 2.2, r.z1 - 1.22], rot: [0, 0, (i * Math.PI) / 2 + 0.4], color: 0xa33c2c, layer: T.METAL, ...N });
+    g.cyl(0.2, 0.2, r.floor + 2.2 - r.bed, 10, { at: [mid + s * (gw / 2 + 0.85), (r.floor + 2.2 + r.bed) / 2, r.z1 - 1.18], color: IRON, layer: T.METAL, ...N });
+  }
+  g.box(gw + 5, 1.1, 1.2, { at: [mid, gy1 + 0.65, r.z1 - 0.6], color: CAP, layer: T.FREESTONE, uvScale: 0.3, bevel: 0.06, ...N });
+  // draught marks up the west jamb, from the water to the coping
+  for (let i = 0; i < 5; i++) {
+    const y = r.water + 1.0 + i * 1.5;
+    g.box(0.7, 0.07, 0.03, { at: [mid - gw / 2 - 0.85, y, r.z1 - 1.12], color: 0xe8e2cf, emit: 0.25, ...N });
+    g.push().translate(mid - gw / 2 - 0.85, y + 0.24, r.z1 - 1.11); g.rotateY(Math.PI); pixelText(g, String((i + 1) * 2), 0.07, { color: 0xe8e2cf, emit: 0.25 }); g.pop();
+  }
+  // ---- the roof: iron girders across, bay by bay
+  for (const z of [170, 178, 186, 194, 202, 210]) {
+    roof.box(r.x1 - r.x0, 1.0, 0.24, { at: [mid, top - 0.5, z], color: IRON, layer: T.METAL, ...N });
+    roof.box(r.x1 - r.x0, 0.1, 0.7, { at: [mid, top - 1.0, z], color: 0x4d5358, layer: T.METAL, ...N });
+  }
+  // ---- the travelling crane, parked over the keel blocks: two girders, end carriages, a crab and its hook
+  const cz = 188, cy = course + 1.48, span = r.x1 - r.x0 - 2.5;
+  for (const dz of [-0.9, 0.9]) {
+    g.box(span, 1.1, 0.34, { at: [mid, cy + 0.75, cz + dz], color: CRANE, layer: T.METAL, uvScale: 0.4, ...N });
+    g.box(span, 0.1, 0.6, { at: [mid, cy + 0.2, cz + dz], color: 0x8a6c22, layer: T.METAL, ...N });
+  }
+  for (const s of [-1, 1]) {
+    g.box(0.8, 0.9, 3.4, { at: [mid + s * span / 2, cy + 0.5, cz], color: IRON, layer: T.METAL, bevel: 0.05, ...N });
+    g.box(0.5, 0.36, 3.0, { at: [mid + s * (span / 2 - 0.6), cy + 1.1, cz], color: YEL, layer: T.STRIPE, ...N });
+  }
+  const tx = mid - 4;
+  g.box(2.2, 0.9, 2.3, { at: [tx, cy + 1.6, cz], color: IRON, layer: T.METAL, bevel: 0.06, ...N });
+  g.cyl(0.45, 0.45, 1.5, 12, { at: [tx, cy + 1.1, cz], rot: [0, 0, Math.PI / 2], color: 0x6a7076, layer: T.METAL, ...N });
+  for (const dx of [-0.22, 0.22]) g.box(0.05, 4.6, 0.05, { at: [tx + dx, cy - 1.5, cz], color: 0x8a8f94, layer: T.METAL, ...N });
+  g.box(0.7, 0.6, 0.36, { at: [tx, cy - 4.0, cz], color: YEL, layer: T.STRIPE, bevel: 0.05, ...N });
+  g.torus(0.26, 0.07, 6, 12, { at: [tx, cy - 4.6, cz], color: IRON, layer: T.METAL, ...N });
+  // ---- stores against the east altar, out of the way of the fight
+  for (const [x, z, n] of [[43.6, 177, 2], [43.7, 178.5, 1]] as const) for (let i = 0; i < n; i++) crate(g, 1.1, { x, y: r.floor + i * 1.1, z, ry: 0.1 + i * 0.35, alt: i === 1, col: true });
+  barrel(g, 0.95, { x: 43.7, y: r.floor, z: 175.4, col: true }); barrel(g, 0.9, { x: 12.5, y: r.floor, z: 176.6, col: true });
+  // a cool flood on the gate, so the far end reads from the door
+  addPool(X + mid, Y + r.floor + 5.5, r.z1 - 3.5, 0.55, 0.82, 0.92, 7, 14);
 }
 
 export function buildLocksShell(game: Game) {
