@@ -88,7 +88,7 @@ export class Game {
   paused = false;
   /** hold the screen black (interior transitions) */
   fadeHold = false;
-  zoneName = ''; zoneDanger = false; private zoneT = 0; private zoneKey = '';
+  zoneName = ''; zoneSub = ''; zoneDanger = false; private zoneT = 0; private zoneKey = '';
   /** true while inside a portal interior (vault / arena) */
   interior: string | null = null;
   audio: { play(name: string, o?: any): void; [k: string]: any } | null = null;
@@ -398,7 +398,7 @@ export class Game {
   setZone(key: string, name: string, sub: string, danger: boolean) {
     if (key === this.zoneKey) return;
     const first = this.zoneKey === '';
-    this.zoneKey = key; this.zoneName = name; this.zoneDanger = danger;
+    this.zoneKey = key; this.zoneName = name; this.zoneSub = sub; this.zoneDanger = danger;
     if (!first) this.state.events.emit('zone', { name, sub, danger });
     if (!this.state.d.flags['seen_' + key]) { this.state.d.flags['seen_' + key] = 1; this.state.touch(); }
     this.state.events.emit('reach', { place: key });
@@ -590,7 +590,12 @@ export class Game {
     this.cameraRig.endCine();
     this.cameraRig.snap(this.player.yaw + Math.PI, 0.16);
     this.started = true;
-    this.hud.banner('BRASSWICK', 'The Proving Yard', '');
+    // the place card names where the hero stands: a resumed save can be out in a band or on a course
+    if (!this.interior) {
+      this.zoneT = 0; this.updateZone(0);
+      if (this.zoneKey === 'town') this.hud.banner(this.zoneName, 'The Proving Yard', '');
+      else this.hud.banner(this.zoneName, this.zoneSub, this.zoneDanger ? 'danger' : '');
+    }
   }
   /**
    * Fade out, move the player somewhere (optionally into an interior), fade back in.
