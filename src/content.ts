@@ -2,6 +2,7 @@ import type { Game } from './game';
 import { startCamFade } from './systems/camfade';
 import { Coach } from './systems/coach';
 import { Guide } from './systems/guide';
+import { start as startEnding } from './systems/ending';
 import { loadFieldstone } from './world/fieldstone';
 import { loadCliffs, placeEscarpments } from './world/escarpment';
 import { loadPieces } from './world/pieces';
@@ -91,6 +92,8 @@ export async function startSystems(game: Game) {
   try { living?.start?.(game); } catch (e) { console.warn('start failed ./systems/living.ts', e); }
   // the Tally Book, then after hours (it pays through the book)
   for (const p of ['./systems/tally.ts', './systems/overtime/index.ts']) { const m = await opt(p); try { m?.start?.(game); } catch (e) { console.warn('start failed', p, e); } }
+  // the zone-complete card when Cratefall is handed in (it reads the book's counts)
+  try { startEnding(game); } catch (e) { console.warn('start failed ./systems/ending.ts', e); }
   // people and robots between the lens and the hero fade rather than block it
   startCamFade(game);
 }

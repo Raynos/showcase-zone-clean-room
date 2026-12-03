@@ -113,6 +113,8 @@ export const tallyPanel: PanelSpec = {
       if (!ot?.open) return `<div class="pn-empty"><div class="ei">${icon('moon', 40, 1.6)}</div><b>After hours</b><span>Break the Crate Titan, and Brask has more work: overtime at the vault and the arena, backhaul orders at the board, and the Long Shift at the gauntlet.</span></div>`;
       const ord = ot.orders, tr = ord.track();
       let h = '';
+      // Cratefall handed in: its zone-complete card, to see again
+      if (st.d.quests.q_titan?.state === 'done') h += `<div class="pn-row con tb-zc" data-a="zonecard"><div class="wi sm">${icon('trophy', 24)}</div><div class="grow"><b>Zone complete</b><small>See the Cratefall card and the run's numbers again</small></div><div class="go">${icon('chev', 16, 2.4)}</div></div>`;
       // backhaul
       h += `<div class="pn-sec">Backhaul orders<em>new in ${resetIn('day')}</em></div>`;
       if (!ord.clocked) h += `<div class="pn-note top">Clock in to take today's orders. Robots in an ordered band then fight at your level until its orders are met.</div><div class="pn-acts wide tb-clock">${btn(`${icon('board', 16)} Clock in for the day`, 'clock', '', 'pri glow')}</div>`;
@@ -191,6 +193,7 @@ export const tallyPanel: PanelSpec = {
         else if (a === 'goto') { tab = 'finds'; cat = v as View; g.sfx('ui_tab'); host.body.scrollTop = 0; render(); }
         else if (a === 'clock') { if (!O()?.orders.clockIn()) g.sfx('ui_deny'); render(); }
         else if (a === 'trade') { T().trade(v, atBram()); render(); }
+        else if (a === 'zonecard') (g as unknown as { ending?: { show(first?: boolean, over?: boolean): void } }).ending?.show(false, true);
       },
     };
   },

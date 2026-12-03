@@ -1,0 +1,66 @@
+/* The zone-complete card (ui/panels/ending.ts). It borrows the conversation's frameless sheet (the `dialog`
+   class: no head, no tabs, the body is the whole screen) and draws one bevelled card on the sheet's own
+   linen over the darkened scene, with the title's word, rule and line (panels.css) and stat discs
+   (components.css). */
+.pn > .pn-sheet.dialog.zc-sheet > .pn-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; }
+/* the hand-in's own headline would sit over the card's title: the card says it */
+#ui:has(.pn.on .pn-sheet.zc-sheet) > .s-banner { visibility: hidden; }
+
+.zc { min-height: 100%; display: grid; place-items: center; padding: calc(var(--sat) + 14px) calc(var(--sar) + 12px) calc(var(--sab) + 14px) calc(var(--sal) + 12px);
+  background: radial-gradient(ellipse 90% 70% at 50% 42%, rgba(8, 10, 14, .2), rgba(8, 10, 14, .7)); }
+.zc-card { --c: var(--cut-sheet); --bw: 2px; --rimg: var(--rim-warm); --faceg: linear-gradient(115deg, #24271cf2, #171a14f2 55%, #151912fa), var(--linen);
+  width: min(420px, 100%); padding: 22px 14px 14px; display: flex; flex-direction: column; gap: 14px;
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .7)); animation: zc-card .42s var(--ease) both; }
+.zc-card::after { content: ''; position: absolute; left: var(--cut-sheet); right: 2px; top: 2px; height: 2px; background: linear-gradient(90deg, var(--orange), var(--amber), transparent); }
+
+.zc-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.zc-kick { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-cap); font-weight: 800; letter-spacing: var(--track-wide); text-indent: var(--track-wide); text-transform: uppercase; color: var(--amber); text-shadow: var(--ts); }
+.zc .tt-word { font-size: clamp(40px, 12.5vw, 60px); line-height: 1.05; margin-top: 6px; }
+.zc .tt-rule { width: 86%; margin-top: 6px; }
+.zc .tt-sub { margin-top: 9px; font-size: 13px; letter-spacing: .3em; }
+.zc-line { margin: 10px 0 0; max-width: 30em; font-size: var(--fs-body); line-height: 1.4; color: var(--text-2); }
+.zc.first .zc-head > * { animation: zc-in .5s var(--ease) both; }
+.zc.first .zc-head > :nth-child(2) { animation-delay: .08s; } .zc.first .zc-head > :nth-child(3) { animation-delay: .16s; }
+.zc.first .zc-head > :nth-child(4), .zc.first .zc-head > :nth-child(5) { animation-delay: .24s; }
+
+.zc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.zc-st { --c: 8px; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 8px 7px 7px; animation: zc-in .34s var(--ease) both; animation-delay: calc(.3s + var(--i) * .11s); }
+.zc.first .zc-st { animation-delay: calc(.75s + var(--i) * .11s); }
+.zc-st b { display: block; font-size: 20px; font-weight: 800; line-height: 1.05; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); text-shadow: var(--ts); }
+.zc-st b em { font-size: 13px; color: var(--dim); }
+.zc-st small { display: block; margin-top: 2px; font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.zc-foot { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.zc-foot .pn-note { margin: 0; }
+.zc-foot .pn-btn { width: 100%; }
+.zc-foot .pn-btn kbd { margin-left: 4px; }
+
+@keyframes zc-card { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes zc-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* a phone on its side: the title on the left, the numbers and the button on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  .zc { padding-top: calc(var(--sat) + 8px); padding-bottom: calc(var(--sab) + 8px); }
+  .zc-card { width: min(800px, 100%); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); column-gap: 18px; row-gap: 10px; align-items: center; padding: 14px 14px 12px 16px; }
+  .zc-head { grid-column: 1; grid-row: 1 / span 2; }
+  .zc-stats { grid-column: 2; grid-row: 1; gap: 6px; }
+  .zc-foot { grid-column: 2; grid-row: 2; gap: 0; }
+  .zc-foot .pn-note { display: none; }
+  .zc .tt-word { font-size: clamp(28px, 5.2vw, 48px); }
+  .zc .tt-sub { font-size: 12px; }
+  .zc-line { font-size: var(--fs-sm); }
+  .zc-st { padding: 5px 8px 5px 6px; }
+  .zc-st b { font-size: 18px; }
+}
+/* a desktop: a wider card, the numbers four a row */
+@media (min-width: 900px) and (min-height: 600px) {
+  .zc-card { width: min(780px, 100%); padding: 30px 28px 24px; gap: 20px; }
+  .zc .tt-word { font-size: 78px; }
+  .zc .tt-sub { font-size: 15px; }
+  .zc-line { font-size: 16px; }
+  .zc-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .zc-st { padding: 10px 10px 10px 9px; }
+  .zc-st b { font-size: 23px; }
+  .zc-foot { align-items: center; }
+  .zc-foot .pn-btn { width: min(360px, 100%); }
+}
