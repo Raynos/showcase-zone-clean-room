@@ -2,12 +2,12 @@
 
 > Written by: Claude
 
-> **State:** a copy for this room, made from shard-showcase
-> `docs/graphics/REMASTER-MANUAL.md` at `a369236d`. Never edit it here:
-> fix the source and re-run its `room/room-copy.mjs`. This room's
-> starting point is `docs/REMASTER.md`. The audit and the research
-> notes this manual names (`reference/...`) are not in the room; they
-> are in `~/projects/games/wildshard/shard-showcase/docs/graphics/`.
+> **State:** a copy for this room, made from `docs/graphics/` on
+> shard-showcase's main at `7af215a5`. Never edit it here: fix the
+> source and re-run its `room/room-copy.mjs`. This room's starting
+> point is `docs/REMASTER.md`. The audit and every research note
+> this manual names are copied beside it, in `docs/` and
+> `docs/reference/`.
 
 Jake, 2026-12-02: *"I know deep down, there are so many techinques for
 making games look and feel amazing, with top tier AAA PS5 level
@@ -31,7 +31,7 @@ source when you build it.
 
 1. **Climb every ladder.** Each area of the look has a ladder from its
    cheap form to the form shipped console games use
-   (reference/max-ladders.md). Build the top
+   ([reference/max-ladders.md](reference/max-ladders.md)). Build the top
    rung a browser can reach. Stop below it only for a measured cost on
    the Full tier, in milliseconds, written in the room's look doc. Four
    things are out of reach in a browser today and are not attempted:
@@ -98,9 +98,15 @@ make everything obey it at full strength.
   (*Governors and warm-up*). Where tiers differ a technique says
   **Full** and **Phone**; with no tier line it is the same on every
   tier.
-- **Phone numbers** come through the engine's phone queue
-  (`node scripts/memory/iphone/phone-queue.mjs submit --
-  <script>`, meta `AGENTS.md`), with the device named beside every number. Jake is never asked to measure.
+- **Phone numbers** come through the engine's phone queue, run from
+  the engine checkout (`~/projects/games/wildshard/engine`) on the Mac
+  that holds the test phone: `node
+  src/scripts/memory/iphone/phone-queue.mjs submit -- <script>`. Name
+  the device beside every number. Jake is never asked to measure. A
+  session that cannot reach that checkout measures a 402×874 desktop
+  viewport instead, labels every such number "desktop viewport", and
+  leaves the phone fit (§6 step 7) open with one line in the look doc
+  saying a phone run is owed.
 - **Two names.** *The look doc* is the room's `docs/LOOK.md`. *The media
   set* is the room's `docs/media/`, shot by its own capture script.
 - **Jake's standing rules for looks:** *"Every seen m², full polish."*
@@ -181,7 +187,7 @@ per-pass timers on iOS and wide-range output. The rest of the left
 column also runs on that renderer's WebGL2 backend.
 
 Every name is a file in the installed `node_modules/three/examples/jsm/`
-(reference/threejs-ecosystem.md §1.5).
+([reference/threejs-ecosystem.md](reference/threejs-ecosystem.md) §1.5).
 "Port" means read that node file as the reference and write the pass
 yourself; Nacre proves a hand-written WebGL2 engine reaches those rungs.
 
@@ -206,7 +212,7 @@ environment map light every one of them; and the room still plays.
 
 List every pass of the Full frame and of the Phone frame in order, with
 each target's size and format
-(reference/max-ladders.md ends with both
+([reference/max-ladders.md](reference/max-ladders.md) ends with both
 lists). On a phone the cost is mostly the number of full-screen passes:
 merge them.
 
@@ -238,7 +244,7 @@ paints its bark at load; Zero Point Zero's grime is about 25 formulas; a
 tank was modelled part by part in code against photographs; Horizon
 Drive ships no model, texture or sound file at all. The toolbox, with
 formulas and starting values:
-reference/procedural-authoring.md.
+[reference/procedural-authoring.md](reference/procedural-authoring.md).
 
 **The asset loop.** For every asset, hero or scatter:
 
@@ -347,10 +353,10 @@ atmosphere model) to the strongest model.
 Each entry: the idea; where tiers differ, **Full**, the top rung, and
 **Phone**, the rung the phone holds; the check. Brackets point to
 evidence: *max* and *proc* are
-reference/max-ladders.md and
-reference/procedural-authoring.md
+[reference/max-ladders.md](reference/max-ladders.md) and
+[reference/procedural-authoring.md](reference/procedural-authoring.md)
 by section; a lowercase name is a file in
-reference/posts/; *games* and *three* are the other
+[reference/posts/](reference/posts/); *games* and *three* are the other
 two reference files.
 
 ### A. Direction: decide before building
@@ -959,21 +965,21 @@ remaster rebuilds them in code (§5).
 
 ## 11. Sources
 
-- *audit*: 2026-12-02-graphics-audit.md.
+- *audit*: [2026-12-02-graphics-audit.md](2026-12-02-graphics-audit.md).
   The rooms, the posts, the games, the gaps.
-- *max*: reference/max-ladders.md. Twenty
+- *max*: [reference/max-ladders.md](reference/max-ladders.md). Twenty
   ladders from cheap to maximum, the renderer question, and a full frame
   pass by pass.
 - *proc*:
-  reference/procedural-authoring.md.
+  [reference/procedural-authoring.md](reference/procedural-authoring.md).
   Every kind of asset made in code: formulas, starting values, costs,
   failure looks.
-- *posts*: reference/x-demos.md indexes the 22
+- *posts*: [reference/x-demos.md](reference/x-demos.md) indexes the 22
   post files in `reference/posts/`.
-- *games*: reference/reference-games.md.
+- *games*: [reference/reference-games.md](reference/reference-games.md).
   The seven games and the craft talks.
 - *three*:
-  reference/threejs-ecosystem.md. What
+  [reference/threejs-ecosystem.md](reference/threejs-ecosystem.md). What
   three 0.187 ships, the libraries, measured phone numbers.
 
 Outside sources worth reading in full before the matching group:
