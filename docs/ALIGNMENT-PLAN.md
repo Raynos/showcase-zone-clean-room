@@ -6,9 +6,9 @@ the two zone reviews (`REVIEW-R1.md`, `REVIEW-R2.md`) and the round-two
 build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
-**State:** 2026-12-02. Done: rows 2, 8 and 10. Partial: rows 1 and 7.
-In hand: rows 3 and 4 (colliders, stale state), 13 and 14 (ending,
-supply drops), and row 9 (skyline). Rows 15 and 16 wait for a yes.
+**State:** 2026-12-02. Done: rows 2, 8, 9, 10, 13 and 14. Partial:
+rows 1 and 7. In hand: rows 3 and 4 (colliders, stale state), row 5
+(phone HUD) and the remaster's stage 0. Rows 15 and 16 wait for a yes.
 
 ## How to work
 
@@ -132,8 +132,22 @@ it paid off, and carry on by judgment where a step fails.
 13. **An ending that lands.** Handing in Cratefall plays a zone-complete
     card with fanfare and the run's numbers, with Rook standing clear
     of Brask.
+    **Done, 2026-12-02** (`0a38d6b`, `030a78a`). Collecting Cratefall
+    plays a full-screen zone-complete card: the victory sting and
+    music, and eight numbers read from the save. It shows once and can
+    be replayed from the Tally Book. Talking to anyone now stands the
+    hero 2.3 m clear, and a closing shot shows Rook and Brask apart.
+    Checked on a staged end-of-quest save at 402 × 874, 874 × 402 and
+    1440 × 900 (`media/alignment/ending-card-402.jpg`). Not checked: a
+    hand-in at the end of a real full run, and how it sounds.
 14. **Supply drops in reach.** A drop lands in the band the player is
     in, so a fresh player reaches the first one.
+    **Done, 2026-12-02** (`ef1eec2`). A drop lands 40 to 90 m from the
+    player in the band they stand in, on open ground, and the first
+    comes within about 15 s of entering the bands at level 2. From a
+    fresh save: announced 49 s after level 2, landed 56 m away, opened
+    and paid out (`media/alignment/supply-drop-402.jpg`). In the Arc
+    Field some land closer, 5 to 31 m, for lack of open ground.
 
 ## 4. Bigger builds, the owner's pick
 
