@@ -47,8 +47,13 @@ export function mixHex(a: number, b: number, t: number): number {
 // A bed breaks along two sets of joints. Its crown is a sloping weathered
 // surface and its lower face runs below grade. Neighbouring blocks share a dip.
 const jointBlocks: THREE.BufferGeometry[] = [];
-export function jointBlock(variant: number) {
-  if (jointBlocks[variant]) return jointBlocks[variant];
+/**
+ * `weathered`: for a block metres across, seen from far. Its faces keep their planes but turn into one another:
+ * a block that size with knife edges is a pebble enlarged, and from across a valley it reads as a mesh.
+ */
+export function jointBlock(variant: number, weathered = false) {
+  const slot = variant + (weathered ? 64 : 0);
+  if (jointBlocks[slot]) return jointBlocks[slot];
   const rng = new Rng(8913 + 31 * variant);
   const w = rng.range(.61,.90), nose = rng.range(.21,.48), dip = rng.range(-.25,.22);
   const ends = [[-1,-w+.22],[-.81,-w],[.40,-w-.06],[.86,-w+.10],[1,-.18],
@@ -73,9 +78,18 @@ export function jointBlock(variant: number) {
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setIndex(indices);
+  if (weathered) geo.computeVertexNormals();
   const flat=geo.toNonIndexed();
+  const round = weathered ? Float32Array.from(flat.getAttribute('normal').array) : null;
   flat.computeVertexNormals(); geo.dispose();
-  return jointBlocks[variant]=flat;
+  if (round) {
+    const n = flat.getAttribute('normal') as THREE.BufferAttribute;
+    for (let i = 0; i < n.count; i++) {
+      const x = n.getX(i) * .4 + round[i*3] * .6, y = n.getY(i) * .4 + round[i*3+1] * .6, z = n.getZ(i) * .4 + round[i*3+2] * .6, l = Math.hypot(x, y, z) || 1;
+      n.setXYZ(i, x / l, y / l, z / l);
+    }
+  }
+  return jointBlocks[slot]=flat;
 }
 
 export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
@@ -86,7 +100,7 @@ export function crag(g: Geo, r: Rng, s = 1, color: number = 0x999689) {
     // broken along its joints into blocks a few metres long, with part of a second course set back on top.
     const L = s * r.range(2.0, 2.6), tall = s * r.range(.85, 1.15), deep = s * r.range(.8, 1.05);
     const put = (u: number, y: number, w: number, h: number, d: number, back: number) =>
-      g.add(jointBlock(r.int(0,15)),{at:[u,y-s*.13,-back],rot:[dip+r.range(-.05,.05),yaw+r.range(-.16,.16),r.range(-.05,.05)],
+      g.add(jointBlock(r.int(0,15),true),{at:[u,y-s*.13,-back],rot:[dip+r.range(-.05,.05),yaw+r.range(-.16,.16),r.range(-.05,.05)],
         color:mixHex(color,r.next()<.5?0x82796d:0xabab99,r.range(.1,.32)),grad:.78,col:'none'},new THREE.Vector3(w,h,d));
     for (let u = -L / 2; u < L / 2 - 1.2;) {
       const w = Math.min(L / 2 - u, r.range(2.6, 5.2));

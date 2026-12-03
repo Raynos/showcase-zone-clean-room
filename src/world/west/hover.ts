@@ -50,12 +50,19 @@ function bankDressing(g: Geo, r2: number, r3: number, H: number) {
   }
   // the boards themselves, each its own length of timber running up the bank: no two weathered alike, a new
   // pale one here and there where one was replaced, and the gaps between them opening toward the foot
-  const BOARD = [0x9c7c5c, 0xa48361, 0x8f7152, 0xab8a68, 0x977657, 0x886c50], M = N * 9;
+  const BOARD = [0x9c7c5c, 0xa48361, 0x8f7152, 0xab8a68, 0x977657, 0x886c50], WORN = [0xc9b08c, 0xbfa582, 0xd2ba97, 0xb89d7a], M = N * 9;
   for (let i = 0; i < M; i++) {
     if (i % 9 === 0) continue;                                               // a batten lies here
     const a = (i / M) * PI * 2, fresh = hash(i, 21) < 0.06, old = hash(i, 22) < 0.1;
-    lay(a, 0.5, (r2 * PI * 2) / M - 0.012, L - 0.05 - 0.05 * hash(i, 23), 0.012,
-      { color: fresh ? 0xc4a57c : old ? 0x77604a : BOARD[Math.floor(hash(i, 24) * BOARD.length)], layer: T.TIMBER, uvScale: 0.5 });
+    // (no board runs the whole bank: each is two or three lengths butted end to end, the joints staggered, and
+    // the top length, which every rider crosses, is scuffed pale)
+    const w = (r2 * PI * 2) / M - 0.012, base = fresh ? 0xc4a57c : old ? 0x77604a : BOARD[Math.floor(hash(i, 24) * BOARD.length)];
+    const j1 = 0.13 + 0.09 * hash(i, 25), j2 = hash(i, 26) < 0.6 ? 0.45 + 0.3 * hash(i, 27) : 1;
+    const piece = (t0: number, t1: number, color: number, k: number) =>
+      lay(a, (t0 + t1) / 2, w, (t1 - t0) * (L - 0.05) - 0.014, 0.012, { color, layer: T.TIMBER, uvScale: 0.42 + 0.22 * hash(i, 28 + k) });
+    piece(0, j1, WORN[Math.floor(hash(i, 29) * WORN.length)], 0);
+    piece(j1, j2, base, 1);
+    if (j2 < 1) piece(j2, 1, hash(i, 30) < 0.5 ? base : BOARD[Math.floor(hash(i, 31) * BOARD.length)], 2);
   }
   // a steel coping over the board ends at the deck's edge, bright where every board has crossed it
   g.torus(r2 + 0.02, 0.055, 6, 66, { at: [0, H + 0.015, 0], rot: [PI / 2, 0, 0], color: 0xa4a7a6, layer: T.METAL });

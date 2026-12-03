@@ -67,7 +67,7 @@ export function build(game: Game) {
         // depth, here and there one fallen away, and a second course set back on top of some of them
         const put = (u: number, y: number, w: number, h: number, d: number, back: number) => {
           size.set(w, h, d);
-          g.add(jointBlock(r.int(0, 15)), {
+          g.add(jointBlock(r.int(0, 15), true), {
             at: [u, y, -back], rot: [dip + r.range(-0.04, 0.04), r.range(-0.16, 0.16), r.range(-0.04, 0.04)],
             color: mixHex(r.pick(STONE), 0x62676e, r.range(0, 0.34)), grad: 0.72, col: 'none',
           }, size);

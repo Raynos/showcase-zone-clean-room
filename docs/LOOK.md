@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); sixty-three experiments by judgment |
-| 6. Blind critic | sixteen rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); sixty-six experiments by judgment |
+| 6. Blind critic | seventeen rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -142,6 +142,9 @@ phone size without being told where to look.
 | 61 | A chamber that is not a mirror (critic round 15, item 5) | The logic chamber's plates and regulator are the puzzle and stay where they are; everything else was mirrored about the door. The works now stand on the west (a gear train by the door, the air main crossing under the vault from its receiver) and the examiners keep the east (their tally slate, benches, a hoist with a spare band); the next chamber's name is lettered east of the door, where the regulator does not stand in front of it. The chamber's gears had also been laid flat by a second turn and showed as dashes on the wall; they stand upright now (`src/world/vault.ts`). | Yes. No half of the frame repeats the other (`media/remaster/chamber-one-sided-before-after.jpg`). The player, regulator and door are still in one line: that is the room's plan. |
 | 62 | A brim's shadow is the hat's, not the sky's (critic round 16, item 1) | The shade under a brimmed hat was a cool blue-grey that stopped at the brow, so the forehead went grey and the sockets stayed as bright as the cheeks. It is now warm and dark, deepest across the brow and sockets and fading out down the cheeks (`src/gfx/models.ts`). | Partly. Odell's brow and sockets are darker than his cheeks (`media/remaster/brim-shadow-before-after.jpg`). It is a fixed shade under the hat, not a shadow cast by the sun. Every brimmed hat changed. |
 | 63 | The combat chamber's far wall (critic round 16, item 5) | The long walls were already different but stand out of a phone's frame; what the frame holds was a mirror. West of the door three bucklers now hang over crossed drill spears; east of it the next chamber's name and the bout bell; and the last champion's colour hangs from the vault off the pit's axis (`src/world/vault.ts`). Nothing stands on the floor: the fight keeps all of it. | Yes. The two halves of the frame differ (`media/remaster/combat-wall-before-after.jpg`). The ring, the pit and the door are still in one line: that is the room's plan. |
+| 64 | A gaze that can be read (critic round 17, item 1) | The critic said Odell stared past the camera. Enlarged, his irises were on it: what failed was that his lids sat so low the eyes were slits, and a gaze through slits cannot be read at phone size. A face attending to someone now opens its eyes a little instead of narrowing them; the head's cock and its offset from the viewer (59) are a third smaller; the one-sided smile is gentler; and the lips press shut at rest, so no row of teeth shows along the seam (`src/entities/humanoid/rig.ts`). | Partly. The irises and whites show and he looks at the viewer (`media/remaster/open-gaze-before-after.jpg`). The eyes are still small in a wide face: that is the model. |
+| 65 | Boards in lengths, worn at the lip (critic round 17, item 4) | Each board of 57 ran the whole bank, so one grain streak ran from coping to ground. Each is now two or three lengths butted end to end with the joints staggered, and the top length, which every rider crosses, is scuffed pale (`src/world/west/hover.ts`). | Yes. The bank reads as carpentry with a worn lip (`media/remaster/board-lengths-before-after.jpg`). About 400 more boxes in the park; not measured on a phone. |
+| 66 | Weathered edges on big rock (critic round 17, item 5) | The rock block model is flat-shaded: right for a stone a hand across, wrong for one 5 m long seen across a valley, where each face is a plane with a knife edge. Blocks of the outcrops and of the large crags now turn their faces into one another (normals 60% rounded) (`src/world/flora.ts`, `src/world/strata.ts`). | Partly. The beds read as rounded stone, not cut planes (`media/remaster/weathered-blocks-before-after.jpg`). The mountain's own long straight ridge lines are untouched. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -553,6 +556,34 @@ gaze.
 Acted on: 1 (experiment 62) and 5 (experiment 63). Items 2, 3 and 4
 are where the camera stands; left.
 Step 6 is not passed.
+
+### Blind critic, round 17 (2026-12-03)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+62 and 63. Three of its five are on the hunt list.
+
+| # | Frame | What it saw | On the list |
+|---|---|---|---|
+| 1 | Odell close-up | Eyes past the camera; a mouth frozen mid-word | Yes, doll eyes |
+| 2 | Crate Fields fight | The warning ring outweighs the robot | No |
+| 3 | First frame | Uprights and a tripod across the mesa | No |
+| 4 | Board park bowl | One grain streak from coping to ground | Yes, one noise |
+| 5 | Slagworks floor | Sharp planes on the upper-right slope | Yes, facets |
+
+Best two, a seventeenth time: the storm beacon and the town gate at
+night.
+
+What moved: both vault chambers and the brim's shade are off the
+list. Odell, the bowl and the Slagworks' slope are back on it, each
+for a narrower fault than the round before.
+Acted on: 1 (experiment 64), 4 (experiment 65) and 5 (experiment 66).
+Items 2 and 3 are where the camera stands; left.
+Step 6 is not passed.
+
+The same three frames (the close-up, the bowl, the Slagworks floor)
+have carried the hunt-list items in rounds 13 to 17. Each fix takes
+the named fault away and the next critic names a finer one in the
+same frame.
 
 ### Draw cost against the baseline (2026-12-02)
 

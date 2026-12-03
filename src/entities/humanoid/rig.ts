@@ -563,14 +563,14 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         head.updateWorldMatrix(true, false);
         _inv.copy(head.matrixWorld).invert();
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
-        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8) + 0.1 * (browSkew >= 0 ? -1 : 1);
+        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8) + 0.05 * (browSkew >= 0 ? -1 : 1);
         headAim = headAimOn ? headAim + (want - headAim) * Math.min(1, dt * 6) : want;
         headAimOn = true;
       } else { headAim *= Math.max(0, 1 - dt * 6); headAimOn = false; }
       if (Math.abs(headAim) > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimY, headAim));
       // (nobody listens with a level head square to the other: it is cocked a little to one side, a shade off the
       // line between them, and it does not hold still)
-      if (attend > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimZ, attend * (browSkew >= 0 ? 1 : -1) * (0.085 + 0.02 * Math.sin(time * 0.7 + phase))));
+      if (attend > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimZ, attend * (browSkew >= 0 ? 1 : -1) * (0.06 + 0.015 * Math.sin(time * 0.7 + phase))));
       for (let s = 0; s < 2; s++) {
         // arm, in chest space
         _sh.copy(shoulder[s]);
@@ -767,11 +767,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const k = s === L ? 1 : -1;
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
-        // (no two lids rest alike, and a face attending to someone near lets them down a little)
+        // (no two lids rest alike, and a face attending to someone opens them a little: a gaze through slits
+        // cannot be read from across a counter)
         // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
         const squint = attend * (k * lean > 0 ? 1 : 0.25);
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.018 + attend * 0.03);
-        lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.05) - ep * 0.3;
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.01 - attend * 0.05);
+        lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.02) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 - attend * 0.09 * (k * lean > 0 ? 1.9 : 0.6)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
@@ -782,11 +783,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
       const open = talk * chatter + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
-      jaw.rotation.x = open * 0.108 + effort * 0.03;
+      // (a mouth at rest in company is shut on purpose: the lips press, and no teeth show along the seam)
+      jaw.rotation.x = open * 0.108 + effort * 0.03 - attend * (1 - Math.min(1, open * 8)) * 0.016;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0016;
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0046 : 0.0008);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.003 : 0.0016);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 
