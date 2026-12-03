@@ -4,6 +4,7 @@ import { Geo, type PrimOpts } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import { PAL } from './layout';
 import { hasPiece, piece } from './pieces';
+import { TRACK, letter } from './lettering';
 
 /**
  * Reusable prop builders. Every function draws at the origin of the Geo's current transform
@@ -169,18 +170,34 @@ function pixelRows(g: Geo, rows: string[], cell: number, x0: number, yTop: numbe
     }
   }
 }
-/** Block-letter text in the XY plane facing +Z, centred on the origin. Returns width in metres. */
+const _ls = new THREE.Vector3();
+/**
+ * Raised sign lettering in the XY plane facing +Z, centred on the origin, set in the yard's one
+ * family of drawn capitals (`lettering.ts`). `cell` is a fifth of the cap height. Returns the width
+ * in metres: the measure the boards were cut to, which the word is condensed to fit when it runs
+ * long. (The name is from when the letters were blocks on a 3 x 5 grid.)
+ */
 export function pixelText(g: Geo, text: string, cell: number, o: { color: number; emit?: number; layer?: number; depth?: number }): number {
-  const glyphs = text.toUpperCase().split('').map((ch) => FONT[ch] ?? FONT[' ']);
+  const chars = text.toUpperCase().split('');
   let total = 0;
-  for (const gl of glyphs) total += (gl[0].length + 1) * cell;
+  for (const ch of chars) total += ((FONT[ch] ?? FONT[' '])[0].length + 1) * cell;
   total -= cell;
-  let x = -total / 2;
+  const cap = 5 * cell, depth = o.depth ?? cell * 0.5;
+  const set = chars.map((ch) => letter(ch) ?? letter(' ')!);
+  let natural = TRACK * cap * (set.length - 1);
+  for (const l of set) natural += l.w * cap;
+  const sx = Math.min(1, total / natural);
+  let x = -natural * sx / 2;
+  const opts = { color: o.color, emit: o.emit ?? 0, layer: o.layer ?? T.FLAT, col: 'none' as const, uv: 'fit' as const };
   // one primitive per word, so the distance LOD keeps or drops the word, never single strokes
   g.group(() => {
-    for (const gl of glyphs) {
-      pixelRows(g, gl, cell, x, 2.5 * cell, o.depth ?? cell * 0.5, o);
-      x += (gl[0].length + 1) * cell;
+    for (const l of set) {
+      if (l.geo) {
+        g.push().translate(x, -cap / 2, 0);
+        g.add(l.geo, opts, _ls.set(cap * sx, cap, depth));
+        g.pop();
+      }
+      x += (l.w + TRACK) * cap * sx;
     }
   });
   return total;

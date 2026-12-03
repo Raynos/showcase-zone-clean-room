@@ -80,6 +80,7 @@ phone size without being told where to look.
 | # | Technique (manual) | What was tried | Paid off? |
 |---|---|---|---|
 | 1 | Low sun (3) | Midday sun 59° down to 41°, frames 02, 08, 11 | No. 02 and 08 could not be told apart; 11's foreground fell into one flat brown shade. Reverted. The lever is the shade's colour and the forms, not the sun's height. |
+| 2 | Words on signs (somebody chose) | Every wall and board word set in one family of drawn capitals, `src/world/lettering.ts`, in place of 3 × 5 block letters; frames 02, 06, 08 | Yes, at a glance: `media/remaster/signs-before-after.jpg`. All 96 signs changed through the one helper. |
 
 ## The rules
 

@@ -89,6 +89,10 @@ it paid off, and carry on by judgment where a step fails.
    Done when: the skyline shifts with the camera from the town wall.
 10. **Signs.** Words sit on sign objects. No pixel lettering painted on
     walls, in town, at the Rock or in the vault.
+    **Done, 2026-12-02.** All 96 signs are set in one family of drawn
+    capitals (`src/world/lettering.ts`), through the one helper every
+    sign already used. Paid off: `media/remaster/signs-before-after.jpg`.
+    The 7 × 7 block icons beside some words are still blocks.
 11. **Night in the west.** The courses keep their shapes and colours
     after dark, and the town's warm light carries into the palette.
     Done when: the physics yard and the riding course read as two
