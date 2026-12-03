@@ -36,7 +36,7 @@ export function showTitle(host: Host, root: HTMLElement): Promise<void> {
         ${has ? `${saveCard(host)}<div class="tt-btn pri" data-t="go"><b>Continue</b><small>${where(host)}</small></div>
           <div class="tt-row"><div class="tt-btn" data-t="new"><b>New game</b></div><div class="tt-btn" data-t="set">${icon('gear', 16)}<b>Settings</b></div></div>
           <div class="tt-btn ghost" data-t="view"><b>${st.d.settings.view === 'first' ? 'First person' : 'Third person'}</b><small>View · ${tap} to switch</small></div>`
-          : `<div class="tt-btn pri" data-t="go"><b>Enter Brasswick</b><small>Meet Yardmaster Odell at the east gate</small></div>
+          : `<div class="tt-btn pri" data-t="go"><b>Enter Brasswick</b><small>Yardmaster Odell waits in the square</small></div>
         <div class="tt-btn ghost" data-t="set">${icon('gear', 16)}<b>Settings</b></div>
         <div class="tt-btn ghost" data-t="view"><b>${st.d.settings.view === 'first' ? 'First person' : 'Third person'}</b><small>View · ${tap} to switch</small></div>
         <div class="tt-tap">${g.input.isTouch ? 'Tap' : 'Click'} to start</div>`}
