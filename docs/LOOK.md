@@ -761,6 +761,16 @@ camera stands: the fight's ring and bar, the bowl's near wall, the
 uprights across the first frame.
 Step 6 is not passed.
 
+**The other stills, after experiment 77.** The rock changes were
+judged on five views. The fourteen stills no critic sees (town
+square, market street, blast wall gate, pallet docks, Slagworks at
+dusk, Rivet Row, arc field, night-shift fields, rock lookout, riding
+course, zipline, vault warden, gauntlet, titan) were shot again and
+set beside the accepted ones. Nothing is broken. Two differ in their
+rock: the cliff behind the riding course has lost its dark beds and
+is a plain banded face, and the Slagworks mountain at dusk shows its
+ledges.
+
 ### Draw cost against the baseline (2026-12-02)
 
 Step 7 needs a phone and none was used. What can be said from a
@@ -783,7 +793,7 @@ Draw calls held (three more at most), triangles rose 1 to 4 per cent
 and no shader program was added. This says the round did not add
 cost; it does not say the game holds 60 fps on a phone.
 
-**Measured again after experiments 47 to 79 (2026-12-03, `b267ce8`).**
+**Measured again after the night's experiments (2026-12-03, `b267ce8`).**
 The same method and frames, the current build alone, set against the
 baseline numbers above.
 
