@@ -25,7 +25,7 @@ import { TRACK } from './kitB';
  */
 const IRON = 0x30353d;
 /** the pool one flood mast throws: its strength (a street lantern is 0.6), how far into the yard it is centred, its radius, the height it is baked from */
-const THROW = 40, INTO = 9, REACH = 34, FROM = 14;
+const THROW = 24, INTO = 9, REACH = 34, FROM = 14;
 const _c = new THREE.Color();
 
 /** A flood mast at the builder's origin, its heads facing +Z and tipped down at the yard. */

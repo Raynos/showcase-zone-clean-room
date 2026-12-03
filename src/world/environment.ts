@@ -47,7 +47,7 @@ export const GRADE = {
   liftDay: [0.62, 0.66, 0.69, 0.045], liftNight: [0.3, 0.55, 1.0, 0.1], liftIn: [0.42, 0.6, 1.0, 0.09],
   expDay: 1.1, expNight: 0.9, vibDay: 0.09, vibNight: 0.3, satDay: 0.98, satNight: 1.05, conDay: 1.06, conNight: 1.04,
   /** baked lamp light: gain by day, after dark and indoors */
-  lampDay: 0.3, lampNight: 0.85, lampIn: 1.2,
+  lampDay: 0.3, lampNight: 1.5, lampIn: 1.2,
   /** floor gloss after dark, indoors and in the Slagworks (hosed down, never dry); rain is its own term */
   sheenNight: 0.85, sheenIn: 1, sheenSlag: 0.8, streak: 1.0,
   /** how much of the ground stands in puddles: after dark (dew), in the Slagworks, indoors, in full rain */
