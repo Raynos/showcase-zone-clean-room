@@ -28,7 +28,7 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
    *  any other robot shows a thin health bar once it is in the fight and nothing before. */
   focus?: boolean }
 interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw?: number }
-export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount'
+export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
 /** One button of the action bar, as combat describes it (docs/COMBAT.md, "Combat to HUD interface"). */
@@ -75,6 +75,8 @@ const ACT: Record<ActionId, ActSpec> = {
   swap: { btn: 'swap', cls: 'chip swp', key: 'F' },
   target: { btn: 'target', cls: '', key: 'Tab' },
   mount: { btn: 'mount', cls: 'chip', key: 'X' },
+  // the hoverboard call: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
+  board: { btn: 'board', cls: 'chip', key: 'Z' },
   // main fire is the attack input to combat; the other thumb's fire, aim and reload are their own
   fire: { btn: 'attack', cls: 'atk', key: 'LMB' },
   fire2: { btn: 'fire2', cls: 'f2', key: '' },
@@ -789,7 +791,10 @@ export class Hud {
     const kit = this.actBase.kit, kits = st.count('kit');
     if (kits > 0) out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
     const mo = this.actOver.mount, live = !!mo && mo.n >= this.actFrame;
-    if (live && !mo!.hidden) out.push({ id: 'mount', icon: mo!.icon ?? 'horse', label: this.riding !== 'none' ? (this.riding === 'board' ? 'Stow' : 'Dismount') : mo!.icon === 'board' ? 'Board' : 'Mount', off: !!mo!.off, run: tap('mount') });
+    if (live && !mo!.hidden) out.push({ id: 'mount', icon: mo!.icon ?? 'horse', label: this.riding !== 'none' ? (this.riding === 'board' ? 'Step off' : 'Dismount') : mo!.icon === 'board' ? 'Board' : 'Mount', off: !!mo!.off, run: tap('mount') });
+    // the hoverboard, as a second entry beside the horse once both can be called
+    const bo = this.actOver.board;
+    if (bo && bo.n >= this.actFrame && !bo.hidden && this.riding !== 'board' && !(live && !mo!.hidden && mo!.icon === 'board')) out.push({ id: 'board', icon: 'board', label: 'Board', off: !!bo.off, run: tap('board') });
     if (this.chatApi) {
       out.push({ id: 'emote', icon: 'wave', label: 'Emote', run: () => this.chatApi!.emotes() });
       out.push({ id: 'chat', icon: 'chat', label: 'Chat', run: () => { this.chatApi!.open(); } });
@@ -912,6 +917,7 @@ export class Hud {
       }
       if (o) {
         if (id === 'mount' && !b && !o.hidden) { t.state = 'ready'; t.icon = 'horse'; t.label = 'Mount'; }
+        if (id === 'board' && !b && !o.hidden) { t.state = 'ready'; t.icon = 'board'; t.label = 'Hoverboard'; }
         if (o.hidden) t.state = 'hidden';
         else if (t.state !== 'hidden') {
           if (o.icon) { if (o.icon !== t.icon && id !== 'mount') { t.label = ''; t.state = 'ready'; } t.icon = o.icon; if (id === 'mount') t.label = o.icon === 'board' ? 'Board' : 'Mount'; }

@@ -1,7 +1,8 @@
 /**
  * Hoverboard Park: kickers and landers, a halfpipe, a bowl, a fun box and five grind rails on a
  * concrete slab. Grab a board from the rack; the session console runs a 60 s score attack
- * (course id `hover`, best score in state.d.pbs.hover_score).
+ * (course id `hover`, best score in state.d.pbs.hover_score). Finishing a session earns the board
+ * (flag `board_call`): from then on it can be called from the HUD anywhere outdoors.
  */
 import * as THREE from 'three';
 import { ASHLAR, BRASS, CHALK, IRON, OAK, OXIDE, VERDIGRIS, millStack, stoneArch } from './millwork';
@@ -280,6 +281,10 @@ export function start(game: Game) {
     g.sfx(isPb ? 'course_pb' : 'course_finish');
     if (isPb) g.fx.levelUp(g.player.pos);
     if (!st.flag('course_hover') && score > 0) { st.setFlag('course_hover'); st.addXp(60 + 20 * st.d.level); st.addScrip(40); }
+    if (!st.flag('board_call')) {
+      st.setFlag('board_call'); st.save();
+      g.hud.toast('Hoverboard earned', 'good', g.hud.layout?.form !== 'desktop' ? 'Call it anywhere outdoors from the quick wheel' : 'Call it anywhere outdoors with Z', 'board');
+    }
     st.events.emit('course', { id: 'hover', time: SESSION, pb: isPb });
   };
   const beginSession = () => {
@@ -316,7 +321,8 @@ export function start(game: Game) {
     id: 'hover',
     cancel: (silent = false) => endSession(true, silent),
     update: (dt: number) => {
-      if (g.player.mode?.name !== 'board') {
+      // tricks and scoring stay in the park: stepping off or riding out through the gate ends the session
+      if (g.player.mode?.name !== 'board' || !B.mounts?.boardInPark()) {
         endSession(true); return;
       }
       // a play clock (systems/playclock.ts): it waits out a cutscene, a conversation or Settings

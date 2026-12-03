@@ -19,9 +19,11 @@ export const hdr = (hex: number, k: number) => new THREE.Color(hex).multiplyScal
 export type MountState = 'none' | 'horse' | 'board';
 export interface MountApi {
   state(): MountState;
-  /** put the player on a hoverboard (park only) */
+  /** put the player on a hoverboard (the rack, a session, or a call from the HUD) */
   rideBoard(): boolean;
   stowBoard(silent?: boolean): void;
+  /** true while the board rides the park's own surfaces (tricks, rails, scoring); false out on open ground */
+  boardInPark(): boolean;
   /** bring the horse to the player and mount up */
   callHorse(fromX?: number, fromZ?: number): boolean;
   dismount(): void;
@@ -221,6 +223,11 @@ export const PARK = (() => {
   };
 })();
 
+/** Inside the park's rideable rectangle, where the board rides the park's own height field. */
+export function inPark(x: number, z: number): boolean {
+  const P = PARK;
+  return x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1;
+}
 function local(f: Feat, x: number, z: number, out: [number, number]) {
   const dx = x - f.cx, dz = z - f.cz;
   out[0] = dx * f.c - dz * f.s; out[1] = dx * f.s + dz * f.c;

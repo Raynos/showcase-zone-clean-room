@@ -1,12 +1,19 @@
 /**
- * Mounts: the loaner horse and the park hoverboard.
+ * Mounts: the loaner horse and the hoverboard.
  *
  *  - Horse ('ride'): weighty gaits, wide turns at speed, a gathered jump. Uses the player capsule
  *    (moveBy) so it collides with the world. Summoned with the HUD mount button once the
  *    Stablemaster hands over the whistle (flag `horse_whistle`), or borrowed via
  *    game.hooks.borrowHorse().
- *  - Hoverboard ('board'): momentum physics on the park's analytic height field (kitB.PARK), so
- *    ramps and transitions never snag. Ollies, grinds, air tricks, combos, bails.
+ *  - Hoverboard ('board'), two ways of riding it:
+ *    - in the park: momentum physics on the park's analytic height field (kitB.PARK), so ramps and
+ *      transitions never snag. Ollies, grinds, air tricks, combos, bails, the scored session.
+ *    - out on open ground (anywhere outdoors): the same carve-and-carry feel, ridden on the player
+ *      capsule (moveBy) like the horse, so it follows the terrain and collides with the world. An
+ *      ollie, no tricks. Called from the HUD once a Trick Session has been finished (flag
+ *      `board_call`, or an old save's `course_hover`).
+ *  - Neither mount fights: attack, skills and shots are swallowed in the saddle and on the deck,
+ *    and a hit in combat knocks the rider off either. Neither goes indoors (game.interior).
  */
 import * as THREE from 'three';
 import { angleDiff, clamp, clamp01, damp, dampAngle, lerp, rand } from '../../core/util';
@@ -17,7 +24,8 @@ import type { Game, System } from '../../game';
 import { SP } from '../../gfx/fx';
 import type { Interactable } from '../../systems/interact';
 import { PAL } from '../layout';
-import { B, HORSE_HOME, PARK, type Feat, type MountApi, type MountState, type Rail, parkH, parkN } from './kitB';
+import type { Btn } from '../../core/input';
+import { B, HORSE_HOME, PARK, type Feat, type MountApi, type MountState, type Rail, inPark, parkH, parkN } from './kitB';
 
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3();
 const _n = new THREE.Vector3(), _n2 = new THREE.Vector3(), _a = new THREE.Vector3(), _dir = new THREE.Vector3(), _x = new THREE.Vector3();
@@ -28,6 +36,11 @@ const CENTER_Y = 0.86; // capsule centre above the feet (player.ts)
 const HOV = 0.36;      // deck height above the surface
 const BG = 19;         // gravity along a surface
 const AG = 14;         // gravity in the air: a hoverboard floats a little, which is what makes tricks land
+const OPEN_G = 12;     // open ground: a hill's pull along the slope (gentler than the park's walls, so it climbs any walkable hill)
+const OPEN_VMAX = 13;  // open ground: top speed under the rider's own push
+const OPEN_VTOP = 19;  // open ground: nothing goes faster, downhill included
+/** what a rider cannot do from the saddle or the deck: read and dropped by the mount so combat never sees them */
+const NO_FIGHT: Btn[] = ['attack', 'skill1', 'skill2', 'skill3', 'overdrive', 'dodge', 'swap', 'fire2', 'aim', 'reload'];
 interface Trick { name: string; act: 'boardTrick1' | 'boardTrick2' | 'boardTrick3'; dur: number; pts: number; t: number }
 const TRICKS = {
   flip: { name: 'Backflip', act: 'boardTrick3', dur: 0.56, pts: 800 },
@@ -58,6 +71,8 @@ class Mounts implements System, MountApi {
   private rail: Rail | null = null; private ru = 0; private rs = 0; private bal = 0; private balBias = 0; private grindT = 0; private railCd = 0; private sparkT = 0;
   private bailT = 0; private pitch = 0; private roll = 0; private lastYaw = 0; private glowT = 0; private maxAirY = 0; private launchY = 0;
   private loopHover = 0; private loopGrind = 0; private loopGallop = 0;
+  /** riding open ground (outside the park): `c` is then the capsule's feet and the deck floats `liftY` above them */
+  private open = false; private liftY = 0; private bT = 0; private bSteep = false;
 
   constructor(private game: Game) {
     const g = game;
@@ -88,6 +103,9 @@ class Mounts implements System, MountApi {
 
   // ================================================================ shared
   state(): MountState { const m = this.game.player.mode; return m === this.rideMode ? 'horse' : m === this.boardMode ? 'board' : 'none'; }
+  boardInPark(): boolean { return this.state() === 'board' && !this.open; }
+  /** the board can be called from the HUD: earned by finishing a Trick Session */
+  boardEarned(): boolean { const st = this.game.state; return !!st.flag('board_call') || !!st.flag('course_hover'); }
   dismount() {
     const p = this.game.player, s = this.state();
     if (s === 'horse') {
@@ -103,13 +121,23 @@ class Mounts implements System, MountApi {
   private hBlock = 0;
   private hudButtons() {
     const g = this.game, hud = g.hud, s = this.state();
-    const whistle = !!g.state.flag('horse_whistle');
-    const hidden = !(whistle || s !== 'none') || !!g.interior;
-    hud.setAct('mount', { icon: s === 'board' ? 'board' : 'horse', hidden, off: s === 'none' && (g.mobs.inCombat > 0 || !!g.player.mode) });
-    if (s === 'board') {
-      hud.setAct('skill1', { icon: 'spin', cd: 0, cdMax: 1, off: false });
-      hud.setAct('skill2', { icon: 'star', cd: 0, cdMax: 1, off: false });
-      hud.setAct('dodge', { cd: 0, cdMax: 1 });
+    const whistle = !!g.state.flag('horse_whistle'), boardOk = this.boardEarned();
+    const hidden = !(whistle || boardOk || s !== 'none') || !!g.interior;
+    const fight = g.mobs.inCombat > 0;
+    // one Mount action: the horse once the whistle is learned, else the board; the board is a second entry beside it
+    hud.setAct('mount', { icon: s === 'board' ? 'board' : s === 'horse' || whistle ? 'horse' : 'board', hidden, off: s === 'none' && (fight || !!g.player.mode) });
+    hud.setAct('board', { hidden: !boardOk || !!g.interior || s === 'board', off: fight || (!!g.player.mode && s !== 'horse') });
+    // no fighting from a mount: the attack and shooter buttons go too (a phone's cluster already drops them; a desktop hotbar did not)
+    if (s !== 'none') for (const id of ['attack', 'fire', 'fire2', 'aim', 'reload', 'skill3', 'overdrive']) hud.setAct(id, { hidden: true });
+    if (s === 'board' && !this.open) {
+      // the park's board borrows the two skill buttons and the dodge for its tricks (an overlay holds what it was
+      // last told while it is called every frame, so `hidden` is said outright: open ground just hid them)
+      hud.setAct('skill1', { icon: 'spin', cd: 0, cdMax: 1, off: false, hidden: false });
+      hud.setAct('skill2', { icon: 'star', cd: 0, cdMax: 1, off: false, hidden: false });
+      hud.setAct('dodge', { cd: 0, cdMax: 1, hidden: false });
+    } else if (s !== 'none') {
+      // in the saddle or on open ground there are no skills or tricks: jump and step off
+      hud.setAct('skill1', { hidden: true }); hud.setAct('skill2', { hidden: true }); hud.setAct('dodge', { hidden: true });
     }
   }
 
@@ -120,7 +148,13 @@ class Mounts implements System, MountApi {
       if (s !== 'none') this.dismount();
       else if (p.mode) { /* busy on a zipline, ladder... */ }
       else if (g.state.flag('horse_whistle')) this.callHorse();
+      else if (this.boardEarned()) this.callBoard();
       else g.hud.toast('No mount yet', 'warn', 'The Stablemaster in Brasswick lends horses');
+    }
+    if (inp.pressed('board') && p.controllable && !p.dead) {
+      if (s === 'board') this.dismount();
+      else if (this.boardEarned()) this.callBoard();
+      else g.hud.toast('No hoverboard yet', 'warn', 'Finish a Trick Session at the Hoverboard Park');
     }
     // ---- horse when nobody is riding ----
     const h = this.horse;
@@ -253,6 +287,7 @@ class Mounts implements System, MountApi {
   private rideUpdate(p: Player, dt: number) {
     const g = this.game, inp = g.input, cam = g.cameraRig, h = this.horse!;
     const can = p.controllable && !p.dead;
+    for (const b of NO_FIGHT) inp.consume(b);
     this.hRideT += dt;
     cam.forward(_f); _r.set(-_f.z, 0, _f.x);
     let wx = 0, wz = 0, mag = 0;
@@ -360,17 +395,40 @@ class Mounts implements System, MountApi {
     p.setMode(this.boardMode);
     return true;
   }
+  /** The HUD's call: the board to hand anywhere outdoors, out of a fight. From the saddle it swaps mounts. */
+  callBoard(): boolean {
+    const g = this.game, p = g.player;
+    if (!this.board || p.dead || !p.controllable || g.travelling) return false;
+    if (p.mode === this.boardMode) return true;
+    if (g.interior) { g.hud.toast('No room for a board in here', 'warn'); g.sfx('ui_deny'); return false; }
+    if (g.mobs.inCombat > 0 || g.combat.sinceHurt < 4) { g.hud.toast('Not in the middle of a fight', 'warn'); g.sfx('ui_deny'); return false; }
+    if (p.mode && p.mode !== this.rideMode) return false;
+    return this.rideBoard();
+  }
   stowBoard(silent = false) {
     const g = this.game, p = g.player;
     if (p.mode !== this.boardMode) return;
+    const park = !this.open;
     p.setMode(null);
-    if (!silent) g.hud.toast('Board returned to the rack', 'info');
+    if (!silent && park) g.hud.toast('Board returned to the rack', 'info');
     B.onBoardStow?.();
+  }
+  /** A hit in combat throws the rider off the board, in the park or out of it. */
+  private knockOff(p: Player) {
+    const g = this.game;
+    _x.copy(p.pos); _x.y += 1.8;
+    g.hud.damage(_x, 'Knocked off!', 'hurt');
+    g.sfx('crate_bump', { vol: 0.9 }); g.cameraRig.shake(0.3); g.haptic(45);
+    g.fx.dust(this.c, 8, 1.1);
+    this.stowBoard(true);
   }
   private boardEnter(p: Player) {
     const g = this.game, b = this.board!;
-    this.c.set(p.pos.x, parkH(p.pos.x, p.pos.z), p.pos.z);
-    this.bn.set(0, 1, 0); this.bGround = true; this.bAir = 0; this.bJumpBuf = 0; this.assistOn = false;
+    this.open = !inPark(p.pos.x, p.pos.z);
+    this.bT = 0; this.bSteep = false; this.liftY = 0;
+    if (this.open) this.c.copy(p.pos);
+    else this.c.set(p.pos.x, parkH(p.pos.x, p.pos.z), p.pos.z);
+    this.bn.set(0, 1, 0); this.bGround = this.open ? p.grounded || p.airTime < 0.1 : true; this.bAir = 0; this.bJumpBuf = 0; this.assistOn = false;
     this.airSpin = 0; this.trick = null; this.flipA = 0; this.kickA = 0; this.rail = null; this.railCd = 0; this.bailT = 0; this.pitch = 0; this.roll = 0;
     this.combo.names.length = 0; this.combo.pts = 0; this.combo.t = 0;
     p.vel.y = 0; p.vel.multiplyScalar(0.6);
@@ -378,7 +436,8 @@ class Mounts implements System, MountApi {
     p.root.add(b.root); b.root.position.set(0, 0, 0); b.root.rotation.set(0, 0, 0);
     p.action = null; this.lastYaw = p.yaw;
     g.combat.cancel();
-    g.interact.blocked = true;
+    // prompts stay live on open ground (systems/interact.ts steps the rider off first); the park keeps them off
+    g.interact.blocked = !this.open;
     g.sfx('hover_on'); g.fx.ring(this.c, 1.8, PAL.cyan, 0.3, 2); g.haptic(12);
   }
   private boardExit(p: Player) {
@@ -386,9 +445,13 @@ class Mounts implements System, MountApi {
     this.bankCombo(true);
     p.root.remove(b.root);
     p.root.rotation.set(0, p.yaw, 0); p.root.rotation.order = 'XYZ';
-    const y = Math.max(parkH(this.c.x, this.c.z), g.groundY(this.c.x, this.c.z, this.c.y + 1));
     const yaw = p.yaw;
-    p.teleport(this.c.x, Math.max(y, Math.min(this.c.y, y + 6)) + 0.05, this.c.z, yaw);
+    if (this.open) p.teleport(this.c.x, this.c.y + 0.05, this.c.z, yaw);
+    else {
+      const y = Math.max(parkH(this.c.x, this.c.z), g.groundY(this.c.x, this.c.z, this.c.y + 1));
+      p.teleport(this.c.x, Math.max(y, Math.min(this.c.y, y + 6)) + 0.05, this.c.z, yaw);
+    }
+    this.open = false; this.liftY = 0;
     p.action = null; p.moveHeading = null;
     g.interact.blocked = false;
     g.fovExtra = 0; g.camDist = 1; g.speedFx = 0;
@@ -529,7 +592,7 @@ class Mounts implements System, MountApi {
     if (nx < P.x0) { nx = P.x0; if (v.x < 0) v.x *= -0.4; } else if (nx > P.x1) { nx = P.x1; if (v.x > 0) v.x *= -0.4; }
     if (nz > P.z1) { nz = P.z1; if (v.z > 0) v.z *= -0.4; }
     else if (nz < P.z0) {
-      if (nx > P.gate.x0 && nx < P.gate.x1 && v.z < 0) { c.set(nx, c.y, nz); this.stowBoard(); return; }
+      if (nx > P.gate.x0 && nx < P.gate.x1 && v.z < 0) { c.set(nx, c.y, nz); this.toOpen(p); return; }
       nz = P.z0; if (v.z < 0) v.z *= -0.4;
     }
     for (const o of P.obst) {
@@ -635,12 +698,19 @@ class Mounts implements System, MountApi {
     cam.forward(_f); _r.set(-_f.z, 0, _f.x);
     let wx = 0, wz = 0, mag = 0;
     if (can) { wx = _r.x * inp.moveX + _f.x * inp.moveY; wz = _r.z * inp.moveX + _f.z * inp.moveY; mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY)); if (mag > 0.01) { const l = Math.hypot(wx, wz); wx /= l; wz /= l; } }
-    // buttons: read here so combat never sees them
-    const jump = inp.consume('jump') && can, flip = inp.consume('dodge') && can, t1 = inp.consume('skill1') && can, t2 = inp.consume('skill2') && can;
-    inp.consume('attack');
+    // buttons: read here so combat never sees them (no fighting from the deck)
+    const jump = inp.consume('jump') && can, flip = inp.consume('dodge') && can && !this.open, t1 = inp.consume('skill1') && can && !this.open, t2 = inp.consume('skill2') && can && !this.open;
+    for (const bt of NO_FIGHT) inp.consume(bt);
     this.bJumpBuf = Math.max(0, this.bJumpBuf - dt);
+    // a hit in combat knocks the rider off (a moment's grace after stepping on)
+    this.bT += dt;
+    if (g.combat.sinceHurt < 0.06 && this.bT > 0.4) { this.knockOff(p); return; }
 
-    if (this.rail) this.grindUpdate(p, dt, wx, wz, mag, jump);
+    if (this.open) {
+      this.openStep(p, dt, wx, wz, mag, jump);
+      if (p.mode !== this.boardMode) return;
+      if (!this.bGround) this.bAir += dt;
+    } else if (this.rail) this.grindUpdate(p, dt, wx, wz, mag, jump);
     else {
       if (jump) this.bJumpBuf = 0.14;
       const n = Math.max(1, Math.min(5, Math.ceil((v.length() * dt) / 0.16)));
@@ -657,8 +727,8 @@ class Mounts implements System, MountApi {
       }
       if (p.mode !== this.boardMode) return;
     }
-    // ---- air tricks ----
-    if (!this.bGround && !this.rail) {
+    // ---- air tricks (the park only) ----
+    if (!this.bGround && !this.rail && !this.open) {
       this.bAir += dt;
       if (can && !this.trick && this.bAir > 0.06) {
         const def = flip ? TRICKS.flip : t1 ? TRICKS.kick : t2 ? TRICKS.grab : null;
@@ -682,7 +752,7 @@ class Mounts implements System, MountApi {
     const hs = Math.hypot(v.x, v.z);
     if (this.rail) p.yaw = dampAngle(p.yaw, Math.atan2(v.x, v.z), 14, dt);
     else if (this.bGround && hs > 1.3) p.yaw = dampAngle(p.yaw, Math.atan2(v.x, v.z), 11, dt);
-    if (this.bGround) parkN(this.c.x, this.c.z, _n); else if (this.rail) _n.set(0, 1, 0).addScaledVector(_dir, -_dir.y).normalize(); else _n.set(0, 1, 0);
+    if (this.open) this.openN(_n); else if (this.bGround) parkN(this.c.x, this.c.z, _n); else if (this.rail) _n.set(0, 1, 0).addScaledVector(_dir, -_dir.y).normalize(); else _n.set(0, 1, 0);
     this.bn.lerp(_n, 1 - Math.exp(-(this.bGround ? 16 : 5) * dt)).normalize();
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     const yr = angleDiff(this.lastYaw, p.yaw) / Math.max(dt, 1e-4); this.lastYaw = p.yaw;
@@ -694,12 +764,19 @@ class Mounts implements System, MountApi {
     b.root.rotation.z = this.kickA;
     // deck floats a hand above the surface, along its normal
     const bob = this.bGround ? Math.sin(p.pose.time * 2.6) * 0.02 : 0;
-    p.pos.copy(this.c).addScaledVector(this.bn, HOV + bob);
-    p.body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + CENTER_Y, z: p.pos.z });
+    if (this.open) {
+      // open ground: the capsule stays on its feet at `c`; only the rider and the deck float
+      this.liftY = damp(this.liftY, HOV, 14, dt);
+      p.pos.copy(this.c); p.pos.y += this.liftY + bob;
+      p.body.setNextKinematicTranslation({ x: this.c.x, y: this.c.y + CENTER_Y, z: this.c.z });
+    } else {
+      p.pos.copy(this.c).addScaledVector(this.bn, HOV + bob);
+      p.body.setNextKinematicTranslation({ x: p.pos.x, y: p.pos.y + CENTER_Y, z: p.pos.z });
+    }
     p.grounded = this.bGround || !!this.rail; p.airTime = this.bAir;
     // follow camera: behind the board on the flat; in the pipe and bowl it holds its heading (so the
     // stick keeps meaning the same thing wall to wall) and rises to look down into the transition
-    const vf = this.onVert();
+    const vf = this.open ? null : this.onVert();
     p.moveHeading = !vf && hs > 2 ? Math.atan2(v.x, v.z) : null;
     if (vf && !cam.steering) cam.pitch = damp(cam.pitch, 0.6, 1.4, dt);
     const sp = v.length();
@@ -717,6 +794,128 @@ class Mounts implements System, MountApi {
     g.speedFx = k > 0.5 ? (k - 0.5) * 1.4 : 0;
     if (g.interior || p.dead) this.stowBoard(true);
   }
+  // ================================================================ hoverboard on open ground
+  /** The surface normal under the board on open ground: the terrain's, or level on a deck or a bridge. */
+  private openN(out: THREE.Vector3): THREE.Vector3 {
+    const g = this.game, c = this.c;
+    if (this.bGround && c.y - g.terrain.h(c.x, c.z) < 0.3) return g.terrain.normal(c.x, c.z, out);
+    return out.set(0, 1, 0);
+  }
+  /** Out of the park's gate onto open ground: the capsule takes over from the park's height field. */
+  private toOpen(p: Player) {
+    const g = this.game, c = this.c;
+    this.bankCombo();
+    this.rail = null; this.trick = null; this.flipA = 0; this.kickA = 0; this.assistOn = false;
+    if (p.action && p.action.startsWith('boardTrick')) p.action = null;
+    c.y = Math.max(c.y, g.terrain.h(c.x, c.z)) + 0.05;
+    this.open = true; this.bSteep = false; this.liftY = p.pos.y - c.y;
+    g.interact.blocked = false;
+    // the capsule's feet go to the contact point now; moveBy carries on from there next frame
+    p.body.setNextKinematicTranslation({ x: c.x, y: c.y + CENTER_Y, z: c.z });
+  }
+  /** Back in through the gate: the park's own surfaces again (tricks, rails, scoring). */
+  private toPark() {
+    const c = this.c, h = parkH(c.x, c.z);
+    this.open = false;
+    if (this.bGround || c.y <= h + 0.1) { c.y = h; this.bGround = true; }
+    else { this.launchY = c.y; this.maxAirY = c.y; this.airSpin = 0; }
+    this.game.interact.blocked = true;
+  }
+  /**
+   * One frame of open-ground riding: the park's carve-and-carry feel (push, carve toward the stick,
+   * coast, hills pull downhill, an ollie), moved through the player capsule like the horse so it
+   * follows the terrain and slides along anything solid.
+   */
+  private openStep(p: Player, dt: number, wx: number, wz: number, mag: number, jump: boolean) {
+    const g = this.game, v = p.vel, c = this.c;
+    // something else moved the hero (a teleport, a respawn): carry on from there
+    if (Math.abs(p.pos.x - c.x) > 1.5 || Math.abs(p.pos.z - c.z) > 1.5 || Math.abs(p.pos.y - this.liftY - c.y) > 2) c.set(p.pos.x, p.pos.y - this.liftY, p.pos.z);
+    const n = this.openN(_n), was = this.bGround;
+    let hx = v.x, hz = v.z, vy = v.y, speed = Math.hypot(hx, hz);
+    if (was) {
+      if (mag > 0.05) {
+        const want = Math.atan2(wx, wz);
+        let head = speed < 0.6 ? want : Math.atan2(hx, hz);
+        const d = angleDiff(head, want);
+        // the stick hard back at speed brakes; anything else carves round toward it and pushes
+        if (Math.abs(d) > 2.3 && speed > 3) speed = Math.max(0, speed - 15 * dt);
+        else {
+          const rate = lerp(3.8, 2.0, clamp01(speed / 14)) * (0.45 + 0.55 * mag);
+          head += clamp(d, -rate * dt, rate * dt);
+          if (speed < OPEN_VMAX) speed = Math.min(OPEN_VMAX, speed + 8.5 * (1 - 0.45 * speed / OPEN_VMAX) * mag * dt);
+        }
+        hx = Math.sin(head) * speed; hz = Math.cos(head) * speed;
+      } else if (speed > 1e-3) { const s2 = Math.max(0, speed - 3.5 * dt); hx *= s2 / speed; hz *= s2 / speed; }   // stick let go: it coasts to a stop in a few lengths
+      const fr = 1 - 0.07 * dt; hx *= fr; hz *= fr;
+      // a hill pulls along its slope: speed is carried down and spent going up
+      hx += OPEN_G * n.y * n.x * dt; hz += OPEN_G * n.y * n.z * dt;
+      vy = 0;
+      if (jump && !this.bSteep) {
+        vy = 6.2; this.bGround = false; this.bAir = 0;
+        g.sfx('jump', { pitch: 1.25 }); g.fx.ring(c, 1.2, PAL.cyan, 0.22, 2); g.haptic(10);
+      }
+    } else {
+      vy = Math.max(-40, vy - AG * dt);
+      if (mag > 0.05) { hx += wx * 3 * dt; hz += wz * 3 * dt; }
+    }
+    speed = Math.hypot(hx, hz);
+    if (speed > OPEN_VTOP) { hx *= OPEN_VTOP / speed; hz *= OPEN_VTOP / speed; speed = OPEN_VTOP; }
+    // ---- move the capsule ----
+    const bx = c.x, by = c.y, bz = c.z;
+    p.pos.copy(c);
+    _v.set(hx * dt, this.bGround ? -0.04 : vy * dt, hz * dt);
+    let ground = p.moveBy(_v, vy <= 0);
+    if (vy > 0 && p.pos.y - by < vy * dt * 0.3) vy = Math.min(vy, 1);   // a ceiling
+    const want = speed * dt;
+    let moved = Math.hypot(p.pos.x - bx, p.pos.z - bz);
+    if (was && want > 0.02 && moved < want * 0.45) {
+      // a terrain seam or a kerb catches the capsule for a frame: lift a touch and try again before calling it a wall
+      _v.set(hx * dt - (p.pos.x - bx), 0.12, hz * dt - (p.pos.z - bz));
+      p.moveBy(_v, false);
+      _v.set(0, -0.2, 0);
+      ground = p.moveBy(_v, vy <= 0) || ground;
+      moved = Math.hypot(p.pos.x - bx, p.pos.z - bz);
+    }
+    if (vy > 0) ground = false;
+    // ground too steep to stand on (a band ridge): the board slides back off it, and cannot ollie from it
+    this.bSteep = ground && p.steepGround(_x);
+    if (this.bSteep) {
+      const into = hx * _x.x + hz * _x.z;
+      if (into < 0) { hx -= into * _x.x; hz -= into * _x.z; }
+      hx += _x.x * 6 * dt; hz += _x.z * 6 * dt;
+      p.moveBy(_v.set(_x.x * 5 * dt, -5 * dt, _x.z * 5 * dt), true);
+    }
+    // something solid: keep only the motion that happened (a slide along a wall, a stop against a post). A kerb
+    // or a threshold the capsule steps up costs a frame's travel but no speed, and so does a one-frame catch.
+    if (want > 0.02 && moved < want * 0.9 && p.pos.y - by < 0.02) this.blockT += dt; else this.blockT = 0;
+    if (this.blockT > 0.05) {
+      const lost = speed - moved / Math.max(dt, 1e-4);
+      hx = (p.pos.x - bx) / Math.max(dt, 1e-4); hz = (p.pos.z - bz) / Math.max(dt, 1e-4);
+      if (lost > 5 && this.bumpT <= 0) {
+        this.bumpT = 0.4;
+        g.sfx('crate_bump', { vol: clamp(lost / 12, 0.3, 1) }); g.cameraRig.shake(clamp(lost * 0.025, 0.05, 0.3)); g.haptic(25);
+      }
+    }
+    this.bumpT -= dt;
+    if (ground) {
+      if (!was && this.bAir > 0.25) {
+        const hard = clamp01(-vy / 14);
+        g.sfx('hover_land', { vol: 0.5 + hard * 0.5 }); g.cameraRig.shake(0.08 + hard * 0.28); g.haptic(14 + hard * 30);
+        g.fx.dust(p.pos, 4 + hard * 8, 0.9 + hard * 0.5); g.fx.ring(p.pos, 1.4 + hard * 1.6, PAL.cyan, 0.25, 1.6);
+        p.landT = 0;
+      }
+      this.bGround = true; this.bAir = 0; vy = 0;
+    } else {
+      // ridden off an edge: fall from the speed the ground was dropping at
+      if (was && this.bGround) vy = Math.min(0, (p.pos.y - by) / Math.max(dt, 1e-4));
+      this.bGround = false;
+    }
+    c.copy(p.pos);
+    v.set(hx, vy, hz);
+    if (inPark(c.x, c.z)) this.toPark();
+  }
+  private bumpT = 0; private blockT = 0;
+
   /** true while riding the pipe or bowl walls: the follow camera should hold still there */
   private onVert(): Feat | null {
     const c = this.c;

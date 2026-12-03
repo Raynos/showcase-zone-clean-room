@@ -24,7 +24,7 @@ export interface Interactable {
 export class Interact {
   list: Interactable[] = [];
   current: Interactable | null = null;
-  /** suppress prompts (cutscenes, the hoverboard, a grapple swing). A horse does not: prompts work from the saddle. */
+  /** suppress prompts (cutscenes, the hoverboard in the park, a grapple swing). A horse and a board on open ground do not. */
   blocked = false;
   constructor(private game: Game) {}
   add(i: Interactable): Interactable { this.list.push(i); return i; }
@@ -48,7 +48,8 @@ export class Interact {
     if (best) {
       g.hud.setInteract(typeof best.label === 'function' ? best.label() : best.label, best.icon ?? 'interact');
       if (g.input.consume('interact')) {
-        if (!best.saddle && g.hooks.mountState?.() === 'horse') g.hooks.dismount?.();
+        // what is done on foot steps the rider down first: off the horse, or off the board on open ground (the park blocks prompts)
+        if (!best.saddle && (g.hooks.mountState?.() ?? 'none') !== 'none') g.hooks.dismount?.();
         g.state.events.emit('interact', { id: best.id }); best.onUse();
       }
     } else g.hud.setInteract(null);

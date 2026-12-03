@@ -70,7 +70,7 @@ go. Tab still cycles.
 
 **Weapon swap and the quick wheel.** One chip on the thumb edge shows the
 other weapon. Tap swaps (on release). Hold for a third of a second opens
-the quick wheel under the thumb: Heal Kit, Mount, Emote, Chat, View. Point
+the quick wheel under the thumb: Heal Kit, Mount, Board, Emote, Chat, View. Point
 at one and let go, or let go and tap one; a tap elsewhere closes it. With
 one weapon the chip shows three dots and a tap opens the wheel. The wheel
 holds only what the player has, and has no dead slots: no kit item with
@@ -84,9 +84,14 @@ context seat beside the chip only while health is under 60% and a kit is
 left. Desktop: a hotbar slot, key H.
 
 **Mount.** In the wheel once there is a mount to call (the horse comes
-from Wren's job at the stable). The context seat shows it out of a fight when a
-mount can be called (the kit takes the seat when hurt), and as Dismount
-while riding. Desktop: hotbar, key X.
+from Wren's job at the stable, the hoverboard from one finished Trick
+Session at the park). Both are called anywhere outdoors, either side of
+the wall, out of a fight; never in the Training Vault or the arena. Mount
+is the horse once the whistle is learned, else the board; with both, the
+board is a second wheel entry, Board, beside Mount (no thumb seat of its
+own). The context seat shows Mount out of a fight when a mount can be
+called (the kit takes the seat when hurt), and as Dismount or Step off
+while riding. Desktop: hotbar, key X for Mount and key Z for the board.
 
 **Emote, chat.** Emote is in the wheel and in the chat panel. Chat is one
 glyph in the stick-side bottom corner while exploring. Its last lines are
@@ -151,12 +156,15 @@ the view. Skills, the Overdrive rule, the chip and the context seat are as
 in melee, on the same seats, so nothing moves on a swap but the skills.
 
 **Riding.** The cluster shows what a rider can do: jump, and on the board
-its two tricks and the flip. The context seat is Dismount. Attack and
-skills are gone until the hero is on foot. Interaction prompts stay live
-on a horse (`systems/interact.ts`): what is done on foot (a talk, a
-stall, a board) steps the rider down first, and what is done from the
-saddle (`saddle: true`, a riding course's start) leaves them on. The
-hoverboard still suppresses prompts.
+in the park its two tricks and the flip. The context seat is Dismount.
+Attack, skills, Overdrive and the shooter's buttons are gone until the
+hero is on foot, on a phone and on a desktop hotbar alike, and their keys
+do nothing (the mount swallows them). A hit in combat throws the rider
+off either mount. Interaction prompts stay live on a horse and on the
+board out on open ground (`systems/interact.ts`): what is done on foot (a
+talk, a stall, a board) steps the rider down first, and what is done
+from the saddle (`saddle: true`, a riding course's start) leaves them on.
+Inside the Hoverboard Park the board suppresses prompts.
 
 **Talking, and panels.** The whole HUD is hidden while a dialogue is open,
 and on a phone under any full-screen panel. The notice lane still shows;
@@ -623,7 +631,7 @@ side above the chips. Buttons keep their point size on a small phone.
 
 **Desktop.** An MMO layout in its own right: a hotbar of 50 px square
 slots at the bottom centre in groups (attack and skills, then dodge, kit,
-swap, mount), each with its key; the unit frame (level, name, health with
+swap, mount, board), each with its key; the unit frame (level, name, health with
 numbers, energy, buffs) on top of it; a cast bar above that for a held
 heavy, a draw or a reload; an experience hairline under it. Target frame
 and boss bar top centre. Minimap top right with zone and clock, quest
@@ -672,6 +680,7 @@ chip; none of those is drawn now.
 | Heal kit            | Wheel; context seat when hurt  | Hotbar H      |
 | Swap                | The weapon chip                | Hotbar F      |
 | Mount               | Wheel; context seat            | Hotbar X      |
+| Hoverboard          | Wheel (beside Mount)           | Hotbar Z      |
 | Weapon chip         | The same chip, now the button  | Hotbar F slot |
 | Fire                | Cluster primary                | Hotbar LMB    |
 | Left fire           | Only while aiming              | Not shown     |

@@ -240,7 +240,7 @@ const DESKTOP: Layout = {
   },
   acts: {
     seats: [],
-    bar: [['attack', 'skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'mount']],
+    bar: [['attack', 'skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'mount', 'board']],
     hide: [...NEVER, 'jump', 'fire', 'fire2', 'aim', 'reload'],
   },
   stick: null,
@@ -248,7 +248,7 @@ const DESKTOP: Layout = {
 const DESKTOP_SHOOT = derive(DESKTOP, 'desktop-shooter', {
   acts: {
     seats: [],
-    bar: [['fire', 'aim', 'reload'], ['skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'mount']],
+    bar: [['fire', 'aim', 'reload'], ['skill1', 'skill2', 'skill3', 'overdrive'], ['dodge', 'kit', 'swap', 'mount', 'board']],
     hide: [...NEVER, 'jump', 'attack', 'fire2'],
   },
 });
