@@ -364,6 +364,15 @@ closed question.
     abandoned the experiment (above), which settles it.
   - D4: the docks dungeon is started once the quarry one is in,
     without the "show, then ask" stop.
+  - Row 7 marked done on the builder's judgment (see the row).
+- **Checks run overnight, 2026-12-03.** After the ranged layout, the
+  calendar cut and the ledges, the room's bot played a fresh save for
+  45 minutes with touch input only: level 8, twelve quests handed in,
+  no deaths and no stalls. It noted one fast travel that did not
+  happen and one lookout it could not reach; neither was looked
+  into. The release check passed all 21 checks on the pushed head
+  after the last graphics change. "The High Workings" pays on
+  hand-in (checked through the quest system, not by tapping).
 
 ## Not in this plan
 
