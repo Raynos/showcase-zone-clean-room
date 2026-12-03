@@ -38,7 +38,7 @@ What "partial" leaves open:
   with clean brows. The faces' own forms and the shoulders are still
   plain next to Rook.
 - **Row 12** is done; the Weapon Range's and Climb Yard's pads are
-  still wide plain sand between their fittings.
+  still open ground between their fittings, now with worn tracks.
 - **Row 3.** The riding-course gate post did not reproduce in eight
   headings and was left alone.
 - **Row 6** is done by its seven cases, with two weak passes: the
@@ -72,7 +72,7 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Twenty-one experiments: 10 yes, 7 partly, 4 no |
+| 5. Techniques | Twenty-two experiments: 10 yes, 8 partly, 4 no |
 | 6. Blind critic | Three rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |

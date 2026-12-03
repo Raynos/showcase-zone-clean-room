@@ -288,6 +288,30 @@ ${STORY_GLSL}`)
   }
   // The Slagworks: ash trodden pale, rusty clinker lying in drifts, and cinder haul roads worn dark between
   // the ladle cars with a rut down each side. Shapes tens of metres across, so the floor reads from a phone.
+  // The Weapon Range and the Climb Yard are used ground, not raked sand: paths trodden between their
+  // fittings, damp earth beside dry, a scuffed ring where the dummies stand and the target rush is run,
+  // and chalk dust at the foot of each climbing tower.
+  float yardR = smoothstep(-101.0, -97.0, vWPos.x) * (1.0 - smoothstep(-41.0, -37.0, vWPos.x)) * smoothstep(-119.0, -115.0, vWPos.z) * (1.0 - smoothstep(-65.0, -61.0, vWPos.z));
+  float yardC = smoothstep(-247.0, -243.0, vWPos.x) * (1.0 - smoothstep(-193.0, -189.0, vWPos.x)) * smoothstep(-101.0, -97.0, vWPos.z) * (1.0 - smoothstep(-41.0, -37.0, vWPos.z));
+  float used = max(yardR, yardC) * (1.0 - rw);
+  if (used > 0.001) {
+    vec3 u1 = texture2D(uNoise, vWPos.xz * 0.0125 + 0.57).rgb;
+    vec2 u2 = texture2D(uNoise, vWPos.zx * 0.052 + 0.21).rg;
+    float dry = smoothstep(0.47, 0.53, u1.g + (u2.x - 0.5) * 0.3);
+    vec3 ground = alb * mix(vec3(0.7, 0.63, 0.56), vec3(1.1, 1.08, 1.03), dry);
+    float wander = u1.r + (u2.y - 0.5) * 0.03;
+    float d = min(abs(wander - 0.4), abs(wander - 0.6));
+    float path = 1.0 - smoothstep(0.012, 0.026, d);
+    float ring = (1.0 - smoothstep(4.5, 7.5, length(vWPos.xz - vec2(-56.0, -70.5)))) * yardR;
+    ring = max(ring, (1.0 - smoothstep(0.8, 2.2, abs(length(vWPos.xz - vec2(-84.0, -75.5)) - 7.0))) * yardR);
+    float scuff = max(path * 0.9, ring * (0.6 + 0.4 * u2.x));
+    ground = mix(ground, alb * vec3(0.5, 0.43, 0.37), scuff);
+    float chalk = max(1.0 - smoothstep(2.5, 6.5, length(vWPos.xz - vec2(-200.0, -50.0))), 1.0 - smoothstep(2.5, 6.5, length(vWPos.xz - vec2(-200.0, -76.0))));
+    chalk = max(chalk, 1.0 - smoothstep(3.0, 8.0, length(vWPos.xz - vec2(-225.0, -76.0)))) * yardC * smoothstep(0.3, 0.75, u2.y + u1.b * 0.4);
+    ground = mix(ground, vec3(0.8, 0.78, 0.72), chalk * 0.42);
+    alb = mix(alb, ground, used);
+    gTerrR = mix(gTerrR, mix(gTerrR, 0.72, scuff), used);
+  }
   float works = smoothstep(121.0, 127.0, vWPos.x) * (1.0 - smoothstep(243.0, 249.0, vWPos.x)) * (1.0 - smoothstep(73.0, 79.0, abs(vWPos.z))) * (1.0 - rw);
   if (works > 0.001) {
     vec3 w1 = texture2D(uNoise, vWPos.xz * 0.0085 + 0.31).rgb;
