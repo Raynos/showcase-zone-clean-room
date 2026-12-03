@@ -40,7 +40,7 @@ const GROUPS: Array<Array<[RobotKind, number, RobotVariant?, string?]>> = [
   [['mite', 4], ['pallet', 1]],
   [['pallet', 3], ['mite', 2]],
   [['drone', 3], ['mite', 2]],
-  [['pallet', 1, 'elite', 'Bench Foreman'], ['welder', 2], ['mite', 2]],
+  [['pallet', 1, 'elite', 'Bench Foreman'], ['welder', 1], ['mite', 2]],
 ];
 const PLATED = [0.3, 0.3, 0.38];
 /** the stairs between benches run up the west wall */
@@ -82,7 +82,7 @@ export class Workings implements System {
   private bridge = new THREE.Group(); private ctrolley!: THREE.Mesh; private ccable!: THREE.Mesh; private load!: THREE.Mesh; private ring!: THREE.Mesh;
   private lag = new THREE.Vector3(); private cx = 0; private cz = 20;
   private loadState: 'up' | 'drop' | 'down' | 'rehoist' = 'up'; private loadT = 0; private loadY = 6;
-  private rubbleT = 0;
+  private rubbleT = 0; private dropMin = Infinity;
   private dropPos = new THREE.Vector3();
   private chest = new THREE.Group(); private chestLid!: THREE.Mesh; private chestOpen = 0;
   private exitLift!: TransferLift;
@@ -319,7 +319,7 @@ export class Workings implements System {
 
   // ======================================================================= the benches
   private spawnGroup(k: number) {
-    const g = this.game, b = BENCHES[k], grp = this.groups[k], lvl = clamp(g.state.d.level + 1, 9, 10);
+    const g = this.game, b = BENCHES[k], grp = this.groups[k], lvl = clamp(g.state.d.level, 8, 9);
     grp.spawned = true; grp.mobs.length = 0;
     let n = 0;
     for (const [kind, count, variant, name] of GROUPS[k]) for (let j = 0; j < count; j++) {
@@ -455,7 +455,7 @@ export class Workings implements System {
     g.mobs.after(1.6, null, () => {
       if (!this.boss?.alive) return;
       this.boss.aggro = true;
-      g.hud.toast('The crane load follows you', 'info', 'Lure the Counterweight under it, then Drop the load');
+      g.hud.toast('The crane load trails you', 'info', 'Walk past the Counterweight so the load crosses it, then Drop the load');
     });
     m.onPhase = (ph) => {
       if (ph !== 2) return;
@@ -481,7 +481,7 @@ export class Workings implements System {
   }
   private dropLoad() {
     if (this.loadState !== 'up') return;
-    this.loadState = 'drop'; this.loadT = 0;
+    this.loadState = 'drop'; this.loadT = 0; this.dropMin = Infinity;
     this.game.sfx('gate_close', { pos: this.load.position, vol: 0.8 });
   }
   private landLoad() {
@@ -490,12 +490,13 @@ export class Workings implements System {
     g.fx.dust(_v, 16, 2.0, 0xbdb19a); g.fx.chunks(_v, 6, [0x6f6a60, 0x8d7860], 5, 0.2, T.CONCRETE);
     g.cameraRig.shake(0.45); g.sfx('boss_slam', { pos: _v }); g.haptic(40);
     const m = this.boss, pl = g.player;
-    if (m?.alive && Math.hypot(m.pos.x - lx, m.pos.z - lz) < 2.1 + m.radius * 0.5) {
+    // the robot counts as under the load if it was there at any point in the second half of the fall
+    if (m?.alive && Math.min(this.dropMin, Math.hypot(m.pos.x - lx, m.pos.z - lz)) < 2.3 + m.radius * 0.5) {
       const cut = m.maxHp * 0.08;
       m.takeHit({ dmg: cut / Math.max(0.05, m.dmgTakenMul), crit: true, dirX: 0, dirZ: 0, knock: 0, heavy: true, source: 'skill', color: 0xffd27a, forced: true });
       if (m.alive) {
         m.forceBreak(); m.holdBroken(3.5);
-        this.plateT = 7; m.dmgTakenMul = 1;
+        this.plateT = 5; m.dmgTakenMul = 1;
         g.fx.chunks(m.center(new THREE.Vector3()), 8, [0x927551, 0x5b6470, 0xc0a36c], 6.5, 0.22, T.METAL, 'plate', 0.2);
         g.hud.toast('Plating cracked', 'good', 'Hit it while it is open');
         g.slowMo(0.35, 0.3);
@@ -516,6 +517,7 @@ export class Workings implements System {
     if (this.loadState === 'drop') {
       const k = Math.min(1, this.loadT / 0.35);
       this.loadY = 6 - 6 * k * k;
+      if (k > 0.5 && m?.alive) this.dropMin = Math.min(this.dropMin, Math.hypot(m.pos.x - X - this.cx, m.pos.z - this.cz));
       if (k >= 1) { this.loadState = 'down'; this.loadT = 0; this.landLoad(); }
     } else if (this.loadState === 'down') {
       if (this.loadT > 1.1) { this.loadState = 'rehoist'; this.loadT = 0; }
