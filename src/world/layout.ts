@@ -95,10 +95,10 @@ export const ARENA = { x: 80, y: -180, z: -140, r: 62 };
 /**
  * The High Workings: the quarry dungeon high in the cube (x 112..144, y 141..182, z 2..102), above the
  * Plumb Heights' west cliff. Its mouth is cut into that cliff (the face of the ridge at x 120) and reached by
- * a two-pitch climb from the foot at (133, 90): a scramble face to the first bench, a ladder to the second.
+ * a two-pitch climb from the foot at (133, 88): a scramble face to the first bench, a ladder to the second.
  */
 export const WORKINGS = { x: 128, y: 150, z: 0 };
-export const WORKINGS_MOUTH = { x: 123.4, y: 21, z: 90, foot: { x: 134, z: 90 }, bench: 13.5 };
+export const WORKINGS_MOUTH = { x: 123.4, y: 21, z: 90, foot: { x: 134, z: 88 }, bench: 13.5 };
 /** The masonry and the daylight projection share the test hall's aperture dimensions. */
 export const HALL_GLAZING = { bays:32, wall:59, roof:50, halfWidth:4.12, spring:39, sill:32.6 };
 

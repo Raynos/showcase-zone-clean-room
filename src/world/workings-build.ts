@@ -44,7 +44,8 @@ export const PIT_LADDER = { x: 3, z: 66.5 };
 /** the mouth: the lift station at its back, the landing, the two climbing pitches */
 export const MOUTH = WORKINGS_MOUTH;
 export const LIFT_X = 124.8;
-export const PITCH1 = { x: 131, z: 90, half: 2.4 }, PITCH2 = { x: 127.5, z: 92.3 };
+// (the scramble keeps to the south half of the first bench: quarry dressing stands against its north half)
+export const PITCH1 = { x: 131, z: 88, half: 1.6 }, PITCH2 = { x: 127.5, z: 92.3 };
 
 const OAK = 0x7a5c40, OAK_DARK = 0x56412e, PLASTER = 0xd9c9ab, IRON = 0x4c4944, BRASS = 0xb08d57, BRICK = 0x9a6a50;
 const SAND = 0xb59d7f, SAND_DARK = 0x8d7860, GRAVEL = 0x9d917d, ASHLAR = 0xc4b497, ASHLAR_DARK = 0xa8987e, PAVER = 0x8e877a;
@@ -143,7 +144,7 @@ function buildApproach(game: Game) {
   // pitch one: hand-cut stances and iron dogs up the first bench's face
   g.at(PITCH1.x + 0.02, footY, PITCH1.z, Math.PI / 2, () => scrambleHolds(g, PITCH1.half * 2 - 0.2, b1.y1 - footY - 0.1, rng));
   // chalked stones and a coil of rope at the foot, a cairn to say "here"
-  for (let i = 0; i < 5; i++) g.ico(0.35 + rng.range(0, 0.3), 1, { at: [PITCH1.x + 1.2 + rng.range(0, 1.5), terrain.h(PITCH1.x + 1.8, 87.4 + i * 0.4) + 0.15, 87.2 + i * 0.4], color: 0xbdb19a, layer: T.ROCK, lump: 0.2, seed: i, ...N });
+  for (let i = 0; i < 5; i++) g.ico(0.35 + rng.range(0, 0.3), 1, { at: [PITCH1.x + 1.2 + rng.range(0, 1.5), terrain.h(PITCH1.x + 1.8, 85.4 + i * 0.3) + 0.15, 85.2 + i * 0.3], color: 0xbdb19a, layer: T.ROCK, lump: 0.2, seed: i, ...N });
   g.torus(0.38, 0.07, 6, 16, { at: [PITCH1.x + 1.4, footY + 0.08, 92.8], rot: [Math.PI / 2, 0, 0], color: 0xa78c65, layer: T.CANVAS, ...N });
   // pitch two: an iron-strapped timber ladder up the second bench
   g.at(PITCH2.x, b1.y1, PITCH2.z, Math.PI / 2, () => accessLadder(g, b2.y1 - b1.y1));
