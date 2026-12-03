@@ -83,7 +83,11 @@ bronze, silver and gold medal:
 - **The Riding Course:** a track round the lake on horseback, twelve
   rings, four fences and a lap timer.
 - **The Movers Run:** moving platforms, lifts and conveyors.
-- **The Grapple Course**, and the long zipline into town.
+- **The Grapple Course**, and the long zipline into town. Finishing
+  the course earns a grapple that works across the zone: 44 hook
+  rings on tall landmarks in the town, the courses and all six
+  bands. In a fight it pulls a light robot to you, and reels you to
+  a heavy one.
 - **The Climb Yard:** a scramble wall, ladders, swaying rope bridges
   and the Summit Climb.
 - **The Rock:** a crag with a squeeze cave and a lookout bench.

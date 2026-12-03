@@ -7,10 +7,10 @@ build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
 **State:** 2026-12-02. Done: rows 2, 3, 4, 5, 6, 8, 9, 10, 11, 13 and
-14. Partial: rows 1, 7 and 12. The remaster's stage 0 was tried and
-not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`. In hand: row 15, the
-holster for row 1, the quarry dungeon of row 16, and the owner's
-decisions below.
+14 and 15. Partial: rows 1, 7 and 12. The remaster's stage 0 was tried
+and not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`.
+In hand: the quarry dungeon of row 16 and the owner's decisions
+below.
 
 ## How to work
 
@@ -35,10 +35,13 @@ decisions below.
    game on a dev save: bow, rifle and crossbow go first person and the
    sword returns to third, at 402 × 874, 874 × 402 and 1440 × 900; on
    the horse it is third person. Choosing "First person" in Settings
-   still gives first person everywhere. Still to do: there is no
-   holster action, so swapping to the melee weapon is the only way
-   back; a fresh-save fight in first person in each band; the
-   right-click aim with a real mouse; shots in `docs/media/`.
+   still gives first person everywhere. Holster is built (`c335ffa`):
+   an entry in the quick wheel on a phone and the U key on a desktop
+   put the weapon away, with empty hands and the view from behind; an
+   attack, a swap or the same entry draws again
+   (`media/alignment/holster-402.jpg`). Still to do: a fresh-save
+   fight in first person in each band; the right-click aim with a real
+   mouse.
 2. **Horse and hoverboard everywhere.** Both can be called from a HUD
    button anywhere outdoors, west and east of the wall.
    - Horse: the whistle already works outdoors on both sides once the
@@ -222,6 +225,16 @@ Each is a large build. None starts without a yes.
 
 15. **A grapple that works everywhere.** Hook points across the zone
     and in fights: it moves the hero and pulls an enemy.
+    **Done, 2026-12-02** (`5e68c89`). Finishing the Grapple Course
+    earns it. 44 hook rings stand on tall landmarks in the town, the
+    western courses and all six bands (`src/data/hooks.ts`). A light
+    robot is pulled to the hero and stunned; the hero is reeled to a
+    heavy one, an elite or a boss. On a phone it takes the context
+    seat when a ring or robot is in view; on a desktop it is the Y
+    key. Every ring was fired once in the running game and each left
+    the hero in the same band. Not checked: earning it by playing the
+    course through, and a real phone
+    (`media/alignment/grapple-everywhere.jpg`).
 16. **Two more mini dungeons.** One up in the quarry cliffs and one
     deep under the docks, so the zone uses the cube's height.
 
@@ -232,11 +245,11 @@ closed question.
 
 | # | Decision | State |
 |---|---|---|
-| D1 | Row 15: build it, landmark hooks (40 to 60) | In hand |
+| D1 | Row 15: build it, landmark hooks (40 to 60) | Done |
 | D2 | Row 16: the quarry cliffs dungeon first | Next |
 | D3 | Quarry dungeon: three rooms and a boss | Next |
 | D4 | Docks dungeon: show the first, then ask | Waits |
-| D5 | Row 1: a holster entry in the hold wheel | In hand |
+| D5 | Row 1: a holster entry in the hold wheel | Done |
 | D6 | New renderer: on a branch, in a worktree | Done |
 | D7 | Renderer goal: first true frame, then terrain, sky | Done |
 | D8 | Renderer branch is pushed; main is untouched | Standing |
@@ -246,7 +259,7 @@ closed question.
 | D12 | Keep the new arrival spot | Closed |
 | D13 | Keep night lamps at 1.5 | Closed |
 | D14 | Keep the camera's swing as built | Closed |
-| D15 | Ranged HUD: research and a board of variants | In hand |
+| D15 | Ranged HUD: ten variants on a board; owner picks | With owner |
 | D16 | Target bar: half width for common enemies | Done |
 | D17 | Phone pass: the owner tests, by `PHONE-CHECK.md` | With owner |
 | D18 | Delete the unused Odell model files | Done |

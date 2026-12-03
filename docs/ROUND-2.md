@@ -26,16 +26,17 @@ Everything here was checked in a desktop browser at phone size
 | 12 | Rooms worth entering | Partial | `b0d6750`, `3706943` |
 | 13 | An ending that lands | Done | `0a38d6b` |
 | 14 | Supply drops in reach | Done | `ef1eec2` |
-| 15 | Grapple everywhere | Not started: waits for a yes | |
-| 16 | Two more mini dungeons | Not started: waits for a yes | |
+| 15 | Grapple everywhere | Done | `5e68c89` |
+| 16 | Two more mini dungeons | Quarry dungeon next | |
 
 What "partial" leaves open:
 
-- **Row 1.** The view follows the weapon in hand. Still owed: the
-  holster decision, a first-person fight in each band from a fresh
-  save, right-click aim with a real mouse, and shots in `media/`.
-- **Row 7.** Odell is on the cast model. The shared faces and
-  shoulders are still plain next to Rook.
+- **Row 1.** The view follows the weapon in hand, and holster is
+  built (`c335ffa`). Still owed: a first-person fight in each band
+  from a fresh save, and right-click aim with a real mouse.
+- **Row 7.** Odell is on the cast model, in the target's hard hat,
+  with clean brows. The faces' own forms and the shoulders are still
+  plain next to Rook.
 - **Row 12.** The vault's chambers, the hoverboard park and the
   Physics Yard's plate are dressed. The Titan lift, the Slagworks
   floor (one try, no gain) and the course backs are not.
