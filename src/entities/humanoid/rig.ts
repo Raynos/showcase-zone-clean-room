@@ -788,8 +788,10 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       jaw.rotation.x = open * 0.108 + effort * 0.03;
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
-        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0016;
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (k * lean > 0 ? 0.0052 : 0.0026);
+        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0036;
+        // (someone with you in front of them is pleased to be, each as far as their nature goes: the corners lift, one
+        // a little more, and take the cheeks with them. The residents' corner bones hold the real corners of their mouths for this, art/people/anatomy.py)
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.008 + 0.045 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.06 : 0.94);
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

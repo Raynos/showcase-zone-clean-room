@@ -134,7 +134,9 @@ def build(m, base, texel, lod):
         side='L' if x>0 else 'R'
         dx,dy=abs(x)-EYE_X,y-H.EYE[1]
         ca=z/max(.01,math.hypot(x,z))
-        rest=[(n,w) for n,w in H.weights(x,y,z,ca,False) if n!='jaw']
+        # (the fitted head's mouth is wider than the skeleton's: its corners are 43 mm out, and corner bones weighted
+        # round 33 mm took hold of the lips a centimetre inside them, so a lifted corner was a pinched lip)
+        rest=[(n,w) for n,w in H.weights(x,y,z,ca,False,.043 if m.name=='folk' else None) if n!='jaw']
         total=sum(w for _,w in rest)
         weights=[(n,(1-jaw_weight)*w/total) for n,w in rest] if total else [('head',1-jaw_weight)]
         if jaw_weight: weights.append(('jaw',jaw_weight))

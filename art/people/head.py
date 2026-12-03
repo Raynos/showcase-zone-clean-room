@@ -203,8 +203,10 @@ def in_slit(i):
     return i < SLIT or i > n - SLIT
 
 
-def weights(x, y, z, ca, lower):
-    """Face-bone weights of a surface point. `lower` marks the lower lip's own copy of the mouth row."""
+def weights(x, y, z, ca, lower, corner_x=None):
+    """Face-bone weights of a surface point. `lower` marks the lower lip's own copy of the mouth row.
+    `corner_x`: where the mouth's corner really is on a fitted head, when it is not at MOUTH_W. The corner then
+    carries the cheek beside and above it too, so a smile lifts a face and does not pinch a lip."""
     ax = abs(x)
     fr = sm(-0.2, 0.3, ca)
     wj = 0.0
@@ -217,7 +219,10 @@ def weights(x, y, z, ca, lower):
     wc = 0.0
     if ca > 0:
         for s, k in (('L', 1), ('R', -1)):
-            w = 0.85 * math.exp(-((x - k * MOUTH_W) ** 2 + (y - Y_MOUTH) ** 2) / 0.013 ** 2)
+            if corner_x is None: w = 0.85 * math.exp(-((x - k * MOUTH_W) ** 2 + (y - Y_MOUTH) ** 2) / 0.013 ** 2)
+            else:
+                dx, dy = (x - k * corner_x) * k, y - Y_MOUTH
+                w = 0.85 * math.exp(-(dx / (0.03 if dx > 0 else 0.019)) ** 2 - (dy / (0.027 if dy > 0 else 0.016)) ** 2)
             if w > 0.02: out['corner_' + s] = w; wc += w
     wn = math.exp(-(ax / 0.024) ** 2.5) * sm(0.02, -0.012, y) * sm(-0.074, -0.064, y) if ca > 0.5 else 0.0
     wk = 0.8 * G(ax, 0.085, 0.04) * G(y, -0.065, 0.035) * sm(-0.3, 0.4, ca)

@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-one experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighty-two experiments by judgment |
 | 6. Blind critic | twenty-three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -160,6 +160,7 @@ phone size without being told where to look.
 | 79 | A cheek that narrows the eye (critic round 22, item 1) | Tried raising the lower lid under the lifted mouth corner, for an eye that shares the expression. | No. Turned further, this model's lower lid opens a dark gap under the eye. Reverted. |
 | 80 | Beds painted further out (critic round 23, item 4) | The far land's painted shelves, joints and fractures fade out 110 to 210 m beyond the zone's edge; tried 210 to 340 m, in case the peak over the works stood past them. | No. The peak did not change: it already carries them. Reverted. |
 | 81 | A smile for a greeting (critic round 23, item 1) | Tried lifting and widening the mouth corners at three strengths for a speaker who has just said a welcome. The corner bones move 13 mm of skin, so past a millimetre or two the lip pinches to a point and shows its red inside. Tried giving the corners the cheek beside them (wider weights, the residents' model rebuilt): the pinch was the same. | No. Reverted, model and all. With 79, every pose lever on this face is now spent: brows and jaw work, lids open a gap, corners pinch. A face that can smile is a new face rig. |
+| 82 | Corner bones on the real corners (after 81) | The pinch in 81 was measured. The fitted head's mouth is wider than the skeleton's: its corners are 43 mm out, and the corner bones were weighted round 33 mm, so they took hold of the lips a centimetre inside the corners. That is why every lifted corner since experiment 35 was a pinched lip. The residents' corner bones now hold the real corners and carry the cheek beside and above them (`art/people/head.py`, `anatomy.py`; `public/models/folk.glb` rebuilt), and a resident with someone in front of them smiles as far as their nature goes (`src/entities/humanoid/rig.ts`). | Yes. Odell greets with a smile that lifts his cheeks (`media/remaster/real-corners-before-after.jpg`). 81's "every lever is spent" was wrong about the corners. Enlarged, the corners still come to a small point. Every resident's mouth moves differently now; the hero and adventurers are unchanged. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
