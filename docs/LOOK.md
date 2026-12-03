@@ -1,5 +1,79 @@
 # CRATEFALL look bible
 
+## Remaster: where the loop stands
+
+The method is `REMASTER-MANUAL.md`, an untested experiment: each
+technique may or may not pay off, so every one gets the same view shot
+before and after and one line here saying whether it did.
+
+| Step | State |
+|---|---|
+| 1. Baseline | done: media set at `ed09b08`, reads below |
+| 2. Declare | done: the ten lines below |
+| 3. References | the Highland targets, `highland/targets/` |
+| 4. Cameras | the 25 golden frames, `tools/golden.sh` |
+| 5. Stage 0, then the groups | not started |
+| 6. Blind critic | not started |
+| 7. Fit the phone | not started |
+| 8. Proof | not started |
+
+### The look in ten lines
+
+1. **Place.** The Proving Yard: a limestone and brass machine town in
+   cold highland quarry country. It feels like the first morning of
+   the best job you ever had: crisp, busy, and dangerous east of the
+   wall.
+2. **Style.** Painted light on solid forms: physical materials lit by
+   rules an illustrator would set. One low key, shade that takes the
+   sky's blue-violet, warm bounce off stone, a rim on every character.
+   Faces are modelled and clean, never photographed.
+3. **Keys.** Morning (peach, sun near 25°) and afternoon (amber) are
+   held longest. Midday is the shortest key and the sun never climbs
+   past 45°. Dusk is orange on purple. Night is navy with lamp pools.
+   Storm is slate under one beacon.
+4. **Hue and accent.** Warm limestone, brass and amber against a cool
+   ridge and cool shade. Cyan is the one accent that glows by day and
+   belongs to energy. Red on the ground means leave.
+5. **Hero frames.** Arrival (02), the Plumb Heights vista (11), the hub
+   (03), a fight at phone size (08), a close-up (05), night (06) and
+   storm (17).
+6. **Dials.** Realism 4, density 8, life 7.
+7. **Skyline.** Every frame has a landmark on its skyline: the clock
+   tower and the Mainspring in town, each band's own giant in the east,
+   and the snowy ridge behind all of it.
+8. **Machines.** Mass first: tracks, forks, pistons, rivets. One
+   emissive core, the brightest point on the body.
+9. **Words.** On sign objects, in one type family. Never pixel letters
+   painted on a wall.
+10. **Never.** A photo or a generated picture in the shipped game, a
+    grey shadow, a noon sun, a flat sky card, a face in a second style.
+
+### Baseline: which reads fail, by hero frame
+
+The six reads are the manual's: light explained, every scale carries
+information, air has depth, motion has weight, nothing breaks, somebody
+chose. Read from `media/golden/now/` beside `highland/targets/`.
+
+| Frame | Fails | What shows it |
+|---|---|---|
+| 02 arrival | air, scale | far hills one pale flat tone; pixel sign |
+| 11 vista | light, scale, air | flat high sun; smeared, faceted rock |
+| 08 fight | light, scale | noon; cliffs one colour a face |
+| 05 close-up | scale, weight, breaks, choice | photo face, collar seam |
+| 06 night | choice | holds up; pixel sign over the arch |
+| 17 storm | air, scale | ridge a flat cut-out; rain at one depth |
+
+Form comes first. The ranked gaps, by how much frame they fill:
+
+1. The far ridge and hills: no structure, no planes of haze.
+2. Cliffs and mesas: smooth bulges and facets with stretched texture.
+3. The sun: too high in the daytime frames, so shadows are short.
+4. The residents: photo faces on blocky bodies.
+5. Signs: pixel lettering.
+6. Mid-distance ground: one smeared texture, no ruts, stones or tufts.
+
+## The rules
+
 Derived from what the 25 remaster targets in `docs/golden/target/` have in
 common. Each rule names the golden frames that show it (numbers are the
 file prefixes; pairs are in `docs/golden/sheets/`). A rule is met when the
