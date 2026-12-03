@@ -12,7 +12,7 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-six experiments by judgment |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty-seven experiments by judgment |
 | 6. Blind critic | four rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
@@ -105,6 +105,7 @@ phone size without being told where to look.
 | 24 | Eye whites in shade (critic round 3, item 2, second approach) | The residents' eye white is painted darker, most under the upper lid and round its rim (`art/people/base.py`, `face_post`; `folk` rebuilt). Experiment 20 moved the gaze and the lids; this changes the eye itself. | Partly. The iris is no longer ringed in bright white and the eye sits in its socket (`media/remaster/eye-whites-before-after.jpg`). The eye is still a shallow ball with painted lids. |
 | 25 | Painted shelves on steep walls (critic round 4, item 1) | Two rounds of cut geometry did not move the Slagworks wall: it is 50 m tall at about 70 degrees, and a bed there is under three cells of the 2 m height grid, so a sharper cut only fluted it (tried, put back). So the third approach is paint. On ground too steep to stand on, every 11 m bed ends in a lit lip with the shade of its overhang beneath, deepest at the root; each shelf runs for a stretch and stops (`src/world/terrain.ts`). The beds and their fold are the cut ledges' own, and the far land behind the rim carries them on up (`src/world/vista/beyond.ts`). | Yes. The wall behind the furnaces reads as three or four benches instead of one rippled face (`media/remaster/shelves-before-after.jpg`), and nothing a player stands on moved. It is paint: the shade does not turn with the sun. |
 | 26 | A lit centre for the board park (critic round 4, item 3) | The park's six masts stand on its two long sides, 70 m apart, and their pools stopped short of the middle lane, where a rider spends the session. Each mast now throws three tighter pools, the third toward the park's centre (`src/world/west/nightlights.ts`). | Yes. The centre ramp is the brightest ground in the park and the light falls off to blue around it (`media/remaster/park-centre-before-after.jpg`). Right under a mast the slab is now strongly warm. |
+| 27 | Varied builds for the far range (critic round 4, item 4) | The far summits were given two ridge grains and a build that varies by mountain, needle to broad shoulder (`src/world/vista/ranges.ts`, `rangeH`). | No, put back. The peaks stopped repeating, but most of them also dropped below the foothills: from the board park the skyline lost its row of summits and read emptier (`media/remaster/far-range-tried.jpg`, before left, after right). The facets the critic saw are vertex colour on 7 m cells; snow and rock by the fragment would be the next thing to try. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -238,7 +239,7 @@ moment, not the face; the lid drop of experiment 20 was eased all the
 same. Acted on: 1 (experiment 25, the third approach, and the first
 that shows from the floor) and 3 (experiment 26). Left: 5, because
 the ring is the true size of the hit and a warning is meant to win
-the eye. Open: 4.
+the eye. Tried and put back: 4 (experiment 27).
 Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
