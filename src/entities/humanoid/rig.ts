@@ -710,7 +710,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       if (glanceIn <= 0) { glance = (Math.random() - 0.5) * 0.5; glanceIn = 1.5 + Math.random() * 3.5; }
       // (the eyeball is large and shallow, so a small turn carries the iris a long way)
       const wandering = pose.focusDistance === undefined && Math.abs(pose.lookYaw) < .08;
-      const ey = THREE.MathUtils.clamp(pose.lookYaw * .42 + (wandering ? glance*.55*(1-effort)*(1-talk) : 0), -.36, .36);
+      // (eyes held on someone still move: a small shift every few seconds, never a fixed stare)
+      const ey = THREE.MathUtils.clamp(pose.lookYaw * .42 + (wandering ? glance*.55*(1-effort)*(1-talk) : pose.focusDistance !== undefined ? glance*.07 : 0), -.36, .36);
       const focus = Math.atan2(halfEyeSpacing, Math.max(.70, pose.focusDistance ?? 16));
       gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
       vergence += (focus - vergence) * (1 - Math.exp(-dt*12));
@@ -721,7 +722,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const k = s === L ? 1 : -1;
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + effort * 0.1 - ep * 0.6 - surprise * 0.08);
+        // (no two lids rest alike, and a face attending to someone near lets them down a little)
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.045 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08);
         lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         brow[s].rotation.z = k * (effort * 0.34 + F.browTilt - surprise * 0.1) + browSkew * 0.9;

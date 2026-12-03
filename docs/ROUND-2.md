@@ -23,7 +23,7 @@ Everything here was checked in a desktop browser at phone size
 | 9 | Skyline | Done | `718cc1a` |
 | 10 | Signs | Done | `f88bdb0` |
 | 11 | Night in the west | Done | `444dd13`, `0c0e036` |
-| 12 | Rooms worth entering | Partial | `b0d6750`, `3706943` |
+| 12 | Rooms worth entering | Done | `b0d6750`, `9d3a539` |
 | 13 | An ending that lands | Done | `0a38d6b` |
 | 14 | Supply drops in reach | Done | `ef1eec2` |
 | 15 | Grapple everywhere | Done | `5e68c89` |
@@ -37,9 +37,8 @@ What "partial" leaves open:
 - **Row 7.** Odell is on the cast model, in the target's hard hat,
   with clean brows. The faces' own forms and the shoulders are still
   plain next to Rook.
-- **Row 12.** The vault's chambers, the hoverboard park and the
-  Physics Yard's plate are dressed. The Titan lift, the Slagworks
-  floor (one try, no gain) and the course backs are not.
+- **Row 12** is done; the Weapon Range's and Climb Yard's pads are
+  still wide plain sand between their fittings.
 - **Row 3.** The riding-course gate post did not reproduce in eight
   headings and was left alone.
 - **Row 6** is done by its seven cases, with two weak passes: the
@@ -73,8 +72,8 @@ The manual is an experiment. This is how far its loop got.
 | 3. References | The 25 target images in `highland/targets/` |
 | 4. Cameras | The 25 golden frames, `tools/golden.sh` |
 | 5. Stage 0 | Tried, not adopted |
-| 5. Techniques | Eighteen experiments: 9 yes, 5 partly, 4 no |
-| 6. Blind critic | Two rounds run; not passed |
+| 5. Techniques | Twenty experiments: 9 yes, 7 partly, 4 no |
+| 6. Blind critic | Three rounds run; not passed |
 | 7. Fit the phone | Not run: no phone. Desktop cost held |
 | 8. Proof | Board published to the owner; not signed |
 
@@ -107,9 +106,14 @@ painted, a partial gain); the combat chamber's sand read as an insert
 (fixed). A second round on the same cameras dropped the plate, the
 sand and the pale hill, and named Odell's face, faceted cliff over the
 lock-up at night, the fight's long target bar, the park's even night
-light (fixed) and the Slagworks hill's one-size wrinkles. The open
-graphics items are therefore two: the residents' faces, and the form
-of rock and hill around the edge of the zone.
+light (fixed) and the Slagworks hill's one-size wrinkles. A third
+round, after the rim rock, the heads, the Slagworks floor and the
+shorter target bar, dropped the cliff over the lock-up and the bar,
+and named the Slagworks mountain's form, Odell's stare, the hero
+hiding a small robot in the fight frame, the park's blue night shade
+and the vault combat room's symmetry. The open graphics items are
+still two: the residents' faces (now the eyes), and real ledges on
+the mountains, which would change where a player can climb.
 
 **Hero frames against their targets.** Frame 02 (arrival) moved most.
 Frame 06 (town at night) is warmer and still bluer and emptier than

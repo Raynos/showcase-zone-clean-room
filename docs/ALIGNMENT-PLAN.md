@@ -7,7 +7,7 @@ build brief (`BORROW-R2.md`). No scoring; a row is done when its
 done-when line holds in the running game.
 
 **State:** 2026-12-02. Done: rows 2, 3, 4, 5, 6, 8, 9, 10, 11, 13 and
-14 and 15. Partial: rows 1, 7 and 12. The remaster's stage 0 was tried
+12, 14 and 15. Partial: rows 1 and 7. The remaster's stage 0 was tried
 and not adopted (`LOOK.md`). The round is written up in `ROUND-2.md`.
 In hand: the quarry dungeon of row 16 and the owner's decisions
 below.
@@ -182,7 +182,7 @@ it paid off, and carry on by judgment where a step fails.
     shape and dressing. The Titan lift, the Slagworks floor, the
     hoverboard park and the course backs are dressed toward the town's
     density.
-    **Partial, 2026-12-02.** The vault's chambers no longer repeat:
+    **Done, 2026-12-02.** The vault's chambers no longer repeat:
     the logic chamber is cold slate under a blue-white lamp ring with
     each plate's colour hung beside it, the combat chamber is red
     brick under ember lamps with a sand ring, bales and sandbags, the

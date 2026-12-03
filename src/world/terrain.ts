@@ -363,15 +363,33 @@ ${STORY_GLSL}`)
 
     // ---- chunk meshes
     const CH = 5, CS = TN / CH;
+    // What is drawn is not quite what is stood on. On the east half's cliffs, faces too steep to walk (the hero
+    // climbs up to 52 degrees, a rise of 1.28 per metre; the steps start past that), the
+    // drawn ground is stepped into beds: a narrow tread, a tall riser, folded gently along the strike. A
+    // cliff then has a few large faces that take the light at different angles. The heights the game
+    // walks on, collides with and places things by are untouched.
+    const shown = this.heights.slice();
+    {
+      const H = this.heights, BED = 11, ease = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+      for (let iz = 1; iz < TN; iz++) for (let ix = 1; ix < TN; ix++) {
+        const x = -HALF + ix * TCELL, z = -HALF + iz * TCELL, i = iz * TV + ix;
+        const steepness = Math.hypot(H[i + 1] - H[i - 1], H[i + TV] - H[i - TV]) / (2 * TCELL);
+        const w = ease(1.3, 1.75, steepness) * ease(34, 48, x) * ease(HALF - 2, HALF - 14, Math.max(Math.abs(x), Math.abs(z)));
+        if (w <= 0) continue;
+        const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009);
+        const bed = (H[i] - strike) / BED, q = Math.floor(bed), f = bed - q;
+        shown[i] = H[i] + w * ((q + 0.06 * f + 0.94 * ease(0.42, 0.74, f)) * BED + strike - H[i]);
+      }
+    }
     for (let cz = 0; cz < CH; cz++) for (let cx = 0; cx < CH; cx++) {
       const n = CS + 1;
       const pos = new Float32Array(n * n * 3), nor = new Float32Array(n * n * 3);
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const ix = cx * CS + i, iz = cz * CS + j, o = (j * n + i) * 3;
         const x = -HALF + ix * TCELL, z = -HALF + iz * TCELL;
-        pos[o] = x; pos[o + 1] = this.heights[iz * TV + ix]; pos[o + 2] = z;
-        const hl = this.heights[iz * TV + Math.max(0, ix - 1)], hr = this.heights[iz * TV + Math.min(TN, ix + 1)];
-        const hu = this.heights[Math.max(0, iz - 1) * TV + ix], hd2 = this.heights[Math.min(TN, iz + 1) * TV + ix];
+        pos[o] = x; pos[o + 1] = shown[iz * TV + ix]; pos[o + 2] = z;
+        const hl = shown[iz * TV + Math.max(0, ix - 1)], hr = shown[iz * TV + Math.min(TN, ix + 1)];
+        const hu = shown[Math.max(0, iz - 1) * TV + ix], hd2 = shown[Math.min(TN, iz + 1) * TV + ix];
         const nx = hl - hr, nz = hu - hd2, ny = 2 * TCELL, il = 1 / Math.hypot(nx, ny, nz);
         nor[o] = nx * il; nor[o + 1] = ny * il; nor[o + 2] = nz * il;
       }

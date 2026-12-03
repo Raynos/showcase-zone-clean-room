@@ -739,9 +739,12 @@ export class Npcs implements System {
     let ly = 0, lp = 0;
     p.focusDistance = undefined;
     if (lookAtPlayer && d > 0.4) {
-      // in conversation they look into the dialogue camera: that is where the player is looking from
+      // in conversation they look toward the dialogue camera, where the player is looking from, but not down
+      // the lens: a third of the way across to the hero they are talking to, so it is a look and not a stare
       const cam = n.mode === 'dialog' ? this.game.camera.position : null;
-      const rel = angleDiff(n.yaw, cam ? Math.atan2(cam.x - n.x, cam.z - n.z) : Math.atan2(dx, dz));
+      const toHero = angleDiff(n.yaw, Math.atan2(dx, dz));
+      const toCam = cam ? angleDiff(n.yaw, Math.atan2(cam.x - n.x, cam.z - n.z)) : toHero;
+      const rel = toCam + clamp(angleDiff(toCam, toHero), -0.5, 0.5) * 0.34;
       if (Math.abs(rel) < 2.0) {
         ly = clamp(rel, -1.05, 1.05);
         p.focusDistance = cam ? Math.hypot(cam.x - n.x, cam.z - n.z) : d;

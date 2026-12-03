@@ -12,8 +12,8 @@ before and after and one line here saying whether it did.
 | 2. Declare | done: the ten lines below |
 | 3. References | the Highland targets, `highland/targets/` |
 | 4. Cameras | the 25 golden frames, `tools/golden.sh` |
-| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); eighteen experiments by judgment |
-| 6. Blind critic | two rounds run, not passed (below) |
+| 5. Stage 0, then the groups | stage 0 tried and not adopted (below); twenty experiments by judgment |
+| 6. Blind critic | three rounds run, not passed (below) |
 | 7. Fit the phone | not run: no phone to measure on; desktop draw cost against the baseline is below |
 | 8. Proof | board published for the owner (target, before, now per hero frame), 2026-12-02; not signed |
 
@@ -97,6 +97,8 @@ phone size without being told where to look.
 | 16 | Rock with more than one size (critic round 2, items 2 and 5) | Three changes to the rock round the zone's edge. The rim's crags take the wall's own pale stone in place of a darker blue-grey (`src/world/flora.ts`). The wall's stone is read a second time three times larger and mixed in by patches on the face, with stronger beds and water runs (`src/world/terrain.ts`). The foothills outside step into benches every 21 m (`src/world/vista/beyond.ts`, `benched`). | Partly. The crags paid off: the dark flat slabs laid against the wall are now its outcrops. The second reading breaks the 11 m repeat and gives the wall bands, a modest gain. The benches barely show through the haze from inside the zone. Experiment 12 tried beds here and was judged from the board park, where the rim is far away: the rim cameras used this time are the ones that show it (`media/remaster/rim-rock-before-after.jpg`). The wall is still one surface with no ledges that catch light: that needs geometry on the rim. |
 | 17 | The residents' heads (critic rounds 1 and 2, item 1) | Four changes. Odell wears the hard hat of the target painting in place of the cap. The hard hat and the cap are built from about twice the sections (`art/people/folk.py`). A yellow fleck and a teal cast are taken out of the oldest skin study's brows (`art/people/clean_brows.py`). Resting lids lie a little lower over the iris, and each resident carries one brow slightly higher than the other (`src/entities/humanoid/fit.ts`, `rig.ts`). | Partly. The hat and the brow paid off: the close-up now has the target's silhouette, the hat reads as a pressed shell, and the brow no longer carries a coloured smudge (`media/remaster/odell-head-before-after.jpg`, `media/remaster/cast-faces-before-after.jpg`). The lids and brows are a small gain. The face itself is unchanged: the skin is still a photograph laid on a simple skull, and the jacket's shoulders are still flat planes. Reaching the hero's grade needs the skull's cheek and mouth forms re-cut and the brows built as hair, which this round did not do. |
 | 18 | The thin places, second approach | Three places the first round of props did not reach. The Slagworks floor is changed in the ground material: pale ash, rusty clinker in drifts and dark cinder haul roads with a rut down each side (`src/world/terrain.ts`). The landing outside the Titan's hall gets a fitter's bench under a tool board, a waiting bench under the hall's notices, steam lines, stores and a painted threshold (`src/world/titan-landing.ts`). The backs of the Weapon Range, the Climb Yard and the Grapple Course get their stores: target butts, bales, arrow barrels, crash mats, rope, a ladder, cable drums (`src/world/west/yard-backs.ts`). | Yes for the Slagworks floor: shapes tens of metres across read from every camera where flat marks a metre wide did not (`media/remaster/slagworks-floor-before-after.jpg`). Yes for the landing: both walls and the floor now carry something (`media/remaster/titan-landing-before-after.jpg`). Partly for the course backs: the edges are furnished, but the pads themselves are wide plain sand and a camera standing mid-pad still sees mostly sand (`media/remaster/yard-backs-before-after.jpg`). |
+| 19 | Cliffs with steps (critic round 3, item 1) | The drawn ground of the east half's cliffs is stepped into 11 m beds, a narrow tread and a tall riser, on faces steeper than the hero can stand on. The heights the game walks on and collides with are unchanged (`src/world/terrain.ts`, `shown`). | Partly, and small. A first setting stepped every slope over 31 degrees and gave the Slagworks mountain clear ledges, but the hero sank to the shoulders where such ground is walkable. Limited to faces past 52 degrees, only the steepest parts step (`media/remaster/cliff-steps-before-after.jpg`). Real ledges need the walked heights changed too, which changes where a player can climb: an owner's call. |
+| 20 | A look, not a stare (critic round 3, item 2) | In a conversation a resident looks a third of the way from the lens toward the hero, the eyes shift a little every few seconds, the lids rest lower while attending to someone, and no two lids rest alike (`src/systems/npcs.ts`, `src/entities/humanoid/rig.ts`). | Partly. Less white shows over the iris and the gaze is off the lens (`media/remaster/odell-eyes-before-after.jpg`). The eye itself is still a large flat ball in a simple socket. |
 
 ### Stage 0: the newer renderer, tried 2026-12-02
 
@@ -178,6 +180,30 @@ the HUD's target frame by design; 1, which is a model job (row 7); 2
 and 5, which are the form of rock and hill and belong with the
 foothill item above. Step 6 is not passed: a critic still finds five
 hunt-list items in twelve frames.
+
+### Blind critic, round 3 (2026-12-02)
+
+The same twelve cameras and prompt, a fresh critic, after experiments
+16 to 18 and the shorter target bar.
+
+| # | Frame | What it saw | Read |
+|---|---|---|---|
+| 1 | Slagworks floor | The mountain is one fin of even ripples, no ledges | Scale |
+| 2 | Odell close-up | Irises dead centre, white showing: a stare | Weight |
+| 3 | Crate Fields fight | The hero hides the mite; the eye hunts for it | Choice |
+| 4 | Board park, night | Rails, slab and rock all one blue shade | Light |
+| 5 | Vault combat room | Ring, door, disc and hero on one centre line | Choice |
+
+Best two, a third time: the town gate at night and the storm beacon.
+
+What moved: the physics yard's cliff and the long target bar left the
+list, and Odell's "hard planes" became only his eyes. What stayed:
+the Slagworks mountain, now named for its form and not its texture.
+New: the fight's framing (the hero stands between the camera and a
+small robot) and the vault room's symmetry (its camera is the
+room's axis, which is how the critic's frame was shot, not how a
+player usually sees it). Acted on: 1 (experiment 19, a small gain)
+and 2 (experiment 20). Step 6 is not passed.
 
 ### Draw cost against the baseline (2026-12-02)
 
