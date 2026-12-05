@@ -47,6 +47,15 @@ window.MEDIA_ADAPTER = {
   // CSS and setTimeout, which the captions say run on the browser clock
   init: { touch: true },
 
+  // staging frames pumped back to back (the kit README, "Faster takes"): this
+  // also puts CSS and delayed timers on the fixed clock. Checked 2026-12-05 on
+  // 34 stills from every section, three views, against two plain runs and the
+  // library: mean pixel difference max 36.0 (plain against plain 36.3, the
+  // fights, which move run to run); staging 4.9 s to 1.8 s a take. The two
+  // dialogue shots, hud/conversation and hud/conversation-offer, frame the
+  // speaker closer under it every time, so they set fastPump: false.
+  fastPump: true,
+
   inject: [
     { file: 'tools/golden/lib.js' },
     { file: 'tools/golden/scenes.js', after: 'MEDIA.sets.golden = MEDIA_ADAPTER.borrow(GOLDEN_SCENES);' },
