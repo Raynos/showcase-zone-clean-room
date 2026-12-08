@@ -27,6 +27,9 @@ import { Quests } from './systems/quests';
 import { Grind } from './systems/grind';
 import { NPC_NAMES } from './data/quests';
 import { State } from './systems/state';
+import { OpenGround, StuckWatch, openSpotOr, placeSaved, spotToSave, type Facing, type Placement, type Rescue, type Spot } from './systems/saveguard';
+import { worldStamp } from './core/world-stamp';
+import { TOWN_RESPAWN, designedSpots } from './world/spots';
 import { Movers, Triggers, type Course } from './systems/world';
 import { Hud } from './ui/hud';
 import { Chunks } from './world/chunks';
@@ -57,6 +60,10 @@ export class Game {
   farCull = new FarCull();
   mirror = new FloorMirror();
   physics!: Physics;
+  /** open-ground tests against the built world (systems/saveguard.ts, docs/SAVES.md) */
+  ground!: OpenGround;
+  /** the runtime unstuck watch */
+  stuck!: StuckWatch;
   input!: Input;
   cameraRig!: CameraRig;
   state = new State();
@@ -131,7 +138,8 @@ export class Game {
     this.terrain.build();
     this.scene.add(this.terrain.group);
     const tm = this.terrain.trimesh();
-    this.physics.addTrimesh(tm.vertices, tm.indices);
+    const sheet = this.physics.addTrimesh(tm.vertices, tm.indices);
+    this.ground = new OpenGround(this.physics.world, (x, z) => this.terrain.h(x, z), null, sheet);
     this.chunks = new Chunks((x, z) => this.terrain.h(x, z), this.rain.cover);
     progress(0.4, 'PLANTING');
     await tick();
@@ -148,6 +156,8 @@ export class Game {
     this.scene.add(this.rain.mesh);
     this.player = new Player(this);
     this.player.setRig(placeholderHumanoid());
+    this.ground.self = this.player.collider;
+    this.stuck = new StuckWatch(this.ground, () => this.respawnSpot());
     this.hud = new Hud(this);
     this.combat = new Combat(this);
     this.engage = new Engagement(this);
@@ -183,10 +193,13 @@ export class Game {
     progress(0.95, 'PAINTING SURFACES');
     await Promise.race([surfaces.ready, new Promise<void>((r) => setTimeout(r, 6000))]);
     this.wire();
-    // place the player
+    // place the player: the saved spot only in the world it was saved in, and only on open ground (docs/SAVES.md)
+    this.stampWorld();
+    // the scene queries see colliders only after a step: the open-ground tests below need the built world
+    this.physics.step(1e-4);
+    this.checkDesignedSpots();
     const d = this.state.d;
-    const fresh = d.playTime < 1;
-    const at = fresh ? { x: ARRIVAL.x, y: this.terrain.h(ARRIVAL.x, ARRIVAL.z), z: ARRIVAL.z, yaw: ARRIVAL.yaw } : this.resolvePos(d.pos[0], d.pos[1], d.pos[2], d.yaw);
+    const at = this.placeFromSave();
     this.player.teleport(at.x, at.y + 0.1, at.z, at.yaw);
     this.cameraRig.snap(this.player.yaw + Math.PI, 0.16);
     // from here on every save, periodic or not, carries the player's position
@@ -330,6 +343,107 @@ export class Game {
     const h = this.terrain.h(x, z);
     return y < h - 1.5 ? { x, y: h, z, yaw, moved: true } : { x, y, z, yaw, moved: false };
   }
+  /**
+   * The world's stamp (core/world-stamp.ts), taken once when the static world is built and before
+   * anything from the save is placed: content.ts calls it right after the escarpments, boot again as a
+   * fallback. Later colliders (doors, chests, crates, movers) depend on progress and are left out.
+   */
+  stampWorld() {
+    if (this.state.world) return;
+    const self = this.player?.collider;
+    this.state.world = worldStamp(this.physics.world, { skip: (c) => c === self });
+    if (this.dev) console.log('world stamp', this.state.world);
+  }
+  /** how the hero was placed at boot (for tools and browser checks) */
+  placed: Pick<Placement, 'how' | 'state'> = { how: 'new', state: 'ok' };
+  /** Where the save puts the hero (systems/saveguard.ts placeSaved): its own spot only in the world it was saved in and on open ground. */
+  placeFromSave(): Facing {
+    const d = this.state.d;
+    const p = placeSaved(d, this.state.world, this.ground, {
+      arrival: { x: ARRIVAL.x, y: this.terrain.h(ARRIVAL.x, ARRIVAL.z), z: ARRIVAL.z, yaw: ARRIVAL.yaw },
+      town: this.townSpot(),
+      respawnNear: (x, z) => this.respawnSpot(x, z),
+      resolve: (x, y, z, yaw) => this.resolvePos(x, y, z, yaw),
+    });
+    this.placed = { how: p.how, state: p.state };
+    if (p.how !== 'new' && p.how !== 'saved') console.info('[saves] the saved spot was not used:', p.how, p.state);
+    d.pos = [p.x, p.y, p.z]; d.yaw = p.yaw;
+    return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+  }
+  private townSpot(): Facing { return { x: TOWN_RESPAWN.x, y: this.terrain.h(TOWN_RESPAWN.x, TOWN_RESPAWN.z), z: TOWN_RESPAWN.z, yaw: TOWN_RESPAWN.yaw }; }
+  /** `s` when it is open ground, else the nearest open ground to it, else the town respawn. */
+  openSpot(s: Facing): Facing { return openSpotOr(this.ground, s, this.townSpot()); }
+  /** The field respawn the world would pick for a hero at (x, z) (the nearest lit post or opened gate, else town), as open ground. */
+  respawnSpot(x = this.player?.pos.x ?? TOWN_RESPAWN.x, z = this.player?.pos.z ?? TOWN_RESPAWN.z): { x: number; y: number; z: number; yaw: number } {
+    let r: { x: number; y: number; z: number; yaw: number } | null = null;
+    const p = this.player?.pos;
+    if (p && this.hooks.respawnPoint && Number.isFinite(x) && Number.isFinite(z)) {
+      const keep = p.clone();
+      p.set(x, this.terrain.h(x, z), z);
+      try { r = this.hooks.respawnPoint(); } catch { r = null; }
+      p.copy(keep);
+    }
+    r ??= this.townSpot();
+    return this.openSpot(r);
+  }
+  /** Warn (a warning fails the release check) about any place the game puts the hero that is not open ground in this world. */
+  checkDesignedSpots(): Array<{ id: string; state: string }> {
+    const bad: Array<{ id: string; state: string }> = [];
+    for (const s of designedSpots()) {
+      const y = s.y ?? this.terrain.h(s.x, s.z), st = this.ground.check(s.x, y, s.z);
+      if (st !== 'ok') bad.push({ id: s.id, state: st });
+    }
+    if (bad.length) console.warn('[saves] designed spots that are not open ground:', JSON.stringify(bad));
+    return bad;
+  }
+  /** Put the hero down at a rescue spot (the stuck watch, the Unstuck button). */
+  private putDown(r: Spot & { yaw?: number }) {
+    const pl = this.player;
+    pl.teleport(r.x, r.y + 0.1, r.z, r.yaw ?? pl.yaw);
+    this.stuck.reset();
+  }
+  /** The runtime unstuck facility: buried, wedged, fallen through, out of the zone, NaN (systems/saveguard.ts). */
+  private watchStuck(dt: number) {
+    if (dt <= 0) return;
+    const pl = this.player, inp = this.input;
+    const r = this.stuck.update(dt, {
+      pos: pl.pos, vel: pl.vel, yaw: pl.yaw, grounded: pl.grounded, sliding: pl.sliding,
+      pushing: Math.hypot(inp.moveX, inp.moveY) > 0.3,
+      free: !pl.dead && pl.controllable && !pl.mode && !pl.down && pl.lungeT <= 0 && !this.travelling && !this.cameraRig.cine,
+      interior: !!this.interior,
+    });
+    if (r) { this.putDown(r); if (this.dev) console.log('unstuck', r.why, r); }
+  }
+  /** the last Unstuck press (seconds, real time), and where it put the hero */
+  private unstuckAt = -99;
+  /** Why Unstuck cannot be used right now, or null. */
+  unstuckBlocked(): string | null {
+    if (!this.started || this.travelling) return 'Not available right now';
+    if (this.player.dead) return 'Not while you are down';
+    if (this.cameraRig.cine || !this.player.controllable) return 'Not during a cutscene';
+    return null;
+  }
+  /**
+   * The Unstuck button: the nearest open ground at least a step away. Pressed again within 10 s, or with
+   * no open ground near, the checkpoint (inside a dungeon or a fight) or the field respawn.
+   */
+  unstuck(): Rescue | null {
+    if (this.unstuckBlocked()) return null;
+    const pl = this.player, p = pl.pos, surface = !this.interior, again = this.time - this.unstuckAt < 10;
+    this.unstuckAt = this.time;
+    pl.setMode(null);
+    let r: Rescue | null = null;
+    if (!again) { const n = this.ground.nearest(p.x, p.y, p.z, { surface, minR: 0.75 }); if (n) r = { ...n, yaw: pl.yaw, why: 'wedged' }; }
+    if (!r) {
+      const cp = this.combat.checkpoint;
+      const s = cp ? (surface ? this.openSpot({ ...cp, yaw: cp.yaw }) : { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw }) : this.respawnSpot();
+      r = { ...s, why: 'wedged' };
+    }
+    this.putDown(r);
+    this.hud.toast(again ? 'Back to safe ground' : 'Unstuck', 'good');
+    this.savePos();
+    return r;
+  }
   /** Seconds until "Return to Brasswick" may be used again. */
   returnCd = 0;
   /** Why the player cannot be pulled back to town right now, or null when they can. */
@@ -345,7 +459,7 @@ export class Game {
   async returnToTown(): Promise<boolean> {
     if (this.returnBlocked()) return false;
     this.returnCd = 30;
-    await this.travel({ x: SPAWN.x, y: this.terrain.h(SPAWN.x, SPAWN.z), z: SPAWN.z, yaw: SPAWN.yaw, interior: null });
+    await this.travel({ ...this.openSpot({ x: SPAWN.x, y: this.terrain.h(SPAWN.x, SPAWN.z), z: SPAWN.z, yaw: SPAWN.yaw }), interior: null });
     this.hud.toast('Returned to Brasswick', 'good');
     this.savePos();
     return true;
@@ -361,7 +475,11 @@ export class Game {
     if (this.interior || this.travelling || pl.dead) return false;
     const onGround = pl.mode ? Math.abs(p.y - this.terrain.h(p.x, p.z)) < 0.8 : pl.grounded;
     if (!onGround) return false;
-    const at = this.resolvePos(p.x, p.y, p.z, pl.yaw);
+    let at: Facing = this.resolvePos(p.x, p.y, p.z, pl.yaw);
+    // a save never holds a spot that is not open ground: the last safe spot instead, else leave the last one written
+    const keep = spotToSave(this.ground, at, this.stuck.lastSafe);
+    if (!keep) return false;
+    at = keep;
     const moved = Math.hypot(at.x - d.pos[0], at.y - d.pos[1], at.z - d.pos[2]) > 1;
     d.pos = [at.x, at.y, at.z]; d.yaw = at.yaw;
     return moved;
@@ -462,6 +580,7 @@ export class Game {
       // platforms first: their velocity for this frame is what the player rides
       this.movers.update(dt);
       pl.update(dt);
+      this.watchStuck(dt);
       this.combat.update(dt, rdt);
       this.mobs.playerHostile = !pl.dead && this.combat.enabled;
       this.mobs.update(dt);

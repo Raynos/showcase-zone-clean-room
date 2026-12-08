@@ -139,7 +139,9 @@ export const settingsPanel: PanelSpec = {
       game: () => {
         const why = g.returnBlocked();
         townWhy = why;
-        return sec('Stuck or lost') + `<div class="pn-acts wide">${btn('Return to Brasswick', 'town', '', why ? 'off' : '')}</div><div class="pn-note">${why ?? 'Takes you back to the town square from anywhere.'}</div>`
+        const uwhy = g.unstuckBlocked();
+        return sec('Stuck or lost') + `<div class="pn-acts wide">${btn('Unstuck', 'unstuck', '', uwhy ? 'off' : '')}</div><div class="pn-note">${uwhy ?? 'Caught in the scenery? Puts you on open ground close by. Press it again to go back to the last safe place.'}</div>`
+          + `<div class="pn-acts wide">${btn('Return to Brasswick', 'town', '', why ? 'off' : '')}</div><div class="pn-note">${why ?? 'Takes you back to the town square from anywhere.'}</div>`
           + sec('Save') + `<div class="pn-note top">Level ${st.d.level} · ${playTime(st.d.playTime)} played. Progress saves by itself on this device.</div><div class="pn-acts wide">${btn('Save now', 'save', '', '')}</div>`
           + sec('Start over') + `<div class="pn-acts wide">${btn('Reset progress', 'reset', '', 'danger')}</div><div class="pn-note">Erases your level, gear, quests and records on this device.</div>`
           + '<div class="pn-note c">CRATEFALL · The Proving Yard</div>';
@@ -202,6 +204,10 @@ export const settingsPanel: PanelSpec = {
         }
         else if (a === 'toggle') { (s as any)[v] = !(s as any)[v]; st.touch(); g.sfx('ui_click'); if (v === 'haptics' && s.haptics) { g.haptics.enabled = true; g.haptics.heavy(); } render(); }
         else if (a === 'save') { g.savePos(); g.sfx('ui_click'); g.hud.toast('Game saved', 'good'); }
+        else if (a === 'unstuck') {
+          if (g.unstuckBlocked()) { g.sfx('ui_deny'); return; }
+          g.sfx('ui_click'); host.close(true); g.unstuck();
+        }
         else if (a === 'town') {
           host.confirm('Return to Brasswick?<small>You will be taken to the town square. Anything you are in the middle of out there is abandoned.</small>', 'Return', 'Stay')
             .then((ok) => { if (ok && !g.returnBlocked()) { host.close(true); void g.returnToTown(); } });

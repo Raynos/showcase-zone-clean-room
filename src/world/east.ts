@@ -356,7 +356,7 @@ export class East implements System {
       let best = { x: -30, y: terrain.h(-30, 6), z: 6, yaw: -Math.PI / 2 }, bd = Math.hypot(p.x + 30, p.z - 6);
       for (const gt of this.gates) {
         if (!this.gateUnlocked(gt.def)) continue;
-        const [dx, dz] = gateDir(gt.def), x = gt.x - dx * 9, z = gt.z - dz * 9, d = Math.hypot(p.x - x, p.z - z);
+        const [dx, dz] = gateDir(gt.def), back = gt.def.back ?? 9, x = gt.x - dx * back, z = gt.z - dz * back, d = Math.hypot(p.x - x, p.z - z);
         if (d < bd) { bd = d; best = { x, y: terrain.h(x, z), z, yaw: yawOf(dx, dz) }; }
       }
       return best;

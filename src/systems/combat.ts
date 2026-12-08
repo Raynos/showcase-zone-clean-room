@@ -547,7 +547,9 @@ export class Combat {
     const cp = this.checkpoint ?? g.hooks.respawnPoint?.() ?? { x: -30, y: g.terrain.h(-30, 6), z: 6, yaw: -Math.PI / 2 };
     pl.dead = false; pl.controllable = true; pl.invuln = 2.5;
     st.d.hp = st.maxHp; st.d.energy = st.maxEnergy;
-    pl.teleport(cp.x, cp.y + 0.2, cp.z, cp.yaw);
+    // on the surface a respawn is always open ground (systems/saveguard.ts); a dungeon's checkpoint is its own floor
+    const at = g.interior ? cp : g.openSpot({ x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw });
+    pl.teleport(at.x, at.y + 0.2, at.z, at.yaw);
     // back up in the open: a few seconds to get bearings before anything notices (an arena or a vault retries its fight)
     this.graceT = this.checkpoint ? 0 : 4;
     g.cameraRig.snap(cp.yaw + Math.PI);

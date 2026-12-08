@@ -53,6 +53,8 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
 /** Dynamic systems that need the finished world. */
 export async function startSystems(game: Game) {
   await placeEscarpments(game);
+  // the static world is complete: its stamp, before anything the save unlocked (doors, chests, gates) adds colliders (docs/SAVES.md)
+  game.stampWorld();
   const robots = await opt('./entities/robots/index.ts');
   if (robots?.makeRobot) game.robotFactory = robots.makeRobot;
   const human = await opt('./entities/humanoid/index.ts');

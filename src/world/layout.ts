@@ -62,10 +62,13 @@ export function bandAt(x: number, z: number): Band | null {
   return null;
 }
 /** Band gates: gaps in the dividing ridges. */
-export interface BandGate { id: string; x: number; z: number; axis: 'x' | 'z'; half: number; from: number; to: number; lock?: 'level10' | 'foreman' }
+export interface BandGate { id: string; x: number; z: number; axis: 'x' | 'z'; half: number; from: number; to: number; lock?: 'level10' | 'foreman';
+  /** how far back on its safe side the field respawn stands (unset: 9 m; world/spots.ts gateRespawn) */
+  back?: number }
 export const BAND_GATES: BandGate[] = [
   { id: 'g12', x: 65, z: 80, axis: 'z', half: 7, from: 1, to: 2 },
-  { id: 'g23', x: 120, z: 165, axis: 'x', half: 7, from: 2, to: 3 },
+  // 9 m back is the steep face of the bank west of the gate (52 degrees): the respawn stands on the level apron in front of it
+  { id: 'g23', x: 120, z: 165, axis: 'x', half: 7, from: 2, to: 3, back: 6 },
   { id: 'g34', x: 185, z: 80, axis: 'z', half: 7, from: 3, to: 4 },
   { id: 'g45', x: 185, z: -80, axis: 'z', half: 7, from: 4, to: 5 },
   { id: 'g56', x: 120, z: -165, axis: 'x', half: 7, from: 5, to: 6 },

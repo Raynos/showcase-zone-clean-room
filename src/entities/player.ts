@@ -1,11 +1,13 @@
 import * as THREE from 'three';
+import { HERO_HALF_H, HERO_RADIUS } from '../systems/saveguard';
 import type { Game } from '../game';
 import { CG, G_PLAYER, RAPIER, groups } from '../core/physics';
 import { angleDiff, clamp, damp, dampAngle, lerp } from '../core/util';
 import { DOWN as KNOCKDOWN } from './humanoid/types';
 import type { HumanAction, HumanPose, HumanoidRig, Locomotion, WeaponModel } from './humanoid/types';
 
-const RADIUS = 0.36, HALF_H = 0.5;
+/** the hero's capsule: one source with the open-ground tests (systems/saveguard.ts) */
+const RADIUS = HERO_RADIUS, HALF_H = HERO_HALF_H;
 const CENTER_Y = RADIUS + HALF_H;
 const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3();
 

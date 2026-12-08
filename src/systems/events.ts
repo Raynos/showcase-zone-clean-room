@@ -60,7 +60,8 @@ export interface CrateEvent {
 
 interface Events { start: CrateEvent; land: CrateEvent; clear: CrateEvent; open: CrateEvent; expire: CrateEvent; trap: CrateEvent }
 
-const SAVE_KEY = 'cratefall.living.v1';
+/** a landed drop that survives a reload; it carries the world's stamp (docs/SAVES.md), and a drop saved in another world is dropped */
+const SAVE_KEY = 'cratefall.living.v2';
 const LIFE = 150, GOLD_LIFE = 180;
 const GUARD_IN = 115, GUARD_OUT = 170;
 const CHANNEL = 2.6, GOLD_CHANNEL = 3.4;
@@ -436,16 +437,18 @@ export class ZoneEvents implements System {
   private persist() {
     const e = this.ev;
     if (!e || (e.phase !== 'guarded' && e.phase !== 'clear' && e.phase !== 'opening')) return;
-    const d = { x: e.x, z: e.z, band: e.band.id, level: e.level, variant: e.variant, left: e.left, killed: e.killed, guardN: e.guardN, trap: e.trapArmed, at: Date.now() };
+    const d = { world: this.game.state.world, x: e.x, z: e.z, band: e.band.id, level: e.level, variant: e.variant, left: e.left, killed: e.killed, guardN: e.guardN, trap: e.trapArmed, at: Date.now() };
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch { /* storage unavailable */ }
   }
   private restore() {
-    let d: { x: number; z: number; band: number; level: number; variant: DropVariant; left: number; killed: number; guardN: number; trap: boolean; at: number } | null = null;
+    let d: { world?: string | null; x: number; z: number; band: number; level: number; variant: DropVariant; left: number; killed: number; guardN: number; trap: boolean; at: number } | null = null;
     try { const raw = localStorage.getItem(SAVE_KEY); d = raw ? JSON.parse(raw) : null; } catch { d = null; }
     // a drop survives a reload, not an afternoon away; and a drop left by another save (a fresh start
     // keeps local storage) is not shown to a player the cratefall has not been introduced to yet
     if (!eventsOpen(this.game)) { this.forget(); return; }
     if (!d || !this.cf || Date.now() - d.at > 15 * 60 * 1000 || !(d.left > 5)) { this.forget(); return; }
+    // its spot was chosen as open ground in the world it was saved in: in another world it may stand in rock
+    if (d.world !== this.game.state.world || !Number.isFinite(d.x) || !Number.isFinite(d.z)) { this.forget(); return; }
     const band = BANDS.find((b) => b.id === d!.band);
     if (!band) return;
     const id = this.cf.placeLanded(d.x, d.z, d.left + 5);

@@ -1,10 +1,11 @@
 import { Emitter } from '../core/util';
 import { MAX_LEVEL, forgeMult, levelDamageMult, playerMaxEnergy, playerMaxHp, xpToNext } from '../data/balance';
 import { ITEMS } from '../data/items';
-import { WEAPONS, type AmmoId } from '../data/weapons';
+import { AMMO, WEAPONS, type AmmoId } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import { PERK_BY_ID, perkGate, perkPoints } from '../data/perks';
-import { WEAPON_TRAIT, type TraitId } from '../data/traits';
+import { TRAITS, WEAPON_TRAIT, type TraitId } from '../data/traits';
+import { QUEST_BY_ID } from '../data/quests';
 
 export type ToastKind = 'info' | 'good' | 'warn' | 'loot' | 'quest' | 'zone' | 'level' | 'pb' | 'secret';
 /** Where XP came from (the playthrough bot's pacing report reads it off the xp event). */
@@ -56,7 +57,12 @@ export interface GrindSave {
   rares: number; camps: number; champions: number;
 }
 export interface SaveData {
+  /** the save's schema version: SAVE_VERSION, else the save is dropped (docs/SAVES.md) */
   v: number;
+  /** the stamp of the world the position was saved in (core/world-stamp.ts); another world, and the position is not used */
+  world?: string;
+  /** when it was written (ms since 1970) */
+  savedAt?: number;
   name: string;
   level: number; xp: number; hp: number; energy: number; scrip: number;
   pos: [number, number, number]; yaw: number; hour: number;
@@ -115,8 +121,25 @@ export const XP_BOOST = (() => {
     return v > 1 ? Math.min(50, Math.round(v * 10) / 10) : 1;
   } catch { return 1; }
 })();
-const BASE_KEY = 'cratefall.save.v1';
+/**
+ * The save's schema version. Change what a save holds (rename, remove or retype a field), bump this, and
+ * either migrate the old version in load() or let it drop. Never half-load. (docs/SAVES.md)
+ */
+export const SAVE_VERSION = 2;
+export const BASE_KEY = 'cratefall.save.v2';
 const KEY = XP_BOOST > 1 ? BASE_KEY + '.boost' : BASE_KEY;
+/**
+ * Keys this game wrote before the save carried its world's stamp. They held raw positions from worlds
+ * that no longer exist (a hero restored into rock that a later build grew), so every one is removed once,
+ * before anything reads a save: everybody starts clean on the new key. Preferences (the quality cap
+ * `cratefall.autotier`, the loading game's `cf.stack.best`) are kept.
+ */
+export const LEGACY_KEYS = ['cratefall.save.v1', 'cratefall.save.v1.boost', 'cratefall.living.v1'];
+export function nukeLegacySaves(store: Pick<Storage, 'getItem' | 'removeItem'> = localStorage): string[] {
+  const gone: string[] = [];
+  for (const k of LEGACY_KEYS) { try { if (store.getItem(k) !== null) { store.removeItem(k); gone.push(k); } } catch { /* storage unavailable */ } }
+  return gone;
+}
 /** what a boosted slot holds after a reset, so the next load starts fresh instead of copying the normal save */
 const FRESH = 'fresh';
 /** One slot per kind of item; more than the game has kinds, so the pack only fills if items are added without raising this. */
@@ -125,13 +148,89 @@ const PACK_SLOTS = 16;
 const PACK_REFUND = [0, 80, 300, 900];
 export function freshSave(): SaveData {
   return {
-    v: 1, name: 'Rook', level: 1, xp: 0, hp: 120, energy: 100, scrip: 25,
+    v: SAVE_VERSION, name: 'Rook', level: 1, xp: 0, hp: 120, energy: 100, scrip: 25,
     pos: [-30, 0, 6], yaw: -Math.PI / 2, hour: 9.3,
     weapons: ['shop_blade'], loadout: ['shop_blade', null], active: 0, ammo: 'bolt', skills: {},
     inv: { kit: 3 }, upgrades: {}, quests: {}, kills: {}, contracts: {}, trophies: [], titles: [], title: null,
     pbs: {}, found: {}, flags: {}, playTime: 0,
     settings: { quality: 'auto', sfx: 0.8, music: 0.6, sens: 1, invertY: false, autoFollow: true, shake: 1, dmgNumbers: true, haptics: true, lefty: false, fps: false, view: 'third', fpFov: 0, headBob: true },
   };
+}
+
+const num = (v: unknown, d: number, lo = -Infinity, hi = Infinity) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** a record of finite numbers, keeping only keys `keep` allows */
+function counts(v: unknown, keep: (k: string) => boolean = () => true, lo = -Infinity): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (isObj(v)) for (const k in v) { const n = v[k]; if (keep(k) && typeof n === 'number' && Number.isFinite(n) && n >= lo) out[k] = n; }
+  return out;
+}
+
+/**
+ * Read a stored save: the right version, every field checked. Unknown items, weapons, quests, perks and
+ * traits are dropped; numbers that are not finite take their fresh value; a position that is not three
+ * finite numbers becomes the arrival spot (playTime is kept, so the world places the hero, game.ts).
+ * Returns null for anything that is not a save of this version (the caller drops it).
+ */
+export function parseSave(raw: string): SaveData | null {
+  let d: unknown;
+  try { d = JSON.parse(raw); } catch { return null; }
+  if (!isObj(d) || d.v !== SAVE_VERSION) return null;
+  const f = freshSave();
+  const out = { ...f, ...d, settings: { ...f.settings, ...(isObj(d.settings) ? d.settings : {}) } } as SaveData;
+  out.v = SAVE_VERSION;
+  out.world = typeof d.world === 'string' ? d.world : undefined;
+  out.savedAt = num(d.savedAt, 0);
+  out.name = typeof d.name === 'string' ? d.name : f.name;
+  out.level = Math.round(num(d.level, 1, 1, MAX_LEVEL));
+  out.xp = num(d.xp, 0, 0);
+  out.hp = num(d.hp, f.hp, 1);
+  out.energy = num(d.energy, f.energy, 0);
+  out.scrip = num(d.scrip, f.scrip, 0);
+  out.yaw = num(d.yaw, f.yaw);
+  out.hour = num(d.hour, f.hour, 0, 24);
+  out.playTime = num(d.playTime, 0, 0);
+  const pos = d.pos;
+  out.pos = Array.isArray(pos) && pos.length === 3 && pos.every((n) => typeof n === 'number' && Number.isFinite(n)) ? [pos[0], pos[1], pos[2]] : [...f.pos];
+  const weapons = (Array.isArray(d.weapons) ? d.weapons : []).filter((w): w is WeaponId => typeof w === 'string' && w in WEAPONS);
+  out.weapons = weapons.length ? [...new Set(weapons)] : [...f.weapons];
+  const lo = Array.isArray(d.loadout) ? d.loadout : [];
+  const a = out.weapons.includes(lo[0] as WeaponId) ? lo[0] as WeaponId : out.weapons[0];
+  const b = out.weapons.includes(lo[1] as WeaponId) && lo[1] !== a ? lo[1] as WeaponId : null;
+  out.loadout = [a, b];
+  out.active = d.active === 1 && b ? 1 : 0;
+  out.ammo = typeof d.ammo === 'string' && d.ammo in AMMO ? d.ammo as AmmoId : f.ammo;
+  out.skills = isObj(d.skills) ? d.skills as SaveData['skills'] : {};
+  out.inv = counts(d.inv, (k) => k in ITEMS, 1);
+  out.upgrades = counts(d.upgrades, () => true, 0);
+  const quests: Record<string, QuestSave> = {};
+  if (isObj(d.quests)) for (const id in d.quests) {
+    const q = d.quests[id];
+    if (!QUEST_BY_ID[id] || !isObj(q) || !(q.state === 'active' || q.state === 'ready' || q.state === 'done')) continue;
+    quests[id] = { state: q.state, prog: (Array.isArray(q.prog) ? q.prog : []).map((n) => num(n, 0, 0)) };
+  }
+  out.quests = quests;
+  out.track = typeof d.track === 'string' && quests[d.track] ? d.track : undefined;
+  out.kills = counts(d.kills, () => true, 0);
+  out.contracts = counts(d.contracts);
+  out.trophies = (Array.isArray(d.trophies) ? d.trophies : []).filter((t): t is string => typeof t === 'string');
+  out.titles = (Array.isArray(d.titles) ? d.titles : []).filter((t): t is string => typeof t === 'string');
+  out.title = typeof d.title === 'string' && out.titles.includes(d.title) ? d.title : null;
+  out.pbs = counts(d.pbs, () => true, 0);
+  out.found = {};
+  if (isObj(d.found)) for (const k in d.found) if (d.found[k] === true) out.found[k] = true;
+  out.flags = counts(d.flags);
+  if (d.perks !== undefined) out.perks = counts(d.perks, (k) => !!PERK_BY_ID[k], 0);
+  if (d.wtraits !== undefined) {
+    const t: Record<string, string> = {};
+    if (isObj(d.wtraits)) for (const k in d.wtraits) { const v = d.wtraits[k]; if (k in WEAPONS && typeof v === 'string' && v in TRAITS) t[k] = v; }
+    out.wtraits = t;
+  }
+  if (d.grind !== undefined && !isObj(d.grind)) delete out.grind;
+  // Pack Expansion is gone (every kind of item already fitted the base pack, so it bought nothing): pay back what it cost
+  const paid = out.upgrades.pack ?? 0;
+  if (paid > 0) { out.scrip += PACK_REFUND.slice(0, Math.min(paid, 3) + 1).reduce((x, y) => x + y, 0); delete out.upgrades.pack; }
+  return out;
 }
 
 /** The player's persistent character sheet: progression, pack, loadout, and everything saved. */
@@ -146,30 +245,33 @@ export class State {
 
   static load(): SaveData | null {
     try {
-      let raw = localStorage.getItem(KEY);
+      nukeLegacySaves();
+      let raw = localStorage.getItem(KEY), key = KEY;
       if (raw === FRESH) return null;
       // a boosted session starts from where the normal save stands
-      if (!raw && KEY !== BASE_KEY) raw = localStorage.getItem(BASE_KEY);
+      if (!raw && KEY !== BASE_KEY) { raw = localStorage.getItem(BASE_KEY); key = BASE_KEY; }
       if (!raw) return null;
-      const d = JSON.parse(raw) as SaveData;
-      if (d.v !== 1) return null;
-      const f = freshSave(), out = { ...f, ...d, settings: { ...f.settings, ...d.settings } };
-      // Pack Expansion is gone (every kind of item already fitted the base pack, so it bought nothing): pay back what it cost
-      const paid = out.upgrades.pack ?? 0;
-      if (paid > 0) { out.scrip += PACK_REFUND.slice(0, paid + 1).reduce((a, b) => a + b, 0); delete out.upgrades.pack; }
+      const out = parseSave(raw);
+      // a save this build cannot read is dropped, never half-loaded
+      if (!out) { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } return null; }
       return out;
     } catch { return null; }
   }
-  static hasSave(): boolean { try { const r = localStorage.getItem(KEY) ?? (KEY !== BASE_KEY ? localStorage.getItem(BASE_KEY) : null); return !!r && r !== FRESH; } catch { return false; } }
+  static hasSave(): boolean { try { nukeLegacySaves(); const r = localStorage.getItem(KEY) ?? (KEY !== BASE_KEY ? localStorage.getItem(BASE_KEY) : null); return !!r && r !== FRESH && !!parseSave(r); } catch { return false; } }
   /** the XP multiplier in force (1 unless the page was opened with ?boost) */
   readonly xpBoost = XP_BOOST;
   /** set by reset(): nothing is written again until the page reloads, so the wipe sticks */
   private wiped = false;
   /** runs before every write so live values (where the player stands, the clock) go into the save */
   onSave: (() => void) | null = null;
+  /** the stamp of the world this session built (set once at boot, before the save's position is used); written into every save */
+  world: string | null = null;
   save() {
     if (this.wiped) return;
     this.onSave?.();
+    this.d.v = SAVE_VERSION;
+    if (this.world) this.d.world = this.world;
+    this.d.savedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage unavailable */ }
     this.dirty = false;
   }
