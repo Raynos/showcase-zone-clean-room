@@ -228,7 +228,7 @@ export class Workings implements System {
     const g = this.game;
     b.where = where;
     if (b.col) { g.physics.remove(b.col); b.col = null; }
-    if (where === 'bay') { this.bayPos(b, b.mesh.position); b.col = g.physics.addBox(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, b.size / 2, b.size / 2, b.size / 2); }
+    if (where === 'bay') { this.bayPos(b, b.mesh.position); b.col = g.physics.toggle(g.physics.addBox(b.mesh.position.x, b.mesh.position.y, b.mesh.position.z, b.size / 2, b.size / 2, b.size / 2)); }
     b.mesh.rotation.set(0, 0, 0);
   }
   /** Local height of the top of the cage's stack. */
@@ -579,7 +579,7 @@ export class Workings implements System {
     const d = this.door, g = this.game;
     if (d.want !== open && !snap) g.sfx(open ? 'gate_open' : 'gate_close', { pos: d.mesh.position });
     d.want = open;
-    if (!open && !d.col) d.col = g.physics.addBox(X + DOOR23.x, Y + DOOR23.y + DOOR23.h / 2, DOOR23.z, DOOR23.w / 2 + 0.3, DOOR23.h / 2 + 0.3, 0.5);
+    if (!open && !d.col) d.col = g.physics.toggle(g.physics.addBox(X + DOOR23.x, Y + DOOR23.y + DOOR23.h / 2, DOOR23.z, DOOR23.w / 2 + 0.3, DOOR23.h / 2 + 0.3, 0.5));
     else if (open && d.col) { g.physics.remove(d.col); d.col = null; }
     if (snap) d.open = open ? 1 : 0;
   }

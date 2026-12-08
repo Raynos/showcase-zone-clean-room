@@ -135,6 +135,10 @@ const KEY = XP_BOOST > 1 ? BASE_KEY + '.boost' : BASE_KEY;
  * `cratefall.autotier`, the loading game's `cf.stack.best`) are kept.
  */
 export const LEGACY_KEYS = ['cratefall.save.v1', 'cratefall.save.v1.boost', 'cratefall.living.v1'];
+/** A save written by a newer build (a higher `v`): this build leaves it alone (docs/SAVES.md). */
+export function isNewerSave(raw: string): boolean {
+  try { const d = JSON.parse(raw); return !!d && typeof d === 'object' && typeof d.v === 'number' && d.v > SAVE_VERSION; } catch { return false; }
+}
 export function nukeLegacySaves(store: Pick<Storage, 'getItem' | 'removeItem'> = localStorage): string[] {
   const gone: string[] = [];
   for (const k of LEGACY_KEYS) { try { if (store.getItem(k) !== null) { store.removeItem(k); gone.push(k); } } catch { /* storage unavailable */ } }
@@ -244,6 +248,7 @@ export class State {
   constructor() { this.d = State.load() ?? freshSave(); }
 
   static load(): SaveData | null {
+    State.newer = false;
     try {
       nukeLegacySaves();
       let raw = localStorage.getItem(KEY), key = KEY;
@@ -251,13 +256,17 @@ export class State {
       // a boosted session starts from where the normal save stands
       if (!raw && KEY !== BASE_KEY) { raw = localStorage.getItem(BASE_KEY); key = BASE_KEY; }
       if (!raw) return null;
+      // a newer build's save (an older cached build on the shared origin) is left alone: not loaded, not removed
+      if (isNewerSave(raw)) { State.newer = true; return null; }
       const out = parseSave(raw);
-      // a save this build cannot read is dropped, never half-loaded
+      // a save this build cannot read (an older version, or garbage) is dropped, never half-loaded
       if (!out) { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } return null; }
       return out;
     } catch { return null; }
   }
-  static hasSave(): boolean { try { nukeLegacySaves(); const r = localStorage.getItem(KEY) ?? (KEY !== BASE_KEY ? localStorage.getItem(BASE_KEY) : null); return !!r && r !== FRESH && !!parseSave(r); } catch { return false; } }
+  static hasSave(): boolean { try { nukeLegacySaves(); const r = localStorage.getItem(KEY) ?? (KEY !== BASE_KEY ? localStorage.getItem(BASE_KEY) : null); return !!r && r !== FRESH && !isNewerSave(r) && !!parseSave(r); } catch { return false; } }
+  /** a newer build's save is in the slot (State.load): this build never writes over it nor removes it */
+  static newer = false;
   /** the XP multiplier in force (1 unless the page was opened with ?boost) */
   readonly xpBoost = XP_BOOST;
   /** set by reset(): nothing is written again until the page reloads, so the wipe sticks */
@@ -267,7 +276,7 @@ export class State {
   /** the stamp of the world this session built (set once at boot, before the save's position is used); written into every save */
   world: string | null = null;
   save() {
-    if (this.wiped) return;
+    if (this.wiped || State.newer) return;
     this.onSave?.();
     this.d.v = SAVE_VERSION;
     if (this.world) this.d.world = this.world;
@@ -275,7 +284,7 @@ export class State {
     try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage unavailable */ }
     this.dirty = false;
   }
-  reset() { try { if (KEY !== BASE_KEY) localStorage.setItem(KEY, FRESH); else localStorage.removeItem(KEY); } catch { /* ignore */ } this.wiped = true; this.d = freshSave(); this.events.emit('stateChanged', {}); }
+  reset() { if (State.newer) { this.d = freshSave(); this.events.emit('stateChanged', {}); return; } try { if (KEY !== BASE_KEY) localStorage.setItem(KEY, FRESH); else localStorage.removeItem(KEY); } catch { /* ignore */ } this.wiped = true; this.d = freshSave(); this.events.emit('stateChanged', {}); }
   touch() { this.dirty = true; }
   update(dt: number) {
     this.d.playTime += dt;

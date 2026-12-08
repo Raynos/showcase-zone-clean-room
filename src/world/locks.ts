@@ -296,7 +296,7 @@ export class Locks implements System {
       const m = this.leaves[i], z = i ? R1.upGate : R1.lowGate;
       m.position.y = Y + R1.bed + smooth(0, 1, lift) * GATE_LIFT;
       const shut = lift < 0.5;
-      if (shut && !this.leafCol[i]) this.leafCol[i] = g.physics.addBox(X + (R1.cx0 + R1.cx1) / 2, Y + R1.bed + GATE_H / 2, z, (R1.cx1 - R1.cx0) / 2, GATE_H / 2, 0.3);
+      if (shut && !this.leafCol[i]) this.leafCol[i] = g.physics.toggle(g.physics.addBox(X + (R1.cx0 + R1.cx1) / 2, Y + R1.bed + GATE_H / 2, z, (R1.cx1 - R1.cx0) / 2, GATE_H / 2, 0.3));
       else if (!shut && this.leafCol[i]) { g.physics.remove(this.leafCol[i]!); this.leafCol[i] = null; }
     });
     // hauling: the rope runs from the capstan to the pontoon's near bollard
@@ -595,7 +595,7 @@ export class Locks implements System {
     const d = this.door, g = this.game;
     if (d.want !== open && !snap) g.sfx(open ? 'gate_open' : 'gate_close', { pos: d.mesh.position });
     d.want = open;
-    if (!open && !d.col) d.col = g.physics.addBox(X + DOOR23.x, Y + DOOR23.y + DOOR23.h / 2, DOOR23.z, DOOR23.w / 2 + 0.3, DOOR23.h / 2 + 0.3, 0.5);
+    if (!open && !d.col) d.col = g.physics.toggle(g.physics.addBox(X + DOOR23.x, Y + DOOR23.y + DOOR23.h / 2, DOOR23.z, DOOR23.w / 2 + 0.3, DOOR23.h / 2 + 0.3, 0.5));
     else if (open && d.col) { g.physics.remove(d.col); d.col = null; }
     if (snap) d.open = open ? 1 : 0;
   }

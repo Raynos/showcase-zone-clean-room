@@ -459,7 +459,7 @@ export class Arena implements System {
     d.mesh.position.y=Y+rise;
     d.mesh.visible=d.open<1;
     if(d.open<1){
-      if(!d.col)d.col=physics.addBox(X,Y+rise+4.28,DOOR_Z,5.37,4.28,.18);
+      if(!d.col)d.col=physics.toggle(physics.addBox(X,Y+rise+4.28,DOOR_Z,5.37,4.28,.18));
       else d.col.setTranslation({x:X,y:Y+rise+4.28,z:DOOR_Z});
     }else if(d.col){physics.remove(d.col);d.col=null;}
   }

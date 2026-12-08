@@ -208,7 +208,7 @@ export function startFinds(game: Game, info: DressInfo, plan: FindPlan) {
     const mesh = g.mesh(worldMat(), true);
     mesh.position.set(a.x, a.y, a.z); mesh.rotation.y = a.yaw;
     game.scene.add(mesh);
-    const col = game.physics.addBox(a.x, a.y + 0.65, a.z, 0.65, 0.65, 0.65, a.yaw);
+    const col = game.physics.toggle(game.physics.addBox(a.x, a.y + 0.65, a.z, 0.65, 0.65, 0.65, a.yaw));
     const rec = (smash = { mesh, col, hp: 3, shake: 0 });
     const h: Hittable = {
       pos: new THREE.Vector3(a.x, a.y, a.z), radius: 0.85, height: 1.3, alive: true, targetable: true, name: 'Suspicious Crate', level: 1, hpFrac: 1, cls: 'prop',

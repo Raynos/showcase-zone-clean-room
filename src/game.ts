@@ -4,6 +4,7 @@ import { autoTier, watchAutoTier } from './core/autotier';
 import { CameraRig } from './core/camera';
 import { Input } from './core/input';
 import { Haptics } from './core/haptics';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import { Physics } from './core/physics';
 import { clamp, damp } from './core/util';
 import { placeholderHumanoid, placeholderRobot } from './entities/placeholder';
@@ -27,7 +28,7 @@ import { Quests } from './systems/quests';
 import { Grind } from './systems/grind';
 import { NPC_NAMES } from './data/quests';
 import { State } from './systems/state';
-import { OpenGround, StuckWatch, openSpotOr, placeSaved, spotToSave, type Facing, type Placement, type Rescue, type Spot } from './systems/saveguard';
+import { EMBEDDED, OpenGround, StuckWatch, openSpotOr, placeSaved, spotToSave, type Facing, type Placement, type Rescue, type Spot } from './systems/saveguard';
 import { worldStamp } from './core/world-stamp';
 import { TOWN_RESPAWN, designedSpots } from './world/spots';
 import { Movers, Triggers, type Course } from './systems/world';
@@ -344,15 +345,28 @@ export class Game {
     return y < h - 1.5 ? { x, y: h, z, yaw, moved: true } : { x, y, z, yaw, moved: false };
   }
   /**
-   * The world's stamp (core/world-stamp.ts), taken once when the static world is built and before
-   * anything from the save is placed: content.ts calls it right after the escarpments, boot again as a
-   * fallback. Later colliders (doors, chests, crates, movers) depend on progress and are left out.
+   * The world's stamp (core/world-stamp.ts), taken once when the world and its systems are built and
+   * before anything from the save is placed: content.ts calls it once every world module has started,
+   * boot again as a fallback. Colliders that come and go with progress or time (doors, gates, drops:
+   * physics.toggle) are left out, so the stamp is the same for a new and a finished save.
    */
   stampWorld() {
     if (this.state.world) return;
-    const self = this.player?.collider;
-    this.state.world = worldStamp(this.physics.world, { skip: (c) => c === self });
+    this.state.world = this.worldStampNow();
     if (this.dev) console.log('world stamp', this.state.world);
+  }
+  /**
+   * The stamp of the world as it stands now. Left out: the hero's own collider, toggled colliders, and
+   * every collider riding a mover's body (systems/world.ts Movers, the see-saws: platforms that move, set
+   * fixed only so the controller rides them; their pose at boot is not the world's shape).
+   */
+  worldStampNow(): string {
+    const self = this.player?.collider, P = this.physics, movers = new Set<number>();
+    P.world.colliders.forEach((c) => { const b = c.parent(); if (b && P.meta.get(c.handle)?.mover) movers.add(b.handle); });
+    return worldStamp(P.world, { skip: (c) => {
+      const r = c as unknown as RAPIER.Collider, b = r.parent();
+      return r === self || P.toggles.has(r.handle) || (!!b && movers.has(b.handle));
+    } });
   }
   /** how the hero was placed at boot (for tools and browser checks) */
   placed: Pick<Placement, 'how' | 'state'> = { how: 'new', state: 'ok' };
@@ -396,19 +410,33 @@ export class Game {
     if (bad.length) console.warn('[saves] designed spots that are not open ground:', JSON.stringify(bad));
     return bad;
   }
+  /**
+   * Every teleport goes through here (Player.teleport, and a move mode's end): a spot in a solid, with the
+   * feet sunk in one, inside a closed mesh or under the land is moved to the nearest open ground within 6 m
+   * that can be reached from it (never through a wall into a shell). Null: the spot is fine as it is (or
+   * nothing near is better; the stuck watch takes it from there).
+   */
+  settle(x: number, y: number, z: number): Spot | null {
+    if (!this.ground) return null;
+    const surface = !this.interior;
+    if (!EMBEDDED.has(this.ground.check(x, y, z, { surface }))) return null;
+    const n = this.ground.nearest(x, y, z, { surface, maxR: 6, from: { x, y, z } });
+    return n ? { x: n.x, y: n.y + 0.05, z: n.z } : null;
+  }
   /** Put the hero down at a rescue spot (the stuck watch, the Unstuck button). */
   private putDown(r: Spot & { yaw?: number }) {
     const pl = this.player;
     pl.teleport(r.x, r.y + 0.1, r.z, r.yaw ?? pl.yaw);
-    this.stuck.reset();
   }
   /** The runtime unstuck facility: buried, wedged, fallen through, out of the zone, NaN (systems/saveguard.ts). */
   private watchStuck(dt: number) {
     if (dt <= 0) return;
     const pl = this.player, inp = this.input;
+    // the stick in world space: the way the hero is pushed (Player.moveHeading), as hard as the stick is held
+    const mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY)), hd = pl.moveHeading;
     const r = this.stuck.update(dt, {
       pos: pl.pos, vel: pl.vel, yaw: pl.yaw, grounded: pl.grounded, sliding: pl.sliding,
-      pushing: Math.hypot(inp.moveX, inp.moveY) > 0.3,
+      pushing: mag > 0.3, pushX: hd === null ? 0 : Math.sin(hd) * mag, pushZ: hd === null ? 0 : Math.cos(hd) * mag, jumped: pl.justJumped,
       free: !pl.dead && pl.controllable && !pl.mode && !pl.down && pl.lungeT <= 0 && !this.travelling && !this.cameraRig.cine,
       interior: !!this.interior,
     });
@@ -433,7 +461,8 @@ export class Game {
     this.unstuckAt = this.time;
     pl.setMode(null);
     let r: Rescue | null = null;
-    if (!again) { const n = this.ground.nearest(p.x, p.y, p.z, { surface, minR: 0.75 }); if (n) r = { ...n, yaw: pl.yaw, why: 'wedged' }; }
+    // open ground the hero can get to from here: never across a closed gate, a wall or a door
+    if (!again) { const n = this.ground.nearest(p.x, p.y, p.z, { surface, minR: 0.75, from: { x: p.x, y: p.y, z: p.z } }); if (n) r = { ...n, yaw: pl.yaw, why: 'wedged' }; }
     if (!r) {
       const cp = this.combat.checkpoint;
       const s = cp ? (surface ? this.openSpot({ ...cp, yaw: cp.yaw }) : { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw }) : this.respawnSpot();
@@ -477,7 +506,7 @@ export class Game {
     if (!onGround) return false;
     let at: Facing = this.resolvePos(p.x, p.y, p.z, pl.yaw);
     // a save never holds a spot that is not open ground: the last safe spot instead, else leave the last one written
-    const keep = spotToSave(this.ground, at, this.stuck.lastSafe);
+    const keep = spotToSave(this.ground, at, this.stuck.lastSafe, this.stuck.suspect);
     if (!keep) return false;
     at = keep;
     const moved = Math.hypot(at.x - d.pos[0], at.y - d.pos[1], at.z - d.pos[2]) > 1;

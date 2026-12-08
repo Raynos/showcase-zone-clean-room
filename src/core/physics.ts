@@ -28,6 +28,14 @@ export class Physics {
   private hit: RayHit = { dist: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(), collider: null as any };
   /** user data attached to colliders by handle */
   meta = new Map<number, any>();
+  /**
+   * Fixed colliders that come and go with progress or time (doors, gates, a crate that is smashed, a
+   * landed supply drop), by handle: left out of the world stamp, so the stamp is the same for a new and a
+   * finished save (docs/SAVES.md). Mark one with `toggle`.
+   */
+  readonly toggles = new Set<number>();
+  /** mark `c` as a toggled collider (left out of the world stamp) and return it */
+  toggle<T extends RAPIER.Collider | null | undefined>(c: T): T { if (c) this.toggles.add(c.handle); return c; }
 
   static async init(): Promise<Physics> {
     await RAPIER.init();
@@ -105,6 +113,7 @@ export class Physics {
   remove(c: RAPIER.Collider | null | undefined) {
     if (!c) return;
     this.meta.delete(c.handle);
+    this.toggles.delete(c.handle);
     this.world.removeCollider(c, true);
   }
   removeBody(b: RAPIER.RigidBody | null | undefined) { if (b) this.world.removeRigidBody(b); }

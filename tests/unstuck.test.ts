@@ -73,7 +73,9 @@ test('standing still on open ground is never "wedged", whatever the contact flag
 
 test('out of the zone: back to the last safe spot', () => {
   const { x, z, h, watch } = setup();
-  run(watch, hero(x, h, z), 1);   // standing on open ground: a safe spot is taken
+  run(watch, hero(x, h, z), 1);   // standing on open ground: a safe spot once walked off
+  assert.equal(watch.lastSafe, null, 'not until the hero walks off it');
+  run(watch, hero(x + 1, h, z), 0.5);
   assert.ok(watch.lastSafe);
   const { r } = run(watch, hero(260, 0, 12), 1);
   assert.equal(r?.why, 'oob');
@@ -85,10 +87,10 @@ test('fallen through the ground: back to the last safe spot, else the respawn', 
   const { r } = run(watch, hero(x, h - 6, z, { grounded: false, vel: { x: 0, y: -10, z: 0 } }), 2);
   assert.equal(r?.why, 'fallen');
   assert.deepEqual([r!.x, r!.z], [respawn.x, respawn.z], 'no safe spot yet: the respawn');
-  run(watch, hero(x + 2, h, z), 1);
+  run(watch, hero(x + 2, h, z), 1); run(watch, hero(x + 3, h, z), 0.5);
   const s = run(watch, hero(x, h - 6, z, { grounded: false }), 2);
   assert.equal(s.r?.why, 'fallen');
-  assert.equal(s.r!.x, x + 2);
+  assert.equal(s.r!.x, x + 3, 'the last open ground stood on and left (by falling off it, here)');
 });
 
 test('a NaN position or velocity goes to the respawn at once', () => {
@@ -113,6 +115,8 @@ test('the last safe spot is only taken on open ground, standing', () => {
   run(watch, hero(x + 6, h, z, { sliding: true }), 0.4);
   assert.equal(watch.lastSafe, null);
   run(watch, hero(x + 6, h, z), 1);
+  assert.equal(watch.lastSafe, null, 'stood on, not yet walked off');
+  run(watch, hero(x + 7, h, z), 0.5);
   assert.equal(watch.lastSafe?.x, x + 6);
 });
 

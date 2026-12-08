@@ -73,7 +73,8 @@ export const BAND_GATES: BandGate[] = [
   { id: 'g45', x: 185, z: -80, axis: 'z', half: 7, from: 4, to: 5 },
   { id: 'g56', x: 120, z: -165, axis: 'x', half: 7, from: 5, to: 6 },
   { id: 'service', x: 120, z: 0, axis: 'x', half: 7, from: 1, to: 4, lock: 'level10' },
-  { id: 'shortcut', x: 65, z: -80, axis: 'z', half: 6, from: 6, to: 1, lock: 'foreman' },
+  // 9 m back is a 44 degree bank (the feet sink into it): the respawn stands on the level ground 5 m back
+  { id: 'shortcut', x: 65, z: -80, axis: 'z', half: 6, from: 6, to: 1, lock: 'foreman', back: 5 },
 ];
 const RIDGES: Array<[number, number, number, number]> = [
   [12, 80, 250, 80], [12, -80, 250, -80], [120, -250, 120, 250],

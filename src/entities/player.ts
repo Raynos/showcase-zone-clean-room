@@ -128,7 +128,20 @@ export class Player {
   forward(out: THREE.Vector3) { return out.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   get speed2d() { return Math.hypot(this.vel.x, this.vel.z); }
 
+  /**
+   * Put the hero here. Every teleport goes through open ground (docs/SAVES.md): a spot in a solid, sunk in
+   * one, inside a closed mesh or under the land moves to the nearest open ground it can reach (game.settle).
+   * Left as given while a move mode holds the hero (a ride, a climb: the mode places it every frame); a
+   * mode's own exit settles.
+   */
   teleport(x: number, y: number, z: number, yaw?: number) {
+    const s = this.mode && !this.leaving ? null : this.game.settle?.(x, y, z);
+    if (s) { x = s.x; y = s.y; z = s.z; }
+    this.placeUnchecked(x, y, z, yaw);
+    this.game.stuck?.teleported();
+  }
+  /** Put the hero here as given, no open-ground check: for tests and tools (and teleport, once it has settled). */
+  placeUnchecked(x: number, y: number, z: number, yaw?: number) {
     this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.knock.set(0, 0, 0);
     if (yaw !== undefined) this.yaw = yaw;
     this.body.setTranslation({ x, y: y + CENTER_Y, z }, true);
@@ -137,10 +150,21 @@ export class Player {
     this.root.position.copy(this.pos);
   }
 
+  /** a mode's exit is running: its teleport settles (teleport) */
+  private leaving = false;
+  /** a ground jump was taken this tick (the no-progress watch: a jump that goes nowhere) */
+  justJumped = false;
   setMode(m: MoveMode | null) {
     if (this.mode === m) return;
-    this.mode?.exit?.(this);
+    const was = this.mode;
+    this.leaving = true;
+    try { this.mode?.exit?.(this); } finally { this.leaving = false; }
     this.mode = m;
+    // off a mount, a board, a bench, a ladder: the hero stands where the mode left it, so on open ground
+    if (was && !m && !this.dead) {
+      const s = this.game.settle?.(this.pos.x, this.pos.y, this.pos.z);
+      if (s) this.teleport(s.x, s.y, s.z);
+    }
     m?.enter?.(this);
     this.rolling = false; this.lungeT = 0;
   }
@@ -306,7 +330,7 @@ export class Player {
     this.landT += dt;
     this.stunT = Math.max(0, this.stunT - dt);
     if (this.downT >= 0) { this.downT += dt; if (this.downT >= KNOCKDOWN.end || this.mode || this.dead) this.downT = -1; }
-    this.flinchT += dt; this.jumpT += dt; this.pivotT += dt; this.settleT += dt;
+    this.flinchT += dt; this.jumpT += dt; this.justJumped = false; this.pivotT += dt; this.settleT += dt;
 
     if (this.mode) {
       this.mode.update(this, dt);
@@ -408,7 +432,7 @@ export class Player {
     this.jumpHeld = can && inp.down('jump');
     if (this.jumpBuf > 0 && !this.rolling) {
       if (this.coyote > 0) {
-        this.vel.y = 9.4; this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumpsLeft = 1; this.fallStart = this.pos.y;
+        this.vel.y = 9.4; this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumpsLeft = 1; this.fallStart = this.pos.y; this.justJumped = true;
         this.vel.x += this.groundVel.x; this.vel.z += this.groundVel.z;
         this.jumpT = 0;
         this.onJump?.(false);

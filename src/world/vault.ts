@@ -629,7 +629,7 @@ export class Vault implements System {
     const d = this.doors[i], g = this.game;
     if (d.want !== open && !snap) g.sfx(open ? 'gate_open' : 'gate_close', { pos: d.mesh.position });
     d.want = open;
-    if (!open && !d.col) d.col = g.physics.addBox(d.x, d.y + 4, d.z, d.half + 0.4, 5, 0.5);
+    if (!open && !d.col) d.col = g.physics.toggle(g.physics.addBox(d.x, d.y + 4, d.z, d.half + 0.4, 5, 0.5));
     else if (open && d.col) { g.physics.remove(d.col); d.col = null; }
     if (snap) { d.open = open ? 1 : 0; this.poseDoor(d); }
   }

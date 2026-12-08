@@ -53,8 +53,6 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
 /** Dynamic systems that need the finished world. */
 export async function startSystems(game: Game) {
   await placeEscarpments(game);
-  // the static world is complete: its stamp, before anything the save unlocked (doors, chests, gates) adds colliders (docs/SAVES.md)
-  game.stampWorld();
   const robots = await opt('./entities/robots/index.ts');
   if (robots?.makeRobot) game.robotFactory = robots.makeRobot;
   const human = await opt('./entities/humanoid/index.ts');
@@ -89,6 +87,10 @@ export async function startSystems(game: Game) {
   if (npcs?.Npcs) game.npcs = new npcs.Npcs(game);
   const panels = await opt('./ui/panels.ts');
   if (panels?.Panels) game.panels = new panels.Panels(game);
+  // the world is complete, its systems' solids too (hover-park obstacles, conveyors, chests, the weighbridge):
+  // its stamp, before the living zone restores a landed drop by it. Doors, gates and drops that come and go
+  // with progress are physics.toggle'd and left out, so a new and a finished save stamp alike (docs/SAVES.md)
+  game.stampWorld();
   // the living zone: cratefall events, other adventurers, zone chat
   const living = await opt('./systems/living.ts');
   try { living?.start?.(game); } catch (e) { console.warn('start failed ./systems/living.ts', e); }

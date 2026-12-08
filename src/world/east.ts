@@ -412,7 +412,7 @@ export class East implements System {
   private snapDoor(d: Door) { d.open = d.want ? 1 : 0; this.poseDoor(d); this.doorCollider(d); }
   private doorCollider(d: Door) {
     const g = this.game, closed = !d.want;
-    if (closed && !d.col) d.col = g.physics.addBox(d.x, d.y + 6, d.z, d.half + 0.2, 7, 0.4, d.yaw);
+    if (closed && !d.col) d.col = g.physics.toggle(g.physics.addBox(d.x, d.y + 6, d.z, d.half + 0.2, 7, 0.4, d.yaw));
     else if (!closed && d.col) { g.physics.remove(d.col); d.col = null; }
   }
   private lightBeacon(i: number, silent: boolean) {

@@ -46,17 +46,37 @@ test('nukeLegacySaves says what it removed and is a no-op the second time', () =
   assert.deepEqual(nukeLegacySaves(store), []);
 });
 
-test('a save with another schema version is dropped and its key removed', () => {
+test('an older save version is dropped and its key removed', () => {
   const d = { ...freshSave(), v: 1, level: 9, playTime: 50 };
   store.setItem(BASE_KEY, JSON.stringify(d));
   assert.equal(State.hasSave(), false);
   assert.equal(State.load(), null);
   assert.equal(store.getItem(BASE_KEY), null);
-  for (const v of [3, '2', null]) {
+  for (const v of [0, '2', null]) {
     store.setItem(BASE_KEY, JSON.stringify({ ...freshSave(), v }));
     assert.equal(State.load(), null, 'v=' + v);
     assert.equal(store.getItem(BASE_KEY), null);
   }
+});
+
+test('a newer build\'s save is left alone: not loaded, not removed, not offered, never written over nor wiped', () => {
+  // an older cached build on the shared origin meets the save a newer build wrote
+  const raw = JSON.stringify({ ...freshSave(), v: SAVE_VERSION + 1, level: 30, playTime: 5000, pos: [1, 2, 3] });
+  store.setItem(BASE_KEY, raw);
+  assert.equal(State.hasSave(), false, 'Continue does not offer it');
+  assert.equal(State.load(), null, 'not loaded');
+  assert.equal(store.getItem(BASE_KEY), raw, 'not removed by load');
+  const st = new State();
+  assert.equal(st.d.level, 1, 'this session starts fresh');
+  st.d.playTime = 99; st.save();
+  assert.equal(store.getItem(BASE_KEY), raw, 'never written over');
+  st.reset();
+  assert.equal(store.getItem(BASE_KEY), raw, 'New game does not remove it');
+  // and once this build's own save is there again (the newer one gone), saving works as ever
+  store.removeItem(BASE_KEY);
+  const st2 = new State();
+  st2.d.playTime = 10; st2.save();
+  assert.equal(JSON.parse(store.getItem(BASE_KEY)!).v, SAVE_VERSION);
 });
 
 test('garbage in the save key is dropped, not half-loaded', () => {

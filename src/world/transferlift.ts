@@ -231,7 +231,7 @@ export class TransferLift {
   private box(x: number, y: number, z: number, w: number, h: number, d: number) {
     const centre = this.root.localToWorld(new THREE.Vector3(x, y, z)),
       s = this.scale * 0.5;
-    return this.game.physics.addBox(centre.x, centre.y, centre.z, w * s, h * s, d * s, this.yaw);
+    return this.game.physics.toggle(this.game.physics.addBox(centre.x, centre.y, centre.z, w * s, h * s, d * s, this.yaw));
   }
   land(on: boolean) {
     if (on === !!this.frame.length) return;

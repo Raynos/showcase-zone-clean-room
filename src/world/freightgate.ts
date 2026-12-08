@@ -221,7 +221,7 @@ export function freightGateLift(game: Game, def: BandGate, y: number, yaw: numbe
   const drums = drumGeo.mesh(worldMat());
   drums.position.y = shaftY;
   frame.add(wire, drums);
-  const col = game.physics.addBox(def.x, y + bladeHeight / 2, def.z, half + 0.04, bladeHeight / 2, 0.21, yaw);
+  const col = game.physics.toggle(game.physics.addBox(def.x, y + bladeHeight / 2, def.z, half + 0.04, bladeHeight / 2, 0.21, yaw));
   return (open: number) => {
     const rise = travel * open * open * (3 - 2 * open);
     blade.position.y = rise;

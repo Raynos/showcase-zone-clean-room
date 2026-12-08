@@ -343,7 +343,7 @@ export function startTraffic(game: Game): Cratefall {
     game.sfx('crate_break', { vol: vol * 0.7, delay: late + 0.05, pitch: 0.7 });
     if (dist < 70) game.cameraRig.shake(0.34 * (1 - dist / 70));
     let col: unknown = null;
-    if (dist > 3) col = game.physics.addBox(d.lx, d.ly + 0.95, d.lz, 1.15, 1.15, 1.15, d.spin);
+    if (dist > 3) col = game.physics.toggle(game.physics.addBox(d.lx, d.ly + 0.95, d.lz, 1.15, 1.15, 1.15, d.spin));
     if (ground.length >= MAX_GROUND) expire(0);
     ground.push({ id: d.id, x: d.lx, y: d.ly, z: d.lz, band: d.band, age: 0, ttl: CRATE_TTL, yaw: d.spin, tilt: rng.range(-0.1, 0.1), col });
     ev.emit('land', asDrop(d, 0));
@@ -463,7 +463,7 @@ export function startTraffic(game: Game): Cratefall {
       const y = terrain.h(x, z), id = ids++, spin = rng.range(0, TAU);
       if (ground.length >= MAX_GROUND) expire(0);
       // a crate already sitting there: no flash, no thud, it is just where it was left
-      const col = game.physics.addBox(x, y + 0.95, z, 1.15, 1.15, 1.15, spin);
+      const col = game.physics.toggle(game.physics.addBox(x, y + 0.95, z, 1.15, 1.15, 1.15, spin));
       ground.push({ id, x, y, z, band: bandAt(x, z)?.id ?? 0, age: 0.3, ttl: Math.max(1, life), yaw: spin, tilt: rng.range(-0.1, 0.1), col });
       return id;
     },
