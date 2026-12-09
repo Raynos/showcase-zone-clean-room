@@ -19,11 +19,14 @@ export const WORLD_BOUND = 248.5;
 /** steepest ground the hero stands on (player.ts WALK) */
 const COS_WALK = Math.cos((50 * Math.PI) / 180);
 /**
- * The capsule is tested this far above the feet: a hero standing on a slope or at the foot of a
- * step touches it with the bottom of the capsule, which the controller settles; anything deeper
- * than this into a solid is buried.
+ * The body test leaves out the capsule's bottom this far up from the feet: a hero standing on a slope
+ * or at the foot of a step touches it with the bottom of the capsule, which the controller settles
+ * (sunk feet are the feet ball's). The top stays where the head really is: the body is never tested
+ * lifted, so a low slab or a leaning board over the head is never "buried".
  */
 const LIFT = 0.25;
+/** the body test's capsule: the hero's own from LIFT over the feet to the top of the head */
+const BODY_HALF_H = HERO_HALF_H - LIFT / 2, BODY_CENTER_Y = HERO_CENTER_Y + LIFT / 2;
 /** how far below the feet walkable ground may be and still count as under them */
 const DROP = 1.5;
 /** feet below the terrain by more than this is under the ground (the surface world has no caves) */
@@ -64,6 +67,7 @@ export interface GroundOpts {
 
 export class OpenGround {
   private shape = new RAPIER.Capsule(HERO_HALF_H, HERO_RADIUS);
+  private body = new RAPIER.Capsule(BODY_HALF_H, HERO_RADIUS);
   private feet = new RAPIER.Ball(FEET_R);
   private ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   /**
@@ -91,10 +95,10 @@ export class OpenGround {
   }
   isOpen(x: number, y: number, z: number, o: GroundOpts = {}): boolean { return this.check(x, y, z, o) === 'ok'; }
 
-  /** a fixed solid the hero's capsule (lifted a little off the feet) cuts into, or null */
+  /** a fixed solid the hero's body (its capsule where it stands, less the bottom LIFT m) cuts into, or null */
   overlaps(x: number, y: number, z: number): RAPIER.Collider | null {
     let hit: RAPIER.Collider | null = null;
-    this.world.intersectionsWithShape({ x, y: y + HERO_CENTER_Y + LIFT, z }, ID, this.shape, (c) => { hit = c; return false; }, FIXED, BLOCKS, this.self ?? undefined);
+    this.world.intersectionsWithShape({ x, y: y + BODY_CENTER_Y, z }, ID, this.body, (c) => { hit = c; return false; }, FIXED, BLOCKS, this.self ?? undefined);
     return hit;
   }
 
@@ -316,8 +320,8 @@ const SAFE_T = 0.25, SAFE_LEAVE = 0.5;
  *   wedged  off the ground or sliding and not moving   -> nearest open ground
  *           for STILL_T seconds (a crease, a V-notch, a push against nothing)
  *   trapped pushed going nowhere (unstuck.ts           -> nearest open ground, a step away
- *           NoProgressWatch): two ways far apart, or a
- *           dead jump; one push into a wall never is
+ *           NoProgressWatch): two ways far apart; one
+ *           push into a wall, or a jump at one, never is
  * Nearest open ground is open ground the hero can get to from where it is (OpenGround.reach: never across
  * a gate, a wall or a door, never into a shell); none, the last safe spot; none, the respawn.
  * The last safe spot is open ground on the surface the hero stood on and then walked SAFE_LEAVE m off (a
@@ -369,7 +373,7 @@ export class StuckWatch {
     // feet sunk: the feet ball in a solid, the chest clear, and going nowhere
     this.sunkT = g.feetSunk(p.x, p.y, p.z) ? this.sunkT + step : 0;
     if (this.sunkT >= HOLD && W.still >= HOLD) return this.rescue('buried', this.nearestOr(p, surface, 0));
-    // trapped: pushed going nowhere, and a trap not a wall (tried two ways far apart, a dead jump, or the feet in a solid)
+    // trapped: pushed going nowhere, and a trap not a wall (tried two ways far apart, or the feet in a solid)
     if (W.held >= NO_PROGRESS.hold && W.trapped(this.sunkT > 0)) return this.rescue('trapped', this.nearestOr(p, surface, 0.75));
     // wedged: off the ground (or sliding) and not moving for a while
     const off = !h.grounded || h.sliding;
