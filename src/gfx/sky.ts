@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { GU } from './material';
 import { PaintLoader } from './paint-stream';
-import { Atmosphere, ATMO_H, ATMO_LO, ATMO_SPAN, ATMO_W } from './atmosphere';
 
 /**
- * Sky dome: the scattered light of the air (gfx/atmosphere.ts), sun, moon, stars, cirrus, the overcast deck, painted far ridgelines.
+ * Sky dome: gradient atmosphere, sun, moon, stars, cirrus, the overcast deck, painted far ridgelines.
  *
  * Eight cumulus volumes share an atlas of optical coverage and six directional
  * light responses. The sun or moon relights these samples per pixel on a single
@@ -12,8 +11,6 @@ import { Atmosphere, ATMO_H, ATMO_LO, ATMO_SPAN, ATMO_W } from './atmosphere';
  */
 export class Sky {
   mesh: THREE.Mesh;
-  /** the air's scattered light by elevation and bearing from the sun: the dome, the fog and the far land all read it */
-  atmo = new Atmosphere();
   u = {
     uSunDir: { value: new THREE.Vector3(0, 1, 0) },
     uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
@@ -44,17 +41,12 @@ export class Sky {
     uUnder: { value: new THREE.Color(0, 0, 0) },
     /** the overcast deck: 0 fair weather, 1 closed in */
     uDeck: { value: 0 },
-    /** the atmosphere table (gfx/atmosphere.ts) */
-    uAtmo: { value: null as THREE.Texture | null },
-    /** the flat grey an overcast pulls the whole sky to (rgb), and how far (a) */
-    uOvercast: { value: new THREE.Vector4(0.36, 0.4, 0.46, 0) },
   };
   /** the cumulus cards: one instanced draw, straight after the dome */
   cards: THREE.Mesh;
   /** 1 fair weather, 0 under a closed deck */
   cardFade = { value: 1 };
   constructor() {
-    this.u.uAtmo.value = this.atmo.texture;
     this.cards = this.buildCards();
 
     const geo = new THREE.SphereGeometry(1, 48, 24);
@@ -74,7 +66,7 @@ export class Sky {
         varying vec3 vDir;
         uniform vec3 uSunDir, uMoonDir, uZenith, uHorizon, uHaze, uSunColor, uCloudLit, uCloudDark, uRidge, uUnder, uKey;
         uniform float uSunGlow, uSunset, uNight, uCover, uTime, uFlash, uAurora, uStorm, uCirrus, uDeck; uniform vec2 uBoltDir;
-        uniform sampler2D uNoise; uniform sampler2D uAtmo; uniform vec4 uOvercast;
+        uniform sampler2D uNoise;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         vec3 stars(vec2 sp, float bright) {
           vec2 cell = floor(sp), f = fract(sp);
@@ -91,21 +83,25 @@ export class Sky {
           float h = d.y;
           float sd = max(dot(d, uSunDir), 0.0);
           vec2 dh = normalize(d.xz + 1e-4);
-          // --- the air: single scattering for the sun's real elevation, read by elevation and by bearing from the sun.
-          // The fog and the far land take their colours from the same table (law 8).
+          // --- atmosphere gradient
+          float g = pow(smoothstep(-0.02, 0.62, h), 0.38);
           vec3 hz = mix(mix(uHorizon, uZenith, 0.5), uHorizon, pow(sd * 0.5 + 0.5, 2.0));
-          float bearing = acos(clamp(dot(dh, normalize(uSunDir.xz + 1e-5)), -1.0, 1.0)) * 0.31830989;
-          float elev = asin(clamp(h, -1.0, 1.0));
-          vec2 auv = vec2(bearing * ${((ATMO_W - 1) / ATMO_W).toFixed(5)} + ${(0.5 / ATMO_W).toFixed(5)},
-            sqrt(clamp((elev + ${ATMO_LO.toFixed(4)}) / ${ATMO_SPAN.toFixed(5)}, 0.0, 1.0)) * ${((ATMO_H - 1) / ATMO_H).toFixed(5)} + ${(0.5 / ATMO_H).toFixed(5)});
-          vec3 col = texture2D(uAtmo, auv).rgb;
-          // an overcast shuts the blue out: a flat grey, paler toward the horizon
-          col = mix(col, uOvercast.rgb * mix(1.5, 1.0, pow(smoothstep(-0.02, 0.62, h), 0.38)), uOvercast.a);
-          // the warm band a low sun lays along its side of the horizon is light scattered more than once,
-          // which the table does not have: a quarter of the old dome's band stands in for it
-          col += uSunColor * uSunset * (1.0 - smoothstep(0.0, 0.42, abs(h))) * (0.25 + 0.75 * pow(sd, 1.5)) * 0.2;
-          // sun halo: small and the sun's own colour (the wide glow round it is the table's forward scattering)
-          col += uSunColor * uSunGlow * (pow(sd, 48.0) * 0.28 + pow(sd, 500.0) * 1.6);
+          vec3 col = mix(hz, uZenith, g);
+          {
+            // a warm horizon mixed straight into a blue zenith goes lilac half way up. When the horizon is
+            // warm the gradient passes through a pale blue instead, and the warmth stays in the low band.
+            float warm = clamp((uHorizon.r - uHorizon.b) * 2.2, 0.0, 1.0) * (1.0 - uNight);
+            vec3 mid = mix(uZenith, vec3(dot(uHorizon, vec3(0.3, 0.5, 0.2))) * vec3(0.86, 0.95, 1.12), 0.5);
+            vec3 three = mix(mix(hz, mid, smoothstep(0.0, 0.2, h)), uZenith, smoothstep(0.12, 0.7, h));
+            col = mix(col, three, warm);
+          }
+          // the horizon band: the last few degrees look through the most air and pale out
+          col = mix(col, mix(hz, uHorizon, 0.6) * 1.06, exp(-max(h, 0.0) * 16.0) * 0.55 * (1.0 - uStorm));
+          // warm sunset band hugging the horizon on the sun side
+          float band = smoothstep(0.42, 0.0, abs(h)) ;
+          col += uSunColor * uSunset * band * (0.25 + 0.75 * pow(sd, 1.5)) * 0.55;
+          // sun halo
+          col += uSunColor * uSunGlow * (pow(sd, 6.0) * 0.07 + pow(sd, 48.0) * 0.28 + pow(sd, 500.0) * 1.6);
           // sun disc (HDR for bloom)
           col += uSunColor * smoothstep(0.99945, 0.99972, sd) * (20.0 + 8.0 * smoothstep(0.9997, 1.0, sd)) * uSunGlow;
           // low suns swell and redden into the haze
