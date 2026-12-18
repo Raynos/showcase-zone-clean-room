@@ -43,8 +43,9 @@ One line per bible technique read before building in it
 - §2.4 | obscurance reads resolved depth | water writes depth, so the
   contact shade is worked on its surface, not the bed
 - no entry (caustics) | a term on the sun in the lighting chunk:
-  threads where two bent fields of the shared noise cross, projected
-  along the sun | sun × (1 + 1.7 net − 0.2), gone at the bed's reach
+  lines where two bent fields of the shared noise are equal, two nets,
+  projected along the sun | core w/(w+d) squared, w 0.03 to 0.11;
+  sun × (1 + 1.25 net − 0.22), gone at the bed's reach
 
 ## Remaster: where the loop stands
 

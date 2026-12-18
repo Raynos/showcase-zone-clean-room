@@ -3,8 +3,8 @@
  * the undersides of piers that stand beside it. No pass and no draw: a term on the sun's light in
  * the lit ground and world shaders (gfx/lighting.ts), paid only inside a body's bounds.
  *
- * The net is where two drifting fields of the shared noise cross, each read through a third field
- * that bends the domain, so it has no grid and never repeats in step. It is projected
+ * The net is the lines where two drifting fields of the shared noise are equal, each read through a
+ * third field that bends the domain, so it has no grid and never repeats in step. It is projected
  * along the sun: a bed point reads the surface where its sun ray came through, so the net slides
  * with depth and with the hour. Under water it goes in before the sun is shaded, so a pier's shadow cuts it; it
  * sharpens over the first hand of depth and softens and dims with every metre after.
@@ -28,16 +28,18 @@ export function addCaustics(x: number, z: number, hx: number, hz: number, level:
 export const CAUSTIC_GLSL = /* glsl */ `
 uniform vec4 uYardC[5];
 float yardCausticNet( vec2 p, float soft ) {
-  // Bright threads where two drifting fields of the shared noise cross, each read through a slow third field
-  // that bends its domain, so the threads wander and never line up with a grid; the noise's cell channel
-  // swells them into knots and leaves quiet water between, as a real net of light has.
-  float t = uYardC[4].x, blur = 1.6 + soft * 2.6;
+  // Light gathers along folds: here, the lines where two drifting fields of the shared noise are equal, taken
+  // twice over (two channels, so two nets that cross). Each line is a bright core with a wide skirt, as a
+  // fold of focused light is, and a slow third field bends both domains, so nothing lines up with a grid.
+  // The noise's cell channel leaves quiet water between brighter patches.
+  float t = uYardC[4].x, blur = 1.2 + soft * 2.6;
   vec2 bend = texture2D( uYardMap[1], p * 0.031 + t * vec2( 0.009, -0.007 ) ).rg - 0.5;
   vec4 a = texture2D( uYardMap[1], p * 0.19 + bend * 0.10 + t * vec2( 0.016, 0.009 ), blur );
-  float b = texture2D( uYardMap[1], p * 0.27 - bend * 0.08 + vec2( 0.37, 0.61 ) - t * vec2( 0.011, 0.014 ), blur ).g;
-  float line = 1.0 - smoothstep( 0.0, mix( 0.05, 0.17, soft ), abs( a.g - b ) );
-  float knot = smoothstep( 0.25, 0.8, a.b );
-  return line * line * ( 0.5 + 0.9 * knot ) + 0.14 * knot;
+  vec4 b = texture2D( uYardMap[1], p * 0.27 - bend * 0.08 + vec2( 0.37, 0.61 ) - t * vec2( 0.011, 0.014 ), blur );
+  float w = mix( 0.03, 0.11, soft );
+  vec2 l = w / ( w + abs( a.gr - b.gr ) );
+  l *= l;
+  return ( l.x + l.y * 0.8 ) * ( 0.55 + 0.75 * smoothstep( 0.25, 0.8, a.b ) );
 }
 // x: how much brighter (or, between the lines, dimmer) the sun is here under water; y: sun thrown up from the water onto this face
 vec2 yardCaustic( vec3 w, vec3 n ) {
@@ -57,7 +59,7 @@ vec2 yardCaustic( vec3 w, vec3 n ) {
       float soft = saturate( below / k.w );
       float net = yardCausticNet( p, soft );
       float m = smoothstep( 0.0, 0.22, below ) * ( 1.0 - soft * soft ) * ( 1.0 - smoothstep( 0.0, 2.0, out_ ) );
-      o.x += amt * m * ( net * 1.7 - 0.2 );
+      o.x += amt * m * ( net * 1.25 - 0.22 );
     } else {
       // above the waterline: faces that look across or down at the water catch its shimmer
       float h = - below;
