@@ -210,7 +210,11 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
             float tilt = .45 / (1. + vDist * .05);
             vec3 Rm = reflect(-V, normalize(vec3(rp.x * tilt, 1., rp.y * tilt)));
             if (Rm.y > .01) {
-              vec4 seen = yardTrace(tScene, uVP, vW + vec3(0., .02, 0.), Rm, .3, uSteps.z, int(uSteps.x), int(uSteps.y), yardIgn(gl_FragCoord.xy), 0.);
+              // (every pixel starts its march at the same distance. Started at a distance of its own, as wet
+              // ground does, each pixel settles the edge of a thin deck or a rail for itself, a little short
+              // or a little long, and on water's clear mirror that edge is a saw. Started together they agree,
+              // and the edge is a line.)
+              vec4 seen = yardTrace(tScene, uVP, vW + vec3(0., .02, 0.), Rm, .3, uSteps.z, int(uSteps.x), int(uSteps.y), .5, 0.);
               reflected = mix(reflected, seen.rgb, seen.a);
             }
           }
