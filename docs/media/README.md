@@ -124,6 +124,11 @@ The two touch-only HUD states have portrait and landscape captures.
 
 None: every section is at or above its floor.
 
+One file has its own size cap: `cratefall-trailer-30s.mp4`, the polished
+30 s landscape cut, is encoded at about 10.5 Mbps so water, sparks and fast
+moves never block, which puts it near 41 MB. `floors.json` gives it a 45 MB
+cap (`trailers.capMB`); every other trailer keeps the 15 MB cap.
+
 ## Hooks added
 
 None. Everything is staged from the page through the golden harness

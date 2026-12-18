@@ -40,7 +40,8 @@ function framesOf(dir, start, n) {
 for (const eid of EDITS) {
   const e = cuts.edits[eid];
   if (!e) throw new Error('no edit ' + eid + ' in cuts.json');
-  for (const asp of ASPECTS) {
+  // an edit's own `aspects` (the 30 s polished cut is landscape only) unless --aspect names one
+  for (const asp of (ai < 0 && e.aspects) || ASPECTS) {
     const seq = [], log = [];
     let cardAt = -1;
     for (const s of e.shots) {
@@ -48,12 +49,14 @@ for (const eid of EDITS) {
       let fr, name;
       if (s.card) {
         // the card is PNG screenshots; the concat demuxer takes one image format, so it joins as JPEG
-        const src = join(FR, 'card-' + asp), dst = join(FR, 'card-' + asp + '-jpg');
+        // `card: true` is the plain card; `card: "30"` the variant shot as card30 (jobs.mjs)
+        const cn = 'card' + (s.card === true ? '' : s.card);
+        const src = join(FR, cn + '-' + asp), dst = join(FR, cn + '-' + asp + '-jpg');
         if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length) {
           mkdirSync(dst, { recursive: true });
           ff('-i', join(src, '%05d.png'), '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dst, '%05d.jpg'));
         }
-        fr = framesOf('card-' + asp + '-jpg', 0, n); name = 'card'; cardAt = seq.length + Math.floor(n / 2);
+        fr = framesOf(cn + '-' + asp + '-jpg', s.in || 0, n); name = cn; cardAt = seq.length + Math.floor(n / 2);
       } else {
         fr = framesOf(`${s.shot}-${asp}`, asp === 'p' ? (s.pin ?? s.in) : s.in, n); name = s.shot;
       }
@@ -65,12 +68,13 @@ for (const eid of EDITS) {
     const lst = join(work, `${eid}-${asp}.txt`);
     writeFileSync(lst, seq.map((p) => `file '${p}'\nduration ${(1 / FPS).toFixed(6)}\n`).join('') + `file '${seq[seq.length - 1]}'\n`);
     const size = asp === 'l' ? '1920:1080' : '1080:1920';
-    const base = `${cuts.name || 'trailer'}-${eid}s` + (asp === 'l' ? '' : '-portrait');
+    const base = (e.file || `${cuts.name || 'trailer'}-${eid}s`) + (asp === 'l' ? '' : '-portrait');
     const out = join(OUT, base + '.mp4'), wav = join(FR, `trailer-${eid}.wav`), dur = seq.length / FPS;
     const sound = existsSync(wav);
     const cmd = ['-f', 'concat', '-safe', '0', '-i', lst, ...(sound ? ['-i', wav] : []),
       '-vf', `scale=${size}:flags=lanczos:in_range=pc:out_range=tv,fps=${FPS},format=yuv420p`, '-color_range', 'tv', '-t', dur.toFixed(3),
-      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '20', '-maxrate', '3.5M', '-bufsize', '7M',
+      // per edit: crf, maxrate, bufsize (the 30 s polished cut runs near 10 Mbps); the defaults keep the old edits as they were
+      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(e.crf ?? 20), '-maxrate', e.maxrate ?? '3.5M', '-bufsize', e.bufsize ?? '7M',
       '-g', String(FPS), '-r', String(FPS), '-movflags', '+faststart'];
     // the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS
     if (sound) cmd.push('-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', `loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=${(dur - 0.25).toFixed(3)}:d=0.25`);

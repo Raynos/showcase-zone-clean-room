@@ -41,11 +41,12 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
 
   /** record one job; resolves to its log line, throws when it fails */
   async function work(P, { name, asp }) {
-    if (name === 'card') {
-      const out = join(frames, 'card-' + asp);
+    // `card` is the title card; `card<v>` a variant of it (adapter.trailer.card<v>, cardScene<v>), in card<v>-<asp>
+    if (/^card\w*$/.test(name)) {
+      const out = join(frames, name + '-' + asp);
       mkdirSync(out, { recursive: true });
       await open(P, { card: true, trailer: true }, asp);
-      await P.eval(BASE + '\n' + CARD + '\n1');
+      await P.eval(BASE + '\nwindow.CARD_VARIANT = ' + JSON.stringify(name.slice(4)) + ';\n' + CARD + '\n1');
       const s = await P.eval('CARD.setup().then(() => CARD.status)', 300000);
       if (s !== 'ready') throw new Error('card-' + asp + ': ' + s + ' ' + (await P.eval('CARD.error').catch(() => '')));
       for (let i = 0; i < cardFrames; i++) {
@@ -54,7 +55,7 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
         const r = await P.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true });
         writeFileSync(join(out, String(i).padStart(5, '0') + '.png'), Buffer.from(r.data, 'base64'));
       }
-      return `card-${asp}: ${cardFrames} frames`;
+      return `${name}-${asp}: ${cardFrames} frames`;
     }
     await open(P, { trailer: true, name }, asp);
     await P.eval(BASE + '\n' + SHOTS + `\nTRAILER.start(${JSON.stringify(name)}); 1`);

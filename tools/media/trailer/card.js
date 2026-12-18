@@ -12,7 +12,10 @@
 //                  logo; CARD.status: stepping, ready (a promise of it)
 (() => {
   const H = window.__media, M = window.MEDIA, A = window.MEDIA_ADAPTER, T = window.TRAILER;
-  const W = (A.trailer && A.trailer.card) || { title: 'THE GAME', sub: '', end: '' };
+  // a variant (jobs.mjs `card<v>`) reads adapter.trailer.card<v> and cardScene<v>, and falls back to the plain card
+  const V = window.CARD_VARIANT || '';
+  const W = (A.trailer && (A.trailer['card' + V] || A.trailer.card)) || { title: 'THE GAME', sub: '', end: '' };
+  const SCENE = (A.trailer && (A.trailer['cardScene' + V] || A.trailer.cardScene));
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const C = (window.CARD = {
     status: 'idle', error: '', frame: 0, anims: [],
@@ -22,11 +25,12 @@
       try {
         await T.boot({ card: true });
         if (A.trailer.hud) A.trailer.hud(false);
-        await A.trailer.cardScene(M, A);
+        await SCENE.call(A.trailer, M, A);
         const css = document.createElement('style');
         css.textContent = '.tcard{position:fixed;inset:0;z-index:99999;pointer-events:none;font-family:var(--font)}'
           // in on the beat: a white hit, the logo punching in, then a slow push
-          + ' .tcard .tc-flash{position:absolute;inset:0;background:#fff;animation:tc-flash .5s ease-out both}'
+          // W.flash: false drops the white hit (a full white frame is a flat frame in a polished cut)
+          + (W.flash === false ? ' .tcard .tc-flash{display:none}' : ' .tcard .tc-flash{position:absolute;inset:0;background:#fff;animation:tc-flash .5s ease-out both}')
           + ' @keyframes tc-flash{0%{opacity:1}100%{opacity:0}}'
           + ' .tcard .tt-logo{animation:tc-in .5s cubic-bezier(.2,1.4,.4,1) both}'
           + ' @keyframes tc-in{0%{transform:scale(1.35);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:1}}'
