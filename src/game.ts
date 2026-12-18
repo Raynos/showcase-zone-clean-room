@@ -527,6 +527,8 @@ export class Game {
     if (flashCap < 1) post.flash.w = Math.min(post.flash.w, 0.35 * flashCap);
     post.speed = damp(post.speed, this.speedFx, 5, rdt);
     post.letterbox = damp(post.letterbox, this.cameraRig.cine && this.cameraRig.cine.letterbox !== false && this.started ? 1 : 0, 4, rdt);
+    // a talk shot or cutscene holds the exposure the scene had (gfx/exposure.ts)
+    post.eyeHold = damp(post.eyeHold, this.cameraRig.cine ? 1 : 0, 6, rdt);
 
     // hud
     {

@@ -73,6 +73,18 @@ export const GRADE = {
   farShade: 0.8,
 };
 
+/**
+ * The eye (gfx/exposure.ts). `day`, `dawn`, `dusk`, `night` and `indoors` are where the meter wants a frame's
+ * log-average to land after exposure: each is what the colour script's own frames measure in that key, so
+ * a frame the script lit as intended holds an eye of 1. The eye only moves when the view is darker or
+ * brighter than its key meant: an alley, a roof, the unlit wilds at night, a face full of sky. `top` is
+ * the most its brightest eighth may reach, as a multiple of the key. The pairs are the eye's range.
+ */
+export const EYE = {
+  day: 0.155, dawn: 0.125, dusk: 0.095, night: 0.07, indoors: 0.095, top: 3.2, storm: 0.45,
+  rangeDay: [0.7, 1.45], rangeNight: [0.85, 1.35], rangeIn: [0.8, 1.4],
+};
+
 /** Knobs of the sky's look that are not colours of the hour. */
 export const SKYLOOK = { cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.00072 };
 
@@ -558,6 +570,13 @@ export class Environment {
     let exposure = k.exposure * (1 - dim * 0.12);
     if (im > 0.001 && il) exposure = lerp(exposure, il.exposure, im);
     p.exposure = exposure * lerp(GRADE.expDay, GRADE.expNight, Math.max(k.night, im));
+    {
+      // the eye's key and range for this hour and place (gfx/exposure.ts)
+      const e = p.eye, n = Math.max(k.night, 0), rd = EYE.rangeDay, rn = EYE.rangeNight, ri = EYE.rangeIn;
+      e.key = lerp(lerp(lerp(EYE.day, hour < 12 ? EYE.dawn : EYE.dusk, k.sunset), EYE.night, n) * (1 - EYE.storm * dim), EYE.indoors, im);
+      e.top = e.key * EYE.top;
+      e.lo = lerp(lerp(rd[0], rn[0], n), ri[0], im); e.hi = lerp(lerp(rd[1], rn[1], n), ri[1], im);
+    }
     p.sunColor.copy(su.uSunColor.value);
     p.shadowTint.setRGB(lerp(0.92, 0.84, k.night), lerp(1.0, 0.96, k.night), lerp(1.08, 1.16, k.night));
     p.highTint.setRGB(lerp(1.05, 1.0, k.night), 1.0, lerp(0.93, 1.04, k.night));

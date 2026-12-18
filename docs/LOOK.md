@@ -1,5 +1,32 @@
 # CRATEFALL look bible
 
+## Read receipt
+
+One line per bible technique read before building in it
+(`§ | API | starting values`).
+
+- §10.4 | 16×32 log-luma target, `readRenderTargetPixelsAsync` every
+  8th frame, eye multiplies exposure | key 0.16 mean, eye 0.65 to 1.7,
+  0.7 s; hold in talk shots; judge albedo with the eye locked
+- §10.3 | exposure before the peak-channel ACES; toe after output
+  encoding | the eye scales `uExposure` only, grade untouched
+- §2.6 | sky visibility per voxel by upper-hemisphere rays, read with
+  `texture3D` | 10 rays out 15 m; fade to 1 outside the grid
+- §2.6b | one eased interior switch | hemisphere, fog and exposure
+  keep the room's own `InteriorLook`; the eye gets a range per room
+- §2.8 | lamps baked on the CPU from the lamp list | pools narrower
+  than twice their height; bake per room, the map has no walls
+- §2.13 | wall light from baked lamps: a low-res 3D irradiance grid
+  (`Data3DTexture`) per place, read in the lighting chunk | 1 m cells
+- §2.5 | fill as light: the grid adds to `irradiance`, gated by sky
+  visibility | no per-case terms
+- §2.9 | sun desaturated, colour in the sky | sun and hemisphere stay
+  on the colour script; the sky model colours the dome and the air
+- §3.1 | analytic dome, WebGL `ShaderMaterial` | halo orange and
+  small, horizon under 1.6, hot core disc
+- §3.2 | one fog function in every material; sky, fog and far land
+  read one set of colours | fog cap below 1; multipliers, no overlay
+
 ## Remaster: where the loop stands
 
 The method is `REMASTER-MANUAL.md`, an untested experiment: each

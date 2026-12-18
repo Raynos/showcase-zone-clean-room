@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { clamp } from '../core/util';
 import { obscuranceShader, resolveObscurance } from './obscurance';
+import { YARD } from './lighting';
+import { SceneCopy } from './ssr';
+import { ExposureMeter, type EyeBounds } from './exposure';
 
 export interface Quality {
   name: string;
@@ -72,6 +75,10 @@ export class PostState {
   godrays = 0.7;
   sunScreen = new THREE.Vector3(); // xy uv, z visibility
   sunColor = new THREE.Color(1, 0.8, 0.5);
+  /** the eye (gfx/exposure.ts): where the meter wants the frame and how far it may move exposure, set by the colour script */
+  eye: EyeBounds = { key: 0.2, top: 0.6, lo: 0.75, hi: 1.5 };
+  /** 0..1 in a talk shot or cutscene: the eye holds what it had */
+  eyeHold = 0;
 }
 
 export class Renderer {
@@ -99,6 +106,10 @@ export class Renderer {
   private frameTimes: number[] = [];
   private lastAdjust = 0;
   time = 0;
+  /** the half-size copy of the frame that wet ground and water read, and the water's own scene (gfx/ssr.ts) */
+  frame = new SceneCopy();
+  /** eye adaptation: `meter.eye` multiplies `post.exposure` */
+  meter = new ExposureMeter();
   autoRes = true;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
@@ -334,6 +345,9 @@ export class Renderer {
     gl.render(scene, camera);
     const saveShadow = gl.shadowMap.autoUpdate;
     gl.shadowMap.autoUpdate = false;
+    // copy the frame for reflections, then draw the water over it (before anything measures or grades the frame)
+    this.frame.after(gl, this.rtMain, camera, q.name, YARD[16], YARD[22] > 0, this.time);
+    this.meter.update(gl, (m, t) => this.pass(m, t), this.rtMain.texture, p.exposure, p.eye, p.eyeHold, dt);
 
     if (this.rtObscurance && p.obscurance > 0) {
       const u = this.mObscurance.uniforms;
@@ -397,7 +411,7 @@ export class Renderer {
     u.tMap.value = this.rtMain.texture;
     u.tDepth.value = this.rtMain.depthTexture; u.uNear.value = camera.near;
     u.tBloom.value = B.length ? B[0].texture : null;
-    u.uExposure.value = p.exposure; u.uBloom.value = q.bloom ? p.bloom : 0; u.uSat.value = p.saturation; u.uContrast.value = p.contrast;
+    u.uExposure.value = p.exposure * this.meter.eye; u.uBloom.value = q.bloom ? p.bloom : 0; u.uSat.value = p.saturation; u.uContrast.value = p.contrast;
     u.uVig.value = p.vignette; u.uHurt.value = p.hurt; u.uHurtEdge.value = p.hurtEdge; u.uDesat.value = p.desat; u.uSpeed.value = p.speed; u.uFade.value = p.fade;
     u.uLetter.value = p.letterbox; u.uChroma.value = p.chroma; u.uRays.value = rays; u.uTime.value = this.time % 100;
     u.uAspect.value = this.width / this.height;
