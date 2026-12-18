@@ -7,7 +7,6 @@ import { FOGX, GU } from '../gfx/material';
 import type { Renderer } from '../gfx/renderer';
 import { Sky } from '../gfx/sky';
 import { CAST } from '../gfx/farcull';
-import { giUpdate, type GiLight } from '../gfx/gi-bake';
 import { CASTER } from './chunks';
 
 type Key = {
@@ -610,13 +609,7 @@ export class Environment {
     this.sky.mesh.updateMatrixWorld();
 
     this.updateEnvMap(renderer, focus.z);
-    giUpdate(this.giLight);
   }
-  /** what the bounce-light solve (gfx/gi-bake.ts) lights the place with this hour */
-  private giLight = (o: GiLight) => {
-    o.keyDir.copy(this.lightDir); o.key.copy(this.sun.color).multiplyScalar(this.sun.intensity);
-    o.sky.copy(this.hemi.color).multiplyScalar(this.hemi.intensity); o.lamp = YARD[8]; o.interior = !!this.interior;
-  };
   private lastInterior: InteriorLook | null = null;
   private atmoReady = false;
 

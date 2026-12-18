@@ -4,7 +4,6 @@ import { foliageDepthMaterial } from '../gfx/foliage';
 import { CamOccluders, OCC_MIN } from '../core/camocc';
 import { Geo, type ColliderSpec } from '../gfx/geo';
 import { addLamp, bakeLamps, GroundOcc, lampLayer, skyFloor } from '../gfx/lighting';
-import { GiCollector, giShow } from '../gfx/gi-bake';
 import { WorldMaterial } from '../gfx/material';
 import { MIRROR_LAYER } from '../gfx/mirror';
 import { HALF } from './layout';
@@ -308,7 +307,6 @@ export class Chunks {
   /** Show the surface (null) or only the named groups whose name starts with the interior id. */
   show(interior: string | null) {
     this.interior = interior; this.camOcc.interior = interior;
-    giShow(interior);
     for (const m of this.surface) m.visible = !interior;
     for (const [name, m] of this.namedMeshes) m.visible = !!interior && name.startsWith(interior);
     for (const [name, m] of this.glowMeshes) m.visible = !!interior && name.startsWith(interior);
@@ -402,32 +400,6 @@ export class Chunks {
     this.clear(g);
   }
 
-  /**
-   * Hand the walls, floors and roofs to the bounce-light bake (gfx/gi-bake.ts) while their triangles are still
-   * in memory: every solid primitive big enough to stop light. Leaves, lights, posts and small props are left out
-   * (a lamp post is not a metre of wall).
-   */
-  private feedGi() {
-    const B = this.pBox, F = this.pFlag, R = this.pRef, n = F.length;
-    const names = new Map<Store, string>();
-    for (const [name, st] of this.extraStore) names.set(st, name);
-    const gi = new GiCollector(this.ground, COLOR_MAX);
-    const solid = (p: number) => {
-      if (F[p] & (P_LEAF | P_GLOW)) return false;
-      const b = p * 6, ex = B[b + 3] - B[b], ey = B[b + 4] - B[b + 1], ez = B[b + 5] - B[b + 2];
-      const big = Math.max(ex, ey, ez), small = Math.min(ex, ey, ez);
-      return big >= 1.6 && ex + ey + ez - big - small >= 0.7;
-    };
-    for (let p = 0; p < n; p++) if (F[p] & P_NAMED && solid(p)) gi.bounds(names.get(this.pSt[p]) ?? '?', B, p * 6);
-    gi.begin();
-    for (let p = 0; p < n; p++) {
-      if (!solid(p)) continue;
-      const st = this.pSt[p];
-      gi.prim(F[p] & P_NAMED ? names.get(st) ?? '?' : '', st.P, st.CE, st.I, R[p * 4 + 2], R[p * 4 + 3]);
-    }
-    gi.finish();
-  }
-
   /** every primitive flushed so far: box, where its vertices and indices sit in which store, flags */
   private pBox: number[] = []; private pSt: Store[] = []; private pRef: number[] = []; private pFlag: number[] = [];
   /** floor height of each lamp-map layer (surface is the terrain) */
@@ -511,7 +483,6 @@ export class Chunks {
   build(physics: Physics): { tris: number; meshes: number; colliders: number; bakeMs: number } {
     this.flush();
     const t0 = performance.now();
-    this.feedGi();
     this.bakeOcclusion();
     const terrain = this.ground ?? (() => 0), floor = this.floorY;
     // (the vault's layer also holds the interiors high in the cube, each on its own floors)
