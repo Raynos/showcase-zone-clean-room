@@ -110,6 +110,9 @@ export function startHighland(game:Game){
   flags.anisotropy=8;
   const paving=new THREE.MeshStandardMaterial({map:flags,bumpMap:flags,bumpScale:0.065,
     roughness:0.93,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  // The square takes the weather like the paving under it: wet, glossy, puddled and mirroring
+  // (gfx/lighting.ts), and shaded by the ground contact map. Without this it stayed bone dry in rain.
+  paving.onBeforeCompile=shader=>{shader.fragmentShader='#define YARD_GAO\n'+shader.fragmentShader;};
   const courses=[[5.21,7.30],[7.75,12.0],[12.45,TOWN.plazaR-0.7]];
   const slabs=courses.map(([inner,outer])=>{
     const geo=new THREE.RingGeometry(inner,outer,96).rotateX(-Math.PI/2);
