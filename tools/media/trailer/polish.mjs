@@ -19,10 +19,14 @@
 //   }
 // The score never stops for the design: the layer sits under it. The
 // master glues both with a compressor and a limiter, then sets loudness to
-// --lufs (default -14, the web's norm) at -1 dBTP, with a 0.25 s tail fade.
-// Writes <out> (AAC 256k, 48 kHz, +faststart) and <out>.design.wav.
+// --lufs (default -14, the web's norm) at -1.5 dBTP (the AAC encode overshoots
+// loudnorm's target by about 0.4 dB: -1 measured -0.6), with a 0.25 s tail fade.
+// Writes <out> (AAC 256k, 48 kHz, +faststart); the design layer's WAV goes to
+// the OS temp folder, never beside <out>.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => {
@@ -66,7 +70,8 @@ if (d.sting !== undefined) {
   const e = `0.12*(sin(2*PI*220*t)+0.6*sin(2*PI*330*t)+0.4*sin(2*PI*440*t))*exp(-1.1*t)`;
   src.push(at(`aevalsrc=exprs='${e}|${e}':s=48000:d=3.5`, d.sting));
 }
-const design = OUT + '.design.wav';
+const SCRATCH = mkdtempSync(join(tmpdir(), 'polish-'));
+const design = join(SCRATCH, 'design.wav');
 if (src.length) {
   const graph = src.map((s, i) => `${s}[s${i}]`).join(';');
   const mix = `${src.map((_, i) => `[s${i}]`).join('')}amix=inputs=${src.length}:normalize=0:duration=longest,apad=whole_dur=${LEN},atrim=end=${LEN}[f]`;
@@ -78,9 +83,9 @@ if (src.length) {
 // --- the master ------------------------------------------------------------
 const duck = (d.duck || []).map(([a, b, db]) => `volume=enable='between(t,${a},${b})':volume=${db}dB`).join(',');
 const score = `[0:a]aresample=48000,aformat=channel_layouts=stereo${duck ? ',' + duck : ''},apad=whole_dur=${LEN},atrim=end=${LEN}[sc]`;
-const master = `[sc][1:a]amix=inputs=2:normalize=0:duration=first,acompressor=threshold=0.125:ratio=3:attack=8:release=160:makeup=1.4,alimiter=limit=0.8:level=false,loudnorm=I=${LUFS}:TP=-1:LRA=9,aresample=48000,afade=t=out:st=${(LEN - 0.25).toFixed(3)}:d=0.25[a]`;
-const audio = OUT + '.audio.m4a';
+const master = `[sc][1:a]amix=inputs=2:normalize=0:duration=first,acompressor=threshold=0.125:ratio=3:attack=8:release=160:makeup=1.4,alimiter=limit=0.8:level=false,loudnorm=I=${LUFS}:TP=-1.5:LRA=9,aresample=48000,afade=t=out:st=${(LEN - 0.25).toFixed(3)}:d=0.25[a]`;
+const audio = join(SCRATCH, 'audio.m4a');
 ff(['-i', SCORE, '-i', design, '-filter_complex', `${score};${master}`, '-map', '[a]', '-t', String(LEN), '-c:a', 'aac', '-b:a', '256k', audio]);
 ff(['-i', VIDEO, '-i', audio, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', '-t', String(LEN), OUT]);
-execFileSync('rm', ['-f', audio]);
+execFileSync('rm', ['-rf', SCRATCH]);
 console.log(`${OUT}: ${LEN.toFixed(2)} s, design ${src.length} layers, master ${LUFS} LUFS`);

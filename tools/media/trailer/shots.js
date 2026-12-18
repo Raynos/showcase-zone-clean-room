@@ -387,12 +387,12 @@
       await G.frames(1);
     } },
 
-    // The Crate Fields at golden hour: a rising dolly toward the Great Stack and the smelter chimneys,
-    // freight drones crossing the sky with crates slung under them.
-    { name: 't30-stack', hour: 17.5, dur: 3.0, async setup(M, { G, g }) {
+    // The whole zone from the west in the afternoon: the windmill, Brasswick in its walls, the Blast
+    // Wall, the six bands climbing east to the quarry and the peaks. A slow crane forward and down.
+    { name: 't30-zone', hour: 16.0, dur: 3.0, async setup(M, { G, g }) {
       T30.field(6); T30.clean();
       G.place(-60, 30, 0);
-      g.trailer.path({ pts: [[22, 3.2, 12], [28, 6.5, 8]], look: [[91, 10, -10], [91, 13, -10]], dur: 3.0, fov: 46, ease: false });
+      g.trailer.path({ pts: [[-236, 80, 64], [-214, 70, 56]], look: [[80, 0, -30], [72, -2, -28]], dur: 3.0, fov: 55, ease: false });
       await G.secs(0.05);
     } },
 
@@ -462,8 +462,9 @@
     { name: 't30-counter', hour: 12.8, dur: 3.0, async setup(M, { G, g }, T, c) {
       T30.field(6, 'shop_blade'); T30.clean({ tells: false });
       g.player.invuln = 0;
-      G.place(55, 4, 0);
-      const m = G.spawn('pallet', 55 + Math.sin(1.35) * 5, 4 + Math.cos(1.35) * 5, { level: 6, aggro: true, hpMul: 6 });
+      // on the Plumb Heights' dry bank, the survey tripod and the red escarpment behind (not the yard the mites use)
+      G.place(162, 156, 0);
+      const m = G.spawn('pallet', 162 + Math.sin(-1.8) * 5, 156 + Math.cos(-1.8) * 5, { level: 6, aggro: true, hpMul: 6 });
       c.m = m; await G.settleMobs(); g.combat.target = m; face(m);
       const b = Math.atan2(m.pos.x - g.player.pos.x, m.pos.z - g.player.pos.z);
       g.trailer.orbit({ at: g.player, r: 4.2, h: 0.9, yaw: b + 1.25, rate: 0.06, look: 1.1, fov: 50, k: 4 });
@@ -492,9 +493,11 @@
     // The night shift: headlamps on the wet field road, Rook in the lamp light.
     { name: 't30-night', hour: 23.4, dur: 3.0, async setup(M, { G, g }, T, c) {
       T30.field(4, 'shop_blade'); T30.clean({ tells: false, beams: true });
-      G.place(40, 6, 0);
+      // in Rivet Row's wet steel yard, the ribs and the cliff behind (not the Crate Fields yard the mites use)
+      const X = 172, Z = -150;
+      G.place(X, Z, 0);
       const k = { level: 3, variant: 'night', aggro: true, hpMul: 6 };
-      c.a = G.spawn('mite', 42.6, 4.2, k); G.spawn('pallet', 44.6, 6.8, { ...k, level: 4 }); G.spawn('mite', 43.4, 8.2, k);
+      c.a = G.spawn('mite', X + 2.6, Z - 1.8, k); G.spawn('pallet', X + 4.6, Z + 0.8, { ...k, level: 4 }); G.spawn('mite', X + 3.4, Z + 2.2, k);
       await G.settleMobs(); g.combat.target = c.a; face(c.a);
       const b = Math.atan2(c.a.pos.x - g.player.pos.x, c.a.pos.z - g.player.pos.z);
       g.trailer.orbit({ at: () => g.player.pos.clone().lerp(c.a.pos, 0.4), r: 4.8, h: 1.0, yaw: b + 0.8, rate: 0.1, look: 1.0, fov: 48, k: 3 });
@@ -556,53 +559,45 @@
 
     // ================================================================ act 3: the spectacle (boss score)
     // The Titan wakes: crates fly into a 15 m body; low beside Rook, who looks up at it in profile.
-    { name: 't30-wake', dur: 3.0, async setup(M, { G, g }) {
+    { name: 't30-wake', dur: 3.6, async setup(M, { G, g }) {
       await T30.arena('assemble');
-      g.player.teleport(80, -180, -102, PI);
+      g.player.teleport(78.6, -180, -117.6, PI);
       await G.until(() => g.arena.stage === 'assemble', 900);
-      g.trailer.path({ pts: [[84.5, -179.5, -114], [83.2, -179.1, -117.5]], look: [[80, -171, -139], [80, -169.4, -139]], dur: 3.0, fov: 60, ease: false });
-      await G.secs(0.4);
+      // Rook in the foreground, three-quarter to the lens, the crates rising into the Titan behind him
+      const cam = [81.9, -179.4, -113.6];
+      T30.faceCam(cam, -0.45);
+      g.trailer.path({ pts: [cam, [81.4, -179.2, -115.0]], look: [[79.6, -174.2, -127], [79.4, -173.4, -127]], dur: 3.6, fov: 64, ease: false });
+      await G.secs(0.2);
     } },
+
+    // Phase three: the alarm lamps red, the Titan's core beam blasts across the hall and Rook dives
+    // out of it, then comes on at the lens. A low lens off his flank, the whole Titan across the frame.
+    { name: 't30-beam', dur: 3.4, async setup(M, { G, g }, T, c) {
+      const m = await T30.arena('fight'); c.m = m;
+      T30.clean({ tells: false });
+      g.player.teleport(80, -180, -118, PI);
+      await G.secs(0.3);
+      m.takeHit({ dmg: m.maxHp * 0.7, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: false, source: 'skill', color: 0xffffff });
+      await G.until(() => m.phase >= 3 && g.arena.transT <= 0.01, 900);
+      await G.secs(0.5);
+      g.arena.ventT = 0;
+      g.trailer.path({ pts: [[93.5, -178.8, -116.5], [92.6, -178.7, -118.2]], look: [[78.5, -175.2, -126], [78.5, -175.0, -126.5]], dur: 3.4, fov: 58, ease: false });
+      await G.secs(1.2);
+    }, async action(M, { G, g }) { T30.steer(PI / 2 + 0.3); await G.secs(0.5); await G.tap('dodge', 2); await G.secs(0.6); T30.stop(); face(g.arena.titan); } },
 
     // The heroic shot: Rook square to the lens, the risen Titan behind him, its core lit.
     { name: 't30-hero', dur: 3.0, async setup(M, { G, g }, T, c) {
       const t = await T30.arena('fight'); c.t = t;
       g.player.teleport(78.6, -180, -117.6, PI);
       await G.secs(0.3);
-      const cam = [82.2, -179.2, -113.6];
-      T30.faceCam(cam, -0.45);
-      g.trailer.path({ pts: [cam, [81.6, -179.35, -115.0]], look: [[79.6, -174.6, -127], [79.4, -174.9, -127]], dur: 3.0, fov: 64, ease: false });
+      // close and low: Rook's head and shoulders three-quarter to the lens, the Titan's core over his shoulder
+      const cam = [80.6, -178.9, -115.2];
+      T30.faceCam(cam, -0.5);
+      g.trailer.path({ pts: [cam, [80.3, -178.95, -116.0]], look: [[78.9, -177.9, -119.5], [78.8, -177.8, -119.6]], dur: 3.0, fov: 44, ease: false });
       await G.frames(1);
     } },
 
-    // The planted fist, wide: the slam, Rook runs in and hits it, the Titan topples over it.
-    { name: 't30-fist', dur: 3.4, async setup(M, { G, g }, T, c) {
-      const m = await T30.arena('fight'); c.m = m;
-      g.player.teleport(80, -180, -127, PI);
-      await G.secs(1.4);
-      g.arena.plantCd = 0; g.arena.plantT = 0; calm(m); await G.frames(6);
-      const s = Math.sin(m.yaw), co = Math.cos(m.yaw), fx = m.pos.x - co * 6 + s * 1, fz = m.pos.z + s * 6 + co * 1;
-      g.player.teleport(fx + co * 4 + s * 3, -180, fz - s * 4 + co * 3, PI);
-      face({ pos: { x: fx, z: fz } });
-      // wide and a little high over the floor: the whole Titan, the fist coming down beside the small hero, the hall round them
-      { const H = g.player.pos, cx = (H.x + m.pos.x) / 2, cz = (H.z + m.pos.z) / 2;
-        g.trailer.path({ pts: [[cx + 8, -174.6, cz + 12.5], [cx + 7, -175.0, cz + 11.5]], look: [[cx - 0.5, -173.6, cz - 1.5], [cx - 0.5, -173.9, cz - 1.5]], dur: 3.4, fov: 60, ease: false }); }
-      force(m, atk(m, 'fist'));
-      await G.until(() => m.state === 'windup' && m.pose.t >= 0.3, 400);
-    }, async action(M, { G, g }, T, c) {
-      const a = g.arena, m = c.m;
-      await G.until(() => a.plantT > 0, 400);
-      const f = a.fist.pos;
-      await G.secs(0.2);
-      face(a.fist); g.combat.target = a.fist;
-      T30.steer(Math.atan2(f.x - g.player.pos.x, f.z - g.player.pos.z));
-      await G.until(() => Math.hypot(g.player.pos.x - f.x, g.player.pos.z - f.z) < 3.0, 50); T30.stop();
-      face(a.fist);
-      for (let i = 0; i < 4; i++) { await G.tap('attack'); await G.secs(0.22); a.fist.takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: true, source: 'melee', color: 0xffc46a }); }
-      m.breakImmune = 0; m.forceBreak();
-    } },
-
-    // Overdrive on the broken Titan: Bladestorm under it, the lens low and turning.
+    // Overdrive on the broken Titan: Bladestorm at its feet, the whole Titan over it, the lens low and pushing in.
     { name: 't30-ult', dur: 3.0, async setup(M, { G, g }, T, c) {
       const m = await T30.arena('fight'); c.m = m;
       g.player.teleport(80, -180, -128, PI);
@@ -611,8 +606,9 @@
       g.combat.target = m; face(m); g.combat.od = 100;
       await G.secs(0.5);
       { const H = g.player.pos; let ux = m.pos.x - H.x, uz = m.pos.z - H.z; const l = Math.hypot(ux, uz); ux /= l; uz /= l;
-        const a = -1.4, dx = ux * Math.cos(a) - uz * Math.sin(a), dz = ux * Math.sin(a) + uz * Math.cos(a);
-        g.trailer.path({ pts: [[H.x + dx * 4.6 - ux * 0.6, -179.1, H.z + dz * 4.6 - uz * 0.6], [H.x + dx * 4.3 - ux * 0.2, -178.95, H.z + dz * 4.3 - uz * 0.2]], look: [[H.x + ux * 2.6, -177.0, H.z + uz * 2.6], [H.x + ux * 2.8, -176.8, H.z + uz * 2.8]], dur: 3.0, fov: 64, ease: false }); }
+        const a = -1.25, dx = ux * Math.cos(a) - uz * Math.sin(a), dz = ux * Math.sin(a) + uz * Math.cos(a);
+        // low and front-quarter, eighteen metres out: Rook's spin at the Titan's feet and the whole broken Titan over it
+        g.trailer.path({ pts: [[H.x + dx * 18, -178.8, H.z + dz * 18], [H.x + dx * 16, -178.8, H.z + dz * 16]], look: [[H.x + ux * 4, -173.0, H.z + uz * 4], [H.x + ux * 4, -173.2, H.z + uz * 4]], dur: 3.0, fov: 58, ease: false }); }
       await G.frames(1);
     }, async action(M, { G, g }) { await G.secs(0.15); await G.tap('overdrive', 4); await G.secs(1.6); await T30.flurry(1.0); } },
   );

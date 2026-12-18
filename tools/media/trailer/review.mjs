@@ -106,7 +106,7 @@ if (a) {
   const TP = Number([...eb.matchAll(/Peak:\s+(-?[\d.]+) dBFS/g)].pop()?.[1]);
   r.sound = { lufs: I, truePeak: TP };
   if (!(I > -15.5 && I < -12.5)) fails.push(`loudness ${I} LUFS, want -14 +/- 1.5`);
-  if (!(TP <= -0.5)) fails.push(`true peak ${TP} dBTP, want <= -0.5`);
+  if (!(TP <= -1)) fails.push(`true peak ${TP} dBTP, want <= -1`);
   const sil = log(['-i', FILE, '-vn', '-af', 'silencedetect=n=-45dB:d=0.4', '-f', 'null', '-']);
   r.silences = [...sil.matchAll(/silence_start: ([\d.]+)/g)].map((m) => +Number(m[1]).toFixed(2)).filter((t) => t < dur - 0.6);
   for (const t of r.silences) fails.push(`sound drops out at ${t} s`);
