@@ -43,7 +43,7 @@ export const GI = {
   on: true,
   /** dev: 0 the picture, 1 the bounce alone (x3) in place of the hemisphere, 2 the sky each spot sees */
   view: 0,
-  /** what the last full solve cost: voxelising at load, then the solve (ms of CPU, and seconds of wall time when sliced) */
+  /** costs, ms of CPU: voxelising every place at load; the fixed solve of the place entered (in one go); the last key-light solve and compose (sliced) */
   stats: { voxelMs: 0, solveMs: 0, relightMs: 0, cells: 0, lamps: 0, place: '', jobs: 0 },
 };
 
@@ -471,15 +471,15 @@ function* compose(V: Vol): Generator<void> {
 
 let active: Vol | null = null;
 let job: Generator<void> | null = null;
-let jobMs = 0, jobFull = false;
+let jobMs = 0, jobFirst = false;
+/** a first solve has landed: the texture may be read */
+let ready = false;
 
-function* full(V: Vol): Generator<void> {
+/** What does not change with the hour: solved in one go when a place is entered, behind the loading screen or a travel fade. */
+function* fixed(V: Vol): Generator<void> {
   yield* skyVis(V);
   yield* skyBounce(V);
   yield* lampBounce(V);
-  done.keyDir.copy(now.keyDir);
-  yield* keyBounce(V, now.keyDir);
-  yield* compose(V);
 }
 function* relight(V: Vol, key: boolean): Generator<void> {
   if (key) { done.keyDir.copy(now.keyDir); yield* keyBounce(V, now.keyDir); }
@@ -495,12 +495,14 @@ export function giShow(place: string | null) {
   active = V;
   job = null;
   slot[0] = V ? V.tex : blank;
-  if (!V) { GIBOX[10] = 0; return; }
+  if (!V) { GIBOX[10] = 0; ready = false; return; }
   const c = V.cell;
   GIBOX[0] = V.ox; GIBOX[1] = V.oy; GIBOX[2] = V.oz;
   GIBOX[4] = 1 / (V.nx * c); GIBOX[5] = 1 / (V.ny * c); GIBOX[6] = 1 / (V.nz * c); GIBOX[7] = GI.offset * c;
   GIBOX[11] = 2.5 * c;
-  job = full(V); jobMs = 0; jobFull = true;
+  const t0 = performance.now();
+  for (const it = fixed(V); !it.next().done;);
+  GI.stats.solveMs = Math.round(performance.now() - t0);
   GI.stats.place = V.name || 'town';
 }
 
@@ -511,24 +513,27 @@ export function giUpdate(light: (out: GiLight) => void) {
   light(now);
   const inside = V.name !== '';
   GIBOX[3] = GI.view;
+  // (off: no fetch at all)
+  GIBOX[10] = GI.on && ready ? 1 : 0;
   GIBOX[8] = GI.on ? (inside ? GI.gainIn : GI.gain) : 0; GIBOX[9] = GI.on && !inside ? GI.gate : 0;
-  if (!job && V.skyB) {
+  // the key light's bounce waits for the first frame, when the hour is known
+  if (!job && V.skyB && !V.keyB) { job = relight(V, true); jobMs = 0; jobFirst = true; }
+  else if (!job && V.skyB) {
     const key = !inside && now.keyDir.dot(done.keyDir) < 0.9986;
     const d = (a: THREE.Color, b: THREE.Color) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
     const drift = d(now.key, done.key) > 0.04 * (now.key.r + now.key.g + now.key.b + 0.2) || d(now.sky, done.sky) > 0.04 * (now.sky.r + now.sky.g + now.sky.b + 0.1)
       || Math.abs(now.lamp - done.lamp) > 0.04;
-    if (key || drift) { job = relight(V, key); jobMs = 0; jobFull = false; }
+    if (key || drift) { job = relight(V, key); jobMs = 0; jobFirst = false; }
   }
   if (!job) return;
-  // the first solve of a place runs behind the loading screen or a travel fade: it may take most of a frame
-  const budget = jobFull ? 9 : GI.budget, t0 = performance.now();
+  // (a place's first key light arrives in a quarter of a second; after that the solve keeps to its budget)
+  const budget = jobFirst ? GI.budget * 2.5 : GI.budget, t0 = performance.now();
   let fin = false;
   while (performance.now() - t0 < budget) { if (job.next().done) { fin = true; break; } }
   jobMs += performance.now() - t0;
   if (fin) {
     job = null; GI.stats.jobs++;
-    if (jobFull) { GI.stats.solveMs = Math.round(jobMs); GIBOX[10] = 1; }
-    else GI.stats.relightMs = Math.round(jobMs);
+    GI.stats.relightMs = Math.round(jobMs); ready = true;
   }
 }
 
