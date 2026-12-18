@@ -79,10 +79,14 @@ export const GRADE = {
  * a frame the script lit as intended holds an eye of 1. The eye only moves when the view is darker or
  * brighter than its key meant: an alley, a roof, the unlit wilds at night, a face full of sky. `top` is
  * the most its brightest eighth may reach, as a multiple of the key. The pairs are the eye's range.
+ *
+ * By day the eye opens to 1.2 and no further. A town alley in shade meters half the sunlit yard (0.07
+ * against 0.14); opened 1.45 it came to seven tenths of the yard and stopped reading as shade. At 1.2 it
+ * sits at six tenths, and stepping under a roof still lifts the picture by a fifth.
  */
 export const EYE = {
   day: 0.155, dawn: 0.125, dusk: 0.095, night: 0.07, indoors: 0.095, top: 3.2, storm: 0.45,
-  rangeDay: [0.7, 1.45], rangeNight: [0.85, 1.35], rangeIn: [0.8, 1.4],
+  rangeDay: [0.7, 1.2], rangeNight: [0.85, 1.35], rangeIn: [0.8, 1.4],
 };
 
 /** Knobs of the sky's look that are not colours of the hour. */
