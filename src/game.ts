@@ -12,6 +12,7 @@ import type { RobotKind, RobotLook, RobotRig } from './entities/robots/types';
 import { FX, SP } from './gfx/fx';
 import { ContactShadows } from './gfx/contact';
 import { GU, installFog } from './gfx/material';
+import { installGi } from './gfx/gi-bake';
 import { FarCull } from './gfx/farcull';
 import { FloorMirror } from './gfx/mirror';
 import { QUALITY, Renderer } from './gfx/renderer';
@@ -104,6 +105,7 @@ export class Game {
 
   async boot(canvas: HTMLCanvasElement, progress: (p: number, label: string) => void) {
     installFog();
+    installGi();
     const params = new URLSearchParams(location.search);
     const saved = this.state.d.settings.quality;
     const qn = params.get('q') ?? (saved !== 'auto' ? saved : autoTier());
