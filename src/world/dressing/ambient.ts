@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TAU, rand } from '../../core/util';
 import type { Game } from '../../game';
+import { addCaustics } from '../../gfx/caustics';
 import { lightWater, liquidMat } from '../../gfx/energy';
 import { SP } from '../../gfx/fx';
 import { Geo } from '../../gfx/geo';
@@ -38,7 +39,9 @@ export function startAmbient(game: Game, info: DressInfo) {
   const water = liquidMat(0, 0x687965, 0x28474d, { depth: depthTex, x0: LAKE.x - LR, z0: LAKE.z - LR, size: LR * 2 });
   const lake = new THREE.Mesh(new THREE.CircleGeometry(LR, 56).rotateX(-Math.PI / 2), water);
   lake.position.set(LAKE.x, LAKE.level, LAKE.z); lake.renderOrder = 2;
-  group.add(lake);
+  // (water is drawn over the finished frame, which it bends and mirrors: gfx/ssr.ts)
+  game.renderer.frame.water.add(lake);
+  addCaustics(LAKE.x, LAKE.z, LAKE.r + 14, 0, LAKE.level, true, 1, LAKE.depth + 1);
 
   // ---- slag pools: every disc in one mesh
   const slag = liquidMat(1, 0xff5a12, 0x2a1512);
@@ -112,7 +115,7 @@ export function startAmbient(game: Game, info: DressInfo) {
   game.addSystem({
     update: (dt: number, rdt: number) => {
       const inside = !!game.interior;
-      group.visible = !inside;
+      group.visible = lake.visible = !inside;
       if (inside) return;
       t += rdt;
       const p = game.player.pos, night = env.nightAmt;

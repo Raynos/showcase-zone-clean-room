@@ -1,19 +1,23 @@
 import * as THREE from 'three';
 import type { Reflector } from 'three/addons/objects/Reflector.js';
 import type { Game } from '../game';
+import { addCaustics } from './caustics';
 import { lightWater, liquidMat } from './energy';
 
 const WATER_LAYER = 6;
 
-/** An obliquely clipped reflection of the machinery surrounding the coolant
- * basin. Outside the yard or on the low tier, the same water reflects the sky. */
+/** The coolant basin. Its water mirrors the yard by a march through the frame (gfx/ssr.ts); on the
+ * high tiers an obliquely clipped planar probe of the surrounding machinery fills in what is off
+ * screen. On the low tier the same water reflects the sky. */
 export function vatWater(game: Game, x: number, y: number, z: number, width: number, depth: number, bedDepth: number) {
-  const water = liquidMat(0, 0x547467, 0x28544f, undefined, bedDepth);
+  const water = liquidMat(0, 0x547467, 0x28544f, undefined, bedDepth, [1.5, 0.5, 0.62]);
   const surface = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), water);
   surface.name = 'Movers Run coolant';
   surface.rotation.x = -Math.PI / 2;
   surface.position.set(x,y,z);
-  game.scene.add(surface);
+  // (water is drawn over the finished frame, which it bends and mirrors: gfx/ssr.ts)
+  game.renderer.frame.water.add(surface);
+  addCaustics(x, z, width / 2, depth / 2, y, false, 0.8, bedDepth + 0.6);
 
   const bounds = new THREE.Box3(new THREE.Vector3(x-width/2-4,y-2,z-depth/2-5),
     new THREE.Vector3(x+width/2+4,y+13,z+depth/2+5));
@@ -39,9 +43,15 @@ export function vatWater(game: Game, x: number, y: number, z: number, width: num
     mirror.getReflectionCamera(game.camera).layers.set(WATER_LAYER);
     probe = mirror;
   }
-  surface.onBeforeRender = (renderer,scene,camera,geometry,material,group) => {
+  surface.onBeforeRender = (renderer,_waterScene,camera,geometry,material,group) => {
+    // (the surface is drawn from the water's own scene; what it mirrors is the world's)
+    const scene = game.scene;
     if (camera !== game.camera) return;
-    const fade = game.renderer.quality.name === 'low' ? 0 : 1-THREE.MathUtils.smoothstep(bounds.distanceToPoint(camera.position),36,64);
+    // The phone tier and the low tier do without the probe: on medium the water's own march through the
+    // frame (gfx/ssr.ts) shows the yard, and the probe's second pass over it cost a fifth of the frame.
+    // Above that the probe fills in what the march cannot see: whatever stands off screen.
+    const tier = game.renderer.quality.name;
+    const fade = tier === 'low' || tier === 'medium' ? 0 : 1-THREE.MathUtils.smoothstep(bounds.distanceToPoint(camera.position),36,64);
     if (!probe) {
       if (fade > 0 && performance.now() >= retryAfter) {
         loading ??= prepare().catch(()=>{

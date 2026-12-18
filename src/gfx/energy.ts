@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { Environment } from '../world/environment';
 import { GU } from './material';
+import { TRACE_GLSL, WATERU } from './ssr';
 
 const VERT = /* glsl */ `
-varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying float vDist;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying float vDist; varying float vViewZ;
 #ifdef ENCLOSED_WATER
 uniform mat4 textureMatrix;
 varying vec4 vMirror;
@@ -16,7 +17,7 @@ void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal);
   vec4 mv = viewMatrix * w;
-  vDist = length(mv.xyz);
+  vDist = length(mv.xyz); vViewZ = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
 
@@ -90,20 +91,31 @@ export interface Shore { depth: THREE.Texture; x0: number; z0: number; size: num
  * Flat animated water / molten surface. mode 0 water, 1 slag. Expects a horizontal plane.
  * Water given a `shore` fades out over its bed, shows the bed through the shallows and laps foam
  * at the waterline; without one it is open water edge to edge.
+ *
+ * Water belongs in the renderer's water scene (`renderer.frame.water`, gfx/ssr.ts), which is drawn over
+ * the finished frame. There it reads the frame's half-size copy: what lies under and behind it, bent by
+ * its ripples and dyed by the metres of water in the way (`absorb`: what each metre takes of red, green
+ * and blue), and what stands over it, by the same march wet ground uses. On the low tier, or in the
+ * world's own scene, it is the older water: the sky on top and a tint for the bed.
  */
-export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedDepth = 6): THREE.ShaderMaterial {
+export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedDepth = 6, absorb: [number, number, number] = [0.5, 0.2, 0.24]): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
+      tScene: WATERU.tScene, uInvRes: WATERU.uInvRes, uVP: WATERU.uVP, uScene: WATERU.uScene, uSteps: WATERU.uSteps,
+      uAbsorb: { value: new THREE.Vector3(absorb[0], absorb[1], absorb[2]) },
       uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uTime: GU.uTime, uNoise: GU.uNoise, uMode: { value: mode },
       uSun: { value: new THREE.Vector3(0.3, 0.8, 0.2) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uSky: { value: new THREE.Color(0.6, 0.75, 0.9) },
       uFogC: { value: new THREE.Color(0.7, 0.75, 0.8) }, uFogD: { value: 0.002 },
       uBedDepth: { value: bedDepth }, uDepth: { value: shore?.depth ?? null }, uShore: { value: new THREE.Vector4(shore?.x0 ?? 0, shore?.z0 ?? 0, shore ? 1 / shore.size : 0, shore ? 1 : 0) },
     },
-    transparent: mode === 0, depthWrite: mode === 1,
+    // (water writes depth: it is drawn last, and the contact shade is then worked out on its surface, not on the bed under it)
+    transparent: mode === 0, depthWrite: true,
     vertexShader: VERT,
     fragmentShader: /* glsl */ `
       uniform vec3 uA, uB, uSun, uSunCol, uSky, uFogC; uniform float uTime, uMode, uFogD, uBedDepth; uniform sampler2D uNoise, uDepth; uniform vec4 uShore;
-      varying vec3 vW; varying float vDist;
+      uniform sampler2D tScene; uniform vec2 uInvRes; uniform vec3 uSteps; uniform mat4 uVP; uniform float uScene; uniform vec3 uAbsorb;
+      varying vec3 vW; varying float vDist; varying float vViewZ;
+      ${TRACE_GLSL}
       #ifdef ENCLOSED_WATER
       uniform sampler2D tDiffuse;
       uniform float uMirrorFade;
@@ -134,6 +146,21 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
           float skyLight = clamp(dot(uSky,vec3(.21,.72,.07)),.025,1.2);
           vec3 c = mix(uA,uB,deep) * (.15+.85*skyLight) * (.94+.10*n1.g);
           float alpha = mix(.16,.87,deep);
+          if (uScene > .5) {
+            // What lies under and behind the water, from the frame's copy: looked up a little to the side of
+            // where the eye points (further the more water the ray crosses, never onto something that stands
+            // in front of the water), then dyed by the length of water in the way. Red goes first.
+            vec2 suv = gl_FragCoord.xy * uInvRes;
+            vec4 s0 = textureLod(tScene, suv, 0.);
+            vec2 bend = rp * (.55 * min(max(s0.a - vViewZ, 0.), 1.5) / max(vViewZ, 1.)) * vec2(uInvRes.x / uInvRes.y, 1.);
+            vec4 s1 = textureLod(tScene, suv + bend, 0.);
+            if (s1.a < vViewZ - .05) s1 = s0;
+            float through = max(s1.a - vViewZ, 0.) * vDist / max(vViewZ, .05);
+            vec3 pass = exp(-through * uAbsorb);
+            vec3 body = mix(uA,uB,1.-exp(-through*.5)) * (.15+.85*skyLight) * (.94+.10*n1.g);
+            c = s1.rgb * pass + body * (1. - pass);
+            alpha = 1.;
+          }
           float reflectance = .025 + .975*fres;
           vec3 reflected = mix(uFogC,uSky,clamp(R.y*1.7,0.,1.));
           float skyPatch = texture2D(uNoise,R.xz/(max(.16,R.y)+.15)*.19).b;
@@ -144,6 +171,16 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
           vec4 yard = texture2D(tDiffuse,clamp(uv+offset,0.,1.));
           reflected = mix(reflected, yard.rgb / max(yard.a,.01), yard.a*uMirrorFade);
           #endif
+          if (uScene > .5) {
+            // what stands over the water: the banks, a pier, a lamp, whoever wades in it (gfx/ssr.ts)
+            // (far off a ripple is smaller than a pixel: its tilt averages out, and a ray per pixel would only sparkle)
+            float tilt = .45 / (1. + vDist * .05);
+            vec3 Rm = reflect(-V, normalize(vec3(rp.x * tilt, 1., rp.y * tilt)));
+            if (Rm.y > .01) {
+              vec4 seen = yardTrace(tScene, uVP, vW + vec3(0., .02, 0.), Rm, .3, uSteps.z, int(uSteps.x), int(uSteps.y), yardIgn(gl_FragCoord.xy), 0.);
+              reflected = mix(reflected, seen.rgb, seen.a);
+            }
+          }
           c = mix(c,reflected,reflectance);
           alpha = mix(alpha,1.0,reflectance);
           // sun: a tight core, and a broad path of glitter where ripples catch the light
