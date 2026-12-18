@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { ARENA, HALL_GLAZING } from '../world/layout';
 import { SLAG_SUMPS } from '../world/slag-runoff';
+import { CAUS, CAUSTIC_GLSL } from './caustics';
+import { SSRU, TRACE_GLSL, sceneCopyRef } from './ssr';
 
 /**
  * Zone lighting that three's lights do not give: baked lamp light, baked occlusion, cloud shadows
@@ -122,6 +124,10 @@ const lampSlot: { [i: number]: THREE.Texture; length: number } = { 0: lampTex, l
 const mapSlot: { [i: number]: THREE.Texture; length: number } = { 0: gaoTex, 1: blank, 2: streakTex, 3: blank, length: 4 };
 /** What a polished floor shows this frame (gfx/mirror.ts); null for nothing. */
 export function setMirrorMap(t: THREE.Texture | null) { mapSlot[3] = t ?? blank; }
+// The same slot holds last frame's copy of the picture wherever no polished floor is showing its own
+// mirror: wet ground marches its reflection through it (gfx/ssr.ts). One sampler serves both, so the
+// floor shader stays inside a phone's sixteen.
+sceneCopyRef.changed = () => { mapSlot[3] = sceneCopyRef.tex ?? blank; };
 /** The tiling noise the sky draws its clouds from; cloud shadows read the same texture. Call before the first frame. */
 export function setCloudNoise(t: THREE.Texture) { mapSlot[1] = t; }
 
@@ -137,6 +143,11 @@ uniform vec4 uYardW[4];
 uniform vec4 uYardHero[4];
 uniform highp sampler2DArray uYardLamp[1];
 uniform sampler2D uYardMap[4];
+#if defined( STANDARD ) && defined( YARD_GAO ) && !defined( YARD_NO_LAMP )
+uniform vec4 uYardS[5];
+${TRACE_GLSL}
+${CAUSTIC_GLSL}
+#endif
 #ifdef YARD_VAO
   varying vec2 vYardAO;
 #endif
@@ -288,6 +299,15 @@ if ( uYard[4].x > 0.0 ) {
   src = src.replace(sunShadow, 'directLight.color *= ( directLight.visible && receiveShadow ) ? yardShade( getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) ) : vec3( 1.0 );');
   const sunEnd = src.indexOf('RE_Direct( directLight', src.indexOf(sunInfo));
   src = src.slice(0, sunEnd) + `
+    #if defined( STANDARD ) && defined( YARD_GAO ) && !defined( YARD_NO_LAMP )
+    {
+      // caustics (gfx/caustics.ts): under water the sun arrives as a moving net, shaded by whatever shades the sun;
+      // beside the water the same net is thrown up onto walls and the undersides of piers
+      vec2 yCa = yardCaustic( gYardW, gYardN );
+      reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * ( RECIPROCAL_PI * yCa.y );
+      directLight.color *= max( 1.0 + yCa.x, 0.0 );
+    }
+    #endif
     #ifdef LEAF_CONE
       // Sample transmission from the same shaded light that hits this leaf.
       if (gLeaf > 0.5) {
@@ -398,9 +418,24 @@ if ( uYard[4].x > 0.0 ) {
         ? .018 + .45 * (1.0-smoothstep(.30,.66,material.roughness)) : 1.0;
       reflectedLight.indirectSpecular += yMr * ( uYard[5].z * yMf * yPolish * mix( 0.6, 1.0, gYardPud ) );
     }
+    // The world itself, wherever the floor is glossy enough to hold a picture: the mirror ray marched through
+    // last frame's copy (gfx/ssr.ts). Cobbles lean the ray by their own bumps, so joints break the picture and a
+    // puddle holds it whole; rougher stone reads a blurrier level of the copy. Where the ray finds nothing on
+    // screen the sky's sheen below stands in for it, and the lamp streaks above are laid on either way.
+    float yNV = saturate( dot( geometryNormal, geometryViewDir ) );
+    float ySeen = 0.0;
+    if ( uYardS[4].x > 0.0 && uYard[5].z <= 0.0 && yShine > 0.05 ) {
+      vec3 yR = reflect( normalize( yE ), normalize( mix( vec3( 0.0, 1.0, 0.0 ), gYardN, 0.4 ) ) );
+      if ( yR.y > 0.02 ) {
+        vec4 yS = yardTrace( uYardMap[3], mat4( uYardS[0], uYardS[1], uYardS[2], uYardS[3] ), gYardW + vec3( 0.0, 0.03, 0.0 ), yR,
+          0.11, 1.5, int( uYardS[4].y ), int( uYardS[4].z ), yardIgn( gl_FragCoord.xy ), clamp( material.roughness * 7.0 - 0.4, 0.0, 4.5 ) );
+        ySeen = yS.a;
+        reflectedLight.indirectSpecular += yS.rgb * ( yS.a * uYardS[4].x * yShine * ( 0.05 + 0.95 * pow( 1.0 - yNV, 3.2 ) ) );
+      }
+    }
     #ifdef USE_FOG
-      float yFres = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );
-      reflectedLight.indirectSpecular += mix( fogColor, uFogX[3].rgb, 0.6 ) * ( uYardW[0].z * yFres * yShine );
+      float yFres = pow( 1.0 - yNV, 4.0 );
+      reflectedLight.indirectSpecular += mix( fogColor, uFogX[3].rgb, 0.6 ) * ( uYardW[0].z * yFres * yShine * ( 1.0 - ySeen ) );
     #endif
   }
 #endif
@@ -444,10 +479,11 @@ if ( uYard[4].x > 0.0 ) {
 #endif`;
   for (const k in THREE.ShaderLib) {
     const lib = (THREE.ShaderLib as any)[k];
-    if (lib.uniforms && lib.uniforms.ambientLightColor) { lib.uniforms.uYard = { value: YARD }; lib.uniforms.uYardW = { value: YARDW }; lib.uniforms.uYardHero = { value: HEROL }; lib.uniforms.uYardLamp = { value: lampSlot }; lib.uniforms.uYardMap = { value: mapSlot }; }
+    if (lib.uniforms && lib.uniforms.ambientLightColor) { lib.uniforms.uYard = { value: YARD }; lib.uniforms.uYardW = { value: YARDW }; lib.uniforms.uYardHero = { value: HEROL }; lib.uniforms.uYardLamp = { value: lampSlot }; lib.uniforms.uYardMap = { value: mapSlot }; lib.uniforms.uYardS = { value: SSRU }; lib.uniforms.uYardC = { value: CAUS }; }
   }
   const L = THREE.UniformsLib.lights as any;
   L.uYard = { value: YARD }; L.uYardW = { value: YARDW }; L.uYardHero = { value: HEROL }; L.uYardLamp = { value: lampSlot }; L.uYardMap = { value: mapSlot };
+  L.uYardS = { value: SSRU }; L.uYardC = { value: CAUS };
 }
 
 // ---------------------------------------------------------------------------------------------

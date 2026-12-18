@@ -26,6 +26,25 @@ One line per bible technique read before building in it
   small, horizon under 1.6, hot core disc
 - §3.2 | one fog function in every material; sky, fog and far land
   read one set of colours | fog cap below 1; multipliers, no overlay
+- §4.6 | wet floor in the `lights_fragment_begin` patch: gloss, darken,
+  puddles | threshold 0.74 to 0.46, gloss 0.85 night, darken 56%;
+  a floor joins by `YARD_GAO`, turf never shines
+- §4.5 | dry ground keeps about 3% mirror | the march is weighted by
+  gloss and a grazing term, nothing on dry stone
+- §6.8 | the streak map mirrors lamps only | kept as it is; the march
+  adds walls, figures and sky, the streaks lie on top
+- §2.13, §6.10 | screen-space reflection; no `ssr()` on WebGL, so a
+  march in the floor and water shaders through a half-size copy of
+  the frame (rgb, eye depth in a) | 9 steps growing 1.5 from 0.11 m
+  on medium, 14 on high; sky sheen where the ray misses
+- §6.6 | water as a `ShaderMaterial` drawn over the frame copy;
+  reflect off `mix(up, n, 0.45)`; write depth | bend 0.55 by metres
+  crossed, absorb 0.5, 0.2, 0.24 a metre
+- §2.4 | obscurance reads resolved depth | water writes depth, so the
+  contact shade is worked on its surface, not the bed
+- no entry (caustics) | a term on the sun in the lighting chunk:
+  threads where two bent fields of the shared noise cross, projected
+  along the sun | sun × (1 + 1.7 net − 0.2), gone at the bed's reach
 
 ## Remaster: where the loop stands
 
