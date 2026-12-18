@@ -87,7 +87,7 @@ export const EYE = {
 };
 
 /** Knobs of the sky's look that are not colours of the hour. */
-export const SKYLOOK = { cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.00072 };
+export const SKYLOOK = { air: 1, airFog: 0.35, cirrusDay: 0.30, cirrusNight: 0.16, under: 0.5, airHorizon: 0.42, airRate: 0.0028, airLin: 0.00072 };
 
 export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'storm';
 interface WeatherParams { cover: number; fogMul: number; sunMul: number; rain: number; wind: number; wet: number; dim: number }
@@ -425,9 +425,14 @@ export class Environment {
     // sky
     const su = this.sky.u;
     su.uSunDir.value.copy(this.sunDir); su.uMoonDir.value.copy(this.moonDir);
-    mixHex(su.uZenith.value, a.zenith, b.zenith, t);
-    mixHex(su.uHorizon.value, a.horizon, b.horizon, t);
-    mixHex(su.uHaze.value, a.haze, b.haze, t);
+    // the air (gfx/atmosphere.ts): scattering for the sun's real elevation. The dome draws from its table; the
+    // zenith, horizon and haze everything else reads (clouds, ridges, fog, far land) are read off the same table
+    const atmo = this.sky.atmo;
+    atmo.update(this.sunDir.y, mixHex(su.uZenith.value, a.zenith, b.zenith, t), mixHex(su.uHorizon.value, a.horizon, b.horizon, t), !this.atmoReady);
+    this.atmoReady = true;
+    mixHex(su.uZenith.value, a.zenith, b.zenith, t).lerp(atmo.zenith, SKYLOOK.air);
+    mixHex(su.uHorizon.value, a.horizon, b.horizon, t).lerp(atmo.horizon, SKYLOOK.air);
+    mixHex(su.uHaze.value, a.haze, b.haze, t).lerp(cA.copy(atmo.horizon).multiplyScalar(0.92), SKYLOOK.air);
     mixHex(su.uSunColor.value, a.light, b.light, t);
     mixHex(su.uCloudLit.value, a.cloudLit, b.cloudLit, t);
     mixHex(su.uCloudDark.value, a.cloudDark, b.cloudDark, t);
@@ -436,6 +441,7 @@ export class Environment {
     // (a storm goes past slate to navy: the deck is thick enough to shut the daylight out)
     const grey = cB.setRGB(0.36, 0.4, 0.46).lerp(cA.setRGB(0.07, 0.1, 0.145), smooth(0.3, 0.42, dim)).multiplyScalar(lerp(1, lerp(0.16, 0.34, storm), k.night));
     su.uZenith.value.lerp(grey, dim * 1.5 > 1 ? 1 : dim * 1.5);
+    su.uOvercast.value.set(grey.r, grey.g, grey.b, Math.min(1, dim * 1.5));
     su.uHorizon.value.lerp(cA.copy(grey).multiplyScalar(1.5), Math.max(storm, Math.min(1, dim * 1.6)));
     su.uHaze.value.lerp(cA.copy(grey).multiplyScalar(1.3), Math.max(storm, Math.min(1, dim * 1.6)));
     su.uSunColor.value.lerp(cA.setRGB(GRADE.stormKey[0], GRADE.stormKey[1], GRADE.stormKey[2]), storm);
@@ -461,14 +467,15 @@ export class Environment {
     this.sky.mesh.visible = this.sky.cards.visible = im < 0.98;
 
     // fog
-    mixHex(this.fog.color, a.fog, b.fog, t);
+    // the fog is the same air seen level: the table's horizon, all round and under the sun (law 8)
+    mixHex(this.fog.color, a.fog, b.fog, t).lerp(atmo.horizon, SKYLOOK.airFog);
     this.fog.color.lerp(cA.copy(su.uHorizon.value), Math.min(1, dim * 1.2));
     this.fog.color.lerp(cA.setRGB(GRADE.stormSlate[0], GRADE.stormSlate[1], GRADE.stormSlate[2]).multiplyScalar(lerp(1, 0.55, k.night)), 0.85 * storm);
     // (and the Slagworks' air glows: the works stand against it instead of vanishing into the night)
     { const e = GRADE.emberFog; this.fog.color.lerp(cA.setRGB(e[0], e[1], e[2]), e[3] * this.ember); }
     let fogD = k.fogD * this.w.fogMul * (1 + GRADE.emberFogD * this.ember);
     const fogSun = FOGX[1];
-    mixHex(cB, a.fogSun, b.fogSun, t);
+    mixHex(cB, a.fogSun, b.fogSun, t).lerp(atmo.sunward, SKYLOOK.airFog);
     cB.lerp(this.fog.color, 1 - su.uSunGlow.value * 0.9);
     // rain lays a mist on the ground: the air thickens most in the first few metres
     let hf = 0.05 + 0.07 * this.w.rain, linD = SKYLOOK.airLin * this.w.fogMul;
@@ -611,6 +618,7 @@ export class Environment {
     o.sky.copy(this.hemi.color).multiplyScalar(this.hemi.intensity); o.lamp = YARD[8]; o.interior = !!this.interior;
   };
   private lastInterior: InteriorLook | null = null;
+  private atmoReady = false;
 
   /** Re-bake the image-based-lighting probe when the sky has drifted. */
   private updateEnvMap(renderer: Renderer, z: number) {
