@@ -100,7 +100,18 @@ uniform sampler2D tMap, tDepth; uniform vec2 uClip;
 void main() {
   // (a half-size target samples the middle of each 2 x 2 block: one bilinear tap is the box filter)
   vec3 c = clamp( texture2D( tMap, vUv ).rgb, 0.0, 24.0 );
-  float z = uClip.x * uClip.y / mix( uClip.y, uClip.x, texture2D( tDepth, vUv ).r );
+  // The block's depth is the NEAREST of its pixels and of one pixel beyond each side. On a silhouette the
+  // colour above is part figure and part what lies behind it; one pixel's depth, taken as it comes, files
+  // half of those texels under "behind", and water then shows the figure's rim through itself as a thin line
+  // beside the figure (gfx/energy.ts). Filed under the figure, a mixed texel is refused there, and the
+  // march meets every post a pixel wide. (The pixels beyond: an edge the multisampling has smoothed is part
+  // figure in colour and may be all background in depth; the pixel next to it, on the figure's side, is not.)
+  ivec2 q = ivec2( vUv * vec2( textureSize( tDepth, 0 ) ) - 0.5 ), top = textureSize( tDepth, 0 ) - 1;
+  float zb = min( min( texelFetch( tDepth, q, 0 ).r, texelFetch( tDepth, q + ivec2( 1, 0 ), 0 ).r ),
+    min( texelFetch( tDepth, q + ivec2( 0, 1 ), 0 ).r, texelFetch( tDepth, q + ivec2( 1, 1 ), 0 ).r ) );
+  zb = min( zb, min( min( texelFetch( tDepth, max( q + ivec2( - 1, 0 ), ivec2( 0 ) ), 0 ).r, texelFetch( tDepth, min( q + ivec2( 2, 1 ), top ), 0 ).r ),
+    min( texelFetch( tDepth, max( q + ivec2( 1, - 1 ), ivec2( 0 ) ), 0 ).r, texelFetch( tDepth, min( q + ivec2( 0, 2 ), top ), 0 ).r ) ) );
+  float z = uClip.x * uClip.y / mix( uClip.y, uClip.x, zb );
   gl_FragColor = vec4( c, min( z, 60000.0 ) );
 }`;
 

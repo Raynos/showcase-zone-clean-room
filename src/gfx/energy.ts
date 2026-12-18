@@ -116,6 +116,29 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
       uniform sampler2D tScene; uniform vec2 uInvRes; uniform vec3 uSteps; uniform mat4 uVP; uniform float uScene; uniform vec3 uAbsorb;
       varying vec3 vW; varying float vDist; varying float vViewZ;
       ${TRACE_GLSL}
+      // The copy at uv, from its four texels there, counting only those that lie under the water: rgb, and the
+      // metres of water over what is seen (along the eye's own axis). a < 0 when too few of the four do: their
+      // share of the weight must pass need (.002: any one will do; .98: every one must). Each texel is held
+      // against the surface's depth at its own place on screen, not at this pixel's: iz is 1 / the surface's
+      // depth here and g its change per pixel, and on a plane that is exact. So a lily pad, a reed or a
+      // wader's chest never counts as bed, however near the surface it stands; and the blend of a figure's
+      // depth with the bed's, which is a depth nothing in the scene has, is never made.
+      vec4 waterUnder(vec2 uv, float iz, vec2 g, float need) {
+        vec2 sz = vec2(textureSize(tScene, 0)), q = uv * sz - .5, f = fract(q);
+        ivec2 i = ivec2(floor(q)), top = ivec2(sz) - 1;
+        vec2 o = (floor(q) + .5) / (sz * uInvRes) - gl_FragCoord.xy, st = 1. / (sz * uInvRes);
+        vec4 acc = vec4(0.); float ws = 0.;
+        for (int k = 0; k < 4; k ++) {
+          ivec2 e = ivec2(k & 1, k >> 1);
+          vec4 t = texelFetch(tScene, clamp(i + e, ivec2(0), top), 0);
+          float izt = iz + dot(g, o + vec2(e) * st);
+          // (izt <= 0: past the water's horizon, where there is no surface to be under)
+          float deep = t.a * izt - 1.;
+          float w = (e.x == 1 ? f.x : 1. - f.x) * (e.y == 1 ? f.y : 1. - f.y) * step(0., deep) * step(1e-6, izt);
+          acc += vec4(t.rgb, deep / max(izt, 1e-6)) * w; ws += w;
+        }
+        return ws > need ? acc / ws : vec4(0., 0., 0., -1.);
+      }
       #ifdef ENCLOSED_WATER
       uniform sampler2D tDiffuse;
       uniform float uMirrorFade;
@@ -148,14 +171,24 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
           float alpha = mix(.16,.87,deep);
           if (uScene > .5) {
             // What lies under and behind the water, from the frame's copy: looked up a little to the side of
-            // where the eye points (further the more water the ray crosses, never onto something that stands
-            // in front of the water), then dyed by the length of water in the way. Red goes first.
+            // where the eye points (further the more water the ray crosses), then dyed by the length of water
+            // in the way. Red goes first. Only texels that lie under the surface are read (waterUnder): where
+            // the bent look lands on something standing in the water it falls back to the straight one, and
+            // where that finds nothing either (the waterline, a sliver between two reeds) the plain picture
+            // is dyed by the depth the bed map gives.
             vec2 suv = gl_FragCoord.xy * uInvRes;
-            vec4 s0 = textureLod(tScene, suv, 0.);
-            vec2 bend = rp * (.55 * min(max(s0.a - vViewZ, 0.), 1.5) / max(vViewZ, 1.)) * vec2(uInvRes.x / uInvRes.y, 1.);
-            vec4 s1 = textureLod(tScene, suv + bend, 0.);
-            if (s1.a < vViewZ - .05) s1 = s0;
-            float through = max(s1.a - vViewZ, 0.) * vDist / max(vViewZ, .05);
+            float iz = 1. / vViewZ; vec2 gz = vec2(dFdx(iz), dFdy(iz));
+            // (how far to bend comes from the copy's fifth level: a mean depth over some thirty pixels, which a
+            // figure standing in the water pulls toward the eye, so the bend dies away on the way to its edge
+            // and there is no line where the bent look gives way to the straight one)
+            float under = max(textureLod(tScene, suv, 4.).a - vViewZ, 0.);
+            vec2 bend = rp * (.55 * min(under, 1.5) / max(vViewZ, 1.)) * vec2(uInvRes.x / uInvRes.y, 1.);
+            // (the bent look must be clear of anything standing in the water: a texel beside a figure carries a
+            // little of its colour, which next to the figure is its own soft edge and anywhere else is a ghost of it)
+            vec4 s1 = waterUnder(suv + bend, iz, gz, .98);
+            if (s1.a < 0.) s1 = waterUnder(suv, iz, gz, .002);
+            if (s1.a < 0.) s1 = vec4(textureLod(tScene, suv, 0.).rgb, d * vViewZ / (vDist * max(V.y, .2)));
+            float through = s1.a * vDist / max(vViewZ, .05);
             vec3 pass = exp(-through * uAbsorb);
             vec3 body = mix(uA,uB,1.-exp(-through*.5)) * (.15+.85*skyLight) * (.94+.10*n1.g);
             c = s1.rgb * pass + body * (1. - pass);
@@ -189,15 +222,25 @@ export function liquidMat(mode: 0 | 1, a: number, b: number, shore?: Shore, bedD
           // the path runs from the eye toward the sun: narrow across, long toward and away
           vec3 Rf = reflect(-V, normalize(vec3(rp.x * 0.15, 1.0, rp.y * 0.15)));
           float path = pow(max(dot(normalize(vec3(Rf.x, Rf.y * 0.4, Rf.z)), normalize(vec3(S.x, S.y * 0.4, S.z))), 0.0), 90.0);
-          float g1 = texture2D(uNoise, p * 0.23 + uTime * vec2(0.031, -0.019)).a;
-          float g2 = texture2D(uNoise, p * 0.37 - uTime * vec2(0.023, 0.027)).a;
+          // The sparkle field is cut from noise whose cells are 7 cm of water. That is a few pixels from a
+          // walking camera and a white blot the size of a hand from one drawn in close and looking down, so
+          // the field is read an octave or more finer as the water's pixels shrink (cells stay near 3 pixels
+          // on their long side), two octaves cross-faded.
+          vec2 pw = fwidth(p);
+          float oct = clamp(log2(.02 / max(max(pw.x, pw.y), 1e-5)), 0., 4.), ok = exp2(floor(oct));
+          vec2 q1 = p * 0.23 + uTime * vec2(0.031, -0.019), q2 = p * 0.37 - uTime * vec2(0.023, 0.027);
+          // (the gradients are given: the octave steps, and across a step the lookup's own would be a jump)
+          vec2 dx = dFdx(p) * ok, dy = dFdy(p) * ok;
+          float g1 = textureGrad(uNoise, q1 * ok, dx * 0.23, dy * 0.23).a, g2 = textureGrad(uNoise, q2 * ok, dx * 0.37, dy * 0.37).a;
+          float g1b = textureGrad(uNoise, q1 * ok * 2., dx * 0.46, dy * 0.46).a, g2b = textureGrad(uNoise, q2 * ok * 2., dx * 0.74, dy * 0.74).a;
           // near, single sparkles; far, where they are smaller than a pixel, their average
           // far off, crossing swells stand in for the sparkles: seen at a low angle they flatten into
           // the dashes of a glitter path, and they twinkle instead of blurring away with distance
           float sw3 = sin(dot(p, vec2(1.7, 0.6)) + uTime * 1.3 + n1.r * 9.0) + sin(dot(p, vec2(-0.9, 2.3)) - uTime * 1.1 + n2.g * 7.0) + sin(dot(p, vec2(2.9, -1.4)) + uTime * 0.7 + n1.b * 8.0);
-          float near = smoothstep(0.4, 0.56, g1 * g2 + path * 0.1);
+          float near = mix(smoothstep(0.4, 0.56, g1 * g2 + path * 0.1), smoothstep(0.4, 0.56, g1b * g2b + path * 0.1), fract(oct));
           float glint = path * mix(near, smoothstep(0.7, 1.5, sw3) * 1.3, smoothstep(7.0, 30.0, vDist));
-          spec *= 0.25 + 2.0 * near;
+          // (the core's even part is the sparkles too small to see: where they are seen one by one, they carry it)
+          spec *= mix(0.25, 0.04, clamp(oct * .5, 0., 1.)) + 2.0 * near;
           vec3 sun = uSunCol * (spec * 3.0 + glint * 3.2);
           // foam: a lapping line at the waterline and broken rafts drifting over the first half metre
           float lap = fract(d * 1.7 + uTime * 0.11 + n1.g * 0.9);
