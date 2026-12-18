@@ -19,7 +19,7 @@
         { "shot": "t30-mites", "in": 24, "beats": 3 },
         { "shot": "t30-horse", "in": 40, "beats": 3 },
         { "shot": "t30-board", "in": 22, "beats": 3 },
-        { "shot": "t30-counter", "in": 30, "beats": 3 },
+        { "shot": "t30-counter", "in": 32, "beats": 3 },
         { "shot": "t30-meteor", "in": 18, "beats": 3 },
         { "shot": "t30-drop", "in": 21, "beats": 3 },
         { "shot": "t30-storm", "in": 20, "beats": 3 },
@@ -27,7 +27,7 @@
         { "shot": "t30-slag", "in": 20, "beats": 3 },
         { "shot": "t30-blade", "in": 4, "beats": 3 },
         { "shot": "t30-wake", "in": 6, "beats": 4.2857142857 },
-        { "shot": "t30-beam", "in": 18, "beats": 3.2142857143 },
+        { "shot": "t30-beam", "in": 44, "beats": 3.2142857143 },
         { "shot": "t30-hero", "in": 48, "beats": 3.2142857143 },
         { "shot": "t30-ult", "in": 14, "beats": 4.2857142857 },
         { "card": "30", "beats": 10 }

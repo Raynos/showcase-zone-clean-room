@@ -1,5 +1,28 @@
 # CRATEFALL trailers
 
+## The new cut: the polished 30 s trailer
+
+`cratefall-trailer-30s.mp4` (1920x1080, 30 s, 10.6 Mbps, 40.8 MB, -14
+LUFS) and its poster `cratefall-trailer-30s-poster.jpg` (frame 0, the
+cover). It is new, made 2026-12-18 and not yet approved, so the four older
+cuts below stay as they are until it is.
+
+It runs the world (Brasswick, the whole zone, the zipline, the Great Coil
+at dusk), then the play (mites, the horse, the hoverboard, a perfect-dodge
+counter, Meteor Drive, the supply drop, Storm Hour, the night shift, Shift
+Boss Slag, the gauntlet), then the Crate Titan (it wakes, its core beam,
+face to face, Overdrive), then the title card over Brasswick at golden
+hour. Rook faces the lens or three-quarter in every shot but the zipline.
+
+The list of what it shows, the storyboard and the shot-by-shot check
+against the trailer bar are in `TRAILER-30.md`. Its edit is `trailer-30`
+in `tools/media/trailer/cuts.json` (the `t30-*` shots, the `card30` card)
+and its sound-design layer `tools/media/trailer/design-30.json`.
+
+![new 30 s poster](cratefall-trailer-30s-poster.jpg)
+
+## The older cuts
+
 These two trailers follow Rook from Brasswick to the Crate Titan. Each has
 a landscape master and a portrait cut filmed with its own camera. All four
 were recorded at the high tier. The December 3 picture master re-records

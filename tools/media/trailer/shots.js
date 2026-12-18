@@ -580,10 +580,17 @@
       m.takeHit({ dmg: m.maxHp * 0.7, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: false, source: 'skill', color: 0xffffff });
       await G.until(() => m.phase >= 3 && g.arena.transT <= 0.01, 900);
       await G.secs(0.5);
-      g.arena.ventT = 0;
+      calm(m); await G.frames(4);
       g.trailer.path({ pts: [[93.5, -178.8, -116.5], [92.6, -178.7, -118.2]], look: [[78.5, -175.2, -126], [78.5, -175.0, -126.5]], dur: 3.4, fov: 58, ease: false });
-      await G.secs(1.2);
-    }, async action(M, { G, g }) { T30.steer(PI / 2 + 0.3); await G.secs(0.5); await G.tap('dodge', 2); await G.secs(0.6); T30.stop(); face(g.arena.titan); } },
+      // the beam is forced, never left to the Titan's pick, so every take has it at the same moment
+      force(m, atk(m, 'corebeam'));
+    }, async action(M, { G, g }, T, c) {
+      const m = c.m, cam = [93.2, -178.8, -117.2];
+      await G.until(() => m.state === 'active', 300);
+      T30.steer(PI / 2 + 0.2); await G.tap('dodge', 2); await G.secs(0.55); T30.stop();
+      // up from the roll he turns to the lens, three-quarter, and holds there
+      T.pre = () => T30.faceCam(cam, 0.5);
+    } },
 
     // The heroic shot: Rook square to the lens, the risen Titan behind him, its core lit.
     { name: 't30-hero', dur: 3.0, async setup(M, { G, g }, T, c) {
