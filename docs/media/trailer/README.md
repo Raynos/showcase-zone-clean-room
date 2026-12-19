@@ -2,7 +2,7 @@
 
 ## The new cut: the polished 30 s trailer
 
-`cratefall-trailer-30s.mp4` (1920x1080, 30 s, 10.6 Mbps, 40.7 MB, -14
+`cratefall-trailer-30s.mp4` (1920x1080, 30 s, 10.6 Mbps, 40.8 MB, -14
 LUFS) and its poster `cratefall-trailer-30s-poster.jpg` (frame 0, the
 cover). It is new, made 2026-12-18 and not yet approved, so the four older
 cuts below stay as they are until it is.

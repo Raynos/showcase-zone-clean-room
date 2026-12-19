@@ -1,15 +1,16 @@
 # The polished 30 s trailer
 
-`cratefall-trailer-30s.mp4`: 1920x1080, 30 fps, 10.6 Mbps, 40.7 MB,
+`cratefall-trailer-30s.mp4`: 1920x1080, 30 fps, 10.6 Mbps, 40.8 MB,
 -13.9 LUFS. Made 2026-12-18 against a thirty-point trailer bar (B1-B30):
 the format and the master (B1-B6), the hero always facing the way he
 should (B7-B9), no bad clips (B10-B16), the camera (B17-B20), the edit
 (B21-B25), the wow, which is breadth and finish (B26-B28), and the sound
 (B29-B30).
 
-This is the second cut. The first was watched by a reviewer who knew
-nothing of it and scored 6.5 of 10; thirteen of its eighteen shots were
-staged again for this one.
+This is the third cut. Reviewers who knew nothing of it scored the first
+6.5 of 10 and the second 7.5. This one stages the Big Pallet counter, the
+hero shot, the Titan's waking and the Slag fight again, and takes the guide
+marks out of the opening, the zipline, the Titan's hall and the card.
 
 The edit is `trailer-30` in `tools/media/trailer/cuts.json`. Its shots are
 the `t30-*` scenes in `tools/media/trailer/shots.js`, the card is `card30`
@@ -32,8 +33,8 @@ Places
 - [x] The zipline home (t30-zip)
 - [x] The Arc Field and the Great Coil, lit at night over wet ground
       (t30-coil)
-- [x] The Plumb Heights: the great plumb bob, the red escarpment
-      (t30-counter)
+- [ ] The Plumb Heights: the counter is fought there, but the great plumb
+      bob itself is out of its frame
 - [x] The Pallet Docks: the crane with its container, the boat in dry
       dock (t30-meteor)
 - [x] The Training Vault and the Vault Warden (t30-warden)
@@ -65,8 +66,8 @@ Set pieces, weather and hours
 Fights
 
 - [x] A sword string through three Crate Mites (t30-mites)
-- [x] A roll under a charging Big Pallet, then the cut into its flank
-      (t30-counter)
+- [x] A roll out from under a charging Big Pallet, then the rising cut that
+      throws it up on one track (t30-counter)
 - [x] Meteor Drive: the pike's leap and its crater (t30-meteor)
 - [x] Shift Boss Slag, the gate elite, knocked down (t30-slag)
 - [x] The arc cutter's spin through four machines (t30-blade)
@@ -77,11 +78,11 @@ Fights
 The boss
 
 - [x] The core beam in phase three, chasing Rook (t30-beam)
-- [x] Face to face as the Titan turns red (t30-hero)
+- [x] Face to face with the Titan, blade raised (t30-hero)
 - [x] The finisher: the blow to the core, the Titan down in crates
       (t30-ult)
-- [ ] The planted fist: three framings tried; either the fist hides Rook
-      or the Titan is cut off by the frame
+- [x] The planted fist: it comes down beside Rook in a wall of dust
+      (t30-hero)
 - [ ] The floor vents: their fire is drawn as ground markings, which the
       cut hides with every other tell
 
@@ -113,9 +114,10 @@ score's 140 bpm (0.43 s). Times are seconds on the trailer's clock.
 7. 10.4, **t30-board**. A backflip off the park's kicker, toward the lens.
    Camera: waits down the course, softly following. Sound: whoosh, trick,
    landing.
-8. 11.6, **t30-counter**. The Big Pallet charges across under the plumb
-   bob; Rook rolls out from under it toward the lens and cuts its flank.
-   Camera: side on, a slow arc. Sound: charge, perfect dodge, crit.
+8. 11.6, **t30-counter**. On the bare deck of the Plumb Heights the Big
+   Pallet skids past toward the lens; Rook comes up out of his roll facing
+   both, and his rising cut at 12.4 throws it up on one track. Camera:
+   front quarter, easing in. Sound: charge, perfect dodge, swing, crit.
 9. 12.8, **t30-meteor**. Meteor Drive at the Pallet Docks; the landing on
    beat 33 takes three machines apart. Camera: a slow arc, the leap whole
    in frame. Sound: explosion; design hit.
@@ -126,25 +128,27 @@ score's 140 bpm (0.43 s). Times are seconds on the trailer's clock.
     rises. Sound: thunder.
 12. 16.4, **t30-night**. The night shift in Rivet Row: two night mites
     broken, a pallet behind. Camera: front-quarter arc. Sound: hits, kill.
-13. 17.6, **t30-slag**. Shift Boss Slag at sunset, knocked down. Camera:
-    front-quarter arc. Sound: hits, big kill.
+13. 17.6, **t30-slag**. Shift Boss Slag at sunset: one great sweep bursts
+    on its middle at 17.9, it goes down, Rook steps clear. Camera:
+    front-quarter arc. Sound: swing, hit, big kill.
 14. 18.8, **t30-blade**. The arc cutter's spin in Court I, four machines
     in pieces. Camera: low front arc. Sound: swing, hits, kill.
 
 ### 20-26 s, the spectacle
 
-15. 20.0, **t30-wake**. The Titan assembles from crates behind Rook.
-    Camera: low, Rook in front, three-quarter. Sound: boom, boss state,
+15. 20.0, **t30-wake**. The Titan assembles from crates; Rook turns to it
+    and brings his blade to guard. Camera: low, Rook in front. Sound: boom, boss state,
     titan assemble.
 16. 21.7, **t30-beam**. The core beam rips along the floor after Rook; he
     runs at the lens and dives out of it. Camera: tracks back ahead of
     him, the Titan whole behind. Sound: arc zap, explosion; design hit.
-17. 23.0, **t30-hero**. Close and low on Rook, three-quarter, as the
-    Titan behind him turns red. Sound: whoosh, titan roar.
+17. 23.0, **t30-hero**. Close and low on Rook: he swings his blade up and
+    faces the Titan; its fist lands at 24.0 in dust and shakes the lens.
+    Camera: a slow push in. Sound: whoosh, titan roar, slam.
 18. 24.3, **t30-ult**. Rook leaps and drives the blade into the Titan's
     core on the boss beat; it rocks back, goes dark and comes down in
-    crates behind him. Camera: from beside the core down and back to the
-    floor. Sound: swing, finisher, explosion; the fall on a beat.
+    crates behind him. Camera: from beside the core down to the floor,
+    then in on Rook and the wreck. Sound: swing, finisher, explosion; the fall on a beat.
 
 ### 26-30 s, the card
 
@@ -160,17 +164,17 @@ shipped file. "weak" is what a harsh eye would still say.
 | Item | Pass | Note                                                     |
 |------|------|----------------------------------------------------------|
 | B1   | yes  | 1920x1080, 30 fps, yuv420p, H.264 High, 30.00 s          |
-| B2   | yes  | 10.6 Mbps, 40.7 MB; 4 of 899 frames repeat               |
+| B2   | yes  | 10.6 Mbps, 40.8 MB; 4 of 899 frames repeat               |
 | B3   | yes  | -13.9 LUFS, true peak -1.9 dBTP                          |
 | B4   | yes  | frame 0 is the fountain and the clock tower              |
 | B5   | yes  | no flat frame; the card has no white flash               |
 | B6   | yes  | 19 shots 1.2-2.0 s, card 4.0 s; storm bolt is lightning  |
-| B7   | weak | face or three-quarter, but his back as the dive ends     |
+| B7   | weak | face, quarter or profile; his back as the dive ends      |
 | B8   | yes  | runs and rides move with the ground                      |
 | B9   | yes  | feet down, weapon out in every fight                     |
-| B10  | weak | one action a shot; the pallet hides Rook at 11.6 s       |
+| B10  | yes  | one subject and one action per shot                      |
 | B11  | yes  | blows strike when the blade meets the body               |
-| B12  | yes  | no bars or tells; a hair of plaza inlay, right edge at 0 s |
+| B12  | yes  | no bars, rings, tells or guide marks                     |
 | B13  | yes  | no lens in a wall; debris passes close to it             |
 | B14  | yes  | no pop-in or seams seen                                  |
 | B15  | yes  | every shot has a subject                                 |
@@ -185,7 +189,7 @@ shipped file. "weak" is what a harsh eye would still say.
 | B24  | yes  | no supers                                                |
 | B25  | yes  | title over a living Brasswick, readable, centred         |
 | B26  | no   | 25 of 37 (68%), counted as a stranger would              |
-| B27  | yes  | 10 places, 2 mounts, 2 bosses, storm, night, golden hour |
+| B27  | yes  | 9 places, 2 mounts, 2 bosses, storm, night, golden hour  |
 | B28  | yes  | 1.2-1.7 s cuts on the Titan's biggest moves              |
 | B29  | yes  | states follow the acts; effects land on their pictures   |
 | B30  | yes  | booms 0/8/20, risers, whooshes, hits, sting under card   |
@@ -194,9 +198,11 @@ shipped file. "weak" is what a harsh eye would still say.
 
 - B26 needs five more items; at 1.2 s a shot the play act has no room, so
   a longer cut is the honest way to more.
-- The plaza's cyan line is an inlaid compass, not a guide line: from above
-  it looks drawn on the picture. The opener keeps all but a hair of it
-  under the frame.
+- The plaza's cyan line is an inlaid compass, not a guide line, but it looks
+  drawn on the picture. `unmark` (adapter.js) folds its lit pieces away in
+  the world's shader, with the beads on the wire and the hook rings.
+- `untell` (shots.js) takes the red warning off a robot, `pose` holds one
+  frame of a melee move, `litter` thins the pieces robots shed.
 - `contact` (shots.js) holds a blow until the blade is within reach of the
   body. With it, robots can keep their own health and break on one hit.
 - `grade` on a shot in `cuts.json` burns an ffmpeg filter into the frames
