@@ -197,6 +197,38 @@ window.MEDIA_ADAPTER = {
     card: { title: 'CRATEFALL', sub: 'Highland Foundry', end: 'Level 1 in Brasswick to the Crate Titan' },
     /** the 30 s polished cut's card (shot as `card30`): the same words, no white flash, over Brasswick at golden hour */
     card30: { title: 'CRATEFALL', sub: 'Highland Foundry', end: 'Level 1 in Brasswick to the Crate Titan', flash: false },
+    /**
+     * Guide marks off, for this page: the glowing inlay in the plaza's paving, the coloured beads on the
+     * Brasswick wire (both merged into the world's chunk meshes, whose arrays are gone once uploaded: the
+     * world shader folds those lit vertices away) and the grapple hook rings.
+     */
+    unmark(G, gm) {
+      const mats = new Set();
+      gm.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.name === 'grapple hook rings' || (o.geometry.type === 'TorusGeometry' && Math.abs(o.geometry.parameters.radius - 0.62) < 0.01)) { o.traverse((c) => c.layers.set(31)); return; }
+        if (o.geometry.attributes.aCE) for (const m of [].concat(o.material)) mats.add(m);
+      });
+      const z = G.interactable('zipline').pos, L = gm.town.ziplineLanding, f = (v) => v.toFixed(2);
+      for (const m of mats) {
+        if (m.__unmark || !m.isMeshStandardMaterial) continue;
+        m.__unmark = true;
+        const was = m.onBeforeCompile, key = m.customProgramCacheKey();
+        m.onBeforeCompile = (sh, r) => {
+          was.call(m, sh, r);
+          sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+            if (aEmit > 0.3) {
+              vec3 uw = (modelMatrix * vec4(transformed, 1.0)).xyz; float ur = length(uw.xz - vec2(-22.0, 0.0));
+              vec2 ua = vec2(${f(z.x)}, ${f(z.z)}), ub = vec2(${f(L.x)}, ${f(L.z)}) - ua; float uk = dot(uw.xz - ua, ub) / dot(ub, ub);
+              bool inlay = ur > 5.0 && ur < 17.0 && uw.y > 0.02 && uw.y < 0.13;
+              bool bead = uk > 0.03 && uk < 0.97 && uw.y > 4.0 && length(uw.xz - ua - ub * uk) < 1.0;
+              if (inlay || bead) gl_Position = vec4(0.0, 0.0, -9.0, 1.0);
+            }`);
+        };
+        m.customProgramCacheKey = () => key + '|unmark'; m.needsUpdate = true;
+      }
+      return mats.size;
+    },
     /** the title screen's drift across the Brasswick ridge, at dusk */
     async cardScene(M, A) {
       const G = A.G, g = A.g;
@@ -219,6 +251,9 @@ window.MEDIA_ADAPTER = {
       G.noCamps(); G.clearMobs();
       G.place(-46, 30, 0);
       const b = g.scene.getObjectByName('skyline-beams'); if (b) b.visible = false;
+      // no freight drone hangs its crate in the top edge, no lit guide line in the paving
+      g.scene.traverse((q) => { if (q.name.startsWith('traffic-')) q.layers.set(31); });
+      this.unmark(G, g);
       const V = g.player.pos.constructor, pos = new V(), look = new V();
       g.cameraRig.startCine({ letterbox: false, fov: 50,
         pos: (t) => pos.set(-6.0 - t * 0.7, 12.0 + t * 0.6, 7.8 - t * 0.3),
