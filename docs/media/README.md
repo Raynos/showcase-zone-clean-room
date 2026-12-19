@@ -35,7 +35,7 @@ the owner's decisions `../AAA-PLAN.md`.
 | [Elites](combat/elites/README.md) | 13 mechanic sheets, near and far |
 | [Features](features/README.md) | 29 scenes in 87 takes |
 | [Clips](clips/README.md) | 18 silent clips at 30 fps, with posters |
-| [Trailers](trailer/README.md) | 15 s and 30 s cuts, both aspects, stereo |
+| [Trailer](trailer/README.md) | The 30 s trailer, with sound |
 | [Alignment](alignment/README.md) | 14 proof sheets, kept as made |
 
 The 158 gameplay and interface scenes have 472 captures across portrait, landscape and desktop. The quick wheel and left-handed controls each have two touch captures. Each row in a gallery links directly to the full-size images.
@@ -45,17 +45,20 @@ still and film poster with a concept image. Its `source` paths for the
 original stills name the images the galleries carried
 before they were shot in three views (`<name>.jpg`, kept in the history
 at `8aab767`, where `tools/highland/package-review.py` reads them); the
-portrait take (`<name>-p.jpg`) is the same view. The additional mechanic
-sheets show successive states of the same fight. Individual
-conversation portraits, the repaired forge film and the approved quarry
+portrait take (`<name>-p.jpg`) is the same view. The four film posters it
+names belong to the first trailers and are in the history too. The
+additional mechanic sheets show successive states of the same fight.
+Individual conversation portraits, the repaired forge film and the approved quarry
 comparison are in the [remaster review](../highland/REMASTER.md).
 
 ## How it was shot
 
-The December 3 gallery contains **507 JPEGs and 22 videos**, all shot on
+The December 3 gallery contains **503 JPEGs and 18 videos**, all shot on
 one production build, `f565b75`, served locally. Every still, golden
-frame, mechanic sheet, clip and trailer shot was taken again on it; no
-take from an older build is left in those sections. Up to four browser
+frame, mechanic sheet and clip was taken again on it; no take from an
+older build is left in those sections. The trailer was shot the same way
+on build `fe309a5`, on December 18: one video in three files (the master,
+a web copy and a silent loop) and a poster. Up to four browser
 sessions shot against the one server at once, each a section or a view
 at a time. The takes were judged on contact sheets after an automatic
 check for black and flat frames, and a caption was rewritten only where
@@ -69,9 +72,10 @@ upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
 The 13 mechanic sheets come from the encounter rigs in `tools/vfx/`, in
-landscape, scaled to 1700 px wide. The trailers keep their edit and
-their original stereo mixes over re-recorded shots.
-[Trailer edit and shot list](trailer/README.md)
+landscape, scaled to 1700 px wide. The trailer is recorded at 1920 × 1080
+with the HUD off, cut on the beat of the game's own score, and mastered
+over a layer of booms, risers and hits.
+[Trailer files and shot list](trailer/README.md)
 
 Not re-shot: the [alignment](alignment/README.md) and `remaster/` sheets.
 Each is the proof of one change, made by a script not kept in `tools/`,
@@ -84,7 +88,7 @@ look down the weapon instead of over Rook's shoulder.
 The right-hand side of the quarry comparison is a frame from the game.
 The left-hand side is the approved concept. Some detail views use higher
 resolution. Portrait gameplay clips are 540 × 1174, landscape 1174 × 540.
-Trailers are 1080p in their respective orientations.
+The trailer is 1080p, landscape.
 
 Most gallery scenes use the seeded 60 Hz review clock to place the
 camera, choose weather and stage an encounter. The gameplay clips sample
@@ -124,11 +128,6 @@ The two touch-only HUD states have portrait and landscape captures.
 
 None: every section is at or above its floor.
 
-One file has its own size cap: `cratefall-trailer-30s.mp4`, the polished
-30 s landscape cut, is encoded at about 10.5 Mbps so water, sparks and fast
-moves never block, which puts it near 41 MB. `floors.json` gives it a 45 MB
-cap (`trailers.capMB`); every other trailer keeps the 15 MB cap.
-
 ## Hooks added
 
 None. Everything is staged from the page through the golden harness
@@ -156,7 +155,7 @@ knows nothing about the game (its own `README.md` says how it works);
 | `readme.room.mjs` | Runs it, then the golden and elites pages |
 | `check.mjs` | Checks the library: floors, takes, links, formats |
 | `floors.json` | Floors per section and view, formats, sheet folders |
-| `trailer/` | Trailer shots, edits, card, soundtrack and cut |
+| `trailer/` | The trailer: shots, edit, card, sound, cut, review |
 
 The adapter stands on the golden harness (`tools/golden/lib.js`, the
 `G` in every setup) and borrows staging from the existing scene sets
@@ -181,7 +180,12 @@ node tools/media/shoot.mjs stills               # every still
 node tools/media/shoot.mjs zone/ hud/bag        # sections and/or ids
 node tools/media/shoot.mjs --view l zone/       # one view of a section
 node tools/media/shoot.mjs clips                # all clips
-node tools/media/shoot.mjs trailer              # shots, card, soundtrack, cut
+
+#    the trailer, all of it: records its 18 shots and the card, then the
+#    score, the cut, the sound design, the review, the web copy and the loop
+AUDIO_PORT=5232 node tools/media/shoot.mjs --workers 2 trailer
+#    again from the same frames, after a change to the edit or the sound
+node tools/media/trailer/make.mjs --from /tmp/cf-media/frames
 
 # 3. the elite tell sheets
 VFX_SESSION=media MECH_URL=http://localhost:5211 tools/vfx/mech.sh /tmp/mech --land all
@@ -201,6 +205,10 @@ caption says. If an item's staging breaks after a game change, `shoot.mjs`
 prints the page error and the item id; fix the setup in `shots.js` or
 `clips.js`.
 
+The trailer's files change only when its review passes; its strips are in
+`tmp/trailer-make/review`. Add `--out tmp/try` to the trailer command to
+try it away from this folder.
+
 The media check validates every required layout against the shot list and the per-view floors.
 
-The gallery occupies about 153 MB in Git working files, the alignment and remaster sheets included. Its 22 videos account for about 69 MB. The average desktop JPEG is 247 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.
+The gallery occupies about 189 MB in Git working files, the alignment and remaster sheets included. Its 18 clips account for about 31 MB and the trailer, in three files, for about 72 MB: it runs at about 10.5 Mbps so water, sparks and fast moves never block. `floors.json` (`trailers.files`) caps the master at 45 MB, the web copy at 24 MB and the loop at 8 MB. The average desktop JPEG is 247 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.

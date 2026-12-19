@@ -5,7 +5,8 @@
 the format and the master (B1-B6), the hero always facing the way he
 should (B7-B9), no bad clips (B10-B16), the camera (B17-B20), the edit
 (B21-B25), the wow, which is breadth and finish (B26-B28), and the sound
-(B29-B30).
+(B29-B30). Its web copy and its silent loop are made from it by
+`tools/media/trailer/make.mjs`.
 
 This is the third cut. Reviewers who knew nothing of it scored the first
 6.5 of 10 and the second 7.5. This one stages the Big Pallet counter, the

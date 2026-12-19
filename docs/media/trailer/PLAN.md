@@ -1,4 +1,10 @@
-# CRATEFALL trailers: plan
+# CRATEFALL trailers: the first plan
+
+> History. This is the plan of the first trailers, 15 s and 30 s in landscape
+> and portrait, kept for its reasoning. Those cuts and their tools
+> (`tools/trailer/`) are gone, in the git history only. The trailer now is the
+> one in [README.md](README.md), storyboarded in
+> [TRAILER-30.md](TRAILER-30.md).
 
 Two action trailers, 15 s and 30 s, cut from real gameplay of a production
 build. Action leads: fights, skills, elite tells, the Vault Warden, the
