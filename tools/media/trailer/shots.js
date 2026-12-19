@@ -819,7 +819,11 @@
           else { const k = (n - HIT) / (LAND - HIT); x = K.x + 0.5 + 2.2 * k; z = K.z + 1.1 + 6.6 * k; y = -180 + (K.y - 1.3 + 180) * (1 - k * k) + 1.2 * Math.sin(k * PI); }
           P.set(x, y, z); pl.vel.set(0, 0, 0); pl.grounded = false; pl.yaw = PI; pl.root.rotation.y = PI;
           if (n <= HIT + 16) { g.combat.swing = s; g.combat.swingHit = true; g.combat.swingT = n <= HIT ? s.holdAt * Math.min(1, n / 12) + (s.hitAt + 0.03 - s.holdAt) * ease((n - 15) / (HIT - 15)) : s.hitAt + 0.03 + (n - HIT) * 0.006; }
-        } else { T30.stop(); T30.faceCam([cp.x, cp.y, cp.z], 0.5); }
+        } else { T30.stop(); T30.faceCam([cp.x, cp.y, cp.z], 0.5);
+          // (no shed plate between the lens and him)
+          const A = [P.x, P.y + 1.2, P.z], D = [cp.x - A[0], cp.y - A[1], cp.z - A[2]], L = D[0] ** 2 + D[1] ** 2 + D[2] ** 2;
+          for (const d of g.fx.debris) { const k = Math.max(0, Math.min(1, ((d.x - A[0]) * D[0] + (d.y - A[1]) * D[1] + (d.z - A[2]) * D[2]) / L)); if (Math.hypot(d.x - A[0] - D[0] * k, d.y - A[1] - D[1] * k, d.z - A[2] - D[2] * k) < 1.5 - 0.7 * k) d.life = 0; }
+        }
         if (n === HIT) {
           g.fx.explosion(K, 2.4, 0x7ff0ff); g.fx.explosion(K, 1.6, 0xffb060); g.fx.flash(K, 0x9ff3ff, 90, 26, 0.35); g.fx.ring(K, 7, 0x9ff3ff, 0.45, 2);
           g.fx.chunks(K, 26, PLATES, 9, 0.3, undefined, 'plate'); g.cameraRig.shake(1.0);
