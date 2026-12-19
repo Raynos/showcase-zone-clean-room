@@ -19,7 +19,7 @@
         { "shot": "t30-mites", "in": 8, "beats": 3 },
         { "shot": "t30-horse", "in": 40, "beats": 3 },
         { "shot": "t30-board", "in": 22, "beats": 3 },
-        { "shot": "t30-counter", "in": 21, "beats": 3 },
+        { "shot": "t30-counter", "in": 19, "beats": 3 },
         { "shot": "t30-meteor", "in": 16, "beats": 3 },
         { "shot": "t30-warden", "in": 20, "beats": 3, "grade": "curves=all='0/0 0.25/0.24 0.5/0.56 0.75/0.83 1/1',eq=saturation=1.05,colorbalance=rm=.05:gm=-.03:bm=.05" },
         { "shot": "t30-storm", "in": 0, "beats": 3 },

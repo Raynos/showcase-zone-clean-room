@@ -520,24 +520,24 @@
       c.m = m; await G.settleMobs(); calm(m);
       const pl = g.player, P = pl.pos, V = P.constructor, cp = new V(), lk = new V(), tip = new V();
       const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-      const ROLL = 32, UP = 60, HIT = 90; let n = 0;
+      const ROLL = 38, UP = 64, HIT = 90; let n = 0;
       const PLATES = [0x565950, 0xc7a23a, 0x8a8f96];
       T.pre = () => {
         n++; pl.invuln = 900; g.combat.target = null; m.gcd = 9;
         if (n < HIT) calm(m);
         // the machine: flat out, then skidding to a stop past him
-        const k = Math.max(0, Math.min(1, (n - 14) / 52)), z = 162 + (MZ - 162) * (1 - Math.pow(1 - k, 1.7)), hit = Math.max(0, n - HIT), shove = 0.9 * (1 - Math.exp(-hit / 9));
-        m.vz = (z - m.pos.z) * 60; m.vx = 0; m.pos.x = MX + shove; m.pos.z = z; m.yaw = 0.10 * ease((n - 40) / 26);
-        if (n > 14 && n < 70 && n % 3 === 0) g.fx.dust(new V(m.pos.x + (n % 2 ? 0.8 : -0.8), y + 0.1, z - 0.9), 3, n > 44 ? 1.5 : 1.0, 0xb08d68);
+        const k = Math.max(0, Math.min(1, (n - 18) / 52)), z = 162 + (MZ - 162) * (1 - Math.pow(1 - k, 1.7)), hit = Math.max(0, n - HIT), shove = 0.9 * (1 - Math.exp(-hit / 9));
+        m.vz = (z - m.pos.z) * 60; m.vx = 0; m.pos.x = MX + shove; m.pos.z = z; m.yaw = 0.10 * ease((n - 44) / 26);
+        if (n > 18 && n < 74 && n % 3 === 0) g.fx.dust(new V(m.pos.x + (n % 2 ? 0.8 : -0.8), y + 0.1, z - 0.9), 3, n > 44 ? 1.5 : 1.0, 0xb08d68);
         // struck: thrown up onto its far track, hanging there, then down again
         const r = hit ? 0.62 * Math.min(1, hit / 7) * (1 - ease((hit - 24) / 22)) : 0;
         m.rig.root.rotation.z = -r; m.lift = Math.sin(r) * 0.95;
         // Rook: the last of the roll, up on his feet, the blade low, and a rising cut that lifts it
         if (n === ROLL) { T30.steer(-PI / 2); g.input.press('dodge'); } if (n === ROLL + 3) { g.input.release('dodge'); T30.stop(); }
         const q = ease((n - ROLL) / (UP - ROLL)), w = ease((n - 74) / 14), at = Math.atan2(m.pos.x - P.x, m.pos.z - P.z);
-        if (n >= ROLL) { P.x = X0 + (X1 - X0) * q + 0.55 * w; P.z = Z0 + (Z1 - Z0) * q + 0.4 * w; pl.vel.x = pl.vel.z = 0; }
+        if (n >= ROLL) { P.x = X0 + (X1 - X0) * q + 0.55 * w; P.z = Z0 + (Z1 - Z0) * q + 0.4 * w; P.y = g.groundY(P.x, P.z, y + 3); pl.vel.set(0, 0, 0); pl.grounded = true; }
         if (n > UP - 6) { const t = ease((n - UP + 6) / 12); pl.yaw = -PI / 2 + (at + PI / 2) * t; pl.root.rotation.y = pl.yaw; }
-        if (n > UP) T30.pose('counter', n <= HIT ? 0.04 + 0.16 * T30.ease((n - UP) / 14) + 0.11 * T30.ease((n - 80) / 10) : Math.min(0.62, 0.31 + (n - HIT) * 0.02));
+        if (n > UP) T30.pose('counter', n <= HIT ? 0.02 + 0.16 * Math.min(1, (n - UP) / 20) + 0.13 * T30.ease((n - 81) / 9) : Math.min(0.62, 0.31 + (n - HIT) * 0.02));
         if (n === HIT) {
           tip.set(MX - 1.35, y + 1.0, P.z + 0.35); // the top of its near track, where the blade meets it
           g.fx.explosion(tip, 0.55, 0xffd08a); g.fx.flash(tip, 0xfff0c8, 60, 12, 0.25); g.fx.ring(tip, 1.8, 0xfff0c8, 0.25, 2.5);
@@ -828,7 +828,8 @@
         if (n >= HIT) g.arena.poseOv = { action: 'death', t: Math.min(0.95, 0.10 + (n - HIT) * 0.0115) };
         if (n > HIT && (n - HIT) % 11 === 0) {
           const q = new V(tp.x + Math.sin(n) * 4, -180 + Math.max(1, 12 - (n - HIT) * 0.13), tp.z + 2);
-          g.fx.chunks(q, 8, PLATES, 5, 0.2, undefined, 'plate'); g.fx.smoke(q, 2, 1.8, 0x81786c, 0.3); g.fx.dust(new V(q.x, -179.8, tp.z + 4), 6, 2.2, 0x837967); g.cameraRig.shake(0.35);
+          if (n < 56) g.fx.chunks(q, 8, PLATES, 5, 0.2, undefined, 'plate'); // (none over his face once he is down)
+          g.fx.smoke(q, 2, 1.8, 0x81786c, 0.3); g.fx.dust(new V(q.x, -179.8, tp.z + 4), 6, 2.2, 0x837967); g.cameraRig.shake(0.35);
         }
       };
       let t = 0;
