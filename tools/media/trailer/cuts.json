@@ -44,7 +44,7 @@
         { "at": 15.5, "sfx": "sentry_zap", "gain": 0.6 },
         { "at": 20, "sfx": "swing_heavy" }, { "at": 20.1, "sfx": "hit_metal_heavy" }, { "at": 21, "sfx": "hit_metal_light" }, { "at": 22.3, "sfx": "kill_big", "gain": 0.7 },
         { "at": 23, "sfx": "hoof" }, { "at": 23.5, "sfx": "horse_whinny", "gain": 0.8 },
-        { "at": 26.7, "sfx": "hover_trick" }, { "at": 28, "sfx": "hover_land" },
+        { "at": 26.7, "sfx": "hover_trick" }, { "at": 28.3, "sfx": "hover_land" },
         { "at": 29, "sfx": "pallet_charge", "gain": 0.8 }, { "at": 29.5, "sfx": "dodge_perfect" }, { "at": 31, "sfx": "hit_crit" },
         { "at": 33, "sfx": "explosion_big" },
         { "at": 35, "sfx": "swing_heavy", "gain": 0.8 }, { "at": 36, "sfx": "warden_slam" }, { "at": 36, "sfx": "hit_crit", "gain": 0.8 },

@@ -1,11 +1,15 @@
 # The polished 30 s trailer
 
-`cratefall-trailer-30s.mp4`: 1920x1080, 30 fps, 10.6 Mbps, 40.8 MB,
--13.8 LUFS. Made 2026-12-18 against a thirty-point trailer bar (B1-B30):
+`cratefall-trailer-30s.mp4`: 1920x1080, 30 fps, 10.6 Mbps, 40.7 MB,
+-13.9 LUFS. Made 2026-12-18 against a thirty-point trailer bar (B1-B30):
 the format and the master (B1-B6), the hero always facing the way he
 should (B7-B9), no bad clips (B10-B16), the camera (B17-B20), the edit
 (B21-B25), the wow, which is breadth and finish (B26-B28), and the sound
 (B29-B30).
+
+This is the second cut. The first was watched by a reviewer who knew
+nothing of it and scored 6.5 of 10; thirteen of its eighteen shots were
+staged again for this one.
 
 The edit is `trailer-30` in `tools/media/trailer/cuts.json`. Its shots are
 the `t30-*` scenes in `tools/media/trailer/shots.js`, the card is `card30`
@@ -14,28 +18,30 @@ the `t30-*` scenes in `tools/media/trailer/shots.js`, the card is `card30`
 
 ## What the room is proud of (B26)
 
-Ticked: in the cut, and a stranger would name it from the frame.
-29 of 37 are in (78%).
+Ticked only when a stranger would name it from the frame. 25 of 37 are
+in (68%).
 
 Places
 
-- [x] Brasswick's square, the Mainspring fountain, the clock tower (t30-town)
-- [x] The whole zone from the west: the town in its walls, the windmill,
-      the bands climbing east to the quarry and the peaks (t30-zone)
+- [x] Brasswick's square, the Mainspring fountain, the clock tower
+      (t30-town)
+- [x] The whole zone at golden hour: the town in its walls, the bands
+      climbing to the quarry, the harbour cranes and the peaks (t30-zone)
 - [x] The Blast Wall between the peaceful west and the combat east
-      (t30-zone)
-- [x] The zipline home, the town opening out below (t30-zip)
-- [x] The Arc Field and the Great Coil, lit at dusk (t30-coil)
-- [x] The Crate Fields: a stone yard, Tallyline Post (t30-mites, t30-drop)
-- [x] The Plumb Heights: the tall mast, the red escarpment (t30-counter)
-- [x] The Pallet Docks: the lattice crane and the stacked freight
-      (t30-meteor)
-- [x] The Slagworks gate at sunset (t30-slag)
-- [x] Rivet Row's wet steel yard at night (t30-night)
-- [x] The gauntlet's walled courts (t30-blade)
-- [x] The Titan Works, the foundry hall under the Arc Field (t30-wake to
-      t30-ult)
-- [ ] The Training Vault and the Vault Warden: no slot left in the play
+      (t30-zone, t30-zip)
+- [x] The zipline home (t30-zip)
+- [x] The Arc Field and the Great Coil, lit at night over wet ground
+      (t30-coil)
+- [x] The Plumb Heights: the great plumb bob, the red escarpment
+      (t30-counter)
+- [x] The Pallet Docks: the crane with its container, the boat in dry
+      dock (t30-meteor)
+- [x] The Training Vault and the Vault Warden (t30-warden)
+- [x] The gauntlet's walled courts, "COURT I" on the wall (t30-blade)
+- [x] The Titan Works, the foundry hall (t30-wake to t30-ult)
+- [ ] The Crate Fields: the mites' yard is there, but only as a yard
+- [ ] The Slagworks gate: seen behind Slag, not named
+- [ ] Rivet Row: the night yard does not say where it is
 - [ ] The Drowned Locks under the docks: no slot left
 - [ ] The High Workings, 150 m up: no slot left
 
@@ -48,30 +54,32 @@ Mounts and traversal
 
 Set pieces, weather and hours
 
-- [x] Storm Hour: the lit beacon, lightning over the ridge (t30-storm)
-- [x] The supply drop: a crate falls out of the sky (t30-drop)
+- [x] Storm Hour: the lit beacon, lightning, the soaked road (t30-storm)
 - [x] The night shift: the night machines walk out (t30-night)
 - [x] The Titan wakes: crates stand up into a 15 m giant (t30-wake)
-- [x] Morning, afternoon, golden hour, dusk, storm and night (town,
-      zone, horse, coil, storm, night)
+- [x] Morning, afternoon, golden hour, dusk, storm and night
+- [ ] The supply drop: tried twice; the crate and Rook never made one
+      picture, so its slot went to the Vault Warden
 - [ ] The final bell over the gauntlet's third court
 
 Fights
 
-- [x] A sword string through a Crate Mite pack (t30-mites)
-- [x] A perfect dodge past a charging Big Pallet, then the counter
+- [x] A sword string through three Crate Mites (t30-mites)
+- [x] A roll under a charging Big Pallet, then the cut into its flank
       (t30-counter)
 - [x] Meteor Drive: the pike's leap and its crater (t30-meteor)
 - [x] Shift Boss Slag, the gate elite, knocked down (t30-slag)
-- [x] A skill in the gauntlet (t30-blade)
-- [x] Three weapons: the sword, the rebar pike, the arc cutter
+- [x] The arc cutter's spin through four machines (t30-blade)
 - [x] The machines: mites, pallets, a welder elite, the night variants
+- [ ] Three weapons: they are all there, but at cutting speed the two
+      blades look alike
 
 The boss
 
-- [x] The core beam in phase three (t30-beam)
+- [x] The core beam in phase three, chasing Rook (t30-beam)
 - [x] Face to face as the Titan turns red (t30-hero)
-- [x] Bladestorm, the Overdrive, on the broken Titan (t30-ult)
+- [x] The finisher: the blow to the core, the Titan down in crates
+      (t30-ult)
 - [ ] The planted fist: three framings tried; either the fist hides Rook
       or the Titan is cut off by the frame
 - [ ] The floor vents: their fire is drawn as ground markings, which the
@@ -81,66 +89,62 @@ The boss
 
 19 slots: 75 beats on a 150 bpm grid (0.4 s), the Titan act on the boss
 score's 140 bpm (0.43 s). Times are seconds on the trailer's clock.
-Hero facing and the lens are given where Rook is in the shot.
 
 ### 0-8 s, the world
 
-1. 0.0, **t30-town**. Brasswick's square at 9.4 h: the fountain's brass
-   rings turning, the clock tower. Camera: a slow push across the square.
-   No hero. Sound: boom, title state, vista.
-2. 2.0, **t30-zone**. The whole zone from the west at 16 h. Camera: a
-   high crane forward and down. No hero. Sound: whoosh.
-3. 4.0, **t30-zip**. Rook rides the zipline into town. Camera: behind
-   and beside him, the town ahead (the one shot from behind, on purpose:
-   the vista is the subject). Sound: whoosh, zip start.
-4. 6.0, **t30-coil**. The Great Coil lit at dusk (18.8 h). Camera: an
-   orbit round the coil. No hero. Sound: arc zap; riser into 8 s.
+1. 0.0, **t30-town**. Brasswick's square at 9.4 h, low over the basin's
+   rim. Camera: an arc round the turning brass wheel, the clock tower
+   passing behind it. Sound: boom, title state, vista.
+2. 2.0, **t30-zone**. The whole zone at 17 h, the haze thinned and the
+   picture graded for contrast. Camera: a crane up and in. Sound: whoosh.
+3. 4.0, **t30-zip**. Rook on the zipline, hand and trolley in frame, the
+   Blast Wall and the Great Coil behind. Camera: leads him, swinging from
+   his front to his flank. Sound: whoosh, zip start.
+4. 6.0, **t30-coil**. The Great Coil at 19.8 h over wet ground. Camera:
+   from the floor, up and round. Sound: arc zap; riser into 8 s.
 
 ### 8-20 s, the play
 
-5. 8.0, **t30-mites**. A sword string through three Crate Mites. Camera:
-   orbits from the front quarter. Rook faces the mites, three-quarter to
-   the lens. Sound: boom, gauntlet state, swing, metal hit.
-6. 9.2, **t30-horse**. Galloping through the course hoops at golden
-   hour. Camera: leads beside the horse. Rook faces the run. Sound:
-   whoosh, hooves, whinny.
-7. 10.4, **t30-board**. A backflip off the hoverboard park's kicker.
-   Camera: flanks, softly following. Sound: whoosh, trick, landing.
-8. 11.6, **t30-counter**. A Big Pallet charges, Rook dodges it and cuts
-   back. Camera: side-on, slow orbit. Rook in profile to three-quarter.
-   Sound: whoosh, charge, perfect dodge, crit.
-9. 12.8, **t30-meteor**. Meteor Drive at the Pallet Docks: leap, pillar
-   of light, crater, robots thrown. Camera: side-on orbit. Sound:
-   explosion on the beat; design hit.
-10. 14.0, **t30-drop**. The supply drop lands beside Rook at Tallyline.
-    Camera: a slow drift. Rook faces the lens. Sound: crate landing on
-    the beat; design hit.
-11. 15.2, **t30-storm**. Storm Hour: the lit beacon, one bolt over the
-    ridge. Camera: low, rising. Rook three-quarter to the lens. Sound:
-    thunder on the beat after the flash.
-12. 16.4, **t30-night**. The night shift in Rivet Row: night mites and a
-    pallet, purple work lights. Camera: front-quarter orbit. Rook faces
-    the foes. Sound: swing, heavy hit.
-13. 17.6, **t30-slag**. Shift Boss Slag at sunset, hit and knocked down.
-    Camera: front-quarter orbit. Rook faces him. Sound: hits, big kill.
-14. 18.8, **t30-blade**. A spinning skill in a gauntlet court. Camera:
-    high three-quarter. Sound: swing, hits.
+5. 8.0, **t30-mites**. Three Crate Mites, three blows, each struck as the
+   saw meets the crate; the third scurries in. Camera: front quarter,
+   closing round. Rook faces the lens. Sound: boom, gauntlet state, hits.
+6. 9.2, **t30-horse**. Galloping the lakeshore hoops at golden hour.
+   Camera: leads beside the horse. Sound: whoosh, hooves, whinny.
+7. 10.4, **t30-board**. A backflip off the park's kicker, toward the lens.
+   Camera: waits down the course, softly following. Sound: whoosh, trick,
+   landing.
+8. 11.6, **t30-counter**. The Big Pallet charges across under the plumb
+   bob; Rook rolls out from under it toward the lens and cuts its flank.
+   Camera: side on, a slow arc. Sound: charge, perfect dodge, crit.
+9. 12.8, **t30-meteor**. Meteor Drive at the Pallet Docks; the landing on
+   beat 33 takes three machines apart. Camera: a slow arc, the leap whole
+   in frame. Sound: explosion; design hit.
+10. 14.0, **t30-warden**. The Vault Warden; the blow on beat 36 breaks it.
+    Camera: an arc, Rook three-quarter. Sound: swing, slam, crit.
+11. 15.2, **t30-storm**. Rook runs at the lens down the soaked road under
+    the lit beacon, one bolt behind. Camera: tracks back ahead of him and
+    rises. Sound: thunder.
+12. 16.4, **t30-night**. The night shift in Rivet Row: two night mites
+    broken, a pallet behind. Camera: front-quarter arc. Sound: hits, kill.
+13. 17.6, **t30-slag**. Shift Boss Slag at sunset, knocked down. Camera:
+    front-quarter arc. Sound: hits, big kill.
+14. 18.8, **t30-blade**. The arc cutter's spin in Court I, four machines
+    in pieces. Camera: low front arc. Sound: swing, hits, kill.
 
 ### 20-26 s, the spectacle
 
 15. 20.0, **t30-wake**. The Titan assembles from crates behind Rook.
-    Camera: low, Rook in front, three-quarter to the lens, the Titan
-    rising behind. Sound: boom, boss state, titan assemble.
-16. 21.7, **t30-beam**. Phase three: the core beam blasts across the
-    hall on the cut, Rook rolls and comes on at the lens. Camera: low off
-    his flank, the whole Titan in frame. Sound: arc zap and explosion;
-    design hit.
+    Camera: low, Rook in front, three-quarter. Sound: boom, boss state,
+    titan assemble.
+16. 21.7, **t30-beam**. The core beam rips along the floor after Rook; he
+    runs at the lens and dives out of it. Camera: tracks back ahead of
+    him, the Titan whole behind. Sound: arc zap, explosion; design hit.
 17. 23.0, **t30-hero**. Close and low on Rook, three-quarter, as the
-    Titan behind him turns red and raises its fists. Sound: whoosh,
-    titan roar.
-18. 24.3, **t30-ult**. Bladestorm at the broken Titan's feet. Camera:
-    low front-quarter, wide enough for the whole Titan, pushing in.
-    Sound: whoosh, Overdrive cast, crits, finisher.
+    Titan behind him turns red. Sound: whoosh, titan roar.
+18. 24.3, **t30-ult**. Rook leaps and drives the blade into the Titan's
+    core on the boss beat; it rocks back, goes dark and comes down in
+    crates behind him. Camera: from beside the core down and back to the
+    floor. Sound: swing, finisher, explosion; the fall on a beat.
 
 ### 26-30 s, the card
 
@@ -150,49 +154,55 @@ Hero facing and the lens are given where Rook is in the shot.
 
 ## The bar (B1-B30)
 
-Read from `review.mjs`'s report and its strips on the shipped file, as a
-stranger would.
+Read from `review.mjs`'s report, its strips and full-size frames of the
+shipped file. "weak" is what a harsh eye would still say.
 
 | Item | Pass | Note                                                     |
 |------|------|----------------------------------------------------------|
 | B1   | yes  | 1920x1080, 30 fps, yuv420p, H.264 High, 30.00 s          |
-| B2   | yes  | 10.6 Mbps, 40.8 MB                                       |
-| B3   | yes  | -13.8 LUFS, true peak -1.5 dBTP, no drop-out             |
-| B4   | yes  | frame 0 is Brasswick's square in morning sun             |
+| B2   | yes  | 10.6 Mbps, 40.7 MB; 4 of 899 frames repeat               |
+| B3   | yes  | -13.9 LUFS, true peak -1.9 dBTP                          |
+| B4   | yes  | frame 0 is the fountain and the clock tower              |
 | B5   | yes  | no flat frame; the card has no white flash               |
 | B6   | yes  | 19 shots 1.2-2.0 s, card 4.0 s; storm bolt is lightning  |
-| B7   | yes  | face or three-quarter; only the zipline from behind      |
+| B7   | weak | face or three-quarter, but his back as the dive ends     |
 | B8   | yes  | runs and rides move with the ground                      |
 | B9   | yes  | feet down, weapon out in every fight                     |
-| B10  | yes  | one subject and one action per shot                      |
-| B11  | yes  | every swing lands on a foe in frame; foes made tough     |
-| B12  | yes  | no bars, rings, gauges, telegraphs or day-sky beams      |
-| B13  | yes  | no clipping; the charging pallet passes near, not in     |
+| B10  | weak | one action a shot; the pallet hides Rook at 11.6 s       |
+| B11  | yes  | blows strike when the blade meets the body               |
+| B12  | yes  | no bars or tells; a hair of plaza inlay, right edge at 0 s |
+| B13  | yes  | no lens in a wall; debris passes close to it             |
 | B14  | yes  | no pop-in or seams seen                                  |
 | B15  | yes  | every shot has a subject                                 |
-| B16  | yes  | fights in four different places; no framing twice        |
-| B17  | yes  | every lens on a path, orbit or push; no snap             |
-| B18  | yes  | horizon level; card text in the lower safe band          |
+| B16  | yes  | seven fights in seven places; no framing twice           |
+| B17  | yes  | every lens on an arc, a crane or a track                 |
+| B18  | yes  | whole body or a clean three-quarter; card in safe band   |
 | B19  | yes  | act changes step up; no hard direction flips             |
-| B20  | weak | the whole-zone view is hazy at that range (game's air)   |
+| B20  | yes  | golden hour, lit night, storm; zone and vault graded     |
 | B21  | yes  | world 0-8, riser into 8, play 8-20, Titan 20-26, card    |
-| B22  | yes  | cuts on the grid; meteor, drop, beam land on beats       |
-| B23  | yes  | in-points mid-move; out before the move dies             |
+| B22  | yes  | cuts on the grid; meteor, Warden, finisher on beats      |
+| B23  | yes  | out on the move; the finisher rests 0.3 s on the wreck   |
 | B24  | yes  | no supers                                                |
 | B25  | yes  | title over a living Brasswick, readable, centred         |
-| B26  | no   | 29 of 37 (78%), under the 80% line                       |
-| B27  | yes  | 12 places, 2 mounts, 3 weapons, a boss, 6 times of day   |
+| B26  | no   | 25 of 37 (68%), counted as a stranger would              |
+| B27  | yes  | 10 places, 2 mounts, 2 bosses, storm, night, golden hour |
 | B28  | yes  | 1.2-1.7 s cuts on the Titan's biggest moves              |
 | B29  | yes  | states follow the acts; effects land on their pictures   |
 | B30  | yes  | booms 0/8/20, risers, whooshes, hits, sting under card   |
 
 ## Notes for the next pass
 
-- B26 needs two more items in: the Vault Warden, the Drowned Locks or
-  the High Workings would each take a play slot from a fight.
-- The planted fist resists a frame: the Titan's 15 m and Rook's 1.8 m
-  only fit together from far off, and from there the fist hides him.
-- The skyline beams (`skyline-beams`) draw white bars in the day sky at
-  every hour; the cut hides them by name.
+- B26 needs five more items; at 1.2 s a shot the play act has no room, so
+  a longer cut is the honest way to more.
+- The plaza's cyan line is an inlaid compass, not a guide line: from above
+  it looks drawn on the picture. The opener keeps all but a hair of it
+  under the frame.
+- `contact` (shots.js) holds a blow until the blade is within reach of the
+  body. With it, robots can keep their own health and break on one hit.
+- `grade` on a shot in `cuts.json` burns an ffmpeg filter into the frames
+  it uses; `T30.air(k)` thins the haze for long views.
+- The skyline beams (`skyline-beams`) draw white bars in the day sky and
+  the freight drones (`traffic-drones`) cross the square; both are hidden
+  by name where they spoil a frame.
 - Scene detection misses cuts between shots of one palette (the Titan
   hall), so the review is given the edit's own cut times (`--cuts`).
