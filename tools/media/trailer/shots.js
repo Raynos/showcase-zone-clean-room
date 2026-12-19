@@ -490,7 +490,7 @@
       const P = g.player.pos;
       T.pre = () => T30.steer(-PI / 2 + Math.max(-0.6, Math.min(0.6, (170 - P.z) * 0.3)));
       await G.until(() => P.x < -38.5, 600);
-      T30.softLook([-56, 3.2, 175], [-1.0, 0.9, 0], 46, 0.15);
+      T30.softLook([-61.5, 1.9, 173.6], [-0.6, 0.9, 0], 37, 0.15);
       await G.frames(1);
     }, async action(M, { G, g }) {
       const P = g.player.pos;
