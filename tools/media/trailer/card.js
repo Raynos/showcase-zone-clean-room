@@ -1,10 +1,10 @@
 // The trailer's title card, in the page (after trailer/capture.js): the
 // game's name over a slow camera move the adapter stages
-// (adapter.trailer.cardScene). The logo is page markup, so the card is
+// (adapter.trailer.cardScene30). The logo is page markup, so the card is
 // recorded as screenshots, one per frame: its CSS animations are paused and
 // set by hand every frame, so the motion stays at 30 fps at any speed.
 // Styled as the game's own title screen: its logo markup (src/ui/panels/title.ts)
-// and panels.css classes, with the words from adapter.trailer.card.
+// and panels.css classes, with the words from adapter.trailer.card30.
 //
 //   CARD.setup()   stage the scene and the logo; CARD.status: running, ready, error
 //                  (a promise, resolved when it is ready or failed)
@@ -12,10 +12,10 @@
 //                  logo; CARD.status: stepping, ready (a promise of it)
 (() => {
   const H = window.__media, M = window.MEDIA, A = window.MEDIA_ADAPTER, T = window.TRAILER;
-  // a variant (jobs.mjs `card<v>`) reads adapter.trailer.card<v> and cardScene<v>, and falls back to the plain card
+  // the card is recorded as `card<v>` (jobs.mjs), and reads adapter.trailer.card<v> and cardScene<v>
   const V = window.CARD_VARIANT || '';
-  const W = (A.trailer && (A.trailer['card' + V] || A.trailer.card)) || { title: 'THE GAME', sub: '', end: '' };
-  const SCENE = (A.trailer && (A.trailer['cardScene' + V] || A.trailer.cardScene));
+  const W = (A.trailer && A.trailer['card' + V]) || { title: 'THE GAME', sub: '', end: '' };
+  const SCENE = A.trailer && A.trailer['cardScene' + V];
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   const C = (window.CARD = {
     status: 'idle', error: '', frame: 0, anims: [],

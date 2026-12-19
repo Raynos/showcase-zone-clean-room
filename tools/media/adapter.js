@@ -194,8 +194,7 @@ window.MEDIA_ADAPTER = {
     canvas() { return window.game.renderer.gl.domElement; },
     hud(on) { window.game.trailer.hud(on); },
     reset() { window.game.trailer.stop(); },
-    card: { title: 'CRATEFALL', sub: 'Highland Foundry', end: 'Level 1 in Brasswick to the Crate Titan' },
-    /** the 30 s polished cut's card (shot as `card30`): the same words, no white flash, over Brasswick at golden hour */
+    /** the title card (trailer/card.js, shot as `card30`): no white flash, over Brasswick at golden hour */
     card30: { title: 'CRATEFALL', sub: 'Highland Foundry', end: 'Level 1 in Brasswick to the Crate Titan', flash: false },
     /**
      * Guide marks off, for this page: the glowing inlay in the plaza's paving, the coloured beads on the
@@ -228,21 +227,6 @@ window.MEDIA_ADAPTER = {
         m.customProgramCacheKey = () => key + '|unmark'; m.needsUpdate = true;
       }
       return mats.size;
-    },
-    /** the title screen's drift across the Brasswick ridge, at dusk */
-    async cardScene(M, A) {
-      const G = A.G, g = A.g;
-      G.time(18.4); G.weather('clear'); G.settleEnv();
-      G.noCamps(); G.clearMobs();
-      G.place(-30, 0, Math.PI / 2);
-      const V = g.player.pos.constructor, pos = new V(), look = new V(-50, 8, 0);
-      g.cameraRig.startCine({ letterbox: false, fov: innerWidth > innerHeight ? 44 : 58,
-        pos: (t) => { const a = 0.55 + t * 0.03; return pos.set(-50 + Math.cos(a) * 58, 19 + t * 0.4, Math.sin(a) * 58); },
-        look: () => look }, true);
-      // only the canvas and the card: no perf readout, no dev badge, no HUD
-      const css = document.createElement('style');
-      css.textContent = '#perf,#dev,.hud,.coach,.notes,.note{display:none!important}';
-      document.head.appendChild(css);
     },
     /** the card30 vista: a slow crane up past the Mainspring, the clock tower and the snow ridge in the low sun */
     async cardScene30(M, A) {

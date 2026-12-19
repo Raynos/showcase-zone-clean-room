@@ -5,7 +5,7 @@
 // page posts a WAV to serve.mjs, which must be running (its --out folder is
 // where trailer-<edit>.wav lands, beside the frames).
 //
-//   node tools/media/trailer/render.mjs [30 15]
+//   node tools/media/trailer/render.mjs [<edit>...]
 //   env: MEDIA_URL (serve.mjs, default http://127.0.0.1:5211),
 //        AUDIO_PORT (default 5232), MEDIA_SESSION (default "media")
 import { execFileSync, spawn } from 'node:child_process';

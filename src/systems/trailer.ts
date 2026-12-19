@@ -4,7 +4,7 @@ import type { CineShot } from '../core/camera';
 
 /**
  * Trailer mode (docs/AAA-PLAN.md phase 11): a cinematic camera for recording the game's trailer,
- * driven from the console or from tools/trailer/capture.js. Loaded only with `?dev` or `?trailer`
+ * driven from the console or from tools/media/trailer/capture.js. Loaded only with `?dev` or `?trailer`
  * (game.ts), so a player never gets it. `?trailer` also keeps the HUD hidden.
  *
  *   game.trailer.orbit({ at, r, h, yaw, rate, look, fov })   circle a point, a robot or the hero

@@ -3,11 +3,11 @@
 //
 // A job is { name, asp }: shot `name` of trailer/shots.js recorded in
 // landscape (`l`, 1920x1080 canvas) or portrait (`p`, 1080x1920), or the
-// title card (`card`). Each gets a fresh page (fresh save, fixed clock). A
+// title card (`card30`). Each gets a fresh page (fresh save, fixed clock). A
 // shot's frames go through serve.mjs to <frames>/<name>-<asp> as numbered
 // JPEGs; the card's PNG screenshots are written here, to the same folder,
 // so `frames` must be serve.mjs's --out (frameDir asks the server for it).
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const src = (f) => readFileSync(f, 'utf8');
@@ -41,14 +41,15 @@ export function trailerKit({ kit, root, url, frames, adapter, cardFrames = Numbe
 
   /** record one job; resolves to its log line, throws when it fails */
   async function work(P, { name, asp }) {
-    // `card` is the title card; `card<v>` a variant of it (adapter.trailer.card<v>, cardScene<v>), in card<v>-<asp>
+    // `card<v>` is the title card (adapter.trailer.card<v>, cardScene<v>), in card<v>-<asp>
     if (/^card\w*$/.test(name)) {
       const out = join(frames, name + '-' + asp);
+      rmSync(out, { recursive: true, force: true }); // a shorter take must leave no frame of the last one
       mkdirSync(out, { recursive: true });
       await open(P, { card: true, trailer: true }, asp);
       await P.eval(BASE + '\nwindow.CARD_VARIANT = ' + JSON.stringify(name.slice(4)) + ';\n' + CARD + '\n1');
       const s = await P.eval('CARD.setup().then(() => CARD.status)', 300000);
-      if (s !== 'ready') throw new Error('card-' + asp + ': ' + s + ' ' + (await P.eval('CARD.error').catch(() => '')));
+      if (s !== 'ready') throw new Error(name + '-' + asp + ': ' + s + ' ' + (await P.eval('CARD.error').catch(() => '')));
       for (let i = 0; i < cardFrames; i++) {
         await P.eval(`CARD.step(${i})`, 30000);
         // lossless all the same; the fast encoder halves a 1920x1080 frame (95 s to 40 s a card)

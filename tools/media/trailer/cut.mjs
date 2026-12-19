@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Cuts the trailers from recorded frames, as tools/media/trailer/cuts.json says.
+// Cuts the trailer from recorded frames, as tools/media/trailer/cuts.json says.
+// trailer/make.mjs runs it, and the steps after it.
 //
-//   node tools/media/trailer/cut.mjs <frames dir> <out dir> [30 15] [--aspect l|p]
+//   node tools/media/trailer/cut.mjs <frames dir> <out dir> [<edit>...] [--aspect l|p]
 //
-// <frames dir> holds <shot>-l / <shot>-p (trailer/shoot.mjs), card-l / card-p
-// (shoot.mjs card) and trailer-<edit>.wav (render.mjs; without it the cut is
-// silent). Writes <name>-<edit>s.mp4 (landscape 1920x1080) and
-// <name>-<edit>s-portrait.mp4 (1080x1920): H.264 High, yuv420p, 30 fps,
-// AAC 160k at -16 LUFS, faststart, capped near 3.5 Mbps to stay under about
-// 15 MB for 30 s. Then a poster JPEG per file (<file>-poster.jpg, at the
-// edit's `poster` beat, default the middle of the card) and a contact sheet
-// (a frame every half second) in <frames dir>/_edit, outside the repo.
+// <frames dir> holds <shot>-l (trailer/shoot.mjs), the title card's frames
+// (card30-l for `card: "30"`) and trailer-<edit>.wav (render.mjs; without it
+// the cut is silent). Writes <file>.mp4 (1920x1080), <file> being the edit's
+// `file` or <name>-<edit>s: H.264 High, yuv420p, 30 fps, AAC 160k at -16 LUFS,
+// faststart, at the edit's own crf, maxrate and bufsize. Then its poster,
+// <file>-poster.jpg (the edit's `poster` beat, default the middle of the card)
+// and a contact sheet (a frame every half second) in <frames dir>/_edit.
+// `--aspect p` cuts -p takes to <file>-portrait.mp4 (1080x1920).
 import { rmSync, readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +21,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const argv = process.argv.slice(2);
 const ai = argv.indexOf('--aspect');
-const ASPECTS = ai >= 0 ? [argv.splice(ai, 2)[1]] : ['l', 'p'];
-if (argv.length < 2) { console.error('usage: cut.mjs <frames dir> <out dir> [30 15] [--aspect l|p]'); process.exit(1); }
+const ASPECTS = ai >= 0 ? [argv.splice(ai, 2)[1]] : ['l'];
+if (argv.length < 2) { console.error('usage: cut.mjs <frames dir> <out dir> [<edit>...] [--aspect l|p]'); process.exit(1); }
 const FR = resolve(argv[0]), OUT = resolve(argv[1]);
 const cuts = JSON.parse(readFileSync(join(HERE, 'cuts.json'), 'utf8'));
 const EDITS = argv.slice(2).length ? argv.slice(2) : Object.keys(cuts.edits);
@@ -42,13 +43,14 @@ function framesOf(dir, start, n) {
 const entry = (p) => `file '${p}'\noption framerate ${FPS}\nduration ${(1 / FPS).toFixed(6)}\n`;
 
 // A shot's own `grade` (an ffmpeg filter chain: curves, eq, colorbalance) is burnt into copies of the
-// frames it uses, made afresh on every cut so an old grade or an old take is never reused.
+// frames it uses, made afresh on every cut so an old grade or an old take is never reused. The copies keep
+// the shots' yuvj420p: another pixel format mid-list restarts the cut's filters, and its frame count.
 function graded(name, files, grade) {
   const dir = join(work, 'grade-' + name), part = dir + '.txt';
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   writeFileSync(part, files.map(entry).join('') + `file '${files[files.length - 1]}'\n`);
   ff('-f', 'concat', '-safe', '0', '-i', part, '-vf', grade, '-fps_mode', 'passthrough', '-frames:v', String(files.length),
-    '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dir, '%05d.jpg'));
+    '-pix_fmt', 'yuvj420p', '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dir, '%05d.jpg'));
   return files.map((_, i) => {
     const f = join(dir, String(i).padStart(5, '0') + '.jpg');
     if (!existsSync(f)) throw new Error(`${name}: the grade made ${i} of ${files.length} frames`);
@@ -59,8 +61,7 @@ function graded(name, files, grade) {
 for (const eid of EDITS) {
   const e = cuts.edits[eid];
   if (!e) throw new Error('no edit ' + eid + ' in cuts.json');
-  // an edit's own `aspects` (the 30 s polished cut is landscape only) unless --aspect names one
-  for (const asp of (ai < 0 && e.aspects) || ASPECTS) {
+  for (const asp of ASPECTS) {
     const seq = [], log = [];
     let cardAt = -1;
     for (const s of e.shots) {
@@ -75,7 +76,8 @@ for (const eid of EDITS) {
         const stale = () => statSync(join(src, '00000.png')).mtimeMs > statSync(join(dst, '00000.jpg')).mtimeMs;
         if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length || stale()) {
           mkdirSync(dst, { recursive: true });
-          ff('-i', join(src, '%05d.png'), '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dst, '%05d.jpg'));
+          // (yuvj420p like the shots: a change of pixel format mid-list costs ffmpeg a frame, and the card comes up early)
+          ff('-i', join(src, '%05d.png'), '-pix_fmt', 'yuvj420p', '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dst, '%05d.jpg'));
         }
         fr = framesOf(cn + '-' + asp + '-jpg', s.in || 0, n); name = cn; cardAt = seq.length + Math.floor(n / 2);
       } else {
@@ -88,14 +90,15 @@ for (const eid of EDITS) {
     const want = Math.round(e.beats * PER_BEAT);
     if (seq.length !== want) throw new Error(`${eid} ${asp}: ${seq.length} frames, want ${want}`);
     const lst = join(work, `${eid}-${asp}.txt`);
-    writeFileSync(lst, seq.map(entry).join('') + `file '${seq[seq.length - 1]}'\n`);
+    // (frame times are set again by setpts below: the list's rounded durations drift, and cost the cut a frame)
+    writeFileSync(lst, seq.map(entry).join(''));
     const size = asp === 'l' ? '1920:1080' : '1080:1920';
     const base = (e.file || `${cuts.name || 'trailer'}-${eid}s`) + (asp === 'l' ? '' : '-portrait');
     const out = join(OUT, base + '.mp4'), wav = join(FR, `trailer-${eid}.wav`), dur = seq.length / FPS;
     const sound = existsSync(wav);
     const cmd = ['-f', 'concat', '-safe', '0', '-i', lst, ...(sound ? ['-i', wav] : []),
-      '-vf', `scale=${size}:flags=lanczos:in_range=pc:out_range=tv,fps=${FPS},format=yuv420p`, '-color_range', 'tv', '-t', dur.toFixed(3),
-      // per edit: crf, maxrate, bufsize (the 30 s polished cut runs near 10 Mbps); the defaults keep the old edits as they were
+      '-vf', `setpts=N/(${FPS}*TB),scale=${size}:flags=lanczos:in_range=pc:out_range=tv,fps=${FPS},format=yuv420p`, '-color_range', 'tv', '-frames:v', String(seq.length), '-t', dur.toFixed(3),
+      // per edit: crf, maxrate, bufsize (trailer-30 runs near 10.5 Mbps)
       '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(e.crf ?? 20), '-maxrate', e.maxrate ?? '3.5M', '-bufsize', e.bufsize ?? '7M',
       '-g', String(FPS), '-r', String(FPS), '-movflags', '+faststart'];
     // the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS
