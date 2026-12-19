@@ -300,6 +300,7 @@
     clean(o = {}) {
       const gm = g(), b = gm.scene.getObjectByName('skyline-beams');
       if (b) b.visible = !!o.beams;
+      T30.air(o.air ?? 1);
       // the marks mesh sets its own visibility each frame: a layer the lens never draws hides it
       // and the brass stun gauges over robots are ribbon strips of their own row (RB.GAUGE, 8): drop just those
       if (o.tells === false) {
@@ -329,7 +330,7 @@
     async flurry(secs, every = 0.26) { const n = Math.round(secs / every); for (let i = 0; i < n; i++) { await G.tap('attack', 3); await G.secs(every - 0.05); } },
     /** the Titan's arena, staged up to the fight (stage 'fight') or the assembly */
     async arena(stage = 'fight') {
-      const gm = g(); G.level(20); G.weapon('arc_cutter');
+      const gm = g(); T30.air(1); G.level(20); G.weapon('arc_cutter');
       const st = gm.state; st.god = true; st.d.hp = st.maxHp; st.d.energy = st.maxEnergy;
       gm.hooks.enterArena();
       await G.until(() => gm.interior === 'arena' && !gm.travelling && gm.arena.titan, 600);
@@ -348,6 +349,31 @@
         if (!init) { sm.copy(lk); init = true; } else sm.lerp(lk, k);
         return sm;
       }, fov);
+    },
+    /** thin the air for a long view: the haze times `k` for this shot (the scene sets its own every frame) */
+    air(k) {
+      const F = g().scene.fog;
+      if (F.__k === undefined) { let d = F.density; F.__k = 1; Object.defineProperty(F, 'density', { configurable: true, get: () => d * F.__k, set: (v) => { d = v; } }); }
+      F.__k = k;
+    },
+    /** the weapon's edge in the world: fist and point */
+    blade() {
+      const w = g().player.weaponModel; if (!w || !w.base) return null;
+      const V = g().player.pos.constructor; return [w.base.getWorldPosition(new V()), w.tip.getWorldPosition(new V())];
+    },
+    /** how near the weapon is to a robot's body (its upright axis, lo to hi metres up), in metres */
+    reach(m, lo = 0.1, hi = 1.6) {
+      const b = T30.blade(); let near = 9; if (!b) return near;
+      for (let i = 0; i <= 6; i++) { const q = b[0].clone().lerp(b[1], i / 6), up = q.y - m.pos.y; near = Math.min(near, Math.hypot(q.x - m.pos.x, q.z - m.pos.z, up < lo ? lo - up : up > hi ? up - hi : 0)); }
+      return near;
+    },
+    /** one sim frame of a staged exchange: the swing strikes only once the weapon is within `r` of the target */
+    contact(m, r = 0.6) {
+      const c = g().combat; if (!c.swing) { c.__hit = false; return; }
+      if (c.__sw !== c.swing || c.swingT < (c.__t ?? 0)) { c.__hit = false; c.__sw = c.swing; }
+      c.__t = c.swingT;
+      if (c.__hit) return;
+      if (c.swingT >= c.swing.hitAt - 0.12 && T30.reach(m) < r) { c.__hit = true; c.swingHit = false; if (c.swingT < c.swing.hitAt) c.swingT = c.swing.hitAt; } else c.swingHit = true;
     },
     /** a camera that rides along a straight line at constant speed, looking at a (soft) point */
     dolly(from, to, dur, look, fov) {
@@ -368,40 +394,43 @@
     { name: 't30-town', hour: 9.4, dur: 3.0, async setup(M, { G, g }) {
       T30.field(6); T30.clean();
       G.place(-46, 30, 0);
-      g.trailer.path({ pts: [[-1.6, 5.6, 7.6], [-4.2, 8.2, 5.6], [-7.0, 10.8, 3.8]], look: [[-26.4, 6.8, -1.2], [-27.3, 8.5, -1.2], [-28.2, 10.0, -1.2]], dur: 3.0, fov: 50, ease: false });
+      // low over the basin's rim (the plaza's inlaid compass lines stay under the frame), an arc round the wheel
+      g.trailer.path({ pts: [[-10.5, 1.3, 5.6], [-9.9, 1.5, 2.4], [-10.4, 1.9, -0.8]], look: [[-29.6, 8.8, -2.6], [-29.6, 9.2, -2.2], [-29.4, 9.8, -1.6]], dur: 3.0, fov: 55, ease: false });
       await G.secs(0.05);
     } },
 
     // The zipline home: the one shot from behind, on purpose. Over Rook's shoulder, the town opens out
     // under his boots as the wire carries him over the wall.
     { name: 't30-zip', hour: 10.4, dur: 3.0, async setup(M, { G, g }, T, c) {
-      T30.field(6); T30.clean();
+      T30.field(6); T30.clean({ air: 0.6 });
       const z = G.interactable('zipline');
       G.place(z.pos.x, z.pos.z, 0, z.pos.y - 0.4); await G.secs(0.3);
-      z.onUse(); await G.secs(2.4);
+      z.onUse(); await G.secs(1.6);
       const P = g.player.pos, L = g.town.ziplineLanding, V = P.constructor, cp = new V(), lk = new V();
       const u = () => { const dx = L.x - P.x, dz = L.z - P.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
-      g.cameraRig.startCine({ letterbox: false, fov: 58,
-        pos: () => { const [ux, uz] = u(); return cp.set(P.x - ux * 3.2 - uz * 2.5, P.y + 1.5, P.z - uz * 3.2 + ux * 2.5); },
-        look: () => { const [ux, uz] = u(); return lk.set(P.x + ux * 8, P.y - 2.6, P.z + uz * 8); } }, true);
+      // ahead of him and to the side: his face, his hands and the trolley in frame, swinging from front to flank
+      let t = 0;
+      g.cameraRig.startCine({ letterbox: false, fov: 52,
+        pos: () => { const [ux, uz] = u(), k = Math.min(1, t / 170); t++; const f = 4.6 - 2.6 * k, r = 2.2 + 2.0 * k; return cp.set(P.x + ux * f - uz * r, P.y + 1.0 + 0.5 * k, P.z + uz * f + ux * r); },
+        look: () => lk.set(P.x, P.y + 1.55, P.z) }, true);
       await G.frames(1);
     } },
 
     // The whole zone from the west in the afternoon: the windmill, Brasswick in its walls, the Blast
     // Wall, the six bands climbing east to the quarry and the peaks. A slow crane forward and down.
-    { name: 't30-zone', hour: 16.0, dur: 3.0, async setup(M, { G, g }) {
-      T30.field(6); T30.clean();
+    { name: 't30-zone', hour: 17.0, dur: 3.0, async setup(M, { G, g }) {
+      T30.field(6); T30.clean({ air: 0.25 });
       G.place(-60, 30, 0);
-      g.trailer.path({ pts: [[-236, 80, 64], [-214, 70, 56]], look: [[80, 0, -30], [72, -2, -28]], dur: 3.0, fov: 55, ease: false });
+      g.trailer.path({ pts: [[-176, 26, -158], [-158, 42, -152], [-138, 56, -144]], look: [[30, 6, 30], [30, 0, 36], [26, -4, 40]], dur: 3.0, fov: 55, ease: false });
       await G.secs(0.05);
     } },
 
     // The Arc Field at dusk: an orbit round the Great Coil, its cyan rings lit, the gauntlet's courts
     // and the quarry wall behind.
-    { name: 't30-coil', hour: 18.8, dur: 3.0, async setup(M, { G, g }) {
-      T30.field(6); T30.clean();
+    { name: 't30-coil', hour: 19.8, dur: 3.0, async setup(M, { G, g }) {
+      T30.field(6); T30.clean({ air: 0.5 });
       G.place(-60, 30, 0);
-      g.trailer.orbit({ at: [62, 0, -154], r: 30, h: 9, yaw: -0.85, rate: 0.07, look: 13, fov: 52 });
+      g.trailer.path({ pts: [[36, 1.6, -126], [42, 4.5, -127], [50, 9.5, -129]], look: [[61, 13, -154], [61, 14, -154], [61, 15, -154]], dur: 3.0, fov: 56, ease: false });
       await G.secs(0.05);
     } },
 
@@ -411,16 +440,21 @@
     { name: 't30-mites', hour: 15.2, dur: 3.0, async setup(M, { G, g }, T, c) {
       T30.field(8, 'bandsaw'); T30.clean({ tells: false });
       G.place(78, 4, 0);
-      const k = { level: 3, aggro: true, hpMul: 6 };
-      c.a = G.spawn('mite', 79.6, 1.6, k);
-      G.spawn('mite', 77.6, 1.2, k);
-      G.spawn('mite', 80.8, 3.4, k);
+      const P = g.player.pos, b = 2.2, at = [[0.0, 1.9], [-0.6, 2.2], [0.45, 2.2]];
+      c.ms = at.map(([a, r]) => G.spawn('mite', P.x + Math.sin(b + a) * r, P.z + Math.cos(b + a) * r, { level: 3, aggro: true }));
       await G.settleMobs();
-      g.combat.target = c.a; face(c.a);
-      const b = Math.atan2(c.a.pos.x - g.player.pos.x, c.a.pos.z - g.player.pos.z);
-      g.trailer.orbit({ at: () => g.player.pos.clone().lerp(c.a.pos, 0.4), r: 5.6, h: 1.2, yaw: b + 0.75, rate: -0.12, look: 0.9, fov: 46, k: 3 });
+      const home = c.ms.map((m) => m.pos.clone()), V = P.constructor, mid = new V(); c.i = 0;
+      // three mites in front of him, one blow each: the blow lands when the saw does, and the mite comes apart
+      T.pre = () => {
+        g.player.iframes = 0.2;
+        c.ms.forEach((m, i) => { if (m.alive) { calm(m); m.pos.x = home[i].x; m.pos.z = home[i].z; m.gcd = 9; m.hp = i === c.i ? Math.min(m.hp, 2) : m.maxHp; } });
+        while (c.i < 3 && !c.ms[c.i].alive) c.i++;
+        const t = c.ms[Math.min(c.i, 2)]; g.combat.target = t.alive ? t : null; if (t.alive) T30.contact(t, 0.7);
+      };
+      face(c.ms[0]);
+      g.trailer.orbit({ at: () => mid.set(P.x + Math.sin(b) * 0.8, P.y, P.z + Math.cos(b) * 0.8), r: 4.0, h: 1.2, yaw: b + 0.85, rate: -0.2, look: 0.95, fov: 46, k: 3 });
       await G.secs(0.3);
-    }, async action(M, { G, g }) { await T30.flurry(3.0, 0.27); } },
+    }, async action(M, { G, g }) { await T30.flurry(3.0, 0.34); } },
 
     // The horse at golden hour, galloping the lakeshore track through the hoops: the lens leads,
     // ahead and to the outside, so the lake and the hoops are behind the rider.
@@ -460,35 +494,54 @@
 
     // A perfect dodge through a Pallet Jack's charge into the counter: the slow-motion beat.
     { name: 't30-counter', hour: 12.8, dur: 3.0, async setup(M, { G, g }, T, c) {
-      T30.field(6, 'shop_blade'); T30.clean({ tells: false });
-      g.player.invuln = 0;
-      // on the Plumb Heights' dry bank, the survey tripod and the red escarpment behind (not the yard the mites use)
-      G.place(162, 156, 0);
-      const m = G.spawn('pallet', 162 + Math.sin(-1.8) * 5, 156 + Math.cos(-1.8) * 5, { level: 6, aggro: true, hpMul: 6 });
-      c.m = m; await G.settleMobs(); g.combat.target = m; face(m);
-      const b = Math.atan2(m.pos.x - g.player.pos.x, m.pos.z - g.player.pos.z);
-      g.trailer.orbit({ at: g.player, r: 4.2, h: 0.9, yaw: b + 1.25, rate: 0.06, look: 1.1, fov: 50, k: 4 });
-      await G.secs(0.3);
+      T30.field(6, 'shop_blade'); T30.clean({ tells: false, air: 0.6 });
+      // under the Plumb Heights' great plumb bob; the charge crosses the frame left to right
+      const X = 195, Z = 182, L = -PI / 2, B = L - PI / 2;
+      G.place(X, Z, B);
+      const e = def('big_pallet'), m = G.spawn(e.kind, X + Math.sin(B) * 9, Z + Math.cos(B) * 9, { level: e.level, variant: e.variant, elite: e, hpMul: 30, aggro: true });
+      c.m = m; c.L = L; await G.settleMobs(); calm(m); m.pos.x = X + Math.sin(B) * 9; m.pos.z = Z + Math.cos(B) * 9; m.vx = m.vz = 0; m.gcd = 9;
+      m.yaw = B + PI; g.combat.target = m; face(m);
+      const P = g.player.pos, y = P.y, V = P.constructor, lk = new V();
+      let k = 0;
+      g.cameraRig.startCine({ letterbox: false, fov: 50,
+        pos: () => { k = Math.min(1, k + 1 / 180); return new V(X + Math.sin(L + 0.25 * k) * 8.2, Math.max(y + 1.3, g.groundY(X + Math.sin(L + 0.25 * k) * 8.2, Z + Math.cos(L + 0.25 * k) * 8.2, 1e3) + 1.1), Z + Math.cos(L + 0.25 * k) * 8.2); },
+        look: () => lk.set(X * 0.7 + P.x * 0.3, y + 1.3, Z * 0.7 + P.z * 0.3) }, true);
+      g.player.invuln = 0; await G.frames(2);
     }, async action(M, { G, g }, T, c) {
-      const m = c.m;
-      await G.secs(0.2);
-      const a = m.attacks.slice().sort((x, y) => (y.windup ?? 0) - (x.windup ?? 0))[0];
-      force(m, a);
-      await G.until(() => m.state === 'active', 200);
-      await G.tap('dodge', 2); await G.secs(0.15); await G.tap('attack', 3); await G.secs(0.4); await G.tap('attack', 3);
+      const m = c.m, P = g.player.pos;
+      force(m, atk(m, 'ram'));
+      await G.until(() => m.state === 'active' || m.state === 'attack', 200);
+      await G.until(() => Math.hypot(m.pos.x - P.x, m.pos.z - P.z) < 4.6, 90);
+      // out of its way toward the lens, and the blade into its flank as it goes by
+      T30.steer(c.L); await G.tap('dodge', 2); await G.secs(0.3); T30.stop();
+      g.combat.target = m; face(m); await G.tap('attack', 3);
+      // the Pallet skids out just past him, and his cut takes it in the flank
+      T.pre = () => { g.combat.target = m; if (m.pos.z > 185) { m.pos.z = 185; m.vz = 0; } if (!c.done) { T30.contact(m, 1.7); if (g.combat.__hit) { c.done = 1; m.breakImmune = 0; m.forceBreak(); g.cameraRig.shake(0.6); } } };
+      await G.secs(0.4); await G.tap('attack', 3);
     } },
 
     // Meteor Drive: the pike's Overdrive, the leap and the crater, robots thrown.
     { name: 't30-meteor', hour: 14.2, dur: 3.0, async setup(M, { G, g }, T, c) {
-      T30.field(12, 'rebar_pike'); T30.clean({ tells: false });
-      G.place(46, 186, PI);
-      const k = { level: 8, aggro: true, hpMul: 8 };
-      c.a = G.spawn('pallet', 46.2, 180.6, k); G.spawn('mite', 44.0, 181.4, k); G.spawn('mite', 48.4, 181.2, k);
-      await G.settleMobs(); g.combat.target = c.a; face(c.a); g.combat.od = 100;
-      const b = Math.atan2(c.a.pos.x - g.player.pos.x, c.a.pos.z - g.player.pos.z);
-      g.trailer.orbit({ at: () => g.player.pos.clone().lerp(c.a.pos, 0.5), r: 7.2, h: 2.0, yaw: b + PI / 2 - 0.35, rate: 0.08, look: 1.0, fov: 50, k: 2 });
+      T30.field(12, 'rebar_pike'); T30.clean({ tells: false, air: 0.6 });
+      // the Pallet Docks: the crane with its container and the boat in dry dock behind
+      const X = 50.5, Z = 190.5, L = -1.07, k = { level: 8, aggro: true };
+      G.place(X, Z, 0);
+      const at = (b, r) => [X + Math.sin(b) * r, Z + Math.cos(b) * r];
+      c.ms = [['pallet', 0.1, 4.0], ['mite', -2.0, 2.9], ['mite', -2.7, 3.6]].map(([kind, b, r]) => G.spawn(kind, ...at(b, r), k));
+      await G.settleMobs(); g.combat.target = c.ms[0]; face(c.ms[0]); g.combat.od = 100;
+      // they close round him; the landing takes every one of them apart
+      const home = c.ms.map((m) => [m, m.pos.x, m.pos.z]), P = g.player.pos, mid = P.clone();
+      T.pre = () => { g.player.iframes = 0.2; for (const [m, x, z] of home) if (m.alive) { calm(m); m.pos.x = x; m.pos.z = z; m.yaw = Math.atan2(P.x - x, P.z - z); m.gcd = 9; } };
+      g.trailer.orbit({ at: () => mid, r: 7.4, h: 1.5, yaw: L, rate: 0.14, look: 1.6, fov: 54, k: 2 });
       await G.secs(0.3);
-    }, async action(M, { G, g }) { await G.secs(0.3); await G.tap('overdrive', 3); } },
+    }, async action(M, { G, g }, T, c) {
+      const P = g.player.pos, y = P.y;
+      await G.secs(0.2); await G.tap('overdrive', 3);
+      await G.until(() => P.y > y + 1.2, 60); await G.until(() => P.y < y + 0.25, 120);
+      T.pre = null;
+      for (const m of c.ms) if (m.alive) { const d = Math.hypot(m.pos.x - P.x, m.pos.z - P.z) || 1; m.takeHit({ dmg: 9999, crit: true, dirX: (m.pos.x - P.x) / d, dirZ: (m.pos.z - P.z) / d, knock: 14, heavy: true, source: 'skill', color: 0xffb060 }); }
+      g.cameraRig.shake(0.8);
+    } },
 
     // The night shift: headlamps on the wet field road, Rook in the lamp light.
     { name: 't30-night', hour: 23.4, dur: 3.0, async setup(M, { G, g }, T, c) {
@@ -506,31 +559,46 @@
 
     // Storm Hour: the beacon on the north causeway lit, rain, lightning over the ridge; Rook stands
     // under it, three-quarter to the lens.
-    { name: 't30-storm', hour: 19.4, weather: 'storm', dur: 3.0, async setup(M, { G, g }) {
+    { name: 't30-storm', hour: 19.4, weather: 'storm', dur: 3.0, async setup(M, { G, g }, T, c) {
       T30.field(9); T30.clean({ beams: true });
       g.east.lightBeacon(1, true);
-      G.place(-10.2, 155.6, 0);
-      const cam = [-7.2, 1.3, 159.6];
-      T30.faceCam(cam, 0.55);
-      g.trailer.path({ pts: [cam, [-6.8, 2.2, 159.0]], look: [[-10.6, 4.2, 150], [-10.8, 6.6, 148]], dur: 3.0, fov: 56, ease: false });
-      await G.secs(0.1);
-    }, async action(M, { G, g }) { await G.secs(0.35); g.env.strike(-30, 120); await G.secs(1.5); g.env.strike(14, 112); } },
-
-    // The supply drop: a crate off the freighter comes down beside Rook in the Crate Fields.
-    { name: 't30-drop', hour: 16.4, dur: 3.0, async setup(M, { G, g }, T, c) {
-      T30.field(3); T30.clean();
-      G.place(36, 8, 0);
-      g.state.setFlag('left_town'); await G.frames(12);
-      g.cratefall.callPass({ x: 44, z: 4 });
-      // the drop aimed at the point (a pass can carry others, elsewhere in the zone)
-      const mine = () => g.cratefall.schedule().slice().sort((a, b) => Math.hypot(a.x - 44, a.z - 4) - Math.hypot(b.x - 44, b.z - 4))[0];
-      await G.until(() => { const d = mine(); return d && d.eta < 1.6; }, 6000);
-      const d = mine(); c.d = d;
-      G.place(d.x - 3.2, d.z + 5.4, 0);
-      const gy = (x, z) => g.groundY(x, z, 1e3), cam = [d.x + 0.6, gy(d.x + 0.6, d.z + 9.6) + 1.4, d.z + 9.6];
-      T30.faceCam(cam, -0.3);
-      g.trailer.path({ pts: [cam, [d.x + 1.4, gy(d.x + 1.4, d.z + 10.4) + 1.5, d.z + 10.4]], look: [[d.x - 1, d.y + 5, d.z], [d.x - 1.2, d.y + 1.6, d.z]], dur: 3.0, fov: 54 });
+      G.place(-6.6, 148, 0);
+      const P = g.player.pos, V = P.constructor, cp = new V(), lk = new V();
+      T.pre = () => T30.steer(Math.max(-0.4, Math.min(0.4, (-6.9 - P.x) * 0.4)));
+      g.input.press('sprint');
+      await G.secs(0.5);
+      // he runs at the lens down the wet deck, whole in frame, the lit beacon standing over him
+      let h = 0;
+      g.cameraRig.startCine({ letterbox: false, fov: 60,
+        pos: () => { h = Math.min(1, h + 1 / 180); return cp.set(-8.4 - 0.8 * h, P.y + 0.7 + 0.5 * h, P.z + 4.9); },
+        look: () => lk.set(-8.3, P.y + 2.9 + 0.5 * h, P.z - 4) }, true);
       await G.frames(1);
+    }, async action(M, { G, g }) { await G.secs(0.35); g.env.strike(-30, 100); await G.secs(1.35); g.env.strike(10, 92); } },
+
+    // The Training Vault: Rook against the Vault Warden in front of its lamps, his face to the lens, and the
+    // blow that breaks it.
+    { name: 't30-warden', dur: 3.0, async setup(M, { G, g }, T, c) {
+      T30.field(14, 'arc_cutter'); T30.clean({ tells: false });
+      g.hooks.enterVault();
+      await G.until(() => g.interior === 'vault' && !g.travelling, 600);
+      await G.secs(0.5);
+      g.player.teleport(200, -54, -58, PI);
+      g.vault.startBoss();
+      await G.until(() => g.vault.stage === 'boss', 900);
+      const m = g.vault.warden; c.m = m; g.player.invuln = 900;
+      m.takeHit({ dmg: m.maxHp * 0.3, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: false, source: 'skill', color: 0xffffff }); await G.secs(1.2);
+      const x = g.vault.exam; x.lanes.length = 0; x.laneT = 99; calm(m); x.state = 'rest'; x.t = 0;
+      const mx = m.pos.x, mz = m.pos.z, hp = m.hp;
+      g.player.teleport(mx + 0.4, -54, mz + 3.2, PI); face(m); g.combat.target = m;
+      T.pre = () => { x.state = 'rest'; x.t = 0; x.laneT = 99; m.hp = hp; g.combat.target = m; if (!c.done) { calm(m); m.pos.x = mx; m.pos.z = mz; m.yaw = 0; } T30.contact(m, 1.3); };
+      const P = g.player.pos;
+      g.trailer.orbit({ at: () => P.clone().lerp(m.pos, 0.5), r: 5.8, h: 0.8, yaw: PI / 2 + 0.55, rate: -0.22, look: 1.9, fov: 56, k: 3 });
+      await G.secs(0.4);
+    }, async action(M, { G, g }, T, c) {
+      await T30.flurry(0.8, 0.4);
+      await G.tap('attack', 3); await G.until(() => g.combat.__hit, 40);
+      c.done = 1; c.m.breakImmune = 0; c.m.forceBreak(); g.cameraRig.shake(0.7);
+      await G.secs(0.5); await T30.flurry(0.8, 0.4);
     } },
 
     // Shift Boss Slag, a gate elite, broken and finished.
@@ -581,15 +649,36 @@
       await G.until(() => m.phase >= 3 && g.arena.transT <= 0.01, 900);
       await G.secs(0.5);
       calm(m); await G.frames(4);
-      g.trailer.path({ pts: [[93.5, -178.8, -116.5], [92.6, -178.7, -118.2]], look: [[78.5, -175.2, -126], [78.5, -175.0, -126.5]], dur: 3.4, fov: 58, ease: false });
-      // the beam is forced, never left to the Titan's pick, so every take has it at the same moment
+      const P = g.player.pos, V = P.constructor, cp = new V(), lk = new V(), src = new V(), F = new V();
+      g.player.teleport(80, -180, -129.5, 0); g.player.invuln = 900;
+      const tp = m.pos.clone(); g.fx.beam = () => {};
       force(m, atk(m, 'corebeam'));
-    }, async action(M, { G, g }, T, c) {
-      const m = c.m, cam = [93.2, -178.8, -117.2];
-      await G.until(() => m.state === 'active', 300);
-      T30.steer(PI / 2 + 0.2); await G.tap('dodge', 2); await G.secs(0.55); T30.stop();
-      // up from the roll he turns to the lens, three-quarter, and holds there
-      T.pre = () => T30.faceCam(cam, 0.5);
+      // Rook runs at the lens; the beam comes down behind him and rips along the floor after him, faster than
+      // he runs; he dives aside and it tears through where he was
+      let n = 0; const ON = 40, MEET = 84, OFF = 106;
+      let mx = 80, mz = 0;
+      T.pre = () => {
+        n++;
+        m.pos.x = tp.x; m.pos.z = tp.z; m.yaw = Math.atan2(80 - tp.x, 10);
+        if (n < MEET) { T30.steer(Math.max(-0.4, Math.min(0.4, (80 - P.x) * 0.4))); mx = P.x; mz = P.z; }
+        else if (n === MEET) { T30.steer(PI / 2 - 0.5); g.input.press('dodge'); }
+        else if (n === MEET + 3) g.input.release('dodge');
+        else if (n > MEET + 18) T30.steer(-0.1);
+        if (n >= ON && n < OFF) {
+          const k = (n - ON) / (MEET + 4 - ON);
+          (m.rig.sockets.muzzle ?? m.rig.sockets.core).getWorldPosition(src);
+          F.set(mx - 3.0 * (1 - Math.min(1, k)), -179.9, mz - 7.5 * Math.max(0, 1 - k) + Math.max(0, k - 1) * 7);
+          g.fx.laser(src, F, 0x7ff0ff, 1.5, true);
+          if (n % 5 === 0) { g.fx.explosion(F, k > 0.9 ? 1.7 : 1.1, 0x7ff0ff); g.cameraRig.shake(0.3); }
+          g.fx.emit(F, { count: 4, speed: [4, 11], up: 7, life: [0.25, 0.6], size: [0.05, 0.13], color: 0x9ff3ff, glow: 4, gravity: 20, stretch: 0.06 });
+        }
+      };
+      g.input.press('sprint');
+      let z = P.z;
+      g.cameraRig.startCine({ letterbox: false, fov: 62,
+        pos: () => { z = Math.max(z, P.z * 0.4 + z * 0.6); return cp.set(81.6, -179.2, z + 4.7); },
+        look: () => lk.set(80.5, -176.6, z - 4) }, true);
+      await G.frames(1);
     } },
 
     // The heroic shot: Rook square to the lens, the risen Titan behind him, its core lit.
@@ -604,19 +693,49 @@
       await G.frames(1);
     } },
 
-    // Overdrive on the broken Titan: Bladestorm at its feet, the whole Titan over it, the lens low and pushing in.
+    // The finisher: Rook leaps at the Titan and drives the Arc Cutter into its core; it reels, its light goes
+    // out and it comes down in crates behind him as the lens pulls back.
     { name: 't30-ult', dur: 3.0, async setup(M, { G, g }, T, c) {
       const m = await T30.arena('fight'); c.m = m;
-      g.player.teleport(80, -180, -128, PI);
-      await G.secs(0.8);
-      m.breakImmune = 0; m.forceBreak(); m.holdBroken && m.holdBroken(9);
-      g.combat.target = m; face(m); g.combat.od = 100;
-      await G.secs(0.5);
-      { const H = g.player.pos; let ux = m.pos.x - H.x, uz = m.pos.z - H.z; const l = Math.hypot(ux, uz); ux /= l; uz /= l;
-        const a = -1.25, dx = ux * Math.cos(a) - uz * Math.sin(a), dz = ux * Math.sin(a) + uz * Math.cos(a);
-        // low and front-quarter, eighteen metres out: Rook's spin at the Titan's feet and the whole broken Titan over it
-        g.trailer.path({ pts: [[H.x + dx * 18, -178.8, H.z + dz * 18], [H.x + dx * 16, -178.8, H.z + dz * 16]], look: [[H.x + ux * 4, -173.0, H.z + uz * 4], [H.x + ux * 4, -173.2, H.z + uz * 4]], dur: 3.0, fov: 58, ease: false }); }
-      await G.frames(1);
-    }, async action(M, { G, g }) { await G.secs(0.15); await G.tap('overdrive', 4); await G.secs(1.6); await T30.flurry(1.0); } },
+      T30.clean({ tells: false });
+      g.player.teleport(80, -180, -118, PI);
+      await G.secs(0.3);
+      m.takeHit({ dmg: m.maxHp * 0.7, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: false, source: 'skill', color: 0xffffff });
+      await G.until(() => m.phase >= 3 && g.arena.transT <= 0.01, 900);
+      await G.secs(0.6); calm(m);
+      const pl = g.player, P = pl.pos, V = P.constructor, cp = new V(), lk = new V(), K = new V(), tp = m.pos.clone();
+      T.pre = () => { calm(m); m.pos.x = tp.x; m.pos.z = tp.z; m.yaw = 0; };
+      await G.frames(40);
+      m.rig.sockets.muzzle.getWorldPosition(K); K.z += 1.1;
+      pl.invuln = 900;
+      const s = g.combat.melee.breaker, HIT = 26, LAND = 60; let n = 0;
+      const ease = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+      const PLATES = [0x565950, 0x816b4e, 0xc77a3a];
+      T.pre = () => {
+        n++; m.pos.x = tp.x; m.pos.z = tp.z; m.yaw = 0; calm(m); g.combat.target = null;
+        if (n <= LAND) {
+          // up from the floor to the core, then thrown back off it to the deck
+          let x, y, z;
+          if (n <= HIT) { const k = n / HIT; x = K.x + 0.5; z = K.z + 1.1 + 9.5 * (1 - k); y = -180 + (K.y - 1.3 + 180) * Math.sin(Math.min(1, 0.35 + 0.65 * k) * PI / 2); }
+          else { const k = (n - HIT) / (LAND - HIT); x = K.x + 0.5 + 2.2 * k; z = K.z + 1.1 + 6.6 * k; y = -180 + (K.y - 1.3 + 180) * (1 - k * k) + 1.2 * Math.sin(k * PI); }
+          P.set(x, y, z); pl.vel.set(0, 0, 0); pl.grounded = false; pl.yaw = PI; pl.root.rotation.y = PI;
+          if (n <= HIT + 16) { g.combat.swing = s; g.combat.swingHit = true; g.combat.swingT = n <= HIT ? s.holdAt * Math.min(1, n / 12) + (s.hitAt + 0.03 - s.holdAt) * ease((n - 15) / (HIT - 15)) : s.hitAt + 0.03 + (n - HIT) * 0.006; }
+        } else { T30.stop(); T30.faceCam([cp.x, cp.y, cp.z], 0.5); }
+        if (n === HIT) {
+          g.fx.explosion(K, 2.4, 0x7ff0ff); g.fx.explosion(K, 1.6, 0xffb060); g.fx.flash(K, 0x9ff3ff, 90, 26, 0.35); g.fx.ring(K, 7, 0x9ff3ff, 0.45, 2);
+          g.fx.chunks(K, 26, PLATES, 11, 0.42, undefined, 'plate'); g.cameraRig.shake(1.0);
+        }
+        // struck: rocked back on its heels, then the crates let go from the top down
+        if (n >= HIT) g.arena.poseOv = { action: 'death', t: Math.min(0.95, 0.10 + (n - HIT) * 0.0115) };
+        if (n > HIT && (n - HIT) % 11 === 0) {
+          const q = new V(tp.x + Math.sin(n) * 4, -180 + Math.max(1, 12 - (n - HIT) * 0.13), tp.z + 2);
+          g.fx.chunks(q, 8, PLATES, 6, 0.34, undefined, 'plate'); g.fx.smoke(q, 2, 1.8, 0x81786c, 0.3); g.fx.dust(new V(q.x, -179.8, tp.z + 4), 6, 2.2, 0x837967); g.cameraRig.shake(0.35);
+        }
+      };
+      let t = 0;
+      g.cameraRig.startCine({ letterbox: false, fov: 56,
+        pos: () => { t++; const k = ease((t - 14) / 84); return cp.set(K.x + 8 + 0.6 * k, K.y - 1.0 - 6.2 * k, K.z + 6.5 + 8.4 * k); },
+        look: () => { const k = ease((t - 14) / 84); return lk.set(K.x + 0.2 + 2.4 * k, K.y - 0.4 - 5.0 * Math.min(1, k * 1.5), K.z + 2.6 - 0.6 * k); } }, true);
+    } },
   );
 })();

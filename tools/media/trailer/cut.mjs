@@ -11,7 +11,7 @@
 // 15 MB for 30 s. Then a poster JPEG per file (<file>-poster.jpg, at the
 // edit's `poster` beat, default the middle of the card) and a contact sheet
 // (a frame every half second) in <frames dir>/_edit, outside the repo.
-import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { rmSync, readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -37,6 +37,25 @@ function framesOf(dir, start, n) {
   return files.slice(start, start + n).map((f) => join(d, f));
 }
 
+// One frame in a concat list. The framerate option matters: without it the demuxer stamps each JPEG at
+// 25 fps, and the 30 fps encode then drops one frame in six and shows its neighbour twice.
+const entry = (p) => `file '${p}'\noption framerate ${FPS}\nduration ${(1 / FPS).toFixed(6)}\n`;
+
+// A shot's own `grade` (an ffmpeg filter chain: curves, eq, colorbalance) is burnt into copies of the
+// frames it uses, made afresh on every cut so an old grade or an old take is never reused.
+function graded(name, files, grade) {
+  const dir = join(work, 'grade-' + name), part = dir + '.txt';
+  rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  writeFileSync(part, files.map(entry).join('') + `file '${files[files.length - 1]}'\n`);
+  ff('-f', 'concat', '-safe', '0', '-i', part, '-vf', grade, '-fps_mode', 'passthrough', '-frames:v', String(files.length),
+    '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dir, '%05d.jpg'));
+  return files.map((_, i) => {
+    const f = join(dir, String(i).padStart(5, '0') + '.jpg');
+    if (!existsSync(f)) throw new Error(`${name}: the grade made ${i} of ${files.length} frames`);
+    return f;
+  });
+}
+
 for (const eid of EDITS) {
   const e = cuts.edits[eid];
   if (!e) throw new Error('no edit ' + eid + ' in cuts.json');
@@ -52,13 +71,16 @@ for (const eid of EDITS) {
         // `card: true` is the plain card; `card: "30"` the variant shot as card30 (jobs.mjs)
         const cn = 'card' + (s.card === true ? '' : s.card);
         const src = join(FR, cn + '-' + asp), dst = join(FR, cn + '-' + asp + '-jpg');
-        if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length) {
+        // (made again when the card was shot again: an old JPEG set would silently stand in for the new take)
+        const stale = () => statSync(join(src, '00000.png')).mtimeMs > statSync(join(dst, '00000.jpg')).mtimeMs;
+        if (!existsSync(dst) || readdirSync(dst).length < readdirSync(src).length || stale()) {
           mkdirSync(dst, { recursive: true });
           ff('-i', join(src, '%05d.png'), '-q:v', '1', '-qmin', '1', '-start_number', '0', join(dst, '%05d.jpg'));
         }
         fr = framesOf(cn + '-' + asp + '-jpg', s.in || 0, n); name = cn; cardAt = seq.length + Math.floor(n / 2);
       } else {
         fr = framesOf(`${s.shot}-${asp}`, asp === 'p' ? (s.pin ?? s.in) : s.in, n); name = s.shot;
+        if (s.grade) fr = graded(`${eid}-${s.shot}-${asp}`, fr, s.grade);
       }
       log.push(`${(seq.length / FPS).toFixed(1).padStart(5)}s ${name} (${n} frames)`);
       seq.push(...fr);
@@ -66,7 +88,7 @@ for (const eid of EDITS) {
     const want = Math.round(e.beats * PER_BEAT);
     if (seq.length !== want) throw new Error(`${eid} ${asp}: ${seq.length} frames, want ${want}`);
     const lst = join(work, `${eid}-${asp}.txt`);
-    writeFileSync(lst, seq.map((p) => `file '${p}'\nduration ${(1 / FPS).toFixed(6)}\n`).join('') + `file '${seq[seq.length - 1]}'\n`);
+    writeFileSync(lst, seq.map(entry).join('') + `file '${seq[seq.length - 1]}'\n`);
     const size = asp === 'l' ? '1920:1080' : '1080:1920';
     const base = (e.file || `${cuts.name || 'trailer'}-${eid}s`) + (asp === 'l' ? '' : '-portrait');
     const out = join(OUT, base + '.mp4'), wav = join(FR, `trailer-${eid}.wav`), dur = seq.length / FPS;
