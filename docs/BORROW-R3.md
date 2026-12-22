@@ -1,52 +1,54 @@
 # Round 3: Cratefall
 
-Scored 7.0/10 as an MMO zone (evidence in `docs/REVIEW-R3.md`). Aim
-for 7 in every category; polish (6.5) and animation (6.75) are
-weakest. Keep the crate theme, the supply drop and the west courses.
+Scored 7.02 (evidence: `docs/REVIEW-R3.md`). Aim: every category at 7.
+Weakest: polish 6.50, animation 6.75. Keep the supply drops, west
+courses, Titan and one-attacker rule.
 
 ## Fix first (confirm each is still broken)
 
-1. Lock-up gate stays shut at 4 of 3.
-2. Lookouts block the bow swap they ask for.
-3. Gatecrasher: one line says north gate, the rest south.
-4. Quest-log bars read near empty.
-5. Odell's "!" floats over a bench; cuffs show holes.
-6. Banners cover panels and faces; landscape waypoint covers tracker.
-7. Snags under the Rock boardwalk, at the stable, at shop fronts.
-8. 85 HP lost unseen riding to Plumb Heights.
-9. Pulls chain across camps; leash robots at 25 m.
-10. "TEST COURSE", plaza slab, "click" on touch, summit-bell cut
-    onto a sign.
-11. Re-check vault-wave and dock-pocket stalls.
+1. Lock-up Puzzle: three weighted plates open the gate; never 4/3.
+2. Count the Holes: sword-to-scope swap works at all three lookouts.
+3. Gatecrasher: every line and pin says south gate.
+4. Quest-log bars: 2/6 draws a third, 5/5 full.
+5. Odell's nameplate and "!" sit overhead from 3 to 20 m.
+6. Banners wait for panels and talk; landscape waypoint clears tracker.
+7. The Rock: walk back from any fall in 20 s. Stable: ten rides, no
+   snag.
+8. Plumb Heights ride: find the silent 85-health loss.
+9. First camps don't chain; standing still survives 30 s; Gatecrasher
+   lasts 60 s.
+10. Replace "Test course" labels; remove the plaza's loose slab.
+11. Titan hall memory: halve 1.45 GB; no growth over three visits.
 
-## Five borrows, in order
+## Borrow
 
-1. **Close-ups to the wide-shot bar.** Odell, Ines, Brask, Voss, Pim
-   and Wren get wrapped lids, eyes on Rook, lit mouths, closed cuffs,
-   fingers and a role line. Rock at 2 m gets finer fractures. Ten
-   places hold at four headings plus a low view.
-2. **A camera that never clips.** It slides in before walls, out over
-   0.5 s. The attacker is on screen in 95 % of fight frames, the
-   Titan's core in 90 %. Forks show their next landmark; drops are
-   railed.
-3. **Weight in Rook's hands.** Three-hit chains, three starts, a
-   0.15 s finisher hold, a 3 m lunge, hit-stop 60 to 150 ms. One
-   death per robot family. First-person bow: arrow nocked, two hands,
-   under a quarter of the width.
-4. **Brasswick on the clock.** Twelve residents keep three stops a
-   day; givers work at posts. Three gestures per talk; Accept
-   in three taps. Five residents point at a freighter within 3 s.
-5. **Wear what you earn.** Plate, boots and cell, three tiers each,
-   visible at 10 m. Elites drop pieces; prices climb fifty-fold. A
-   first course clear pays at most half the band-1 piece.
+1. **Clear lens, clear road.** Camera never enters rock, beams or robots,
+   lifts uphill, frames attacker with Rook, steps back for giants. Roads
+   get rails at drops. Done: ten sampled minutes, no frame inside
+   solids; East Gate to Tallyline, Docks gate to Berth Nine to Benchmark
+   Camp, galloped nonstop both ways.
+2. **Six walls, six landmarks.** Each band's cliffs get their own cut,
+   something man-made every 25 m, and a landmark above. Finish backs.
+   Done: at 32 spots, no frame is over half bare ground or repeated
+   rock; draw cost unchanged.
+3. **Nine people, a working town.** Givers, shopkeepers and the first
+   three outpost clerks get their own head, build and gestures.
+   Lamplighter, porter and clockwinder work real rounds; crowds react to
+   drops. Done: eight of nine named from hatless silhouettes; six heads
+   turn within 3 s.
+4. **Blows with body.** Hips drive each swing; every machine family gets
+   two hit reactions and its own death. Bow: two hands, nocked arrow.
+   Done: contact visible on 8 of 10 hits.
+5. **Scrip that matters, gear that shows.** A course's first clear pays
+   300 at most. Forge, plate and boots change Rook's look; gate elites
+   drop wearables; two late town works. Done: levels 1–18, purse stays
+   between half and twice the cheapest next upgrade.
 
 ## Not this round
 
-Early difficulty, HUD toasts, phone checks.
+Message stacking, supply-crate burst.
 
-## Done means
+## Projected
 
-Each item checked in a real browser, phone portrait and desktop, from
-a fresh save, with a shot in `docs/media/`; then a fresh run to the
-ending card. Write `docs/ROUND-3.md`: each item done, partial or
-skipped, with its commit and shot.
+Graphics 7.33, world 7.50, MMO 7.25, animation 7.13, UI 7.20, polish
+7.00. Overall 7.23.
