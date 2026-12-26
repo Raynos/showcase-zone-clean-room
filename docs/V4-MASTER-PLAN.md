@@ -2,10 +2,11 @@
 
 > Written by Claude (Opus 5.6) for Jake, 2026-12-26, at `23660bf`, with an
 > independent audit of the code and art by Codex (GPT 6.3 Astra, high), which
-> then attacked the draft. The tests are in [`v4/TESTS.md`](v4/TESTS.md).
-> Status: **draft, waiting for Jake's answers (section 14)**. Nothing in it is
-> built. It replaces `AAA-PLAN.md`, `REMASTER.md` and both `NEXT.md` files as
-> the list of what to do next. Settled decisions in those files still stand.
+> then attacked the draft twice. The tests are in [`v4/TESTS.md`](v4/TESTS.md).
+> Status: **settled by Jake on 26 December (section 14), not yet built**. It runs
+> without Jake: no step waits for a playtest, a phone or an approval. It replaces
+> `AAA-PLAN.md`, `REMASTER.md` and both `NEXT.md` files as the list of what to do
+> next. Settled decisions in those files still stand.
 
 ## 1. The short version
 
@@ -16,7 +17,7 @@ in its last blind review, and polish was its lowest category at 6.50.
    Hold every new piece to counted pass marks. Then stop adding things and
    spend the last third only on polish. Over half the budget is polish.
 2. **Keep** the zone's map, the wet nights, the Titan, the supply drops, the
-   western courses and the one-attacker rule.
+   western courses and the rule that robots attack in turn.
 3. **Rebuild** daylight, the people, the hero's motion, the blows, the cliffs,
    the camera, the waypoint and the HUD's notices.
 4. **Add** a real story with voices and cutscenes, a recorded score, gear that
@@ -34,8 +35,8 @@ It would be a first. The numbers, so nobody is surprised later:
 | Best any zone has scored (Driftwood, 22 December) |  7.56 |
 | The best score any zone holds on every row        |  7.75 |
 | Every row at 8                                    |  8.00 |
-| Every row at 8, and 21 chosen rows at 9           |  8.42 |
-| Every row at 9, with the map at its cap of 8      |  8.98 |
+| Every row at 8, and 22 chosen rows at 9           |  8.46 |
+| Every row at 9                                    |  9.00 |
 
 So copying the best of the other zones cannot reach even 8. A 9 needs things
 none of them has done, polish above all: no zone has scored above 6.67 there.
@@ -45,13 +46,20 @@ V4 therefore ships in three releases, each with its own blind review:
 | Release | Mark                                 | What it proves         |
 |---------|--------------------------------------|------------------------|
 | V4.0    | No row under 8 (8.0 overall)         | Best zone so far       |
-| V4.1    | 21 rows at 9 (8.4 overall)           | The pillars are nailed |
-| V4.2    | The review prints 9.0, polish itself | The goal               |
-|         | is 9, and Jake says 9 on a phone     |                        |
+| V4.1    | 22 rows at 9 (8.46 overall)          | The pillars are nailed |
+| V4.2    | The review prints 9.0, and polish    | The goal               |
+|         | itself is 9                          |                        |
 
-The review rounds, so 8.95 prints as 9.0. A true 9.000 also needs one row at 10,
-because the map is capped at 8. Polish has its own mark so that a good average
-cannot hide a bad floor.
+The review rounds, so 8.95 prints as 9.0. Polish has its own mark so that a good
+average cannot hide a bad floor.
+
+**The map is not capped at 8.** The review capped it because that row covers a
+world map *and* a zone map, and Cratefall has only the second. V4 builds the first
+(section 10), and the review brief for Cratefall drops the cap, as Jake asked.
+
+**Two rows cannot be fully proved without a real phone:** how touch feels (U4) and
+the frame rate on the device (P6). The review leaves them as "?" and does not count
+them. V4 still holds both to the marks in 4.3 on the Simulator.
 
 The phases in section 11 pay for V4.0. V4.1 and V4.2 each get their own budget to
 design, build, freeze and judge, set from the review before them.
@@ -94,7 +102,7 @@ rounds, not proof of cause.
 | New content lowers polish         | Mossgate -0.67, Nalati -0.50         |
 | Green checks miss the real faults | Nine Dragon: 2,997 tests passed, and |
 |                                   | Jake saw towers hanging in the air   |
-| Jake must look early              | Nine Dragon's city: rejected 4 times |
+| Fresh eyes must look early        | Nine Dragon's city: rejected 4 times |
 | A phone can sink a release        | Driftwood's stability fell to 4 on   |
 |                                   | Jake's phone report                  |
 | One rich piece shames the rest    | Brasscap's "no placeholder" row fell |
@@ -210,6 +218,8 @@ in `v4/TESTS.md`.
 - Five quests give wrong directions, not one: Lid on It, Dead Freight, Glass
   Thief, Cold Line and one of the two about Plumb Line Prime.
 - Chat says the horse is for the west side only. It is not.
+- The game's own frame recorder throws away any freeze of a second or longer
+  (`src/ui/perf.ts:65`), so its reports can look smooth when the game was not.
 - The loading screen's list of places leaves out Arc Field.
 - Some sounds start only when the screen shows certain English words
   (`src/core/audio/director-content.ts`). Rewriting the script would silence
@@ -235,8 +245,8 @@ its mark by 28 points and shipped anyway; reviewers named it.
 |           | every main quest, no stop over 5 s        |                 |
 | Roused    | Standing still in band 1 survives 30 s    | Down in 18 s    |
 | Bite      | Mashing one first camp costs 15-30%       | 9 HP in 22 kills|
-| Bosses    | 4 of 5 new players win within 3 tries and | Gatecrasher fell|
-|           | can say what beat it                      | in 24 s         |
+| Bosses    | 4 of 5 fresh agents win within 3 tries    | Gatecrasher fell|
+|           | and can say what beat it                  | in 24 s         |
 | Hits      | Contact seen on 8 of 10, for each weapon  | Not measured    |
 | Screen    | Danger at once; news one line at a time   | Notices stack   |
 | Talking   | Quest accepted within 3 taps, no waiting  | About 8 taps    |
@@ -247,9 +257,11 @@ its mark by 28 points and shipped anyway; reviewers named it.
 |           | and none has a serious fault              |                 |
 | Drawing   | 280 draws, 900k triangles, worst view     | 251 and 1.40M   |
 | Memory    | 0.72 GB in the Titan hall; no growth      | 1.45 GB         |
-| Phone     | 60 fps for 30 warm minutes, no crash, no  | Never run       |
-|           | hidden drop in picture quality            |                 |
-| Whole run | Two people, fresh save to end card, no    | Never done      |
+| Phone     | iPhone 17 Pro Simulator: 30 minutes, no   | Never run       |
+|           | crash, no reload, no freeze over 0.1 s    |                 |
+| Slow phone| Chrome slowed to a quarter speed still    | Never run       |
+|           | holds 60 fps                              |                 |
+| Whole run | Two full runs, fresh save to end card, no | Never done      |
 |           | boost, one final build                    |                 |
 
 The five borrows in `BORROW-R3.md` are all in, with their own marks. V4 also takes
@@ -263,16 +275,18 @@ burst.
 | The stranger          | A fresh agent plays each finished build from New  |
 |                       | for 30 minutes, seeing only the screen. It was the|
 |                       | best finder in Signal Dunes and Brasscap          |
-| Five real people      | An hour each on a phone, no help, after Phase 2   |
-|                       | and before release. Two are new to action games   |
+| Five strangers        | Five fresh agents, an hour each, after Phase 2 and|
+|                       | before release. Told nothing. Two play badly on   |
+|                       | purpose: slow, lost, mashing                      |
 | The marker walker     | Walks only where the screen points. It found a    |
 |                       | flipping marker Driftwood's bots had missed       |
 | Random clips          | Ten-second clips from random moments, not staged  |
 | Sweeps                | Hidden solids, open drops, ledges, holes          |
 | The code reader       | Codex reads for locks and lies. In Driftwood it   |
 |                       | found two quest locks no playthrough had          |
-| Jake's two minutes    | Jake plays the first 120 seconds of each release  |
-|                       | on a phone, before anything else is built on it   |
+| The blind judge       | Never saw the project. Compares our clips with the|
+|                       | best zones' clips, names hidden, and says which is|
+|                       | better and why                                    |
 
 Rules, each learned the hard way in another room:
 
@@ -282,9 +296,38 @@ Rules, each learned the hard way in another room:
   the reviewer was stranded on the next one.
 - **Whoever built it does not pass it.** An in-house critic who watches fixes
   land marks high: Mossgate's by about 0.7, Sky Reach's by 0.4.
+- **Judges are tested first**, on a hidden set with faults planted in it: a camera
+  in a wall, a late blow, a dead light, a lost marker. They must catch every serious
+  one, pick the same winner when the order is swapped, and call two identical clips a
+  tie. Failed tries are kept on file. If no judge passes, that gate stays open.
+- **Like is compared with like:** an opening with an opening, a late fight with a late
+  fight. Every district is judged on its own, its worst stretch included.
 - **One fault list**, `docs/v4/FAULTS.md`: fault, place, cause, owner, and who
   failed to reproduce it. "Fixed, not checked" counts as open.
 - **No art starts in a place while a fix-first fault there is open.**
+
+### 4.5 What it is tested on
+
+| Machine                  | What it proves                                 |
+|--------------------------|------------------------------------------------|
+| iPhone 17 Pro Simulator  | Real iOS Safari: layout, notch, touch targets, |
+|                          | turning, sound start, memory, crashes, install |
+| Headless WebKit          | The same engine, fast enough for every change  |
+| Headless Chrome          | Bots, sweeps, video, full runs, slowed-down CPU|
+
+**First reading, 26 December.** Today's code loads and runs in Safari on the
+iPhone 17 Pro Simulator. Standing in town, the page peaked at 982 MB while loading
+and settled at 456 MB. One run, on the development server; nobody has yet played it
+there.
+
+**Phase 0 must prove it can drive the Simulator**, not just look at it: two touches
+at once, turning, installing, closing and coming back, in Safari and in the installed
+game. Until that works, the tests that need it stay open.
+
+**What none of them can prove.** The Simulator draws with this Mac's graphics chip,
+so its frame rate is not a phone's. We hold hard limits instead: draws, triangles,
+pixels, memory and time per frame on a slowed-down machine, each with room to
+spare. Heat, battery and the feel of glass stay unproven, and every report says so.
 
 ## 5. Graphics
 
@@ -314,8 +357,13 @@ In order of what a player would notice:
    accent for each band at noon, dusk, night and storm. This is Driftwood's
    method; its "places look distinct" row went to 9.
 2. **Six walls, six landmarks.** Each band's cliffs get their own cut and rock,
-   something man-made every 25 m, and a landmark above the rim. Shape goes in
-   the mesh, not in a shader. Start with one cliff, as a test.
+   something man-made every 25 m, and a landmark above the rim. The man-made things
+   are the story: stacks of crates and beams the robots have wedged against the
+   rock. Shape goes in the mesh, not in a shader. Start with one cliff, as a test.
+   **The crack** goes in the limestone cliff north-west of Brasswick. I checked it in
+   today's game: it stands clear above the armoury roof from two spots in the square.
+   The old quarry in the east cannot be used, because the blast wall hides it. The
+   cliff is at least 270 m off, so the crack has to be metres wide to show on a phone.
 3. **Ground worth looking at.** Path edges, ruts, stones, seed heads and spilt
    cargo in the lower third of the phone's picture, thinning with distance.
 4. **Backs and undersides.** Signs, courses, bridges and the pocket under the
@@ -338,7 +386,7 @@ material, never colour. New rock and rails never add a ledge you can reach.
 ### 5.3 People, hero and motion
 
 - **Method test first.** Odell is rebuilt two ways and judged blind, in
-  conversation, on a phone:
+  conversation, at phone size:
   - Driftwood's: a Blender kit with the face drawn by the shader. It earned a 9
     for a whole cast at about 9,000 triangles a hero.
   - Nine Dragon's: free realistic heads with painted skin. Judges called its
@@ -379,7 +427,8 @@ itself (6 of 10).
 - **The camera.** In portrait it holds hero and attacker together, and the
   Titan's striking limb stays in frame.
 - **The bite.** The first camps cost a careless player 15 to 30% of health.
-  Gatecrasher lasts about 60 s. Two attackers at most, outdoors.
+  Gatecrasher lasts about 60 s. One attacker at a time in the first camps, two at
+  most after that.
 - **Bosses in five words.** Jake's rule from Brasscap: if you can't say the five
   words, the fight isn't designed yet. Drafts to argue with:
 
@@ -392,14 +441,31 @@ itself (6 of 10).
 | Vault Warden    | Answer the exam it sets          |
 | Old Reliable    | Get behind the riveted front     |
 | Foreman Unit 7  | Beat the whistle or pay          |
-| Crate Titan     | Punish the fist, reach 412       |
+| Crate Titan     | Set props, free its arms         |
 
   The three night elites and the two side-dungeon bosses get theirs in Phase 3.
+- **The Titan changes most.** Today it chases you, aims a beam and falls apart in
+  triumph, which would call the story a lie. The hall, the robot, the three phases and
+  the ways to punish it stay. What they mean changes. It never leaves its place, and
+  the danger is the load slipping:
+
+| Phase        | You do                            | What takes the weight   |
+|--------------|-----------------------------------|-------------------------|
+| Stacked      | Dodge the slipping ram, then break| The town's left jack.   |
+|              | the grip of the planted fist      | That arm goes slack     |
+| Unpacked     | Dodge falling crates, send the lit| The right jack. The     |
+|              | pylon's power to the right jack   | other arm goes slack    |
+| Core Exposed | Get the crew clear, dodge the     | The town's props. It    |
+|              | steam, and vent the core          | lets go last            |
+
+  Damage alone never ends a phase, the load is never left hanging, and an arm that has
+  let go never strikes again. Later repeats of the fight are a drill on a test rig.
 - **Packs.** Each band's robots pose a different problem, and the early camps mix
   two behaviours instead of repeating one.
 - **Proof.** Two bots play each boss: one mashes, one answers the tells. The
   answering bot wins and the masher loses. A fair bot wins within three tries.
-  Then a person tries it, because bots win with the camera inside the boss.
+  Then a stranger who sees only the screen tries it, because bots win with the
+  camera inside the boss.
 - **Easy, normal and hard**, by changing warning time and damage, never by
   adding health.
 
@@ -428,93 +494,126 @@ quests and a 9 for their signature idea. They share a shape: about thirteen
 quests, one theme, a first scene the last one answers, and a high point in every
 quest.
 
-### 7.2 Three pitches for Jake to choose from
+### 7.2 Last Shift
 
-**A. The Missing Crate (my pick).** *Nothing sent to you is ever really lost.*
+*It was never attacking. It was holding on.* Jake's pick, 26 December.
 
-Rook comes to Brasswick to be the yard's new dispatcher, the person who says
-where things go. The post has been empty for a year. Tally has four hundred and
-twelve crates on the list and four hundred and eleven in the yard.
+**What happened.** The cliff over Brasswick, the north face, stands on old quarry
+galleries that run under the whole east yard. A year ago they began to give way, with
+the last crew still below. **Brask** gave the machines one order, "Hold until
+relieved", and got everybody out. Then Brask signed a false all-clear, so the docks
+could open again. Nobody ever went back down.
 
-The robots never went mad. They are still on shift. A year ago a delivery run
-rammed a crowded gate. **Brask** shut the gate to save people, and that cut the
-line that carries orders. The robots are still following the last one, which
-**Ines** wrote: keep delivering until somebody signs. Nobody can. So they keep
-trying, and they ram whatever is in the way.
+**What the town believes.** A season ago the robots slipped their leash and went mad.
+In truth that is when they ran out of their own timber and started taking the town's.
+Brask has guessed, and says nothing, because saying it means owning up to the
+all-clear. **Ines** built the machines and cannot see why they would turn.
 
-Crate 412 is the dispatch crate, the machine that signs for deliveries. The Titan
-swallowed it, and it has been stacking undelivered freight on itself ever since.
-To end the shift, Rook has to get to 412 and sign.
+**What is true.** They are propping up the galleries with everything they can carry.
+Take a crate back and you are taking a prop away, so they fight you for it. Each
+machine on a gate holds up one gallery. The Titan stands in the hall where they all
+meet, with both hands on the jacks that hold the roof. It has not moved in a year.
 
-In the first scene a mite dies at the shut gate, holding a parcel for Odell. In
-the last, the gate opens, and the robots walk in quietly with everyone's parcels.
-Crate 412 prints the name of whoever signed for them all: Rook.
+**Who Rook is.** The yard missed its yearly inspection, so the freight company sent
+someone. Rook's papers say one word: RELIEF. Odell takes it to mean a spare pair of
+hands. So does the player.
 
-**B. The Examiner.** *Nobody is ready. You go anyway.*
-The yard certifies people, and its last crew was signed off too early. Each
-elite is an exam somebody failed. Odell knows whose signature is on the forms.
+**The turn.** Break a gate machine and its gallery slips. The ground shakes, and a
+crack in the north face grows where the whole square can see it. By the storm a
+sharp player has guessed. The Vault tells them the rest: who gave the order, who hid
+it, and that the word on Rook's papers is the one the machines are waiting for. So
+the second half is not "what are they doing?" but "can we take over in time?"
 
-**C. Last Shift.** *It was never attacking. It was holding on.*
-The old crew's machines have kept something standing for a year. Each gate you
-open weakens it. The Titan is holding the quarry wall off the town, and the
-last fight costs something.
+**How a machine is relieved.** Three steps, on one page in the Vault's log. Rook is
+certified there, and may relieve one machine at a time, face to face. Then the yard's
+line is mended, so that every machine can hear. Then a whole crew is certified, and
+can take the hall.
 
-Why A: Codex and I each wrote a story without seeing the other's, and both
-landed on the same idea, a last order nobody cancelled. This version joins them,
-with the holes Codex then found in it closed. It turns "break N robots" into
-"whose parcel is this?", and it uses the zone's name, its robots, its supply drops
-and its Titan as one idea.
+**What it costs.** The Titan cannot let go by itself. Rook frees one arm at a time
+while the town's props take the load. It holds the last piece until everyone is
+clear, and it does not get up. Its heart goes into the tower clock, which has not
+struck for a year, and strikes the end of the shift.
 
-If Jake picks B or C, the list below is written again and costed again.
+**The first scene answered.** In the first minute a mite with a crooked stamp steals
+crate 412 from the square. In the last, the same mite walks back in, sets it down
+where it was, and stops.
 
-### 7.3 The shape, if it is A
+It fits lines already in the game: Tally's "Four hundred and twelve crates. Four
+hundred and eleven", Old Reliable, who "has never missed a shift", and the Titan,
+which began as "one crate that would not stay stacked". Lines that would spoil it,
+in chat, tips and small talk, are changed in the same pass.
+
+### 7.3 The shape
 
 Thirteen main quests, built from the best of today's main and side quests, passing
-through all six bands. At most three are kill counts. A parcel is carried home at
-most four times, so the joke does not wear out.
+through all six bands. At most three are kill counts. In each, the player does
+something, and something later is different because of it.
 
-| #  | Quest               | High point                               |
-|----|---------------------|------------------------------------------|
-| 1  | First Day           | A mite dies at the shut gate, holding a  |
-|    |                     | parcel for Odell                         |
-| 2  | Four Hundred and    | Tally's count is one short. Granny       |
-|    | Twelve              | Solder opens a year-old parcel           |
-| 3  | The Gatecrasher     | Its shell opens: the town's winter coats |
-| 4  | Big Pallet          | The dock lights a berth, and a ship that |
-|    |                     | has waited a year answers                |
-| 5  | Look Up             | Through Prime's lens: every robot is on  |
-|    |                     | a delivery round                         |
-| 6  | Storm Hour          | At the fourth beacon every robot stops   |
-|    |                     | and turns to face the town               |
-| 7  | Hot Work            | Slag punches a time card, and a whole    |
-|    |                     | line goes quiet. They *can* be stopped   |
-| 8  | The Training Vault  | The last order, and who cut the line.    |
-|    |                     | Rook chooses: mend the gate or the line  |
-| 9  | Old Reliable        | It held the gate up so people could get  |
-|    |                     | out. Brask comes to say goodbye          |
-| 10 | Grounded            | The mended line carries its first word   |
-|    |                     | in a year                                |
-| 11 | The Gauntlet        | The people you helped hold the gates,    |
-|    |                     | placed by your choice in quest 8         |
-| 12 | Middle Management   | Foreman 7 stacks the last crate          |
-| 13 | Cratefall           | The Titan falls. Rook signs. The robots  |
-|    |                     | bring everyone's parcels home            |
+| #  | Quest             | What you do, and what it changes           |
+|----|-------------------|--------------------------------------------|
+| 1  | First Day         | Follow the mite with crate 412 out of the  |
+|    |                   | gate. It runs from you, not at you         |
+| 2  | Four Hundred and  | Find Tally's crates, unopened and stacked  |
+|    | Eleven            | square under a sagging gallery roof        |
+| 3  | The Gatecrasher   | Beat it. The ground shakes, and the crack  |
+|    |                   | appears over the town                      |
+| 4  | Big Pallet        | A disused span drops with Hob on it. Get   |
+|    |                   | Hob off, and wedge what is left            |
+| 5  | Look Up           | Turn Prime's lens where it was looking: at |
+|    |                   | the crack. It shows what slips next        |
+| 6  | Storm Hour        | Light the fourth beacon. Every robot stops |
+|    |                   | fighting and leans on the rock             |
+| 7  | Hot Work          | Slag's heat keeps a jack alive. Rig a      |
+|    |                   | bypass first. The first one done right     |
+| 8  | The Training Vault| Pass the exam and read the log. Brask owns |
+|    |                   | up, and loses the captain's badge          |
+| 9  | Old Reliable      | Set the props, then beat it. Brask tells it|
+|    |                   | the crew got out. No tremor this time      |
+| 10 | Grounded          | Mend the line. The yard hears a voice for  |
+|    |                   | the first time in a year                   |
+| 11 | The Gauntlet      | Qualify a crew under load. Hob is in it,   |
+|    |                   | with the wedge from quest 4                |
+| 12 | Middle Management | Foreman's board says one person is still   |
+|    |                   | below. It is Brask's tag, never hung up    |
+| 13 | Cratefall         | Free the Titan. The north face holds       |
 
-After it: a night of dancing in the square, and Tally closes the book. The town
-stays changed. The tower clock is mended in five steps the player pays for. If it
-is not mended yet, the shift bell is rung by hand, and the clock gets its moment
-later. Fights after the ending are training runs and strays, and the text says so.
+After it: a night of dancing in the square. The crack is braced with the town's own
+timber, and Tally's book balances. The clock's strike is mended in five steps the
+player pays for. If they are not all paid, the bell is rung by hand and the heart
+waits for the clock. The party is not repeated.
 
-**Four things the code needs first**
+**The crack has six looks:** whole, a hairline (3), longer (4), open (6), first props
+(9) and braced (13). It changes only when something really slips or is really held.
+
+**Holes a player would find, and the answers**
+
+- *Why break robots by the hundred if they are heroes?* The yard's workshop rebuilds
+  them every night. Beating one costs it a shift, not a life. After the Vault the
+  town's crew props each place you clear, and the job boards say "relieve".
+- *What about the machines with names?* Each is relieved once, for good. The workshop
+  sends a marked stand-in to its post at once, so any job or bounty that still needs
+  one can be finished. A stand-in never repeats the story or its first reward.
+- *Why does Foreman refuse?* Its board counts one person still underground, so it
+  will not let anyone take the roof. Beat it, and Brask hangs up the tag.
+- *Who is in danger at the end?* The town's crew, who go down to set the props.
+- *Why did nobody look?* Only the galleries are shut, on Brask's word. The camps, the
+  docks and the road above them carry on as they do today.
+- *What are the fights after the ending?* Drills. The text says so.
+
+**Five things the code needs first**
 
 - **Old saves.** Loading today throws away any quest it does not know
-  (`src/systems/state.ts:213`). Each of the 38 quests is mapped to the new story
-  by meaning. Nobody loses a reward or plays the ending twice.
+  (`src/systems/state.ts:213`). Phase 1 starts by writing one table of all 38 quests,
+  with every door, key, item and reward, and where each goes in the new story. Nobody
+  loses a reward or plays the ending twice.
 - **Foreman before the Titan.** Today the Gauntlet alone opens the Titan's gate
   (`src/world/east.ts:277`), so Foreman can be skipped. New players need both.
   Anyone already let in stays in.
-- **Order.** Storm Hour waits on a quest that is not in the thirteen, and elites
-  can be beaten early. Each step says what it needs and what counts already.
+- **Order.** Storm Hour waits on a quest that is not in the thirteen, and the level 10
+  road lets a player reach Slag and Old Reliable early. Going early still pays. It
+  never triggers a slip, a relief or a scene before its turn.
+- **One heart.** The Titan's heart can be sold today, and other rewards hand out more.
+  The story gets a single heart that cannot be sold; the rest are renamed.
 - **Pace.** The road to level 20 is about six and a half hours and 1,550 fights
   for a player. The story is spread along it, never stacked at the ends.
 
@@ -522,18 +621,24 @@ later. Fights after the ending are training runs and strays, and the text says s
 plain text and today's art before a second scene is built or a line recorded.
 
 **Side quests** keep their verbs (scope, escort, sabotage, climb), and the best
-of them get a parcel and an owner. The two dungeons join the story as the oldest
-undelivered freight.
+of them show one more thing the machines are holding up. They stay playable at every
+point in the story: Berth Nine keeps working, and Slag's furnace is not the one the
+foundry jobs use. The two dungeons join in. The hoist in the High Workings is pinned
+before its boss is fought, and Old Barnacle has jammed itself into a broken sluice,
+so a new one goes in first.
 
 **Writing rules.** Two or three short lines, then something to do. Say it or
 show it, never both. Never explain twice. People sound different: Tally counts,
 Brask gives orders, Ines corrects.
 
-**The test:** four of five strangers who finish it can say why the robots would not
-stop, what they chose and what it changed, and name one person they liked.
+**The test:** separate groups of strangers stop after quests 4, 6 and 8 and at the
+end. They are asked only what happened and what they would do next. Guessing early is
+fine. Four of five must see the danger by quest 6, explain Rook's new job after quest
+8, and at the end connect the crate, the crack, the Titan, the papers and Brask, and
+name someone they liked and why.
 
-**Before anything final is built:** the whole script is read by a stranger for holes,
-fixed, and read again. Jake approves the one-page story, not the script.
+**Before anything final is built,** the whole script passes that same test as plain
+text, with one group that skips every scene.
 
 ## 8. Cutscenes and dialogue
 
@@ -549,64 +654,68 @@ taking: shots timed from the voice recordings, and shots laid by hand.
 
 **Twelve scenes, two and a half minutes in all.** Most run 7 to 14 s. Something
 moves in the first two seconds. Hold to skip; a scene never repeats after a death,
-and skipping it changes nothing in the world. Today's gate, summit and discovery
-shots are each kept, replaced or cut, so forced watching on the main road stays
-under three minutes.
+and skipping it changes nothing in the world. Today's gate shots go: five of them at
+7.4 s each would push forced watching on the main road past three minutes, which is
+the limit for everything together.
 
 | Scene                                      | Length |
 |--------------------------------------------|-------:|
-| Arrival over Brasswick                     |   12 s |
-| The parcel at the gate                     |    8 s |
-| Gatecrasher unpacks                        |    7 s |
-| The berth lights                           |    9 s |
-| Every robot turns                          |   14 s |
+| Arrival, with the north face over the town |   12 s |
+| A mite steals crate 412                    |    8 s |
+| The first crack                            |    7 s |
+| The span drops, with Hob on it             |    9 s |
+| Every robot leans on the rock              |   14 s |
 | The Warden wakes                           |    7 s |
-| The last order, and two names on it        |   12 s |
-| Goodbye to Old Reliable                    |   14 s |
-| Foreman stacks the last crate              |    9 s |
-| The Titan stands up                        |   12 s |
-| The Titan falls, and Rook signs            |   20 s |
-| The parcels come home, and the dancing     |   25 s |
+| Hold until relieved                        |   12 s |
+| Brask and Old Reliable                     |   14 s |
+| Foreman calls them all in                  |    9 s |
+| The Titan, holding up the roof             |   12 s |
+| The Titan lets go                          |   20 s |
+| Crate 412 comes back, and the dancing      |   25 s |
 
 **Dialogue.** The lens cuts to whoever speaks. Face and hands stay clear of the
 text in portrait. Hands follow the line: a nod, a shrug, a point. The hero is
 whole in the picture or not in it. A quest is accepted within three taps.
 
-**Voices.** One scene is voiced first, in Phase 0. If it makes the game better,
-every main quest and scene follows, in English. Robots only chirp, except
-Foreman's whistle and the Titan. Driftwood and Brasscap made
-their voices on a local machine, so the tools exist. Two cautions: nobody has
-judged either finished mix, and one of the two voice models needs a credit and
-has a revenue limit. Jake hears three voices before the rest are made.
+**Voices.** The main quests and scenes are voiced, in English, because Jake asked for
+dialogue like those zones have. One scene is tried first, in Phase 0, with three
+voices each. A line ships only if it passes the checks in section 9; one that fails
+stays as text. Robots never use words: they chirp, Foreman has a whistle and the
+Titan groans. Driftwood and Brasscap made their voices on a local machine, so the
+tools exist. One of the two voice models has a revenue limit, so it is not used.
 
-**Check:** a contact sheet of every scene in portrait, landscape and desktop,
-and a test that the named faces are in frame. Brasscap's faults sat in the shots
-nobody tested.
+**Check:** every scene is watched in motion in portrait, landscape and desktop, and a
+test follows the named faces, the hands and the text through all of it. Brasscap's
+faults sat in the shots nobody tested.
 
 ## 9. Sound and music
 
 Today every sound is synthesised in code: 481 effects, 46 loops and 17 music
 states. The engine under them is good: warnings are protected, and the loudest
 test did not clip. Coverage scores an 8. The project's own notes say nobody has ever
-listened to it, and a 9 needs Jake's ear.
+listened to it. **Nobody will for V4 either, so this is its least certain part.** I
+cannot hear. What can be measured is measured, and the rest is said plainly. Phase 0
+also looks for a model that can listen and judge, tested like any other judge.
 
-1. **Listen first.** A page with ten sounds, today's beside a recorded or
-   generated version. Jake picks without knowing which is which. What wins
-   stays. I expect code to keep the buttons, warnings and electrics, and lose
-   wood, metal, footsteps and the score.
+1. **Choose by measurement.** Ten sounds are made two ways, today's and a recorded
+   or generated one, and compared on weight, attack, clutter and how well each one
+   survives a phone speaker. I expect code to keep the buttons, warnings and
+   electrics, and lose wood, metal, footsteps and the score.
+
 2. **Score.** Orchestra with the yard in it: anvils, low brass, snare. Eleven
    loops of 45 to 60 s (town, west, low bands, high bands, vault, three elites,
    Titan, storm, night), each with a calm and a tense layer, and eight short
-   stings. One four-note tune runs through the title, the gate, the Titan and
-   the ending. When the Titan falls the music stops, and you hear the yard go
-   quiet. Today band music always wins over storm and night; those become layers on
-   top of it.
+   stings. One four-note tune, the shift bell, runs through the title, the gates
+   and the Titan, and is finished at the end by the clock or the hand bell. When the
+   Titan lets go the music stops, and you hear the rock settle. Today band music always wins over
+   storm and night; those become layers on top of it.
 3. **Weight.** Metal on metal, wood breaking, hydraulic feet, footsteps by
    surface. The hit is where the game most needs recorded weight.
 4. **Place.** Each band has its own bed. Lamps buzz at night, and the town goes
    quiet when a drop falls.
 5. **Mix.** Warnings are never masked. Music steps back for a voice. Loudness is
-   set by measurement, then by ear on a phone speaker.
+   measured, on a model of a phone speaker too. Every voice line is turned back into
+   text by a machine, and must come out as the line that was written.
 
 **Download.** The build is 46 MB today against a target of about 50. Sound adds
 12 to 15 MB, so the ceiling rises to 65 MB. What loads before the town is
@@ -625,12 +734,19 @@ The seven-button rule and the settled layouts stay. What changes:
   thumbs. One line of text, never two.
 - **Minimap:** north, your heading, the route's next corner, red foes, and an
   up or down tick for height. It never hides when needed.
-- **Map:** the walkable route drawn on it with its length, search, place cards
-  and travel, and labels that do not pile up over the plaza. The review caps a
-  single zone's map at 8, so stop there.
+- **Zone map:** redrawn, not patched. It opens on the whole zone. The walkable
+  route is drawn on it with its length and climb, indoors and up stairs too. Places
+  have cards with a picture, what is there and what is left to do. Labels never pile
+  up, locked roads say what opens them, and every place you can travel to is one tap.
+  The crack and the town's props are drawn as they change.
+- **World map:** new, and it does a job. Zoom out and Brasswick sits in its country:
+  the sea and the freighter's route, the railway, the towns waiting on their freight.
+  Pick a shipment and see where it is stuck. Zoom in, and the same route leads to the
+  berth, mast or repair that frees it. Lines reopen after the ending. Places outside
+  the zone are marked as places you cannot visit.
 - **Quest log:** true bars, now, where, and who.
-- **Bag and character:** Rook turning in 3D and wearing what you choose, with
-  each item compared before you buy.
+- **Bag and character:** Rook in 3D, wearing what you choose, with each item
+  compared before you buy.
 - **Desktop:** larger icons and chat text, and chat folded by default.
 - **One hand of design:** signs, panels, crate labels and buttons share the same
   brass, paper and lettering.
@@ -659,27 +775,25 @@ nothing in them is new content.
 
 ### Phase 0: know where we stand (5%)
 
-- **The phone, first.** Today's build on Jake's phone, warm: frame rate, heat,
-  memory, thumbs, and three trips to the Titan. It sets what each new thing may
-  cost. If the world as it stands cannot hold 60, it gets cheaper before anything
-  gets prettier.
+- **The machines in 4.5, first.** The Simulator, WebKit and a slowed-down Chrome all
+  play today's build: memory, layout, touch, and three trips to the Titan. That sets
+  what each new thing may cost. If the world as it stands is over budget, it gets
+  cheaper before anything gets prettier.
 - A fresh blind review of today's build, because the scoring models changed on
   25 December and V4's gain needs a new starting mark.
-- The checks, each catching a real fault.
-- Small throwaway tests on that phone, riskiest first: Odell rebuilt two ways, in
-  motion; one cliff; one daylight view; one fight with one mite, sword and bow;
-  one voiced scene.
-- The one-page story.
+- The checks, each catching a real fault, and the judges, each tested.
+- Small throwaway tests, riskiest first: Odell rebuilt two ways, in motion; one
+  cliff; one daylight view; one fight with one mite, sword and bow; one voiced scene.
 
-**Gate:** the phone is measured and has room, Jake has seen the tests on it, and
-Jake has picked a story.
+**Gate:** today's build is measured and has room to grow, and blind judges prefer the
+new version in each test. A test that loses twice changes its method.
 
 ### Phase 1: solid (20%)
 
 - The systems in 4.1 first, then the eleven fixes through them, then the audit's
   faults. No new content and no new art.
-- What the story needs from the code: saves, gates, order, and sounds that no
-  longer listen for English words.
+- What the story needs from the code: the quest table, saves, gates, order, and
+  sounds that no longer listen for English words.
 - One bot run from level 1 to 20 with no boost, to find where the middle drags.
 
 **Gate:** every test due in Phase 1 is green, and a stranger plays 30 minutes
@@ -691,16 +805,18 @@ without getting stuck.
 - Then the opening at final quality in everything: arrival, Brasswick, the shop,
   Crate Fields, Tally, one supply drop, one western course, Gatecrasher and the
   first sight of the Docks.
-- Beside it, rough proofs of the hard late cases: the Titan's camera, a full
-  late-game HUD, and the last conversation.
+- Beside it, rough proofs of the hard late cases: the Titan's hall with its jacks and
+  its new fight, seen from the player's camera; a full late-game HUD; and the last
+  conversation.
 
-**Gate:** Jake plays it on the phone and says it is a 9. A blind reviewer gives its
-rows 8 or more and its polish 9. The phone budget holds. If the answer is no, the
-approach changes here, while it is still cheap.
+**Gate:** three things, and no one of them is enough alone. Two blind reviewers give
+its rows 8 or more and its polish 9. Blind judges, names hidden, pick it over
+Driftwood's and Brasscap's openings. Five strangers finish it without getting stuck.
+If any fails, the approach changes here, while it is still cheap.
 
 **Then count the cost.** What the opening took is the price of a district. If the
 rest does not fit in Phase 3 at that price, cut from the list in section 13
-straight away, or move the date.
+straight away.
 
 ### Phase 3: the rest of the zone (25%)
 
@@ -718,14 +834,14 @@ Nothing is added. Every place is walked, ridden and fought through against the
 fault list, by somebody who did not build it. The town and the Titan are done
 twice. Every scene, reward and boss death is interrupted halfway and reloaded.
 
-**Gate:** every test is green on one build; two people finish it unboosted from a
-fresh save on that build, both on a phone; Jake has listened to it.
+**Gate:** every test is green on one build. Five strangers finish it from a fresh
+save on that build, at least two with no boost, and one of those in the Simulator.
 
 ### Phase 5: judge and fix (10%)
 
 A blind review by two new reviewers who see only the game and the rubric. A fix
 round on what they name. **Then the fixed build is scored again,** because that is
-the one that ships.
+the one that ships. Every test and both unboosted runs are repeated on it too.
 
 ## 12. The 56 rows
 
@@ -737,10 +853,13 @@ Each row's target, test and phase is in `v4/TESTS.md`. In short:
 | World     | 7.42 | 8.00 | 8.33 | Dungeons, quests, bosses, idea |
 | MMO       | 7.17 | 8.00 | 8.17 | The town, the fight            |
 | Animation | 6.75 | 8.00 | 8.50 | Rook, blows, robots, people    |
-| Interface | 7.10 | 8.00 | 8.27 | Title, loading, the marker     |
-| Polish    | 6.50 | 8.00 | 8.57 | No leftovers, no faults, no    |
+| Interface | 7.10 | 8.00 | 8.40 | Title, loading, marker, map    |
+| Polish    | 6.50 | 8.00 | 8.67 | No leftovers, no faults, no    |
 |           |      |      |      | crashes, a full clean run      |
-| Overall   | 7.02 | 8.00 | 8.42 | 21 rows                        |
+| Overall   | 7.02 | 8.00 | 8.46 | 22 rows                        |
+
+Touch on a phone (U4) and frame rate on a phone (P6) are left out of every average, as
+the review does, because neither can be scored without a real phone.
 
 `BORROW-R3.md` estimates 7.21 when all of it is done. That is where V4 starts from,
 not where it aims.
@@ -761,17 +880,23 @@ not where it aims.
 - **Two tries, then change the method.** A fault named three times gets its cause
   found in code before anyone tries again.
 - **Small steps on `main`,** each one playable, with unfinished parts hidden.
-- **Jake is asked with something to play**, never with a wall of text.
+- **Nothing waits for Jake.** Gates are passed by tests, blind judges and
+  strangers. Decisions this plan does not settle are made, written down in
+  `docs/v4/DECISIONS.md` with the reason, and can be undone. If Jake does look and
+  says something, it goes to the top of the list.
+- **A gate that fails three times** is not talked round. The lead stops that lane,
+  finds the cause, and cuts or redesigns.
 
 ### Where Codex and I differ
 
 | Topic            | Codex says            | This plan                       |
 |------------------|-----------------------|---------------------------------|
 | Polish share     | 45%                   | 55%: Jake asked for triple      |
-| Voices           | A few lines only      | One scene, then decide          |
+| Voices           | Text, if nobody can   | Main story voiced: Jake asked.  |
+|                  | hear them             | A line that fails stays text    |
 | Gold medal pay   | At most 300           | 150, as `BORROW-R3.md` now says |
-| The goal         | A true 9.000          | A printed 9.0, polish at 9, and |
-|                  |                       | Jake's yes                      |
+| The goal         | A true 9.000          | A printed 9.0, and polish at 9  |
+| Testing          | Real phones, people   | Simulator, browsers, strangers  |
 
 Codex sizes the work at 55 to 94 person-weeks for people. That is a measure of
 scale, not a calendar: nobody has measured it for agents.
@@ -782,44 +907,44 @@ scale, not a calendar: nobody has measured it for agents.
 |-----------------------------------|--------------------------------------|
 | Polish is squeezed out again      | Content stops at 65%, no exceptions  |
 | New people are not better         | Two methods, one face, blind, first  |
-| The phone cannot carry it         | Read in Phase 0 and at every gate    |
+| It passes here and fails on a real| Limits with room to spare, and every |
+| phone                             | report says what is unproven         |
 | One polished corner, a plain zone | Phase 3 has the same gate, by place  |
 | Story work swallows the budget    | 13 quests, 12 scenes, then stop      |
-| Voices or music sound cheap       | Three samples first; silence is fine |
-| We mark our own work high         | New blind reviewers each time        |
+| Sound is poor and nobody hears it | Measured; a bad line stays text      |
+| We mark our own work high         | Judges tested first, new each time   |
 | Cliffs stay unsolved              | One cliff tested before the other 5  |
 
 ### What gets cut, in order
 
 1. Difficulty settings.
-2. Soft backgrounds in talks, and search on the map.
+2. Soft backgrounds in talks.
 3. Turning the hero by hand in the bag.
 4. Voices beyond the twelve scenes.
 5. Separate calm and tense recordings, where one with layers will do.
 6. The side dungeons' place in the story.
 
 **Never cut:** the fix-first list, the camera, the marker, the ending, gear you can
-see, the ten working townsfolk, the phone tests, and Phases 4 and 5.
+see, the ten working townsfolk, both maps, the Simulator tests, and Phases 4 and 5.
 
-## 14. Questions for Jake
+## 14. What Jake decided (26 December 2026)
 
-Each has the answer I would pick. Work on Phase 0 can start with none of them.
+| Question        | Answer                                                |
+|-----------------|-------------------------------------------------------|
+| What is a 9?    | The blind review prints 9.0, with polish itself at 9. |
+|                 | No playtest by Jake is part of it                     |
+| Story           | Last Shift                                            |
+| Build order     | A perfect first quarter hour, then the rest           |
+| Phone           | iPhone 17 Pro                                         |
+| Who tests       | Claude, on headless Chrome, WebKit and the Simulator  |
+| How it runs     | By itself                                             |
+| The map         | Not capped: rebuild it and aim for 9 or more          |
 
-1. **What does 9/10 mean?** I suggest the blind review prints 9.0, polish itself
-   is 9, *and* you say 9 after playing it on your phone, over three releases.
-2. **Which story?** I suggest A, The Missing Crate.
-3. **Slice first or the whole zone at once?** You chose the whole zone for
-   Driftwood. I suggest one perfect quarter hour first here, because Driftwood's
-   polish phases were mostly skipped.
-4. **Which phone decides?** The target is an iPhone 17 Pro, but an iPhone 13
-   turned up in Driftwood's crash notes.
-
-**Assumed unless you say no:** quests can be reordered and rewritten; voices in
-English; robots never use words; an orchestral score; cutscenes for action and
-reveals only; the download may grow to 65 MB; no new land; WebGL2 stays; the hit
-chance stays as it is, with no dice misses. If looks and 60 fps clash on the
-phone, distant detail goes first, then shadows and reflections, never faces or
-the fight.
+**Also settled, unless Jake says otherwise:** quests can be reordered and rewritten;
+voices in English; robots never use words; an orchestral score; cutscenes for action
+and reveals only; the download may grow to 65 MB; no new land; WebGL2 stays; the hit
+chance stays as it is, with no dice misses. If looks and 60 fps clash, distant detail
+goes first, then shadows and reflections, never faces or the fight.
 
 ## 15. Where this came from
 
@@ -828,5 +953,6 @@ the fight.
 - Codex's audit and its review of this plan. I re-checked in the source every
   claim of its that names a line here; the rest is its reading.
 - Sizes and scores are from those documents. "In code today" was read in this
-  repo at `23660bf`. Nothing was play-tested for this plan. The guesses in
-  section 1 and the reading of today's pictures in 5.1 are mine.
+  repo at `23660bf`. Nothing was play-tested for this plan, beyond opening the game in
+  the Simulator and looking round the square. The guesses in section 1 and the reading
+  of today's pictures in 5.1 are mine.
