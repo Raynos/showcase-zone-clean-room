@@ -271,8 +271,8 @@ burst.
 | Sweeps                | Hidden solids, open drops, ledges, holes          |
 | The code reader       | Codex reads for locks and lies. In Driftwood it   |
 |                       | found two quest locks no playthrough had          |
-| Jake's two minutes    | The first 120 seconds of each release, on his     |
-|                       | phone, before anything else is built on it        |
+| Jake's two minutes    | Jake plays the first 120 seconds of each release  |
+|                       | on a phone, before anything else is built on it   |
 
 Rules, each learned the hard way in another room:
 
