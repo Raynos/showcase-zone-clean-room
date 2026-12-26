@@ -1,15 +1,34 @@
 import * as THREE from 'three';
 import { ELITES, ENEMIES } from '../data/enemies';
+import { MAX_LEVEL } from '../data/balance';
+import { BOARD_JOB_KINDS } from '../data/quests-field';
 import { TOWN } from '../world/layout';
-import { CONTRACTS, QUESTS, QUEST_BY_ID, type ContractDef, type Objective, type QuestDef } from '../data/quests';
-import { ITEMS } from '../data/items';
+import { CONTRACTS, QUESTS, QUEST_BY_ID, chapterOf, type ContractDef, type Objective, type QuestDef } from '../data/quests';
+import { advanceCrack, checkRoad, finishChapter, setClockHeart } from './shift-progress';
+import { deliver } from './drops/cargo';
 import { WEAPONS } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game } from '../game';
+import type { FieldSave } from './objectives/save';
 
 export type QuestStatus = 'locked' | 'low' | 'available' | 'active' | 'ready' | 'done';
 /** Kills that happen once per story beat (named elites, bosses): the save's kill record can stand in for the event. */
 const ONE_OFF = new Set<string>([...ELITES.map((e) => e.id), ...Object.values(ENEMIES).filter((e) => e.boss).map((e) => e.kind)]);
+
+/** An outpost receipt is evidence for its own district only. The board and
+ * the quest can describe the same fight, so the two counts never add up. */
+function patrolCount(d: Game['state']['d'], band: number): number {
+  type Boards = Partial<FieldSave['jobs']>;
+  const field = (d as { field?: { jobs?: Boards; daily?: Boards } }).field;
+  const board = field?.jobs ?? field?.daily;
+  const key = band + ':kind', n = board?.prog?.[key];
+  const marked = typeof n === 'number' && Number.isSafeInteger(n) ? n : 0;
+  // V2 Dock Work can predate the field ledger. Its Jacks and Big Pallet
+  // already counted from the lifetime register. Keep that promise on import.
+  const legacy = band === 2 ? (d.kills.pallet ?? 0) + (d.kills.big_pallet ?? 0) : 0;
+  const limit = BOARD_JOB_KINDS.kind.n;
+  return Math.max(legacy, board?.paid?.[key] === 1 ? limit : Math.min(marked, limit));
+}
 
 /** Quest log, objective tracking and the kill-contract board. */
 export class Quests {
@@ -21,7 +40,10 @@ export class Quests {
     const ev = game.state.events;
     ev.on('kill', (k) => {
       this.bump('kill:' + k.kind);
-      if (k.id) this.bump('kill:' + k.id);
+      if (k.id && k.id !== k.kind) this.bump('kill:' + k.id);
+      if (k.id === 'gatecrasher' && this.status('q_gatecrasher') === 'ready') advanceCrack(game.state, 1);
+      // A migrated Hot Work hand-in may predate the player's first encounter with Slag.
+      if (k.id === 'slag_boss' && this.status('q_slag') === 'done') game.state.setFlag('shift_relieved_slag_boss');
       this.bump('kill:any');
       if (k.variant === 'night' || k.variant === 'nightElite') this.bump('kill:any:night');
       if (k.variant === 'rare') this.bump('kill:any:rare');
@@ -29,7 +51,14 @@ export class Quests {
     ev.on('reach', (r) => this.bump('reach:' + r.place));
     ev.on('course', (c) => this.bump('course:' + c.id));
     ev.on('interact', (i) => this.bump('use:' + i.id.split('#')[0]));
-    ev.on('flag', (f) => this.bump('flag:' + f.key));
+    ev.on('flag', ({ key }) => {
+      // Field quests emit momentary fq: steps, with no corresponding saved flag.
+      if (!key.startsWith('shift_') || game.state.flag(key)) this.bump('flag:' + key);
+      if (key === 'gauntlet_clear') checkRoad(game.state);
+      if (key === 'clock_repair') setClockHeart(game.state);
+      if (key === 'shift_hob') advanceCrack(game.state, 2);
+    });
+    checkRoad(game.state);
     // saves made before accept() credited flags and one-off kills may hold a quest that can no longer progress
     for (const id in game.state.d.quests) { const q = QUEST_BY_ID[id], s = game.state.d.quests[id]; if (q && s.state !== 'done' && this.credit(q, s.prog)) game.state.touch(); }
     this.duskBench();
@@ -59,20 +88,21 @@ export class Quests {
 
   /**
    * What an objective has already earned from the save, before any event is heard: places seen, flags
-   * set, courses finished, and one-off kills. Repeatable kill counts are left to be earned afresh.
+   * set, courses finished, one-off kills and patrols recorded by the local board.
    */
-  private earned(o: Objective): number {
+  private earned(q: QuestDef, o: Objective): number {
     const d = this.game.state.d, cut = o.on.indexOf(':'), type = o.on.slice(0, cut), key = o.on.slice(cut + 1);
-    if (type === 'reach') return d.flags['seen_' + key] ? o.n : 0;
+    if (type === 'reach') return d.flags['seen_' + key] || d.found[key] ? o.n : 0;
     if (type === 'flag') return d.flags[key] ? o.n : 0;
     if (type === 'course') return d.pbs[key] !== undefined ? o.n : 0;
+    if (type === 'kill' && q.patrolBand) return patrolCount(d, q.patrolBand);
     if (type === 'kill' && ONE_OFF.has(key)) return d.kills[key] ?? 0;
     return 0;
   }
   /** Raise a quest's progress to what the save already proves. Returns true when anything changed. */
   private credit(q: QuestDef, prog: number[]): boolean {
     let changed = false;
-    q.objectives.forEach((o, i) => { const n = Math.min(o.n, this.earned(o)); if (n > (prog[i] ?? 0)) { prog[i] = n; changed = true; } });
+    q.objectives.forEach((o, i) => { const n = Math.min(o.n, this.earned(q, o)); if (n > (prog[i] ?? 0)) { prog[i] = n; changed = true; } });
     return changed;
   }
 
@@ -80,7 +110,8 @@ export class Quests {
     const q = QUEST_BY_ID[id], s = this.game.state.d.quests[id];
     if (!q) return 'locked';
     if (s) return s.state === 'done' ? 'done' : this.complete(q) ? 'ready' : 'active';
-    if (q.requires && !q.requires.every((r) => this.game.state.d.quests[r]?.state === 'done')) return 'locked';
+    if (q.requires && !q.requires.every((r) => this.game.state.d.quests[r]?.state === 'done' ||
+      (id === 'q_titan' && r === 'q_foreman' && !!this.game.state.flag('shift_road')))) return 'locked';
     return this.game.state.d.level >= q.level ? 'available' : 'low';
   }
   /** Current count for each objective. */
@@ -106,9 +137,12 @@ export class Quests {
         if (o.on !== key || s.prog[i] >= o.n) return;
         s.prog[i] = Math.min(o.n, (s.prog[i] ?? 0) + n);
         changed = true;
-        this.game.hud.toast(`${o.text}: ${s.prog[i]}/${o.n}`, 'quest');
+        // A work site tells the player what changed where they used it.
+        if (!key.startsWith('flag:shift_') || key === 'flag:shift_trail') {
+          this.game.hud.toast(`${o.text}: ${s.prog[i]}/${o.n}`, 'quest', '', '', { questId: id, progress: { index: i, count: s.prog[i] } });
+        }
       });
-      if (!was && this.complete(q)) this.game.hud.toast(q.name, 'quest', 'Objectives complete: return to ' + this.giverName(q), 'check');
+      if (!was && this.complete(q)) this.game.hud.toast(q.name, 'quest', 'Objectives complete: return to ' + this.giverName(q), 'check', { questId: id, ready: true });
     }
     if (changed) { this.game.state.touch(); this.game.state.events.emit('questUpdate', { id: key }); }
   }
@@ -122,13 +156,19 @@ export class Quests {
     // objectives the player has already met: places seen, flags set (a gauntlet cleared early), one-off kills
     this.credit(q, g.state.d.quests[id].prog);
     g.state.touch();
-    g.hud.toast(q.name, 'quest', this.complete(q) ? 'Already done: return to ' + this.giverName(q) : 'Quest accepted', this.complete(q) ? 'check' : '');
+    const ready = this.complete(q);
+    g.hud.toast(q.name, 'quest', ready ? 'Already done: return to ' + this.giverName(q) : 'Quest accepted', ready ? 'check' : '', { questId: id, ready });
     g.hud.log(`Quest accepted: ${q.name}`, 'quest');
     g.sfx('quest_accept');
     if (q.onAccept) this.effect(q.onAccept, q);
+    if (id === 'q_welcome') g.state.setFlag('shift_mite');
+    if (id === 'q_bigpallet') g.state.setFlag('shift_span');
+    if (id === 'q_foreman' && !g.state.flag('titan_dead') && this.status('q_titan') !== 'done') g.state.setFlag('shift_rollcall');
+    if (id === 'q_gatecrasher' && this.complete(q)) advanceCrack(g.state, 1);
     // Pin the first job. Picking up side work preserves the route the player chose.
     if (!this.tracked) g.state.d.track = id;
     g.state.events.emit('questUpdate', { id });
+    if (chapterOf(id)) g.state.save();
     return true;
   }
   /**
@@ -142,27 +182,34 @@ export class Quests {
     this.game.state.touch();
     this.game.state.events.emit('questUpdate', { id });
   }
-  turnIn(id: string) {
+  turnIn(id: string, receipt?: (earned: string) => void) {
     const q = QUEST_BY_ID[id];
     if (!q || this.status(id) !== 'ready') return false;
     const g = this.game, st = g.state;
-    for (const o of q.objectives) if (o.take && o.on.startsWith('collect:')) st.removeItem(o.on.slice(8), o.n);
-    st.d.quests[id].state = 'done';
-    g.hud.banner('QUEST COMPLETE', q.name, '');
-    g.sfx('quest_complete');
-    g.fx.levelUp(g.player.pos);
-    st.addScrip(q.scrip);
-    for (const [it, n] of q.items ?? []) { st.addItem(it, n); }
-    if (q.weapon) {
-      const alreadyOwned = st.ownsWeapon(q.weapon as WeaponId);
-      st.giveWeapon(q.weapon as WeaponId);
-      if (!st.d.loadout[1]) st.equip(q.weapon as WeaponId, 1);
-      if (!alreadyOwned) g.hud.toast(WEAPONS[q.weapon as WeaponId].name, 'loot', 'New weapon');
-    }
-    g.hud.log(`Quest complete: ${q.name} (+${q.xp} XP, +${q.scrip} Scrip)`, 'quest');
-    st.addXp(q.xp, 'quest');
-    if (q.onDone) this.effect(q.onDone, q);
-    st.touch(); st.save();
+    const xp = st.d.level >= MAX_LEVEL ? 0 : Math.round(q.xp * st.xpBoost);
+    let paid = 0;
+    st.commitReward(() => {
+      st.d.quests[id].state = 'done';
+      for (const o of q.objectives) if (o.take && o.on.startsWith('collect:')) st.removeItem(o.on.slice(8), o.n);
+      g.sfx('quest_complete');
+      g.fx.levelUp(g.player.pos);
+      const cargo = Object.fromEntries(q.items ?? []);
+      if (id === 'q_titan' && st.flag('shift_legacy_core')) cargo.heartcrate = 1;
+      paid = deliver(st, q.scrip, cargo);
+      if (q.weapon) {
+        const alreadyOwned = st.ownsWeapon(q.weapon as WeaponId);
+        st.giveWeapon(q.weapon as WeaponId);
+        if (!st.d.loadout[1]) st.equip(q.weapon as WeaponId, 1);
+        if (!alreadyOwned) g.hud.toast(WEAPONS[q.weapon as WeaponId].name, 'loot', 'New weapon');
+      }
+      g.hud.log(`Quest complete: ${q.name} (+${xp} XP, +${paid} Scrip)`, 'quest');
+      st.addXp(q.xp, 'quest');
+      if (q.onDone) this.effect(q.onDone, q);
+      finishChapter(st, id);
+    });
+    const earned = `${xp ? `+${xp} XP · ` : ''}+${paid} scrip`;
+    if (receipt) receipt(earned);
+    else g.hud.banner('QUEST COMPLETE', `${q.name} · ${earned}`, 'reward hand-in');
     st.events.emit('questUpdate', { id });
     return true;
   }
@@ -185,7 +232,8 @@ export class Quests {
       else if (q.giver === npc && s === 'active') active.push(q);
       else if (q.giver === npc && s === 'low') low.push(q);
     }
-    return { ready, offer, active, low };
+    const first = (a: QuestDef, b: QuestDef) => (chapterOf(a.id) || 99) - (chapterOf(b.id) || 99);
+    return { ready: ready.sort(first), offer: offer.sort(first), active: active.sort(first), low: low.sort(first) };
   }
   /** Overhead marker: 't' turn-in "?", 'y' yellow "!", 'g' grey "!" (too low), '' nothing. */
   marker(npc: string): '' | 'y' | 'g' | 't' {
@@ -226,18 +274,19 @@ export class Quests {
     if (!c) return false;
     const s = this.contract(c), st = this.game.state, g = this.game;
     if (!s.claimable) return false;
-    st.d.contracts[c.id] = s.claimed + 1;
-    st.addScrip(s.scrip); st.addXp(s.xp, 'contract');
-    g.sfx('contract_claim');
-    if (s.claimed === 0) {
-      st.d.trophies.push(c.id);
-      if (!st.d.titles.includes(c.title)) st.d.titles.push(c.title);
-      if (!st.d.title) st.d.title = c.title;
-      g.hud.banner('TROPHY EARNED', `${c.trophy} · title "${c.title}"`, '');
-      st.events.emit('flag', { key: 'trophy' });
-    } else g.hud.toast(c.name, 'loot', `Contract tier ${s.claimed + 1} paid`);
-    g.hud.log(`Contract paid: ${c.name} (+${s.scrip} Scrip, +${s.xp} XP)`, 'loot');
-    st.touch(); st.save();
+    st.commitReward(() => {
+      st.d.contracts[c.id] = s.claimed + 1;
+      st.addScrip(s.scrip); st.addXp(s.xp, 'contract');
+      g.sfx('contract_claim');
+      if (s.claimed === 0) {
+        st.d.trophies.push(c.id);
+        if (!st.d.titles.includes(c.title)) st.d.titles.push(c.title);
+        if (!st.d.title) st.d.title = c.title;
+        g.hud.banner('TROPHY EARNED', `${c.trophy} · title "${c.title}"`, '');
+        st.events.emit('flag', { key: 'trophy' });
+      } else g.hud.toast(c.name, 'loot', `Contract tier ${s.claimed + 1} paid`);
+      g.hud.log(`Contract paid: ${c.name} (+${s.scrip} Scrip, +${s.xp} XP)`, 'loot');
+    });
     return true;
   }
   anyClaimable() { return CONTRACTS.some((c) => this.contract(c).claimable); }
@@ -260,6 +309,5 @@ export class Quests {
     if (act.length < 3) html += (this.game as unknown as { overtime?: { hand?: { trackerLine(): string } } }).overtime?.hand?.trackerLine() ?? '';
     // (the HUD owns how a changing line appears: one cross-fade, then it holds: hud.setTracker)
     if (html !== this.trackerSig) { this.trackerSig = html; this.game.hud.setTracker(html); }
-    void ITEMS;
   }
 }

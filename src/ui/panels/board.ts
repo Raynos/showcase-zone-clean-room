@@ -102,7 +102,7 @@ export const trophiesPanel: PanelSpec = {
           ? `<div class="got${st.d.title === c.title ? ' worn' : ''}" data-a="wear" data-v="${c.title}"><span>${isWanted(c) ? icon('skull', 34, 1.7) : glyph('crate', 34, '#ffcf5a')}</span><b>${c.trophy}</b><small>"${c.title}"</small></div>`
           : locked(c);
       }
-      h += `</div><div class="pn-note c">${n ? 'Tap an earned trophy to wear its title.' : 'Each plaque is a hunt. Break what it names, then claim the trophy at the Contract Board.'}</div>`;
+      h += `</div><div class="pn-note c">${n ? 'Select an earned trophy to wear its title.' : 'Each plaque is a hunt. Break what it names, then claim the trophy at the Contract Board.'}</div>`;
       host.body.innerHTML = h;
     };
     return {

@@ -17,8 +17,8 @@
     const g = window.game;
     if (g && g.botData) return g.botData();
     const src = (p) => import(/* @vite-ignore */ new URL('src/' + p, document.baseURI).href);
-    const [w, bal, q, k] = await Promise.all([src('data/weapons.ts'), src('data/balance.ts'), src('data/quests.ts'), src('world/west/kitB.ts')]);
-    return { ...w, ...bal, ...q, ...k };
+    const [w, bal, q, k, u] = await Promise.all([src('data/weapons.ts'), src('data/balance.ts'), src('data/quests.ts'), src('world/west/kitB.ts'), src('data/upgrades.ts')]);
+    return { ...w, ...bal, ...q, ...k, ...u };
   };
   B.DEAD = B.DEAD || { name: 'dead' };
   B.ABORT = B.ABORT || { name: 'abort' };
@@ -42,7 +42,7 @@
   const BANDS = ['1-3', '4-6', '7-9', '10-12', '13-15', '16-18', '19-20'];
   B.bandOf = (lvl) => BANDS[Math.min(6, Math.floor((lvl - 1) / 3))];
   B.newReport = (cfg) => ({
-    v: 1, runId: cfg.runId, style: cfg.style || 'competent', boost: cfg.boost || 1, url: location.href.replace(/[?&]dev\b/, ''), startMode: cfg.from === 'fresh' ? 'fresh' : cfg.from === 'resume' ? 'resume' : 'checkpoint', checkpoint: cfg.from === 'fresh' || cfg.from === 'resume' ? null : cfg.from,
+    v: 1, runId: cfg.runId, style: cfg.style || 'competent', boost: cfg.boost || 1, throughLevel: cfg.throughLevel || 0, url: location.href.replace(/[?&]dev\b/, ''), startMode: cfg.from === 'fresh' ? 'fresh' : cfg.from === 'resume' ? 'resume' : 'checkpoint', checkpoint: cfg.from === 'fresh' || cfg.from === 'resume' ? null : cfg.from,
     startedAt: new Date().toISOString(), startLevel: B.G().state.d.level, startPlayTime: B.playTime(),
     wallSec: 0, gameSec: 0, reloads: 0, restores: 0,
     levels: { [B.G().state.d.level]: { wall: 0, game: 0 } },
@@ -150,7 +150,21 @@
   };
   /** Diff the quest log into accept / turn-in times. */
   B.scanQuests = () => {
-    const d = B.G().state.d.quests, r = B.rep.quests;
+    const st = B.G().state, d = st.d.quests, r = B.rep.quests;
+    if (B.story || B.rep.story) {
+      const chapter = st.flag('shift_chapter');
+      const films = Object.keys(st.d.flags).filter(key => key === 'cine_open' || key.startsWith('film_'));
+      const names = n => films.filter(key => st.flag(key) === n).map(key => key === 'cine_open' ? 'arrival' : key.slice(5)).sort();
+      B.rep.route = {
+        chapter, crack: st.flag('shift_crack'), door: !!st.flag('shift_road'), card: !!st.flag('zone_card'),
+        films: names(1), pending: names(2), clock: st.flag('clock_repair'), installed: !!st.flag('shift_bell'), hearts: st.count('shift_heart'),
+        work: Object.keys(st.d.flags).filter(key => key.startsWith('shift_') && st.flag(key)).sort(),
+      };
+      if (B.rep.route.card && !B.rep.cardAt) {
+        B.rep.cardAt = B.rep.startMode !== 'fresh' && !B.started ? 'checkpoint'
+          : { ...B.stamp(), level: st.d.level, kills: B.rep.kills, deaths: B.rep.deaths.length, xp: { ...B.rep.xpBySrc } };
+      }
+    }
     for (const id in d) {
       const q = (r[id] = r[id] || { name: (B.questNames && B.questNames[id]) || id });
       const pre = B.rep.startMode !== 'fresh' && !B.started;     // already in the save we started from: not measured
@@ -241,9 +255,9 @@
       // cinematics (opening shot, gate reveals, boss intros): how long each held the camera, and whether a robot
       // had us in its sights while it did
       const cine = !!g.cameraRig.cine;
-      if (cine && !B.cineRec) B.cineRec = { at: B.stamp(), t0: t, hostile: false, where: B.where ? B.where() : '' };
+      if (cine && !B.cineRec) B.cineRec = { id: g.hooks?.storyScene?.(), at: B.stamp(), t0: t, hostile: false, where: B.where ? B.where() : '' };
       if (cine && B.cineRec && !B.cineRec.hostile) B.cineRec.hostile = g.mobs.list.some((m) => m.alive && m.aggro && Math.hypot(m.pos.x - pl.pos.x, m.pos.z - pl.pos.z) < 25);
-      if (!cine && B.cineRec) { const c = B.cineRec; B.cineRec = null; (rep.cines = rep.cines || []).push({ at: c.at, sec: Math.round((t - c.t0) * 10) / 10, hostile: c.hostile, where: c.where, interior: g.interior || null }); }
+      if (!cine && B.cineRec) { const c = B.cineRec; B.cineRec = null; (rep.cines = rep.cines || []).push({ id: c.id, at: c.at, sec: Math.round((t - c.t0) * 10) / 10, hostile: c.hostile, where: c.where, interior: g.interior || null }); }
       // (a death drops the bar to zero in one step: that step is counted too)
       if (B.lastHp !== undefined && pl.dead && !B.wasDead && B.lastHp > 0) { b.damageTaken += B.lastHp; L.dmg += B.lastHp; if (fr) fr.dmg += B.lastHp; }
       if (fr) fr.minHp = Math.min(fr.minHp, hp / st.maxHp);

@@ -13,7 +13,7 @@ const NAMED: Record<string, TrickId> = { 'Shift Lead Cinder': 'overheat', 'Overs
 
 /** the line that introduces the trick when the fight starts: what it does and how to answer it */
 export const HINT: Record<string, string> = {
-  brood: 'Shelled while its larvae live: sweep them up',
+  brood: 'Two or more larvae power the shield. Sweep or shoot them.',
   ram: 'Plated against stagger: dodge the ram, then counter',
   plumb: 'Its laser holds on you: cut it with a heavy blow or a full shot, or break line of sight',
   plate: 'Slag plate: crack it with a breaker or a charged rifle round',

@@ -18,7 +18,7 @@ const T = (id: TraitId, name: string, desc: string): TraitDef => ({ id, name, de
 export const TRAITS: Record<TraitId, TraitDef> = {
   whetted: T('whetted', 'Whetted', 'The third light of a string does double stagger. Finish your strings.'),
   pinning: T('pinning', 'Pinning Shot', 'An arrow loosed at full draw jams what it hits.'),
-  hooked: T('hooked', 'Rebar Hook', 'The sweep drags robots in to you instead of throwing them clear.'),
+  hooked: T('hooked', 'Rebar Hook', 'After one light hit, hold Attack and release to pull robots in. Use Great Sweep within 3 seconds for more push and stagger.'),
   spark_plug: T('spark_plug', 'Spark Plug', 'Every third bolt that hits shocks.'),
   hot_band: T('hot_band', 'Hot Band', 'Heavies, sweeps and breakers set robots burning.'),
   rivet_pin: T('rivet_pin', 'Rivet Pin', 'A steady or charged round jams what it hits.'),

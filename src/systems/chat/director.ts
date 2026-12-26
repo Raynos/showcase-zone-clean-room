@@ -4,6 +4,7 @@ import { ITEMS } from '../../data/items';
 import type { Game } from '../../game';
 import type { Chat, Channel, Emote, Quick } from '../../ui/chat';
 import { bandAt } from '../../world/layout';
+import { screenBusy } from '../intro';
 import type { Adv, Adventurers } from '../adventurers';
 import type { ZoneEvents } from '../events';
 import type { Voice } from '../adventurers/roster';
@@ -16,10 +17,12 @@ import { BAND_LINES, IDLE, LFG, LINES, PAIRS, TRADE, type Line } from './lines';
  * nightfall, a cratefall) and to the player (a level, a first elite, a death), and answers to the
  * player's quick replies. A line is not used again for ten minutes; nobody talks twice in a row.
  */
-const GATE_PLACE: Record<string, string> = { g12: 'the docks gate', g23: 'the Heights gate', g34: 'the Slagworks gate', g45: 'the Rivet Row gate', g56: 'the Arc Field gate', shortcut: 'the Arc Field shortcut' };
+const GATE_PLACE: Record<string, string> = { g12: 'the Crate Fields south gate', g23: 'the Heights gate', g34: 'the Slagworks gate', g45: 'the Rivet Row gate', g56: 'the Arc Field gate', shortcut: 'the Arc Field shortcut' };
 const REUSE = 600;
+const MILESTONES: Record<number, string> = { 3: 'shift_crack', 6: 'shift_storm', 8: 'shift_relief', 10: 'shift_line' };
+const APPEARANCE: Record<string, number> = { gatecrasher: 2, big_pallet: 3, plumb_prime: 4, slag_boss: 6, old_reliable: 8, foreman: 11 };
 
-interface Pending { at: number; ch: Channel; a: Adv; text: string; direct: boolean }
+interface Pending { at: number; ch: Channel; a: Adv; text: string; direct: boolean; topic?: string; dropId?: number }
 
 export class Director {
   private used = new Map<string, number>();
@@ -34,6 +37,12 @@ export class Director {
   constructor(private game: Game, private chat: Chat, private advs: Adventurers, private events: ZoneEvents | null) {
     const g = game, ev = g.state.events;
     this.night = g.env.isNight(); this.weather = g.env.weather;
+    ev.on('flag', ({ key }) => {
+      const n = g.state.flag('shift_chapter');
+      if (key === 'shift_chapter' && MILESTONES[n]) this.react(MILESTONES[n], 1, {}, 3);
+      if (key === 'zone_card' && n === 13 && g.state.flag('shift_party')) this.react('shift_party', 1, {}, 2);
+      if (key === 'dispatch_found' && g.state.flag(key) === 1) this.react('dispatch', 1, {}, 2);
+    });
     ev.on('levelUp', (e) => { if (e.level >= 2) this.react('player_level', randInt(1, e.level % 5 === 0 ? 3 : 2), { lvl: e.level }); });
     ev.on('kill', (k) => {
       if (!k.id) return;
@@ -51,7 +60,10 @@ export class Director {
       events.on.on('open', () => { this.react('player_crate', 1, {}, 1.5); });
       events.on.on('trap', () => { const a = this.advs.list.find((x) => x.act === 'crate'); if (a && Math.random() < 0.7) this.sayAs(a, 'crate_trap', {}, 1.6); });
     }
-    advs.onSay = (topic, a, ctx) => this.sayAs(a, topic, ctx ?? {}, rand(0.4, 1.6));
+    advs.onSay = (topic, a, ctx) => {
+      if (topic === 'crate_here' && events?.ev?.phase !== 'guarded') return;
+      this.sayAs(a, topic, ctx ?? {}, rand(.4, 1.6));
+    };
     chat.onQuick = (q) => this.quick(q);
     chat.onEmote = (e) => this.emote(e);
   }
@@ -82,11 +94,12 @@ export class Director {
     if (!pool) return false;
     const t = this.choose(pool, a.def.voice);
     if (!t) return false;
-    this.queueLine(a, this.fill(t, ctx), delay, ch, topic.startsWith('reply_') || topic === 'wave_back');
+    this.queueLine(a, this.fill(t, ctx), delay, ch, topic.startsWith('reply_') || topic === 'wave_back', topic);
     return true;
   }
-  private queueLine(a: Adv, text: string, delay = 0, ch: Channel = 'zone', direct = false) {
-    this.queue.push({ at: this.time + delay, ch, a, text, direct });
+  private queueLine(a: Adv, text: string, delay = 0, ch: Channel = 'zone', direct = false, topic?: string) {
+    const dropId = topic?.startsWith('crate_') ? this.events?.ev?.id : undefined;
+    this.queue.push({ at: this.time + delay, ch, a, text, direct, topic, dropId });
     a.lastSaid = this.time + delay;
   }
   /** One to a few different people react to something the player did. */
@@ -101,9 +114,14 @@ export class Director {
   }
 
   // ------------------------------------------------------------------ ambient
+  private known(elite: EliteDef) {
+    const st = this.game.state;
+    return !st.flag('shift_relieved_' + elite.id) && st.flag('shift_chapter') >= (APPEARANCE[elite.id] ?? 0)
+      && (!elite.night || this.game.env.isNight());
+  }
   private eliteUp(): { def: EliteDef; place: string } | null {
     const g = this.game, night = g.env.isNight();
-    const up = g.mobs.elites.filter((e) => e.respawn <= 0 && (!e.def.night || night) && this.time - (this.eliteSaid.get(e.def.id) ?? -1e9) > 360);
+    const up = g.mobs.elites.filter((e) => e.respawn <= 0 && this.known(e.def) && this.time - (this.eliteSaid.get(e.def.id) ?? -1e9) > 360);
     if (!up.length) return null;
     // night elites first after dark: they are the news
     const n = up.filter((e) => e.def.night);
@@ -121,7 +139,7 @@ export class Director {
     }
     if (roll < 0.42) {
       const a = this.speaker((x) => x.def.voice === 'trade' || Math.random() < 0.25);
-      const items = Object.values(ITEMS).filter((i) => (i.kind === 'salvage' || i.kind === 'ammo' || i.kind === 'consumable') && i.value > 0 && i.stack > 1);
+      const items = Object.values(ITEMS).filter((i) => (i.kind === 'salvage' || i.kind === 'ammo' || i.kind === 'consumable') && i.value > 0 && i.stack > 1 && i.id !== 'heartcrate' && i.id !== 'shift_heart');
       const it = pick(items), n = it.rarity === 'epic' || it.rarity === 'rare' ? randInt(1, 3) : randInt(3, 14);
       const price = Math.max(1, Math.round(it.value * rand(0.85, 1.35)));
       if (a) { const t = this.choose(TRADE, a.def.voice); if (t) { this.queueLine(a, this.fill(t, { item: it.name, n, price }), 0, 'trade'); return; } }
@@ -134,7 +152,7 @@ export class Director {
       if (a) {
         const L = lvl || clamp(a.def.level - 1, 10, 18);
         const pool = LFG.filter(([, t]) => (L >= 15 ? !t.includes('Vault') : !t.includes('auntlet')));
-        const el = ELITES.filter((e) => Math.abs(e.level - a.def.level) <= 3)[0];
+        const el = g.mobs.elites.find(e => e.respawn <= 0 && this.known(e.def) && Math.abs(e.def.level - a.def.level) <= 3)?.def;
         const t = this.choose(el ? pool : pool.filter(([, x]) => !x.includes('{elite}')), a.def.voice);
         if (t) { this.queueLine(a, this.fill(t, { lvl: L, elite: el?.name ?? '' }), 0, 'group'); return; }
       }
@@ -193,7 +211,7 @@ export class Director {
       }
       case 'omw': {
         this.me('On my way');
-        const busy = ev && ev.phase !== 'opened' && ev.phase !== 'expired';
+        const busy = ev && ev.phase !== 'revealing' && ev.phase !== 'opened' && ev.phase !== 'expired';
         const who = busy ? this.advs.list.find((a) => a.goal?.act === 'crate') ?? this.speaker() : this.lastSpeaker ?? this.speaker();
         if (who) this.sayAs(who, busy ? 'reply_omw' : 'reply_omw_idle', {}, rand(1.2, 2.8));
         break;
@@ -253,12 +271,22 @@ export class Director {
   // ------------------------------------------------------------------ per frame
   update(rdt: number) {
     const g = this.game;
+    // Hold story news until the camera, conversation and ending card are finished.
+    if (screenBusy(g)) return;
     this.time += rdt;
     // lines whose moment has come
     for (let i = 0; i < this.queue.length; i++) {
       const q = this.queue[i];
       if (q.at > this.time) continue;
       this.queue.splice(i--, 1);
+      // Arrival reports can be late after a panel or a quick clear.
+      const drop = this.events?.ev;
+      if (q.dropId !== undefined && q.dropId !== drop?.id) continue;
+      if (q.topic === 'crate_here' && drop?.phase !== 'guarded') continue;
+      if (q.topic === 'crate_inbound' && drop?.phase !== 'inbound') continue;
+      if (q.topic === 'crate_go' && (!drop || drop.phase === 'opened' || drop.phase === 'expired' || drop.phase === 'revealing')) continue;
+      if ((q.topic === 'elite_night' || q.topic === 'night') && !g.env.isNight()) continue;
+      if (q.topic === 'weather_storm' && g.env.weather !== 'storm') continue;
       this.chat.post(q.ch, q.a.def.name.split(' ')[0], q.text, { full: q.a.def.name, direct: q.direct });
       this.lastSpeaker = q.a;
       if (q.a.act === 'crate') { this.lastHelpers = this.lastHelpers.filter((x) => x !== q.a); this.lastHelpers.unshift(q.a); this.lastHelpers.length = Math.min(3, this.lastHelpers.length); }

@@ -7,6 +7,8 @@ import { FOGX, GU } from '../gfx/material';
 import type { Renderer } from '../gfx/renderer';
 import { Sky } from '../gfx/sky';
 import { CAST } from '../gfx/farcull';
+import { CasterHull } from '../gfx/caster-hull';
+import { DistrictLight } from './district-light';
 import { CASTER } from './chunks';
 
 type Key = {
@@ -20,8 +22,8 @@ const NIGHT: Omit<Key, 't'> = {
   exposure: 1.32, sunset: 0, night: 1, cloudLit: 0x4c6699, cloudDark: 0x111d3c,
 };
 const DAY: Omit<Key, 't'> = {
-  zenith: 0x326fa9, horizon: 0xb5cee2, haze: 0xc5d4db, light: 0xfff0d6, lightI: 3.5,
-  hemiSky: 0xbacbd4, hemiGround: 0x938473, hemiI: 0.95, fog: 0xbac7c8, fogSun: 0xe5dac3, fogD: 0.00112,
+  zenith: 0x195b9d, horizon: 0x9ec8e3, haze: 0xb2d3e3, light: 0xffecd0, lightI: 3.85,
+  hemiSky: 0x94bcdf, hemiGround: 0x897365, hemiI: 0.98, fog: 0x9ebdd2, fogSun: 0xffe4ba, fogD: 0.00148,
   exposure: 1.0, sunset: 0, night: 0, cloudLit: 0xffffff, cloudDark: 0x7088b8,
 };
 const KEYS: Key[] = [
@@ -44,14 +46,14 @@ const KEYS: Key[] = [
  * Lift is the colour (rgb) and height (w) of the floor under the darkest values.
  */
 export const GRADE = {
-  liftDay: [0.62, 0.66, 0.69, 0.045], liftNight: [0.3, 0.55, 1.0, 0.1], liftIn: [0.42, 0.6, 1.0, 0.09],
-  expDay: 1.1, expNight: 0.9, vibDay: 0.09, vibNight: 0.3, satDay: 0.98, satNight: 1.05, conDay: 1.06, conNight: 1.04,
+  liftDay: [0.42, 0.59, 0.83, 0.033], liftNight: [0.3, 0.55, 1.0, 0.1], liftIn: [0.42, 0.6, 1.0, 0.09],
+  expDay: 1.1, expNight: 0.9, vibDay: 0.24, vibNight: 0.3, satDay: 1.08, satNight: 1.05, conDay: 1.12, conNight: 1.04,
   /** baked lamp light: gain by day, after dark and indoors */
   lampDay: 0.3, lampNight: 1.5, lampIn: 1.2,
   /** in the Slagworks by day: its lights are slag and furnace mouths, far brighter than a lamp, under smoke */
   lampSlag: 1.0,
   /** floor gloss after dark, indoors and in the Slagworks (hosed down, never dry); rain is its own term */
-  sheenNight: 0.85, sheenIn: 1, sheenSlag: 0.8, streak: 1.0,
+  sheenNight: 0.58, sheenIn: 1, sheenSlag: 0.8, streak: 1.0,
   /** how much of the ground stands in puddles: after dark (dew), in the Slagworks, indoors, in full rain */
   pudNight: 0.3, pudSlag: 0.55, pudIn: 0.35, pudRain: 1.0,
   /** the sky's sheen on wet ground at a grazing view */
@@ -69,7 +71,7 @@ export const GRADE = {
   /** storm: the slate everything is pulled to, and the cold key */
   stormSlate: [0.15, 0.2, 0.27], stormKey: [0.66, 0.8, 1.0],
   /** key-light rim on characters */
-  rimDay: 0.12, rimNight: 0.35, rimIn: 0.29,
+  rimDay: 0.21, rimNight: 0.35, rimIn: 0.29,
   farShade: 0.8,
 };
 
@@ -133,6 +135,7 @@ export class Environment {
   private nextWeatherAt = 240;
   /** how wet the ground is (rain soaks it in seconds, it dries over minutes) and how full the puddles are */
   wetness = 0; puddles = 0;
+  private district = new DistrictLight();
   private slagMix = 0;
   /** 0..1: how much of the Slagworks' night glow is up (the band's share × the dark) */
   private ember = 0;
@@ -233,6 +236,8 @@ export class Environment {
     const corners = Array.from({ length: 8 }, () => new THREE.Vector3());
     const pt = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), C = new THREE.Vector3();
     const dir = new THREE.Vector3(), heldDir = new THREE.Vector3(), heldPos = new THREE.Vector3();
+    const heldProjection = new THREE.Matrix4();
+    const hulls = [new CasterHull(), new CasterHull()];
 
     const cullToSlice = (i: number, cam: THREE.PerspectiveCamera, pad: number) => {
       const planes = (sh._frustums[i] as THREE.Frustum).planes, lc = sh._cameras[i] as THREE.OrthographicCamera;
@@ -242,6 +247,10 @@ export class Environment {
         const d = k & 4 ? far : near;
         corners[k].set((k & 1 ? tx : -tx) * d, (k & 2 ? ty : -ty) * d, -d).applyMatrix4(cam.matrixWorld);
       }
+      // The slice above assumes a centred lens. Keep the ordinary map bounds
+      // for a shifted or asymmetric projection.
+      if (cam.projectionMatrix.elements[8] || cam.projectionMatrix.elements[9]) return;
+      hulls[i].fit(sh._frustums[i], corners, lc.matrixWorld, pad);
       // the slice's twelve edges, cut to the height range that can hold a receiver, seen from the light
       const y0 = CASTER.yMin, y1 = CASTER.yMax;
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -267,17 +276,20 @@ export class Environment {
     };
 
     sh.updateMatrices = (light: THREE.Light, viewCamera?: THREE.Camera) => {
+      hulls[0].clear(); hulls[1].clear();
       const map = sh.map as THREE.WebGLRenderTarget | null;
       const cam = viewCamera as THREE.PerspectiveCamera | undefined;
       if (!cam || !map || !cam.isPerspectiveCamera) { fit(light, viewCamera); return; }
       cam.getWorldDirection(dir);
       // hold the far tile only while the view it was drawn for still covers this one (about 2.5 degrees, 1 m)
-      const hold = this.farEvery > 1 && this.farFresh && ++this.farAge % this.farEvery !== 0
+      // A lens change refits the shadow texel grid even at a stationary eye.
+      const hold = this.farEvery > 1 && this.farFresh && heldProjection.equals(cam.projectionMatrix)
+        && ++this.farAge % this.farEvery !== 0
         && dir.dot(heldDir) > 0.999 && cam.position.distanceToSquared(heldPos) < 1;
       if (hold) this.farMatrix.copy(sh._matrices[1]);
       fit(light, cam);
       // what is drawn into the far cascade is thinned by size (world/chunks.ts) and by where it stands (gfx/farcull.ts)
-      CASTER.frusta = sh._frustums; CAST.farFrustum = sh._frustums[1];
+      CASTER.frusta = sh._frustums; CASTER.cameras = sh._cameras; CAST.farFrustum = sh._frustums[1];
       CAST.split = (sh._cascadeData[0] as THREE.Vector4).z;
       { const up = Math.max(0, this.lightDir.y) / (this.lightDir.length() || 1); CAST.slope = Math.min(8, Math.sqrt(Math.max(0, 1 - up * up)) / Math.max(0.05, up)); }
       if (CASTER.fit) cullToSlice(0, cam, 0.5);
@@ -290,6 +302,7 @@ export class Environment {
         if (CASTER.fit) cullToSlice(1, cam, this.farEvery > 1 ? 5 : 0.5);
         map.scissorTest = false;
         this.farFresh = true; this.farAge = 0; heldDir.copy(dir); heldPos.copy(cam.position);
+        heldProjection.copy(cam.projectionMatrix);
       }
     };
   }
@@ -357,8 +370,11 @@ export class Environment {
     const sunUp = smooth(-0.03, 0.1, this.sunDir.y);
     const moonUp = smooth(0.02, 0.2, this.moonDir.y);
     this.nightAmt = k.night;
-    const useSun = sunUp > 0.02 && (k.night < 0.5 || this.sunDir.y > this.moonDir.y);
-    this.lightDir.copy(useSun ? this.sunDir : this.moonDir);
+    // One shadow-casting key. Both bodies are on the same side of the sky
+    // at twilight. Blend direction, energy and shade over that same arc.
+    const solar = smooth(-0.10, 0.04, this.sunDir.y);
+    this.lightDir.lerpVectors(this.moonDir, this.sunDir, solar).normalize();
+    this.sky.u.uKey.value.copy(this.lightDir);
     if (this.lightDir.y < 0.12) { this.lightDir.y = 0.12; this.lightDir.normalize(); }
 
     // interior blend
@@ -366,9 +382,12 @@ export class Environment {
     const im = this.interiorMix, il = this.interior ?? this.lastInterior;
     if (this.interior) this.lastInterior = this.interior;
 
+    const local = this.district.sample(focus.x, focus.z, dt);
+    const daylight = (1 - im) * (1 - k.night) * (1 - this.w.dim * 2) * (1 - k.sunset * 0.75);
     // lights
     mixHex(this.lightColor, a.light, b.light, t);
-    let lightI = k.lightI * (useSun ? sunUp : moonUp) * this.w.sunMul;
+    this.lightColor.lerp(local.key, 0.52 * daylight);
+    let lightI = k.lightI * lerp(moonUp, sunUp, solar) * this.w.sunMul;
     lightI += this.flash * 6;
     if (im > 0.001 && il) {
       cA.setHex(il.light); this.lightColor.lerp(cA, im);
@@ -419,6 +438,7 @@ export class Environment {
       YARDW[12] = lerp(m[0] * n, e[0] * s, w); YARDW[13] = lerp(m[1] * n, e[1] * s, w); YARDW[14] = lerp(m[2] * n, e[2] * s, w); YARDW[15] = w;
     }
     this.ember = ember;
+    this.hemi.color.lerp(local.fill, daylight * 0.51);
     this.hemi.intensity = hemiI;
     // lamps and signs burn brighter after dark and indoors; by day they sit just above the bloom knee
     GU.uWindowLight.value = k.night * k.night * 1.5;
@@ -456,7 +476,6 @@ export class Environment {
       const storm = smooth(0.74, 0.95, this.w.cover);
       su.uStorm.value = storm;
       su.uDeck.value = smooth(0.55, 0.7, this.w.cover);
-      su.uKey.value.copy(useSun ? this.sunDir : this.moonDir);
       this.sky.cardFade.value = (1 - smooth(0.7, 0.86, this.w.cover)) * (1 - im);
       su.uCirrus.value = lerp(SKYLOOK.cirrusDay, SKYLOOK.cirrusNight, k.night) * (1 - Math.min(1, dim * 2.5));
       su.uUnder.value.copy(su.uSunColor.value).multiplyScalar(SKYLOOK.under * k.sunset * (1 - k.night) * (1 - Math.min(1, dim * 2)));
@@ -465,6 +484,8 @@ export class Environment {
 
     // fog
     mixHex(this.fog.color, a.fog, b.fog, t);
+    this.fog.color.lerp(local.air, 0.58 * daylight);
+    su.uHorizon.value.lerp(local.air, 0.34 * daylight);
     this.fog.color.lerp(cA.copy(su.uHorizon.value), Math.min(1, dim * 1.2));
     this.fog.color.lerp(cA.setRGB(GRADE.stormSlate[0], GRADE.stormSlate[1], GRADE.stormSlate[2]).multiplyScalar(lerp(1, 0.55, k.night)), 0.85 * storm);
     // (and the Slagworks' air glows: the works stand against it instead of vanishing into the night)
@@ -481,7 +502,8 @@ export class Environment {
       // the rooms were tuned when this term was stuck at the dense air of a camera 40 m underground: keep that weight
       fogD = lerp(fogD, il.fogD, im); hf = lerp(hf, 0.0, im); linD = lerp(linD, il.fogD * 5, im);
     }
-    fogD *= this.fogScale; linD *= this.fogScale;
+    fogD *= this.fogScale * lerp(1, local.depth, daylight);
+    linD *= this.fogScale * lerp(1, 1.36 * local.depth, daylight);
     this.fog.density = fogD;
     FOGX[0].set(this.sunDir.x, this.sunDir.y, this.sunDir.z, hf);
     fogSun.set(cB.r, cB.g, cB.b, 10);
@@ -489,7 +511,7 @@ export class Environment {
     {
       // deep air: the sky's own blue, a little of the horizon in it, taken over 400 m or so; indoors there is none
       cA.copy(su.uZenith.value).lerp(su.uHorizon.value, SKYLOOK.airHorizon);
-      { const l = cA.r * 0.3 + cA.g * 0.5 + cA.b * 0.2; cA.lerp(cB.setRGB(l, l, l), 0.38).lerp(this.fog.color, im); }
+      { const l = cA.r * 0.3 + cA.g * 0.5 + cA.b * 0.2; cA.lerp(cB.setRGB(l, l, l), 0.17).lerp(this.fog.color, im); }
       FOGX[3].set(cA.r, cA.g, cA.b, SKYLOOK.airRate * (1 - im));
     }
 
@@ -524,14 +546,14 @@ export class Environment {
     YARD[12] = this.lightDir.x; YARD[13] = this.lightDir.y; YARD[14] = this.lightDir.z;
     // cloud shadows drift with the sky's own cloud field; under a closed deck there is nothing left to shadow
     const open = (1 - Math.min(1, dim * 3)) * (1 - im);
-    YARD[0] = GU.uTime.value * 0.0032; YARD[1] = GU.uTime.value * 0.0018;
+    YARD[0] = GU.uTime.value * 0.0042; YARD[1] = GU.uTime.value * 0.0018;
     // the noise's broad channel sits between 0.2 and 0.7: this puts about a quarter of the ground in shadow on a clear day
     YARD[2] = 0.5 - (this.w.cover - 0.5) * 0.5;
-    YARD[3] = (useSun ? 0.5 * sunUp : 0.3 * moonUp) * open;
+    YARD[3] = lerp(0.3 * moonUp, 0.58 * sunUp, solar) * open;
     // past the shadow maps, the ground map's tall-things channel stands in for them
-    YARD[18] = this.sun.shadow.camera.far * 0.68; YARD[19] = GRADE.farShade * (useSun ? Math.min(1, sunUp * 1.5) : 0.4 * moonUp) * open;
+    YARD[18] = this.sun.shadow.camera.far * 0.68; YARD[19] = GRADE.farShade * lerp(0.4 * moonUp, Math.min(1, sunUp * 1.5), solar) * open;
     // a sun shadow's edge runs warm, most at the ends of the day; moonlight and lamps have none
-    const edge = (useSun ? sunUp : 0) * (1 - k.night) * open * (0.75 + 0.6 * k.sunset);
+    const edge = solar * sunUp * (1 - k.night) * open * (0.75 + 0.6 * k.sunset);
     YARD[4] = 0.24 * edge; YARD[5] = 0.045 * edge; YARD[6] = -0.09 * edge;
 
     // wind + wetness

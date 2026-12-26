@@ -7,7 +7,11 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --import tsx tests/*.test.ts",
+    "test": "node --test --test-concurrency=2 --import tsx \"{tests,src,art,tools}/**/*.test.{ts,mjs,js}\" tools/highland/check-scarf.ts",
+    "test:game": "node --test --test-concurrency=2 --import tsx \"tests/**/*.test.{ts,mjs,js}\"",
+    "test:src": "node --test --test-concurrency=2 --import tsx \"src/**/*.test.{ts,mjs,js}\"",
+    "test:art": "node --test --test-concurrency=2 --import tsx \"art/**/*.test.{ts,mjs,js}\"",
+    "test:tools": "node --test --test-concurrency=2 --import tsx \"tools/**/*.test.{ts,mjs,js}\" tools/highland/check-scarf.ts",
     "preview": "vite preview --host"
   },
   "dependencies": {

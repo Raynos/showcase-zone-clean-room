@@ -1,54 +1,87 @@
+import { MAX_LEVEL } from '../../data/balance';
 import { ITEMS } from '../../data/items';
-import { QUESTS, QUEST_BY_ID, type QuestDef } from '../../data/quests';
+import { OUTPOSTS } from '../../data/outposts';
+import { pin } from '../../systems/navigation';
+import { MAIN_QUESTS, QUESTS, QUEST_BY_ID, type QuestDef } from '../../data/quests';
 import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import type { Game } from '../../game';
 import { icon } from '../icons';
-import { art, btn, itemTile, scripHtml, type PanelSpec } from './common';
+import { art, btn, itemTile, scripHtml, type Host, type PanelSpec } from './common';
+
+/** Let an explorer use the spare optics on the mail run. Once the parcel
+ * has been taken, Ines should never send the player back to an empty box. */
+export function jobHint(g: Game, q: QuestDef) {
+  if (q.id !== 'q_lenses' || g.state.found('dispatch_3')) return q.mid;
+  return !g.state.count('lens') && g.state.packUsed >= g.state.packSize
+    ? 'Free one pack slot. Follow the winged signs east of Benchmark. Two lenses under the brass scope.'
+    : 'Drones carry lenses. Follow the winged signs east of Benchmark. I left two spares under the brass scope.';
+}
 
 /** Reward strip shared by the quest log and conversations. */
-export function rewardsHtml(q: QuestDef): string {
-  let h = `<div class="pn-rew"><span class="rxp">${icon('star', 14)}${q.xp.toLocaleString('en-US')} XP</span>${scripHtml(q.scrip)}`;
+export function rewardsHtml(q: QuestDef, g: Game): string {
+  const xp = Math.round(q.xp * g.state.xpBoost);
+  let h = `<div class="pn-rew"><span class="rxp">${icon('star', 14)}${g.state.d.level === MAX_LEVEL ? 'Max level' : xp.toLocaleString('en-US') + ' XP'}</span>${scripHtml(q.scrip)}`;
   for (const [id, n] of q.items ?? []) h += `<span class="ri">${itemTile(id, null, { size: 18 })}${n > 1 ? n + '× ' : ''}${ITEMS[id]?.name ?? id}</span>`;
-  if (q.weapon) { const w = WEAPONS[q.weapon as WeaponId]; h += `<span class="rw"><span class="pn-it">${art(w.id)}</span>${w.name}</span>`; }
+  if (q.weapon) { const w = WEAPONS[q.weapon as WeaponId]; h += `<span class="rw"><span class="pn-it">${art(w.id)}</span>${w.name}${g.state.ownsWeapon(w.id) ? ' · Already owned' : ''}</span>`; }
   return h + '</div>';
 }
 export function objectivesHtml(g: Game, q: QuestDef): string {
   const p = g.quests.progress(q);
   return '<div class="pn-objs">' + q.objectives.map((o, i) => `<div class="${p[i] >= o.n ? 'done' : ''}"><i>${p[i] >= o.n ? icon('check', 13, 3) : ''}</i><span>${o.text}</span>${o.n > 1 ? `<b>${p[i]} / ${o.n}</b><div class="pn-bar${p[i] >= o.n ? ' green' : ''}"><i style="transform:scaleX(${Math.min(1, p[i] / o.n)})"></i></div>` : ''}</div>`).join('') + '</div>';
 }
-const TIER = ['', 'Levels 1-6', 'Levels 7-12', 'Levels 13-20'];
+const TIER = ['', 'Levels 1-6', 'Levels 6-12', 'Levels 11-20'];
+
+// Open a specific offer without accepting it or replacing the tracked route.
+export function viewJob(host: Host, id: string) {
+  const status = host.game.quests.status(id);
+  if (status === 'locked' || status === 'done') return;
+  host.open('quests', { tab: status === 'available' || status === 'low' ? 'avail' : 'active', focus: id }, true);
+}
+
+export function fieldWork(g: Game) {
+  const id = g.state.d.level >= 19 ? 'b6_blackout' : 'b5_echo';
+  if (g.quests.status(id) !== 'available') return '';
+  const job = QUEST_BY_ID[id], post = OUTPOSTS.find(o => o.giver === job.giver)!;
+  return btn(`${job.name}<small class="why">${post.name} · ${job.scrip.toLocaleString('en-US')} scrip</small>`, 'job', id, 'sm ghost', 'style="margin-bottom:8px"');
+}
 
 export const questsPanel: PanelSpec = {
   title: 'Quest Log', icon: 'quests',
   make(host, arg) {
     const g = host.game, qs = g.quests;
-    let tab: string = arg?.tab ?? 'active', sig = '', open: string | null = null;
-    const signature = () => tab + (open ?? '') + (qs.tracked ?? '') + QUESTS.map((q) => qs.status(q.id)[0] + qs.progress(q).join('')).join('|');
+    const place = (id: string) => {
+      const post = OUTPOSTS.find(o => o.giver === id);
+      return post ? ' at ' + post.name : ['quest1', 'quest2', 'quest3'].includes(id) ? ' in Brasswick' : '';
+    };
+    let tab: string = arg?.tab ?? 'active', sig = '', open: string | null = arg?.focus ?? null;
+    let focus = open;
+    const signature = () => tab + g.state.d.level + '|' + g.state.d.weapons.length + (open ?? '') + (qs.tracked ?? '') + QUESTS.map((q) => qs.status(q.id)[0] + qs.progress(q).join('')).join('|');
     const card = (q: QuestDef, st: string) => {
       const ready = st === 'ready', isOpen = open === q.id || st === 'active' || ready, tracked = (st === 'active' || ready) && qs.active()[0]?.id === q.id;
-      let h = `<div class="pn-q pn-card bev stripe ${st}${tracked ? ' tracked' : ''}${isOpen ? ' open' : ''}" data-a="q" data-v="${q.id}"><div class="qh"><i class="qm">${ready ? '?' : st === 'done' ? icon('check', 14, 3) : st === 'low' ? icon('lock', 13) : '!'}</i><div class="grow"><b>${q.name}</b><small>Level ${q.level} · ${g.npcName(q.giver)}</small></div>${ready ? '<span class="pn-tag gold">Ready</span>' : tracked ? `<span class="pn-tag warm">${icon('target', 12)}Tracked</span>` : ''}</div>`;
+      let h = `<div class="pn-q pn-card bev stripe ${st}${tracked ? ' tracked' : ''}${isOpen ? ' open' : ''}" data-a="q" data-v="${q.id}"><div class="qh"><i class="qm">${ready ? '?' : st === 'done' ? icon('check', 14, 3) : st === 'low' ? icon('lock', 13) : '!'}</i><div class="grow"><b>${q.name}</b><small>${MAIN_QUESTS.includes(q.id) ? `Last Shift · ${MAIN_QUESTS.indexOf(q.id) + 1} / ${MAIN_QUESTS.length} · ` : ''}Level ${q.level} · ${g.npcName(q.giver)}</small></div>${ready ? '<span class="pn-tag gold">Ready</span>' : tracked ? `<span class="pn-tag warm">${icon('target', 12)}Tracked</span>` : ''}</div>`;
       if (st === 'active' || ready) {
         h += objectivesHtml(g, q);
-        h += `<div class="qt">${ready ? `Return to <b>${g.npcName(q.turnIn ?? q.giver)}</b> in Brasswick.` : q.mid}</div>` + rewardsHtml(q);
+        h += `<div class="qt">${ready ? `Report to <b>${g.npcName(q.turnIn ?? q.giver)}</b>${place(q.turnIn ?? q.giver)}.` : jobHint(g, q)}</div>` + rewardsHtml(q, g);
         const canDrop = qs.canAbandon(q.id);
         h += `<div class="pn-acts">${btn(tracked ? `${icon('check', 15, 2.6)}Tracking` : `${icon('target', 15)}Track`, 'track', q.id, tracked ? 'on' : 'pri')}${btn(`${icon('map', 15)}Map`, 'map', q.id, 'fit')}${btn('Abandon', 'drop', q.id, 'ghost fit' + (canDrop ? '' : ' off'))}</div>`;
         if (!canDrop && !ready) h += '<div class="pn-note">This job handed you something to use, so it cannot be dropped.</div>';
-      } else if (st === 'available') h += `<div class="qt">Speak to <b>${g.npcName(q.giver)}</b> in Brasswick.</div>` + (isOpen ? rewardsHtml(q) : '');
+      } else if (st === 'available') h += `<div class="qt">Speak to <b>${g.npcName(q.giver)}</b>${place(q.giver)}.</div>` + (isOpen ? rewardsHtml(q, g) : '');
       else if (st === 'low') h += `<div class="qt">Requires level ${q.level}.</div>`;
       else if (st === 'done' && isOpen) h += `<div class="qt">${q.outro[q.outro.length - 1]}</div>`;
       return h + '</div>';
     };
     const render = () => {
       sig = signature();
-      const by = (s: string[]) => QUESTS.filter((q) => s.includes(qs.status(q.id)));
+      const by = (s: string[]) => QUESTS.filter((q) => s.includes(qs.status(q.id))).sort((a, b) => Number(MAIN_QUESTS.includes(b.id)) - Number(MAIN_QUESTS.includes(a.id)));
       const act = by(['ready', 'active']).sort((a, b) => (qs.status(a.id) === 'ready' ? 0 : 1) - (qs.status(b.id) === 'ready' ? 0 : 1));
       const avail = by(['available']), low = by(['low']), done = by(['done']);
       host.setTabs([{ id: 'active', label: `Active${act.length ? ` <em>${act.length}</em>` : ''}`, pip: act.some((q) => qs.status(q.id) === 'ready') }, { id: 'avail', label: `Open${avail.length ? ` <em>${avail.length}</em>` : ''}` }, { id: 'done', label: `Done <em>${done.length}/${QUESTS.length}</em>` }], tab);
       let h = '';
       if (tab === 'active') {
-        if (!act.length) h = `<div class="pn-empty">${icon('quests', 36, 1.6)}<b>No active quests</b><span>${avail.length ? 'Someone in Brasswick has work for you. Look for the yellow <em>!</em>' : 'Level up to unlock more work.'}</span></div>`;
-        else h = act.map((q) => card(q, qs.status(q.id))).join('');
+        h += fieldWork(g);
+        if (!act.length) h += `<div class="pn-empty">${icon('quests', 36, 1.6)}<b>No active quests</b><span>${avail.length ? 'There’s work in the yard. Look for the yellow <em>!</em>' : 'Level up to unlock more work.'}</span></div>`;
+        else h += act.map((q) => card(q, qs.status(q.id))).join('');
       } else if (tab === 'avail') {
         if (!avail.length && !low.length) h = `<div class="pn-empty">${icon('check', 36, 1.6)}<b>Nothing waiting</b><span>You have taken every job on offer.</span></div>`;
         for (let t = 1; t <= 3; t++) {
@@ -63,15 +96,20 @@ export const questsPanel: PanelSpec = {
       const top = host.body.scrollTop;
       host.body.innerHTML = h;
       host.body.scrollTop = top;
+      if (focus) {
+        host.body.querySelector<HTMLElement>(`[data-a="q"][data-v="${focus}"]`)?.scrollIntoView({ block: 'center' });
+        focus = null;
+      }
     };
     return {
       render,
       update() { if (signature() !== sig) render(); },
       act(a, v) {
-        if (a === 'tab') { tab = v; open = null; host.body.scrollTop = 0; render(); }
+        if (a === 'job') { tab = 'avail'; focus = open = v; render(); }
+        else if (a === 'tab') { tab = v; open = null; host.body.scrollTop = 0; render(); }
         else if (a === 'q') { open = open === v ? null : v; g.sfx('ui_click'); render(); }
-        else if (a === 'track') { qs.track(v); g.sfx('ui_click'); render(); }
-        else if (a === 'map') { qs.track(v); host.open('map', null, true); }
+        else if (a === 'track') { pin(g, null); qs.track(v); g.sfx('ui_click'); render(); }
+        else if (a === 'map') { pin(g, null); qs.track(v); host.open('map', null, true); }
         else if (a === 'drop') {
           const q = QUEST_BY_ID[v];
           host.confirm(`Abandon ${q.name}?<small>Progress is cleared. ${g.npcName(q.giver)} will offer it again.</small>`, 'Abandon', 'Keep it', true).then((ok) => { if (ok && qs.abandon(v)) render(); });

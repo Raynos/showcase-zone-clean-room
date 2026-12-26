@@ -112,9 +112,11 @@ const GOLDEN_SCENES = [
     async setup(G, g) {
       G.noCamps(); G.clearMobs();
       G.level(3);
-      G.place(52, -16, 1.2);
-      const m = G.spawn('pallet', 52 + Math.sin(1.2) * 3.2, -16 + Math.cos(1.2) * 3.2, { level: 3, hpMul: 6 });
-      G.spawn('mite', 58, -9.5, { level: 2 });
+      // Keep the whole string and both robots west of Tallyline's safe ground.
+      const x = 43;
+      G.place(x, -16, 1.2);
+      const m = G.spawn('pallet', x + Math.sin(1.2) * 3.2, -16 + Math.cos(1.2) * 3.2, { level: 3, hpMul: 6 });
+      G.spawn('mite', x + 6, -9.5, { level: 2 });
       G.camTrack(m, 0.16, 0.95, 0.35);
       await G.settleMobs();
       g.combat.target = m; g.player.invuln = 60;

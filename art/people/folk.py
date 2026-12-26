@@ -115,6 +115,21 @@ def hair(m):
         B.lock(m, (k * 0.8, 0.36, 0.42), (k * 0.2, 0.6, -0.78), 0.052, arch=0.006)
         B.lock(m, (k * 0.6, -0.1, -0.8), (k * 0.1, 0.5, -0.86), 0.05, arch=0.006)
 
+    # A high side part brushed back in overlapping locks. The roots
+    # sweep across the temples and the ends disappear under the bun.
+    opt(m, 'hairPart', 'head')
+    B.hair(m, 2.25).mat(lod=1)
+    for i in range(-6,6):
+        a = .195*i+.08
+        x, z = math.sin(a), math.cos(a)
+        B.lock(m, (x,.43+.07*abs(x),z), (.27*x,.65,-.9), .028,
+               out=(.002,.013), arch=.021+.004*math.sin(i), n=9, t=.005)
+    for k in (-1,1):
+        B.lock(m, (-.28,.69,.83), (.86*k,.31,.50), .032,
+               out=(.008,.012), arch=.017, n=7, t=.006)
+        B.lock(m, (.84*k,.4,.6), (.91*k,.03,.46), .012,
+               out=(.013,.01), arch=.012, tip=(0,-.048,.005), n=7, t=.004)
+
     # Hair tied at the nape stays below the crown and brim of a straw hat.
     opt(m, 'hairLowBun', 'head')
     B.hair(m).mat(lod=0)
@@ -211,19 +226,24 @@ def yardmaster(m):
     m.fixed(0xb89459,surf='metal',metal=0.65,rough=0.55,texel=1,lod=1)
     m.cyl(0.022,0.022,0.01,10,at=(0.103,HC+0.105,0.134),rot=(PI/2,0,0.58))
     opt(m,'mantle','chest')
-    for lod,seg in [(1,28),(2,12)]:
+    for lod,seg in [(1,40),(2,12)]:
         rows=[]
-        for t in (0,0.20,0.54,0.90,1):
+        cuts=(0,.07,.14,.23,.40,.58,.74,.87,.95,1) if lod==1 else (0,.14,.40,.74,1)
+        for t in cuts:
             row=[]
             for j in range(seg):
                 a=2*PI*j/seg
-                fold=0.009*t*math.sin(7*a)
-                side=(1+math.sin(a))/2
-                rx=0.107+0.224*math.sin(t*PI/2)+fold
-                rz=0.106+0.118*math.sin(t*PI/2)+fold
-                drop=0.16+0.035*side+0.042*(1-math.cos(a))
-                shoulder=0.080*math.sin(a)**2*math.sin(PI*t)
-                row.append((rx*math.sin(a),0.279+shoulder-drop*t**1.7,rz*math.cos(a)-0.003))
+                # Long folds radiate from the collar. The overlap falls to
+                # one side of the clasp and pulls the front hem down.
+                sa,ca=math.sin(a),math.cos(a)
+                lap=max(0,ca)**14*max(0,1-abs(sa+.14)*3.4)
+                roll=.012*math.exp(-((t-.08)/.055)**2)
+                fold=t*(.009*math.sin(7*a+.72*t)+.005*math.sin(13*a-t))+.016*t*lap+roll
+                rx=.107+.224*math.sin(t*PI/2)+fold
+                rz=.106+.118*math.sin(t*PI/2)+fold
+                drop=.164+.016*sa+.044*(1-ca)+.049*lap
+                shoulder=.047*sa*sa*math.sin(PI*t)
+                row.append((rx*sa,.283+shoulder-drop*t**1.62+fold*.34,rz*ca-.003))
             rows.append(row)
         m.fixed(0x68503a,surf='leather',rough=0.82,texel=1.4,lod=lod)
         # A folded hem closes the garment surface so its underside has a consistent winding.
@@ -231,12 +251,15 @@ def yardmaster(m):
         m.loft(list(reversed(rows)),close_start=False,close_end=False)
         m.loft([lining,rows[-1]],close_start=False,close_end=False)
         if lod==1:
-            m.fixed(0x94734f,surf='leather',rough=0.85,texel=0.8)
-            m.tube(rows[-1]+[rows[-1][0]],0.004,seg=5)
+            m.fixed(0xb18a59,surf='leather',rough=.79,texel=1)
+            for row,radius in ((rows[-1],.0045),(rows[-2],.002),(rows[1],.003)):
+                m.tube(row+[row[0]],radius,seg=5)
+            m.tube([(row[-1][0],row[-1][1],row[-1][2]+.002) for row in rows],.0035,seg=5)
     m.fixed(0xb59968,surf='metal',metal=0.67,rough=0.51,texel=1,lod=1)
     for x in (-0.039,0.039):
-        m.sphere(0.012,7,4,at=(x,0.18,0.211),scale=(1,1,0.46))
-    m.tube([(-0.039,0.18,0.211),(0,0.157,0.223),(0.039,0.18,0.211)],0.004,seg=5)
+        m.sphere(.014,8,5,at=(x,.18,.221),scale=(1,1,.75))
+    m.tube([(-.039,.18,.226),(-.018,.161,.232),(0,.156,.234),(.018,.161,.232),(.039,.18,.226)],.004,seg=5)
+    m.bolt((0,.154,.235),.012,(0,0,1))
     # His waistcoat carries two fastening rows and a pocket-watch chain.
     for x in (-0.064,0.064):
         for y in (0.053,-0.011,-0.075):
@@ -452,13 +475,13 @@ def kit(m):
     opt(m, 'apron', 'hips', '_skirt')
     m.fixed(APRON, surf='leather', rough=0.75, texel=1.0, lod=0)
     rows = []
-    for y, w, z in ((0.1, 0.165, 0.132), (-0.05, 0.19, 0.144), (-0.2, 0.2, 0.152), (-0.34, 0.2, 0.154)):
-        rows.append([(w * math.sin(a), y, z - 0.085 * (1 - math.cos(a))) for a in (-1.25, -0.8, -0.4, 0.0, 0.4, 0.8, 1.25)])
+    for y, w, z in ((0.1, 0.165, 0.132), (-0.05, 0.19, 0.161), (-0.2, 0.2, 0.186), (-0.34, 0.2, 0.21)):
+        rows.append([(w * math.sin(a), y, z - 0.047 * (1 - math.cos(a))) for a in (-1.25, -0.8, -0.4, 0.0, 0.4, 0.8, 1.25)])
     B.grid(m, rows, (0, -0.1, -1.0))
     m.mat(lod=1)
     B.grid(m, [[(x, y, z - 0.008) for x, y, z in r] for r in rows], (0, -0.1, 2.0))
     m.fixed(0x5e3e28, surf='leather', rough=0.75, texel=0.9)
-    m.box(0.15, 0.09, 0.026, at=(0, -0.12, 0.164), rot=(-0.04, 0, 0), bevel=0.009)
+    m.box(0.15, 0.09, 0.026, at=(0, -0.12, 0.184), rot=(-0.04, 0, 0), bevel=0.009)
     B.leather(m, 'leather', 0.6)
     R = [(0.998, 0.184, 0.135), (1.03, 0.184, 0.135)]
     with At(m, 'hips'):
@@ -497,8 +520,12 @@ def kit(m):
     B.cloth(m, 'accent', 1.0).mat(lod=1); B.region(m, 'drape')
     # a mantle over the shoulders and a drape down the back
     # (the hem stands clear of a broad chest: any closer and a heavy build's jacket comes through it in patches)
-    R = [(0.25, 0.085, 0.152), (0.225, 0.15, 0.172), (0.205, 0.215, 0.176), (0.15, 0.262, 0.172), (0.09, 0.275, 0.168)]
-    m.loft([B.ell(y, rx, rz, seg=12, p=2.2) for y, rx, rz in R], close_start=False, close_end=False)
+    R = [(0.25, 0.085, 0.152), (0.225, 0.15, 0.172), (0.205, 0.215, 0.18), (0.15, 0.262, 0.2), (0.09, 0.275, 0.212)]
+    m.loft([B.ell(y, rx, rz, seg=20, p=2.2) for y, rx, rz in R], close_start=False, close_end=False)
+    edge = B.ell(.091,.275,.212,seg=20,p=2.2)
+    m.fixed(0xdaa55d,surf='metal',metal=.52,rough=.57)
+    m.tube(edge+[edge[0]],.0045,seg=5)
+    B.cloth(m,'accent',1.0)
     rows = []
     for y, w, z in ((0.12, 0.25, -0.15), (-0.1, 0.27, -0.17), (-0.32, 0.29, -0.19), (-0.52, 0.3, -0.2)):
         rows.append([(w * math.sin(a), y, z + 0.1 * (1 - math.cos(a)) + (0.012 * math.sin(a * 5.3) * (0.12 - y) if y < 0 else 0.0)) for a in (-1.3, -0.85, -0.4, 0.0, 0.4, 0.85, 1.3)])
@@ -507,7 +534,7 @@ def kit(m):
     B.region(m, 'none')
     m.fixed(GOLD, surf='metal', metal=0.9, rough=0.35, texel=0.8)
     for k in (1, -1):
-        m.sphere(0.028, 6, 4, at=(k * 0.125, 0.19, 0.156))
+        m.sphere(0.028, 6, 4, at=(k * 0.125, 0.19, 0.166))
     B.cloth(m, 'accent', 0.5).mat(lod=2)
     R = [(0.25, 0.085, 0.152), (0.205, 0.215, 0.176), (0.09, 0.275, 0.168)]
     m.loft([B.ell(y, rx, rz, seg=6, p=2.2) for y, rx, rz in R], close_start=False, close_end=False)
@@ -653,13 +680,21 @@ def outfits(m):
     for s, k in SIDES:
         opt(m, 'sleeves', 'armF_' + s, '_' + s)
         B.cloth(m, 'top', 1.0).mat(lod=1); B.region(m, 'none')
-        R = [(-0.055, 0.076), (-0.12, 0.074), (-0.2, 0.064), (-0.244, 0.056)]
+        R = [(-.062,.079),(-.117,.082),(-.129,.084),(-.144,.079),
+             (-.173,.077),(-.194,.069),(-.218,.063),(-.239,.058)]
         m.loft([B.ell(y, r, r * 0.96, seg=10) for y, r in R], close_start=False, close_end=False)
         B.cloth(m, 'top2', 0.8)
         R = [(-0.232, 0.054), (-0.234, 0.062), (-0.262, 0.061), (-0.266, 0.047)]
         m.loft([B.ell(y, r, r * 0.96, seg=10) for y, r in R], close_start=False, close_end=False)
+        # Turned cuff with a topstitched ridge, a closure and a dull brass stud.
+        B.cloth(m, 'accent', 1.2)
+        m.cyl(.0625,.0625,.005,12,at=(0,-.255,0),cap=False)
+        B.leather(m,texel=1.3)
+        m.box(.01,.052,.03,at=(-k*.061,-.24,0),bevel=.004)
+        m.fixed(0xb2915b,surf='metal',metal=.61,rough=.49,texel=1.2)
+        m.cyl(.007,.007,.006,8,at=(-k*.067,-.248,0),rot=(0,0,PI/2))
         B.cloth(m, 'top', 0.5).mat(lod=2)
-        m.loft([B.ell(y, r, r * 0.96, seg=6) for y, r in ((-0.055, 0.076), (-0.16, 0.07), (-0.262, 0.058))], close_start=False, close_end=False)
+        m.loft([B.ell(y, r, r * 0.96, seg=6) for y, r in ((-0.055, 0.083), (-0.16, 0.082), (-0.262, 0.058))], close_start=False, close_end=False)
     m.mat(lod=0)
 
 
@@ -685,7 +720,7 @@ def placket(m):
 
 
 def make():
-    from people import cast_charts
+    from people import cast_charts, trades
     m = Model('folk')
     m.skin_study = 'cast'
     m.finish_atlas = cast_charts.finish_atlas
@@ -698,8 +733,8 @@ def make():
     B.belt(m, lod=1); B.belt(m, seg=8, lod=2)
     B.neck(m, seg=6, lod=2)
     B.arms(m, sleeve='top', fore='skin', seg=14, cuff=True, lod=1, cap='top2', round_cap=True); B.arms(m, sleeve='top', fore='skin', seg=6, texel=0.5, lod=2, cap='top2')
-    B.hands(m, 'skin', seg=5)
-    B.boots(m, 'boots', cuff=('leather',), toe=None, welt=None, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)
+    B.hands(m, 'skin', texel=1.75, seg=7)
+    B.boots(m, 'boots', cuff=('leather',), strap=True, seg=12, lod=1); B.boots(m, 'boots', cuff=('leather',), seg=6, texel=0.5, lod=2)
     m.mat(lod=1); placket(m); m.mat(lod=0)
     B.head(m, lod=1); B.head(m, texel=0.7, lod=2)
     B.eyes(m, lod=1, iris_radius=.0117); B.eyes(m, lod=2, iris_radius=.0117)
@@ -710,6 +745,8 @@ def make():
     kit(m)
     adventurer(m)
     outfits(m)
+    trades.build(m, opt)
+    guild_workwear.tailor(m, opt)
     return B.remember(m)
 
 

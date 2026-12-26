@@ -526,11 +526,21 @@ export class AudioDirector {
     // music: the override (bosses, gauntlet, title), else the place
     const env = g.env, inside = !!g.interior;
     const band = inside ? null : bandAt(pl.x, pl.z);
-    let m: string = g.musicOverride ?? (inside ? 'dungeon' : inTown(pl.x, pl.z, 6) ? 'town' : band ? 'band' + band.id : env?.weather === 'storm' ? 'storm' : env?.isNight?.() ? 'night' : 'wild');
+    let m: string = g.musicOverride ?? (inside ? 'dungeon' : inTown(pl.x, pl.z, 6) ? 'town' : band ? 'band' + band.id : 'wild');
+    e.inTitanHall = g.interior === 'arena';
+    const weather = !g.started || g.musicOverride || inside ? null
+      : env?.weather === 'storm' ? 'storm' : env?.isNight?.() && !g.state.flag('shift_party') ? 'night' : null;
+    // Keep each eastern district's theme in the rain and at night. Elsewhere
+    // use the full orchestration, leaving the victory party its town tune.
+    e.scoreWeather = m.startsWith('band') ? weather : null;
+    if (weather && !e.scoreWeather && !(g.mobs?.inCombat > 0)) m = weather;
     if (!g.started && !g.musicOverride) m = 'none';
     if (m !== this.lastMusic) { this.lastMusic = m; e.music(m as MusicState); }
     if (g.musicOverride !== this.lastOverride) {
-      if ((g.musicOverride === 'boss' || g.musicOverride === 'boss3') && this.lastOverride !== 'boss' && this.lastOverride !== 'boss3') e.play('boss_intro');
+      if ((g.musicOverride === 'boss' || g.musicOverride === 'boss3') && this.lastOverride !== 'boss' && this.lastOverride !== 'boss3') {
+        e.play('boss_intro');
+        if (e.inTitanHall) e.play('shift_call', { delay: .96, pitch: .5, vol: .85 });
+      }
       else if (g.musicOverride === 'boss3' && this.lastOverride === 'boss') { e.play('boss_intro', { pitch: 0.8 }); e.duckHit(1, 0.8); }
       this.lastOverride = g.musicOverride ?? null;
     }

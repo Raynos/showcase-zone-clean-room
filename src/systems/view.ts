@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FirstPersonFeed, View } from '../core/camera';
+import { inputCode } from '../core/input';
 import { clamp, clamp01 } from '../core/util';
 import { GU } from '../gfx/material';
 import { TRAIL_EYE } from '../gfx/vfx/ribbons';
@@ -106,11 +107,25 @@ export class ViewSystem {
       this.useT = 0;
     });
     window.addEventListener('keydown', (e) => {
-      if (e.code !== 'KeyV' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const code=inputCode(e);
+      if ((code !== 'KeyV' && code !== 'KeyN') || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (code === 'KeyN') { this.recenter(); return; }
       toggleView(game);
     });
+  }
+
+  /** One press restores the horizon. It never switches perspective, picks
+   * a different enemy, aims a gun or changes either follow preference. */
+  recenter() {
+    const g=this.game, p=g.player, rig=g.cameraRig, c=g.combat;
+    if (g.paused || g.input.uiCapture || !p.controllable || p.dead || rig.cine || c.aiming) return;
+    const t=c.stance==='melee' && g.mobs.inCombat ? c.target : null;
+    const at=t?.alive && t.targetable ? t.center(new THREE.Vector3()) : null;
+    const origin=p.pos.clone(); origin.y+=rig.fp ? 1.52 : 1;
+    const still=g.state.d.settings.reduceMotion || (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still);
   }
 
   /**

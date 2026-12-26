@@ -8,21 +8,19 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
 
 ## Principles
 
-1. **An action budget.** A phone shows at most **seven** thumb buttons,
-   in every context, at every level, on foot and mounted. The count takes
-   in everything a thumb reaches in play: the cluster, the context seat
-   and the interaction prompt (the stick, the minimap, the menu glyph and
-   the chat glyph are not counted). Melee: the primary, dodge, jump, up to
-   three skills and the context seat. Shooter stance, the orbit layout
-   (a phone's default): fire, the three skills, the context seat, dodge
-   and aim; jump and reload are in the quick wheel, and aiming down
-   sights the left fire comes for the other thumb, so the button thumb
-   keeps seven. The classic layout (Settings): fire, aim, dodge, jump,
-   one skill seat, the context seat, and reload while the magazine is
-   short; aiming down sights the left fire comes and jump steps aside.
-   Riding: jump and the context seat (and the board's two tricks and flip
-   in the park). A level 1 hero sees six. Nothing is taken off the phone:
-   what has no button now is one hold away (the wheel, the skill fan).
+1. A phone has **seven regular actions plus a dedicated repair kit**.
+   The normal count includes the cluster, the context seat and the
+   interaction prompt. The prompt takes the context seat's turn.
+   The repair kit is the sole extra seat for the action thumb.
+   In playtests the shared seat could swap weapons or change the camera
+   while someone was trying to heal. A stable position keeps the emergency
+   tap predictable while moving, aiming and fighting.
+   Melee has the primary, dodge, jump, up to three skills and the context
+   seat. Orbit has fire, three skills, dodge, aim and the context seat.
+   Its jump and reload live in the quick wheel. Classic has fire, aim,
+   dodge, jump, a skill fan, the context seat and reload when needed.
+   The extra aimed fire button belongs to the stick thumb. The stick,
+   minimap, menu, camera recenter and chat remain outside the action count.
 2. **One primary button.** Attack (or Fire) is the only large, warm
    button: 72 pt, 18% of a landscape phone's height (84 pt in the orbit
    layout). Every other is 44 to 52 pt. Nothing a thumb uses in a fight
@@ -33,9 +31,8 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
    hotbar slot.
 4. **What cannot be used is not shown.** No padlocks. A locked skill slot
    or a locked Overdrive takes no space and draws nothing.
-5. **Less than once a minute means a menu.** Heal kit at good health,
-   mount, emote, chat, the view toggle and the five panels are behind one
-   chip or one menu glyph.
+5. Mount, emote, chat, the view toggle and the five panels remain
+   available from one chip or one menu glyph.
 6. **Context decides.** The HUD knows six contexts: exploring, fighting,
    aiming, riding, talking, and a boss. Each shows only what it needs.
 7. **Information appears when it changes and fades when it does not.**
@@ -61,19 +58,15 @@ built on the study in `docs/HUD-STUDY.md`. Code: `src/ui/hud.ts`,
 Loadout (the third slot opens at level 6), as combat already has it. The
 cluster shows the slotted skills and nothing for an empty or locked slot.
 
-**The context seat.** One seat above jump (in the orbit layout, on the
-ring round fire, above aim), in reach of the thumb, shows
-whichever of five buttons the moment needs (`Hud.ctxPick`), as Genshin's
-one context button does:
+**The context seat** sits above jump, or above aim in the orbit layout.
+`Hud.ctxPick` selects its current action.
 
-- the interaction prompt first: while a prompt shows, the seat steps
-  aside and the prompt has its turn (and its hold);
-- riding: Dismount or Step off;
-- in a fight: Overdrive once its meter is full (the kit instead while
-  health is under 35% with a kit left), else Grapple while a robot is in
-  its sights, else the heal kit while hurt, else the weapon chip;
-- out of a fight: the heal kit while hurt, else Grapple while a hook
-  ring is lit, else Mount, else the chip.
+- An interaction prompt takes priority and supports holding for the wheel.
+- A mounted character gets Dismount or Step off.
+- In combat the first available action wins in the order Overdrive,
+  Grapple and weapon swap.
+- Out of combat Grapple takes priority near a hook, followed by Mount
+  and weapon swap. A survey from a safe lookout keeps swap accessible.
 
 A tap is the button's own action, on release. A hold of a third of a
 second on the seat or on the prompt opens the quick wheel under the
@@ -96,26 +89,26 @@ fight and a tap on a robot picks it. The frame at the top is the control:
 tap the target frame (or the boss bar) for the next target, hold it to let
 go. Tab still cycles.
 
-**Weapon swap and the quick wheel.** The weapon chip, on the context seat
-when nothing else needs it, shows the other weapon. Tap swaps (on
-release). A hold opens the quick wheel: in a fight Overdrive (when full
-and not on the seat) and the swap (as the other weapon's name) lead, then
-Draw (with empty hands), Heal Kit, Emote, Chat, View; out of a fight
-Holster or Draw, Heal Kit, Mount, Board, Emote, Chat, View, and the swap
-when the seat shows something else. Point
-at one, or slide onto it, and let go; or let go and tap one; a tap
-elsewhere closes it. With one weapon the chip shows three dots and a tap
-opens the wheel. The wheel holds only what the player has and has no
-dead slots: no kit item with no kits, no mount before there is one to
-call, nothing the seat already shows, no Mount or Board in a fight. Past
-five items the fan grows so its items never touch. What a player does
-not have yet is the world's to offer (the stable's quest giver and her
-marker), not a greyed button's.
+**Weapon swap and the quick wheel.** The weapon chip shows the other
+weapon. A tap swaps on release. A hold opens the wheel. When the player
+has one weapon, the chip shows three dots and a tap opens the wheel too.
+Slide onto an item and release, or release and tap one. Tap elsewhere
+to close it. The fan grows beyond five items to keep them separated.
 
-**Heal kit.** In the wheel while a kit is carried (dim when health is
-full or the kit is cooling). The kit button itself takes the context
-seat only while health is under 60% and a kit is left (in a fight, under
-35% when Overdrive is full). Desktop: a hotbar slot, key H.
+The wheel offers unlocked actions the current stance needs, including
+weapon swap, Overdrive, Draw and Grapple when another action occupies
+the seat. Mount and Board are available outside combat. Heal Kit
+appears on the wheel while riding with kits in stock. Emote, Chat
+and View sit at the end.
+
+**Repair kits** have a dedicated 48 pt button on foot, centred 117 pt
+in and 26 pt up from the safe bottom corner at scale 1. This placement
+mirrors for left-handed play. Pressing or holding it requests one heal.
+It never swaps weapons, changes view or opens the wheel. The count
+stays visible, the face brightens below half health, and a cooldown
+sweep and seconds show when the next kit will be ready. An injured
+player with empty stock sees a zero. On a mount kits are in the wheel.
+Desktop retains the hotbar and H key.
 
 **Mount.** In the wheel once there is a mount to call (the horse comes
 from Wren's job at the stable, the hoverboard from one finished Trick
@@ -124,7 +117,7 @@ the wall, out of a fight; never in the Training Vault or the arena. Mount
 is the horse once the whistle is learned, else the board; with both, the
 board is a second wheel entry, Board, beside Mount (no thumb seat of its
 own). The context seat shows Mount out of a fight when a mount can be
-called (the kit takes the seat when hurt), and Dismount or Step off
+called, and Dismount or Step off
 while riding; the swap is then in the wheel. Desktop: hotbar, key X for
 Mount and key Z for the board.
 
@@ -141,9 +134,9 @@ across the zone (`data/hooks.ts`), on both sides of the wall, and the
 ring in reach nearest the middle of the view lights amber with the
 reticle on it. In a fight a robot in reach can be the one in its sights
 instead (the target first). Grapple then takes the context seat; when
-the seat shows something else (the kit, Overdrive) it is in the wheel,
+the seat shows another action such as Overdrive it is in the wheel,
 and while the fight pull cools it is in the wheel dim with its seconds.
-No seat of its own, so the count of seven holds. Never mounted, never
+It shares the regular action budget. Never mounted, never
 indoors. Desktop: hotbar, key Y, at what the middle of the view is on.
 
 **Holster.** In the wheel on foot: Holster puts the weapon on the back,
@@ -156,6 +149,13 @@ draws the weapon it brings in. "First person" in Settings still wins.
 No thumb seat of its own. Desktop: hotbar, key U.
 
 **View toggle.** In the wheel and in Settings. Desktop: micro menu.
+
+**Recenter camera.** Tap the framed eye above the action buttons,
+or press N on desktop. This restores the horizon and follows the
+character's heading or the selected melee opponent. It preserves both
+the current weapon and camera mode. The eye has a 44 pt touch target
+and mirrors with the controls. It stays clear while aiming down sights
+or choosing a menu or wheel item.
 
 **The six menus.** One menu glyph, top corner on the thumb side. It opens
 a tray: Pack, Quests, Map, Character, Tally, Settings, with the clock,
@@ -193,9 +193,12 @@ Desktop: a hairline under the hotbar with the numbers, always.
 **Health numbers.** The current value, beside the bar, only while hurt.
 Desktop: current and maximum, always.
 
-**Zone name.** Under the minimap for five seconds on entering a zone.
-Desktop: always. Indoors it is the place's own name (`hud.placeName`:
-Training Vault, Titan's Arena). The zone's headline in the lane is true
+**Zone name.** The name stays under the minimap on desktop. On a phone
+it appears there for five seconds when entering a zone. On arrival in
+Brasswick the headline and clock pennant sit to one side of the street
+to keep the tower and Odell in view. Indoors, `hud.placeName` gives
+the place's own name, such as Training Vault or Titan's Arena.
+The zone's headline in the lane is true
 only while the hero stands in that zone, in the open and on their feet:
 a fast travel, a door into the vault, the gauntlet or the arena, or a
 fall puts it away at once, and it is not raised indoors or started while
@@ -218,8 +221,9 @@ is in the quick wheel on foot, at its head, and back on its seat in the
 saddle, where aim and the skills go. Reload has no button: an empty
 magazine, or fire on one, reloads, and the wheel carries Reload while
 the magazine is short. Aiming down sights the left-thumb fire comes
-over the stick, as in the classic layout; the button thumb keeps seven
-in every state (from the hip, aimed, riding, with the grapple).
+over the stick, as in the classic layout. The action thumb keeps up to
+seven regular controls and the repair kit on foot, including while
+aiming or using the grapple.
 
 *Classic.* Aim and dodge are permanent; jump is too, except while aiming
 down sights, when the left-thumb fire button takes its turn (the right
@@ -698,9 +702,9 @@ Offsets are points at scale 1 from the safe-area edge; the tables are in
 `src/ui/layout.ts`. "Thumb side" is the right for a right-handed player.
 
 **Phone, landscape (874×402).** Thumb cluster in the bottom thumb-side
-corner: primary 72 pt at 108 in, 80 up; dodge and jump on the edge below
+corner: primary 72 pt at 105 in, 95 up; dodge and jump on the edge below
 and above it; three skills on an arc 50 pt each; the context seat above
-jump (52 in, 176 up: 44 pt for the chip, kit and mount, 50 for
+jump (52 in, 176 up: 44 pt for the chip and mount, 50 for
 Overdrive). Stick rests at 104, 92 on the other side and floats to wherever the
 thumb lands in the left 42%. Health is a 200 pt bar at the bottom centre
 with the level beside it. Minimap 72 pt top corner on the stick side,
@@ -715,8 +719,8 @@ Stick at 92, 124. The top of the
 screen, out of thumb reach, holds what is only read: health top left
 under the island, quest line under it, minimap top right, the menu glyph
 beside it. Target frame under those. The interact prompt is on the thumb
-side above the cluster (244 up). Buttons keep their point size on a
-small phone.
+side above the cluster (230 pt up), beside Recenter. Both follow the
+skills down on small phones and keep a minimum 44 pt touch target.
 
 **Desktop.** An MMO layout in its own right: a hotbar of 50 px square
 slots at the bottom centre in groups (attack and skills, then dodge, kit,
@@ -755,6 +759,12 @@ trade corners. Safe-area insets are read per edge, so a notch on one side
 only is honoured.
 
 ## Control counts
+
+The tables in this section preserve the historical measurements before
+the fixed repair button. For the current budget, count the kit separately
+when present. `tools/v4/hud-controls.mjs` exercises the same location in
+both hands, checks centre and edge hits and verifies that healing keeps
+the stick active and never opens a wheel.
 
 Things a finger can press, counted on the matrix shots at 874×402 and
 402×874 with the same staged fights. The frame-rate readout, which opens
@@ -808,7 +818,8 @@ jump and the context seat riding. Proof:
 | Locked skill, lock  | Not shown                      | Not shown     |
 | Overdrive           | Context seat, full, in a fight | Hotbar G      |
 | Target              | Tap or hold the target frame   | Tab           |
-| Heal kit            | Wheel; context seat when hurt  | Hotbar H      |
+| Heal kit            | Fixed below attack or fire     | Hotbar H      |
+| Recenter camera     | Framed eye above the cluster   | N             |
 | Swap                | Context seat (chip); wheel     | Hotbar F      |
 | Holster, draw       | Wheel                          | Hotbar U      |
 | Mount               | Wheel; context seat            | Hotbar X      |
@@ -875,7 +886,7 @@ value is news. `.hud` and `#ui` carry `data-form`, `data-stance`,
 `hud.setTargetState(...)` as before (`docs/COMBAT.md`). Combat describes
 every action it has; the HUD decides which the moment shows (`gate` in
 `hud.ts`): `locked` and `hidden` never, `target` never, and on a phone
-one of Overdrive, the kit, mount and the swap on the context seat
+one of Overdrive, Grapple, mount and swap on the context seat
 (`ctxPick`, `CTX_SEAT` in `layout.ts`), a layout's `fan` items only
 through their seat's hold, a layout's `wheel` items only in the quick
 wheel on foot (the orbit layout's jump and reload), reload only with
@@ -891,6 +902,10 @@ its turn). It leads with the layout's `wheel` items on foot (Jump, and
 Reload while the magazine is short). The classic shooter's skill fan is
 the same wheel. Chat registers its items through
 `hud.chatApi = { open, emotes }`.
+When browser bars leave too little height to open a fan, the actions
+wrap round a full ring. Both layouts leave room for the names and
+respect safe areas. Drag onto an icon and release, or release and tap
+the chosen icon. The fan also accepts a short directional gesture.
 
 **The quest column changes once.** `hud.setTracker(html)` takes the
 column's lines from the quest system. A count on a line that stays
@@ -914,8 +929,8 @@ the lane.
 and checks overlaps, clipping, safe areas, the clear centre (the notice
 lane may reach 28% of the height under a target frame), touch sizes
 (44 pt; 40 for chips and glyphs), 8 pt between buttons, the budget
-(seven thumb buttons, the prompt included; the left fire, which is the
-other thumb's, is not counted), a
+(seven regular actions including the prompt, one dedicated repair kit
+and an independent fire button for the stick thumb), a
 fight's two feed lines, and that no system draws a toast, card or meter
 of its own.
 A control cut by a screen edge or lying partly outside the safe area

@@ -3,10 +3,26 @@
 > Written by Claude (Opus 5.6) for Jake, 2026-12-26, at `23660bf`, with an
 > independent audit of the code and art by Codex (GPT 6.3 Astra, high), which
 > then attacked the draft twice. The tests are in [`v4/TESTS.md`](v4/TESTS.md).
-> Status: **settled by Jake on 26 December (section 14), not yet built**. It runs
+> Status: **in development, authorized 26 December**. It runs
 > without Jake: no step waits for a playtest, a phone or an approval. It replaces
 > `AAA-PLAN.md`, `REMASTER.md` and both `NEXT.md` files as the list of what to do
-> next. Settled decisions in those files still stand.
+> next. The remake brief below takes precedence over older design constraints.
+
+## Revision after review
+
+[Audit, art direction and build contract](v4/REVIEW.md) governs this revision. Jake authorized a parallel Codex build. Visual quality on the ordinary route is a separate release gate. The historical scores below describe the old build.
+
+### Remake brief · 26 December
+
+Jake wants a **9 or better in every dimension** and a stronger zone than all eight peers. The [first comparison](v4/COMPARISON.md) and [hour-long trials](v4/PLAYTESTS.md) set the starting point for the final pass. Use the [research findings](v4/RESEARCH.md) to choose interventions. Treat the older schedule as an estimate. A failed experience takes priority over preserving a mechanic or sticking to its phase.
+
+Keep the identity a returning player would recognise. The mountain, the old freight yard, weather on stone, absurd little machines, the Titan, the western courses and the crew's humour belong together. Preserve existing saves, earned work and freedom to wander. Change controls, encounter rules, rewards, graphics, animation, sound, interface and routes wherever that makes a better game.
+
+1. **Keep the player in control.** Hold direction through target changes, make camera assistance optional, recover the view in one action, keep healing in one place and make every visible fire control work. Measure at the gate, in crowds and under the player's thumbs.
+2. **Make the next decision clear.** Protect each conversation from an accidental early hand-in. Give each machine a visible job, a readable danger and a counter. Let players prove what they learned with the actual equipment.
+3. **Give work consequences.** Honour patrols already counted by the boards. After the bridge, put the next job in reach at once. Let players see how the load moves at Ines's bench and see what returned cargo changes in town. Neither optional work nor a medal may block the story.
+4. **Direct the ordinary camera.** Test the unassisted approach, turn, ride, conversation and crowded fight. Keep the route legible across weather, shadows and device rotation. Inspect HUD-on frames at normal scale before judging the art.
+5. **Judge a frozen build again.** Retain the six-category and 56-row record. Show any category under nine alongside the overall score. Repeat the head-to-head exercise, story run, input checks, savings and performance measurements. Keep physical-device results distinct from local emulation.
 
 ## 1. The short version
 
@@ -41,7 +57,9 @@ It would be a first. The numbers, so nobody is surprised later:
 So copying the best of the other zones cannot reach even 8. A 9 needs things
 none of them has done, polish above all: no zone has scored above 6.67 there.
 
-V4 therefore ships in three releases, each with its own blind review:
+**Release requires a printed 9.0, polish at least 9, and a higher unrounded score than every other clean room.** Compare the same rubric on pinned builds, with the same exclusions, layouts and evidence rules. No tie counts as a win. A missing comparison stays open. Use [the eight-room benchmark](v4/BENCHMARK.md) to choose ideas, then prove their effect here. Historical reviews are context only.
+
+V4 has three checkpoints, each with its own blind review. The first two are internal milestones:
 
 | Release | Mark                                 | What it proves         |
 |---------|--------------------------------------|------------------------|
@@ -61,8 +79,7 @@ world map *and* a zone map, and Cratefall has only the second. V4 builds the fir
 the frame rate on the device (P6). The review leaves them as "?" and does not count
 them. V4 still holds both to the marks in 4.3 on the Simulator.
 
-The phases in section 11 pay for V4.0. V4.1 and V4.2 each get their own budget to
-design, build, freeze and judge, set from the review before them.
+Iterate within the build window, with separate assessments at each milestone. Missing the final target leaves a candidate under review.
 
 My own guess is that V4.0 lands between 7.8 and 8.2. Past that nobody has any
 evidence.
@@ -720,7 +737,7 @@ also looks for a model that can listen and judge, tested like any other judge.
 **Download.** The build is 46 MB today against a target of about 50. Sound adds
 12 to 15 MB, so the ceiling rises to 65 MB. What loads before the town is
 playable stays under the 9 MB the release check already allows. Today the
-installed game fetches everything at once, so music and voices become packs that
+installer precaches a subset of the build, so music and voices become packs that
 load by place. One finished band is weighed before the rest is made. Every model's
 licence is written down before its output ships.
 
@@ -769,7 +786,7 @@ Smaller work the pillars above would miss. Each has a test in `v4/TESTS.md`.
 
 ## 11. The phases
 
-Shares are of V4.0's budget. **Content stops at 65%, whatever is left over.**
+Shares refer to the current build window. **Content stops at 65%, whatever is left over.**
 Unfinished work is cut, not carried. Phases 1, 4 and 5 are 55% of the work, and
 nothing in them is new content.
 
@@ -866,8 +883,7 @@ not where it aims.
 
 ## 13. How the work is run
 
-- **Everything is Opus 5.6**, graphics included. At most five workers at once,
-  none starting workers of their own, one browser session each.
+- **Parallel Codex workers** own separate systems. Use a named browser session per worker and close it after checking.
 - **Codex** (Astra 6.3) reads code for hidden faults, attacks each phase's
   claims, and is one of the two blind scorers. A session that helped build never
   scores.

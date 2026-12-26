@@ -11,16 +11,16 @@
  *
  * The rule the seats obey on a landscape phone (tools/hud-matrix/check.js checks it): nothing but
  * the interaction prompt touches the middle of the view, 30 to 70% of the width by 22 to 75% of the
- * height; buttons are 44 px or more with 12 px or more between them. Toasts, headlines and tips
+ * height. Combat buttons are at least 44 px across with 8 px between adjacent hit areas. Toasts, headlines and tips
  * share one lane above that middle (the `banner` slot, notices.ts).
  */
 import type { ActionId } from './hud';
 
 export type SlotId =
-  | 'status' | 'xp' | 'mini' | 'tracker' | 'menu' | 'chat' | 'scrip' | 'fps'
+  | 'status' | 'xp' | 'mini' | 'tracker' | 'menu' | 'chat' | 'focus' | 'scrip' | 'fps'
   | 'target' | 'boss' | 'timer' | 'banner'
   | 'bar' | 'micro' | 'cast' | 'caption' | 'prompt' | 'log';
-export const SLOT_IDS: SlotId[] = ['status', 'xp', 'mini', 'tracker', 'menu', 'chat', 'scrip', 'fps', 'target', 'boss', 'timer', 'banner', 'bar', 'micro', 'cast', 'caption', 'prompt', 'log'];
+export const SLOT_IDS: SlotId[] = ['status', 'xp', 'mini', 'tracker', 'menu', 'chat', 'focus', 'scrip', 'fps', 'target', 'boss', 'timer', 'banner', 'bar', 'micro', 'cast', 'caption', 'prompt', 'log'];
 /** Slots that live outside the HUD layer, so they still show while the HUD is hidden (panels, cinematics). */
 export const OUTSIDE: SlotId[] = ['banner', 'fps'];
 
@@ -71,11 +71,14 @@ export interface Cluster {
   barD?: Partial<Record<ActionId, number>>;
 }
 /**
- * A phone's context seat (docs/HUD.md): the weapon chip, the heal kit, the grapple, Mount and Overdrive take
+ * A phone's context seat (docs/HUD.md): the weapon chip, the grapple, Mount and Overdrive take
  * turns on one seat, whichever the moment needs (`Hud.ctxPick`). A hold on it opens the quick wheel, which has the rest.
  */
-export const CTX_SEAT: ActionId[] = ['overdrive', 'kit', 'grapple', 'mount', 'swap'];
-const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['kit', x, y, 44], ['grapple', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
+export const CTX_SEAT: ActionId[] = ['overdrive', 'grapple', 'mount', 'swap'];
+// Separate from context and hold handling. Every phone stance keeps
+// healing at this same point below the primary button.
+const healSeat: Seat = ['kit', 117, 26, 48];
+const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['grapple', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
 export type Form = 'portrait' | 'landscape' | 'desktop';
 export type Stance = 'melee' | 'shooter';
 /** The shooter stance's two layouts (Settings, Controls): the orbit layout, and the classic one it replaced as the phone default. */
@@ -98,6 +101,13 @@ export function derive(base: Layout, id: string, o: { slots?: Partial<Record<Slo
   return { ...base, id, slots: { ...base.slots, ...o.slots }, acts: o.acts ?? base.acts, stick: o.stick === undefined ? base.stick : o.stick };
 }
 const HIDE: Place = { at: 'tl', hide: true };
+/** The opening place name sits beside the map in landscape and across
+ * from it on desktop and portrait. Keep the clock tower unobstructed. */
+export const ARRIVAL_NOTICE: Record<Form, Place> = {
+  desktop: { at: 'tl', x: 22, y: 20, w: 245, cls: 'arrival' },
+  portrait: { at: 'tl', x: 10, y: 8, w: 154, cls: 'arrival' },
+  landscape: { at: 'tl', x: 94, y: 12, w: 154, cls: 'arrival' },
+};
 /** combat sends attack and target as copies of fire and aim in the shooter stance; target is never a button */
 const NEVER: ActionId[] = ['target'];
 
@@ -109,8 +119,8 @@ const NEVER: ActionId[] = ['target'];
  *
  * The cluster, from the thumb-side bottom corner: the primary under the thumb's rest; dodge in
  * the corner and jump above it on the edge; the skills on an arc inward of the primary; the
- * context seat (weapon chip, heal kit, mount or Overdrive, one at a time) above jump. Seven
- * buttons at most, the interaction prompt included: it takes the context seat's turn.
+ * context seat (swap, grapple, mount or Overdrive) above jump. Seven
+ * actions including the prompt, plus one dedicated heal button.
  */
 const LAND: Layout = {
   id: 'landscape', form: 'landscape',
@@ -124,7 +134,8 @@ const LAND: Layout = {
     log: { at: 'tl', under: 'tracker', cls: 'three' },
     chat: { at: 'bl', x: 6, y: 6 },
     menu: { at: 'tr', x: 6, y: 6 },
-    scrip: { at: 'tr', x: 56, y: 19 },
+    focus: { at: 'br', x: 60, y: 222, acts: true },
+    scrip: { at: 'tr', x: 122, y: 19 },
     target: { at: 'tc', y: 8, w: 220, wf: 0.3 },
     boss: { at: 'tc', y: 6, w: 300, wf: 0.36 },
     // one line on a phone (style.css), the target frame's next line
@@ -137,13 +148,13 @@ const LAND: Layout = {
     // over the health bar, and over the streak's tier name at the bar's end
     caption: { at: 'bc', y: 62, w: 200 },
     cast: HIDE, bar: HIDE, micro: HIDE,
-    prompt: { at: 'mr', x: 236, y: 6 },
+    prompt: { at: 'br', x: 236, y: 92, acts: true },
   },
   acts: {
     seats: [
-      ['attack', 108, 80, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
-      ['skill1', 196, 52, 50], ['skill2', 172, 120, 50], ['skill3', 116, 160, 50],
-      ...ctxSeat(52, 176),
+      ['attack', 105, 95, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
+      ['skill1', 196, 52, 50], ['skill2', 172, 120, 50], ['skill3', 116, 165, 50],
+      healSeat, ...ctxSeat(52, 176),
     ],
     hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
   },
@@ -161,10 +172,10 @@ const LAND: Layout = {
 const LAND_SHOOT = derive(LAND, 'landscape-shooter', {
   acts: {
     seats: [
-      ['fire', 108, 80, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
+      ['fire', 105, 95, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
       ['aim', 196, 52, 52], ['reload', 172, 120, 44],
-      ['skill1', 116, 160, 50], ['skill2', 196, 52, 50],
-      ...ctxSeat(52, 176),
+      ['skill1', 116, 165, 50], ['skill2', 196, 52, 50],
+      healSeat, ...ctxSeat(52, 176),
     ],
     far: [['fire2', 40, 196, 48]],
     hide: [...NEVER, 'attack'],
@@ -175,7 +186,7 @@ const LAND_SHOOT = derive(LAND, 'landscape-shooter', {
  * The orbit layout, the shooter stance's phone default: a larger fire (84 pt) with the three skills and
  * the context seat round it at one distance, dodge and aim on the edge. Aim is a toggle and has jump's
  * seat; jump is in the quick wheel on foot and back on its seat in the saddle. Reload is automatic on an
- * empty magazine, and in the wheel while the magazine is short. Seven buttons for the right thumb in
+ * empty magazine, and in the wheel while the magazine is short. Seven actions and the heal button for the right thumb in
  * every state; the other thumb's fire still comes while aiming.
  */
 const LAND_ORBIT = derive(LAND, 'landscape-orbit', {
@@ -183,7 +194,7 @@ const LAND_ORBIT = derive(LAND, 'landscape-orbit', {
     seats: [
       ['fire', 112, 100, 84], ['dodge', 34, 54, 50], ['aim', 26, 118, 48], ['jump', 26, 118, 48],
       ['skill1', 188, 52, 50], ['skill2', 174, 165, 50], ['skill3', 116, 194, 50],
-      ...ctxSeat(56, 172),
+      healSeat, ...ctxSeat(56, 172),
     ],
     far: [['fire2', 40, 196, 48]],
     hide: [...NEVER, 'attack'],
@@ -202,7 +213,7 @@ const LAND_ORBIT = derive(LAND, 'landscape-orbit', {
  */
 const PORTRAIT: Layout = {
   id: 'portrait', form: 'portrait',
-  scale: (w, h) => ({ ui: clamp(w / 402, 0.92, 1.15), acts: clamp(Math.min(w / 375, h / 520), 0.85, 1) }),
+  scale: (w, h) => ({ ui: clamp(w / 402, 0.92, 1.15), acts: clamp(Math.min(w / 375, h / 520), 0.92, 1) }),
   slots: {
     status: { at: 'tl', x: 12, y: 10, w: 150 },
     xp: { at: 'tl', x: 12, y: 30, w: 150, cls: 'thin' },
@@ -221,14 +232,15 @@ const PORTRAIT: Layout = {
     timer: { at: 'tc', y: 166, cls: 'small' },
     banner: { at: 'tc', y: 122, w: -44 },
     // over the cluster on the thumb side; while it is up it is the context seat's turn (the seat steps aside)
-    prompt: { at: 'br', x: 12, y: 244, acts: true },
+    focus: { at: 'br', x: 8, y: 230, acts: true },
+    prompt: { at: 'br', x: 61, y: 230, acts: true },
     cast: HIDE, bar: HIDE, micro: HIDE,
   },
   acts: {
     seats: [
       ['attack', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
       ['skill1', 184, 62, 50], ['skill2', 168, 132, 50], ['skill3', 112, 184, 50],
-      ...ctxSeat(46, 196),
+      healSeat, ...ctxSeat(46, 196),
     ],
     hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
   },
@@ -240,7 +252,7 @@ const PORTRAIT_SHOOT = derive(PORTRAIT, 'portrait-shooter', {
       ['fire', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
       ['aim', 184, 62, 52], ['reload', 168, 132, 44],
       ['skill1', 112, 184, 50], ['skill2', 184, 62, 50],
-      ...ctxSeat(46, 196),
+      healSeat, ...ctxSeat(46, 196),
     ],
     far: [['fire2', 38, 250, 48]],
     hide: [...NEVER, 'attack'],
@@ -253,7 +265,7 @@ const PORTRAIT_ORBIT = derive(PORTRAIT, 'portrait-orbit', {
     seats: [
       ['fire', 110, 110, 84], ['dodge', 28, 72, 50], ['aim', 26, 141, 48], ['jump', 26, 141, 48],
       ['skill1', 195, 79, 50], ['skill2', 192, 148, 50], ['skill3', 141, 195, 50],
-      ...ctxSeat(72, 192),
+      healSeat, ...ctxSeat(72, 192),
     ],
     far: [['fire2', 38, 250, 48]],
     hide: [...NEVER, 'attack'],
@@ -283,12 +295,12 @@ const DESKTOP: Layout = {
     timer: { at: 'tc', y: 84 },
     banner: { at: 'tc', y: 22, w: 560 },
     mini: { at: 'tr', x: 14, y: 14, cls: 'big info' },
-    fps: { at: 'tr', x: 150, y: 14 },
-    tracker: { at: 'tr', x: 12, y: 184, w: 250, cls: 'three' },
-    log: { at: 'bl', x: 14, y: 14, w: 360, cls: 'window' },
-    chat: HIDE,
+    fps: { at: 'tr', x: 172, y: 14 },
+    tracker: { at: 'tr', x: 12, y: 192, w: 250, cls: 'three' },
+    log: { at: 'bl', x: 14, y: 66, w: 360, cls: 'window' },
+    chat: { at: 'bl', x: 14, y: 14 },
     micro: { at: 'br', x: 14, y: 14 },
-    menu: HIDE,
+    menu: HIDE, focus: HIDE,
     scrip: { at: 'br', x: 16, y: 58 },
     prompt: { at: 'bc', y: 230 },
   },

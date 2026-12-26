@@ -1,8 +1,7 @@
 # Next
 
 > **26 December 2026:** the list of what to do next is now the V4 plan,
-> [`V4-MASTER-PLAN.md`](V4-MASTER-PLAN.md). It is written and not started: begin with its Phase 0,
-> and only when Jake says go. What follows is the older hand-over.
+> [`V4-MASTER-PLAN.md`](V4-MASTER-PLAN.md). Jake authorized the build. Work is underway. What follows is the older hand-over.
 
 **State:** 2026-12-03. The alignment plan is built and the remaster is
 at step 6 of 8. The building session ended here; this is what is left,

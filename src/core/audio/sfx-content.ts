@@ -58,7 +58,7 @@ export const CONTENT_SFX = {
   /** an objective ticked: a pencil tick and a mallet note (pitch climbs with progress) */
   fq_tick: C((k, t) => { k.noise(t, 0.03, 0.35, { bp: 3500, q: 2 }); k.note(t + 0.02, 0.35, E5, 0.5, 'mallet'); k.note(t + 0.02, 0.25, E6, 0.12, 'glass'); }, { c: 'low', min: 0.12 }),
   /** the escort is under attack: a two-tone yard klaxon, twice */
-  fq_alarm: C((k, t) => { for (let i = 0; i < 2; i++) { k.tone(t + i * 0.36, 0.16, 740, 0.45, { type: 'square', lp: 2600, a: 0.005, r: 0.03 }); k.tone(t + i * 0.36 + 0.17, 0.16, 587, 0.45, { type: 'square', lp: 2400, a: 0.005, r: 0.03 }); } }, { c: 'loud', min: 2.5, rev: 0.15 }),
+  fq_alarm: C((k, t) => { for (let i = 0; i < 2; i++) { k.tone(t + i * 0.36, 0.16, 740, 0.45, { type: 'square', lp: 2600, a: 0.005, r: 0.03 }); k.tone(t + i * 0.36 + 0.17, 0.16, 587, 0.45, { type: 'square', lp: 2400, a: 0.005, r: 0.03 }); } }, { c: 'impact', cat: 'tell', min: 2.5, rev: 0.08 }),
   /** a field job failed: a falling muted brass "wah-wah" */
   fq_fail: C((k, t) => { [A4, Fs4, D4].forEach((m, i) => k.note(t + i * 0.22, 0.3 + (i === 2 ? 0.4 : 0), m, 0.45, 'brass', { vib: i === 2 ? [5, 40] : undefined })); k.noise(t, 0.9, 0.08, { bp: 600, q: 1 }); }, { c: 'loud', min: 2 }),
   /** the timed job's last ten seconds: a stopwatch tick (the director lifts the pitch for the last three) */

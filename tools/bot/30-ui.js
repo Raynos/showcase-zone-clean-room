@@ -31,6 +31,14 @@
   B.closeUi = async () => {
     const g = G();
     for (let i = 0; i < 6 && g.panels && g.panels.current; i++) {
+      // The ending is earned only after the visible card has painted. Pressing
+      // Menu on its opening frame just schedules another presentation.
+      if (g.panels.current === 'ending') {
+        const shown = await B.rawUntil(() => g.panels.current !== 'ending' || g.state.flag('zone_card'), 4);
+        if (!shown || g.panels.current !== 'ending') return;
+        if (await B.act('done', undefined, 1)) B.tool('ending card');
+        return;
+      }
       const e = B.btn('bye') || B.btn('close');
       if (e) B.tapEl(e); else B.tapBtn('menu');
       await B.rawSleep(0.4);
@@ -66,10 +74,24 @@
   B.goUse = async (id, opts = {}) => {
     const g = G(), it = g.interact.list.find((i) => i.id === id);
     if (!it) return false;
-    // fights on the way do not use up the tries (the Slagworks beacon stands between two welder camps)
+    // The fourth beacon and the bypass sit among welder camps. Take the
+    // prompt as soon as it appears, even during a running fight.
+    const work = id.startsWith('beacon#') || id.startsWith('shift_') || id === 'gauntlet_start'
+      || id === 'boss_portal' || id === 'vault_portal';
+    const prompted = () => g.interact.current?.id === id;
     for (let n = 0, fights = 0; n < 4 && fights < 8; n++) {
-      const r = await B.goTo(it.pos.x, it.pos.z, { r: Math.max(1.2, it.radius - 1.2 - n * 0.5), partialOk: it.radius - 0.8, ...opts });
-      if (r === 'combat') { await B.fight(); n--; fights++; continue; }
+      const walk = { r: Math.max(1.2, it.radius - 1.2 - n * 0.5), partialOk: it.radius - 0.8, ...opts };
+      if (work) {
+        walk.until = prompted;
+        if (fights && g.state.d.hp >= .7 * g.state.maxHp && B.d2(g.player.pos, it.pos) < 50) walk.fight = false;
+      }
+      const r = await B.goTo(it.pos.x, it.pos.z, walk);
+      if (r === 'combat') {
+        await B.fight(work ? { until: prompted, maxSec: 20 } : {});
+        if (work && prompted() && await B.use(id, .6)) return true;
+        n--; fights++; continue;
+      }
+      if (work && prompted() && await B.use(id, .6)) return true;
       if (r !== 'arrived') return false;
       if (await B.use(id, 0.6)) return true;
       // the 2 m nav grid can end the walk outside the prompt's reach when no grid cell lies between the
@@ -143,7 +165,7 @@
   };
   B.giverWork = (id) => {
     const f = G().quests.forGiver(id);
-    return { ready: f.ready, offer: f.offer.filter(B.wantOffer) };
+    return { ready: f.ready, offer: f.offer.filter(q => (!B.cfg.story || B.story?.has(q.id)) && B.wantOffer(q)) };
   };
   /** Talk to an NPC and do everything there is to do with them. */
   B.visit = async (id, extra) => {
@@ -179,14 +201,6 @@
   B.wScore = (id) => { const w = B.weaponDefs()[id]; return w ? w[3] * (RANGED[w[0]] ?? 1) : 0; };
   B.isRanged = (id) => { const w = B.weaponDefs()[id]; return !!w && w[0] in RANGED; };
   B.bestOwned = (ranged) => { let best = null; for (const id of G().state.d.weapons) if (B.isRanged(id) === ranged && (!best || B.wScore(id) > B.wScore(best))) best = id; return best; };
-  const UPG = {
-    forge: { max: 6, scrip: [0, 120, 320, 700, 1400, 2600, 4400], lvl: [0, 2, 5, 8, 11, 14, 17], parts: (t) => [['scrap', 4 * t], ...(t >= 3 ? [['cell', t - 1]] : []), ...(t >= 5 ? [['core', t - 4]] : [])] },
-    armor: { max: 5, scrip: [0, 90, 260, 620, 1300, 2500], lvl: [0, 2, 5, 9, 12, 15], parts: (t) => [['scrap', 5 * t]] },
-    kitcap: { max: 3, scrip: [0, 100, 400, 1100], lvl: [0, 2, 7, 12], parts: (t) => [['wire', 3 * t]] },
-    cell: { max: 4, scrip: [0, 110, 380, 900, 2000], lvl: [0, 3, 7, 11, 15], parts: (t) => [['wire', 4 * t], ...(t >= 2 ? [['cell', t]] : [])] },
-    lens: { max: 4, scrip: [0, 150, 450, 1000, 2200], lvl: [0, 4, 8, 12, 16], parts: (t) => [['lens', 2 * t]] },
-    boots: { max: 3, scrip: [0, 130, 520, 1500], lvl: [0, 3, 8, 13], parts: (t) => [['servo', 3 * t]] },
-  };
   /** Items a live quest still needs from the pack: never spend those on upgrades. */
   B.reserved = (item) => {
     const g = G(); let n = 0;
@@ -207,12 +221,14 @@
       for (const id in defs) { const [, wl, price] = defs[id]; if (B.isRanged(id) !== ranged || st.d.weapons.includes(id) || wl > lvl || price > scrip) continue; if (B.wScore(id) > hs * 1.15 && (!pick || B.wScore(id) > B.wScore(pick))) pick = id; }
       if (pick) { out.push({ shop: 'weapons', kind: 'weapon', id: pick }); scrip -= defs[pick][2]; }
     }
+    const inv = {}; const cnt = (k) => (inv[k] ?? (inv[k] = st.count(k) - B.reserved(k)));
     for (const id of ['forge', 'armor', 'kitcap', 'cell', 'lens', 'boots']) {
-      const u = UPG[id]; let t = st.up(id) + 1;
-      const inv = {}; const cnt = (k) => (inv[k] ?? (inv[k] = st.count(k) - B.reserved(k)));
-      while (t <= u.max && u.lvl[t] <= lvl && u.scrip[t] <= scrip && u.parts(t).every(([k, n]) => cnt(k) >= n)) {
-        out.push({ shop: 'tinker', kind: 'upgrade', id, tier: t }); scrip -= u.scrip[t];
-        for (const [k, n] of u.parts(t)) inv[k] = cnt(k) - n;
+      const u = B.upgrades?.[id]; let t = st.up(id) + 1;
+      while (u && t <= u.max && u.level(t) <= lvl) {
+        const { scrip: price, parts = [] } = u.cost(t);
+        if (price > scrip || !parts.every(([k, n]) => cnt(k) >= n)) break;
+        out.push({ shop: 'tinker', kind: 'upgrade', id, tier: t }); scrip -= price;
+        for (const [k, n] of parts) inv[k] = cnt(k) - n;
         t++;
       }
     }
@@ -230,13 +246,24 @@
     const plan = B.shopPlan().filter((p) => p.shop === 'weapons');
     if (!plan.length && !B.loadoutWanted().length) return;
     if (!(await B.act('shop'))) return;
-    for (const p of plan) if (p.kind === 'weapon') { const s0 = st.d.scrip; if (await B.act('buy', p.id)) { B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: p.id, scrip: s0 - st.d.scrip }); B.note('bought ' + p.id); } }
+    for (const p of plan) if (p.kind === 'weapon') {
+      const s0 = st.d.scrip;
+      if (await B.act('buy', p.id) && st.d.weapons.includes(p.id)) {
+        B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: p.id, scrip: s0 - st.d.scrip });
+        B.note('bought ' + p.id);
+      }
+    }
     for (const [a, id] of B.loadoutWanted()) await B.act(a, id);
     const kits = plan.find((p) => p.kind === 'kit');
     if (kits && (await B.act('tab', 'supplies'))) {
-      let n = 0;
-      for (let i = 0; i < kits.n; i++) if (await B.act('supply', 'kit', 1)) n++; else break;
-      if (n) B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: 'kit x' + n, scrip: 12 * n });
+      const before = st.count('kit'), budget = st.d.scrip;
+      for (let i = 1; i < kits.n; i++) if (!(await B.act('supply-plus', 'kit', 1))) break;
+      if (await B.act('supply', 'kit', 1)) {
+        const buy = await B.rawUntil(() => document.querySelector('.pn-modal.on [data-m="1"]'), 1);
+        if (buy) { B.tapEl(buy); await B.rawSleep(.3); }
+      }
+      const n = st.count('kit') - before;
+      if (n > 0) B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: 'kit x' + n, scrip: budget - st.d.scrip });
     }
     await B.act('back', undefined, 1);
   };
@@ -245,7 +272,13 @@
     const plan = B.shopPlan().filter((p) => p.shop === 'tinker');
     if (!plan.length) return;
     if (!(await B.act('tinker'))) return;
-    for (const p of plan) { const s0 = st.d.scrip; if (await B.act('buy', p.id)) { B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: `${p.id} ${p.tier}`, scrip: s0 - st.d.scrip }); B.note(`upgrade ${p.id} tier ${p.tier}`); } }
+    for (const p of plan) {
+      const s0 = st.d.scrip;
+      if (await B.act('buy', p.id) && st.up(p.id) === p.tier) {
+        B.rep.purchases.push({ ...B.stamp(), level: st.d.level, what: `${p.id} ${p.tier}`, scrip: s0 - st.d.scrip });
+        B.note(`upgrade ${p.id} tier ${p.tier}`);
+      }
+    }
     await B.act('back', undefined, 1);
   };
   // ---------------------------------------------------------------- perks

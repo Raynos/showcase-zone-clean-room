@@ -1,5 +1,6 @@
+import { Recordings, type ScoreWeather } from './audio/recordings';
 /**
- * CRATEFALL audio: 100% synthesised with the Web Audio API (no files, no dependencies).
+ * CRATEFALL audio: Web Audio synthesis with optional recorded layers and foley.
  *
  *   audio.unlock()                      from any user gesture (also auto-hooked to the first tap/key)
  *   audio.update(dt, listenerPos, fwd)  every frame (the director, once attached, places the listener itself)
@@ -12,6 +13,7 @@
  * Every method is a silent no-op until the AudioContext is running.
  */
 import { Graph, type Place } from './audio/graph';
+import { loadFoley, type FoleyCut } from './audio/foley';
 import { Kit, RNG, hashStr, seeded } from './audio/kit';
 import { LOOP_BUILDERS, TELL_LOOPS, type LoopInst, type LoopName } from './audio/loops';
 import type { Music, MusicState } from './audio/music';
@@ -101,6 +103,7 @@ export const TAKE_PITCH = [1, 0.965, 1.04, 0.94, 1.02, 0.98];
 
 export interface VoiceOpts {
   gain: number; pm: number; pan?: number;
+  sample?: AudioBuffer;
   /** optional low-pass (distance, distant thunder) */
   lp?: number;
   /** reverb send multiplier (1 = the sound's own) */
@@ -156,11 +159,21 @@ export function startVoice(g: Graph, kit: Kit, name: SfxName, t: number, o: Voic
     if (own) { try { ch.lp.disconnect(); ch.pan?.disconnect(); ch.send.disconnect(); } catch { /* */ } NODES.freed += ch.pan ? 3 : 2; }
     o.onEnd?.();
   };
-  kit.out = vg; kit.pm = o.pm; kit.end = 0; kit.v = o.take ?? 0; kit.len = o.len ?? 0.8;
-  kit.track = (s) => {
+  const track = (s: AudioScheduledSourceNode) => {
     pending++; o.onSrc?.(1); o.srcs?.push(s);
     s.addEventListener('ended', () => { o.onSrc?.(-1); if (--pending === 0) done(); }, { once: true });
   };
+  if (o.sample) {
+    const src = ctx.createBufferSource();
+    src.buffer = o.sample; src.playbackRate.value = o.pm;
+    src.connect(vg);
+    NODES.made++; orphans++;
+    track(src);
+    src.start(t);
+    return;
+  }
+  kit.out = vg; kit.pm = o.pm; kit.end = 0; kit.v = o.take ?? 0; kit.len = o.len ?? 0.8;
+  kit.track = track;
   const rnd = RNG.f;
   RNG.f = seeded(hashStr(name) * 31 + (o.take ?? 0) * 7919);
   try { def.fn(kit, t); } finally { RNG.f = rnd; kit.track = null; kit.out = g.sfx; kit.pm = 1; orphans = NODES.made - m0 - kit.acct; }
@@ -191,6 +204,10 @@ export class Engine implements AudioApi {
   private kit: Kit | null = null;
   private mus: Music | null = null;
   private loadingScore = false;
+  private recordings?: Recordings;
+  private playingRecording = false;
+  inTitanHall = false;
+  scoreWeather: ScoreWeather = null;
   private vol = { master: 0.9, sfx: 0.9, music: 0.5, ambience: 0.6, voice: 1 };
   private muted = false;
   /** listener: position, right vector, forward; eye 0..1 (first person) */
@@ -214,6 +231,7 @@ export class Engine implements AudioApi {
   private catN: Partial<Record<Cat, number>> = {};
   private last: Partial<Record<SfxName, number>> = {};
   private bags: Partial<Record<SfxName, number[]>> = {};
+  private foley?: Partial<Record<SfxName, FoleyCut[]>>;
   private lastTake: Partial<Record<SfxName, number>> = {};
   private loops: Record<string, LoopState> = {};
   private wantMusic: MusicState = 'none';
@@ -235,6 +253,13 @@ export class Engine implements AudioApi {
       if (!this.ctx) this.create();
       const c = this.ctx;
       if (c && this.g) this.loadScore(c, this.g);
+      if (c && !this.foley && navigator.userActivation?.hasBeenActive !== false) {
+        const bank = this.foley = {} as Partial<Record<SfxName, FoleyCut[]>>;
+        void loadFoley(c, (name, cuts) => {
+          bank[name] = cuts;
+          delete this.bags[name]; // discard any remaining recipe indices
+        });
+      }
       // 'interrupted' (iOS: a call, Siri, another app's audio) and 'suspended' both need a resume from a gesture
       if (c && c.state !== 'running' && !this.hidden) void c.resume().catch(() => { /* needs a gesture */ });
     } catch { this.failed = !this.ctx; }
@@ -283,6 +308,7 @@ export class Engine implements AudioApi {
         source.addEventListener('ended', () => { this.sources--; }, { once: true });
       };
       mus.onVictoryEnd = () => { if (this.wantMusic === 'victory') this.music('town'); };
+      this.recordings = new Recordings(ctx, g.music, mus.track);
       this.mus = mus;
       this.sync();
     }).catch(() => { /* a later gesture retries a failed download */ })
@@ -292,7 +318,7 @@ export class Engine implements AudioApi {
   private sync() {
     if (!this.ready || !this.mus) return;
     this.mus.setIntensity(this.wantInt);
-    this.mus.setState(this.wantMusic);
+    this.mus.setState(this.playingRecording ? 'none' : this.wantMusic);
   }
 
   private applyVolumes(now = false) {
@@ -325,6 +351,11 @@ export class Engine implements AudioApi {
     this.lastTick = pn;
     this.hitch = Math.max(this.hitch * 0.985, Math.min(gap, 1));
     const look = Math.max(0.3, Math.min(1.4, 0.2 + this.hitch * 1.6));
+    if (this.recordings) {
+      const audible = !this.muted && this.vol.master > 0 && this.vol.music > 0;
+      this.playingRecording = this.recordings.update(audible ? this.wantMusic : 'none', this.wantInt, this.inTitanHall, this.scoreWeather);
+      mus.setState(this.playingRecording ? 'none' : this.wantMusic, 1.1);
+    }
     mus.advance(ctx.currentTime + look);
   }
 
@@ -377,8 +408,9 @@ export class Engine implements AudioApi {
     return { gain, pan, lp, d };
   }
 
-  private takeOf(name: SfxName, def: SfxDef): number {
-    const n = def.fixed ? 1 : Math.max(1, def.vars ?? 4);
+  private takeOf(name: SfxName, def: SfxDef, cuts = 0): number {
+    // A single recording still uses the recipe's shuffled pitch variants.
+    const n = cuts > 1 ? cuts : def.fixed ? 1 : Math.max(1, def.vars ?? 4);
     if (n === 1) return 0;
     let bag = this.bags[name];
     if (!bag || bag.length === 0) {
@@ -418,7 +450,8 @@ export class Engine implements AudioApi {
       const last = this.last[name];
       if (last !== undefined && Math.abs(t - last) < (def.min ?? 0.03)) { this.repeats++; this.note(name, 1); return; }
       const cat = opts?.cat ?? catOf(name), C = CAT[cat];
-      let gain = (SFX_NORM[name] ?? 0.4) * (opts?.vol ?? 1);
+      const recipeTrim = SFX_NORM[name] ?? 0.4;
+      let gain = opts?.vol ?? 1;
       let pan = 0, lp = 20000, send = 1;
       const p = opts?.pos;
       let dist = 0;
@@ -433,7 +466,7 @@ export class Engine implements AudioApi {
       }
       // distant thunder is duller as well as quieter
       if (name === 'thunder' && (opts?.vol ?? 1) < 0.95) lp = Math.min(lp, 350 + Math.pow(Math.max(0, opts?.vol ?? 1), 2) * 9000);
-      if (!(gain > 0.0015)) { this.note(name, 4, dist); return; }
+      if (!(gain * recipeTrim > 0.0015)) { this.note(name, 4, dist); return; }
       const pri = RANK[def.c] + C.pri + (p ? -Math.min(3, (Math.hypot(p.x - this.lx, p.z - this.lz) / 25)) : 0.5);
       // per-category limit, then the global one: steal the weakest that is not more important
       if ((this.catN[cat] ?? 0) >= C.lim && !this.steal(pri, cat)) { this.drop(name); this.note(name, 2, dist); return; }
@@ -444,7 +477,10 @@ export class Engine implements AudioApi {
       const chain = pool.find((c) => !c.busy);
       if (!chain) { this.drop(name); this.note(name, 2, dist); return; }
       this.last[name] = t;
-      const take = opts?.take ?? this.takeOf(name, def);
+      const cuts = this.foley?.[name];
+      const take = opts?.take ?? this.takeOf(name, def, cuts?.length);
+      const cut = cuts?.[take % cuts.length];
+      gain *= cut?.gain ?? recipeTrim;
       const jitter = def.fixed ? 1 : TAKE_PITCH[take % TAKE_PITCH.length] * (0.985 + Math.random() * 0.03);
       const pm = Math.max(0.25, Math.min(4, opts?.pitch ?? 1)) * jitter;
       chain.busy = true;
@@ -453,7 +489,7 @@ export class Engine implements AudioApi {
       const v: Live = { name, cat, pri, t0: t, vg: gain, chain, srcs: [], stolen: false };
       this.live.push(v);
       startVoice(g, kit, name, t, {
-        gain, pm, pan, lp, send, take, len: opts?.len, chain, srcs: v.srcs,
+        gain, pm, pan, lp, send, take, sample: cut?.buffer, len: opts?.len, chain, srcs: v.srcs,
         onEnd: () => {
           this.voices--; this.catN[cat] = (this.catN[cat] ?? 1) - 1; chain.busy = false;
           const i = this.live.indexOf(v); if (i >= 0) this.live.splice(i, 1);
@@ -566,7 +602,7 @@ export class Engine implements AudioApi {
   music(state: MusicState): void {
     if (state !== this.wantMusic) this.note('music:' + state, 6);
     this.wantMusic = state;
-    try { if (this.ready && this.mus) this.mus.setState(state); } catch { /* */ }
+    try { if (this.ready && this.mus && !this.playingRecording) this.mus.setState(state); } catch { /* */ }
   }
 
   setIntensity(x: number): void {

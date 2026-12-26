@@ -55,7 +55,8 @@ function townGates(): Gate[] {
   ];
 }
 
-export interface Hop { x: number; z: number; label: string; gate: boolean; left: number; detour?: boolean }
+export interface RoutePoint { x: number; z: number; lock?: string }
+export interface Hop extends RoutePoint { label: string; gate: boolean; left: number; detour?: boolean; path?: RoutePoint[] }
 
 export class Router {
   private gates: Gate[];
@@ -115,7 +116,11 @@ export class Router {
     let left = 0, ax = px, az = pz;
     for (let j = k; j < chain.length; j++) { left += Math.hypot(px_(chain[j]) - ax, pz_(chain[j]) - az); ax = px_(chain[j]); az = pz_(chain[j]); }
     if (n === T) return { x: tx, z: tz, label: '', gate: false, left };
-    return { x: px_(n), z: pz_(n), label: gs[n >> 1].label, gate: true, left };
+    const path = chain.slice(k).map((id): RoutePoint => ({
+      x: px_(id), z: pz_(id),
+      lock: id < N && shut[id >> 1] ? gs[id >> 1].id : undefined,
+    }));
+    return { ...path[0], label: gs[n >> 1].label, gate: true, left, path };
   }
 }
 
@@ -193,7 +198,7 @@ export class WalkingRoute {
   next(tx: number, tz: number): Hop {
     const game = this.game, player = game.player.pos;
     const hop = this.router.nextHop(player.x, player.z, tx, tz), span = distance(player, hop);
-    if (game.interior || span < 2.8 || Math.abs(player.y - game.terrain.h(player.x, player.z)) > 2.5) return hop;
+    if (game.interior || span < 1.4 || Math.abs(player.y - game.terrain.h(player.x, player.z)) > 2.5) return hop;
     let route = this.detour;
     if (route?.path[route.cursor] && distance(player, route.path[route.cursor]) < 1.7) route.cursor++;
     const moved = route ? distance(route.from, player) : Infinity;
@@ -211,7 +216,8 @@ export class WalkingRoute {
       route.cursor = i;
       let left = distance(player, next) + distance(route.path[route.path.length - 1], hop) + hop.left - span;
       for (let j = i + 1; j < route.path.length; j++) left += distance(route.path[j - 1], route.path[j]);
-      return { x: next.x, z: next.z, label: hop.label || 'Path', gate: hop.gate, detour: true, left };
+      const path = [...route.path.slice(i), ...(hop.path ?? [{ x: hop.x, z: hop.z }])];
+      return { x: next.x, z: next.z, label: hop.label || 'Path', gate: hop.gate, detour: true, left, path, lock: hop.lock };
     }
     return hop;
   }

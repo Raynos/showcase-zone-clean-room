@@ -1,0 +1,983 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Mob, Mobs } from '../src/systems/mobs';
+import { Relief } from '../src/systems/relief';
+import { ENEMIES } from '../src/data/enemies';
+import { Loot } from '../src/systems/loot';
+import { Color, Vector3 } from 'three';
+import { buildGame, close, load } from './built-world';
+import { clearDrops, dropBetween, skirtDrop } from '../src/world/vista/drop-cover';
+import { Statuses, applyStatus } from '../src/systems/status';
+import { liveCurrent, reticle } from '../src/gfx/vfx/tells';
+import { whirlwind } from '../src/gfx/vfx/recipes';
+import { Trail, TRAIL_LOOKS } from '../src/gfx/vfx/ribbons';
+import { SPEAR, SWORD } from '../src/data/moves';
+import { stroke, strokeTime } from '../src/systems/strike-pose';
+import { Engagement } from '../src/systems/engage';
+
+test('the lens holds the joust through crossing larvae without stealing the attack target', () => {
+  const boss = {alive:true,aggro:true,targetable:true,mech:{kind:'brood'},state:'windup',
+    pos:new Vector3(0,0,12),radius:1,atk:{id:'joust',type:'charge',range:[4,26]}};
+  const larva = {alive:true,aggro:true,targetable:true,summoner:boss,state:'windup',
+    pos:new Vector3(-1,0,0),radius:.4,atk:{id:'bite',type:'melee',range:[0,2]}};
+  const game:any = {player:{pos:new Vector3(),moveHeading:null},mobs:{list:[boss,larva],inCombat:2},
+    combat:{target:larva,stance:'melee',busy:true},cameraRig:{fp:false,view:'third'}};
+  const engagement = new Engagement(game);
+  for (const state of ['windup','active','recover']) {
+    boss.state=state;
+    engagement.update(1/30);
+    assert.equal(engagement.framed,boss);
+    assert.equal(engagement.danger,true);
+    assert.equal(game.combat.target,larva);
+  }
+  game.cameraRig.view='first'; game.cameraRig.fp=true;
+  engagement.update(1/30);
+  assert.equal(engagement.framed,null);
+});
+
+test('running through an ordinary camp keeps the route until a stop, attack or explicit selection', () => {
+  const chosen={alive:true,aggro:true,camp:{},pos:new Vector3(-4,0,0),radius:1,state:'chase'};
+  const flanker={...chosen,pos:new Vector3(1,0,0),state:'windup',atk:{type:'melee',range:[0,2]}};
+  const game:any={player:{pos:new Vector3(),moveHeading:0,speed2d:5},input:{holdingMove:true},
+    mobs:{list:[chosen,flanker],inCombat:2},combat:{target:chosen,stance:'melee',busy:false},
+    terrain:{h:(_x:number,z:number)=>Math.max(0,z)*1.8},cameraRig:{fp:false,view:'third',autoFollow:true}};
+  const eng=new Engagement(game);
+  const tick=(n=1)=>{while(n-->0)eng.update(1/30)};
+  tick(65);
+  assert.equal(eng.framed,null);
+  assert.equal(eng.travelling,true);
+  game.player.moveHeading=null; game.input.holdingMove=false;
+  tick(5);
+  assert.equal(eng.framed,null,'a flinch is not an invitation to orbit');
+  tick(15);
+  assert.equal(eng.framed,chosen);
+  assert.equal(eng.openSide,-1,'look past the pack toward low ground');
+  game.player.moveHeading=0;game.input.holdingMove=true;
+  tick();
+  assert.equal(eng.framed,null);
+  eng.chooseTarget(); tick(8);
+  assert.equal(eng.framed,chosen,'a flank attack does not override a tap');
+  game.cameraRig.steering=true; tick();
+  assert.equal(eng.openSide,0,'manual look owns the camera');
+  tick(72);
+  assert.equal(eng.framed,null);
+  game.combat.busy=true;tick();
+  assert.equal(eng.framed,chosen);
+});
+
+test('a variable step cannot carry the held blade through the contact pose', () => {
+  for (const set of [SWORD,SPEAR]) for (const move of [...set.light,set.heavy,set.breaker,set.sweep,set.entry,set.counter]) {
+    const start = move.from ?? move.holdAt ?? 0;
+    const at = stroke(move)?.time ?? move.hitAt;
+    assert.equal(strokeTime(move,start,false),start);
+    for (const hz of [20,30,60,120]) {
+      const skip = 1 / hz / move.dur;
+      assert.equal(strokeTime(move,move.hitAt+skip,true),at);
+      assert.ok(strokeTime(move,move.hitAt-skip,false) < at);
+      assert.ok(strokeTime(move,move.hitAt+skip,false) > at);
+    }
+    assert.equal(strokeTime(move,1,false),1);
+  }
+});
+
+test('safe ground changes on the crossing frame, even when actions are queued', async () => {
+  try {
+    const { Combat } = await load('/src/systems/combat.ts');
+    const pos = new Vector3(64,0,-14);
+    const game = {player:{pos},interior:null as string|null};
+    const c = Object.assign(Object.create(Combat.prototype),{game,enabledByMode:true});
+    assert.equal(c.safeGround,true);
+    assert.equal(c.enabled,false);
+    assert.equal(c.strikeTarget({takeHit:()=>assert.fail('hit in the outpost')},1,{source:'melee'}),0);
+    assert.equal(c.hurtPlayer(30,pos),false);
+    pos.x = 26; pos.z = 14;
+    assert.equal(c.enabled,true);
+    c.enabled=false;
+    pos.set(64,0,-14);
+    game.interior='vault';
+    assert.equal(c.safeGround,false);
+    assert.equal(c.enabled,false,'leaving the outpost cannot re-enable a disabled mode');
+  } finally { await close(); }
+});
+
+test('a fall records its height and actual health lost, with no extra damage on dismount', async () => {
+  try {
+    const { Combat } = await load('/src/systems/combat.ts');
+    const game = {
+      time:4,player:{pos:new Vector3(-120,13,42),mode:null as unknown},
+      state:{maxHp:120,d:{hp:23},touch(){}},hud:{damage(){},log(){}},sfx(){},haptic(){},renderer:{post:{}},
+    };
+    const c=Object.assign(Object.create(Combat.prototype),{game,damageLog:[]});
+    game.player.mode={};
+    c.landHard(24);
+    assert.equal(game.state.d.hp,23);
+    game.player.mode=null;
+    c.landHard(13);
+    assert.equal(c.damageLog.length,0);
+    c.landHard(24);
+    assert.equal(game.state.d.hp,1);
+    assert.equal(c.lastHurt.amount,22);
+    assert.equal(c.lastHurt.x,-120);
+    assert.match(c.lastHurt.by,/24 m/);
+  } finally { await close(); }
+});
+
+test('already delivered chest visuals cannot pay again on collection or pool overflow', () => {
+  let paid = 0;
+  const pos = new Vector3();
+  const game = {
+    player:{pos}, fx:{pickup(){}}, sfx(){},
+    state:{addItem(){ paid++; return 1; },addScrip(){ paid++; }},
+  };
+  const loot = Object.assign(Object.create(Loot.prototype),{game,orbs:[],meshes:new Map(),chime:0,chain:0});
+  for (let i=0; i<20; i++) loot.showDelivery(pos,['cell','core'],.75);
+  assert.ok(loot.orbs.length > 0);
+  loot.update(.6);
+  assert.equal(loot.orbs.length,0);
+  assert.equal(paid,0);
+  loot.item(pos,'core',1);
+  loot.update(.6);
+  assert.equal(paid,1,'loose salvage still pays on pickup');
+});
+
+test('both relief jacks require a separate action even against a lethal hit', () => {
+  for (const max of [100,101,173414]) {
+    const r = new Relief();
+    assert.equal(r.release(1,'pylon'),false);
+    assert.ok(r.minHp(1,max) / max >= .67);
+    assert.equal(r.release(1,'fist'),true);
+    assert.equal(r.release(1,'fist'),false);
+    assert.ok(r.minHp(1,max) / max < .67);
+    assert.ok(r.minHp(1,max) / max > .34);
+    assert.ok(r.minHp(2,max) / max >= .34);
+    assert.equal(r.release(2,'bell'),false);
+    assert.equal(r.release(2,'pylon'),true);
+    assert.ok(r.minHp(2,max) / max < .34);
+    assert.ok(r.minHp(2,max) > 0);
+    assert.equal(r.minHp(3,max),1);
+    assert.equal(r.release(3,'vent'),false);
+    assert.equal(r.release(3,'bell'),true);
+    r.advance(5);
+    assert.equal(r.release(3,'bell'),false);
+    assert.equal(r.release(3,'vent'),false,'crew still crossing the arena');
+    r.advance(1);
+    assert.equal(r.release(3,'vent'),true);
+    assert.equal(r.minHp(3,max),0);
+    assert.equal(r.release(3,'vent'),false);
+  }
+});
+
+test('a new Titan attempt forgets a failed transfer and released arms never sweep or track', () => {
+  const failed = new Relief();
+  failed.release(1,'fist');
+  const fresh = new Relief();
+  assert.equal(fresh.release(2,'pylon'),false);
+  assert.equal(fresh.release(3,'bell'),false);
+  for (const a of ENEMIES.titan.attacks) {
+    assert.ok(['slam','rain','ring'].includes(a.type),a.id);
+    if (a.id==='fist') assert.equal(a.maxPhase,1);
+  }
+});
+
+test('direct and damage-over-time paths respect the same floor even on overkill', () => {
+  const m = Object.assign(Object.create(Mob.prototype), {
+    alive:true, state:'chase', kind:'titan', def:ENEMIES.titan, hp:67, maxHp:100,
+    aggro:true, dmgTakenMul:1, run:{taken:1}, damageFloor:() => 67, mobs:{game:{}},
+  });
+  assert.equal(m.takeHit({dmg:1e9}),0);
+  m.takeDot(1e9,0);
+  assert.equal(m.hp,67);
+});
+
+test('camp alarms cannot jump to a neighbour or engage more than three in the first fields', () => {
+  const camp:any = {def:{band:1},slots:[]};
+  const make = () => ({alive:true,aggro:false,state:'idle',pos:{x:1,z:2},camp});
+  const group = Array.from({length:6}, make);
+  const neighbour = {...make(),camp:{def:{band:1}}};
+  camp.slots = group.map(mob => ({mob}));
+  group[0].aggro = true;
+  const ai:any = Object.assign(Object.create(Mobs.prototype),{list:[...group,neighbour], attackers:new Set(),openingBeat:0});
+  ai.alertNear(group[0]);
+  ai.alertNear(group[1]);
+  assert.equal(neighbour.aggro,false);
+  assert.equal(group.filter(m=>m.aggro).length,3);
+  ai.claim(group[0]);
+  assert.equal(ai.canAttack(group[1]),false);
+  ai.release(group[0]);
+  assert.equal(ai.canAttack(group[1]),false,'a second wind-up waits a beat');
+  ai.openingBeat=0;
+  assert.equal(ai.canAttack(group[1]),true);
+  camp.def.band=2;
+  ai.claim(group[0]);
+  assert.equal(ai.canAttack(group[1]),true);
+  ai.claim(group[1]);
+  assert.equal(ai.canAttack(group[2]),false);
+});
+
+test('a job shortens the retry after an early elite kill without duplicating pending spawns', () => {
+  const e = {def:{id:'foreman',respawn:420},respawn:420,mob:null};
+  const ai:any = Object.assign(Object.create(Mobs.prototype),{elites:[e]});
+  assert.equal(ai.jobElite('foreman').respawn,4);
+  e.respawn = 2;
+  assert.equal(ai.jobElite('foreman').respawn,2);
+  e.respawn = 9999;
+  assert.equal(ai.jobElite('foreman').respawn,9999);
+});
+
+test('shift workers ignore passers-by until their hand-off and still retaliate against early attacks', () => {
+  const flags = new Set<string>(), quests: Record<string, {state:string}> = {};
+  const state = {flag:(id:string)=>flags.has(id),d:{quests}};
+  for (const [id,flag] of [['slag_boss','shift_bypass'],['old_reliable','shift_props'],['foreman','']]) {
+    const m = Object.assign(Object.create(Mob.prototype), {elite:{id},floor:null,mobs:{game:{state}},aggro:false});
+    assert.equal(m.watchesRoad,false,id);
+    m.aggro=true;
+    assert.equal(m.watchesRoad,true,'a hit opens the fight');
+    m.aggro=false;
+    if (flag) flags.add(flag); else quests.q_foreman = {state:'active'};
+    assert.equal(m.watchesRoad,true,id);
+  }
+});
+
+test('a rotated supply drop allows a natural path around either side without hiding the target', () => {
+  const goal = new Vector3(45.2,-.13,0);
+  for (const yaw of [0,.4,Math.PI/4,1.3,2*Math.atan2(.91178,.41068),3.12]) {
+    const drops = [{x:42,y:-.217,z:0,yaw,col:true}];
+    const p = new Vector3(38,-.1,0), dir = new Vector3(), vel = new Vector3();
+    assert.ok(dropBetween(drops,goal,p,.58));
+    for (let i=0; i<105 && p.distanceTo(goal)>1.3; i++) {
+      if (!skirtDrop(drops,p,goal,.65,dir)) dir.copy(goal).sub(p).normalize();
+      const prev = p.clone();
+      p.addScaledVector(vel.lerp(dir,.28),.11);
+      clearDrops(drops,p,.65);
+      assert.ok(prev.distanceTo(p)<.125,'no teleport at a corner');
+      assert.equal(clearDrops(drops,p.clone(),.65),false);
+    }
+    assert.ok(p.distanceTo(goal)<=1.3, String(yaw));
+    assert.equal(dropBetween(drops,goal,p,.58),false);
+    drops[0].col=false;
+    assert.equal(dropBetween(drops,goal,new Vector3(38,-.1,0),.58),false,'the player can see through a removed drop');
+  }
+});
+
+test('a cutting edge holds still through hit-stop and spinning wakes leave the first-person sightline clear', () => {
+  const origin = new Vector3(), tip = new Vector3(1.2,1,-1);
+  const trail = new Trail();
+  trail.start(0xffc86c,TRAIL_LOOKS.sword);
+  trail.feed(origin,tip,origin); trail.tick(1/30);
+  tip.z=1;
+  trail.feed(origin,tip,origin); trail.tick(1/30);
+  trail.feed(origin,tip,origin);
+  assert.equal(trail.count,2);
+  trail.stop(); trail.tick(.3);
+  assert.equal(trail.busy,false);
+  let strips=0, samples=0;
+  const fx:any = {eye:0,cam:new Vector3(5,1,7),time:1,strobe:1,thick:()=>.05,ribbons:{
+    imBegin(){strips++;},
+    imPoint(...v:number[]){assert.ok(v.every(Number.isFinite)); samples++;},
+  }};
+  whirlwind(fx,origin,tip,.4,0xffc86c,4.4);
+  assert.equal(strips,3);
+  assert.ok(samples<90,'the complete wake fits in the existing batch');
+  fx.calm=true;
+  whirlwind(fx,origin,tip,.4,0xffc86c,4.4);
+  assert.equal(strips,4);
+  fx.eye=1;
+  whirlwind(fx,origin,tip,.4,0xffc86c,4.4);
+  assert.equal(strips,4);
+  liveCurrent(fx,origin,1,1.6,1);
+  assert.equal(strips,6);
+});
+
+test('each wet shock arc connects the original robot to a distinct nearby recipient', () => {
+  const beams:number[][]=[];
+  const game = {env:{weather:'rain'},state:{perk:()=>0,events:{emit(){}}},sfx(){},
+    fx:{emit(){},flash(){},beam(a:Vector3,b:Vector3){beams.push([a.x,b.x]);}}};
+  const mobs:any = {game};
+  mobs.list = [12,14,15,17,24].map(x=>({
+    mobs,alive:true,targetable:true,pos:new Vector3(x,0,11),radius:.6,status:new Statuses(),floor:null,
+    center(out:Vector3){return out.set(x,.55,11);},interrupt(){},takeDot(){},
+  }));
+  applyStatus(mobs.list[0],'shock',8);
+  assert.deepEqual(beams,[[12,14],[12,15],[12,17]]);
+  assert.equal(mobs.list[4].status.t.shock,0);
+});
+
+test('a close camera keeps the incoming lock inside 128 pixels while it closes', () => {
+  const samples:number[]=[];
+  const fx:any={time:.5,strobe:1,thick:(_:Vector3,px:number)=>px*.003,
+    spot:(_:Vector3,opt:any)=>samples.push(opt.size/.003)};
+  for(const k of [0,.5,1]) reticle(fx,new Vector3(),0xff4d3a,k);
+  assert.ok(samples[0]<=128 && samples[0]>samples[1] && samples[1]>samples[2]);
+  assert.ok(samples[2]>=30);
+});
+
+test('combat in the built world', async t => {
+  const random = Math.random;
+  Object.assign(globalThis,{innerWidth:852,innerHeight:393});
+  try {
+    const g:any = (await buildGame()).game;
+    let seed = 311;
+    Math.random = () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    const ai = g.mobs, dt = 1/30;
+    ai.clear(); ai.camps=[]; ai.elites=[]; ai.spawnQueue=[]; ai.attackers.clear();
+    g.state.god = true;
+    await t.test('the road mite clears the landed drop after a push and reacquires from the same side', () => {
+      g.player.teleport(45,g.terrain.h(45,0),0,-Math.PI/2);
+      const id = g.cratefall.placeLanded(42,0,160);
+      const crate = g.cratefall.cover.find((b:any)=>b.id===id);
+      assert.ok(crate?.col);
+      const yaw = crate.yaw = 2*Math.atan2(.91178,.41068);
+      g.physics.remove(crate.col);
+      crate.col = g.physics.addBox(42,.733,0,1.15,1.15,1.15,yaw);
+      g.physics.step(dt);
+      const m = ai.spawn('mite',{level:1,x:40.785,z:-.316,aggro:true});
+      m.state = 'chase'; m.gcd = 5;
+      g.combat.target = m;
+      const hp = m.hp;
+      assert.equal(g.combat.strikeTarget(m,1,{source:'melee'}),0);
+      assert.equal(m.hp,hp);
+      let visible = false;
+      for(let i=0;i<120;i++) {
+        g.time += dt; g.simTime += dt;
+        g.combat.update(dt,dt); ai.update(dt); g.physics.step(dt);
+        const dx = m.pos.x-42, dz = m.pos.z;
+        const x = Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw));
+        const z = Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw));
+        assert.ok(Math.hypot(Math.max(0,x-1.15),Math.max(0,z-1.15)) >= m.radius-.001,'chassis clears the box at frame '+i);
+        if (i === 0) assert.equal(g.combat.target,null);
+        if (g.combat.target===m && m.pos.x>42) { visible=true; break; }
+      }
+      assert.ok(visible,'the robot leaves cover and can be targeted again');
+    });
+    await t.test('a flanking Gatecrasher follows the west wall without climbing out of frame', () => {
+      ai.clear();
+      const m=ai.spawn('mite',{level:3,x:57.9,z:75.6,aggro:true,scale:2.1});
+      const start=m.pos.clone();
+      for(let i=0;i<42;i++) {
+        m.stepGround(-.1,.04);
+        m.pos.y=g.terrain.h(m.pos.x,m.pos.z);
+        assert.ok(m.pos.y<start.y+1.5,'a ground step cannot scale the quarry face');
+      }
+      assert.ok(Math.abs(m.pos.z-start.z)>.4,'the wall allows motion along the contour');
+      const along=m.pos.x;
+      m.stepGround(.5,0);
+      assert.ok(m.pos.x>along+.45,'downhill movement remains free');
+    });
+    await t.test('a bad Docks spawn roll places the whole patrol on the playable side of the bank', () => {
+      const camp=new Mobs(g).camps.find(c=>c.def.x===28&&c.def.z===226)!;
+      const rng=Math.random;
+      ai.clear();ai.camps=[camp];ai.scanT=0;
+      g.player.teleport(99,g.terrain.h(99,204),204,0);
+      // Roll near the top edge of this camp on all four posts. Retrying
+      // random positions alone can leave a home up the vertical face.
+      try {
+        for(const s of camp.slots){
+          let count=0;
+          Math.random=()=>count++===0?.25:.96;
+          ai.manageCamps(.03);
+          const m=s.mob!;
+          assert.ok(m,'queued spawn runs once');
+          assert.ok(g.terrain.reachable(m.home.x,m.home.z));
+          assert.ok(g.terrain.slope(m.home.x,m.home.z)<=.085);
+          for(let i=0;i<70;i++) {
+            m.stepGround(0,.1);m.pos.y=g.terrain.h(m.pos.x,m.pos.z);
+            assert.ok(g.terrain.slope(m.pos.x,m.pos.z)<.21);
+          }
+        }
+      } finally { Math.random=rng;ai.clear();ai.camps=[];ai.spawnQueue=[]; }
+    });
+    await t.test('a held thumb survives a pack changing sides and a manual swipe still turns immediately', () => {
+      const r=g.cameraRig, cam=g.camera;
+      const focus=new Vector3(31,g.terrain.h(31,-17)+1,-17);
+      const target=focus.clone().add(new Vector3(2,-1,-4));
+      const opts={lookX:0,lookY:0,zoom:0,speed:3,moveHeading:Math.PI,
+        aimTarget:target,aimHeight:.8,campFight:true,meleeDuel:true,latch:true,danger:true};
+      const aspect=cam.aspect;
+      try {
+        r.setAspect(375/812);
+        r.snap(0,.22);
+        const prior=cam.quaternion.clone();
+        for(let i=0;i<62;i++) {
+          if(i===16) target.set(focus.x-3,focus.y-1,focus.z+1.1);
+          if(i===41) target.set(focus.x+2,focus.y-1,focus.z-3);
+          r.setStick(0,.86);
+          assert.ok(Math.abs(r.moveYaw)<.001,'held heading frame '+i);
+          const yaw=r.yaw;
+          r.update(dt,focus,opts);
+          assert.ok(Math.abs(r.yaw-yaw)<=2*dt,'capped orbit frame '+i);
+          if(i)assert.ok(prior.angleTo(cam.quaternion)<2.7*dt,'final lens frame '+i);
+          prior.copy(cam.quaternion);
+        }
+        const yaw=r.yaw;
+        r.update(dt,focus,{...opts,lookX:.31});
+        assert.ok(Math.abs(r.yaw-yaw-.31)<.001,'no rate limit for player look');
+      } finally {r.setStick(0,0);r.setAspect(aspect);r.snap(0);}
+    });
+    await t.test('Count the Holes swaps from a sword at all three safe lookouts and returns to the giver', async () => {
+      const { FieldRunner } = await load('/src/systems/objectives/runner.ts');
+      const { QUEST_BY_ID } = await load('/src/data/quests.ts');
+      const { FIELD_QUESTS } = await load('/src/data/quests-field.ts');
+      const field = g.systems.find((s:any)=>s instanceof FieldRunner);
+      const id='b1_holes', quest=QUEST_BY_ID[id], scan=FIELD_QUESTS.find((q:any)=>q.id===id).steps[0];
+      const st=g.state, c=g.combat, pl=g.player, inp=g.input;
+      ai.clear(); c.resetForTest();
+      st.d.level=2; st.d.active=0;
+      st.giveWeapon('trainer_bow'); st.equip('trainer_bow',1);
+      st.d.settings.view='third'; st.d.settings.adsMode='hold';
+      assert.ok(g.quests.accept(id));
+      const tick = (n=1) => {
+        for (let i=0;i<n;i++) {
+          g.time+=dt; g.simTime+=dt;
+          c.update(dt,dt);
+          g.view.sync();
+          field.update(dt);
+          inp.endFrame();
+        }
+      };
+      for(const [i,[sx,sz]] of scan.lookouts.entries()) {
+        const [x,z]=scan.pts[i];
+        pl.teleport(sx,g.terrain.h(sx,sz),sz,Math.atan2(x-sx,z-sz));
+        g.camera.position.copy(pl.pos); g.camera.position.y+=1.6;
+        g.camera.lookAt(x,g.terrain.h(x,z)+.9,z); g.camera.updateMatrixWorld(true);
+        tick(38);
+        assert.equal(c.kind,'sword');
+        assert.equal(c.safeGround,true,'lookout '+(i+1));
+        assert.equal(c.enabled,false);
+        assert.equal(g.quests.progress(quest)[0],i,'looking in third person earns no credit');
+        inp.press('swap'); tick(); inp.release('swap'); tick(3);
+        assert.equal(c.kind,'bow');
+        assert.equal(g.cameraRig.view,'first');
+        inp.press('aim'); inp.press('attack'); tick(12);
+        assert.equal(c.shooter.ads,true);
+        assert.equal(c.shooter.drawing,false,'surveying cannot fire in the outpost');
+        assert.equal(g.quests.progress(quest)[0],i,'a glance is too short');
+        tick(28);
+        assert.equal(g.quests.progress(quest)[0],i+1,'clear view through the actual station '+(i+1));
+        inp.release('attack'); inp.release('aim'); tick();
+        inp.press('swap'); tick(); inp.release('swap'); tick(3);
+        assert.equal(c.kind,'sword');
+        assert.equal(g.cameraRig.view,'third');
+      }
+      assert.equal(g.quests.status(id),'ready');
+      const giver=g.interact.list.find((p:any)=>p.id==='npc_'+quest.giver);
+      assert.ok(giver);
+      pl.teleport(giver.pos.x,giver.pos.y,giver.pos.z,0);
+      g.quests.turnIn(id);
+      assert.equal(g.quests.status(id),'done');
+    });
+    await t.test('the actual sword and pike meet the shell on a 50 ms contact frame', () => {
+      const pl = g.player, c = g.combat, fx = g.fx, oldImpact = fx.impact;
+      const p = new Vector3(31,g.terrain.h(31,-17),-17);
+      pl.pos.copy(p); pl.root.position.copy(p); pl.root.rotation.set(0,0,0);
+      pl.yaw = 0;
+      g.state.d.level = 12;
+      let contact:Vector3|null = null;
+      fx.impact = (v:Vector3)=>{contact=v.clone();};
+      try {
+        for(const [id,set] of [['shop_blade',SWORD],['rebar_pike',SPEAR]] as const) {
+          g.state.giveWeapon(id);
+          g.state.equip(id,g.state.d.active);
+          const wm = pl.weaponModel;
+          pl.pose.drawn=true; pl.pose.weapon=g.state.weapon.kind; pl.pose.action=null;
+          pl.rig.update(.2,pl.pose);
+          for(const kind of ['mite','pallet']) for(const move of set.light) {
+            ai.clear(); c.resetForTest(); g.stopT=0;
+            const m=ai.spawn(kind,{level:12,x:p.x,z:p.z+1,floor:p.y,aggro:true});
+            m.state='chase'; m.yaw=Math.PI; m.gcd=1;
+            m.pos.z=p.z+m.radius+stroke(move)!.gap;
+            m.update(dt);
+            m.rig.root.updateMatrixWorld(true);
+            c.target=m; c.startSwing(move);
+            pl.pose.action=move.anim; pl.pose.actionT=move.hitAt-.1;
+            pl.rig.update(.2,pl.pose);
+            c.swingT=move.hitAt-.001;
+            contact=null;
+            c.updateMelee(.05,true);
+            const what=kind+' / '+move.anim;
+            assert.ok(contact,what);
+            assert.equal(pl.actionT,stroke(move)!.time,what);
+            const a=wm.base.getWorldPosition(new Vector3()), tip=wm.tip.getWorldPosition(new Vector3());
+            if(id==='rebar_pike') a.lerp(tip,-2.55);
+            const axis=tip.sub(a), toHit=new Vector3().subVectors(contact,a);
+            const dist=a.addScaledVector(axis,Math.max(0,Math.min(1,toHit.dot(axis)/axis.lengthSq()))).distanceTo(contact);
+            assert.ok(dist<.27,what+' edge to impact '+dist.toFixed(3)+' m');
+            c.updateMelee(.01,true);
+            assert.equal(pl.actionT,stroke(move)!.time,what+' stays planted through the hit');
+          }
+        }
+      } finally { fx.impact=oldImpact; c.resetForTest(); ai.clear(); g.stopT=0; }
+    });
+    await t.test('the Foreman keeps his reinforcements and sends nearby unprovoked shifts home', () => {
+      ai.clear();
+      const ward = new Mobs(g);
+      const slot = ward.elites.find(e=>e.def.id==='foreman')!;
+      const camp = ward.camps.find(c=>c.def.x===98 && c.def.z===-136)!;
+      ai.elites = [slot];
+      ai.camps = [camp];
+      ai.scanT = 2;
+      g.player.teleport(92,g.terrain.h(92,-133),-133,0);
+      const boss = slot.mob = ai.spawn('foreman',{level:18,x:78,z:-118,aggro:true,elite:slot.def});
+      const guard = ai.spawn('riveter',{level:17,x:88,z:-128,aggro:true});
+      guard.summoner = boss;
+      const patrol = camp.slots.map((s,i)=>s.mob=ai.spawn('sentry',{level:16,x:97+i,z:-136,camp,aggro:i===0}));
+      for (const m of ai.list) { m.state = 'chase'; m.gcd = 5; }
+      patrol[1].state = patrol[2].state = 'idle';
+      ai.update(dt);
+      assert.equal(ai.namedFight,true);
+      assert.equal(boss.aggro,true);
+      assert.equal(guard.aggro,true);
+      assert.ok(patrol.every(m=>!m.aggro));
+      patrol[0].state='idle';
+      assert.ok(g.combat.strikeTarget(patrol[1],1,{source:'melee'})>0);
+      ai.update(dt);
+      assert.deepEqual(patrol.map(m=>m.aggro),[false,true,false],'only the robot struck retaliates');
+      g.player.teleport(116,g.terrain.h(116,-133),-133,0);
+      ai.update(dt);
+      assert.equal(ai.namedFight,false,'a distant tag cannot suppress the next camp');
+    });
+    await t.test('each daylight gate has a working counter to the mechanic shown on its bar', async () => {
+      const { readMech, hasInlineCounter } = await load('/src/ui/mechRead.ts');
+      const defs = new Mobs(g).elites.map(e=>e.def);
+      const meet = (id:string) => {
+        ai.clear();
+        const def=defs.find(d=>d.id===id)!;
+        const m=ai.spawn(def.kind,{...def,elite:def,aggro:true,noLoot:true});
+        m.state='chase'; m.yaw=0;
+        g.player.teleport(def.x,g.terrain.h(def.x,def.z+3),def.z+3,Math.PI);
+        return m;
+      };
+      const blow={dmg:20,crit:false,dirX:0,dirZ:-1,knock:0,heavy:false,source:'melee',color:0xffcb69};
+      const gate=meet('gatecrasher');
+      const brood=[0,1].map(i=>ai.spawn('mite',{level:1,x:65+i,z:72,aggro:true,noLoot:true}));
+      for(const m of brood) m.summoner=gate;
+      gate.pose.broodPacked=0;
+      assert.match(readMech(g,gate).word,/2 larvae/);
+      const scene={...g,camera:g.camera.clone(),hud:{touchUi:false}};
+      scene.camera.position.copy(g.player.pos);scene.camera.position.y+=2;
+      scene.camera.lookAt(brood[0].pos);scene.camera.updateMatrixWorld();
+      g.state.d.energy=g.state.maxEnergy;
+      for (const [id,binding,skill] of [['shop_blade','Q','Whirlwind'],['rebar_pike','R','Great Sweep']]) {
+        g.state.equip(id,g.state.d.active);
+        scene.hud.touchUi=false;
+        const read=readMech(scene,brood[0]);
+        assert.equal(read.answer,binding+' · Sweep larvae','the instruction survives selecting a larva');
+        assert.equal(read.at,undefined,'a visible larva needs no edge arrow');
+        scene.hud.touchUi=true;
+        assert.ok(readMech(scene,gate).answer.endsWith(skill));
+        g.state.d.energy=0;
+        assert.equal(readMech(scene,gate).answer,'Hold Attack');
+        g.state.d.energy=g.state.maxEnergy;
+      }
+      scene.camera.rotateY(Math.PI);scene.camera.updateMatrixWorld();
+      assert.ok(readMech(scene,gate).at,'a brood behind the camera gets one direction');
+      const shell=gate.takeHit(blow);
+      ai.remove(brood[0]);
+      assert.equal(readMech(scene,brood[1]).answer,'Hit Gatecrasher','one remaining larva no longer powers the shell');
+      gate.name='Stand-in · Gatecrasher';
+      assert.equal(readMech(scene,gate).answer,'Hit Gatecrasher','keep the action short for a relief shift');
+      assert.ok(gate.takeHit(blow)>=shell*4);
+      const knight=meet('sir_nibbles');
+      knight.pose.broodPacked=0;
+      assert.equal(readMech(scene,knight).answer,'Hit Sir Nibbles');
+      for(let i=0;i<2;i++) ai.spawn('mite',{level:4,x:92+i,z:-37,aggro:true,noLoot:true}).summoner=knight;
+      knight.mech.trick('joust').onCrash({id:'joust'});
+      assert.equal(readMech(scene,knight).kind,'shield','a crash cannot turn off the brood');
+      const jack=meet('big_pallet');
+      jack.atk=jack.attacks.find((a:any)=>a.id==='ram');
+      jack.state='recover'; jack.stT=.1; jack.mech.update(dt);
+      jack.takeHit({...blow,forced:true,poise:3});
+      assert.equal(jack.broken,true,'a perfect counter breaks the ram');
+      const drone=meet('plumb_prime');
+      drone.atk=drone.attacks.find((a:any)=>a.id==='plumbline');
+      drone.state='windup'; drone.stT=.48;
+      assert.equal(readMech(g,drone).word,'Laser lock');
+      drone.takeHit({...blow,weak:'LENS',source:'arrow'});
+      assert.equal(readMech(g,drone).word,'Line cut');
+      const slag=meet('slag_boss');
+      assert.equal(readMech(g,slag).word,'Plated');
+      g.combat.target=slag;
+      assert.equal(hasInlineCounter(g,slag),true,'an inline answer takes the place of the repeated banner');
+      g.combat.target=null;
+      assert.equal(hasInlineCounter(g,slag),false,'unselected enemies can still announce their mechanic');
+      const plated=slag.takeHit({...blow,breaker:true});
+      assert.equal(readMech(g,slag).word,'Plate cracked');
+      assert.ok(slag.takeHit(blow)>=plated*4);
+      const old=meet('old_reliable');
+      assert.equal(readMech(g,old).word,'Front shield');
+      const front=old.takeHit(blow);
+      assert.ok(old.takeHit({...blow,dirZ:1})>=front*4);
+      const foreman=meet('foreman'), clock=foreman.mech.trick('deadline');
+      clock.clock=.9;
+      assert.equal(readMech(g,foreman).word,'Deadline');
+      foreman.takeHit({...blow,weak:'WHISTLE',source:'arrow'});
+      assert.ok(Math.abs(clock.clock-.7)<.001);
+      foreman.forceBreak();
+      assert.equal(clock.clock,0);
+      ai.clear();
+    });
+    await t.test('a brood hatching against the west wall stays reachable on the same shelf', () => {
+      const def=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      ai.clear();
+      const gate=ai.spawn(def.kind,{...def,x:57.9,z:75.6,elite:def,aggro:true,noLoot:true});
+      gate.state='chase'; gate.yaw=-Math.PI/2-.5;
+      gate.onActiveStart(gate.attacks.find((a:any)=>a.id==='unpack'));
+      for (const q of ai.pending) q.fn();
+      const brood=ai.list.filter((m:Mob)=>m.summoner===gate);
+      assert.equal(brood.length,4);
+      for (const larva of brood) {
+        const {x,y,z}=larva.pos;
+        assert.ok(Math.abs(y-gate.pos.y)<=1.6,'larva cannot land on a ledge');
+        assert.ok(g.terrain.reachable(x,z)&&g.terrain.slope(x,z)<=.15);
+        assert.equal(g.ground.overlaps(x,y,z),null);
+        assert.ok(larva.pos.distanceTo(gate.pos)>gate.radius,'larvae land outside the shell');
+      }
+      ai.clear();
+    });
+    await t.test('Gatecrasher and his shell follow the road home after disengaging along a quarry wall', () => {
+      const def=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      ai.clear();
+      const gate=ai.spawn(def.kind,{...def,elite:def,aggro:true,noLoot:true});
+      gate.pos.set(31.7,g.terrain.h(31.7,70.4),70.4);
+      gate.state='chase'; gate.yaw=-Math.PI/2;
+      gate.onActiveStart(gate.attacks.find((a:any)=>a.id==='unpack'));
+      for(const q of ai.pending) q.fn();
+      ai.pending.length=0;
+      const robots=[...ai.list];
+      assert.equal(robots.length,5);
+      for (const m of robots) {
+        assert.ok(m.home.distanceTo(gate.home)<7);
+        m.state='return';m.aggro=false;
+      }
+      g.player.teleport(-30,g.terrain.h(-30,6),6,0);
+      try {
+        const home=new Set<Mob>();
+        for(let i=0;i<300 && home.size<5;i++) {
+          g.time+=dt;
+          for (const m of robots) if(!home.has(m)) {
+            const before=m.pos.clone();
+            m.update(dt);
+            assert.ok(m.pos.distanceTo(before)<.5,'walk back without warping');
+            if(m.state==='idle' && m.pos.distanceTo(m.home)<2) home.add(m);
+          }
+        }
+        for(const m of robots) assert.ok(home.has(m),m.name+' stuck at '+m.pos.toArray().join(','));
+      } finally { ai.clear(); }
+    });
+    await t.test('a spear sweep picks one effective contact regardless of pack order', () => {
+      const c=g.combat, p=g.player, st=g.state;
+      const old={hit:g.hitStop,sfx:g.sfx,pulse:g.haptic};
+      ai.clear(); c.resetForTest(); st.giveWeapon('rebar_pike'); st.equip('rebar_pike',st.d.active);
+      p.teleport(65,g.terrain.h(65,66),66,0); p.yaw=0;
+      const pulse:number[]=[], hits:number[]=[], sound:string[]=[], poses:string[]=[];
+      const dummy=(id:string,x:number,taken:number)=>({
+        name:id,pos:p.pos.clone().add(new Vector3(x,0,2)),height:1,radius:.45,
+        alive:true,targetable:true,takeHit(){return taken;},holdPose(){poses.push(id);},
+        center(out:Vector3){return out.copy(this.pos);}
+      });
+      const immune=dummy('immune',-.7,0), near=dummy('near',.1,8), chosen=dummy('chosen',.85,9);
+      const extras=c.extras;
+      try {
+        g.hitStop=(v:number)=>hits.push(v);g.haptic=(n:number)=>pulse.push(n);
+        g.sfx=(v:string)=>sound.push(v);
+        for(const order of [[immune,chosen,near],[near,immune,chosen],[chosen,near,immune],[immune]]) {
+          pulse.length=hits.length=sound.length=poses.length=0;
+          c.extras=order; c.target=chosen; g.time+=1; st.d.energy=0;
+          c.meleeHit(c.melee.sweep);
+          const live=order.length>1;
+          assert.deepEqual(poses,live?['chosen']:[]);
+          assert.deepEqual(hits,live?[.105]:[]);
+          assert.equal(pulse.length,live?1:0);
+          assert.equal(sound.filter(id=>id==='hit_heavy').length,live?1:0);
+          assert.equal(st.d.energy,live?7:0,'immune objects cannot pay contact energy');
+          pulse.length=hits.length=sound.length=poses.length=0;
+          c.skill='sweep';c.skillT=.40;c.skillDur=.6;g.time+=1;
+          c.updateSkill(.03);
+          assert.deepEqual(poses,live?['chosen']:[],'the skill also elects the effective selected contact');
+          assert.deepEqual(hits,live?[.105]:[]);
+          assert.equal(pulse.length,live?1:0);
+          assert.equal(sound.filter(id=>id==='hit_heavy').length,live?1:0);
+          c.skill=null;
+        }
+      } finally {
+        g.hitStop=old.hit;g.haptic=old.pulse;g.sfx=old.sfx;c.extras=extras;c.target=null;
+      }
+    });
+    await t.test('the Rebar Hook primes only caught targets and the Great Sweep spends the opening once', () => {
+      const c=g.combat,p=g.player,s=g.state,extras=c.extras;
+      ai.clear();s.giveWeapon('rebar_pike');s.equip('rebar_pike',s.d.active);c.resetForTest();
+      p.teleport(65,g.terrain.h(65,66),66,0);p.yaw=0;
+      const seen:any[]=[];
+      const sled=(x:number)=>({
+        name:'test',alive:true,targetable:true,height:1,radius:.45,
+        pos:p.pos.clone().add(new Vector3(x,0,2)),center(out:Vector3){return out.copy(this.pos);},
+        takeHit(h:any){seen.push(h);return 4;}
+      });
+      const a=sled(-.85),b=sled(.85);
+      const sweep=()=>{c.skill='sweep';c.skillT=.4;c.skillDur=.6;p.yaw=0;c.updateSkill(.03);c.skill=null;};
+      try {
+        c.extras=[a];c.meleeHit(c.melee.sweep);
+        assert.ok(seen[0].knock<0 && c.hookOpen);
+        c.extras.push(b);sweep();
+        assert.ok(seen[1].hookClear && !seen[2].hookClear);
+        assert.ok(seen[1].poise>seen[2].poise && seen[1].knock>seen[2].knock);
+        assert.equal(c.hookOpen,false);
+        c.meleeHit(c.melee.sweep);
+        for(let i=0;i<94;i++){g.time+=dt;c.update(dt,dt);}
+        assert.equal(c.hookOpen,false,'the opening is temporary');
+        sweep();
+        assert.equal(seen.at(-1).hookClear,false);
+        c.meleeHit(c.melee.sweep);c.cancel();
+        assert.equal(c.hookOpen,false,'a scene or teleport clears it');
+      } finally { c.extras=extras;c.target=null;c.resetForTest(); }
+    });
+    await t.test('the shell counter favours a visible larva between swings and respects an explicit pick', () => {
+      const c=g.combat, p=g.player;
+      const def=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      ai.clear(); c.resetForTest();
+      const gate=ai.spawn(def.kind,{...def,elite:def,aggro:true,noLoot:true});
+      p.teleport(65,g.terrain.h(65,71),71,0);p.moveHeading=null;
+      g.cameraRig.snap(Math.PI,.2);g.camera.position.set(65,3,65);g.camera.lookAt(gate.pos);g.camera.updateMatrixWorld();
+      const a=ai.spawn('mite',{level:2,x:66,z:73,aggro:true,noLoot:true});
+      const b=ai.spawn('mite',{level:2,x:65,z:65,aggro:true,noLoot:true});
+      a.summoner=b.summoner=gate; c.target=gate;
+      assert.equal(c.ensureTarget(9)===a,true,'pick the reachable larva in front');
+      c.target=c.chosen=gate;
+      assert.equal(c.ensureTarget(9)===gate,true,'retain a manual selection');
+      c.chosen=null; c.target=a; ai.remove(b);
+      assert.equal(c.ensureTarget(9)===gate,true,'return to the exposed unit');
+      ai.clear(); c.target=null;
+    });
+    await t.test('combat and movement assists respect direct control and preserve a continuous chord', () => {
+      const r=g.cameraRig, focus=new Vector3(65,g.terrain.h(65,57)+1,57);
+      const target=focus.clone().add(new Vector3(2,-1,4));
+      const opts={lookX:0,lookY:0,zoom:0,speed:6,moveHeading:Math.PI,
+        aimTarget:target,aimHeight:2.6,meleeDuel:true,latch:true,danger:true};
+      const step=(x:number,y:number)=>{r.setStick(x,y);r.update(dt,focus,opts);};
+      r.snap(0,.2);r.autoFollow=false;r.combatFollow=undefined;
+      try {
+        for(let i=0;i<40;i++)step(.7,.7);
+        assert.equal(r.yaw,0,'an older follow-off save keeps its choice');
+        r.combatFollow=true;
+        for(let i=0;i<60;i++) {
+          const before=r.yaw;
+          step(i<20?.7:0,i<20?.7:1);
+          assert.ok(Math.abs(r.yaw-before)<=2*dt);
+          assert.ok(Math.abs(r.moveYaw)<1e-6);
+        }
+        assert.ok(Math.abs(r.yaw)>.2,'independent combat assist can turn the view');
+        r.combatFollow=false;
+        r.recenter(focus,0,target);
+        for(let i=0;i<18;i++)step(0,1);
+        assert.ok(Math.abs(r.moveYaw)<1e-6,'a held heading survives recentering');
+        const yaw=r.yaw;
+        for(let i=0;i<30;i++)step(0,1);
+        assert.equal(r.yaw,yaw,'recovery terminates without re-enabling follow');
+        r.recenter(focus,Math.PI/2,null);
+        r.update(dt,focus,{...opts,lookX:.33});
+        assert.ok(Math.abs(r.yaw-yaw-.33)<1e-6);
+        assert.equal(r.recovery,null,'a manual drag ends the requested turn');
+      } finally {r.autoFollow=true;r.combatFollow=undefined;r.setStick(0,0);r.snap(0);}
+    });
+    await t.test('a held R releases its original action across stance changes and touch input can resume', () => {
+      const i=g.input;
+      const key=(code:string,down:boolean,typing=false)=>i.onKey({code,repeat:false,target:{tagName:typing?'INPUT':'DIV'},isTrusted:true,preventDefault(){}},down);
+      i.isTouch=true; key('KeyR',true,true);assert.equal(i.isTouch,true,'typing keeps touch mode');
+      i.shooter=false; key('KeyR',true);assert.equal(i.isTouch,false);
+      i.shooter=true; key('KeyR',false,true);
+      assert.equal(i.down('skill2'),false);assert.equal(i.down('reload'),false);
+      key('KeyR',true);i.shooter=false;key('KeyR',false);
+      assert.equal(i.down('reload'),false);
+      i.isTouch=true;i.touches.add(31);key('KeyW',true);
+      assert.equal(i.isTouch,true,'an active thumb must not lose its layout');
+      key('KeyW',false);i.touches.clear();
+      const external={key:'w',code:'',target:{tagName:'DIV'},isTrusted:true};
+      i.onKey(external,true);
+      assert.equal(i.isTouch,false,'a keyboard with no physical code still switches input');
+      assert.equal(i.keys.has('KeyW'),true);
+      i.onKey(external,false);assert.equal(i.keys.has('KeyW'),false);
+      i.endFrame();
+    });
+    await t.test('the last physical edge wins, and a dodge waits exactly 200 real ms at 30, 60 and 120 Hz', () => {
+      const c=g.combat,p=g.player,s=g.state,i=g.input;
+      const loadout=s.d.loadout.slice(), active=s.d.active;
+      ai.clear();
+      p.teleport(65,g.terrain.h(65,53),53,0);
+      p.controllable=p.grounded=true;
+      s.giveWeapon('rebar_pike');s.equip('shop_blade',0);s.equip('rebar_pike',1);
+      const tap=(b:string)=>{i.press(b);i.release(b);};
+      const reset=()=>{
+        i.endFrame();c.resetForTest();s.d.active=0;
+        p.rollCd=p.stunT=0;p.rolling=false;p.downT=-1;
+      };
+      try {
+        for (const hz of [30,60,120]) {
+          const tick=(scale=1)=>{g.time+=1/hz;i.update(1/hz);c.update(scale/hz,1/hz);i.endFrame();};
+          for (const reverse of [false,true]) {
+            reset();tick();
+            tap(reverse?'dodge':'swap');tap(reverse?'swap':'dodge');tick();
+            assert.equal(p.rolling,!reverse);
+            assert.equal(s.d.active,reverse?1:0);
+            assert.equal(c.buf,null);
+            tick();
+            assert.equal(p.rolling,!reverse,'no second action on the next tick');
+          }
+          for (const scale of [1,.25]) for (const extra of [-1,0,1]) {
+            reset();tick();p.rollCd=.5;
+            tap('dodge');
+            for (let f=0;f<hz/5+extra;f++) { tick(scale);assert.equal(p.rolling,false); }
+            p.rollCd=0;tick(scale);
+            assert.equal(p.rolling,extra<=0,`${hz} Hz, ×${scale}, ${extra} ticks from the deadline`);
+          }
+          reset();tick();i.press('attack');
+          for (let f=0;f<hz/2;f++) tick();
+          assert.ok(c.charging);
+          g.hitStop(.08);i.release('attack');tick();
+          assert.ok(!c.charging && c.swing?.heavy,'release survives the held impact pose');
+          g.stopT=0;
+        }
+      } finally {
+        i.discardActions();reset();s.d.loadout=loadout;s.d.active=active;g.stopT=0;
+      }
+    });
+    await t.test('opening a panel discards held and buffered actions without turning a held direction into a new press', () => {
+      const c=g.combat,p=g.player,i=g.input;
+      const tick=()=>{i.update(dt);c.update(dt,dt);i.endFrame();};
+      c.resetForTest();p.grounded=true;p.rollCd=.1;
+      try {
+        i.keys.add('KeyW');i.press('dodge');tick();assert.equal(c.buf,'dodge');
+        i.uiCapture=true;
+        for (const b of ['attack','fire2','swap','skill3','potion']) i.press(b);
+        tick();assert.equal(i.moveY,0);
+        i.uiCapture=false;p.rollCd=0;tick();
+        assert.equal(i.moveY,1);assert.ok(!c.buf && !c.busy && !p.rolling);
+        for (const b of ['attack','fire2','swap','skill3','potion']) assert.equal(i.down(b),false);
+        i.press('attack');for(let f=0;f<16;f++) tick();
+        assert.ok(c.charging);
+        i.uiCapture=true;i.uiCapture=false;tick();
+        assert.ok(!c.busy && !c.buf);
+      } finally { i.keys.delete('KeyW');i.uiCapture=false;i.discardActions();c.resetForTest();tick(); }
+    });
+    await t.test('aim and both fire buttons share one draw until the final finger lifts', () => {
+      const c=g.combat, s=g.state, i=g.input, p=g.player;
+      ai.clear(); c.resetForTest(); s.d.settings.adsMode='hold';
+      s.giveWeapon('trainer_bow');s.equip('trainer_bow',s.d.active);c.setHolster(false);
+      p.teleport(65,g.terrain.h(65,53),53,0);p.controllable=true;p.grounded=true;
+      const tick=(n=1)=>{for(let j=0;j<n;j++){g.time+=dt;c.update(dt,dt);i.endFrame();}};
+      const loose=c.shooter.loose;
+      let releases=0;c.shooter.loose=()=>{releases++;};
+      try {
+        tick(3); i.press('aim');tick(4);i.press('fire2');tick(8);
+        assert.equal(c.shooter.ads,true);assert.equal(c.drawing,true);
+        i.press('attack');tick(2);i.release('attack');tick(6);
+        assert.equal(c.drawing,true);assert.equal(releases,0);
+        i.release('fire2');tick(3);assert.equal(c.drawing,false);assert.equal(releases,1);
+        i.press('fire2');tick(4);assert.equal(c.drawing,true);
+        i.uiCapture=true;i.uiCapture=false;tick(4);
+        assert.equal(c.drawing,false);assert.equal(releases,1,'a menu never fires a held arrow');
+      } finally {
+        c.shooter.loose=loose; i.release('aim');i.release('attack');i.release('fire2');i.endFrame();
+        s.equip('shop_blade',s.d.active);c.resetForTest();tick(1);
+      }
+    });
+    await t.test('touch aim drops both pull and friction on the exact frame cover enters the sight line', () => {
+      const sh=g.combat.shooter, a=sh.assist, cam=g.camera, i=g.input, prefs=g.state.d.settings;
+      const eye=cam.position.clone(), q=cam.quaternion.clone(), slow=prefs.assistSlow, pull=prefs.assistPull;
+      ai.clear();
+      const m=ai.spawn('mite',{level:3,x:65,z:70,floor:14,noLoot:true});
+      m.state='idle';m.yaw=m.rig.root.rotation.y=0;
+      m.rig.root.updateMatrixWorld(true);
+      const maw=g.combat.weak.centre(g.combat.weak.zones(m)[0],new Vector3());
+      cam.position.set(65,15.6,80);cam.lookAt(maw.clone().add(new Vector3(.2,0,0)));cam.updateMatrixWorld();
+      prefs.assistSlow=.7;prefs.assistPull=.8;sh.adsK=1;i.lookX=.02;
+      let cover;
+      try {
+        const free=a.update(1/120,true);
+        assert.ok(free.slow<1 && Math.abs(free.x)>.00001,'both available on the exposed maw');
+        cover=g.physics.addBox(65,15,75,1.15,1.15,1.15);
+        g.physics.step(1/120);
+        const blocked=a.update(1/120,true);
+        assert.deepEqual(blocked,{slow:1,x:0,y:0});
+        assert.equal(a.on,'');
+        prefs.assistPull=0;
+        assert.deepEqual(a.update(1/120,true),blocked,'slowdown checks sight even with no pull');
+        g.physics.remove(cover);cover=null;g.physics.step(1/120);
+        assert.ok(a.update(1/120,true).slow<1,'sight returns without waiting on a stale cache');
+        prefs.assistPull=.8;i.lookX=0;
+        assert.equal(a.update(1/120,true).x,0,'an idle thumb stays still');
+      } finally {
+        if(cover) g.physics.remove(cover);
+        cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();
+        prefs.assistSlow=slow;prefs.assistPull=pull;sh.adsK=0;i.lookX=0;ai.clear();
+      }
+    });
+    await t.test('a failed gate attempt clears the old brood and gives a safe road retry without credit', () => {
+      const c=g.combat, s=g.state, p=g.player;
+      ai.clear(); c.resetForTest(); c.checkpoint=null;
+      const slot=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!;
+      const prior=s.d.quests.q_gatecrasher, xp=s.d.xp;
+      try {
+        s.d.quests.q_gatecrasher={state:'active',prog:[0]};
+        ai.elites=[slot];
+        const owner=slot.mob=ai.spawn('mite',{...slot.def,elite:slot.def,noLoot:true,aggro:true});
+        const larva=ai.spawn('mite',{level:2,x:65,z:71,aggro:true,noLoot:true});
+        larva.summoner=owner;
+        p.teleport(65,g.terrain.h(65,70),70,0);
+        s.d.hp=0;c.die();c.respawn();
+        assert.ok(Math.hypot(p.pos.x-69,p.pos.z-50)<2);
+        assert.equal(s.d.hp,s.maxHp);
+        assert.equal(s.d.energy,s.maxEnergy);
+        assert.equal(owner.alive||larva.alive,false);
+        assert.equal(slot.respawn,0,'a full machine may return immediately');
+        assert.equal(s.d.xp,xp);
+        assert.equal(g.quests.status('q_gatecrasher'),'active');
+        for(let i=0;i<180;i++) c.update(dt,dt);
+        assert.ok(c.graceT>0,'a player reading tips stays safe');
+        p.teleport(69,g.terrain.h(69,55),55,0);
+        for(let i=0;i<20;i++) c.update(dt,dt);
+        assert.ok(c.graceT<=0,'setting out ends retry protection');
+      } finally {
+        ai.clear();ai.elites=[];
+        if(prior) s.d.quests.q_gatecrasher=prior; else delete s.d.quests.q_gatecrasher;
+        c.retrySpot=null;c.graceT=0;g.slowT=0;
+      }
+    });
+    await t.test('a dive keeps the fight visible without making Barnacle a valid target', async () => {
+      ai.clear();
+      const { readMech } = await load('/src/ui/mechRead.ts');
+      const locks = g.systems.find((s:any)=>s.constructor.name==='Locks');
+      g.interior = 'locks';
+      locks.startBoss();
+      const barnacle = locks.boss;
+      assert.equal(g.selectBoss(),barnacle);
+      assert.equal(readMech(g,barnacle).word,'Shell');
+      locks.startDive();
+      assert.equal(barnacle.aggro,false);
+      assert.equal(barnacle.targetable,false);
+      assert.equal(g.selectBoss(),barnacle);
+      assert.equal(readMech(g,barnacle).answer,'Leave the ring');
+      assert.equal(g.combat.strikeTarget(barnacle,1,{source:'melee'}),0);
+      g.interior = null;
+      assert.equal(g.selectBoss(),null);
+      g.interior = 'locks';
+      locks.landBoss(false);
+      assert.equal(readMech(g,barnacle).word,'Stranded');
+      ai.clear();
+      assert.equal(g.selectBoss(),null,'a stale encounter cannot hold the bar');
+    });
+    await t.test('danger marks keep attack time during a pause or slow motion', () => {
+      const mark = g.fx.telegraph({shape:0,x:98,y:-210,z:180,radius:3,dur:1.5});
+      const tick = (dt:number)=>g.fx.update(.05,g.camera,new Color(0),.002,dt);
+      for(let i=0;i<40;i++) tick(0);
+      assert.ok(mark.active);
+      assert.equal(mark.life,0);
+      for(let i=0;i<60;i++) tick(.0125);
+      assert.ok(Math.abs(mark.u.uT.value-.5)<.001);
+      for(let i=0;i<20;i++) tick(.05);
+      assert.equal(mark.active,false);
+    });
+  } finally {
+    Math.random = random;
+    Reflect.deleteProperty(globalThis,'innerWidth'); Reflect.deleteProperty(globalThis,'innerHeight');
+    await close();
+  }
+});

@@ -176,6 +176,7 @@ export class Tally {
     const c = this.cat(e.cat), n = this.count(c), area = this.entries.filter((x) => x.area === e.area && x.cat === e.cat), an = this.count(area);
     if (e.cat === 'cog') {
       // a cog is the book's own find: its own look on the notice lane (ui/notices.ts, kind `find`)
+      g.state.events.emit('contentCue', { id: 'tally_cog' });
       g.hud.toast(this.name(e), 'find', `Cog ${n} of ${c.length} · ${AREAS[e.area]} ${an}/${area.length}`, 'cog');
     } else if (e.cat === 'after') {
       g.hud.toast(this.name(e), 'pb', `After-hours trophy · ${n} of ${c.length}`, 'trophy');
@@ -183,7 +184,7 @@ export class Tally {
     } else {
       // the find's own system has already made its moment (a vista's crane shot, a chest, a banner): the book adds a line
       g.hud.log(`Tally: ${CAT_BY_ID[e.cat].name} ${n} / ${c.length} (${this.name(e)})`, 'quest');
-      if (e.cat === 'post' || e.cat === 'rare' || e.cat === 'medal') g.sfx('collectible', { vol: 0.7 });
+      if (e.cat === 'post' || e.cat === 'rare' || e.cat === 'medal') g.state.events.emit('contentCue', { id: 'tally_stamp' });
     }
     for (const s of SETS) if (s.cat === e.cat && (s.area === undefined || s.area === e.area) && !this.setPaid(s) && this.setDone(s)) this.completeSet(s);
   }
@@ -193,7 +194,7 @@ export class Tally {
     const words = this.grant(s.reward, s.name, false);
     // a small celebration on the notice lane: the set, what it paid as chips, and one tap to the book's sets
     g.hud.moment({ title: 'SET COMPLETE', sub: s.name, chips: rewardChips(s.reward), tapWord: 'Open the book', tap: () => g.panels?.open('tally', { tab: 'sets' }), feed: `Tally Book: ${s.name} complete. ${words}.` });
-    g.sfx('victory_sting'); g.fx.levelUp(g.player.pos); g.haptic(40);
+    g.state.events.emit('contentCue', { id: 'tally_set' }); g.fx.levelUp(g.player.pos); g.haptic(40);
     g.state.save();
   }
 
@@ -264,7 +265,7 @@ export class Tally {
     if (!g.state.removeItem('cog', tr.cost)) return false;
     const t = tallySave(g); t.bought[id] = (t.bought[id] ?? 0) + 1;
     const words = this.grant(tr.give, 'Old Bram');
-    g.sfx('ui_buy'); g.haptic(14);
+    g.state.events.emit('contentCue', { id: 'tally_trade' }); g.haptic(14);
     g.hud.toast(tr.name, 'loot', `${tr.cost} cogs to Old Bram · ${words}`, 'cog');
     g.state.save();
     return true;

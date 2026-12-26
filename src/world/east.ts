@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { RAPIER } from '../core/physics';
 import { TAU, damp, rand } from '../core/util';
 import { ELITES } from '../data/enemies';
+import { advanceCrack } from '../systems/shift-progress';
+import { LastShift } from '../systems/last-shift';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { barrierMat, shaftMat } from '../gfx/energy';
@@ -12,10 +14,12 @@ import { addGlow, type Glow } from '../gfx/lighting';
 import { T } from '../gfx/textures';
 import type { Mob } from '../systems/mobs';
 import { BANDS, BAND_GATES, GAUNTLET, PAL, TITAN_GATE, VAULT_PORTAL, type BandGate } from './layout';
+import { galleryLight } from './dispatch';
 import { TransferLift } from './transferlift';
 import { freightGateFrame, freightGateLift } from './freightgate';
 import { ShiftBell, shiftBellFrame } from './shiftbell';
 import { court3Backdrop, court3Threshold, fireBasket } from './court3';
+import { courtFeed } from './yard-instruments';
 import { piece, pieceShape } from './pieces';
 import { cloth, crate, pixelIcon, pixelText } from './props';
 import { addEmitter } from '../systems/emitters';
@@ -37,6 +41,7 @@ export const BEACONS = [
 /** Static geometry for the east: band gates, the Titan yard, portal plazas, beacons, gauntlet courts. */
 export function buildEast(game: Game) {
   const { chunks, terrain } = game;
+  galleryLight(terrain);
   // ---- band gates ----
   for (const bg of BAND_GATES) {
     const [dx, dz] = gateDir(bg), y = terrain.h(bg.x, bg.z) - 0.2;
@@ -45,7 +50,7 @@ export function buildEast(game: Game) {
       freightGateFrame(g, bg.half);
     });
   }
-  // ---- Titan yard: a walled compound whose road gate opens after the gauntlet ----
+  // ---- Titan yard: a walled compound whose road opens after crew clearance ----
   {
     const Y = TITAN_YARD, y = 0.3, s = Y.side, h = 8;
     const g = chunks.solid(Y.x, Y.z);
@@ -153,6 +158,7 @@ export function buildEast(game: Game) {
         };
         split('z', -hs, false);                    // north: solid
         split('z', hs, ci === 0);                  // south: entrance on court A only
+        if (ci === 1) g.at(0,.6,hs+.5,0,() => courtFeed(g));
         split('x', hs, ci > 0);                    // east: door toward the previous court
         if (ci === 2) split('x', -hs, false);      // far west end
         // courts I and II run their north and south walls on west to the next court's door wall: the strip
@@ -267,6 +273,7 @@ export class East implements System {
         const bg = BAND_GATES.find((b) => b.id === e.gate)!;
         g.hud.banner('GATE OPEN', `The way to ${BANDS[bg.to - 1].name} is clear`, '');
         g.sfx('gate_open');
+        g.sfx('shift_call', { delay: .84, vol: .74 });
       }
     });
     // ---- Titan yard road gate + boss portal ----
@@ -274,17 +281,23 @@ export class East implements System {
       const Y = TITAN_YARD, s = Y.side, sy = Math.sin(Y.yaw), cy = Math.cos(Y.yaw);
       const gx = Y.x + sy * s / 2, gz = Y.z + cy * s / 2;
       this.titanDoor = this.makeDoor(gx, 0.3, gz, Y.yaw, 3.3, 9.5, 0xff3c1a);
-      this.titanDoor.want = !!st.flag('gauntlet_clear');
+      this.titanDoor.want = !!st.flag('shift_road');
+      st.events.on('flag', ({ key }) => {
+        if (key !== 'shift_road' || !st.flag(key)) return;
+        this.titanDoor.want = true;
+        this.doorCollider(this.titanDoor);
+        g.hud.notices.withdraw('Titan road sealed');
+      });
       this.snapDoor(this.titanDoor);
       const px = Y.x - sy * (s / 2 - 4.5), pz = Y.z - cy * (s / 2 - 4.5);
-      const ready = () => !!st.flag('gauntlet_clear');
+      const ready = () => !!st.flag('shift_road');
       const lift = new TransferLift(g, g.scene, px, 1.20, pz, Y.yaw, 1.42, 'Titan Works', 'TEST HALL  ·  FREIGHT LIFT', true, +ready());
       this.lifts.push({ lift, ready });
       addEmitter(g, { loop: 'portal', x:px, y:3, z:pz, r:15, vol:.32 });
       g.interact.add({ id: 'boss_portal', pos: new THREE.Vector3(Y.x - sy * (s / 2 - 5), 1, Y.z - cy * (s / 2 - 5)), radius: 4.5, icon: 'skull', priority: 1,
-        label: () => "Enter the Titan's Arena", enabled: () => !!st.flag('gauntlet_clear'), onUse: () => g.hooks.enterArena?.() });
-      g.triggers.add({ x: gx + sy * 4, y: 1.5, z: gz + cy * 4, r: 6, onEnter: () => { if (!st.flag('gauntlet_clear')) g.hud.toast('Titan road sealed', 'warn', 'Clear the gauntlet to open it'); } });
-      g.pois.push({ id: 'titan', x: Y.x, z: Y.z, icon: 'skull', label: "Titan's Arena", color: '#ff7a3a', big: true, show: () => !!st.flag('gauntlet_clear') || st.d.level >= 16 });
+        label: () => st.flag('titan_dead') ? 'Run the Titan drill' : 'Enter the Titan Works', enabled: ready, onUse: () => { if (ready()) g.hooks.enterArena?.(); } });
+      g.triggers.add({ x: gx + sy * 4, y: 1.5, z: gz + cy * 4, r: 6, onEnter: () => { if (!ready()) g.hud.toast('Titan road sealed', 'warn', st.flag('gauntlet_clear') ? 'Certify the crew and return the last tag to Brask' : 'Clear the gauntlet, then relieve Foreman'); } });
+      g.pois.push({ id: 'titan', x: Y.x, z: Y.z, icon: 'skull', label: 'Titan Works', color: '#ff7a3a', big: true, show: () => ready() || st.d.level >= 16 });
     }
     // ---- vault portal ----
     {
@@ -321,7 +334,11 @@ export class East implements System {
           st.removeItem('beacon_fuse', 1);   // one fuse per beacon; a pack without one (an older save) still lights it
           st.setFlag('beacon_' + i); this.lightBeacon(i, false);
           // the grid holds the moment the fourth beacon burns: the storm breaks here, not back in town at turn-in
-          if (this.beaconLit.length === BEACONS.length && this.beaconLit.every(Boolean)) st.setFlag('storm', 0);
+          if (this.beaconLit.length === BEACONS.length && this.beaconLit.every(Boolean)) {
+            st.setFlag('storm', 0);
+            advanceCrack(st, 3);
+          }
+          st.save();
         } });
       g.pois.push({ id: 'beacon' + i, x: b.x, z: b.z, icon: 'bolt', label: b.name, color: '#ffb04a', show: () => g.quests.status('q_storm') === 'active' && !this.beaconLit[i] });
     });
@@ -343,9 +360,9 @@ export class East implements System {
         return { x: C[0].x, z: C[0].z + hs + 6, yaw: Math.PI };
       });
     }
-    // the Titan yard is walled in until the gauntlet opens its gate
+    // The Titan yard is closed until the crew and final tag are signed off.
     g.safeSpots.push((x, _y, z) => {
-      if (st.flag('gauntlet_clear')) return null;
+      if (st.flag('shift_road')) return null;
       const Y = TITAN_YARD, sy = Math.sin(Y.yaw), cy = Math.cos(Y.yaw), dx = x - Y.x, dz = z - Y.z, h = Y.side / 2 + 0.6;
       if (Math.abs(dx * cy - dz * sy) > h || Math.abs(dx * sy + dz * cy) > h) return null;
       return { x: Y.x + sy * (h + 6), z: Y.z + cy * (h + 6), yaw: Y.yaw };
@@ -371,6 +388,7 @@ export class East implements System {
     if (st.flag('storm') === 1 && this.beaconLit.every(Boolean)) st.setFlag('storm', 0);
     this.applyStorm(false);
     st.events.on('flag', (f) => { if (f.key === 'storm') this.applyStorm(true); });
+    new LastShift(g);
     g.addSystem(this);
   }
 
@@ -533,13 +551,13 @@ export class East implements System {
         this.gState = 'done'; this.gDelay = 4;
         if (g.musicOverride === 'gauntlet') g.musicOverride = null;   // the victory sting plays over the zone's own music
         const first = !st.flag('gauntlet_clear');
-        g.hud.banner('GAUNTLET CLEARED', first ? 'The Titan road is open' : 'Well fought', 'level');
+        g.hud.banner('GAUNTLET CLEARED', first ? 'Five waves clear · certify the crew' : 'Well fought', 'level');
         g.sfx('victory_sting'); g.slowMo(0.3, 1.2);
         this.bell.ring(12, 1.05);
         const c = GAUNTLET.courts[2];
         _v.set(c.x, this.courtFloor() + 1, c.z);
         g.loot.scrip(_v, first ? 900 : 300, 1.8); g.loot.item(_v, 'core', first ? 2 : 1, 1.5); g.loot.item(_v, 'kit', 2, 1.5); g.loot.item(_v, 'cell', 3, 1.5);
-        if (first) { st.setFlag('gauntlet_clear'); this.titanDoor.want = true; this.doorCollider(this.titanDoor); st.addXp(6000); }
+        if (first) { st.setFlag('gauntlet_clear'); st.addXp(6000); st.save(); }
         g.fx.levelUp(_v);
       } else {
         this.gState = 'between'; this.gDelay = 3.2;
@@ -589,6 +607,12 @@ export class East implements System {
       if (!gt.want && check) {
         const d = Math.hypot(p.x - gt.x, p.z - gt.z);
         gt.warnT -= 0.5;
+        if (d < gt.half + 3 && g.mobs.list.some(m => m.alive && m.aggro && m.elite?.gate === gt.def.id)) {
+          // Keep the objective on approach. Once the guard engages, its health
+          // strip and counter have this space until the fight breaks off.
+          g.hud.notices.withdraw('Gate sealed');
+          continue;
+        }
         if (d < gt.half + 3 && gt.warnT <= 0) {
           gt.warnT = 6;
           const e = ELITES.find((x) => x.gate === gt.def.id);

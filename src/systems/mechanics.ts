@@ -6,6 +6,7 @@ import type { HitInfo } from './combat';
 import type { Mob, MobOpts } from './mobs';
 import { CHAMPION } from '../data/grind';
 import { HINT, makeTricks } from './mechanics/roster';
+import { hasInlineCounter } from '../ui/mechRead';
 import type { Grudge, Overheat, RivetRing, Trick, TrickId } from './mechanics/tricks';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -37,6 +38,8 @@ export class Mech {
   /** ram: seconds since the ram ended (the counter window) */
   private sinceRam = 99;
   private fxT = 0; private hintT = 0; private told = false;
+  private shellUp = false;
+  private shellArc = 0;
   /** the attacks the mechanic and the tricks bring on top of the kind's kit */
   readonly extra: AttackDef[];
   /**
@@ -74,6 +77,7 @@ export class Mech {
       this.g.mobs.after(a.active + 0.05, m, () => {
         if (!m.alive || m.state !== 'recover') return;
         m.interrupt(1.6); m.stunTaken = 1.25;
+        this.g.state.events.emit('mechCue', { id: 'mt_grounded', mob: m });
         m.center(_v); this.g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.6, z: _v.z }, 'GROUNDED', 'miss');
         this.g.fx.dust(_w.set(m.pos.x, m.pos.y + 0.1, m.pos.z), 8, 1.2);
       });
@@ -133,34 +137,37 @@ export class Mech {
       // cracked: the plate falls away in glowing pieces and the elite reels
       this.crackT = 9;
       m.center(_v);
+      g.state.events.emit('mechCue', { id: 'mt_plate_crack', mob: m });
       g.fx.play('robot.crack', _v, undefined, 0xff8a2a, m.radius, m.height, [0xff7a2a, 0x5b6470, 0xffc46a]);
       g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.6, z: _v.z }, 'PLATE CRACKED', 'crit');
       g.sfx('enemy_crash', { pos: m.pos, vol: 1 }); g.cameraRig.shake(0.45); g.slowMo(0.3, 0.15);
       m.interrupt(0.9);
-    } else if (this.kind === 'plate' && this.plated) this.deflect(h, 'PLATED');
-    else if (this.kind === 'brood' && this.shielded) this.deflect(h, 'SHELLED');
-    else if (this.kind === 'bulwark' && this.frontal(h) && !h.status) this.deflect(h, 'ARMOURED');
+    } else if (this.kind === 'plate' && this.plated) this.deflect(h, 'PLATED', 'mt_plate_deflect');
+    else if (this.kind === 'brood' && this.shielded) this.deflect(h, 'SHELLED', 'mt_brood_deflect');
+    else if (this.kind === 'bulwark' && this.frontal(h) && !h.status) this.deflect(h, 'ARMOURED', 'mt_bulwark_deflect');
     else if (this.kind === 'plumb' && m.atk?.id === 'plumbline' && (m.state === 'windup' || m.state === 'active') && (h.breaker || h.weak || (h.poise ?? 1) >= 2 || (h.heavy && h.source === 'melee'))) {
       // the line cut: a heavy blow, a full-draw shot or a shot to the lens knocks the level out of true
       m.center(_v);
       g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.6, z: _v.z }, 'LINE CUT', 'crit');
+      g.state.events.emit('mechCue', { id: 'mt_laser_cut', mob: m });
       g.fx.play('robot.crack', _v, undefined, 0x3fe3ff, m.radius, m.height, [0xff4a3a, 0x3fe3ff, 0xffffff]);
       g.sfx('enemy_crash', { pos: m.pos, vol: 0.9 }); g.cameraRig.shake(0.3);
       m.interrupt(2.4); m.stunTaken = 1.4;
     }
     else if (this.kind === 'ram' && h.forced && (h.poise ?? 1) >= 3 && this.sinceRam < 2.2 && !m.broken && m.breakImmune <= 0) {
       // countered out of its skid: the plating gives way at once
+      g.state.events.emit('mechCue', { id: 'mt_ram_counter', mob: m });
       g.hud.damage(m.center(_v), 'COUNTERED', 'crit');
       m.forceBreak();
     }
   }
   /** A hit turned aside: sparks off the armour and a word, at most twice a second. */
-  private deflect(h: HitInfo, word: string) {
+  private deflect(h: HitInfo, word: string, id: 'mt_plate_deflect' | 'mt_brood_deflect' | 'mt_bulwark_deflect') {
     const m = this.m, g = this.g;
     m.center(_v);
     _v.x -= h.dirX * m.radius * 0.8; _v.z -= h.dirZ * m.radius * 0.8;
     g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), this.kind === 'brood' ? 0x7ff0ff : 0xffc46a, 1.2);
-    if (g.time - this.hintT > 0.5) { this.hintT = g.time; g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'miss'); g.sfx('hit_metal', { pos: m.pos, pitch: 0.7 }); }
+    if (g.time - this.hintT > 0.5) { this.hintT = g.time; g.state.events.emit('mechCue', { id, mob: m }); g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'miss'); g.sfx('hit_metal', { pos: m.pos, pitch: 0.7 }); }
   }
   onBreak() { if (this.kind === 'plate') this.crackT = Math.max(this.crackT, 6); for (const t of this.tricks) t.onBreak(); }
   update(dt: number) {
@@ -170,12 +177,16 @@ export class Mech {
     if (this.hint && m.aggro && m.alive && m.state !== 'spawn' && !this.told && Math.hypot(g.player.pos.x - m.pos.x, g.player.pos.z - m.pos.z) < 40) {
       this.told = true;
       const last = TOLD.get(m.name) ?? -1e9;
-      if (g.time - last > 600) { TOLD.set(m.name, g.time); g.hud.toast(m.name, 'warn', this.hint); }
+      if (g.time - last > 600) {
+        TOLD.set(m.name, g.time);
+        if (!hasInlineCounter(g, m)) g.hud.toast(m.name, 'warn', this.hint);
+      }
     }
     if (this.crackT > 0) {
       this.crackT -= dt;
       if (this.crackT <= 0 && m.alive) {
         m.center(_v); g.fx.ring(_w.set(m.pos.x, m.pos.y + 0.1, m.pos.z), m.radius * 3 + 2, 0xff7a2a, 0.5, 3);
+        g.state.events.emit('mechCue', { id: 'mt_plate_reform', mob: m });
         g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.4, z: _v.z }, 'PLATE RE-FORGED', 'miss'); g.sfx('flame', { pos: m.pos });
       }
     }
@@ -185,16 +196,41 @@ export class Mech {
       else this.sinceRam += dt;
     }
     if (!m.rig.root.visible || !m.alive) return;
+    const shell = this.shielded;
+    if (shell) {
+      // A tiny powered socket stays on each contributing mite. Its shape
+      // survives a flash or a change in the terrain colour. The selected
+      // socket glows gold. All use the existing sprite batches.
+      for (const o of m.mobs.list) if (o.summoner===m && o.alive && o.targetable) {
+        const picked=g.combat.target===o;
+        o.center(_w); _w.y+=o.height*.45+.11;
+        const size=Math.min(.48,g.fx.thick(_w,picked ? 23 : 19));
+        g.fx.spot(_w,{size:size*1.32,color:0x10243a,alpha:.9,sprite:SP.DISC,additive:false});
+        g.fx.spot(_w,{size,color:picked ? 0xffbd39 : 0x55edff,glow:picked ? 3.7 : 2.4,sprite:SP.DIAMOND,core:.8});
+      }
+    } else if (this.shellUp && m.aggro) {
+      // The last arc breaks at the machine, away from the ground warning.
+      m.center(_v);
+      g.fx.emit(_v,{count:9,speed:[1.2,3.5],up:.8,life:[.25,.47],size:[.08,.18],
+        color:0xffce66,glow:2.8,sprite:SP.SHARD,gravity:-3,spin:4,radius:m.radius*.66});
+    }
+    this.shellUp=shell;
     this.fxT -= dt;
     if (this.fxT > 0) return;
     this.fxT = 1 / 20;
     const h = m.height, r = m.radius;
-    if (this.shielded) {
-      // a crackling static shell fed by the larvae: arcs from each larva to the mother
+    if (shell) {
+      // One live connection at a time is legible across a crowded yard.
       m.center(_v);
-      for (const o of m.mobs.list) if (o.summoner === m && o.alive && Math.random() < 0.25) g.fx.beam(o.center(_w).clone(), _v.clone(), 0x7ff0ff, 0.06, 0.08, 0.3, 4);
-      _w.set(m.pos.x + rand(-r, r), m.pos.y + rand(0.2, 1) * h, m.pos.z + rand(-r, r));
-      g.fx.play('robot.shell', m.pos, undefined, 0x5fe0ff, r, h); g.fx.play('robot.shell', m.pos, undefined, 0x5fe0ff, r, h);
+      if (g.time>=this.shellArc) {
+        this.shellArc = g.time+.16;
+        let i = Math.floor(g.time*5)%this.brood();
+        for (const o of m.mobs.list) if (o.summoner===m && o.alive && i--===0) {
+          g.fx.beam(o.center(_w),_v,0x83e6ff,.052,.19,g.fx.calm ? 0 : .095,2.3);
+          break;
+        }
+      }
+      g.fx.play('robot.shell', m.pos, undefined, 0x5fd8ff, r, h);
     } else if (this.plated) {
       // the plate: a glowing slab carried in front, shedding embers
       const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);

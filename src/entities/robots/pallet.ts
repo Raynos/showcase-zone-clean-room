@@ -161,7 +161,7 @@ export function makePallet(look: RobotLook): RobotRig {
       tg.eyeRoll = tm * 5; tg.eyePitch = 0.2; tg.eyeYaw = Math.sin(tm * 3) * 0.5; tg.tilZ = Math.sin(tm * 4) * 0.5; tg.til = -0.6; tg.lift = 0.12 + Math.sin(tm * 2.2) * 0.1; tg.forkRoll = Math.sin(tm * 3.1) * 0.05; tg.roll = Math.sin(tm * 5) * 0.03;
     } else if (a === 'death') {
       const f = bounceOut(ss(0.1, 0.7, t));
-      tg.roll = f * 1.5; tg.y = Math.sin(ss(0.0, 0.5, t) * Math.PI) * 0.25 + f * 0.02; tg.pitch = -bump(t, 0, 0.15, 0.4) * 0.2;
+      tg.roll = f * 1.54; tg.y = Math.sin(ss(0.0, 0.5, t) * Math.PI) * 0.25 + f * 0.02; tg.pitch = -bump(t, 0, 0.15, 0.4) * 0.2;
       tg.lift = 0.5 * bump(t, 0, 0.2, 0.7); tg.tilt = 0.3 * ss(0.3, 0.8, t); tg.forkRoll = -0.25 * ss(0.4, 0.9, t); tg.eyePitch = 0.7 * ss(0.3, 0.8, t); tg.eyeYaw = 0.6 * t; tg.til = -1.3 * ss(0.3, 0.9, t); tg.shake = 0;
     } else if (a === 'spawn') {
       const u = easeOutBack(t);
@@ -171,16 +171,23 @@ export function makePallet(look: RobotLook): RobotRig {
     }
     const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' || a === 'windup' ? 30 : 18);
     const sh = c.shake;
-    footing.support(c.pitch, c.roll, c.y - c.sink, a === 'death' || a === 'spawn');
+    const hit = rig.impact;
+    // Rock the suspended cab over the contact runs. The fork heels and
+    // chrome slides are solved after the jolt so the pins stay connected.
+    const tipping = a === 'death';
+    const roll = tipping ? -hit.x*c.roll : c.roll-.11*hit.snap;
+    const pitch = tipping ? hit.z*c.roll+c.pitch : c.pitch-.095*hit.spring;
+    footing.support(pitch,roll,c.y-c.sink-.042*hit.compress,tipping || a === 'spawn');
     forks.position.set(0, .07 + Math.max(0, c.lift), -.03 + c.reach);
-    forks.rotation.set(c.tilt, 0, c.forkRoll);
+    forks.rotation.set(c.tilt-.19*hit.compress, 0, c.forkRoll+.15*hit.snap);
     if (a !== 'death' && a !== 'spawn') footing.clearForks();
-    eye.rotation.set(c.eyePitch, c.eyeYaw, c.eyeRoll);
+    eye.rotation.set(c.eyePitch+.36*hit.spring, c.eyeYaw-.45*hit.snap, c.eyeRoll);
     tiller.rotation.set(c.til * 0.12, 0, c.tilZ * 0.08);
     poseRams();
     const revs = Math.min(1, pose.speed * 0.12 + (a === 'windup' || a === 'roar' ? 0.8 : 0) + (a === 'attack' ? 1 : 0.12));
     // The service lid trembles on its hinge while the loaded track stays planted.
     flap.rotation.x = a === 'death' ? 0 : -revs * (0.5 + Math.sin(tm * 43) * 0.3) - sh * (1 + Math.sin(tm * 53));
+    flap.rotation.x -= .58*hit.compress;
     beacon.rotation.y = tm * (3 + pose.charge * 9);
     const dead = a === 'death' ? ss(0.2, 0.9, t) : 0;
     rig.mat.emitMul.value = (1 + pose.charge * 2.2 + (a === 'stun' ? Math.sin(tm * 21) * 0.5 - 0.3 : 0)) * (1 - dead * 0.95);

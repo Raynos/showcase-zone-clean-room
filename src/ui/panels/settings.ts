@@ -4,6 +4,8 @@ import { QUALITY } from '../../gfx/renderer';
 import { setView } from '../../systems/view';
 import { icon } from '../icons';
 import { rangedFor } from '../layout';
+import { controlHelp } from '../control-help';
+import '../control-help.css';
 import { applyComfort, btn, cap, playTime, type PanelSpec } from './common';
 
 const QN = ['auto', 'low', 'medium', 'high', 'ultra'];
@@ -76,42 +78,13 @@ export const settingsPanel: PanelSpec = {
         // the shooter stance's two layouts (ui/layout.ts): the orbit layout is a phone's default
         const ranged = rangedFor(g.hud.layout.form, s.rangedLayout), orbit = ranged === 'orbit';
         h += sec('Ranged layout') + group(seg('rangedLayout', 'Ranged layout', ranged, [['orbit', 'Orbit'], ['classic', 'Classic']]), true)
-          + `<div class="pn-note">${orbit ? (touch ? 'Orbit: a larger fire with the skills round it. Aim is in jump\'s place; jump and reload are in the wheel' : 'Orbit: fire in the middle of the hotbar, the skills either side of it') : (touch ? 'Classic: aim and reload beside fire; the skills share one button' : 'Classic: fire, aim and reload first on the hotbar')}</div>`;
-        // how to play: what the hand in use does, nothing about the other device
-        const C =(a: string, b: string) => `<div><b>${a}</b><span>${b}</span></div>`, K = (...k: string[]) => k.map((x) => `<kbd>${x}</kbd>`).join(' ');
-        h += sec('How to play') + '<div class="pn-group bev pad pn-ctl">';
-        if (touch) {
-          h += C('Move', 'Left thumb, anywhere low on the left. Push all the way to sprint');
-          h += C('Look', 'Drag anywhere else. Pinch to zoom');
-          h += C('Attack', 'The big button. Hold a bow or rifle to draw, drag from it to aim');
-          h += C('Skills', 'The cyan buttons. A third opens at level 6' + (orbit ? '' : '. With a bow or rifle they share one: hold it for the other two'));
-          h += C('Overdrive', 'The gold button over jump, in a fight once its ring is full. Opens at level 10');
-          h += C('Roll · Jump', 'Roll through a hit. Jump again in the air');
-          h += C('Target', 'Tap a robot, or the target button for the next. Hold it to let go');
-          h += C('Aim · Reload', orbit ? 'Aim pulls in close, in jump\'s place with a bow or rifle. Fire on empty reloads; the wheel has reload and jump' : 'Aim pulls in close. Reload, or fire on empty');
-          h += C('Swap · Kit · Mount', 'One button over jump shows what the moment needs. Hold it, or a prompt, for the wheel');
-          h += C('Holster', 'In the wheel: empty hands and the view from behind. Attack, or the same entry, draws again');
-          if (g.state.flag('grapple_call') || g.state.flag('course_grapple')) h += C('Grapple', 'A lit hook ring or a robot in range puts Grapple over jump. Tap it to swing or pull; jump lets go');
-          h += C('Menus', 'The glyph in the top corner');
-        } else {
-          h += C('Move', K('W', 'A', 'S', 'D') + ' · sprint ' + K('Shift') + ' · jump ' + K('Space'));
-          h += C('Look', 'Mouse · zoom with the wheel · a click on the view takes the mouse, ' + K('Esc') + ' gives it back');
-          h += C('Attack', 'Left click · hold a bow or rifle to draw');
-          h += C('Skills', K('Q', 'R', 'T') + ' · Overdrive ' + K('G'));
-          h += C('Roll', K('C') + ' or ' + K('Ctrl'));
-          h += C('Target', K('Tab') + ' cycles robots');
-          h += C('Aim · Reload', 'Right click · ' + K('R'));
-          h += C('Swap · Kit · Mount', K('F', 'H', 'X'));
-          h += C('Holster', K('U') + ' · empty hands and the view from behind; attack or ' + K('U') + ' draws again');
-          if (g.state.flag('grapple_call') || g.state.flag('course_grapple')) h += C('Grapple', K('Y') + ' · at the lit hook ring or robot in the middle of the view; ' + K('Space') + ' lets go');
-          h += C('Interact', K('E'));
-          h += C('Menus', K('I') + ' pack · ' + K('P') + ' character · ' + K('L') + ' quests · ' + K('M') + ' map · ' + K('Esc') + ' settings');
-        }
-        return h + '</div>';
+          + `<div class="pn-note">${orbit ? (touch ? 'Skills surround Fire. Find Jump and magazine reloads in the wheel.' : 'Fire sits between your skills.') : (touch ? 'Aim beside Fire. Hold the skill button for more skills.' : 'Fire and Aim lead the hotbar.')}</div>`;
+        return h + sec('How to play') + `<div class="pn-group bev pad pn-ctl">${controlHelp(g, orbit)}</div>`;
       },
       camera: () => {
         return sec('View') + group(seg('view', 'View', s.view, [['third', 'Third person'], ['first', 'First person']]) + slider('sens', 'Look speed', 'target') + toggle('invertY', 'Invert vertical look', 'swap', s.invertY)
-          + toggle('autoFollow', 'Camera follows movement', 'dash', s.autoFollow, 'Third person: swings behind you as you run'), true)
+          + toggle('autoFollow', 'Follow movement', 'dash', s.autoFollow, 'Ease behind your run in third person')
+          + toggle('combatFollow', 'Frame melee fights', 'target', s.combatFollow ?? s.autoFollow, 'Turn toward your opponent when you stop looking around'), true)
           + sec('First person') + group(slider('fpFov', 'Field of view', 'eye', 'Phone upright') + slider('fpFovWide', 'Field of view', 'eye', g.input.isTouch ? 'Phone on its side' : 'On this screen')
           + toggle('fpAssist', 'Tilt toward a close target', 'target', s.fpAssist === true, 'Melee: the view eases to the robot you have locked')
           + toggle('fpWideClose', 'Wider view beside big robots', 'eye', s.fpWideClose !== false, 'So an elite at arm\'s length still fits the screen'));
@@ -126,7 +99,7 @@ export const settingsPanel: PanelSpec = {
       },
       display: () => sec('Quality') + group(seg('quality', 'Quality', s.quality, QN.map((q) => [q, QL[q]] as [string, string]))
           + `<div class="pn-qd">${QD[s.quality] ?? ''}</div><div class="pn-note fps">Running at <b class="fpsv">${Math.round(g.fps)}</b> fps on <b>${cap(g.renderer.quality.name)}</b>. Resolution adapts on its own to hold 60.</div>`, true)
-          + sec('On screen') + group(toggle('fps', 'Frame-rate counter', 'charge', s.fps !== false, 'By the minimap. Tap it for detail') + toggle('dmgNumbers', 'Damage numbers', 'exclaim', s.dmgNumbers, 'Numbers over robots as you hit them')),
+          + sec('On screen') + group(toggle('fps', 'Frame-rate counter', 'charge', s.fps !== false, 'Select the counter beside the minimap for details') + toggle('dmgNumbers', 'Damage numbers', 'exclaim', s.dmgNumbers, 'Numbers over robots as you hit them')),
       sound: () => sec('Volume') + group(slider('master', 'Everything', 'sound') + slider('music', 'Music', 'star') + slider('sfx', 'Effects', 'bolt', 'Weapons, robots, the menus') + slider('ambience', 'Ambience', 'cloud', 'Wind, rain, the town, machines') + slider('voice', 'Voices', 'chat', 'People talking')),
       comfort: () => {
         const os = matchMedia('(prefers-reduced-motion: reduce)').matches, less = os || s.reduceMotion === true, bobOn = s.headBob !== false && !os;
@@ -147,7 +120,9 @@ export const settingsPanel: PanelSpec = {
           + '<div class="pn-note c">CRATEFALL · The Proving Yard</div>';
       },
     };
+    let touchHelp = g.hud.touchUi, form = g.hud.layout.form;
     const render = () => {
+      touchHelp = g.hud.touchUi; form = g.hud.layout.form;
       host.setTabs(TABS.map((t) => t.id === 'controls' ? { ...t, label: g.hud.touchUi ? 'Touch' : 'Keys' } : t), tab);
       const top = host.body.scrollTop;
       host.body.innerHTML = `<div class="pn-setp" data-tab="${tab}">${pages[tab]()}</div>`;
@@ -172,6 +147,10 @@ export const settingsPanel: PanelSpec = {
     return {
       render,
       update(dt) {
+        // A first touch can also be a slider drag or tab press. Let that finish
+        // before replacing its DOM with the new device's help.
+        if ((touchHelp !== g.hud.touchUi || form !== g.hud.layout.form)
+            && !host.body.closest('.pn')?.querySelector('.press, .drag')) render();
         fpsT -= dt;
         if (fpsT > 0) return;
         fpsT = 0.5;
@@ -191,6 +170,14 @@ export const settingsPanel: PanelSpec = {
           s.reduceMotion = !s.reduceMotion; applyComfort(g); st.touch(); g.sfx('ui_click'); render();
         }
         else if (a === 'toggle' && v === 'fpWideClose') { s.fpWideClose = s.fpWideClose === false; st.touch(); g.sfx('ui_click'); render(); }
+        else if (a === 'toggle' && v === 'autoFollow') {
+          // Existing saves had one preference. Freeze its old melee
+          // value before the first change to movement follow.
+          s.combatFollow ??= s.autoFollow;
+          s.autoFollow = !s.autoFollow;
+          st.touch(); g.sfx('ui_click'); render();
+        }
+        else if (a === 'toggle' && v === 'combatFollow') { s.combatFollow = !(s.combatFollow ?? s.autoFollow); st.touch(); g.sfx('ui_click'); render(); }
         else if (a === 'toggle' && v === 'aimAssist') { s.aimAssist = s.aimAssist === false; st.touch(); g.sfx('ui_click'); render(); }
         else if (a === 'toggle' && v === 'gyro') {
           g.sfx('ui_click');

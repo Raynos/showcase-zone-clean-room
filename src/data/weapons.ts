@@ -59,7 +59,7 @@ export const SKILLS: Record<SkillKind, SkillDef[]> = {
   ],
   spear: [
     { id: 'skewer_leap', name: 'Skewer Leap', cd: 8, energy: 30, icon: 'leap', level: 1, desc: 'Vault onto your target and drive the point home, shaking the ground.' },
-    { id: 'sweep', name: 'Great Sweep', cd: 6, energy: 22, icon: 'sweep', level: 1, desc: 'A wide arc that hurls enemies back.' },
+    { id: 'sweep', name: 'Great Sweep', cd: 6, energy: 22, icon: 'sweep', level: 1, desc: 'Hurl enemies back in a wide arc. A quick follow-up after Rebar Hook throws them farther and deals more stagger.' },
     { id: 'impale', name: 'Impale', cd: 8, energy: 26, icon: 'impale', level: 4, desc: 'Charge through a line of robots and leave them stunned.' },
     { id: 'javelin', name: 'Javelin', cd: 9, energy: 24, icon: 'javelin', level: 9, desc: 'Hurl a javelin of light clean through everything in its path.' },
   ],

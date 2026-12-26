@@ -77,6 +77,7 @@ def build(m, base, texel, lod):
     else:
         verts,faces,_=skin_surface()
         jaw=jaw_weights()
+    sculpted = m.name in ('rook', 'folk')
     collar_start=len(verts)
     if lod!=2 and hasattr(m,'skin_study'):
         from people import skin_atlas
@@ -136,10 +137,29 @@ def build(m, base, texel, lod):
         ca=z/max(.01,math.hypot(x,z))
         # (the fitted head's mouth is wider than the skeleton's: its corners are 43 mm out, and corner bones weighted
         # round 33 mm took hold of the lips a centimetre inside them, so a lifted corner was a pinched lip)
-        rest=[(n,w) for n,w in H.weights(x,y,z,ca,False,.043 if m.name=='folk' else None) if n!='jaw']
+        rest=[(n,w) for n,w in H.weights(x,y,z,ca,False,.043 if sculpted else None) if n!='jaw']
         total=sum(w for _,w in rest)
         weights=[(n,(1-jaw_weight)*w/total) for n,w in rest] if total else [('head',1-jaw_weight)]
         if jaw_weight: weights.append(('jaw',jaw_weight))
+        if sculpted:
+            # Keep jaw articulation intact. Both lower lip and chin descend
+            # from jaw. Roll the vermilion border with the syllable.
+            lip = H.G(y, H.Y_MOUTH, .012)*H.sm(.046, .025, abs(x))*H.sm(.112, .135, z)
+            chin = H.sm(-.109, -.137, y)*H.sm(.105, .047, abs(x))*H.sm(.015, .098, z)
+            wing = H.sm(.006, .019, abs(x))*H.G(y,-.057,.012)
+            ear = H.sm(.122,.142,abs(x))*H.sm(.032,.006,z)*H.sm(-.102,-.057,z)
+            expanded = {}
+            for bone, weight in weights:
+                shares = []
+                if bone == 'jaw': shares = [('chin', chin), ('lowerLip', lip)]
+                if bone == 'head': shares = [('upperLip', lip), ('ear_'+side, ear)]
+                if bone == 'nose': shares = [('ala', wing)]
+                for name, part in shares:
+                    if part > .005:
+                        expanded[name] = weight * part
+                        weight *= 1-part
+                expanded[bone] = weight
+            weights = list(expanded.items())
         if abs(dx)<.032 and -.021<dy<.027 and z>EYE_Z+.007:
             # The top ring rolls over the globe during a blink. Falloff anchors the two canthi.
             lid=math.exp(-(dx/.024)**4)*math.exp(-((dy-(.007 if dy>=0 else -.007))/.010)**2)
@@ -156,7 +176,26 @@ def build(m, base, texel, lod):
 
 
 def teeth(m, base):
-    """The eight forward teeth in each arch are visible through an open speaking mouth."""
+    """Model the exposed part of the bite at conversation scale."""
+    if m.name in ('folk', 'rook'):
+        # A continuous edge under the upper lip survives reduction to a
+        # couple of pixels. Recess the canines and hide the lower teeth.
+        m.on('upperLip')
+        m.fixed(0xeee0cc, surf='flat', rough=.54, texel=1.8, lod=1)
+        rows = []
+        for y, z in ((.008,.013), (.000,.017), (-.004,.0165), (-.0055,.014), (-.004,.011)):
+            row = []
+            for i in range(-8,9):
+                u = i/8
+                row.append((u*.034, y+.003*u*u, z-.014*u*u))
+            rows.append(row)
+        base.grid(m, rows, (0, .006, 0))
+        # The tongue stays behind the incisal edge and drops with the jaw.
+        m.on('jaw')
+        m.fixed(0x934f4b, surf='flat', rough=.66, texel=1.2)
+        m.sphere(.020, 12, 6, at=(0, H.Y_MOUTH-H.JAW_PIVOT[1]-.014,.135), scale=(1.65,.46,.69))
+        m.mat(lod=0)
+        return
     points = []
     arches = {}
     for line in (Path(__file__).parent/'mesh/dentition.obj').read_text().splitlines():
@@ -167,13 +206,6 @@ def teeth(m, base):
         elif fields[0]=='v': points.append(tuple(map(float,fields[1:])))
         elif fields[0]=='f': arch.append([int(v)-1 for v in fields[1:]])
     points = np.asarray(points)
-    if m.name == 'folk':
-        # Set as they bite, the lower crowns stand 3 mm over the lower lip, and the lip and the arch drop
-        # together: a resident's parted mouth showed a row of lower teeth and no upper ones, which is a
-        # grimace. A speaking mouth shows the edge of the upper teeth over a dark opening. The lower arch
-        # sits 5 mm down, behind its lip. (Residents only: they are the ones met in a close-up.)
-        low = sorted({v for f in arches['lower'] for v in f})
-        points[low, 1] -= .042
     points = register(points)
     m.on('head')
     m.fixed(0xc2b294,surf='skin',rough=.36,texel=.75,lod=1)
@@ -210,12 +242,19 @@ def iris_paint(x,y,iris_radius=IRIS_RADIUS):
 def eyes(m, base, texel, lod, iris_radius=IRIS_RADIUS):
     """A single gaze-bound surface carries the sclera, limbus, iris and pupil."""
     radius = EYE_RADIUS
-    pupil = .0049 * (iris_radius / IRIS_RADIUS)
+    pupil = (.0058 if m.name in ('folk','rook') else .0049) * (iris_radius / IRIS_RADIUS)
     # Rings are shared at the colour boundaries. This keeps the tear-film highlight
     # continuous over the iris and prevents a dark disc cutting through the white at oblique angles.
     front = [.48*pupil, pupil, .55*iris_radius, .76*iris_radius, iris_radius]
     angles = [math.asin(r/radius) for r in front] + [.69,.91,1.18,math.pi/2,1.97,2.39,2.79]
-    sectors = 16 if lod==2 else 28
+    if lod == 2 and m.name == 'folk':
+        # The crowd's eyes cover only a few pixels. Keep the iris edge
+        # and the cap, spend no rings on the buried back of the globe.
+        angles = [angles[i] for i in (0, 1, 3, 4, 5, 7, 9)]
+        front = front[:4]
+        sectors = 10
+    else:
+        sectors = 16 if lod==2 else 28
     bulge = .00085
     verts = [(0,0,radius*1.04+bulge)]
     faces = []

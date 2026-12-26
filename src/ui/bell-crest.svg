@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 50" fill="none">
+  <defs>
+    <linearGradient id="brass" x1=".5" y1="0" x2=".5" y2="1">
+      <stop stop-color="#ffe6a9"/><stop offset=".44" stop-color="#c69b59"/><stop offset=".75" stop-color="#f5cf87"/><stop offset="1" stop-color="#96622f"/>
+    </linearGradient>
+  </defs>
+  <path d="M5 4h26v29L18 48 5 33Z" fill="#2e2318" stroke="#241911" stroke-width="2"/>
+  <path d="M6 4h24v28L18 46 6 32Z" fill="#75442a" stroke="url(#brass)" stroke-width="1.5"/>
+  <path d="M9 6h18v25l-9 10-9-10Z" fill="#23423b" stroke="#d9af69" stroke-width=".8"/>
+  <path d="M3 4h30" stroke="url(#brass)" stroke-width="3"/>
+  <path d="M1 4h4M31 4h4" stroke="#ffdd92" stroke-width="4"/>
+  <path d="M18 8v4m0 16v7m-2-2h4M12 14l12 12m-12 0 12-12" stroke="#d4a968" stroke-width="1.4"/>
+  <circle cx="18" cy="20" r="7.7" fill="#33291d" stroke="#d4a968" stroke-width="1.6"/>
+  <circle cx="18" cy="20" r="6" fill="#edcf91"/>
+  <path d="M14 17.5 18 20l3-3.8" stroke="#30291d" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 4 18 1l3 3-3 3Z" fill="#f7db94" stroke="#70512b"/>
+</svg>

@@ -1,22 +1,26 @@
 import * as THREE from 'three';
-import { CAMPS, ELITES, ENEMIES } from '../data/enemies';
-import { QUESTS, type QuestDef } from '../data/quests';
+import { ELITES, ENEMIES } from '../data/enemies';
+import { FIELD_QUESTS } from '../data/quests-field';
+import type { QuestDef } from '../data/quests';
 import type { Game, System } from '../game';
 import { el } from '../ui/hud';
-import { BEACONS } from '../world/east';
+import { BEACONS, TITAN_YARD } from '../world/east';
+import { rockWalk } from '../world/west/rock';
 import { RING as RANGE_RING } from '../world/west/range';
-import { BANDS, GAUNTLET, PADS, ROCK, TITAN_GATE, TOWN, VAULT, VAULT_PORTAL } from '../world/layout';
-import { WalkingRoute } from './route';
+import { BANDS, GAUNTLET, PADS, TOWN, VAULT_PORTAL } from '../world/layout';
+import { Router, WalkingRoute } from './route';
+import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';
+import { fieldSave } from './objectives/save';
 
 /** A waypoint; `r` marks an area rather than a point (the map can ring it); `via` is walked to first (a door's mouth). */
-export interface Target { x: number; z: number; y?: number; label: string; r?: number; via?: { x: number; z: number } }
+export type Target = Destination & { recovery?: boolean; mapOnly?: boolean };
 /** Other systems' answers for objective keys this file does not know (the field runner's `flag:fq:` keys). */
 export const GUIDE_TARGETS: Array<(key: string) => Target | null> = [];
 /** People the waypoint points at when nothing is tracked and they have work (field outposts add theirs). */
 export const GUIDE_GIVERS: string[] = ['quest1', 'quest2', 'quest3', 'stable'];
 /** Where to point when no job is in hand, before the givers: things offered in the world (after hours' starters). */
 export const GUIDE_IDLE: Array<() => Target | null> = [];
-/** Inside an interior other than the vault: where its own system points next, by interior id. */
+/** Interior-specific targets. The Vault uses its ordered route between these targets. */
 export const GUIDE_INTERIOR: Record<string, () => Target | null> = {};
 const _v = new THREE.Vector3();
 
@@ -27,11 +31,15 @@ const _v = new THREE.Vector3();
 export class Guide implements System {
   private mark: HTMLElement; private arrow: HTMLElement; private dist: HTMLElement;
   /** the distance's width as last written (px), to keep it inside the band */
-  private distW = 80;
+  private distW = 80; private distH = 14; private docked = false;
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
-  private goal: Target | null = null; private rest = 0; private router: WalkingRoute;
+  private goal: Target | null = null; private router: WalkingRoute;
+  private lookout = -1;
+  private side = 1;
   private viaGate = '';
+  private gates: Router;
+  private npc = '';
   /** the objective on the maps (ui/map.ts): `r` rings an area, `moving` says it walks (an escort) */
   private poi = { id: 'quest_target', x: 0, z: 0, icon: 'star', label: 'Objective', color: '#ffcf3a', big: true, r: 0, moving: false, show: () => !!this.goal };
   private movedT = 0;
@@ -40,82 +48,151 @@ export class Guide implements System {
     css.textContent = `
     .gmark { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .3s; pointer-events: none; }
     .gmark.on { opacity: 1; }
+    .gmark.speaker, .gmark.dock, .gmark:not(.on) { transition: none; }
     .gmark i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; transform: rotate(45deg); background: #ffcf3a; border: 2px solid #15171a; box-shadow: 0 0 10px #ffcf3a99, inset 0 0 0 2px #fff6; border-radius: 3px; }
     .gmark u { position: absolute; left: -7px; top: -30px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 11px solid #ffcf3a; transform-origin: 7px 30px; filter: drop-shadow(0 1px 1px #000); display: none; }
     .gmark.edge u { display: block; }
+    .gmark.dock { order: -1; position: relative; flex: 0 0 21px; width: 100%; height: 21px; margin-bottom: 2px; background: linear-gradient(90deg,#181712ed,#19191182 78%,transparent); border-radius: 3px; }
     .gmark.dock i { display: none; }
-    .gmark.dock u { left: -6px; top: -5px; border-left-width: 6px; border-right-width: 6px; border-bottom-width: 10px; transform-origin: 6px 5px; }
-    .gmark.dock b { left: 11px; right: auto; translate: none; top: -7px; width: auto; max-width: none; white-space: nowrap; text-align: left; }
-    .gmark b { position: absolute; left: 0; translate: -50% 0; top: 13px; width: max-content; max-width: 150px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+    .gmark.dock u { display: block; left: 5px; top: 5px; border-left-width: 6px; border-right-width: 6px; border-bottom-width: 11px; transform-origin: 6px 5.5px; }
+    .gmark.dock b { left: 23px; right: 0; translate: none; top: 0; line-height: 21px; width: auto; max-width: none; white-space: nowrap; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .gmark b { position: absolute; left: 0; translate: -50% 0; top: 13px; width: max-content; max-width: min(215px,58vw); white-space: pre-line; text-wrap: balance; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #ffe9a8; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
     .gmark.hl b { left: -9px; translate: none; text-align: left; }
     .gmark.hr b { left: auto; right: -9px; translate: none; text-align: right; }`;
     document.head.appendChild(css);
     this.mark = el('div', 'gmark', '<u></u><i></i><b></b>');
     this.arrow = this.mark.children[0] as HTMLElement; this.dist = this.mark.children[2] as HTMLElement;
     game.hud.hud.appendChild(this.mark);
+    game.hud.drawWaypoint = occupied => this.present(occupied);
     game.pois.push(this.poi);
     this.router = new WalkingRoute(game);
+    this.gates = new Router(k => game.state.flag(k), () => game.state.d.level);
+    navigation(game).refresh = () => { this.refreshT = 0; };
+    game.state.events.on('questUpdate', () => { this.refreshT = 0; });
     game.addSystem(this);
+  }
+
+  private vaultSteps(): Target[] {
+    const local = GUIDE_INTERIOR.vault?.();
+    return local ? [local] : vaultRoute(this.game);
   }
 
   /** Through the gates: the Blast Wall, the town walls and the band ridges are only crossed at their gates. */
   private route(goal: Target | null): Target | null {
-    this.rest = 0; this.viaGate = '';
+    this.viaGate = '';
     const g = this.game, p = g.player.pos;
-    if (!goal || g.interior) return goal;
-    if (goal.via) { this.rest = Math.hypot(goal.x - goal.via.x, goal.z - goal.via.z); return { x: goal.via.x, z: goal.via.z, label: goal.label }; }
-    const hop = this.router.next(goal.x,goal.z);
-    if (hop.gate) this.viaGate = hop.label;
-    if (!hop.gate && !hop.detour) return goal;
-    this.rest = Math.max(0, hop.left - Math.hypot(hop.x - p.x, hop.z - p.z));
-    return { x: hop.x, z: hop.z, label: hop.label };
+    const nav = navigation(g);
+    if (!goal) { nav.trail = null; return null; }
+    const publish = (next: Target, steps: Array<{x:number; z:number; y?:number; lock?:string}>) => {
+      nav.trail = trail(g, goal, next, steps);
+      return next;
+    };
+    if (g.interior) {
+      const steps = g.interior === 'vault' ? this.vaultSteps()
+        : g.interior === 'workings' ? workingsRoute(g, goal)
+        : g.interior === 'locks' ? locksRoute(g, goal) : [goal];
+      return publish(steps[0] ?? goal, steps);
+    }
+    const walk = rockWalk();
+    if (Math.hypot(goal.x - walk.deck.x, goal.z - walk.deck.z) < 2.8 && walk.stations.length) {
+      const { onWalk, steps } = lookoutRoute(p, walk);
+      if (onWalk) return publish(steps[0], steps);
+      const entry = steps[0], hop = this.router.next(entry.x, entry.z);
+      if (hop.gate) this.viaGate = hop.lock ? gateRule(hop.lock) : hop.label;
+      const lead = hop.path?.slice(0,-1) ?? [];
+      return publish(lead.length ? hop : { ...entry, label: 'Trailhead' }, [...lead, ...steps]);
+    }
+    // A staged door is still reached via the walked path, never through a wall.
+    const via = goal.via && Math.hypot(goal.via.x - p.x, goal.via.z - p.z) > 1.6 ? goal.via : null;
+    const end = via || goal;
+    // The ordinary ground search cannot see the elevated switchbacks.
+    // Join the gate route at the bottom, retaining the final pin and locks.
+    if (Math.hypot(p.x - walk.deck.x, p.z - walk.deck.z) < 54) {
+      const { steps } = lookoutRoute(p, walk, true);
+      const exit = steps.at(-1);
+      if (exit) {
+        const hop = this.gates.nextHop(exit.x, exit.z, end.x, end.z);
+        const tail = hop.path ?? [end];
+        if (via) tail.push(goal);
+        else tail[tail.length - 1] = goal;
+        return publish(steps[0], [...steps, ...tail]);
+      }
+    }
+    const turn = roadBend(p, end, this.gates);
+    if (turn) {
+      const lead = this.router.next(turn.bend.x, turn.bend.z);
+      this.viaGate = turn.gate;
+      const steps = [...(lead.path ?? [turn.bend]), ...turn.tail];
+      if (via) steps.push(goal);
+      else steps[steps.length - 1] = goal;
+      return publish({ x: lead.x, z: lead.z, label: 'Path' }, steps);
+    }
+    const hop = this.router.next(end.x, end.z);
+    if (hop.gate) this.viaGate = hop.lock ? gateRule(hop.lock) : hop.label;
+    const steps = hop.path ?? [end];
+    if (via) steps.push(goal);
+    else steps[steps.length - 1] = goal;
+    if (!hop.gate && !hop.detour) return publish(via ? { ...via, label: 'Doorway' } : goal, steps);
+    return publish({ x: hop.x, z: hop.z, label: hop.label }, steps);
   }
 
   private npcPos(id: string): Target | null {
     const n = this.game.town?.npcs?.find((s: any) => s.id === id);
     return n ? { x: n.x, z: n.z, y: this.game.terrain.h(n.x, n.z) + 2.3, label: this.game.npcName(id) } : null;
   }
-  /**
-   * The nearest camp whose robots count, skipping one that has been cleared and not yet come back (a spawned
-   * camp with every slot empty), so the diamond never sits on an emptied camp while the count still wants more.
-   * `nightOnly`: the night shift's camps (they stand only at night).
-   */
-  private nearestCamp(kind: string | null, nightOnly = false): Target | null {
-    const g = this.game, p = g.player.pos, lvl = g.state.d.level, night = g.env.isNight();
-    const live = new Map(g.mobs.camps.map((c) => [c.def, c]));
-    let best: Target | null = null, bd = 1e9;
-    for (const c of CAMPS) {
-      if (kind ? c.kind !== kind : c.lo > lvl + 1 || c.hi < lvl - 2) continue;
-      if (c.night && !night) continue;
-      if (nightOnly && !c.night) continue;
-      const rc = live.get(c), d = Math.hypot(c.x - p.x, c.z - p.z);
-      // cleared: nothing standing, and it will not refill soon (its slots are counting down, or the player stands
-      // in it, which holds a camp empty: systems/mobs.ts refills only past 14 m)
-      if (rc && d < 86 && rc.slots.every((s) => !s.mob?.alive) && (d < 16 || rc.slots.some((s) => s.respawn > 0 && s.respawn < 9000))) continue;
-      if (d < bd) { bd = d; best = { x: c.x, z: c.z, label: '' }; }
-    }
-    return best;
+  /** A map pin can target the yard before its door opens. Stop outside
+   * the seal until the road is released, then line up with the entrance. */
+  private titanLift(): Target {
+    const g = this.game, { x, z, yaw, side } = TITAN_YARD;
+    const sx = Math.sin(yaw), sz = Math.cos(yaw);
+    const mouth = { x: x + sx * (side / 2 + 4), z: z + sz * (side / 2 + 4) };
+    if (!g.state.flag('shift_road')) return { ...mouth, label: gateRule('titan'), lock: 'titan' };
+    const dx = g.player.pos.x - x, dz = g.player.pos.z - z;
+    const lateral = Math.abs(dx * sz - dz * sx), depth = dx * sx + dz * sz;
+    const inside = lateral < side / 2 && Math.abs(depth) < side / 2;
+    const aligned = lateral < 2.3 && depth > side / 2 - 1 && depth < side / 2 + 6;
+    return { x: x - sx * 3, z: z - sz * 3, label: 'Titan Works lift', via: inside || aligned ? undefined : mouth };
   }
-  private forObjective(key: string): Target | null {
-    for (const f of GUIDE_TARGETS) { const t = f(key); if (t) return t; }
+  private forObjective(key: string, district?: number): Target | null {
+    if (key === 'flag:fq:b1_holes:0') {
+      const scan = FIELD_QUESTS.find(q => q.id === 'b1_holes')?.steps[0];
+      if (scan?.t === 'scan' && scan.lookouts) {
+        const p = this.game.player.pos, done = fieldSave(this.game).pts['b1_holes:0'] ?? [];
+        const i = this.lookout = scanPost(p, scan.lookouts, done, this.lookout);
+        if (i < 0) return null;
+        const [x,z] = scan.lookouts[i], [nx,nz] = scan.pts[i];
+        const aim = Math.hypot(p.x-x,p.z-z) < 6 ? {x:nx, z:nz} : undefined;
+        return { x, z, label: 'Nest lookout', r: 4, aim };
+      }
+    }
+    for (const f of GUIDE_TARGETS) {
+      const t = f(key);
+      if (!t) continue;
+      if (key === 'flag:shift_trail') return { ...t, plate: 'courier' };
+      if (key === 'flag:shift_stack') return { ...t, plate: 'shift_stack' };
+      return t;
+    }
     const [type, a] = key.split(':');
     const g = this.game;
     if (type === 'kill') {
       if (a === 'warden') return { x: VAULT_PORTAL.x, z: VAULT_PORTAL.z, label: 'Training Vault' };
-      if (a === 'titan') return { x: TITAN_GATE.x, z: TITAN_GATE.z, label: "Titan's Arena" };
+      if (a === 'titan') return this.titanLift();
       if (a === 'dummy') return { x: RANGE_RING.x, z: RANGE_RING.z, label: 'Dummy ring', r: 6 };
       const e = ELITES.find((x) => x.id === a);
       if (e) return { x: e.x, z: e.z, label: e.name };
-      return this.nearestCamp(a === 'any' ? null : a, key.endsWith(':night'));
+      return huntCamp(g, this.gates, a === 'any' ? null : a, key.endsWith(':night'), district, this.goal);
     }
     if (type === 'collect') {
       // head for the nearest camp of the first robot kind that drops it
       const kind = (Object.keys(ENEMIES) as Array<keyof typeof ENEMIES>).find((k) => !ENEMIES[k].boss && ENEMIES[k].salvage.some((sv) => sv[0] === a));
-      return kind ? this.nearestCamp(kind) : null;
+      return kind ? huntCamp(g, this.gates, kind, false, district, this.goal) : null;
     }
     if (type === 'reach') {
       if (a === 'town') return { x: TOWN.plazaX, z: TOWN.plazaZ, label: 'Brasswick' };
-      if (a === 'rock') return { x: ROCK.x, z: ROCK.z, label: 'The Rock' };
+      if (a === 'rock' || a === 'vista_rock') {
+        const {x,z,h} = rockWalk().deck;
+        return { x,z,y:h+2.2, label: 'Rock lookout' };
+      }
       const b = /^b(\d)$/.exec(a);
       if (b) { const B = BANDS[+b[1] - 1]; return { x: (B.x0 + B.x1) / 2, z: (B.z0 + B.z1) / 2, label: B.name }; }
       return this.pad(a);
@@ -136,16 +213,14 @@ export class Guide implements System {
     }
     return null;
   }
-  /** Inside the vault the only objective is its Warden: a direction to the boss hall, one floor up at the far end. */
-  private inVault(): Target | null {
-    const wanted = this.game.quests.active().some((q) => { const p = this.game.quests.progress(q); return q.objectives.some((o, i) => o.on === 'kill:warden' && p[i] < o.n); });
-    return wanted ? { x: VAULT.x, z: VAULT.z - 74, y: VAULT.y + 16 + 2.4, label: 'Vault Warden' } : null;
-  }
   private pad(k: string): Target | null { const p = PADS[k]; return p ? { x: (p.x0 + p.x1) / 2, z: (p.z0 + p.z1) / 2, label: p.name ?? '' } : null; }
   private forQuest(q: QuestDef): Target | null {
     const qs = this.game.quests, prog = qs.progress(q);
     if (qs.status(q.id) === 'ready') return this.npcPos(q.turnIn ?? q.giver);
-    for (let i = 0; i < q.objectives.length; i++) if (prog[i] < q.objectives[i].n) { const t = this.forObjective(q.objectives[i].on); if (t) return t; }
+    for (let i = 0; i < q.objectives.length; i++) if (prog[i] < q.objectives[i].n) {
+      const o = q.objectives[i], t = this.forObjective(o.on, q.patrolBand);
+      if (t) return t.label ? t : { ...t, label: o.text };
+    }
     return null;
   }
   private pick(): Target | null {
@@ -153,10 +228,25 @@ export class Guide implements System {
     if (g.interior === 'arena' && g.state.flag('titan_dead') && qs.status('q_titan') === 'ready') {
       // the Titan is down and Brask is waiting: the way out of the arena
       const ex = g.interact.list.find((i) => i.id === 'arena_exit' && (!i.enabled || i.enabled()));
-      return ex ? { x: ex.pos.x, z: ex.pos.z, label: 'Way out' } : null;
+      // The interaction sits 1 m above the arena floor. Without an
+      // explicit height the HUD projects the exit onto the surface.
+      return ex ? { x: ex.pos.x, y: ex.pos.y + 1.2, z: ex.pos.z, label: 'Way out' } : null;
     }
-    if (g.interior) return g.interior === 'vault' ? this.inVault() : GUIDE_INTERIOR[g.interior]?.() ?? null;
+    const n = navigation(g);
+    if (g.interior) {
+      n.pin = null;
+      return g.interior === 'vault' ? this.vaultSteps().at(-1) ?? null : GUIDE_INTERIOR[g.interior]?.() ?? null;
+    }
+    if (n.pin) {
+      const target = Math.hypot(n.pin.x - TITAN_YARD.x, n.pin.z - TITAN_YARD.z) < 2.2 ? this.titanLift() : n.pin;
+      if (target.lock || Math.hypot(g.player.pos.x - target.x, g.player.pos.z - target.z) > 2.2) return target;
+      g.hud.toast(n.pin.label, 'good', 'Reached waypoint');
+      n.pin = null;
+    }
     for (const q of qs.active()) { const t = this.forQuest(q); if (t) return t; }
+    // Tally's handoff explicitly sends Rook back to Odell. Even below
+    // level three, he offers side work to prepare for the south gate.
+    if (qs.status('q_411') === 'done' && qs.status('q_gatecrasher') === 'low') return this.npcPos('quest1');
     for (const f of GUIDE_IDLE) { const t = f(); if (t) return t; }
     // nothing tracked: point at the nearest person with work on offer
     const p = g.player.pos; let best: Target | null = null, bd = 1e9;
@@ -173,49 +263,83 @@ export class Guide implements System {
   update(_dt: number, rdt: number) {
     const g = this.game;
     this.refreshT -= rdt;
-    if (this.refreshT <= 0) { this.refreshT = 0.5; this.goal = this.pick(); this.target = this.route(this.goal); if (this.goal) {
+    if (this.refreshT <= 0) { this.refreshT = 0.25; this.goal = this.pick(); this.target = this.route(this.goal); this.npc = ''; if (this.goal) {
+      const at = this.goal;
+      if (!g.interior) this.npc = g.town?.npcs?.find((n: { x: number; z: number; id: string }) => Math.hypot(n.x-at.x,n.z-at.z) < 1.25)?.id ?? '';
       // a goal that shifts a little between looks is something walking; a jump is a new goal
       const moved = Math.hypot(this.goal.x - this.poi.x, this.goal.z - this.poi.z);
-      this.movedT = moved > 8 ? 0 : moved > 0.15 ? 6 : Math.max(0, this.movedT - 0.5);
+      this.movedT = moved > 8 ? 0 : moved > 0.15 ? 6 : Math.max(0, this.movedT - 0.25);
       this.poi.x = this.goal.x; this.poi.z = this.goal.z; this.poi.label = this.goal.label || 'Objective'; this.poi.r = this.goal.r ?? 0; this.poi.moving = this.movedT > 0;
-    } g.hud.wayDock(true); }
-    const t = this.target, p = g.player.pos;
-    const d = t ? Math.hypot(t.x - p.x, t.z - p.z) + this.rest : 0;
-    if (!t || d < 7 || !g.started || g.cameraRig.cine || g.panels?.isOpen || g.player.dead) { this.mark.classList.remove('on'); g.hud.wayDocked(false); return; }
+    } }
+  }
+
+  /** Share the HUD's current camera and placement order. Switching between
+   * a speaker and an arrow is instantaneous in either direction. */
+  private present(occupied: number[]) {
+    const g = this.game;
+    const goal = this.goal, p = g.player.pos;
+    const t = goal?.aim ? { ...goal.aim, label: 'Scope nest', y: g.terrain.h(goal.aim.x, goal.aim.z) + 3 } as Target : this.target;
+    // A dungeon marker names one landing or control. Keep the full path
+    // on the map, but measure the named step here, including its rise.
+    const dungeon = g.interior === 'vault' || g.interior === 'workings' || g.interior === 'locks';
+    const d = goal && t ? markerRange(p, goal, t, dungeon) : 0;
+    const plate = goal?.plate || (this.npc ? 'n' + this.npc : '');
+    const speaker = !!plate && !this.viaGate && (d < 40 || plate === 'courier');
+    const action = g.interact.current?.id;
+    const prompt = !!action && (this.npc ? action === 'npc_' + this.npc : action === plate);
+    const fight = g.hud.inFight && !dungeon;
+    this.mark.classList.toggle('speaker', speaker);
+    if (!goal || !t || t.mapOnly || this.mark.hidden || prompt || (!plate && !goal.aim && d < 1.7) ||
+        !g.started || g.cameraRig.cine || g.panels?.isOpen || g.player.dead || (speaker && g.hud.hasPlate(plate))) {
+      this.mark.classList.remove('on'); g.hud.dockGuide(this.mark, false, false, prompt); return;
+    }
     const y = t.y ?? g.terrain.h(t.x, t.z) + 2.2;
     _v.set(t.x, y, t.z).applyMatrix4(g.camera.matrixWorldInverse);
     const behind = _v.z > -0.3;
     const w = g.hud.root.clientWidth, h = g.hud.root.clientHeight;
     let sx: number, sy: number;
-    if (!behind) { _v.applyMatrix4(g.camera.projectionMatrix); sx = (_v.x * 0.5 + 0.5) * w; sy = (-_v.y * 0.5 + 0.5) * h; }
+    if (!behind) {
+      _v.applyMatrix4(g.camera.projectionMatrix);
+      sx = (_v.x * 0.5 + 0.5) * w; sy = (-_v.y * 0.5 + 0.5) * h;
+      if (goal.aim) sy = Math.min(sy, h * .5 - 56); // leave the nest and scope reticle clear
+    }
     else { const l = Math.hypot(_v.x, _v.y) || 1; sx = w / 2 + (_v.x / l) * w; sy = h * 0.4 - (_v.y / l) * h; if (Math.abs(_v.x) < 0.5) sx = w / 2 + (_v.x >= 0 ? 1 : -1) * w; }
     // keep it inside the free band of the HUD: the HUD says where its columns end (hud.freeBand)
     const { x0, x1, y0, y1 } = g.hud.freeBand(), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const angle = bearing(p,t,g.cameraRig.yaw);
     const edge = behind || sx < x0 || sx > x1 || sy < y0 || sy > y1;
     if (edge) {
       const dx = sx - cx, dy = sy - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1);
       sx = cx + dx * k; sy = cy + dy * k;
-      // the bottom of the band is over the hero: an arrow that lands there goes to the nearer side
-      if (sy > y1 - 1) sx = dx >= 0 ? x1 : x0;
-      this.arrow.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
+      // Near a missed turn an almost centred pin used to jump between
+      // opposite sides. Hold its side until the heading clearly changes.
+      if (Math.abs(Math.sin(angle)) > .17) this.side = Math.sign(angle);
+      if (sy > y1 - 1 || behind) sx = this.side > 0 ? x1 : x0;
+      this.arrow.style.transform = `rotate(${behind || sy > y1 - 1 ? angle : Math.atan2(dx, -dy)}rad)`;
     }
-    // a phone held sideways has no free edge for it (the band starts a third of the way in): the quest line carries it
-    const dock = edge ? g.hud.wayDock() : null;
-    if (dock) { sx = dock.x; sy = dock.y; }
-    this.mark.classList.toggle('dock', !!dock);
-    g.hud.wayDocked(!!dock);
     this.mark.classList.toggle('edge', edge);
-    // the distance hangs inward from a marker near the band's edge, so its words never leave the band: over the
-    // quest column on a phone held sideways, or off the screen's edge on an upright one
-    const hw = this.distW / 2, hl = !dock && sx - hw < x0, hr = !dock && !hl && sx + hw > x1;
-    this.mark.classList.toggle('hl', hl); this.mark.classList.toggle('hr', hr);
     this.mark.classList.add('on');
-    this.mark.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    const range = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
-    // The distance covers the whole trip. Name the entrance while the arrow
-    // is directing the player to that intermediate gate.
-    const txt = this.viaGate ? `via ${this.viaGate} · ${range}` : range;
-    if (this.dist.textContent !== txt) { this.dist.textContent = txt; this.distW = this.dist.offsetWidth; }
-    void QUESTS;
+    const dock = g.hud.dockGuide(this.mark, edge, fight, false);
+    this.mark.style.transform = dock ? '' : `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+    if (dock) this.arrow.style.transform = `rotate(${angle}rad)`;
+    const range = d >= 1000 ? `${(d / 1000).toFixed(1)}\u00a0km` : `${Math.round(d)}\u00a0m`;
+    const height = y - 2.2 - p.y;
+    const vertical = dungeon && Math.abs(height) > 2 ? (height > 0 ? '↑ ' : '↓ ') : '';
+    const name = g.interior ? t.label : goal.label.split(' · ')[0];
+    const via = !g.interior && this.viaGate && !dock && this.viaGate !== name ? '\n' + (this.viaGate.endsWith('Gate') ? 'via ' : '') + this.viaGate : '';
+    const txt = goal.aim ? 'Scope nest' : plate === 'courier' ? 'Follow crate 412 east' :
+      (name && name !== 'Path' ? name + ' · ' : '') + vertical + range + via;
+    if (this.dist.textContent !== txt || this.docked !== dock) {
+      this.dist.textContent = txt; this.docked = dock;
+      if (!dock) { this.distW = this.dist.offsetWidth; this.distH = this.dist.offsetHeight; }
+    }
+    if (dock) { this.mark.classList.remove('hl','hr'); return; }
+    // Turn text inwards. Occupy the diamond, arrow and actual label in
+    // the same centre-X, bottom-Y convention as combat and NPC plates.
+    const hw = this.distW / 2, hl = sx - hw < x0, hr = !hl && sx + hw > x1;
+    this.mark.classList.toggle('hl', hl); this.mark.classList.toggle('hr', hr);
+    const reach = edge ? 32 : 15;
+    const labelX = hl ? sx-9+hw : hr ? sx+9-hw : sx;
+    occupied.push(sx,sy+reach,2*reach,2*reach, labelX,sy+13+this.distH+2,this.distW+4,this.distH+4);
   }
 }

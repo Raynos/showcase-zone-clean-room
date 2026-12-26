@@ -23,7 +23,7 @@ import { Engagement } from './systems/engage';
 import { ViewSystem, setView } from './systems/view';
 import { Interact } from './systems/interact';
 import { Loot } from './systems/loot';
-import { Mobs } from './systems/mobs';
+import { Mobs, type Mob } from './systems/mobs';
 import { Quests } from './systems/quests';
 import { Grind } from './systems/grind';
 import { NPC_NAMES } from './data/quests';
@@ -47,6 +47,7 @@ export interface System { update(dt: number, rdt: number): void }
 export type FloorFn = (x: number, z: number, y: number) => number | null;
 
 const _v = new THREE.Vector3();
+const _breach = new THREE.Vector3();
 
 export class Game {
   renderer!: Renderer;
@@ -141,7 +142,7 @@ export class Game {
     const tm = this.terrain.trimesh();
     const sheet = this.physics.addTrimesh(tm.vertices, tm.indices);
     this.ground = new OpenGround(this.physics.world, (x, z) => this.terrain.h(x, z), null, sheet);
-    this.chunks = new Chunks((x, z) => this.terrain.h(x, z), this.rain.cover);
+    this.chunks = new Chunks((x, z) => this.terrain.h(x, z), this.rain.cover, this.terrain);
     progress(0.4, 'PLANTING');
     await tick();
     this.env = new Environment(this.scene);
@@ -202,7 +203,7 @@ export class Game {
     const d = this.state.d;
     const at = this.placeFromSave();
     this.player.teleport(at.x, at.y + 0.1, at.z, at.yaw);
-    this.cameraRig.snap(this.player.yaw + Math.PI, 0.16);
+    this.snapToPlayer();
     // from here on every save, periodic or not, carries the player's position
     this.state.onSave = () => { this.capturePos(); };
     d.hp = clamp(d.hp, 1, this.state.maxHp);
@@ -222,11 +223,11 @@ export class Game {
     }
     this.resize();
     setView(this, this.state.d.settings.view === 'first' ? 'first' : 'third', { instant: true, save: false });
-    progress(1, 'READY');
     // warm the shaders before the first visible frame
     this.cameraRig.update(0.016, this.player.pos, { lookX: 0, lookY: 0, zoom: 0, moveHeading: null, speed: 0 });
     this.env.update(0.016, this.camera, this.player.pos, this.renderer);
-    try { this.renderer.gl.compile(this.scene, this.camera); } catch { /* optional */ }
+    this.renderer.prepareWorld(this.scene, this.camera);
+    progress(1, 'READY');
     this.last = performance.now();
     performance.mark('cratefall-ready');
     this.started = true;
@@ -261,7 +262,7 @@ export class Game {
       if (fall > 5) this.fx.ring(p, 3, 0xffffff, 0.3, 0.8);
       this.sfx(fall > 4 ? 'land_heavy' : 'land', { vol: clamp(0.4 + fall * 0.08, 0.4, 1) });
       // long falls sting a little, never kill
-      if (fall > 13 && !this.player.mode) { const dmg = Math.min(this.state.d.hp - 1, Math.round((fall - 13) * this.state.maxHp * 0.03)); if (dmg > 0) { this.state.d.hp -= dmg; this.renderer.post.hurt = 0.5; } }
+      this.combat.landHard(fall);
     };
     this.player.onStep = () => {
       const p = this.player;
@@ -289,10 +290,10 @@ export class Game {
   // ---- services ----
   sfx(name: string, o?: { vol?: number; pitch?: number; pos?: { x: number; y: number; z: number }; delay?: number }) {
     if (!this.audio) return;
-    const real = SFX_ALIAS[name] ?? name;
     if (name === 'jump_double') o = { ...o, pitch: 1.35 };
-    this.audio.play(real, o);
-    if (this.audio.cue) { this.audio.cue(name, o); return; }   // the audio director resolves gameplay names with context
+    // The director replaces generic cues with context-specific ones. Only legacy players need the alias.
+    if (this.audio.cue) this.audio.cue(name, o);
+    else this.audio.play(SFX_ALIAS[name] ?? name, o);
   }
   /** Music, ambience loops and thunder follow where the player is and what is happening. */
   musicOverride: string | null = null;
@@ -317,6 +318,7 @@ export class Game {
   /** A haptic tick: under 15 ms is a light tap, 45 and over a heavy pattern (core/haptics). */
   haptic(ms: number) { if (this.input.isTouch) this.haptics.fire(ms); }
   hitStop(sec: number) { this.stopT = Math.max(this.stopT, sec); }
+  get holdingImpact() { return this.stopT > 0; }
   slowMo(scale: number, sec: number) { this.slowK = scale; this.slowT = Math.max(this.slowT, sec); }
   makeRobot(kind: RobotKind, look: RobotLook): RobotRig {
     if (this.robotFactory) { try { return this.robotFactory(kind, look); } catch { /* fall through to stand-in */ } }
@@ -328,7 +330,7 @@ export class Game {
     for (const f of this.floors) { const h = f(x, z, y); if (h !== null) return h; }
     return this.terrain.h(x, z);
   }
-  npcName(id: string) { return NPC_NAMES[id]?.name ?? id; }
+  npcName(id: string) { return id === 'quest3' && this.state.d.quests.q_vault?.state === 'done' ? 'Brask' : NPC_NAMES[id]?.name ?? id; }
   addSystem<T extends System>(s: T): T { this.systems.push(s); return s; }
   /** Places a saved position must never resume in (sealed courts, locked yards): return the way out, or null when the point is fine. */
   safeSpots: Array<(x: number, y: number, z: number) => { x: number; z: number; yaw: number } | null> = [];
@@ -535,7 +537,7 @@ export class Game {
       const b = bandAt(p.x, p.z);
       if (b) { name = b.name; sub = `Levels ${b.lo}-${b.hi}`; danger = true; key = 'b' + b.id; }
       else {
-        for (const k in PADS) { const r = PADS[k]; if (p.x > r.x0 - 3 && p.x < r.x1 + 3 && p.z > r.z0 - 3 && p.z < r.z1 + 3) { name = r.name; sub = 'Test course'; key = k; } }
+        for (const k in PADS) { const r = PADS[k]; if (p.x > r.x0 - 3 && p.x < r.x1 + 3 && p.z > r.z0 - 3 && p.z < r.z1 + 3) { name = r.name; sub = 'Western courses'; key = k; } }
         if (Math.hypot(p.x - ROCK.x, p.z - ROCK.z) < ROCK.r * 0.85) { name = 'The Rock'; sub = 'Crag'; key = 'rock'; }
       }
     }
@@ -562,13 +564,19 @@ export class Game {
   private plates() {
     const hud = this.hud, p = this.player.pos;
     hud.beginPlates();
-    // the shooter stance reads robots through the crosshair, the hit markers and the target frame: no floating plates
+    // Before a fight the closest visible robot in Rook's sight gets one
+    // level badge. During shooting, the crosshair takes over completely.
     const shooter = this.combat.stance === 'shooter';
     for (const m of this.mobs.list) {
-      if (shooter || !m.alive || !m.rig.root.visible || m.isBoss) continue;
+      if (!m.alive || !m.rig.root.visible || m.isBoss) continue;
       const d = Math.hypot(m.pos.x - p.x, m.pos.z - p.z);
       if (d > 40 || (!m.aggro && d > 24 && m.hp >= m.maxHp && m.cls === 'normal')) continue;
+      if (!hud.showsAim(m.center(_v))) continue;
       _v.set(m.pos.x, m.pos.y + m.lift + m.fly + m.height + 0.35, m.pos.z);
+      if ((shooter || m.cls === 'normal') && !m.aggro && m.hp >= m.maxHp && m !== this.combat.target) {
+        hud.scout(m, _v); continue;
+      }
+      if (shooter) continue;
       const tough = m.cls === 'elite' && (m.aggro || m.hp < m.maxHp);
       hud.plate('m' + m.id, _v, { name: m.name, level: m.level, hp: m.aggro || m.hp < m.maxHp ? m.hpFrac : undefined, cls: m.cls, fx: m.effects(), stagger: tough ? m.staggerFrac : undefined, broken: m.broken, focus: m === this.combat.target });
     }
@@ -577,6 +585,15 @@ export class Game {
   }
   /** content modules add nameplates (NPCs, dummies) here */
   plateFns: Array<() => void> = [];
+
+  private selectBoss(): Mob | null {
+    // Barnacle sheds aggro and targetability on a dive. Its fight and life
+    // bar continue until the encounter ends, including the submerged warning.
+    const dock = this.interior === 'locks' ? this.hooks.activeLocksBoss?.() : null;
+    if (dock?.alive && dock.isBoss && this.mobs.list.includes(dock)) return dock;
+    for (const m of this.mobs.list) if (m.alive && m.aggro && m.isBoss && m.state !== 'spawn') return m;
+    return null;
+  }
 
   frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
@@ -594,13 +611,15 @@ export class Game {
     this.hud.setMirror(this.state.d.settings.lefty);
     this.haptics.enabled = this.state.d.settings.haptics;
     this.cameraRig.autoFollow = this.state.d.settings.autoFollow;
+    this.cameraRig.combatFollow = this.state.d.settings.combatFollow;
     inp.update(rdt);
     this.cameraRig.setStick(inp.moveX, inp.moveY);
 
-    // time scale: hit-stop freezes the simulation for a few frames; slow-mo stretches it
+    // Contact holds the two poses locally. Other attacks, dodges, platforms,
+    // camera, particles and audio continue in real time through the impact.
     let scale = 1;
-    if (this.stopT > 0) { this.stopT -= rdt; scale = 0.04; }
-    else if (this.slowT > 0) { this.slowT -= rdt; scale = this.slowK; }
+    if (!this.paused && this.stopT > 0) this.stopT -= rdt;
+    if (this.slowT > 0) { this.slowT -= rdt; scale = this.slowK; }
     const dt = this.paused ? 0 : rdt * scale;
     this.simTime += dt;
 
@@ -630,18 +649,33 @@ export class Game {
     // camera
     const eng = this.engage;
     eng.update(rdt);
+    const boss = this.bossMob = this.selectBoss();
+    // Look toward the wake ahead of the six-metre breach. A steady incline
+    // puts the crest under the health strip without tracking the dive under
+    // the floor. The rig still yields to the stick and to manual aiming.
+    const breach = this.interior === 'locks' && boss && !boss.targetable && boss.invuln &&
+      this.cameraRig.framesCombat && !comfort.still && !eng.disengaged &&
+      this.combat.stance === 'melee' && this.cameraRig.view === 'third' ? boss : null;
+    if (breach) {
+      const gap = Math.hypot(breach.pos.x - pl.pos.x, breach.pos.z - pl.pos.z);
+      _breach.copy(breach.pos).y = pl.pos.y + Math.max(2, gap) * .61;
+    }
     const sp = pl.speed2d;
     this.cameraRig.update(rdt, pl.pos.clone().setY(pl.pos.y + 1.0), {
-      lookX: inp.lookX, lookY: inp.lookY, zoom: inp.zoom, moveHeading: pl.moveHeading, speed: sp,
-      aimTarget: eng.framed ? eng.framed.pos : null, aimHeight: eng.framed ? eng.framed.height + ((eng.framed as Partial<import('./systems/mobs').Mob>).lift ?? 0) : 0,
-      // one opponent or two: past that the camera pulls back instead, and no single robot is worth leaning toward
-      meleeDuel: this.mobs.inCombat >= 1 && this.mobs.inCombat <= 2 && (this.combat.kind === 'sword' || this.combat.kind === 'spear'),
+      lookX: inp.lookX, lookY: inp.lookY, lookHeld: inp.holdingLook, zoom: inp.zoom, moveHeading: pl.moveHeading, speed: sp,
+      aimTarget: breach ? _breach : eng.framed?.pos ?? null,
+      aimHeight: breach ? breach.height : eng.framed ? eng.framed.height + ((eng.framed as Partial<Mob>).lift ?? 0) : 0,
+      meleeDuel: !breach && !!eng.framed && (this.combat.kind === 'sword' || this.combat.kind === 'spear'),
+      openSide: comfort.still ? 0 : eng.openSide,
+      campFight: eng.travelling || !!(eng.framed as Partial<Mob> | null)?.camp,
+      danger: !!breach || eng.danger,
       flee: eng.flee, latch: inp.holdingMove, fp: this.view.feed(rdt),
-      fovExtra: (pl.sprinting ? 5 : 0) + (this.combat.aiming ? -16 * this.combat.draw : 0) + this.fovExtra,
-      distMul: this.camDist * (this.combat.aiming ? 0.62 : this.mobs.inCombat > 2 ? 1.12 : 1),
+      fovExtra: (pl.sprinting ? 5 : 0) + (this.combat.aiming ? -16 * this.combat.draw : 0) + this.fovExtra + (breach ? 4 : 0),
+      distMul: this.camDist * (this.combat.aiming ? 0.62 : this.mobs.inCombat > 2 ? 1.12 : 1) * (breach ? 1.16 : 1),
     });
     // things within a metre of the lens dissolve, except in cutscenes, which frame their own close-ups
     this.view.nearFade(GU.uNearFade.value);
+    this.hooks.camFade?.(rdt);
     this.cameraRig.shoulder = damp(this.cameraRig.shoulder, this.combat.aiming ? 0.7 : 0, 8, rdt);
     // comfort (Settings): reduced motion stills the shake
     this.cameraRig.shakeScale = comfort.still ? 0 : this.state.d.settings.shake ?? 1;
@@ -663,7 +697,7 @@ export class Game {
     this.contact.gather(this);
     const fog = this.scene.fog as THREE.FogExp2 | null;
     this.fx.wet = this.interior ? 0 : this.env.wetness;
-    this.fx.update(rdt * (this.stopT > 0 ? 0.3 : 1), this.camera, fog?.color ?? BLACK, fog?.density ?? 0.002);
+    this.fx.update(rdt, this.camera, fog?.color ?? BLACK, fog?.density ?? 0.002, dt);
 
     // post feedback decay
     post.hurt = damp(post.hurt, 0, 3.2, rdt);
@@ -677,14 +711,10 @@ export class Game {
     post.letterbox = damp(post.letterbox, this.cameraRig.cine && this.cameraRig.cine.letterbox !== false && this.started ? 1 : 0, 4, rdt);
     // a talk shot or cutscene holds the exposure the scene had (gfx/exposure.ts)
     post.eyeHold = damp(post.eyeHold, this.cameraRig.cine ? 1 : 0, 6, rdt);
+    post.focus = this.cameraRig.cine?.focus ?? 0;
 
     // hud
-    {
-      let boss: import('./systems/mobs').Mob | null = null;
-      for (const m of this.mobs.list) if (m.alive && m.aggro && m.isBoss && m.state !== 'spawn') { boss = m; break; }
-      this.hud.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0, boss ? (this.bossSub ?? `Level ${boss.level}`) : '');
-      this.bossMob = boss;
-    }
+    this.hud.setBoss(boss ? boss.name : null, boss ? boss.hp / boss.maxHp : 0, boss ? (this.bossSub ?? `Level ${boss.level}`) : '');
     this.hud.setVisible(!this.cameraRig.cine && !this.hideHud);
     this.updateHudButtons();
     this.plates();
@@ -715,13 +745,16 @@ export class Game {
     this.updateAmbience(rdt);
 
     this.chunks.update(this.camera, this.renderer.height * this.renderer.pixelRatio, this.renderer.quality.viewDist);
-    this.mirror.render(this.renderer.gl, this.scene, this.camera, Math.floor(this.renderer.width * this.renderer.pixelRatio), Math.floor(this.renderer.height * this.renderer.pixelRatio));
-    this.farCull.hide(this.scene, this.camera, this.renderer.height * this.renderer.pixelRatio);
-    this.renderer.render(this.scene, this.camera, rdt);
-    this.farCull.show();
+    this.mirror.renderFrame(this.renderer, this.scene, this.camera, this.farCull, rdt);
     inp.endFrame();
   }
-  /** Title screen over a slow aerial drift across Brasswick; resolves when the player starts. */
+  private snapToPlayer() {
+    // Leave the bell and clock in view on a fresh arrival. Ordinary
+    // resumes favour the footing ahead of the saved character.
+    const pitch = this.placed.how === 'new' ? (this.camera.aspect < 1 ? .054 : -.062) : .16;
+    this.cameraRig.snap(this.player.yaw + Math.PI, pitch);
+  }
+  /** Title screen looking down Brasswick's high street; resolves when the player starts. */
   async intro() {
     if (this.dev) void import('./ui/dev').then((m) => m.installDev(this));
     // trailer mode: the recording camera (systems/trailer.ts), never loaded for a player
@@ -730,16 +763,30 @@ export class Game {
     void import('./ui/perf').then((m) => m.installPerf(this, new URLSearchParams(location.search).has('perf')));
     if (this.dev || !this.panels?.title) { this.started = true; return; }
     this.started = false;
-    const pos = new THREE.Vector3(), look = new THREE.Vector3(-50, 10, 0);
+    const pos = new THREE.Vector3(), look = new THREE.Vector3();
+    // On wide screens the menu takes the left half. Keep the clock in the
+    // gap between the pennants. On phones look over them, along the street.
+    const wide = matchMedia('(min-aspect-ratio: 6/5)');
     this.cameraRig.startCine({
-      pos: (t) => { const a = 0.42 + t * 0.035; return pos.set(-50 + Math.cos(a) * 62, 21 + Math.sin(t * 0.11) * 2.5, Math.sin(a) * 62); },
-      look: () => look, fov: 46,
-    });
+      pos: (t) => {
+        const arc = comfort.still ? 0 : .105 * t;
+        const pan = Math.sin(arc), lift = Math.cos(arc);
+        return wide.matches
+          ? pos.set(-28 + 1.6 * lift, 5.45 + .68 * pan, 1.65 * pan)
+          : pos.set(-16.8 + 1.5 * lift, 9.8 + .65 * pan, -1.5 + 2.4 * pan);
+      },
+      look: () => {
+        const offset = Math.min(this.camera.aspect, 2.1) * 9.3;
+        return wide.matches ? look.set(-69, 17.3, offset) : look.set(-69, 20, 0);
+      }, fov: 57,
+    }, true);
     this.musicOverride = 'title';
     await this.panels.title();
+    // A fresh title may have no audio context until the player taps Enter.
+    this.sfx('shift_call', { vol: .6 });
     this.musicOverride = null;
     this.cameraRig.endCine();
-    this.cameraRig.snap(this.player.yaw + Math.PI, 0.16);
+    this.snapToPlayer();
     this.started = true;
     // the place card names where the hero stands: a resumed save can be out in a band or on a course
     if (!this.interior) {
@@ -788,7 +835,7 @@ export class Game {
   private splashT = 0;
   /** humanoid module (makeHumanoid, makeWeaponModel, makeHorse, looks...) once loaded */
   human: any = null;
-  bossMob: import('./systems/mobs').Mob | null = null;
+  bossMob: Mob | null = null;
   bossSub: string | null = null;
   npcs: any = null;
   /** town build result (NPC spots, lanterns...) */
@@ -798,7 +845,7 @@ export class Game {
   /** map markers registered by content modules */
   pois: Array<{ id: string; x: number; z: number; icon: string; label: string; color?: string; show?: () => boolean; big?: boolean }> = [];
   /** loose service hooks between modules, e.g. hooks.borrowHorse() */
-  hooks: Record<string, (...a: any[]) => any> = {};
+  hooks: Record<string, (...a: any[]) => any> & {activeLocksBoss?: () => Mob | null} = {};
   /** extra knobs content modules can drive */
   fovExtra = 0; camDist = 1; speedFx = 0; hideHud = false;
 }

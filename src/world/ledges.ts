@@ -1,7 +1,7 @@
 import { OUTPOSTS } from '../data/outposts';
 import { HOOKS } from '../data/hooks';
 import { clamp01 } from '../core/util';
-import { HALF, WORKINGS_MOUTH } from './layout';
+import { HALF, WORKINGS_MOUTH, bandAt } from './layout';
 
 /**
  * Ledges on the east half's mountains, cut into the ground itself, only where no player can stand.
@@ -39,8 +39,28 @@ const noise = (x: number, z: number) => {
  * deep. So the steeper the wall (`steep`, rise per metre) the more height a spur is given; the break less so,
  * or it stands as a row of fins.
  */
-const spur = (x: number, z: number, steep: number) => (noise(x / 26 + 3.1, z / 26 + 7.7) - 0.5) * 6.5 * Math.min(3, Math.max(1, steep))
-  + (noise(x / 10 + 11.3, z / 10 + 5.9) - 0.5) * 2.2 * Math.min(1.5, Math.max(1, steep));
+// Keep the 11 m bedding datum shared with terrain paint. Vary what
+// weathers away between the lips, and the direction of the larger joints.
+function relief(x: number, z: number, h: number, steep: number, f: number) {
+  const width = Math.min(3, Math.max(1, steep));
+  const spur = (noise(x / 26 + 3.1, z / 26 + 7.7) - .5) * 6.5 * width;
+  const joint = (noise(x / 10 + 11.3, z / 10 + 5.9) - .5) * 2.2 * Math.min(1.5, width);
+  const lip = BED * (ease(.4, .72, f) - f);
+  switch (bandAt(x, z)?.id) {
+    case 1: // Broad, rounded limestone shoulders cut by solution flutes.
+      return .54 * lip + .82 * spur + 1.5 * joint;
+    case 2: // Two thin shale benches to a bed under the harbour.
+      return .35 * spur + .6 * joint + BED * (.48 * ease(.18, .31, f) + .52 * ease(.69, .85, f) - f);
+    case 3: // Plumb's caprock breaks away in wide tables.
+      return .52 * spur + .75 * joint + BED * (ease(.48, .66, f) - f);
+    case 4: // Vertical cooling joints under the smelter.
+      return .38 * lip + .68 * spur + 1.8 * joint + width * Math.cos(z * .64 + x * .12);
+    case 5: // Tilted ironstone fins, largest across the strike.
+      return .68 * lip + .73 * spur + joint + 1.6 * Math.sin((x + z) * .42 + h * .18);
+    default: // Arc Field's cleft granite.
+      return .42 * lip + spur + 1.5 * joint - width * 1.45 * ease(.32, .08, noise(x / 8, z / 21));
+  }
+}
 
 /** 1 where a hero can come to stand, by walking, hopping, falling or the grapple; 0 elsewhere. */
 export function reachOf(H: Float32Array, tv: number, cell: number): Uint8Array {
@@ -108,13 +128,13 @@ export function cutLedges(H: Float32Array, tv: number, cell: number): Uint8Array
     // the east half, and only on a real slope. The land beyond is sewn to the zone's edge, so the steps die out
     // there, but over the last 7 m and no more: the zone's walls stand in its last 20 m, and a fade as wide as
     // the wall left it one smooth fold from foot to crest
-    const w = ease(CLEAR, CLEAR + FADE, far[i]) * ease(34, 48, x) * ease(HALF - 1, HALF - 8, Math.max(Math.abs(x), Math.abs(z))) * ease(0.55, 0.85, steep);
+    const w = ease(CLEAR, CLEAR + FADE, far[i]) * ease(15, 34, x) * ease(HALF - 1, HALF - 8, Math.max(Math.abs(x), Math.abs(z))) * ease(0.55, 0.85, steep);
     if (w <= 0) continue;
     // (the beds dip: level bands on a hill read as contour lines, tilted ones as rock that was laid down and lifted)
     const strike = 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
     const bed = (before[i] - strike) / BED, q = Math.floor(bed), f = bed - q;
     // (and a face is not a plane: spurs and gullies a few tens of metres apart stand in and out of it)
-    H[i] = before[i] + w * ((q + 0.08 * f + 0.92 * ease(0.4, 0.72, f)) * BED + strike - before[i] + spur(x, z, steep));
+    H[i] = before[i] + w * relief(x, z, before[i], steep, f);
   }
   // no ledge may be a new place to stand: put back whatever the flood newly reaches, and its neighbours
   for (let round = 0; round < 12; round++) {

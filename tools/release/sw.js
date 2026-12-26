@@ -6,7 +6,7 @@
  *
  * Every page stays on the deploy it was launched from. A new worker takes over as soon as its
  * cache is complete, but a page that was already open keeps being served from its own deploy's
- * cache (the previous one is kept for that), so a lazily loaded chunk or model never comes from a
+ * cache (kept while that page is open), so a lazily loaded chunk or model never comes from a
  * different deploy. The next launch, or a tap on the page's update notice (src/core/sw.ts), starts
  * the new deploy. Files outside FILES (the 512 surface arrays on desktop tiers, the WebP stand-in
  * tiles) join the page's deploy cache the first time they load.
@@ -51,7 +51,12 @@ self.addEventListener('install', (event) => {
         if (hit) { await cache.put(url, hit); continue; }
         // no-cache: revalidate, so a copy in the HTTP cache from the previous deploy is never reused
         const res = await fetch(url, { cache: 'no-cache' });
-        if (!res.ok) throw new Error(`precache ${p}: ${res.status}`);
+        if (res.status !== 200) throw new Error(`precache ${p}: ${res.status}`);
+        // A rolling deploy or an HTML fallback can return 200 with another build's bytes.
+        // Never label them with this manifest's hash and reuse them in future installs.
+        const digest = await crypto.subtle.digest('SHA-1', await res.clone().arrayBuffer());
+        const hash = Array.from(new Uint8Array(digest, 0, 6), b => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== h) throw new Error(`precache ${p}: content changed`);
         await cache.put(url, await plain(res));
       }
     };
@@ -64,15 +69,25 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // keep this deploy and the newest earlier complete one (pages still open on it are served from it)
+    // A first visit came from the network, so it never went through our navigation handler.
+    // Pin it before claim(). Legacy workers also left those first tabs unassigned.
     const keys = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
-    let kept = null;
-    for (let i = keys.length - 1; i >= 0; i--) {
-      const done = !kept && await (await caches.open(keys[i])).match(INDEX);
-      if (done) kept = keys[i]; else await caches.delete(keys[i]);
+    let previous;
+    for (const key of keys) {
+      if (await (await caches.open(key)).match(INDEX)) previous = key;
     }
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const live = new Set(clients.filter(c => c.url.startsWith(BASE)).map(c => c.id));
+    const pages = await clientDeploys();
+    for (const id of pages.keys()) if (!live.has(id)) pages.delete(id);
+    for (const id of live) {
+      if (!pages.has(id)) pages.set(id, previous ?? CACHE);
+    }
+    await saveClients();
     await self.clients.claim();
-    await pruneClients();
+    // Keep the previous complete deploy and any older ones with live tabs.
+    const keep = new Set([previous, ...pages.values()]);
+    for (const key of keys) if (!keep.has(key)) await caches.delete(key);
   })());
 });
 
@@ -81,31 +96,28 @@ self.addEventListener('message', (event) => {
 });
 
 // ---- which deploy serves which page
-let clientMap = null;
-async function clientDeploys() {
-  if (clientMap) return clientMap;
-  try { const r = await (await caches.open(CLIENTS)).match(BASE + '__clients__'); clientMap = new Map(r ? await r.json() : []); } catch { clientMap = new Map(); }
-  return clientMap;
+let clientMap;
+function clientDeploys() {
+  // Concurrent fetches after a worker restart must share the same map.
+  return clientMap ??= (async () => {
+    try {
+      const r = await (await caches.open(CLIENTS)).match(BASE + '__clients__');
+      return new Map(r ? await r.json() : []);
+    } catch { return new Map(); }
+  })();
 }
 async function saveClients() {
-  try { await (await caches.open(CLIENTS)).put(BASE + '__clients__', new Response(JSON.stringify([...clientMap]))); } catch { /* best effort */ }
-}
-async function pruneClients() {
-  const m = await clientDeploys(), live = new Set((await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).map((c) => c.id));
-  for (const id of m.keys()) if (!live.has(id)) m.delete(id);
-  await saveClients();
+  try {
+    const cache = await caches.open(CLIENTS);
+    const pages = await clientDeploys();
+    await cache.put(BASE + '__clients__', new Response(JSON.stringify([...pages])));
+  } catch { /* best effort */ }
 }
 /**
  * The one cache to look in for a request from this page: its own deploy's. Never another deploy's:
  * the textures and models keep their paths across deploys, so a miss answered from an older cache
  * mixes two builds in one page ("not the layer set this build expects").
  */
-async function cachesFor(clientId) {
-  const mine = clientId ? (await clientDeploys()).get(clientId) : null;
-  const names = await caches.keys();
-  return mine && names.includes(mine) ? [mine] : names.includes(CACHE) ? [CACHE] : [];
-}
-
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
@@ -116,7 +128,7 @@ self.addEventListener('fetch', (event) => {
         const cache = await caches.open(CACHE);
         const hit = (await cache.match(INDEX)) && ((await cache.match(BASE + 'index.html')) ?? (await cache.match(BASE)));
         if (hit) {
-          if (event.resultingClientId) { (await clientDeploys()).set(event.resultingClientId, CACHE); void saveClients(); }
+          if (event.resultingClientId) { (await clientDeploys()).set(event.resultingClientId, CACHE); await saveClients(); }
           return await plain(hit);
         }
       } catch { /* a broken cache never blocks the launch: load from the network */ }
@@ -125,15 +137,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith((async () => {
-    const order = await cachesFor(event.clientId);
-    for (const name of order) {
-      const hit = await (await caches.open(name)).match(req, { ignoreVary: true });
-      if (hit) return hit;
-    }
+    const name = (await clientDeploys()).get(event.clientId) ?? CACHE;
+    const hit = await caches.match(req, { cacheName: name, ignoreVary: true });
+    if (hit) return hit;
+    // Stable URLs on the server now name a different deploy. Let an old tab use its
+    // offline fallback for an uncached optional pack instead of mixing versions.
+    if (name !== CACHE) return new Response(null, { status: 503 });
     const res = await fetch(req);
     // late files join the page's deploy cache; partial responses and errors never do
-    if (res.ok && res.status === 200 && !req.headers.has('range') && order.length) {
-      try { await (await caches.open(order[0])).put(req, res.clone()); } catch { /* quota: serve it anyway */ }
+    if (res.status === 200 && !req.headers.has('range') && await caches.has(name)) {
+      try { await (await caches.open(name)).put(req, res.clone()); } catch { /* quota: serve it anyway */ }
     }
     return res;
   })());

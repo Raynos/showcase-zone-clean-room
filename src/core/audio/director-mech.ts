@@ -3,8 +3,7 @@
  * tell, the blow it turns aside, the counter that worked and the fail that got you, from the bank in
  * sfx-mech.ts. It reads the game and never writes to it:
  *
- *  - the words the mechanics already float over the robot (`hud.damage`: PLATE CRACKED, VENTING,
- *    LINE CUT...) arrive the moment they are said, through a runtime wrap;
+ *  - typed mechCue events identify the exact machine, even under overlapping health bars;
  *  - wind-ups by attack id (`joust`, `vent`, `plumbline`...) replace the generic tell by shape;
  *  - trick state (heat, venting, a tether's charge, a lit fuse, links, the Titan's planted fist, the
  *    Warden's exam) drives held loops that start and stop with the state;
@@ -26,24 +25,27 @@ export const WINDUP: Record<string, SfxName> = {
   joust: 'mt_joust_tell', vent: 'mt_vent_tell', plumbline: 'mt_laser_lock', unpack: 'mt_brood_tell', ram: 'mt_ram_tell', forks: 'mt_forks_tell',
   fuse: 'mt_fuse_tell', encore: 'mt_encore_tell', settle: 'mt_settle_tell', riposte: 'mt_riposte', riposte_far: 'mt_riposte',
 };
-/** words the mechanics say, and the sound each one is */
-const WORD: Record<string, SfxName> = {
-  'PLATE CRACKED': 'mt_plate_crack', PLATED: 'mt_plate_deflect', 'PLATE RE-FORGED': 'mt_plate_reform', SHELLED: 'mt_brood_deflect', ARMOURED: 'mt_bulwark_deflect',
-  'LINE CUT': 'mt_laser_cut', COUNTERED: 'mt_ram_counter', UNHORSED: 'mt_joust_crash', OVERRAN: 'mt_joust_overrun', VENTING: 'mt_vent_release',
-  'RIVET RING': 'mt_ring_tell', CAUGHT: 'mt_playdead_caught', 'LUCKY!': 'mt_playdead_lucky', THROWN: 'mt_forks_throw', OVERREACHED: 'mt_forks_jam',
-  DAZED: 'mt_glass_land', SNUFFED: 'mt_fuse_snuff', ENCORE: 'mt_encore_tell', JAMMED: 'mt_encore_jam', RELOADING: 'mt_encore_reload',
-  'STATIC CLING': 'mt_tether_on', SNAPPED: 'mt_tether_snap', 'OUT OF RANGE': 'mt_tether_snap', 'GRUDGE BROKEN': 'mt_grudge_broken',
-  'ON GUARD': 'mt_guard_tell', PARRIED: 'mt_guard_parry', OPEN: 'mt_guard_open', LINKED: 'mt_link_deflect', 'LINK CUT': 'mt_link_cut', 'SHIELD DOWN': 'mt_link_down',
-  DEADLINE: 'mt_deadline_tell', 'OVERTIME!': 'mt_deadline_whistle', 'DEADLINE MISSED': 'mt_deadline_reset', 'WHISTLE HIT': 'mt_whistle_hit',
-  TOPPLED: 'fist_topple', GROUNDED: 'mt_grounded',
-};
-/** timed words: the tell's length, so it ends on what it announces */
-const WORD_LEN: Record<string, number> = { 'RIVET RING': 1.2, ENCORE: 1.0, DEADLINE: 3 };
+export interface MechCue {
+  id: Extract<SfxName, `mt_${string}` | 'fist_topple'>;
+  mob: import('../../systems/mobs').Mob;
+  stacks?: number;
+}
+const CUE_LEN: Partial<Record<MechCue['id'], number>> = { mt_ring_tell: 1.2, mt_encore_tell: 1, mt_deadline_tell: 3 };
 /** which sounds are tells (they duck the music a little) */
 const TELLS = new Set<string>([...Object.values(WINDUP), 'mt_ring_tell', 'mt_tether_on', 'mt_guard_tell', 'mt_deadline_tell', 'mt_playdead_tell', 'mt_glass_tell', 'mt_dive', 'exam_lane', 'fist_slam', 'mt_bulwark_turn']);
-/** generic cues a mechanic moment replaces (dropped when they arrive near the robot in the same frame) */
-const GENERIC = new Set(['enemy_crash', 'flame', 'hit_metal', 'hit_metal_light', 'hit_guard', 'arc_zap', 'secret', 'kill_pop', 'boss_roar', 'titan_step',
-  'tell_ring', 'tell_lob', 'tell_summon', 'tell_channel', 'tell_shot', 'tell_slam', 'tell_beam', 'enemy_windup', 'boss_windup', 'plate_click', 'ui_error']);
+// Match only the fallback emitted by the same gameplay action. Keep a nearby
+// attacker's warning, kill or impact even when both actors hit in one frame.
+const DEFLECT = ['hit_metal', 'hit_metal_light', 'hit_metal_heavy', 'hit_heavy', 'hit_crit'];
+const REPLACES: Partial<Record<SfxName, readonly string[]>> = {
+  mt_plate_deflect: DEFLECT, mt_brood_deflect: DEFLECT, mt_bulwark_deflect: DEFLECT, mt_link_deflect: DEFLECT,
+  mt_plate_crack: ['enemy_crash'], mt_laser_cut: ['enemy_crash'], mt_guard_open: ['enemy_crash'],
+  mt_guard_tell: ['hit_guard'], mt_guard_parry: ['hit_guard', ...DEFLECT], mt_encore_jam: ['hit_guard'],
+  mt_vent_release: ['flame'], mt_plate_reform: ['flame'], mt_fuse_snuff: ['flame'],
+  mt_ring_tell: ['tell_ring'], mt_deadline_tell: ['tell_shot'], mt_deadline_whistle: ['boss_roar'],
+  mt_playdead_tell: ['kill_pop', 'tell_lob'], mt_glass_tell: ['tell_summon'],
+  mt_tether_on: ['tell_channel'], mt_tether_snap: ['arc_zap'], mt_tether_blast: ['arc_zap'],
+  mt_link_up: ['arc_zap'], fist_slam: ['tell_slam'], fist_topple: ['titan_step'],
+};
 /** the Warden's pillar pitches (systems/mechanics/exam.ts PITCH), and the notes they sound as: a pentatonic run */
 const EXAM_PITCH = [0.8, 0.94, 1.08, 1.22, 0.87, 1.01, 1.15, 1.29];
 const EXAM_SEMI = [0, 4, 7, 12, 2, 5, 9, 14];
@@ -52,10 +54,11 @@ interface Mem {
   st: string; atk: string; heat: number; vent: boolean; ring: boolean; down: boolean; cloak: boolean; fuse: number; charge: number;
   guard: boolean; open: boolean; links: number; over: boolean; stacks: number; shield: boolean; plated: boolean; yaw: number; turnT: number; groundT: number; id: number;
 }
-interface Claim { pos: V3 | null; r: number; names: Set<string> | null }
+interface Claim { pos: V3; r: number; names: readonly string[] }
 
 export class MechSound {
-  private words: { text: string; pos: V3 }[] = [];
+  private cues: MechCue[] = [];
+  private frame = 0;
   private claims: Claim[] = [];
   private mem = new WeakMap<object, Mem>();
   private ids = 0;
@@ -65,25 +68,19 @@ export class MechSound {
   private fist = { on: false, broken: false };
   private boltAt = -1e9;
 
-  constructor(private e: Engine, private g: any) {}
+  constructor(private e: Engine, private g: any) {
+    g.state?.events?.on('mechCue', (cue: MechCue) => this.cues.push(cue));
+  }
 
   // ---------------------------------------------------------------- hooks
   wrap() {
-    const g = this.g, hud = g.hud;
-    if (hud && typeof hud.damage === 'function' && !this.wrapped.has(hud)) {
-      this.wrapped.add(hud);
-      const orig = hud.damage.bind(hud);
-      hud.damage = (pos: V3, text: string, cls = '') => {
-        if (typeof text === 'string' && (WORD[text] || text.startsWith('GRUDGE ') || text === 'WRONG')) this.words.push({ text, pos: { x: pos.x, y: pos.y, z: pos.z } });
-        return orig(pos, text, cls);
-      };
-    }
-    const c = g.combat;
+    const c = this.g.combat;
     if (c && typeof c.hurtPlayer === 'function' && !this.wrapped.has(c)) {
       this.wrapped.add(c);
       const orig = c.hurtPlayer.bind(c);
-      c.hurtPlayer = (amount: number, from: V3, knock?: number, src?: any, dot?: boolean) => {
-        const hit = orig(amount, from, knock, src, dot);
+      c.hurtPlayer = (...args: Parameters<import('../../systems/combat').Combat['hurtPlayer']>) => {
+        // Preserve damage attribution, avoidance hints and any future optional parameters.
+        const hit = orig(...args), src = args[3];
         if (hit && src) { try { this.fail(src); } catch { /* */ } }
         return hit;
       };
@@ -109,7 +106,8 @@ export class MechSound {
     }
     if (!s && tr('rivetring')?.ringing) s = 'mt_ring_sting';
     if (!s && tr('cling') && this.mem.get(m)?.charge !== undefined && (this.mem.get(m)!.charge > 0.9)) s = 'mt_tether_blast';
-    if (s) this.play(s, { pos: at }, at, 3);
+    if (s === 'mt_forks_pin') this.claim(m.pos, 1, ['enemy_crash']);
+    if (s) this.play(s, { pos: at });
   }
 
   // ---------------------------------------------------------------- per frame (before the cue queue is resolved)
@@ -117,39 +115,36 @@ export class MechSound {
     const g = this.g;
     const list = g.mobs?.list ?? [];
     const L = { x: this.e.lx, y: this.e.ly, z: this.e.lz };
-    const words = this.words; this.words = [];
-    // words first: they are the moment itself
-    for (const w of words) {
-      const m = this.mobNear(w.pos, 7);
-      const at = m ? this.center(m) : w.pos;
-      let s = WORD[w.text] as SfxName | undefined, pitch = 1;
-      if (w.text.startsWith('GRUDGE ') && w.text !== 'GRUDGE BROKEN') { s = 'mt_grudge_pip'; pitch = [1, 1, 1.19, 1.41][Math.min(3, w.text.length - 7)] ?? 1; }
-      if (w.text === 'GROUNDED' && m && this.trick(m, 'cling')) s = 'mt_tether_snap';
-      if (w.text === 'WRONG') continue;   // the exam handles its own
-      if (!s) continue;
-      this.play(s, { pos: at, pitch, len: WORD_LEN[w.text] }, at, 6);
-      if (w.text === 'GROUNDED' && s === 'mt_grounded' && m) this.memOf(m).groundT = 1.6;
-      if (w.text === 'DAZED' && m) this.memOf(m).groundT = 1.6;
-      if (w.text === 'LINE CUT' && m) this.stopLoop(this.key(m, 'laser'));
-      if (w.text === 'TOPPLED') { this.stopLoop('fist_hold'); this.fist.on = false; this.e.duckHit(1, 0.9); }
-      if (w.text === 'PLATE CRACKED' || w.text === 'UNHORSED' || w.text === 'COUNTERED' || w.text === 'OVERREACHED') this.e.duckHit(0.6, 0.35);
+    ++this.frame;
+    for (const { id, mob, stacks } of this.cues) {
+      const at = this.center(mob);
+      const pitch = id === 'mt_grudge_pip' ? [1, 1, 1.19, 1.41][stacks ?? 1] ?? 1 : 1;
+      this.play(id, { pos: at, pitch, len: CUE_LEN[id] });
+      if (id === 'mt_grounded' || id === 'mt_glass_land') this.memOf(mob).groundT = 1.6;
+      if (id === 'mt_laser_cut') this.stopLoop(this.key(mob, 'laser'));
+      if (id === 'fist_topple') { this.stopLoop('fist_hold'); this.fist.on = false; this.e.duckHit(1, 0.9); }
+      if (id === 'mt_plate_crack' || id === 'mt_joust_crash' || id === 'mt_ram_counter' || id === 'mt_forks_jam') this.e.duckHit(0.6, 0.35);
     }
+    this.cues.length = 0;
+    let titanLive = false;
     for (const m of list) {
       if (!m.rig || !(m.mech || m.kind === 'titan')) continue;
       const s = this.memOf(m);
       const d = Math.hypot(m.pos.x - L.x, m.pos.z - L.z);
-      if (!m.alive || d > 90) { this.stopAll(m); s.st = m.state; continue; }
+      if (!m.alive || d > 90) { this.stopAll(m); s.st = ''; s.vent = false; continue; }
       const at = this.center(m), pitch = m.isBoss ? 0.9 : 1;
       const atk = String(m.atk?.id ?? ''), type = String(m.atk?.type ?? '');
       // wind-ups with their own tell
-      if (m.state !== s.st) {
+      if (m.state !== s.st || atk !== s.atk) {
         if (m.state === 'windup' && WINDUP[atk]) {
-          const len = typeof m.windupOf === 'function' ? m.windupOf(m.atk) : m.atk?.windup ?? 1;
-          this.play(WINDUP[atk], { pos: at, len, pitch }, at, 6);
+          const base = typeof m.windupOf === 'function' ? m.windupOf(m.atk) : m.atk?.windup ?? 1;
+          const night = m.variant === 'night' || m.variant === 'nightElite';
+          const len = Math.max(0.15, (base * (night ? 0.9 : 1) - (m.stT ?? 0)) / (this.rate() || 1));
+          this.play(WINDUP[atk], { pos: at, len, pitch });
         }
         if (m.state === 'active') {
-          if (atk === 'fuse') { this.play('mt_fuse_boom', { pos: at }, at, 6); this.e.duckHit(0.7, 0.4); }
-          if (atk === 'glassdive' || (type === 'leap' && m.mech?.flyer)) this.play('mt_dive', { pos: at, pitch: atk === 'glassdive' ? 1.15 : 1 }, at, 6);
+          if (atk === 'fuse') { this.play('mt_fuse_boom', { pos: at }); this.e.duckHit(0.7, 0.4); }
+          if (atk === 'glassdive' || (type === 'leap' && m.mech?.flyer)) this.play('mt_dive', { pos: at, pitch: atk === 'glassdive' ? 1.15 : 1 });
         }
       }
       // the laser line: held while it burns
@@ -159,7 +154,7 @@ export class MechSound {
       const mk = m.mech?.kind;
       if (mk === 'brood') {
         const sh = !!m.mech.shielded;
-        if (sh !== s.shield && s.st !== '') this.play(sh ? 'mt_brood_up' : 'mt_brood_drop', { pos: at }, at, 6);
+        if (sh !== s.shield && s.st !== '') this.play(sh ? 'mt_brood_up' : 'mt_brood_drop', { pos: at });
         s.shield = sh;
       }
       if (mk === 'plate') s.plated = !!m.mech.plated;
@@ -167,7 +162,7 @@ export class MechSound {
         // it turns its riveted front to you: a ratchet while it swings round
         const dy = Math.abs(Math.atan2(Math.sin(m.yaw - s.yaw), Math.cos(m.yaw - s.yaw)));
         s.turnT -= dt;
-        if (dt > 0 && dy / dt > 0.55 && s.turnT <= 0 && d < 40) { s.turnT = 1.4; this.play('mt_bulwark_turn', { pos: at }, null, 0); }
+        if (dt > 0 && dy / dt > 0.55 && s.turnT <= 0 && d < 40) { s.turnT = 1.4; this.play('mt_bulwark_turn', { pos: at }); }
       }
       s.yaw = m.yaw;
       // tricks
@@ -177,9 +172,9 @@ export class MechSound {
         this.hold(this.key(m, 'heat'), 'mt_heat', !vent && ov.heat > 0.15 && m.aggro, at, 0.4 + ov.heat * 0.6, 30, 0.6 + ov.heat);
         // the open window: a held tone that ends on the window's last sample (scheduled on the audio clock)
         const id = this.key(m, 'vent');
-        if (vent && !s.vent) this.startLoop(id, 'mt_vent_hold', at, 1, 45);
+        if (vent && (!s.vent || (!this.loopsOn.has(id) && ov.ventT > 0.12))) this.startLoop(id, 'mt_vent_hold', at, 1, 45);
         if (vent) {
-          if (!this.closeWindow(id, Math.max(0, (ov as any).ventT ?? 0), 'vent') && this.loopsOn.has(id)) this.e.loopAt(id, 'mt_vent_hold', 1, at, { r: 45 });
+          if (!this.closeWindow(id, Math.max(0, ov.ventT ?? 0), 'vent') && this.loopsOn.has(id)) this.e.loopAt(id, 'mt_vent_hold', 1, at, { r: 45 });
         } else if (s.vent) { this.stopLoop(id); this.e.note('window-vent-closed', 7); }
         s.vent = vent;
       }
@@ -187,20 +182,20 @@ export class MechSound {
       if (rr) {
         const ring = !!rr.ringing;
         this.hold(this.key(m, 'ring'), 'mt_ring', ring, at, 0.8, 35);
-        if (!ring && s.ring) this.play('mt_ring_end', { pos: at }, at, 4);
+        if (!ring && s.ring) this.play('mt_ring_end', { pos: at });
         s.ring = ring;
       }
       const pd = this.trick(m, 'playdead');
       if (pd) {
         const down = !!pd.down;
-        if (down && !s.down) this.play('mt_playdead_tell', { pos: at, len: 2.4 }, at, 6);
+        if (down && !s.down) this.play('mt_playdead_tell', { pos: at, len: 2.4 });
         s.down = down;
       }
       const gl = this.trick(m, 'glass');
       if (gl) {
         const cl = !!gl.cloaked;
-        if (cl && !s.cloak) this.play('mt_glass_tell', { pos: at }, at, 6);
-        if (!cl && s.cloak) this.claim(at, 30, ['secret']);
+        if (cl && !s.cloak) this.play('mt_glass_tell', { pos: at });
+        if (!cl && s.cloak) this.claim(at, 1, ['secret']);
         s.cloak = cl;
       }
       const fu = this.trick(m, 'fuse');
@@ -209,14 +204,13 @@ export class MechSound {
       if (cl) {
         const ch = cl.charge;
         this.hold(this.key(m, 'tether'), 'mt_tether', ch >= 0, this.mid(at, g.player.pos), 0.6 + ch * 0.4, 40, 0.7 + ch * 1.3);
-        if (ch >= 0) this.claim(at, 6, ['tell_channel']);
         s.charge = ch;
       }
       const lk = this.trick(m, 'link');
       if (lk) {
         const n = typeof lk.live === 'function' ? lk.live() : lk.linked ? 1 : 0;
         this.hold(this.key(m, 'link'), 'mt_link', n > 0 && m.aggro, at, 0.5 + 0.2 * n, 30);
-        if (n > s.links && s.st !== '') { this.play('mt_link_up', { pos: at }, at, 6); }
+        if (n > s.links && s.st !== '') { this.play('mt_link_up', { pos: at }); }
         s.links = n;
       }
       const gd = this.trick(m, 'guard');
@@ -227,9 +221,12 @@ export class MechSound {
       s.groundT -= dt;
       this.hold(this.key(m, 'dazed'), 'mt_dazed', s.groundT > 0 && m.state !== 'dead', at, 0.7, 30);
       // the Titan's planted fist
-      if (m.kind === 'titan') this.titan(m, at);
+      if (m.kind === 'titan') { titanLive = true; this.titan(m, at); }
       s.st = m.state; s.atk = atk;
     }
+    // Despawns, unloading an interior and losing a rig can skip the usual state transition.
+    if (!titanLive) this.fist.on = false;
+    for (const [id, touched] of this.loopsOn) if (touched !== this.frame) this.stopLoop(id);
     try { this.exam(); } catch { /* */ }
   }
 
@@ -238,7 +235,7 @@ export class MechSound {
     const ar = this.g.arena, left = ar?.fistLeft ?? 0, F = this.fist;
     const on = left > 0;
     if (on && !F.on) {
-      this.play('fist_slam', { pos: at }, at, 12);
+      this.play('fist_slam', { pos: at });
       this.startLoop('fist_hold', 'fist_hold', at, 1, 90);
       this.e.duckHit(0.9, 0.5);
     }
@@ -247,7 +244,7 @@ export class MechSound {
     }
     if (!on && F.on) {
       this.stopLoop('fist_hold'); this.e.note('window-fist-closed', 7);
-      if (m.state !== 'broken') this.play('fist_lift', { pos: at }, at, 12);
+      if (m.state !== 'broken') this.play('fist_lift', { pos: at });
     }
     F.on = on;
   }
@@ -255,7 +252,7 @@ export class MechSound {
   /** the Vault Warden's exam: lamps, answers, lanes */
   private exam() {
     const ex = this.g.vault?.exam, X = this.examMem;
-    if (!ex) return;
+    if (!ex) { X.state = 'off'; return; }
     const state = String((ex as any).state ?? 'off');
     if (state === 'off') { X.state = state; return; }
     // out of time: the question ends with no answer (a wrong answer rests 2.5 s, a right one 9 s, a timeout 3 s)
@@ -268,6 +265,12 @@ export class MechSound {
   /** a cue arrives for resolution: true when a mechanic sound replaces it (or it is claimed) */
   pre(name: string, o?: PlayOpts): boolean {
     const g = this.g, e = this.e;
+    // The arena already times the loose joints and final contact to the pose,
+    // including the shorter replay. The last knock is the rock settling on the props.
+    if (g.arena?.stage === 'dying' && o?.pos) {
+      if (name === 'crate_bump') { e.play('imp_blade_titan', { ...o, cat: 'big', vol: (o.vol ?? 1) * 0.83 }); return true; }
+      if (name === 'kill_big') { e.play('quarry_brace', { ...o, cat: 'big', delay: 0.16 }); return true; }
+    }
     // a storm of robot bolts: the first is the thunder, the rest inside 2.5 s are its crack alone (a sentry
     // volley rang 12 full thunder rolls in 10 s in the audit)
     if (name === 'thunder_strike' && o?.pos) {
@@ -321,29 +324,26 @@ export class MechSound {
   endFrame() { this.claims.length = 0; }
 
   // ---------------------------------------------------------------- helpers
-  private play(name: SfxName, o: PlayOpts, claimAt: V3 | null, r: number) {
+  private play(name: SfxName, o: PlayOpts) {
     this.e.play(name, o);
-    if (TELLS.has(name)) this.e.duckHit(0.25, Math.min(2.5, (o.len ?? 0.6) + 0.2));
-    if (claimAt) this.claims.push({ pos: claimAt, r, names: null });
+    if (TELLS.has(name) && (!o.pos || d2(o.pos, this.g.player.pos) < 50)) this.e.duckHit(0.55, Math.min(2.5, (o.len ?? 0.6) + 0.2));
+    if (!o.pos) return;
+    const names = REPLACES[name];
+    if (names) this.claim(o.pos, 1, names);
+    if (name === 'mt_link_cut' || name === 'mt_link_down') this.claim(this.g.player.pos, 1, ['arc_zap']);
   }
-  private claim(pos: V3 | null, r: number, names: string[]) { this.claims.push({ pos, r, names: new Set(names) }); }
+  private claim(pos: V3, r: number, names: readonly string[]) { this.claims.push({ pos, r, names }); }
   private claimed(name: string, o?: PlayOpts) {
-    if (!this.claims.length) return false;
-    const generic = GENERIC.has(name) || name.startsWith('tell_');
-    if (!generic) return false;
-    for (const c of this.claims) {
-      if (c.names && !c.names.has(name)) continue;
-      if (!c.pos || !o?.pos || d2(c.pos, o.pos) < c.r) return true;
-      // a sound placed at the hero by the same moment (an arc to the player, the hero's own hit)
-      if (d2(o.pos, this.g.player.pos) < 2.5 && !c.names) return true;
-    }
+    if (!o?.pos) return false;
+    for (const c of this.claims) if (c.names.includes(name) && d2(c.pos, o.pos) < c.r) return true;
     return false;
   }
   private examIdx(p: number) { let b = 0, bd = 9; EXAM_PITCH.forEach((q, i) => { if (Math.abs(q - p) < bd) { bd = Math.abs(q - p); b = i; } }); return b; }
-  /** the simulation's speed now (slow-mo stretches a window in wall time), or 0 in a hit-stop or a pause */
-  private rate() { const g = this.g; if (g.paused || g.stopT > 0) return 0; return g.slowT > 0 ? Math.max(0.05, g.slowK ?? 1) : 1; }
+  /** the simulation's speed now (slow-mo stretches a window in wall time), or 0 in a pause */
+  private rate() { const g = this.g; if (g.paused) return 0; return g.slowT > 0 ? Math.max(0.05, g.slowK ?? 1) : 1; }
   /** schedule the end of window loop `id` on the audio clock once it is close (`left` game seconds) */
   private closeWindow(id: string, left: number, tag: string) {
+    if (this.loopsOn.has(id)) this.loopsOn.set(id, this.frame);
     const rate = this.rate();
     if (!rate || !this.e.looping(id) || left / rate >= 0.12) return false;
     this.e.loopStop(id, true, left / rate); this.loopsOn.delete(id); this.e.note('window-' + tag, 7, left / rate);
@@ -367,11 +367,11 @@ export class MechSound {
     }
     return best;
   }
-  private startLoop(id: string, name: LoopName, at: V3, vol: number, r: number) { this.loopsOn.set(id, 1); this.e.loopAt(id, name, vol, at, { r }); }
+  private startLoop(id: string, name: LoopName, at: V3, vol: number, r: number) { this.loopsOn.set(id, this.frame); this.e.loopAt(id, name, vol, at, { r }); }
   private stopLoop(id: string) { if (this.loopsOn.has(id)) { this.loopsOn.delete(id); this.e.loopStop(id, true); } }
   /** keep a loop on while `on`, at `at`; off (a short fade) the moment it is not */
   private hold(id: string, name: LoopName, on: boolean, at: V3, vol: number, r: number, pitch?: number) {
-    if (on) { this.loopsOn.set(id, 1); this.e.loopAt(id, name, vol, at, { r, pitch }); }
+    if (on) { this.loopsOn.set(id, this.frame); this.e.loopAt(id, name, vol, at, { r, pitch }); }
     else this.stopLoop(id);
   }
   private stopAll(m: any) { for (const k of ['laser', 'heat', 'vent', 'ring', 'fuse', 'tether', 'link', 'dazed']) this.stopLoop(this.key(m, k)); }

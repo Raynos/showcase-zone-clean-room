@@ -2,7 +2,7 @@
 
 > The pass marks behind [the master plan](../V4-MASTER-PLAN.md). Codex (GPT 6.3
 > Astra) drafted many of them while attacking the plan; Claude edited them.
-> Nothing here has been run yet. New numbers are proposals until Phase 0 has
+> Track verified results separately in [BUILD.md](BUILD.md). Include the [art and release checks](REVIEW.md). New numbers are proposals until Phase 0 has
 > measured today's build.
 
 ## How a test counts

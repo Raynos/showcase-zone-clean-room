@@ -236,6 +236,9 @@ export function clockHouse(g: Geo) {
   clockCase(g);
   for(const sx of [-1,1])for(const sz of [-1,1]){
     const x=sx*2.88,z=sz*2.88;
+    // The dressed courses are small enough to leave the far mesh piece
+    // by piece. A continuous stone core still carries the belfry from town.
+    g.box(.82,CLOCK_EAVES-bellFloor,.82,{...bed,at:[x,(CLOCK_EAVES+bellFloor)/2,z],col:'none'});
     for(const [i,[bottom,up,w]] of [[bellFloor,21.64,1.08],[21.64,22.09,.96],[22.09,22.60,.88],
       [22.60,23.12,.86],[23.12,23.66,.86],[23.66,24.20,.86],[24.20,24.69,.90],[24.69,24.96,1.04],
       [24.96,25.50,.96],[25.50,26.04,.96],[26.04,26.57,1.03]].entries()) {

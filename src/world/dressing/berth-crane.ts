@@ -157,10 +157,12 @@ export function parkedTrolley(g:Geo,h:number,color:number){
   }
 }
 
-/** The hoist clears the inner stacks before it traverses, then lowers the castings onto the next box. */
-export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color:number){
+/** Both cranes move the same eight falls. The slack end follows the
+ * spreader in X and Y, while the drum end stays on the trolley axle. */
+export function movingTrolley(h:number,color:number, paint?: (g:Geo)=>void){
   const frame=new Geo(), cable=new Geo(), freight=new Geo(), drum=new Geo();
   carriage(frame,h); liftingGear(cable,freight,h,color); windingShaft(drum);
+  paint?.(freight);
   // The enamelled freight scatters light at night, while the bare drums and ropes retain their steel response.
   const enamel=worldMat().instance(); enamel.metalness=.44;
   const mat=worldMat(), root=new THREE.Group(), cart=frame.mesh(mat), ropes=cable.mesh(mat), load=freight.mesh(enamel);
@@ -169,7 +171,24 @@ export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color
   drumA.position.set(-.76,drumY,0); drumB.position.set(.76,drumY,0);
   cart.add(drumA,drumB,ropes,load);
   root.name='Pallet Docks travelling hoist'; cart.name='Crane trolley'; load.name='Suspended freight'; ropes.name='Hoist falls';
-  root.position.set(x,y,z); root.add(cart); game.scene.add(root);
+  root.add(cart);
+  const span=drumY-hookY-.24;
+  ropes.matrixAutoUpdate=false;
+  function move(x:number, lift:number, swing=0){
+    cart.position.x=x;
+    load.position.set(swing,lift,0);
+    const shear=swing/span, payout=lift/span;
+    ropes.matrix.set(1,-shear,0,drumY*shear, 0,1-payout,0,drumY*payout, 0,0,1,0, 0,0,0,1);
+    ropes.matrixWorldNeedsUpdate=true;
+    drumA.rotation.z=lift/.27; drumB.rotation.z=-drumA.rotation.z;
+  }
+  return {root,cart,bottom,move};
+}
+
+/** The hoist clears the inner stacks before it traverses, then lowers the castings onto the next box. */
+export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color:number){
+  const {root,cart,bottom,move}=movingTrolley(h,color);
+  root.position.set(x,y,z); game.scene.add(root);
   const body=game.physics.addKinematicBox(x,y+bottom+1.3,z,1.20,1.3,3).body;
   const raised=5.63, stacked=5.20;
   // Time, trolley rail coordinate, and height of the load's feet above the berth.
@@ -183,13 +202,8 @@ export function runDockHoist(game:Game,x:number,y:number,z:number,h:number,color
     time=(time+dt)%49;
     const next=poses.findIndex(p=>p[0]>time), a=poses[next-1], b=poses[next];
     const t=(time-a[0])/(b[0]-a[0]), ease=t*t*(3-2*t);
-    cart.position.x=a[1]+(b[1]-a[1])*ease;
-    const height=a[2]+(b[2]-a[2])*ease, lift=height-bottom;
-    load.position.y=lift;
-    const span=drumY-hookY-.24;
-    ropes.scale.y=1-lift/span;
-    ropes.position.y=drumY*(1-ropes.scale.y);
-    drumA.rotation.z=lift/.27; drumB.rotation.z=-drumA.rotation.z;
+    const height=a[2]+(b[2]-a[2])*ease;
+    move(a[1]+(b[1]-a[1])*ease,height-bottom);
     body.setNextKinematicTranslation({x:x+cart.position.x,y:y+height+1.30,z});
   }});
 }

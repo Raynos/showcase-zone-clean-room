@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { CamOccluders } from './camocc';
 import { CG, groups, RAY_WORLD, type Physics } from './physics';
-import { angleDiff, clamp, damp, dampAngle, lerp, smooth, vnoise, wrapAngle } from './util';
+import { angleDiff, clamp, damp, dampAngle, lerp, smooth, vnoise } from './util';
 
 const _v = new THREE.Vector3(), _dir = new THREE.Vector3(), _t = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(0, 0, 0, 'YXZ'), _fp = new THREE.Vector3(), _fd = new THREE.Vector3();
 const _pv = new THREE.Vector3(), _pl = new THREE.Vector3(), _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3();
+const _prevLens = new THREE.Vector3(), _prevLook = new THREE.Vector3();
+const _orbitProbe = new THREE.Quaternion();
 /** radius of the ball swept for camera collision, metres */
 const LENS_R = 0.3;
 /** under this much free distance behind the hero the third-person lens swings round or rises (cramped) */
@@ -24,7 +26,7 @@ const CEILING = 5;
 /** the high three-quarter pitch a cramped lens rises to when no side has room */
 const HIGH_34 = 0.85;
 /** large-target framing: a giant's half-span with its arms out, as a share of its height, and the most it widens the lens, degrees */
-const BIG_REACH = 0.42, BIG_FOV = 14;
+const BIG_REACH = 0.49, BIG_FOV = 15;
 /** how far under the lens the drawn world must also be clear, metres (the bottom edge of the picture) */
 const DROP = 0.9;
 
@@ -78,6 +80,8 @@ export interface CineShot {
   pos: (t: number) => THREE.Vector3;
   look: (t: number) => THREE.Vector3;
   fov?: number;
+  /** Distance in metres to the speaker. Omit for a deep field of focus. */
+  focus?: number;
   /** false: no cinematic bars (trailer mode, systems/trailer.ts) */
   letterbox?: boolean;
 }
@@ -111,26 +115,29 @@ export class CameraRig {
   /** shoulder offset to the right, metres */
   shoulder = 0;
   autoFollow = true;
+  /** While unset, honour the old single follow preference on upgraded saves. */
+  combatFollow?: boolean;
+  get framesCombat() { return this.combatFollow ?? this.autoFollow; }
   /** true when the last manual look happened this frame */
   steering = false;
-  /**
-   * Movement latch. While the camera turns itself through a large angle (swinging behind a fleeing
-   * player, coming back round to a fight) a held stick keeps its world direction, so the hero does
-   * not curl round with the lens. `anchor` is where the thumb was when the turn began (as the
-   * camera-relative heading it asks for, 0 = away from the lens, positive to the left), and
-   * `moveOff` is how far the frame has been turned against the camera for a thumb resting there.
-   * Either side of the anchor the correction fades out, reaching nothing where the thumb crosses
-   * the stick's horizontal, so steering left and right always turns the hero left and right and
-   * the plain camera-relative stick is never more than a quarter turn of the thumb away.
-   */
-  private moveOff = 0; private anchor: number | null = null; private effOff = 0;
-  private stickPsi: number | null = null; private latchU = 0;
+  /** One continuous stick drag or chord of movement keys has one basis.
+   * Only player look rotates that basis. Camera assist can turn the lens
+   * a little within it. Releasing the stick adopts the new view. */
+  private moveOff = 0;
+  private held = false;
+  private turnLeft = 0;
+  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number } | null = null;
   /** yaw the move stick is read against */
-  get moveYaw() { return this.yaw + this.effOff; }
+  get moveYaw() { return this.yaw + this.moveOff; }
   /** true while coming round to a target from far off-screen */
   private reframe = false;
   /** Lateral separation in melee, in fractions of the half-width at the hero. */
   private meleeFrame = 0;
+  private flankRoom = 0;
+  private campTurn = false;
+  private readonly campView = new THREE.Quaternion();
+  private viewReady = false;
+  private turnT = 0;
   /** large-target framing: weight, and the solved pivot lift, pitch, pull-back and field of view */
   private bigK = 0; private bigLift = 0; private bigPitch = 0; private bigDist = 1; private bigFov = 0;
   /** how far back the lens could go from the pivot along the orbit line, measured while a large target is framed */
@@ -186,7 +193,7 @@ export class CameraRig {
   setStance(s: 'melee' | 'shooter') {
     if (s === this.stance) return;
     this.stance = s;
-    this.anchor = null; this.moveOff = 0; this.effOff = 0; this.reframe = false;
+    this.reframe = false;
     // the orbit looks down at the hero; a gun looks along the ground: ease the pitch level once
     if (s === 'shooter') this.shPitchT = 0.45;
   }
@@ -231,7 +238,45 @@ export class CameraRig {
   kick(pitch: number, yaw = 0) { this.kickPitch += pitch; this.kickYaw += yaw; }
   punch(fov: number) { this.fovPunch += fov; }
   /** Snap behind a heading immediately (in first person: look along it). */
-  snap(yaw: number, pitch = 0.2) { this.yaw = yaw; this.pitch = pitch; this.inited = false; this.fpInit = false; }
+  snap(yaw: number, pitch = 0.2) {
+    this.yaw = yaw; this.pitch = pitch; this.inited = false; this.fpInit = false;
+    this.recovery = null;
+    this.held = false; this.moveOff = this.meleeFrame = this.flankRoom = 0;
+    this.viewReady = false; this.turnT = 0;
+    this.frameTurn = this.coverFov = 0;
+    this.coverBlend = this.coverHold = this.crampT = this.crampHold = this.crampRest = this.crampDist = this.clutT = 0;
+  }
+  /** A deliberate, one-shot look. When exploring, try the hero's heading
+   * first, then nearby headings that have both a clear view and room for
+   * the camera. In a duel the selected robot gives the bearing instead. */
+  recenter(focus: THREE.Vector3, heading: number, target: THREE.Vector3 | null, still = false) {
+    if (this.cine) return;
+    const eyes = this.fp || this.stance === 'shooter';
+    let yaw = heading + Math.PI, pitch = eyes ? .035 : .22;
+    if (target && target.distanceToSquared(focus) > .09) {
+      const x = focus.x - target.x, z = focus.z - target.z;
+      yaw = Math.atan2(x,z);
+      const slope = Math.atan2(focus.y - target.y, Math.max(1,Math.hypot(x,z)));
+      pitch = eyes ? clamp(slope,-.8,.85) : clamp(.28 + slope*.65,-.18,.65);
+    } else {
+      let best = -Infinity;
+      for (let i=0;i<16;i++) {
+        const offset = (i%2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/8;
+        const a = heading + offset;
+        _v.set(Math.sin(a),0,Math.cos(a));
+        const clear = this.room(focus,_v,5,.25) ?? 5;
+        _v.negate(); _v.y = .26; _v.normalize();
+        const back = eyes ? 3 : this.room(focus,_v,3,LENS_R) ?? 3;
+        const score = clear + .8*back - .83*Math.abs(offset);
+        if (score > best) { best=score; yaw=a+Math.PI; }
+        if (!i && clear===5 && back===3) break;
+      }
+    }
+    const turn = angleDiff(this.yaw,yaw);
+    this.recovery = { yaw:this.yaw, turn, pitch:this.pitch, tilt:pitch-this.pitch, t:0,
+      duration:still ? 0 : .18 + .09*Math.abs(turn) };
+    this.crampHold = this.crampT = this.coverHold = this.frameTurn = this.shPitchT = 0;
+  }
   /**
    * Change view. Only systems/view.ts calls this. `instant` skips the quarter-second blend (a load,
    * a cutscene that owns the picture anyway).
@@ -241,7 +286,7 @@ export class CameraRig {
     this.view = v;
     // the orbit looks down at the hero; the eyes look a little higher for the same aim
     this.pitch = v === 'first' ? clamp(this.pitch - 0.1, FP_UP, FP_DOWN) : clamp(this.pitch + 0.1, -0.62, 1.25);
-    this.anchor = null; this.moveOff = 0; this.effOff = 0; this.reframe = false;
+    this.reframe = false;
     this.inited = false; this.fpInit = false;
     if (instant) this.fpK = v === 'first' ? 1 : 0;
   }
@@ -251,28 +296,14 @@ export class CameraRig {
   endCine() { this.cine = null; }
 
   /** forward vector on the ground plane for camera-relative movement */
-  forward(out: THREE.Vector3) { const y = this.yaw + this.effOff; return out.set(-Math.sin(y), 0, -Math.cos(y)); }
+  forward(out: THREE.Vector3) { const y = this.moveYaw; return out.set(-Math.sin(y), 0, -Math.cos(y)); }
   /** where the lens points on the ground plane (differs from `forward` only while the stick is latched) */
   viewForward(out: THREE.Vector3) { return out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); }
 
   /** Where the move stick points this frame (x right, y forward). Call before anything reads `forward`. */
   setStick(x: number, y: number) {
-    if (Math.hypot(x, y) < 0.1) { this.stickPsi = null; this.anchor = null; this.moveOff = 0; this.effOff = 0; return; }
-    const psi = (this.stickPsi = Math.atan2(-x, y));
-    this.effOff = this.anchor === null ? 0 : this.latchOffset(psi);
-  }
-  private latchOffset(psi: number): number {
-    const a0 = this.anchor!, H = Math.PI / 2, W = 0.6;
-    // either side of the anchor, the stick angle at which the mapping is plain camera-relative again
-    let lo: number, hi: number;
-    if (Math.abs(a0) <= H) { hi = Math.max(H, a0 + W); lo = Math.min(-H, a0 - W); }
-    else if (a0 > 0) { lo = Math.min(H, a0 - W); hi = Math.max(3 * H, a0 + W); }
-    else { hi = Math.max(-H, a0 + W); lo = Math.min(-3 * H, a0 - W); }
-    const p = a0 + angleDiff(a0, psi);
-    if (p >= hi || p <= lo) { this.anchor = null; this.moveOff = 0; this.latchU = 0; return 0; }
-    const m = p >= a0 ? hi : lo, u = (this.latchU = (p - a0) / (m - a0));
-    const held = wrapAngle(a0 + this.moveOff);
-    return wrapAngle(held + angleDiff(held, wrapAngle(m)) * u - psi);
+    this.held = Math.hypot(x,y) >= .1;
+    if (!this.held) this.moveOff = 0;
   }
 
   /**
@@ -299,17 +330,235 @@ export class CameraRig {
   private crampDist = 0; private readonly crampAt = new THREE.Vector3();
   /** how much of the picture is wall right now (clutter), measured a few times a second */
   private clutNow = 0; private clutT = 0;
-  private cramped(pivot: THREE.Vector3, focus: THREE.Vector3, free: number, aim: boolean, sh: number, dt: number) {
-    if (this.cine || sh > 0.05 || this.fpK > 0.05 || this.idleLook < 0.8 || this.distWant < CRAMP + 0.3) { this.crampT = 0; this.crampHold = 0; this.crampRest = 0; this.crampDist = 0; return; }
+  private fightBlock = 0;
+  private coverFov = 0;
+  private coverBlend = 0; private coverHold = 0;
+  private readonly coverLens = new THREE.Vector3();
+  private readonly coverLook = new THREE.Vector3();
+  /**
+   * A short boom can put the entire hero inside the near fade. In a slit
+   * between two walls a yaw swing won't help. Try lifting on the current
+   * bearing, starting at the body (the offset melee pivot may be on a rail).
+   * Also try this when low cover hides the fighter on the far side.
+   * Keep this separate from input pitch so clearing cover restores the shot.
+   */
+  private overCover(focus: THREE.Vector3, pivot: THREE.Vector3, aim: THREE.Vector3 | null, height: number, dt: number) {
+    const lens = this.cam.position;
+    // Keep the wide shot through a roll past the opponent. Narrowing
+    // while the lens is still returning cuts the fighter off at the edge.
+    if (this.coverBlend < .05 || !aim || height < 2.4 || height >= 5 || this.idleLook < .35) this.coverFov = 0;
+    if (this.cine || this.fpK > .01 || this.shK > .01 || this.stance === 'shooter' || this.shoulder > .1) {
+      this.coverFov = this.coverBlend = this.coverHold = 0;
+      return false;
+    }
+    const trapped = lens.distanceToSquared(focus) < 4 || lens.distanceToSquared(pivot) < 1.65 ** 2;
+    const tall = trapped && height >= 2.4 && height < 5;
+    const ranged = tall && aim && focus.distanceToSquared(aim) > 7 ** 2;
+    const fight = aim && (height < 3 || tall) && this.idleLook > .35 && focus.distanceToSquared(aim) < (ranged ? 18 : 10) ** 2
+      && Math.abs(angleDiff(this.yaw, Math.atan2(focus.x - aim.x, focus.z - aim.z))) < (tall ? 1.15 : .7) ? aim : null;
+    let obscured = false;
+    if (fight && this.fightBlock >= .48) {
+      // An off-screen opponent also scores as blocked. Let the normal
+      // framing bring them round unless there is actual cover in the way.
+      _v.subVectors(fight, lens); _v.y += height * .56;
+      const len = _v.length();
+      if (len > .3) obscured = this.room(lens, _v.divideScalar(len), len - .15, .04) !== null;
+    }
+    let found = false;
+    const previous = fight && (tall ? this.coverBlend > .5 : this.coverHold > 0 && !trapped);
+    if (previous) { _prevLens.copy(this.coverLens); _prevLook.copy(this.coverLook); }
+    if (trapped || obscured) {
+      const reach = fight ? clamp(Math.max(this.distWant * 1.35, focus.distanceTo(fight) * 1.9), 5, ranged ? 15 : 11)
+        : Math.min(this.distWant, 4);
+      let best = trapped ? Infinity : this.fightBlock - .14;
+      for (const pitch of [.68, .98, 1.23, 1.43, 1.56, Math.PI / 2, 1.72, 1.82]) {
+        const overhead = pitch === Math.PI / 2;
+        // A deep gate lintel caps the vertical shot. For a ranged duel
+        // try rising just forward of it while still looking downrange.
+        if (pitch > Math.PI / 2 && !ranged) break;
+        if (overhead && fight && ranged) continue;
+        if (overhead && (!fight || tall)) break;
+        const c = Math.cos(pitch);
+        _pv.set(Math.sin(this.yaw) * c, Math.sin(pitch), Math.cos(this.yaw) * c);
+        if (overhead && fight) {
+          // A mite pressed against the far face of a drop is only visible
+          // from over the box. Keep a small setback along the player's yaw.
+          _t.subVectors(fight, focus); _t.y = 0;
+          _t.multiplyScalar(Math.min(.56, reach * .32 / Math.max(.1, _t.length())));
+          _pv.set(.12 * Math.sin(this.yaw), reach, .12 * Math.cos(this.yaw)).add(_t).normalize();
+        }
+        let room = this.room(focus, _pv, reach, .14);
+        // The capsule can be flush with decorative stonework. Test the
+        // centre line when the ball already overlaps at the origin.
+        if (room !== null && room < 2.15 && trapped) {
+          const ray = this.physics.raycast(focus, _pv, reach, RAY_WORLD);
+          room = Math.min(ray?.dist ?? reach, this.occ?.sweep(focus, _pv, reach, 0) ?? reach);
+        }
+        const d = room === null ? reach : room - .2;
+        if (d < 1.95 || (overhead && d < reach - .25)) continue;
+        _pl.copy(focus).addScaledVector(_pv, d);
+        _v.copy(focus);
+        if (pitch > Math.PI / 2 && fight) {
+          if (d < reach - .25) continue;
+          // Bisect the two sight lines from the clear lens. Aim a little
+          // above the chest to leave the health strip above the boss.
+          _t.subVectors(fight, _pl); _t.y += height * .72;
+          _v.sub(_pl).normalize().add(_t.normalize()).normalize().multiplyScalar(d).add(_pl);
+        } else if (tall && fight) {
+          // A closed boss door can leave only a vertical strip above
+          // the player. Tip this elevated shot toward the opponent so
+          // Rook stays in the lower third and the wind-up is visible.
+          _t.subVectors(fight, focus); _t.y = 0;
+          const gap = _t.length();
+          // Keep the bearing through a dodge, even directly under the boss.
+          const turn = gap > .1 ? angleDiff(this.yaw, Math.atan2(-_t.x, -_t.z)) : 0;
+          const yaw = this.yaw + turn * smooth(.5, 2, gap);
+          const tilt = Math.min(.38 * this.cam.fov * Math.PI / 180, Math.max(.32, Math.atan2(gap, d) * .58));
+          _v.addScaledVector(_t.set(-Math.sin(yaw), 0, -Math.cos(yaw)), Math.tan(tilt) * d);
+        } else if (overhead) _v.add(_t);
+        else if (fight) {
+          // Split the extra vertical angle between the two combatants.
+          _t.subVectors(fight, focus); _t.y += height * .56;
+          _v.addScaledVector(_t, Math.min(.49, d * .25 / Math.max(.1, _t.length())));
+        }
+        const lost = fight ? this.blockedFighter(_pl, _v, fight, height, pitch > Math.PI / 2 ? 86 : this.cam.fov) : 0;
+        // Prefer headroom under the lintel, then return to a shallower
+        // angle as soon as the player has space to roll away.
+        const roomCost = tall ? Math.max(0, 3.8 - d) * .18 : .25 * (1 - d / reach);
+        const score = lost + .12 * pitch + roomCost;
+        if (score >= best) continue;
+        best = score; found = true;
+        this.coverLens.copy(_pl).sub(focus); this.coverLook.copy(_v).sub(focus);
+        if (!lost && d >= reach - .2) break;
+      }
+      // Under a projecting lintel the only open line can be along
+      // the passage, below the normal pivot. Try the nearest exit first.
+      if (trapped && !found) {
+        for (let i = 0; i <= 12; i++) {
+          const yaw = this.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12;
+          _pv.set(Math.sin(yaw), .12, Math.cos(yaw)).normalize();
+          const room = this.room(focus, _pv, 3.4, .08);
+          const d = room === null ? 3.4 : room - .2;
+          if (d < 1.85) continue;
+          this.coverLens.copy(_pv).multiplyScalar(d);
+          this.coverLook.set(0, 0, 0);
+          found = true;
+          break;
+        }
+      }
+    }
+    // The normal lens crops the fighter off the top of a steep shot.
+    if (tall && fight && found) this.coverFov = Math.max(this.coverFov, 86 * smooth(.8, .95, this.coverLens.y / this.coverLens.length()));
+    // A guard weaving past a crate corner alternates between clear and
+    // hidden. Ease between good angles and let brief gaps pass.
+    if (previous && found) {
+      const keep = Math.exp(-10 * dt);
+      _v.copy(this.coverLens).lerp(_prevLens, keep);
+      const len = _v.length();
+      if (len > 1.95 && this.room(focus, _v.divideScalar(len), len, .1) === null) {
+        this.coverLens.copy(_v).multiplyScalar(len); this.coverLook.lerp(_prevLook, keep);
+      }
+    }
+    this.coverHold = !fight || trapped ? 0 : found ? .32 : Math.max(0, this.coverHold - dt);
+    const active = found || this.coverHold > 0;
+    this.coverBlend = trapped && found ? 1 : damp(this.coverBlend, active ? 1 : 0, active ? 12 : 7, dt);
+    if (this.coverBlend < .01) { this.coverBlend = 0; return false; }
+    _pl.copy(focus).add(this.coverLens);
+    _v.copy(lens).lerp(_pl, this.coverBlend).sub(focus);
+    const len = _v.length();
+    if (len < 1.4) return false;
+    _v.divideScalar(len);
+    // Don't blend through a corner on the way back to the orbit.
+    if ((this.room(focus, _v, len, .04) ?? len) < len - .05) {
+      if (!found) { this.coverBlend = 0; return false; }
+      this.coverBlend = 1;
+    }
+    lens.lerp(_pl, this.coverBlend);
+    pivot.lerp(_v.copy(focus).add(this.coverLook), this.coverBlend);
+    return true;
+  }
+  private frameTurn = 0;
+  /** A flanking attacker can cross the narrow edge of a phone before the
+   * orbit catches up. From the final, collided lens, turn the shot just
+   * enough to share the view. Keep stick orientation and lens position. */
+  private shareFrame(dt: number, focus: THREE.Vector3, look: THREE.Vector3, aim: THREE.Vector3 | null, height: number, danger: boolean) {
+    if (this.cam.aspect >= 1 || height > 5 || this.idleLook < .35 || this.cine || this.fpK > .01 || this.shK > .01 || this.stance === 'shooter') {
+      this.frameTurn = 0;
+      return;
+    }
+    if (!aim && !this.frameTurn) return;
+    const lens = this.cam.position;
+    _cf.subVectors(look, lens);
+    const depth = _cf.length();
+    if (depth < .1 || Math.abs(_cf.y) > .94 * depth) { this.frameTurn = 0; return; }
+    _cf.divideScalar(depth);
+    _cr.crossVectors(_cf, _up).normalize();
+    const wide = Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect;
+    _cd.subVectors(focus, lens);
+    const heroDepth = _cd.dot(_cf);
+    if (heroDepth < 1) { this.frameTurn = 0; return; }
+    const hero = Math.atan2(_cd.dot(_cr), heroDepth);
+    const margin = Math.atan(.8 * wide);
+    let want = 0;
+    if (aim) {
+      _cd.subVectors(aim, lens); _cd.y += height * .56;
+      const angle = Math.atan2(_cd.dot(_cr), _cd.dot(_cf));
+      want = angle - clamp(angle, -margin, margin);
+    }
+    // A newly selected swing needs the edge immediately. Ease a chase
+    // into view and release the offset as the main orbit turns.
+    const turn = damp(this.frameTurn, want, 36, dt);
+    const edge = Math.atan(.92 * wide) - margin;
+    const eased = danger ? clamp(turn, want - edge, want + edge) : turn;
+    const next = clamp(eased, hero - margin, hero + margin);
+    this.frameTurn = this.campTurn && this.viewReady ? clamp(next,this.frameTurn-1.05*dt,this.frameTurn+1.05*dt) : next;
+    if (Math.abs(this.frameTurn) < .0005) this.frameTurn = 0;
+    else look.addScaledVector(_cr, depth * Math.tan(this.frameTurn));
+  }
+
+  /**
+   * Score the shot at the lens the collision sweep actually permits. Missing
+   * the chest costs more than missing the feet. Sample two shoulders as well
+   * so a narrow rail and a wall across an entire wind-up are different.
+   */
+  private blockedFighter(lens: THREE.Vector3, pivot: THREE.Vector3, aim: THREE.Vector3, height: number, fov = this.cam.fov) {
+    _cf.subVectors(pivot, lens).normalize();
+    _cr.crossVectors(_cf, _up).normalize(); _cu.crossVectors(_cr, _cf);
+    const tan = Math.tan(fov * Math.PI / 360), wide = tan * this.cam.aspect;
+    let lost = 0;
+    for (let i = 0; i < 5; i++) {
+      const y = i === 0 ? .56 : i === 1 ? .88 : i === 2 ? .14 : .63;
+      _cd.subVectors(aim, lens); _cd.y += height * y;
+      if (i > 2) _cd.addScaledVector(_cr, (i === 3 ? -1 : 1) * height * (height > 7 ? .33 : .22));
+      const z = _cd.dot(_cf), px = _cd.dot(_cr) / (z * wide), py = _cd.dot(_cu) / (z * tan);
+      const value = i === 0 ? .36 : .16;
+      if (z <= 0 || Math.abs(px) > .92 || py > .57 || py < -.69) { lost += value; continue; }
+      const len = _cd.length();
+      if (len <= .2) continue;
+      _cd.multiplyScalar(1 / len);
+      if (this.physics.raycast(lens, _cd, len - .14, RAY_WORLD) || this.occ?.wall(lens, _cd, len - .14) != null) lost += value;
+    }
+    return lost;
+  }
+  private cramped(pivot: THREE.Vector3, focus: THREE.Vector3, free: number, aim: THREE.Vector3 | null, height: number, sh: number, dt: number) {
+    if (this.cine || sh > 0.05 || this.fpK > 0.05 || this.idleLook < 1 || this.distWant < CRAMP + 0.3 ||
+        this.held || !(aim ? this.framesCombat : this.autoFollow)) {
+      this.crampT = this.crampHold = this.crampRest = this.crampDist = 0; return;
+    }
     if (this.crampDist > 0 && this.crampAt.distanceTo(focus) > CRAMP_WALK) this.crampDist = 0;
     this.crampHold -= dt; this.crampRest -= dt;
     if (this.crampHold > 0) {
-      this.autoYaw(this.crampYaw, 2.4, dt, true);
+      // Clearing a lone post should not spin the route out of view.
+      const gap = Math.abs(angleDiff(this.yaw,this.crampYaw));
+      this.autoYaw(this.crampYaw, aim ? 5 : Math.min(2.4, 2.18/Math.max(gap,.01)), dt);
       if (!aim) this.pitch = damp(this.pitch, this.crampPitch, 2.2, dt);
       return;
     }
-    this.crampT = free < CRAMP || this.clutNow > CLUTTER ? this.crampT + dt : 0;
-    if (this.crampT < 0.3) return;
+    // The side of a rising walkway can fill the lower corner while the
+    // boom is fully extended. Don't swing across the slope mid-stride.
+    const climbing = !aim && focus.y - this.smoothT.y > .06 && free > this.distWant * .85;
+    this.crampT = free < CRAMP || (!climbing && this.clutNow > CLUTTER) || (aim && this.fightBlock > .47) ? this.crampT + dt : 0;
+    if (this.crampT < (aim ? .16 : .3)) return;
     this.crampT = 0;
     // lower is better: a lens with no room is worse than any with room; then the share of wall in its picture,
     // and a little for room given up and for the size of the turn
@@ -317,7 +566,8 @@ export class CameraRig {
       const d = Math.min(cap, this.probe(pivot, focus, yaw, pitch));
       if (d < CRAMP) return 2 - d / CRAMP;
       _pl.copy(pivot).addScaledVector(_pv, d);
-      return 0.9 * this.clutter(_pl, pivot, 4, 6) + 0.1 * (1 - d / this.distWant);
+      const obstruction = aim ? this.blockedFighter(_pl, pivot, aim, height) : 0;
+      return 1.2 * obstruction + 0.9 * this.clutter(_pl, pivot, 4, 6) + 0.1 * (1 - d / this.distWant);
     };
     const now = score(this.yaw, this.pitch, this.crampDist || Infinity);
     let best = now, bestYaw = this.yaw, bestPitch = this.pitch, bestDist = 0;
@@ -340,7 +590,7 @@ export class CameraRig {
     }
     if (best >= now) return;
     if (bestDist) { this.crampDist = bestDist; this.crampAt.copy(focus); return; }
-    this.crampYaw = bestYaw; this.crampPitch = bestPitch; this.crampHold = 1.4; this.crampRest = 3; this.crampDist = 0;
+    this.crampYaw = bestYaw; this.crampPitch = bestPitch; this.crampHold = aim ? .55 : 1.4; this.crampRest = 3; this.crampDist = 0;
   }
 
   /**
@@ -398,13 +648,67 @@ export class CameraRig {
     return hit / (rows * cols);
   }
 
-  /** Turn toward a yaw by itself; with `latch`, a held stick keeps its world direction through the turn. */
-  private autoYaw(want: number, rate: number, dt: number, latch: boolean) {
-    const before = this.yaw;
-    this.yaw = dampAngle(this.yaw, want, rate, dt);
-    if (!latch || this.stickPsi === null) return;
-    if (this.anchor === null) { this.anchor = this.stickPsi; this.moveOff = 0; this.latchU = 0; }
-    this.moveOff = clamp(this.moveOff - (this.yaw - before) / Math.max(0.25, 1 - this.latchU), -4.5, 4.5);
+  /** Movement, a changing target and clearing a post share one turn
+   * budget. A held direction always stays in the front half of the view. */
+  private autoYaw(want: number, rate: number, dt: number) {
+    const delta = angleDiff(this.yaw, want) * (1 - Math.exp(-rate*dt));
+    let step = clamp(delta, -this.turnLeft, this.turnLeft);
+    if (this.held) {
+      // A requested recenter can put the held direction behind the lens.
+      // Continue to allow a return toward it without jumping to the cap.
+      const limit = Math.max(.62,Math.abs(this.moveOff));
+      step = clamp(step,this.moveOff-limit,this.moveOff+limit);
+      this.moveOff -= step;
+    }
+    this.turnLeft -= Math.abs(step);
+    this.yaw += step;
+  }
+
+  /** Cover can force an instant change of boom, even with a gentle orbit.
+   * Advance the view along an arc around the hero so the hero keeps their
+   * screen position. Shorten the arc at walls. An obstructed arc yields
+   * immediately to the collision solver. Manual look is always direct. */
+  private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number) {
+    const cam=this.cam, q=cam.quaternion;
+    const eligible = !this.cine && this.cineBlend<.002 &&
+      this.fpK<.01 && this.shK<.01 && !this.fp && this.stance==='melee';
+    const step = (this.campTurn ? 2.55 : 3.1)*dt;
+    if (this.viewReady && eligible && this.steering) {
+      // Apply the player's gesture directly to the last visible view.
+      // Starting a drag must not jump to an unfinished automatic turn.
+      this.campView.premultiply(_fq.setFromAxisAngle(_up,lookX));
+      this.campView.multiply(_fq.setFromEuler(_fe.set(-pitchDelta,0,0,'YXZ')));
+    }
+    if (this.viewReady && eligible && this.campView.angleTo(q)>step) {
+      _fq.copy(q).invert();
+      _cd.subVectors(cam.position,focus).applyQuaternion(_fq);
+      this.campView.rotateTowards(q,step);
+      const length = _cd.length();
+      if (length>CRAMP) {
+        // A wall can close faster than the smoothed arc can rise. Find
+        // the least extra turn that keeps a full body clear of the lens.
+        // If none fits, keep the collision solver's elevated view.
+        _cd.divideScalar(length);
+        let lo=0, hi=1;
+        for(let i=0;i<5;i++) {
+          const t=i ? (lo+hi)*.5 : 0;
+          _orbitProbe.copy(this.campView).slerp(q,t);
+          _cf.copy(_cd).applyQuaternion(_orbitProbe);
+          const room=this.room(focus,_cf,length,LENS_R);
+          const distance=room===null ? length : Math.min(length,room-.03);
+          if(distance<Math.min(1.85,length)) { lo=t; continue; }
+          hi=t;
+          _prevLens.copy(_cf).multiplyScalar(distance);
+          if(!i) break;
+        }
+        if(hi<1) {
+          cam.position.copy(focus).add(_prevLens);
+          q.copy(this.campView.slerp(q,hi));
+        }
+      }
+    }
+    this.campView.copy(q);
+    this.viewReady=eligible;
   }
 
   /**
@@ -457,11 +761,16 @@ export class CameraRig {
 
   update(dt: number, focus: THREE.Vector3, opts: {
     lookX: number; lookY: number; zoom: number; moveHeading: number | null; speed: number;
+    lookHeld?: boolean;
     /** feet of the target to keep framed: pass it only while the player is engaged with it */
     aimTarget?: THREE.Vector3 | null;
     /** height of that target's top above its feet; tall ones get the large-target framing */
     aimHeight?: number;
+    danger?: boolean;
     meleeDuel?: boolean;
+    /** Outdoor camp assist. The preferred shoulder looks along the bank. */
+    openSide?: number;
+    campFight?: boolean;
     /** 0..1: the player is running from the fight, so swing behind the direction of travel */
     flee?: number;
     /** a finger or key is holding the move input, so a large automatic turn may latch its direction */
@@ -486,13 +795,28 @@ export class CameraRig {
     this.fpK = first ? (this.fpK > 0.995 ? 1 : damp(this.fpK, 1, rate, dt)) : this.fpK < 0.005 ? 0 : damp(this.fpK, 0, rate, dt);
     const shooter = this.stance === 'shooter';
     this.shK = shooter ? (this.shK > 0.995 ? 1 : damp(this.shK, 1, 9, dt)) : this.shK < 0.005 ? 0 : damp(this.shK, 0, 9, dt);
-    this.steering = Math.abs(opts.lookX) + Math.abs(opts.lookY) > 0.0005;
+    this.steering = !!opts.lookHeld || Math.abs(opts.lookX) + Math.abs(opts.lookY) > 0.0005;
     if (this.steering) this.idleLook = 0; else this.idleLook += dt;
+    if (this.steering || this.cine) this.recovery = null;
+    if (this.recovery) {
+      const m = this.recovery;
+      m.t += dt;
+      const k = m.duration > 0 ? smooth(0,m.duration,m.t) : 1;
+      const y = m.yaw + m.turn*k;
+      if (this.held) this.moveOff -= y - this.yaw;
+      this.yaw = y; this.pitch = m.pitch + m.tilt*k;
+      this.viewReady = false; this.idleLook = 0;
+      if (k >= 1) this.recovery = null;
+    }
+    const inputPitch = this.pitch;
     this.yaw += opts.lookX;
     this.pitch = first ? clamp(this.pitch - opts.lookY, FP_UP, FP_DOWN) : shooter ? clamp(this.pitch - opts.lookY, SH_UP, SH_DOWN) : clamp(this.pitch - opts.lookY, -0.62, 1.25);
     if (!first && !shooter) this.zoom = clamp(this.zoom + opts.zoom, 0.55, 1.7);
     // a gun is carried level: coming into the stance, a pitch that looked down at the hero eases up once
-    if (this.shPitchT > 0) { this.shPitchT -= dt; if (shooter && !this.steering) this.pitch = damp(this.pitch, Math.min(this.pitch, 0.05), 7, dt); }
+    if (this.shPitchT > 0) {
+      this.shPitchT = this.steering ? 0 : this.shPitchT - dt;
+      if (shooter && !this.steering && this.autoFollow) this.pitch = damp(this.pitch, Math.min(this.pitch, 0.05), 7, dt);
+    }
     // first person on a ride: the view drifts round to the heading once the player stops steering
     if (first && opts.fp!.heading !== null && this.autoFollow && this.idleLook > 0.7 && opts.speed > 1.5) {
       this.yaw = dampAngle(this.yaw, opts.fp!.heading + Math.PI, 1.5 * Math.min(1, opts.speed / 6), dt);
@@ -501,48 +825,70 @@ export class CameraRig {
     // first person and the shooter stance never turn the view by themselves: no target framing, no
     // swing behind a retreat, no follow assist. The crosshair is the player's alone.
     const own = first || shooter;
-    const aim = own ? null : opts.aimTarget ?? null, flee = aim || own ? 0 : opts.flee ?? 0;
+    const aim = own || !this.framesCombat ? null : opts.aimTarget ?? null;
+    const flee = aim || own || !this.framesCombat ? 0 : opts.flee ?? 0;
+    this.turnT = own || this.cine ? 0 : (opts.campFight || (aim && (opts.aimHeight ?? 1)<5))
+      ? .6 : Math.max(0,this.turnT-dt);
+    this.campTurn = this.turnT>0;
+    this.turnLeft = (this.held ? 1.22 : this.campTurn ? 1.94 : 2.6) * dt;
     const moving = !own && opts.moveHeading !== null && opts.speed > 1.5;
-    // A latched turn is only for a thumb pulled back toward the lens: that is the one case plain
-    // camera-relative control cannot follow (the heading would chase the camera for ever), and it
-    // keeps the upper half of the stick meaning exactly what it always has.
-    const latch = !!opts.latch && this.stickPsi !== null && (this.anchor !== null || Math.abs(this.stickPsi) > 1.75);
-    if (flee > 0 && latch && this.autoFollow && this.idleLook > 0.5 && moving) {
-      // running from a fight toward the camera: come all the way round behind the direction of travel
-      this.autoYaw(opts.moveHeading! + Math.PI, 3.6 * flee, dt, true);
-      this.pitch = damp(this.pitch, 0.2, 0.5, dt);
-    } else if (this.autoFollow && this.idleLook > 1.1 && moving) {
-      // follow assist: after a moment without steering, drift behind the direction of travel.
-      // Not while a target is framed: the two pulled the yaw opposite ways. Not for a moment after a cramped
-      // lens has swung clear of a wall either, or it would walk straight back into it.
-      if (!aim && this.crampRest <= 0) {
-        const want = opts.moveHeading! + Math.PI; // camera sits behind the heading
-        const d = angleDiff(this.yaw, want);
-        // do not fight the player when they run toward the camera
-        if (Math.abs(d) < 2.5) this.yaw = dampAngle(this.yaw, want, 0.9 * Math.min(1, opts.speed / 6), dt);
-      }
+    if (this.autoFollow && this.idleLook > 1.1 && moving && !aim && !this.cine) {
+      // Let a held diagonal settle. Pure strafing and backing out of an
+      // attack must never turn into a U-turn across the same hazard.
+      const want = opts.moveHeading! + Math.PI;
+      const d = Math.abs(angleDiff(this.yaw,want));
+      if (this.crampRest <= 0 && d > .05 && d < 1.18)
+        this.autoYaw(want,(flee ? 1.6 : .9)*Math.min(1,opts.speed/6),dt);
       if (this.bigK < 0.05) this.pitch = damp(this.pitch, 0.2, 0.5, dt);
     }
+    // A tall opponent entirely downhill needs slope tracking too. The
+    // headroom solver assumes the opponent's head is above our feet.
+    const targetHeight = opts.aimHeight ?? 1;
+    const openSide = this.framesCombat && this.idleLook > .8 ? opts.openSide ?? 0 : 0;
+    const meleeSide = openSide || this.side;
+    const downhill = aim && targetHeight >= 2.8 && aim.y + targetHeight < focus.y - 1;
     // soft target framing: nudge yaw so the engaged target stays on screen
-    if (aim && this.idleLook > 0.8) {
-      const want = Math.atan2(focus.x - aim.x, focus.z - aim.z);
+    if (aim && !this.cine && this.idleLook > (opts.danger ? .8 : 1.15) && this.crampHold <= 0) {
+      const height = targetHeight;
+      const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
+      // Break the line through Rook's shoulders. At sword range the target
+      // now lands beside Rook even when three robots share the fight.
+      const cant = height < 3 && opts.meleeDuel
+        ? (openSide ? Math.min(.82, (this.cam.aspect < 1 ? 1.7 : 3.3) / Math.max(1,gap))
+                    : Math.min(.39, .94 / Math.max(1,gap))) * meleeSide : 0;
+      const want = Math.atan2(focus.x - aim.x, focus.z - aim.z) + cant;
       const d = Math.abs(angleDiff(this.yaw, want));
       // a tall target must stay inside a narrow portrait frame; a small one may wander before the camera follows
-      const dead = lerp(0.45, 0.14, this.bigK);
+      const dead = opts.danger ? .095 : lerp(0.21, 0.1, this.bigK);
       if (d > 1.2) this.reframe = true; else if (d < dead) this.reframe = false;
-      if (d > dead) this.autoYaw(want, this.reframe ? 3.4 : 1.6, dt, this.reframe && latch);
+      if (d > dead && gap > .45) {
+        const rate = opts.danger ? 4.3 : this.reframe ? 3.3 : 2.5;
+        this.autoYaw(want, rate, dt);
+      }
+      if ((height < 2.8 || downhill) && this.bigK < .05 && gap > .45) {
+        const slope = Math.atan2(aim.y - focus.y + 1, Math.max(2, gap));
+        const desired = clamp(.36 - slope * .7, -.12, downhill ? .69 : .62);
+        this.pitch = downhill && !this.inited ? desired : damp(this.pitch, desired, downhill ? 6 : 2.8, dt);
+      }
     } else if (!aim) this.reframe = false;
 
     // large-target framing
     const cfg = this.shoulderCfg, sh = this.shK;
-    const baseDist = lerp(this.dist * this.zoom * (opts.distMul ?? 1), cfg.dist, sh);
+    // Leave a flanker-sized margin on a narrow phone. An attacker can
+    // cross from one side to the other faster than a comfortable turn.
+    const narrowFight = this.cam.aspect<.72 && this.campTurn && opts.meleeDuel && aim;
+    const smallDuel = narrowFight ? 1-smooth(2,2.8,targetHeight) : 0;
+    // The boom already eases out. Ease the return as well so the last
+    // kill or a weapon change never gives an abrupt push forward.
+    this.flankRoom = smallDuel > this.flankRoom ? smallDuel : damp(this.flankRoom,smallDuel,3.4,dt);
+    const baseDist = lerp(this.dist * this.zoom * (opts.distMul ?? 1) * (1+.19*this.flankRoom), cfg.dist, sh);
     let big = 0;
-    if (aim && opts.aimHeight && opts.aimHeight > 2.4 && !this.cine) {
+    if (aim && opts.aimHeight && opts.aimHeight > 2.4 && !downhill && !this.cine) {
       const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
       const need = this.solveBig(focus.y - 1, aim.y + opts.aimHeight, gap, baseDist, this.baseFov + (opts.fovExtra ?? 0), this.bigRoom);
       big = smooth(2.4, 3.4, opts.aimHeight) * Math.max(need, this.bigK > 0.5 ? 0.6 : 0);
     }
-    this.bigK = damp(this.bigK, big, big > this.bigK ? 2.2 : 1.4, dt);
+    this.bigK = damp(this.bigK, big, big > this.bigK ? 4 : 1.9, dt);
     if (this.bigK > 0.01 && big > 0 && this.idleLook > 0.8) this.pitch = damp(this.pitch, this.bigPitch, 2.6 * this.bigK, dt);
 
     // smoothed pivot
@@ -570,15 +916,15 @@ export class CameraRig {
       const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
       const bearing = Math.atan2(focus.x - aim.x, focus.z - aim.z);
       const inFront = 1 - smooth(0.38, 1.05, Math.abs(angleDiff(this.yaw, bearing)));
-      separation = inFront * (1 - smooth(14, 22, gap)) * (1 - this.bigK) * (this.cam.aspect < 1 ? 0.21 : 0.36);
+      separation = meleeSide * inFront * (1 - smooth(14, 22, gap)) * (1 - this.bigK) * (this.cam.aspect < 1 ? 0.33 : 0.36);
     }
-    this.meleeFrame = damp(this.meleeFrame, separation, separation > this.meleeFrame ? 3.6 : 5.2, dt);
-    if (sh > 0.001 || this.meleeFrame > 0.001) {
+    this.meleeFrame = damp(this.meleeFrame, separation, Math.abs(separation) > Math.abs(this.meleeFrame) ? 3.6 : 5.2, dt);
+    if (sh > 0.001 || Math.abs(this.meleeFrame) > 0.001) {
       const tanH = Math.tan((this.cam.fov * Math.PI) / 360) * this.cam.aspect;
       const depth = Math.max(0.6, this.distCur) * tanH;
       const shoulderOffset = Math.max(cfg.frac * depth, HERO_HALF + cfg.clear * depth);
-      const meleeOffset = Math.min(1.05, depth * this.meleeFrame) * (1 - this.fpK);
-      const off = this.side * lerp(meleeOffset, shoulderOffset, sh);
+      const meleeOffset = clamp(depth * this.meleeFrame,-1.05,1.05) * (1 - this.fpK);
+      const off = lerp(meleeOffset, this.side * shoulderOffset, sh);
       _v.set(Math.cos(this.yaw) * Math.sign(off), 0, -Math.sin(this.yaw) * Math.sign(off));
       const m = Math.abs(off);
       const room = this.room(pivot, _v, m, LENS_R * 0.8);
@@ -617,11 +963,11 @@ export class CameraRig {
     // framing a giant: how far back the lens could go along this line, for the next frame's solve
     if (this.bigK > 0.01 || big > 0) { const r = this.room(pivot, _dir, 40, LENS_R); this.bigRoom = r === null ? Infinity : r * cp; }
     // a cramped lens that came in past a post keeps to that distance, eased (cramped). Otherwise in at once
-    // (a wall is never seen through); out again over about a second, so a post or an edge the line brushes
+    // (a wall is never seen through); out again over 0.4s, so a post or an edge the line brushes
     // past does not pump the lens in and out
     if (this.crampDist > 0 && this.crampDist < maxD) { maxD = this.crampDist; this.distCur = damp(this.distCur, maxD, maxD < this.distCur ? 3 : 2.2, dt); }
     else if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
-    else this.distCur = damp(this.distCur, maxD, maxD - this.distCur > 1.5 ? 3 : 2.2, dt);
+    else this.distCur = damp(this.distCur, maxD, 7.5, dt);
     const cam = this.cam;
     cam.position.copy(pivot).addScaledVector(_dir, this.distCur);
     if (Math.abs(this.shoulder) > 0.01) {
@@ -658,12 +1004,25 @@ export class CameraRig {
     }
     // how much of the picture is wall, a few times a second while it could matter
     if (this.cine || sh > 0.05 || this.fpK > 0.05) { this.clutNow = 0; this.clutT = 0; }
-    else if ((this.clutT -= dt) <= 0) { this.clutT = 0.1; this.clutNow = this.clutter(cam.position, pivot); }
-    this.cramped(pivot, focus, free, !!aim, sh, dt);
+    else if ((this.clutT -= dt) <= 0) {
+      this.clutT = 0.1; this.clutNow = this.clutter(cam.position, pivot);
+      this.fightBlock = aim ? this.blockedFighter(cam.position, pivot, aim, opts.aimHeight ?? 1) : 0;
+    }
+    const lifted = this.overCover(focus, pivot, aim, opts.aimHeight ?? 1, dt);
+    // At rest in an alley, let the normal assist turn down the passage
+    // while the elevated view keeps the player visible through the turn.
+    const alley = !aim && !opts.latch && opts.speed < .3 && this.coverLens.y > 3.2;
+    // A hillside fills the lower frame when looking down. Don't turn
+    // away from a clear opponent just because the terrain scores as wall.
+    if ((lifted && !alley) || (downhill && free > CRAMP && this.fightBlock < .36))
+      this.crampT = this.crampHold = this.crampDist = 0;
+    else this.cramped(pivot, focus, free, aim, opts.aimHeight ?? 1, sh, dt);
 
     // look
     _v.copy(pivot);
+    this.shareFrame(dt, focus, _v, aim, opts.aimHeight ?? 1, !!opts.danger);
     cam.lookAt(_v);
+    this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0);
 
     // first person, blended over the orbit while the view switches
     if (this.fpK > 0 && opts.fp) {
@@ -725,13 +1084,13 @@ export class CameraRig {
 
     // fov
     this.fovPunch = damp(this.fovPunch, 0, 7, dt);
-    this.fovExtra = damp(this.fovExtra, opts.fovExtra ?? 0, 4, dt);
+    this.fovExtra = damp(this.fovExtra, (opts.fovExtra ?? 0) + (narrowFight ? 4+4*smallDuel : 0), 4, dt);
     if (!this.cine) {
       // aiming down sights narrows the view at the eyes by a factor (a scope a lot); over the shoulder it never aims
       const a = this.stance === 'shooter' ? this.ads : 0;
       fovTarget = lerp(this.baseFov, this.fpFovNow * lerp(1, this.adsZoom, a), this.fpK);
     }
-    const fov = fovTarget + this.fovExtra + this.fovPunch + (this.cine ? 0 : this.bigFov * this.bigK);
+    const fov = Math.max(this.coverFov, fovTarget + this.fovExtra + this.fovPunch + (this.cine ? 0 : this.bigFov * this.bigK));
     // at the eyes the hero's own arms and blade are a hand's breadth from the lens
     const orbitNear = lerp(FP_NEAR, 0.3, smooth(0.12,1.1,this.distCur));
     const near = lerp(orbitNear, FP_NEAR, this.eyeAmount);

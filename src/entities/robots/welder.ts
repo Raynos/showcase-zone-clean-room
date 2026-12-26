@@ -29,12 +29,13 @@ export function makeWelder(look: RobotLook): RobotRig {
   rig.socket('weak', torso, 0, 0.62, -0.42);   // the gas bottle on its back
   // broken: sat down on its heels, folded over at the waist, head hung, both arms dead at its sides
   rig.slump = (k, tm) => {
-    hips.position.y -= 0.3 * k; hips.rotation.z += 0.08 * k;
-    torso.rotation.x += 0.62 * k; torso.rotation.y += 0.2 * k;
+    hips.position.y -= 0.21 * k; hips.rotation.z += 0.08 * k;
+    torso.rotation.x += 0.25 * k; torso.rotation.y += 0.2 * k;
     head.rotation.x += (0.6 + Math.sin(tm * 2.1) * 0.04) * k; head.rotation.y += 0.3 * k;
-    armR.rotation.x = armR.rotation.x * (1 - k) + 0.25 * k; armL.rotation.x = armL.rotation.x * (1 - k) + 0.3 * k;
+    armR.rotation.x = armR.rotation.x * (1 - k) - 0.65 * k; armL.rotation.x = armL.rotation.x * (1 - k) - 0.48 * k;
     foreL.rotation.x *= 1 - k;
     flame.scale.multiplyScalar(1 - k * 0.98);
+    plant(legL,shinL,b.footL,0); plant(legR,shinR,b.footR,0);
   };
 
   rig.animate = (dt, pose) => {
@@ -56,6 +57,22 @@ export function makeWelder(look: RobotLook): RobotRig {
       tg.kL = Math.max(0, Math.cos(g)) * 0.75; tg.kR = Math.max(0, -Math.cos(g)) * 0.75;
       tg.hy = Math.abs(Math.cos(g)) * 0.05 - 0.03; tg.twist = s * 0.12; tg.roll = Math.cos(g) * 0.04; tg.lean = 0.38; tg.aR = -0.3 - s * 0.2; tg.aL = s * 0.45; tg.hyaw = pose.aimYaw * 0.6; tg.hp = -0.1;
       tg.el = 0.45 + s * 0.2; tg.claw = 0.1;
+    } else if (pose.cue === 'slam' && (a === 'windup' || a === 'attack2')) {
+      // Bring the torch down ON the damage tick. The claw counterbalances.
+      const lift = a === 'windup' ? ss(0,.48,t) : 1;
+      const fall = a === 'windup' ? ss(.59,.96,t) : 1;
+      const high = lift*(1-fall);
+      tg.hy = -.06*high-.29*fall; tg.hz = .12*fall;
+      tg.lean = .24-.41*high+.48*fall; tg.twist = -.26*high+.13*fall;
+      tg.aR = -2.28*high+.11*fall; tg.aRz = .22*high;
+      tg.aL = -.93*high+.39*fall; tg.el = .75*high; tg.claw = .65*high;
+      tg.fl = 1.16+high*.64-.79*fall; tg.hp = .2*high+.17*fall; tg.hyaw = 0;
+    } else if (pose.cue === 'lob' && (a === 'windup' || a === 'attack3')) {
+      const rise = a === 'windup' ? ss(.05,.75,t) : 1;
+      const kick = a === 'attack3' ? 1-ss(.05,1,t) : 0;
+      tg.aR = -1.12*rise-.34*kick; tg.lean = .25-.21*rise;
+      tg.aL = -.58*rise; tg.hp = -.37*rise; tg.el = .67; tg.hyaw = 0;
+      tg.fl = .45+rise*.62+kick*1.54; tg.hz = -.13*kick;
     } else if (a === 'windup') {
       tg.lean = 0.08 - t * 0.05; tg.aR = 0.7 + t * 0.2; tg.aRz = 0.25; tg.hp = 0.28; tg.hyaw = 0; tg.fl = 1.0 + t * 1.2 + Math.sin(tm * 40) * 0.2; tg.aL = -0.5; tg.aLz = -0.35; tg.hy = -0.05; tg.twist = -0.25;
       tg.el = 0.1 + t * 0.15; tg.claw = 0.45;
@@ -91,10 +108,11 @@ export function makeWelder(look: RobotLook): RobotRig {
       tg.lean = -0.12 + Math.sin(tm * 22) * 0.015; tg.aR = -0.5; tg.aRz = 1.0; tg.aL = -0.5; tg.aLz = -1.0; tg.hp = -0.45; tg.hyaw = 0; tg.fl = 2.6 + Math.sin(tm * 40) * 0.5; tg.spread = 1; tg.hy = 0.03;
       tg.el = 1.0; tg.claw = 0.85 + Math.sin(tm * 22) * 0.12;
     }
-    const c = rig.blend(tg, dt, a === 'attack2' ? 28 : 16);
-    all.rotation.x = c.fall * 1.42;
+    const hit = rig.impact;
+    const c = rig.blend(tg, dt, pose.cue === 'slam' || a === 'attack2' ? 32 : 16);
+    hit.tip(all,c.fall * 1.48);
     all.position.y = -c.sink * (1 - c.fall) + c.fall * 0.12;
-    hips.position.set(0, 0.95 + c.hy, c.hz);
+    hips.position.set(0, .95+c.hy-.105*hit.compress, c.hz);
     hips.rotation.z = c.roll;
     legL.rotation.set(-c.lL, 0, -c.spread * 0.12); legR.rotation.set(-c.lR, 0, c.spread * 0.12);
     legL.position.y = legR.position.y = 0;
@@ -104,12 +122,12 @@ export function makeWelder(look: RobotLook): RobotRig {
       plant(legL, shinL, b.footL, c.liftL);
       plant(legR, shinR, b.footR, c.liftR);
     }
-    torso.rotation.set(c.lean, c.twist, 0);
-    head.rotation.set(c.hp, c.hyaw, 0);
-    armR.rotation.set(c.aR, 0, -c.aRz); armL.rotation.set(c.aL, 0, -c.aLz);
-    foreL.rotation.x = -c.el;
+    torso.rotation.set(c.lean-.23*hit.spring, c.twist+.29*hit.snap, -.16*hit.snap);
+    head.rotation.set(c.hp+.33*hit.compress, c.hyaw-.47*hit.snap, 0);
+    armR.rotation.set(c.aR-.49*hit.compress, 0, -c.aRz); armL.rotation.set(c.aL, 0, -c.aLz);
+    foreL.rotation.x = -c.el-.69*Math.abs(hit.snap);
     clawA.rotation.y = c.claw; clawB.rotation.y = -c.claw;
-    const f = Math.max(0.02, c.fl);
+    const f = Math.max(.02, c.fl-.54*hit.compress+.31*hit.spring);
     flame.scale.set(f * 0.9 + 0.1, f * 0.9 + 0.1, f * 1.6);
     const dead = a === 'death' ? ss(0.2, 0.9, t) : 0;
     rig.mat.emitMul.value = (1 + pose.charge * 2.0 + (a === 'stun' ? Math.sin(tm * 17) * 0.5 - 0.3 : 0) + (hot ? Math.sin(tm * 6) * 0.2 : 0)) * (1 - dead * 0.95);

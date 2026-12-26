@@ -1,0 +1,30 @@
+.scope-hint {
+  position: absolute;
+  pointer-events: none;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: clamp(68px, 18vmin, 84px);
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 2px #000b);
+}
+.scope-hint svg { display: block; width: 100%; height: 100%; }
+.hud[data-stance=shooter] .sh-dot { display: none; }
+#ui.wheel-on .scope-hint, #ui.is-down .scope-hint { visibility: hidden; }
+#ui .scope-target {
+  outline: 2px solid #ffda7e;
+  outline-offset: 2px;
+}
+#ui .s-timer[data-scope] .ctimer.on {
+  background: linear-gradient(180deg, #182629e6, #0d151beb);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px #ffdd9140, 0 2px 5px #0005;
+  padding: 4px 10px;
+}
+#ui .s-timer[data-scope] .ctimer :is(.cl,.cs) {
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+@media (max-width: 400px) {
+  #ui .s-timer[data-scope].k-small .ctimer .cl { display: none; }
+}

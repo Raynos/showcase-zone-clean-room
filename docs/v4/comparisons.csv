@@ -1,0 +1,178 @@
+format,packet,category,sample,project,place,visual_or_motion,polish,sample_sha256
+motion,A,combat,M1695,nine-dragon,1,8.7,,9ca2bfd23159f7964bdbc25f1b3ecb88cece6e8a5037e19d713d7825b18c3bce
+motion,A,combat,M3070,mossgate,7,6.4,,68a003df83573041e3ce5c6a55f73e786fd04cc7bcc1e12e31fc48638c7eaf2b
+motion,A,combat,M3367,baseline,6,6.8,,526b1541331cfb75d793a9e82cf152eebedcd8ddaaf360ad0bd11ff4b5fe84ff
+motion,A,combat,M3494,driftwood,2,8.3,,c79f42c47007aec1783a691cdffbc39a9cb6b70c1875fb19c83a992e00ee4013
+motion,A,combat,M5777,signal-dunes,8,5.9,,98d2b32b96ccdfd087bd16252c7cb8f88efaf037406bfc2323a7db4b85a12bb5
+motion,A,combat,M8397,candidate,3,7.9,,189efd66065f4db1220c929f9c8b1cd8d605e85a2853f401a6df65a3235e4ce0
+motion,A,combat,M8840,brasscap,4,7.4,,0186878dde2e93495786fd89712dd1b9083721ddff496b68c98955deecbc8e89
+motion,A,combat,M9187,sky-reach,9,5.4,,de8feb1ac6fba275399ca2d189c6d6efe708754448137c5535ecb97656b48361
+motion,A,combat,M9190,nalati,5,7.1,,01f57655097de2f829f3ea04f3af3b3e6ce5836e086d1aa12a352aac85c57bfa
+motion,A,opening,M2044,signal-dunes,9,7.2,,1596aee16b19e790161e644908a0f98602bd09e88c6cf67a92c6ae3d3f12f908
+motion,A,opening,M2071,driftwood,7,7.7,,dbfde62c995d13f2646db272ef683591e174a1a3213b6ac3d99464659f58d8dc
+motion,A,opening,M2120,nine-dragon,4,8.3,,453cf56e998be1dddcc5431bb698395a26b890e6f8c7ab01421a5a21b5c23cc8
+motion,A,opening,M3143,pine-hollow,2,8.9,,6b7b4244dfd9cdbd60f08cf2ce1bd0c2c63fba6e4541389505af60002907f96f
+motion,A,opening,M4221,nalati,3,8.5,,d6f2579a9ee29696479b098c19e169438019d22369c850517391a6bed35f8832
+motion,A,opening,M5180,sky-reach,1,9.1,,3d3fcd4b6ac948b94e90dd83f31aa97146aa11df3e6ee597f94647f2decca2cc
+motion,A,opening,M5831,candidate,6,7.9,,37006b72347f3471df6bfd86853478efea407fa494ca8e44ec63ce36b9489494
+motion,A,opening,M7707,mossgate,5,8.1,,ab1c9084e7a0401a9102b3822b40ba4d86306afab740825083bc2e626a74a97f
+motion,A,opening,M8182,brasscap,8,7.5,,e4d6b6d5cf69cd91a9eecad4cfc45cf4728c9292f9cfae6f8696b3f328a05fd5
+motion,A,opening,M9997,baseline,10,6.2,,514d352ba277ba612c009d9dc22173f540c2ce3ff84e3d5c9dcdaec561bff936
+motion,B,combat,M1559,candidate,3,7.5,,189efd66065f4db1220c929f9c8b1cd8d605e85a2853f401a6df65a3235e4ce0
+motion,B,combat,M3322,brasscap,5,7.0,,0186878dde2e93495786fd89712dd1b9083721ddff496b68c98955deecbc8e89
+motion,B,combat,M4426,mossgate,8,5.5,,68a003df83573041e3ce5c6a55f73e786fd04cc7bcc1e12e31fc48638c7eaf2b
+motion,B,combat,M4498,nalati,3,7.5,,01f57655097de2f829f3ea04f3af3b3e6ce5836e086d1aa12a352aac85c57bfa
+motion,B,combat,M5345,baseline,7,6.0,,526b1541331cfb75d793a9e82cf152eebedcd8ddaaf360ad0bd11ff4b5fe84ff
+motion,B,combat,M7268,signal-dunes,6,6.5,,98d2b32b96ccdfd087bd16252c7cb8f88efaf037406bfc2323a7db4b85a12bb5
+motion,B,combat,M8021,sky-reach,9,5.0,,de8feb1ac6fba275399ca2d189c6d6efe708754448137c5535ecb97656b48361
+motion,B,combat,M8263,nine-dragon,1,9.0,,9ca2bfd23159f7964bdbc25f1b3ecb88cece6e8a5037e19d713d7825b18c3bce
+motion,B,combat,M8457,driftwood,2,8.0,,c79f42c47007aec1783a691cdffbc39a9cb6b70c1875fb19c83a992e00ee4013
+motion,B,opening,M1438,mossgate,3,8.5,,ab1c9084e7a0401a9102b3822b40ba4d86306afab740825083bc2e626a74a97f
+motion,B,opening,M2035,nalati,4,8.0,,d6f2579a9ee29696479b098c19e169438019d22369c850517391a6bed35f8832
+motion,B,opening,M2253,driftwood,8,7.0,,dbfde62c995d13f2646db272ef683591e174a1a3213b6ac3d99464659f58d8dc
+motion,B,opening,M4007,nine-dragon,6,7.5,,453cf56e998be1dddcc5431bb698395a26b890e6f8c7ab01421a5a21b5c23cc8
+motion,B,opening,M4475,brasscap,4,8.0,,e4d6b6d5cf69cd91a9eecad4cfc45cf4728c9292f9cfae6f8696b3f328a05fd5
+motion,B,opening,M4717,pine-hollow,1,9.0,,6b7b4244dfd9cdbd60f08cf2ce1bd0c2c63fba6e4541389505af60002907f96f
+motion,B,opening,M5037,sky-reach,1,9.0,,3d3fcd4b6ac948b94e90dd83f31aa97146aa11df3e6ee597f94647f2decca2cc
+motion,B,opening,M5943,candidate,6,7.5,,37006b72347f3471df6bfd86853478efea407fa494ca8e44ec63ce36b9489494
+motion,B,opening,M7397,baseline,10,6.0,,514d352ba277ba612c009d9dc22173f540c2ce3ff84e3d5c9dcdaec561bff936
+motion,B,opening,M9937,signal-dunes,8,7.0,,1596aee16b19e790161e644908a0f98602bd09e88c6cf67a92c6ae3d3f12f908
+motion,C,combat,M1944,nalati,5,7.4,,01f57655097de2f829f3ea04f3af3b3e6ce5836e086d1aa12a352aac85c57bfa
+motion,C,combat,M2285,baseline,6,7.1,,526b1541331cfb75d793a9e82cf152eebedcd8ddaaf360ad0bd11ff4b5fe84ff
+motion,C,combat,M4818,brasscap,4,7.6,,0186878dde2e93495786fd89712dd1b9083721ddff496b68c98955deecbc8e89
+motion,C,combat,M5454,mossgate,7,6.9,,68a003df83573041e3ce5c6a55f73e786fd04cc7bcc1e12e31fc48638c7eaf2b
+motion,C,combat,M5580,nine-dragon,1,8.8,,9ca2bfd23159f7964bdbc25f1b3ecb88cece6e8a5037e19d713d7825b18c3bce
+motion,C,combat,M6423,driftwood,2,8.3,,c79f42c47007aec1783a691cdffbc39a9cb6b70c1875fb19c83a992e00ee4013
+motion,C,combat,M8256,candidate,3,7.9,,189efd66065f4db1220c929f9c8b1cd8d605e85a2853f401a6df65a3235e4ce0
+motion,C,combat,M9650,signal-dunes,8,6.6,,98d2b32b96ccdfd087bd16252c7cb8f88efaf037406bfc2323a7db4b85a12bb5
+motion,C,combat,M9839,sky-reach,9,6.2,,de8feb1ac6fba275399ca2d189c6d6efe708754448137c5535ecb97656b48361
+motion,C,opening,M2515,nine-dragon,8,7.4,,453cf56e998be1dddcc5431bb698395a26b890e6f8c7ab01421a5a21b5c23cc8
+motion,C,opening,M3472,mossgate,5,8.1,,ab1c9084e7a0401a9102b3822b40ba4d86306afab740825083bc2e626a74a97f
+motion,C,opening,M3755,candidate,4,8.3,,37006b72347f3471df6bfd86853478efea407fa494ca8e44ec63ce36b9489494
+motion,C,opening,M4485,baseline,10,6.4,,514d352ba277ba612c009d9dc22173f540c2ce3ff84e3d5c9dcdaec561bff936
+motion,C,opening,M4657,signal-dunes,7,7.7,,1596aee16b19e790161e644908a0f98602bd09e88c6cf67a92c6ae3d3f12f908
+motion,C,opening,M5621,nalati,3,8.6,,d6f2579a9ee29696479b098c19e169438019d22369c850517391a6bed35f8832
+motion,C,opening,M5890,driftwood,6,7.9,,dbfde62c995d13f2646db272ef683591e174a1a3213b6ac3d99464659f58d8dc
+motion,C,opening,M6459,brasscap,9,7.0,,e4d6b6d5cf69cd91a9eecad4cfc45cf4728c9292f9cfae6f8696b3f328a05fd5
+motion,C,opening,M6520,sky-reach,1,9.2,,3d3fcd4b6ac948b94e90dd83f31aa97146aa11df3e6ee597f94647f2decca2cc
+motion,C,opening,M9833,pine-hollow,2,8.9,,6b7b4244dfd9cdbd60f08cf2ce1bd0c2c63fba6e4541389505af60002907f96f
+stills,A,Combat,F2154,nalati,7,7.5,7.0,9a96027662b3054793735ff2538f993ffbae94f2ff3adb00558132adf037d18c
+stills,A,Combat,F2646,candidate,10,5.9,5.5,a4898cf0336bbba1d9400a98eb7cfad05c357cab63d1dc2554c76479139a4925
+stills,A,Combat,F4399,driftwood,6,8.3,6.4,8b14b1b9d56812d3a12e3ce86ccbfca08589be574eba8bd2442e36334f073b4d
+stills,A,Combat,F5151,signal-dunes,4,7.8,7.6,761eef002758708be55451586df63827e032094c596c8073815d23ee8eeb176c
+stills,A,Combat,F5708,brasscap,5,8.1,6.9,1b7b2974e27dd03014a95f50279cd8955a7676681137f0e9c15e720aec4e31b3
+stills,A,Combat,F7476,sky-reach,3,8.9,7.0,aa69e73d7dbdf293d33a99b9ec35968f58afca6475717f0ea4db23c16485609d
+stills,A,Combat,F7645,nine-dragon,8,7.2,6.6,466f5c748123f8e315fbba6b52886dca1649a4196b902f3b6bfde8d33182461e
+stills,A,Combat,F7947,mossgate,1,8.4,8.2,015b8a0f9a9c52356f2b093d25a6366aef1d30b230b1e347e4c74a29b1664b26
+stills,A,Combat,F8858,baseline,9,6.4,6.0,08b02b8e2d667cc0a0555b8fe2fc3d8124b469150c000fcaaf45a7f135d69be8
+stills,A,Combat,F9702,pine-hollow,2,8.6,7.7,7f4e09b1257104aa4e2fc055ea4d33158cf35a3fd02ea13b155034f64bfb10e5
+stills,A,Exploration,F1666,pine-hollow,2,8.9,8.5,ce89c8facb78d1e4fd233c5f132c796f54f246253e1d570e98a5b39093ce0a67
+stills,A,Exploration,F1787,nine-dragon,10,7.9,6.3,5331eacbbd84ec332b37272d71707039066f086a1a0ad368b98a27d05aefe273
+stills,A,Exploration,F2916,mossgate,5,8.4,7.6,810f1615253944b9b455c07e0ca44c3c2de83f3d849b9d624667228a8681e1f2
+stills,A,Exploration,F3771,brasscap,8,8.3,6.9,1b97a1e018e90b88256c8135b9a87ca768ab0632b2f1b9fe7bc58d0f983343d2
+stills,A,Exploration,F4449,nalati,7,8.1,7.3,fe6a47e1bb19bef3b9a49d220dab4688be131d4dafee40d67983693fe1f5d9aa
+stills,A,Exploration,F6467,sky-reach,1,9.4,8.9,8d351ba81cdd3f7f3260a70096e8c2b605e612582a3fb9f668b86651f215150a
+stills,A,Exploration,F6524,baseline,9,7.3,7.1,d85fc7f179a5d23f59e7ff419a316c0ae8388f41d12bc9d1e7eeabc0e484d10c
+stills,A,Exploration,F9113,candidate,6,7.7,7.9,dda73b875d05d874750102066f877b5b817d1450f70fed6882c2687e5339c688
+stills,A,Exploration,F9539,signal-dunes,3,8.8,8.4,88bce286f4701b7378ec831e1e6b3112fc597500c486ae7c0f5495bedb58f308
+stills,A,Exploration,F9881,driftwood,4,9.0,7.9,183824bf0d0c0d2dfef3fdf0bf6be495c88a8afe41ed610b5a0d2c6f0a9e30e5
+stills,A,First steps,F2613,sky-reach,1,9.3,8.9,f40e34a51bec2a4015ffbc333a8119f6daac1b2a6dd4def2a133c65a726d15cd
+stills,A,First steps,F2945,candidate,4,8.1,7.7,fc5d8321002bb9a4e6f34e6f679c24b9d0ace429f1129985dca462575ebfd0c0
+stills,A,First steps,F3241,signal-dunes,5,8.5,7.3,7483beb35cc8006f8c12346156b0da0bf676d7b3657f84483364a9ed07c965ee
+stills,A,First steps,F6571,baseline,9,7.2,6.5,e6e0c00a200407d3252b4e14bee4ae46602844d5afc118514bb0c951acf19ad4
+stills,A,First steps,F6649,driftwood,3,8.8,8.0,b0c7fbb384ad3deaf71b811360900ee6bafce24e56d4373df85515dbcd5fd9ba
+stills,A,First steps,F6754,nine-dragon,6,8.6,7.1,e5bcc52d899d30255b42d8b14c98d0f0f28cae5a77541551c7456981b642499d
+stills,A,First steps,F6842,mossgate,7,8.1,7.3,31cce6c75a15c75089adbf3c17ccee592b773e6ebe40b4f4e31efbcf16c74af8
+stills,A,First steps,F6897,pine-hollow,2,8.6,8.5,56f5005f8177e371d46625568ab64753de16ca2e31ff6ad8bfb0b5e68c6e720d
+stills,A,First steps,F7211,nalati,8,7.6,7.0,586492498c2dd4ae94958cedffcc0d1f43fcd9e574c7e850c93a7e3eac5f55cf
+stills,A,First steps,F9645,brasscap,10,7.9,5.6,45b0d8a9b6833d27d229e697f749e377666ebb56121dc6d92123975427bd3e78
+stills,A,Map,F1305,brasscap,5,8.8,7.3,82f57663c7c76161ef406fd1ee180714f93d9f3bde564b905be1c3e4faa135aa
+stills,A,Map,F2281,pine-hollow,4,8.0,8.4,57a3f7cf41420b63b31b0817083a9f94761db5b6218acc80195ebf65c725b885
+stills,A,Map,F2336,driftwood,7,7.9,7.2,8de005320f1edcaebd4bcc82dde38336a4110dcf40bc2c7c27ed1618832ee212
+stills,A,Map,F2799,nalati,8,7.2,7.5,b365cb0cb5002285ce3f662276272195005084b3d16c61e124657f56c608f4c1
+stills,A,Map,F4182,candidate,2,8.9,8.7,c96ed9cb22b230e5458c81a134cd0f5eeead5bdf11208996442a8850c4fc33f7
+stills,A,Map,F5119,sky-reach,1,9.4,8.9,5abf561de9757eef0ce05d01d18a8612152b103e7625d9a23e863bd47d588ce2
+stills,A,Map,F6383,signal-dunes,9,7.0,7.1,f7bc59d39335e7f501c18a2c67fb1b25a6037c1ca7ccc0a87c3c3bc0ccde081e
+stills,A,Map,F7404,nine-dragon,10,6.4,6.4,843e7defeb972982a736509a7d777139f8b5b69f8d7a2ed7983294ab0507d9c6
+stills,A,Map,F8219,baseline,6,7.6,7.7,30ef849796dab3a1e866eee72be61e944265beebbf2d8817f5f772863c073f0d
+stills,A,Map,F9050,mossgate,3,9.0,8.2,9e84849d20812069ca30459bbc6c1cd91a1c2ee136e1fdcbd65f86257adb5904
+stills,B,Combat,F2971,brasscap,5,8.2,7.2,1b7b2974e27dd03014a95f50279cd8955a7676681137f0e9c15e720aec4e31b3
+stills,B,Combat,F3938,baseline,10,5.6,5.1,08b02b8e2d667cc0a0555b8fe2fc3d8124b469150c000fcaaf45a7f135d69be8
+stills,B,Combat,F4135,sky-reach,3,9.1,7.3,aa69e73d7dbdf293d33a99b9ec35968f58afca6475717f0ea4db23c16485609d
+stills,B,Combat,F4357,nalati,7,7.4,7.1,9a96027662b3054793735ff2538f993ffbae94f2ff3adb00558132adf037d18c
+stills,B,Combat,F7424,driftwood,6,8.1,6.7,8b14b1b9d56812d3a12e3ce86ccbfca08589be574eba8bd2442e36334f073b4d
+stills,B,Combat,F7626,candidate,9,6.2,5.7,a4898cf0336bbba1d9400a98eb7cfad05c357cab63d1dc2554c76479139a4925
+stills,B,Combat,F7715,mossgate,1,8.8,8.6,015b8a0f9a9c52356f2b093d25a6366aef1d30b230b1e347e4c74a29b1664b26
+stills,B,Combat,F8075,nine-dragon,8,7.2,6.8,466f5c748123f8e315fbba6b52886dca1649a4196b902f3b6bfde8d33182461e
+stills,B,Combat,F9511,pine-hollow,4,8.3,7.7,7f4e09b1257104aa4e2fc055ea4d33158cf35a3fd02ea13b155034f64bfb10e5
+stills,B,Combat,F9655,signal-dunes,2,8.9,8.3,761eef002758708be55451586df63827e032094c596c8073815d23ee8eeb176c
+stills,B,Exploration,F2267,brasscap,4,8.6,7.6,1b97a1e018e90b88256c8135b9a87ca768ab0632b2f1b9fe7bc58d0f983343d2
+stills,B,Exploration,F2289,sky-reach,1,9.5,9.1,8d351ba81cdd3f7f3260a70096e8c2b605e612582a3fb9f668b86651f215150a
+stills,B,Exploration,F2876,pine-hollow,3,8.6,8.4,ce89c8facb78d1e4fd233c5f132c796f54f246253e1d570e98a5b39093ce0a67
+stills,B,Exploration,F3762,driftwood,6,8.3,7.5,183824bf0d0c0d2dfef3fdf0bf6be495c88a8afe41ed610b5a0d2c6f0a9e30e5
+stills,B,Exploration,F5928,candidate,8,7.4,7.2,dda73b875d05d874750102066f877b5b817d1450f70fed6882c2687e5339c688
+stills,B,Exploration,F7370,nine-dragon,10,7.6,5.9,5331eacbbd84ec332b37272d71707039066f086a1a0ad368b98a27d05aefe273
+stills,B,Exploration,F8229,mossgate,7,8.1,7.1,810f1615253944b9b455c07e0ca44c3c2de83f3d849b9d624667228a8681e1f2
+stills,B,Exploration,F8439,signal-dunes,2,9.1,8.6,88bce286f4701b7378ec831e1e6b3112fc597500c486ae7c0f5495bedb58f308
+stills,B,Exploration,F9175,baseline,9,7.0,6.9,d85fc7f179a5d23f59e7ff419a316c0ae8388f41d12bc9d1e7eeabc0e484d10c
+stills,B,Exploration,F9748,nalati,5,8.3,7.8,fe6a47e1bb19bef3b9a49d220dab4688be131d4dafee40d67983693fe1f5d9aa
+stills,B,First steps,F1601,baseline,9,6.9,6.0,e6e0c00a200407d3252b4e14bee4ae46602844d5afc118514bb0c951acf19ad4
+stills,B,First steps,F2795,nalati,7,7.9,7.5,586492498c2dd4ae94958cedffcc0d1f43fcd9e574c7e850c93a7e3eac5f55cf
+stills,B,First steps,F3171,candidate,4,7.9,8.3,fc5d8321002bb9a4e6f34e6f679c24b9d0ace429f1129985dca462575ebfd0c0
+stills,B,First steps,F3342,signal-dunes,5,8.9,7.3,7483beb35cc8006f8c12346156b0da0bf676d7b3657f84483364a9ed07c965ee
+stills,B,First steps,F5789,brasscap,10,7.5,5.1,45b0d8a9b6833d27d229e697f749e377666ebb56121dc6d92123975427bd3e78
+stills,B,First steps,F5815,sky-reach,1,9.4,9.0,f40e34a51bec2a4015ffbc333a8119f6daac1b2a6dd4def2a133c65a726d15cd
+stills,B,First steps,F7462,pine-hollow,2,8.7,8.6,56f5005f8177e371d46625568ab64753de16ca2e31ff6ad8bfb0b5e68c6e720d
+stills,B,First steps,F8422,driftwood,8,8.1,7.0,b0c7fbb384ad3deaf71b811360900ee6bafce24e56d4373df85515dbcd5fd9ba
+stills,B,First steps,F8800,mossgate,3,8.7,8.1,31cce6c75a15c75089adbf3c17ccee592b773e6ebe40b4f4e31efbcf16c74af8
+stills,B,First steps,F9428,nine-dragon,6,8.3,7.3,e5bcc52d899d30255b42d8b14c98d0f0f28cae5a77541551c7456981b642499d
+stills,B,Map,F1580,baseline,6,7.4,7.3,30ef849796dab3a1e866eee72be61e944265beebbf2d8817f5f772863c073f0d
+stills,B,Map,F2762,candidate,2,9.0,8.6,c96ed9cb22b230e5458c81a134cd0f5eeead5bdf11208996442a8850c4fc33f7
+stills,B,Map,F3668,pine-hollow,5,8.0,8.2,57a3f7cf41420b63b31b0817083a9f94761db5b6218acc80195ebf65c725b885
+stills,B,Map,F3721,nine-dragon,10,6.1,5.8,843e7defeb972982a736509a7d777139f8b5b69f8d7a2ed7983294ab0507d9c6
+stills,B,Map,F5159,driftwood,7,7.6,7.0,8de005320f1edcaebd4bcc82dde38336a4110dcf40bc2c7c27ed1618832ee212
+stills,B,Map,F5792,signal-dunes,8,7.5,7.0,f7bc59d39335e7f501c18a2c67fb1b25a6037c1ca7ccc0a87c3c3bc0ccde081e
+stills,B,Map,F6279,brasscap,4,9.1,7.4,82f57663c7c76161ef406fd1ee180714f93d9f3bde564b905be1c3e4faa135aa
+stills,B,Map,F7641,mossgate,3,8.9,8.3,9e84849d20812069ca30459bbc6c1cd91a1c2ee136e1fdcbd65f86257adb5904
+stills,B,Map,F8164,sky-reach,1,9.5,9.0,5abf561de9757eef0ce05d01d18a8612152b103e7625d9a23e863bd47d588ce2
+stills,B,Map,F9840,nalati,9,6.9,6.9,b365cb0cb5002285ce3f662276272195005084b3d16c61e124657f56c608f4c1
+stills,C,Combat,F2616,sky-reach,5,8.8,6.9,aa69e73d7dbdf293d33a99b9ec35968f58afca6475717f0ea4db23c16485609d
+stills,C,Combat,F2649,brasscap,2,8.6,8.0,1b7b2974e27dd03014a95f50279cd8955a7676681137f0e9c15e720aec4e31b3
+stills,C,Combat,F3693,pine-hollow,4,8.2,7.6,7f4e09b1257104aa4e2fc055ea4d33158cf35a3fd02ea13b155034f64bfb10e5
+stills,C,Combat,F4260,nine-dragon,7,7.5,7.4,466f5c748123f8e315fbba6b52886dca1649a4196b902f3b6bfde8d33182461e
+stills,C,Combat,F4420,baseline,9,6.9,6.6,08b02b8e2d667cc0a0555b8fe2fc3d8124b469150c000fcaaf45a7f135d69be8
+stills,C,Combat,F7063,driftwood,8,8.0,6.4,8b14b1b9d56812d3a12e3ce86ccbfca08589be574eba8bd2442e36334f073b4d
+stills,C,Combat,F9086,candidate,10,6.5,6.1,a4898cf0336bbba1d9400a98eb7cfad05c357cab63d1dc2554c76479139a4925
+stills,C,Combat,F9216,signal-dunes,3,8.4,7.7,761eef002758708be55451586df63827e032094c596c8073815d23ee8eeb176c
+stills,C,Combat,F9273,mossgate,1,8.7,8.8,015b8a0f9a9c52356f2b093d25a6366aef1d30b230b1e347e4c74a29b1664b26
+stills,C,Combat,F9320,nalati,6,7.8,7.5,9a96027662b3054793735ff2538f993ffbae94f2ff3adb00558132adf037d18c
+stills,C,Exploration,F1073,candidate,5,8.0,8.1,dda73b875d05d874750102066f877b5b817d1450f70fed6882c2687e5339c688
+stills,C,Exploration,F4561,brasscap,8,8.4,6.9,1b97a1e018e90b88256c8135b9a87ca768ab0632b2f1b9fe7bc58d0f983343d2
+stills,C,Exploration,F4918,sky-reach,1,9.4,8.8,8d351ba81cdd3f7f3260a70096e8c2b605e612582a3fb9f668b86651f215150a
+stills,C,Exploration,F5310,nalati,9,7.7,7.4,fe6a47e1bb19bef3b9a49d220dab4688be131d4dafee40d67983693fe1f5d9aa
+stills,C,Exploration,F5728,mossgate,4,8.6,8.0,810f1615253944b9b455c07e0ca44c3c2de83f3d849b9d624667228a8681e1f2
+stills,C,Exploration,F6235,baseline,7,7.7,7.8,d85fc7f179a5d23f59e7ff419a316c0ae8388f41d12bc9d1e7eeabc0e484d10c
+stills,C,Exploration,F6566,driftwood,6,8.4,7.5,183824bf0d0c0d2dfef3fdf0bf6be495c88a8afe41ed610b5a0d2c6f0a9e30e5
+stills,C,Exploration,F7891,pine-hollow,2,9.0,8.7,ce89c8facb78d1e4fd233c5f132c796f54f246253e1d570e98a5b39093ce0a67
+stills,C,Exploration,F8932,nine-dragon,10,8.0,6.7,5331eacbbd84ec332b37272d71707039066f086a1a0ad368b98a27d05aefe273
+stills,C,Exploration,F9753,signal-dunes,3,9.0,8.2,88bce286f4701b7378ec831e1e6b3112fc597500c486ae7c0f5495bedb58f308
+stills,C,First steps,F1727,signal-dunes,4,8.8,7.7,7483beb35cc8006f8c12346156b0da0bf676d7b3657f84483364a9ed07c965ee
+stills,C,First steps,F1814,pine-hollow,3,8.5,8.2,56f5005f8177e371d46625568ab64753de16ca2e31ff6ad8bfb0b5e68c6e720d
+stills,C,First steps,F2549,brasscap,10,8.1,5.8,45b0d8a9b6833d27d229e697f749e377666ebb56121dc6d92123975427bd3e78
+stills,C,First steps,F2577,candidate,2,8.4,8.6,fc5d8321002bb9a4e6f34e6f679c24b9d0ace429f1129985dca462575ebfd0c0
+stills,C,First steps,F4632,nine-dragon,6,8.4,7.4,e5bcc52d899d30255b42d8b14c98d0f0f28cae5a77541551c7456981b642499d
+stills,C,First steps,F5675,nalati,8,7.6,7.2,586492498c2dd4ae94958cedffcc0d1f43fcd9e574c7e850c93a7e3eac5f55cf
+stills,C,First steps,F7469,baseline,9,7.5,6.7,e6e0c00a200407d3252b4e14bee4ae46602844d5afc118514bb0c951acf19ad4
+stills,C,First steps,F7813,mossgate,5,8.7,7.6,31cce6c75a15c75089adbf3c17ccee592b773e6ebe40b4f4e31efbcf16c74af8
+stills,C,First steps,F8030,sky-reach,1,9.3,8.7,f40e34a51bec2a4015ffbc333a8119f6daac1b2a6dd4def2a133c65a726d15cd
+stills,C,First steps,F9829,driftwood,7,8.1,7.4,b0c7fbb384ad3deaf71b811360900ee6bafce24e56d4373df85515dbcd5fd9ba
+stills,C,Map,F1474,nalati,8,7.2,7.5,b365cb0cb5002285ce3f662276272195005084b3d16c61e124657f56c608f4c1
+stills,C,Map,F2023,nine-dragon,10,6.8,6.9,843e7defeb972982a736509a7d777139f8b5b69f8d7a2ed7983294ab0507d9c6
+stills,C,Map,F3875,signal-dunes,7,7.6,7.6,f7bc59d39335e7f501c18a2c67fb1b25a6037c1ca7ccc0a87c3c3bc0ccde081e
+stills,C,Map,F4109,mossgate,2,9.1,8.6,9e84849d20812069ca30459bbc6c1cd91a1c2ee136e1fdcbd65f86257adb5904
+stills,C,Map,F5126,baseline,6,7.7,7.8,30ef849796dab3a1e866eee72be61e944265beebbf2d8817f5f772863c073f0d
+stills,C,Map,F5359,pine-hollow,5,8.2,8.2,57a3f7cf41420b63b31b0817083a9f94761db5b6218acc80195ebf65c725b885
+stills,C,Map,F6587,candidate,4,8.6,8.1,c96ed9cb22b230e5458c81a134cd0f5eeead5bdf11208996442a8850c4fc33f7
+stills,C,Map,F7035,sky-reach,1,9.5,9.0,5abf561de9757eef0ce05d01d18a8612152b103e7625d9a23e863bd47d588ce2
+stills,C,Map,F7394,brasscap,3,9.0,8.0,82f57663c7c76161ef406fd1ee180714f93d9f3bde564b905be1c3e4faa135aa
+stills,C,Map,F9642,driftwood,9,7.4,7.0,8de005320f1edcaebd4bcc82dde38336a4110dcf40bc2c7c27ed1618832ee212

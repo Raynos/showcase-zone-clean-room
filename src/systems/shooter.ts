@@ -215,8 +215,10 @@ export class Shooter {
     else if (this.hoverT <= 0 || (c.target && !c.target.alive)) c.target = null;
 
     // ---- reload: the button, an empty magazine, or the trigger on an empty one
-    const firePressed = c.takePress('attack') || inp.pressed('attack');
-    this.firing = ok && inp.down('attack');
+    // The off-hand button is available while aiming. Keep the two
+    // captures independent so passing a draw between thumbs never fires it.
+    const firePressed = c.takePress('attack');
+    this.firing = ok && (inp.down('attack') || inp.down('fire2'));
     if (G.mag > 0) {
       if (this.reloadT > 0) {
         this.reloadT -= dt;
@@ -233,6 +235,7 @@ export class Shooter {
     // effects: the rifle gathers as it steadies, and the scope glints when it has
     // (looking through the scope, the muzzle is inside its circle: small there, or it whites out the picture)
     if (k === 'rifle' && this.adsK > 0.95 && pl.speed2d < 2.2 && this.adsT < RIFLE_STEADY + dt) g.fx.play(this.adsT < RIFLE_STEADY ? 'charge' : 'gun.glint', c.muzzlePos(_m), undefined, st.weapon.color, this.vm.scoped ? 0.2 : 1, 0.5 * this.adsT / RIFLE_STEADY);
+    if (!c.enabled) this.burstN = 0;
     if (this.burstN > 0 && (this.burstT -= dt) <= 0) {
       this.fireBolt({ mult: this.burstMul, free: true, crit: this.burstCrit && this.burstFirst, special: this.burstFirst, spread: this.spreadNow() * 0.5 });
       this.burstFirst = false; this.burstN--; this.burstT = 0.09;
@@ -315,7 +318,7 @@ export class Shooter {
 
   // ------------------------------------------------------------------ bow
   private bow(dt: number, ok: boolean, pressed: boolean) {
-    const g = this.game, pl = g.player, st = g.state, inp = g.input, G = this.gun!, c = this.combat;
+    const g = this.game, pl = g.player, st = g.state, G = this.gun!, c = this.combat;
     if (!this.drawing && ok && this.fireCd <= 0 && (pressed || (this.firing && this.sinceShot > G.rof))) {
       this.drawing = true; this.draw = 0; this.fullT = 0; g.sfx('bow_draw');
     }
@@ -330,8 +333,7 @@ export class Shooter {
         this.fullT += dt;
       }
       pl.weaponModel?.setDraw?.(this.draw);
-      const held = inp.down('attack');
-      if (!held || !ok) {
+      if (!this.firing) {
         this.drawing = false; pl.weaponModel?.setDraw?.(0);
         if (ok) this.loose();
         this.draw = 0;

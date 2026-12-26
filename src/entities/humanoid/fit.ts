@@ -13,7 +13,7 @@ import type { ModelInstance, Palette } from '../../gfx/models';
 import { SK } from './anim';
 import { COVERS_CROWN, COVERS_HEAD, KITS, tierOf } from './kits';
 import { ROOK_NECKCLOTH, type RibbonSpec } from './ribbon';
-import { CAST_SKINS, type Face, type FaceShape, type HumanLook } from './types';
+import { CAST_SKINS, type Face, type FaceShape, type HumanLook, type Lead } from './types';
 import { weaponTag } from './weapons';
 
 const _c = new THREE.Color();
@@ -27,6 +27,7 @@ const EYES = [0x5a3a22, 0x6b4a2a, 0x3f6a4a, 0x3a5f86, 0x4a3324, 0x6f7a3a, 0x5a6e
 export interface Fit {
   model: 'rook' | 'folk' | 'odell' | 'adv';
   palette: Palette;
+  lead?: Lead;
   skinRow?: number;
   /** adventurers: the bone their built-in weapon rides, and the chains of bones their capes swing on */
   weaponBone?: string; sway?: string[][];
@@ -99,7 +100,33 @@ function castSkinRow(look: HumanLook, age: string, seed: number) {
   return CAST_SKINS.indexOf(study);
 }
 
-export function fitLook(look: HumanLook): Fit {
+// Outposts supply their own HumanLooks. Match those three existing costumes
+// here so the model is the same in the field and in a portrait preview.
+function fieldLook(look: HumanLook): HumanLook {
+  if (look.kind !== 'townsfolk' || look.lead) return look;
+  if (look.top === 0xb0a38b && look.hairStyle === 'swept' && look.extra?.includes('glasses')) {
+    return { ...look, lead: 'tally', age: 'young', shape: 'oval', skinStudy: 'clear', hairStyle: 'curly',
+      hair: 0xa56835, eyes: 0x477d71, top2: 0x334963, sleeves: 'long', head: .8,
+      face: { jawW: .9, jawL: 1.12, cheek: .97, nose: .96, noseL: 1.12, browTilt: -.16,
+        browY: .003, mouthW: .9, lidDrop: .03, smile: .055, ...look.face } };
+  }
+  if (look.top === 0x506870 && look.hairStyle === 'bald' && look.extra?.includes('beard')) {
+    return { ...look, lead: 'marlo', shape: 'round', skinStudy: 'deepLines', skin: 0x996447,
+      eyes: 0x57351e, accent: 0xc4833d, outfit: 'overalls', head: .8,
+      face: { jawL: .89, jawW: 1.07, cheek: 1.13, nose: 1.19, noseL: .82, lidDrop: .09,
+        browTilt: -.03, browThick: 1.12, smile: .37, ...look.face } };
+  }
+  if (look.top === 0x5b6470 && look.hairStyle === 'bun' && look.extra?.includes('backpack')) {
+    return { ...look, lead: 'ilse', age: 'adult', skinStudy: 'fineLines', shape: 'long',
+      eyes: 0x476788, hat: 'none', hairStyle: 'long', accent: 0x985030,
+      face: { jawL: 1.15, jawW: .97, cheek: .93, nose: 1.03, noseL: 1.11, lidDrop: .084,
+        browTilt: .05, mouthW: .96, smile: .04, ...look.face } };
+  }
+  return look;
+}
+
+export function fitLook(source: HumanLook): Fit {
+  const look = fieldLook(source);
   const hero = look.kind === 'hero';
   const skin = look.skin ?? 0xe2a57c, hair = look.hair ?? 0x3b2a20;
   const top = look.top ?? 0x8a939e, bottom = look.bottom ?? 0x4a525e, accent = look.accent ?? 0xf28a2e, boots = look.boots ?? 0x3a322e;
@@ -119,14 +146,15 @@ export function fitLook(look: HumanLook): Fit {
         leather: LEATHER, steel: STEEL, dark: DARK, glow: 0x647374, glow2: 0x9d784a,
       },
       hide: () => false,
-      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.71,
+      bw: b, bz, limb: 1 + (b - 1) * 0.7, headScale: 0.745,
       shoulderX: SK.shX * (1 + (b - 1) * 0.8), hipX: SK.hipX * (1 + (b - 1) * 0.5), backDepth: 0.225 * bz, headY: 0.15,
       ribbons: [{ ...ROOK_NECKCLOTH, color: accent, stripe: shade(accent,.92) }],
-      face: { jawW: 1.05, jawL: 1.035, chin: 1.045, cheek: .98, nose: 1.02, noseL: 1, ear: 1, earOut: 0, eye: 1, eyeTilt: .025, lidDrop: .092, browTilt: 0.04, browThick: 1.05, browY: 0, mouthW: 1.075, smile: .12, ...look.face },
+      face: { jawW: 1.05, jawL: 1.035, chin: 1.045, cheek: .98, nose: 1.02, noseL: 1, ear: 1, earOut: 0, eye: 1, eyeTilt: .025, lidDrop: .075, browTilt: .034, browThick: 1, browY: .002, mouthW: 1.045, smile: -.055, ...look.face },
     };
   }
   if (look.kind === 'adventurer') return fitAdventurer(look, { skin, hair, top, bottom, accent, boots, b, bz, face, age, seed });
   const wears = new Set<string>();
+  if (look.lead && look.lead !== 'odell') wears.add(look.lead);
   const hat = look.hat ?? 'none', style = look.hairStyle ?? 'short', covered = COVERS.has(hat);
   if (style !== 'bald') {
     const hasFullHair = style === 'curly' || style === 'long';
@@ -137,7 +165,8 @@ export function fitLook(look: HumanLook): Fit {
     else if (!covered || style === 'bun' || style === 'ponytail' || style === 'braid') wears.add('hair' + cap(style));
     if (style === 'long' && hat !== 'hood') wears.add('hairLongLower');
     if (style === 'braid' && hat !== 'strawhat') wears.add('hairBraidSides');
-    if (!covered && style !== 'mohawk' && style !== 'curly' && style !== 'long' && style !== 'swept') wears.add('hairTop');
+    if (!covered && style === 'bun') wears.add('hairPart');
+    else if (!covered && style !== 'mohawk' && style !== 'curly' && style !== 'long' && style !== 'swept') wears.add('hairTop');
   }
   if (hat !== 'none') wears.add('hat' + cap(hat));
   for (const e of ex) wears.add(e);
@@ -149,6 +178,7 @@ export function fitLook(look: HumanLook): Fit {
   if (outfit !== 'overalls') wears.add('hem');
   if (look.sleeves === 'long') wears.add('sleeves');
   return {
+    lead: look.lead,
     model: look.character === 'odell' ? 'odell' : 'folk',
     skinRow: look.character === 'odell' ? undefined : castSkinRow(look, age, seed),
     palette: {
@@ -224,12 +254,31 @@ export function applyFit(inst: ModelInstance, f: Fit) {
     for (const n of ['armU', 'armF', 'thigh', 'shin']) shape[`${n}_${s}`] = [f.limb, 1, f.limb];
     if (f.model === 'odell' || f.model === 'folk') for (const n of ['armU','armF']) shape[`${n}_${s}`] = [f.limb * 0.82,1,f.limb * 0.87];
     const ext = 1 + (f.limb - 1) * 0.6;
-    for (const n of ['hand', 'fingA', 'fingB', 'fingC', 'thumb', 'foot']) shape[`${n}_${s}`] = [ext, 1, ext];
+    // Scale a bare hand continuously across its joints. The radius of a
+    // blacksmith's palm and the spread of each digit grow together.
+    if (f.model === 'folk') {
+      const size = .865 + (f.bw - 1) * .46;
+      inst.bones['hand_' + s].scale.set(size, size * (1 + (f.bw-1)*.28), size);
+    }
+    for (const n of f.model === 'folk' ? ['foot'] : ['hand', 'fingA', 'fingB', 'fingC', 'thumb', 'foot']) shape[`${n}_${s}`] = [ext, 1, ext];
   }
   // the face: each bone holds a soft region of the skull, so scaling it reshapes that region
-  shape.jaw = [F.jawW, F.jawL, F.chin];
+  if (inst.bones.chin) {
+    // Shaping the entire jaw in Y used to part the lips even at rest.
+    shape.jaw = [1 + (F.jawW - 1) * .58, 1, 1];
+    shape.chin = [1 + (F.jawW - 1) * .34, 1 + (F.jawL - 1) * .6, F.chin];
+    inst.bones.chin.position.y -= (F.jawL - 1) * .062;
+    inst.bones.chin.position.z += (F.chin - 1) * .052;
+    shape.ala = [F.nose, 1, 1];
+    const fullness = f.lead === 'pim' || f.lead === 'wren' || f.lead === 'voss' ? 1.14 : f.lead === 'brask' || f.lead === 'ilse' ? .86 : 1;
+    shape.upperLip = shape.lowerLip = [1+(F.mouthW-1)*.42, fullness, 1];
+  } else shape.jaw = [F.jawW, F.jawL, F.chin];
   shape.cheek = [F.cheek, 1, 1 + (F.cheek - 1) * 0.6];
-  shape.nose = [F.nose, F.nose * F.noseL, F.nose];
+  shape.nose = [F.nose, F.noseL, F.nose];
+  if (inst.bones.ala) {
+    inst.bones.nose.position.y -= (F.noseL - 1) * .034;
+    inst.bones.nose.position.z += (F.nose - 1) * .022;
+  }
   let touched = false;
   sk.bones.forEach((bone, i) => {
     let w = shape[bone.name];
@@ -243,6 +292,12 @@ export function applyFit(inst: ModelInstance, f: Fit) {
   b.armU_L.position.x = f.shoulderX; b.armU_R.position.x = -f.shoulderX;
   if (f.model === 'rook') b.head.position.y += .030;
   else if (f.model !== 'odell') b.head.position.y += .020;
+  if (f.lead === 'odell') {
+    // Clear the high collar when he nods. Tip the felt back off his brow.
+    b.head.position.y += .021;
+    b.opt_hatFelt?.rotation.set(-.04, 0, .06);
+    b.opt_mantle?.scale.set(.96, .96, .98);
+  }
   if (f.headScale !== 1) b.head.scale.setScalar(f.headScale);
   // ears have nothing hanging off them: size and set are plain bone transforms
   b.ear_L.scale.setScalar(F.ear); b.ear_R.scale.setScalar(F.ear);

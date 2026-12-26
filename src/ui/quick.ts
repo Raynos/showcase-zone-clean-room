@@ -1,4 +1,5 @@
 import { icon } from './icons';
+import { wheelLayout, type WheelInsets } from './quick-layout';
 
 /**
  * The quick wheel (docs/HUD.md): the things a player does less than once a minute, behind one
@@ -15,22 +16,21 @@ export interface QuickItem {
   /** return items to stay open with them as a second fan */
   run: () => QuickItem[] | void;
 }
-const R = 102, ARC = 0.72, DEAD = 26;
-/** the fan's radius: 102 px, grown past five items so its 50 px items keep 4 px apart */
-const radius = (n: number) => (n < 2 ? R : Math.max(R, 27 / Math.sin((ARC * Math.PI) / (2 * (n - 1)))));
+const DEAD = 26;
 
 export class QuickWheel {
   readonly root: HTMLElement;
   private name: HTMLElement;
   private items: QuickItem[] = []; private els: HTMLElement[] = [];
-  private cx = 0; private cy = 0; private ox = 0; private oy = 0; private dir = -1; private hot = -1; private r = R;
+  private ox = 0; private oy = 0; private dir = -1; private hot = -1; private top = 0; private ring = false;
   isOpen = false;
   /** a sound and a tick for the HUD to play: 'open', 'close', 'hot', 'pick', 'deny' */
   onFx: (kind: string) => void = () => {};
 
-  constructor(parent: HTMLElement) {
+  constructor(parent: HTMLElement, private safe: WheelInsets) {
     this.root = document.createElement('div');
     this.root.className = 'qw';
+    this.root.inert = true;
     this.root.innerHTML = '<i class="qw-arc"></i><b class="qw-name"></b>';
     this.name = this.root.querySelector('.qw-name')!;
     // tap mode: an item picks, anywhere else closes
@@ -45,32 +45,27 @@ export class QuickWheel {
 
   /** Open at a point; `dir` is -1 when the fan opens leftward (the chip is on the right edge), 1 rightward. */
   open(cx: number, cy: number, dir: number, items: QuickItem[], top = 0) {
-    const H = innerHeight, W = innerWidth;
-    // the fan is centred on the chip where it fits, and slid along the edge where it does not; the finger's
-    // own start stays the origin its direction is read from
-    this.ox = cx; this.oy = cy;
-    this.r = radius(items.length);
-    const reach = Math.sin(ARC * Math.PI / 2) * this.r + 34;
-    // `top` is the bottom of whatever sits in the corner above the chip (the menu glyph): the fan's first item clears it
-    this.cx = Math.max(24, Math.min(W - 24, cx)); this.cy = Math.max(reach + top, Math.min(H - reach, cy)); this.dir = dir;
+    this.ox = cx; this.oy = cy; this.dir = dir; this.top = top;
     this.fill(items);
     if (!this.isOpen) { this.isOpen = true; this.onFx('open'); }
+    this.root.inert = false;
     this.root.classList.add('on');
   }
   private fill(items: QuickItem[]) {
     this.items = items; this.hot = -1;
     for (const e of this.els) e.remove();
     this.els = [];
-    const n = items.length, st = this.root.style;
-    this.r = radius(n);
-    st.setProperty('--qx', this.cx + 'px'); st.setProperty('--qy', this.cy + 'px'); st.setProperty('--qr', this.r + 'px');
-    this.root.dataset.dir = this.dir < 0 ? 'l' : 'r';
+    const st = this.root.style;
+    const p = wheelLayout(items.length, this.ox, this.oy, this.dir, this.top, innerWidth, innerHeight, this.safe);
+    this.ring = p.ring;
+    st.setProperty('--qx', p.cx + 'px'); st.setProperty('--qy', p.cy + 'px'); st.setProperty('--qr', p.radius + 'px');
+    st.setProperty('--ql', p.label + 'px');
+    this.root.dataset.dir = p.ring ? 'ring' : this.dir < 0 ? 'l' : 'r';
     items.forEach((it, i) => {
-      // a half circle on the inward side, top to bottom
-      const a = n === 1 ? 0 : (-0.5 + i / (n - 1)) * Math.PI * ARC;
-      const x = this.cx + this.dir * Math.cos(a) * this.r, y = this.cy + Math.sin(a) * this.r;
+      const { x, y, side } = p.points[i];
       const b = document.createElement('button');
       b.className = 'qw-i' + (it.off ? ' off' : '');
+      b.dataset.side = side < 0 ? 'l' : side > 0 ? 'r' : 'c';
       b.innerHTML = `<span>${icon(it.icon, 22, 2.1)}</span>${it.count !== undefined ? `<b>${it.count}</b>` : ''}<small>${it.label}</small>`;
       b.style.left = x + 'px'; b.style.top = y + 'px';
       b.style.transitionDelay = i * 14 + 'ms';
@@ -88,7 +83,9 @@ export class QuickWheel {
     let hot = -1;
     // a finger that has slid onto an item picks that item; short of one, the direction it moved in does
     this.els.forEach((e, i) => { if (Math.hypot(x - parseFloat(e.style.left), y - parseFloat(e.style.top)) < 30) hot = i; });
-    if (hot < 0 && Math.hypot(dx, dy) > DEAD) {
+    // The ring has choices in front of one another. Drag to the actual
+    // item rather than selecting a distant action from a short movement.
+    if (hot < 0 && !this.ring && Math.hypot(dx, dy) > DEAD) {
       const a = Math.atan2(dy, dx);
       let best = 0.42;
       this.els.forEach((e, i) => {
@@ -122,6 +119,9 @@ export class QuickWheel {
   close() {
     if (!this.isOpen) return;
     this.isOpen = false; this.hot = -1;
+    // Yield input immediately, including during the closing animation.
+    // An invisible wheel choice could otherwise steal a kit or dodge tap.
+    this.root.inert = true;
     this.root.classList.remove('on', 'fan');
     this.onFx('close');
   }

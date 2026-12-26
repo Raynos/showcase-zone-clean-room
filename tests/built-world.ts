@@ -78,15 +78,25 @@ function install() {
   };
 }
 
-let server: ViteDevServer | null = null;
+let server: Promise<ViteDevServer> | null = null;
 /** load one of the game's modules the way the dev server does (paths from the repo root: '/src/game.ts') */
 export async function load<T = any>(path: string): Promise<T> {
   install();
-  server ??= await createServer({ configFile: false, root: ROOT, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
-  return (await server.ssrLoadModule(path)) as T;
+  // Share startup across parallel imports. Even with HMR off, watching edits can replace
+  // the SSR models module (and its populated asset map) between preload and startSystems.
+  server ??= createServer({
+    configFile: false, root: ROOT, appType: 'custom', logLevel: 'error',
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  });
+  return (await server).ssrLoadModule(path) as Promise<T>;
 }
 /** stop the module loader (end of a test file) */
-export async function close() { await server?.close(); server = null; }
+export async function close() {
+  const current = server;
+  server = null;
+  await (await current)?.close();
+}
 
 export interface BuildOpts {
   /** shape the save before the world is built (progress the world reads as it starts) */
@@ -111,13 +121,17 @@ export interface Built {
 export async function buildGame(o: BuildOpts = {}): Promise<Built> {
   install();
   // every build starts from fresh modules: the world modules keep state of their own (content.ts westMods)
-  if (server) { const ssr = (server as any).environments?.ssr?.moduleGraph ?? server.moduleGraph; ssr.invalidateAll(); }
+  if (server) (await server).environments.ssr.moduleGraph.invalidateAll();
   localStorage.clear();
   const quiet = o.quiet ?? true, log = console.log, warn = console.warn, info = console.info;
-  if (quiet) { console.log = console.warn = console.info = () => { /* quiet */ }; }
+  if (quiet) { console.log = console.info = () => { /* quiet */ }; }
   try {
-    const M = await load('/src/gfx/models.ts');
+    // loadModels reports fetch/decode failures via console.warn and resolves anyway.
+    const M = await load<typeof import('../src/gfx/models')>('/src/gfx/models.ts');
     await M.loadModels(M.BOOT_MODELS, 1);
+    const missing = M.BOOT_MODELS.filter(name => !M.hasModel(name));
+    if (missing.length) throw new Error(`Missing boot models: ${missing.join(', ')}`);
+    if (quiet) console.warn = () => { /* quiet */ };
     const { Game } = await load<typeof import('../src/game')>('/src/game.ts');
     const { Physics } = await load<typeof import('../src/core/physics')>('/src/core/physics.ts');
     const { Terrain } = await load<typeof import('../src/world/terrain')>('/src/world/terrain.ts');
@@ -135,7 +149,7 @@ export async function buildGame(o: BuildOpts = {}): Promise<Built> {
     const sheet = game.physics.addTrimesh(tm.vertices, tm.indices);
     game.ground = new saveguard.OpenGround(game.physics.world, (x: number, z: number) => game.terrain.h(x, z), null, sheet);
     game.chunks = new Chunks((x: number, z: number) => game.terrain.h(x, z), game.rain.cover);
-    // the systems boot makes, in its order; one that needs a real page (the HUD, the input, the lights) is a sink
+    // Boot order, with only the page-bound HUD stubbed. Constructor failures must fail the test.
     const parts: Array<[string, string, string, () => unknown[]]> = [
       ['env', '/src/world/environment.ts', 'Environment', () => [game.scene]],
       ['input', '/src/core/input.ts', 'Input', () => [sink()]],
@@ -155,7 +169,7 @@ export async function buildGame(o: BuildOpts = {}): Promise<Built> {
       ['triggers', '/src/systems/world.ts', 'Triggers', () => [game]],
     ];
     for (const [field, path, cls, args] of parts) {
-      try { game[field] = path ? new ((await load(path))[cls])(...args()) : sink(); } catch { game[field] = sink(); }
+      game[field] = path ? new ((await load(path))[cls])(...args()) : sink();
       if (field === 'player') {
         game.player.setRig((await load('/src/entities/placeholder.ts')).placeholderHumanoid());
         game.ground.self = game.player.collider;

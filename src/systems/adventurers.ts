@@ -1,13 +1,15 @@
 import { hasModel } from '../gfx/models';
 import * as THREE from 'three';
 import { RAY_WORLD } from '../core/physics';
-import { TAU, angleDiff, clamp, damp, dampAngle, pick, rand } from '../core/util';
+import { TAU, angleDiff, clamp, damp, dampAngle, Rng, smooth } from '../core/util';
 import { CAMPS, ENEMIES, type CampDef } from '../data/enemies';
 import { WEAPONS } from '../data/weapons';
 import type { HorseRig, HoverboardRig, HumanAction, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from '../entities/humanoid/types';
 import type { RobotKind, RobotPose, RobotRig } from '../entities/robots/types';
 import type { Game, System } from '../game';
-import { BANDS, BAND_GATES, GAUNTLET, ROADS, TITAN_GATE, bandAt, inTown, type Band } from '../world/layout';
+import { BANDS, BAND_GATES, GAUNTLET, ROADS, bandAt, inTown, type Band } from '../world/layout';
+import { CLEARINGS, followBends, forbidden, openField } from './adventurers/field';
+import { TOWN_SPOTS, apprentice, conversation, courseNews, errand, faceLesson, paired, repairNews, townNews, type News, type Spot } from './adventurers/square';
 import { ROSTER, type AdvDef } from './adventurers/roster';
 import type { ZoneEvents } from './events';
 
@@ -29,10 +31,10 @@ import type { ZoneEvents } from './events';
  */
 
 type Act = 'move' | 'hunt' | 'idle' | 'sit' | 'talk' | 'shop' | 'crate' | 'cheer';
-interface Goal { act: Exclude<Act, 'move'>; x: number; z: number; yaw: number | null; dur: number; label: string; camp?: CampDef; face?: { x: number; z: number } }
+interface Goal { act: Exclude<Act, 'move'>; x: number; z: number; yaw: number | null; dur: number; label: string; camp?: CampDef; covered?: boolean; journey?: string; seat?: number; face?: { x: number; z: number } }
 interface Foe { kind: RobotKind; name: string; level: number; x: number; z: number; y: number; yaw: number; hp: number; st: 'spawn' | 'fight' | 'dead' | 'gone'; t: number; atkT: number; atk: number; rig: RobotRig | null; pose: RobotPose; hitT: number; noShadow?: boolean }
 export interface Adv {
-  def: AdvDef; n: number;
+  def: AdvDef; n: number; first: string;
   x: number; y: number; z: number; yaw: number; speed: number;
   act: Act; goal: Goal | null; route: Array<[number, number]>; ri: number; t: number; mounted: boolean;
   // fight
@@ -43,14 +45,16 @@ export interface Adv {
   frames: { idle: THREE.BufferGeometry; walk: THREE.BufferGeometry[]; run: THREE.BufferGeometry[]; fight: THREE.BufferGeometry[]; sit: THREE.BufferGeometry } | null;
   lod: -1 | 0 | 2; gait: number; dist: number; horse: HorseRig | null; board: HoverboardRig | null; detail?: boolean; hPose: { time: number; speed: number; vy: number; grounded: boolean; turn: number; rear: number };
   // life
-  act2: HumanAction; act2T: number; act2Dur: number; waveCd: number; greeted: boolean; rayT: number; groundY: number;
+  act2: HumanAction; act2T: number; act2Dur: number; greeted: boolean; rayT: number; groundY: number;
   /** what they are up to, for chat and the inspect card */
   doing: string; band: number; lastSaid: number; partner: Adv | null;
+  stop: number; acknowledgement: News | null; attentionT: number;
+  backing: boolean;
 }
 
-/** The near form (10 to 13k triangles) is for one body standing beside the hero; past FAR_CAP only the nearest few are drawn at all. */
-const NEAR_IN = 6, NEAR_OUT = 7.5, FAR_CAP = 45, FAR_MAX = 5;
-const MODEL_MAX = 8, FULL_MAX = 2, FULL_IN = 15, FULL_OUT = 18, SHOW = 92, FOE_MAX = 2, FOE_SHOW = 58, PLATE = 36, TITLE = 14;
+/** The near form is for one body standing beside the hero; past FAR_CAP only the nearest few are drawn at all. */
+const NEAR_IN = 6, NEAR_OUT = 7.5, FAR_CAP = 45, FAR_MAX = 4;
+const MODEL_MAX = 7, FULL_MAX = 2, FULL_IN = 12, FULL_OUT = 14, SHOW = 62, FOE_MAX = 2, FOE_SHOW = 58, PLATE = 36, TITLE = 14;
 const WALK = 1.7, RUN = 6.0, RIDE = 10.5;
 const WALK_F = 6, RUN_F = 6, FIGHT_F = 4;
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
@@ -66,33 +70,12 @@ const ROBOT_POSE = (): RobotPose => ({ time: 0, speed: 0, action: 'spawn', t: 0,
 // Places
 // ---------------------------------------------------------------------------------------------
 /** Town graph: the east gate, the plaza ring, the main street west. */
-const TOWN_PTS: Array<[number, number]> = [[2, 0], [-6, 0], [-11, 0], [-13, 5], [-17, 9], [-22, 11], [-27, 9], [-31, 5], [-33, 0], [-31, -5], [-27, -9], [-22, -11], [-17, -9], [-13, -5], [-39, 0], [-48, 0], [-60, 0]];
+const TOWN_PTS: Array<[number, number]> = [[2, 0], [-6, 0], [-11, 0], [-13.6, 4.8], [-17.6, 7.6], [-22, 8.7], [-26.4, 7.6], [-30, 4.5], [-33, 0], [-31.5, -4.6], [-27, -7.6], [-22, -8.6], [-17, -7.6], [-13.6, -4.8], [-39, 0], [-48, 0], [-60, 0]];
 const TOWN_EDGES: Array<[number, number]> = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [13, 2], [8, 14], [14, 15], [15, 16]];
-/** Spots in town: where they stand, which way they face, and what they do there. */
-interface Spot { x: number; z: number; yaw: number; act: 'idle' | 'sit' | 'talk' | 'shop'; label: string; covered?: boolean }
-const ONE_SIDED = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
-const TOWN_SPOTS: Spot[] = [
-  { x: -49.2, z: -5.0, yaw: Math.PI, act: 'shop', label: 'at the weapons shop', covered: true },
-  { x: -47.6, z: -5.2, yaw: Math.PI - 0.3, act: 'shop', label: 'at the weapons shop', covered: true },
-  { x: -46.9, z: 5.3, yaw: 0, act: 'shop', label: 'at the tinker\'s', covered: true },
-  { x: -45.4, z: 5.5, yaw: 0.3, act: 'shop', label: 'at the tinker\'s', covered: true },
-  { x: -11.6, z: -11.2, yaw: -0.746 + Math.PI, act: 'shop', label: 'reading the contract board' },
-  { x: -13.2, z: -10.0, yaw: -0.746 + Math.PI - 0.25, act: 'shop', label: 'reading the contract board' },
-  { x: -29.3, z: -11.6, yaw: ONE_SIDED(-29.6, -12.1, -22, 0), act: 'sit', label: 'on a plaza bench' },
-  { x: -16.4, z: 19.6, yaw: 0, act: 'sit', label: 'on a bench by the trophy wall' },
-  { x: -12.8, z: 12.6, yaw: ONE_SIDED(-12.8, 12.6, -10, 13), act: 'idle', label: 'admiring the trophy wall' },
-  { x: -26.5, z: -14.6, yaw: ONE_SIDED(-26.5, -14.6, -22, 0), act: 'talk', label: 'chatting in the plaza' },
-  { x: -24.2, z: -15.2, yaw: ONE_SIDED(-24.2, -15.2, -26.5, -14.6), act: 'talk', label: 'chatting in the plaza' },
-  { x: -36.0, z: 3.4, yaw: ONE_SIDED(-36, 3.4, -37.6, 5.2), act: 'talk', label: 'chatting on the main street', covered: true },
-  { x: -37.6, z: 5.2, yaw: ONE_SIDED(-37.6, 5.2, -36, 3.4), act: 'talk', label: 'chatting on the main street', covered: true },
-  { x: -7.0, z: -4.4, yaw: ONE_SIDED(-7, -4.4, 6, 0), act: 'idle', label: 'by the east gate' },
-  { x: -54.0, z: -4.6, yaw: Math.PI, act: 'idle', label: 'under the shop awnings', covered: true },
-  { x: -57.5, z: 4.8, yaw: 0, act: 'idle', label: 'under the shop awnings', covered: true },
-  { x: -15.2, z: 4.0, yaw: ONE_SIDED(-15.2, 4, -22, 0), act: 'idle', label: 'by the fountain' },
-];
-/** Gauntlet courts and the Titan's yard: never walked into. */
-function forbidden(x: number, z: number) {
-  return (Math.abs(x - GAUNTLET.x) < 46 && Math.abs(z - GAUNTLET.z) < 20) || Math.hypot(x - TITAN_GATE.x, z - TITAN_GATE.z) < 24;
+function clearBasin(x: number, z: number, tx: number, tz: number) {
+  const dx = tx - x, dz = tz - z;
+  const t = clamp(-((x + 22) * dx + z * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(x + 22 + dx * t, z + dz * t) > 6.3;
 }
 
 interface Node { x: number; z: number; nb: Array<[number, number]> }
@@ -133,22 +116,44 @@ export class Adventurers implements System {
   private crateTake = new Set<Adv>();
   /** hooks for the chat: something worth saying happened */
   onSay: ((topic: string, a: Adv, ctx?: Record<string, string | number>) => void) | null = null;
+  private readonly random: Rng;
+  private news: News | null;
+  private courier?: THREE.Object3D;
+  private witness: Adv | null = null;
+  private spottedAt = -Infinity;
+  private courierCheck = 0;
+  private nextGreeting = 0;
   private time = 0;
   /** hide everything of ours (measurement) */
   hidden = false;
 
   constructor(private game: Game, private events: ZoneEvents | null) {
     const g = game;
+    // Keep the crowd's dice independent of loot rolls, combat and rendering.
+    this.random = new Rng(412 + Math.floor(g.state.d.playTime / 120));
+    const st = g.state;
+    this.news = townNews(st) ?? courseNews(st) ?? repairNews(st);
+    st.events.on('flag', ({ key }) => {
+      if (key === 'shift_chapter' || key === 'shift_bell' || key === 'gate_g12') this.news = townNews(st);
+      if (key === 'shift_load_test' && st.flag(key)) {
+        this.news = { gesture: 'nod', label: 'checking your load test figures. A whole tonne on one wedge.' };
+      }
+      if (key === 'clock_repair') this.news = st.flag('shift_bell') ? townNews(st) : repairNews(st);
+    });
+    st.events.on('course', ({ id, pb }) => {
+      if (pb) this.news = courseNews(st, id) ?? this.news;
+    });
     g.scene.add(this.group);
     this.group.name = 'adventurers';
     ROSTER.forEach((def, n) => {
       const a: Adv = {
-        def, n, x: 0, y: 0, z: 0, yaw: rand(0, TAU), speed: 0, act: 'idle', goal: null, route: [], ri: 0, t: 0, mounted: false,
-        foe: null, swingT: rand(0, 1), combo: 0, target: null,
-        rig: null, weapon: null, kind: WEAPONS[def.weapon].kind, pose: makePose(), proxy: null, frames: null, lod: -1, gait: rand(0, 1), dist: 999, horse: null, board: null,
+        def, n, first: def.name.split(' ')[0], x: 0, y: 0, z: 0, yaw: this.random.range(0, TAU), speed: 0, act: 'idle', goal: null, route: [], ri: 0, t: 0, mounted: false,
+        foe: null, swingT: this.random.range(0, 1), combo: 0, target: null,
+        rig: null, weapon: null, kind: WEAPONS[def.weapon].kind, pose: makePose(), proxy: null, frames: null, lod: -1, gait: this.random.range(0, 1), dist: 999, horse: null, board: null,
         hPose: { time: 0, speed: 0, vy: 0, grounded: true, turn: 0, rear: 0 },
-        act2: null, act2T: 0, act2Dur: 0, waveCd: rand(5, 30), greeted: false, rayT: rand(0, 1), groundY: 0,
+        act2: null, act2T: 0, act2Dur: 0, greeted: false, rayT: this.random.range(0, 1), groundY: 0,
         doing: '', band: 0, lastSaid: -999, partner: null,
+        stop: 0, acknowledgement: null, attentionT: 0, backing: false,
       };
       this.list.push(a);
       // start somewhere their day would have them: hunting by day, in town by night
@@ -198,8 +203,10 @@ export class Adventurers implements System {
     return best;
   }
   private path(x0: number, z0: number, x1: number, z1: number): Array<[number, number]> {
-    const straight = Math.hypot(x1 - x0, z1 - z0) < 34 && (bandAt(x0, z0)?.id ?? -1) === (bandAt(x1, z1)?.id ?? -2) || (Math.hypot(x1 - x0, z1 - z0) < 14 && inTown(x0, z0) === inTown(x1, z1));
-    if (straight) return [[x1, z1]];
+    // In town only cut the corner if it misses the basin. Out in the
+    // field keep the first bend too, even when a shortcut looks quicker.
+    if (x0 < 4 && x1 < 4 && Math.hypot(x1 - x0, z1 - z0) < 14 &&
+      inTown(x0, z0) === inTown(x1, z1) && clearBasin(x0, z0, x1, z1)) return [[x1, z1]];
     const a = this.nearestNode(x0, z0), b = this.nearestNode(x1, z1);
     if (a < 0 || b < 0) return [[x1, z1]];
     // Dijkstra on a few dozen nodes
@@ -215,9 +222,15 @@ export class Adventurers implements System {
     const out: Array<[number, number]> = [];
     for (let i = b; i >= 0; i = prev[i]) { out.unshift([this.graph[i].x, this.graph[i].z]); if (i === a) break; }
     // skip the first node when it is behind us
-    if (out.length > 1) { const [ax, az] = out[0], [bx, bz] = out[1]; if (Math.hypot(bx - x0, bz - z0) < Math.hypot(bx - ax, bz - az)) out.shift(); }
+    if (x0 < 4 && out.length > 1) { const [ax, az] = out[0], [bx, bz] = out[1]; if (Math.hypot(bx - x0, bz - z0) < Math.hypot(bx - ax, bz - az) && clearBasin(x0, z0, bx, bz)) out.shift(); }
+    // Leave the centre studs free. Inbound and outbound feet take opposite
+    // sides of the arch and continue on the shoulder of the haul road.
+    const side = x1 > x0 ? -1 : 1;
+    for (const p of out) {
+      if (p[1] === 0 && p[0] <= 34) p[1] = side * (p[0] >= -11 ? 1.55 : 1.1);
+    }
     out.push([x1, z1]);
-    return out;
+    return followBends(x0, z0, out);
   }
   private routeLen(a: Adv) { let l = 0, px = a.x, pz = a.z; for (let i = a.ri; i < a.route.length; i++) { const [x, z] = a.route[i]; l += Math.hypot(x - px, z - pz); px = x; pz = z; } return l; }
 
@@ -228,16 +241,30 @@ export class Adventurers implements System {
     const ok = CAMPS.filter((c) => c.lo <= L + 1 && c.hi >= L - 3 && !forbidden(c.x, c.z) && (night || !c.night));
     return ok.length ? ok : CAMPS.filter((c) => c.band === 1 && !c.night);
   }
-  /** Fight at the camp's edge, on the side toward the road, so the camp's own robots are left to the player. */
-  private huntSpot(c: CampDef): [number, number] {
-    for (let k = 0; k < 8; k++) {
-      const n = this.graph[this.nearestNode(c.x, c.z)];
-      let a = n ? Math.atan2(n.z - c.z, n.x - c.x) : rand(0, TAU);
-      a += rand(-1.1, 1.1);
-      const r = c.r + rand(15, 21), x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
-      if (bandAt(x, z)?.id === c.band && !forbidden(x, z) && this.game.terrain.slope(x, z) < 0.3 && this.game.terrain.reachable(x, z)) return [x, z];
+  private reserved(x: number, z: number, a: Adv, space: number) {
+    return this.list.some(b => b !== a && b.goal && Math.hypot(b.goal.x - x, b.goal.z - z) < space);
+  }
+  private huntGoal(a: Adv, night: boolean): Goal | null {
+    const camps = this.campsFor(a, night);
+    // One familiar face stays in the Fields while both beginners are
+    // still learning the way out. Later he can move on to the Docks.
+    const patrol = !a.goal && a.def.id === 'dace' && !night ? camps.filter(c => c.band === 1) : [];
+    const local = camps.filter(c => c.band === bandAt(a.x, a.z)?.id);
+    const first = this.random.pick(patrol.length ? patrol : local.length && this.random.chance(.7) ? local : camps);
+    const start = camps.indexOf(first);
+    for (let i = 0; i < camps.length; i++) {
+      const c = camps[(start + i) % camps.length];
+      let best: Goal | null = null, distance = Infinity;
+      for (const [x, z, dx, dz] of CLEARINGS[c.band]) {
+        const d = Math.hypot(x - c.x, z - c.z);
+        if (d >= distance || this.reserved(x, z, a, 14) || Math.hypot(x - a.x, z - a.z) < 6) continue;
+        distance = d;
+        best = { act: 'hunt', x, z, yaw: Math.atan2(dx, dz), dur: this.random.range(110, 260),
+          label: `hunting ${plural(ENEMIES[c.kind].name)}`, camp: c, face: { x: x + dx, z: z + dz } };
+      }
+      if (best) return best;
     }
-    return [c.x + c.r + 16, c.z];
+    return null;
   }
   /** Places in the field (an outpost's benches, its fire) where adventurers sit or stand a while. */
   private fieldSpots: Spot[] = [];
@@ -254,99 +281,124 @@ export class Adventurers implements System {
     const free = this.list.filter((a) => (id ? a.def.id === id : a.goal?.act !== 'crate' && !this.crateTake.has(a)));
     const a = free.sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0];
     if (!a) return null;
-    if (a.foe) { a.foe.st = 'gone'; this.releaseFoe(a.foe); a.foe = null; }
-    a.goal = { act, x, z, yaw, dur, label };
-    a.route = this.path(a.x, a.z, x, z); a.ri = 0; a.act = 'move'; a.t = 0; a.partner = null; a.target = null;
-    a.mounted = !!a.def.rides && !inTown(a.x, a.z, 4) && this.routeLen(a) > 150;
-    a.doing = 'on the way, ' + label; a.band = bandAt(x, z)?.id ?? 0;
+    a.stop = -1;
+    this.depart(a, { act, x, z, yaw, dur, label });
     return a;
   }
-  private freeSpot(spots: Spot[], a: Adv): Spot | null {
-    const free = spots.filter((s) => !this.list.some((o) => o !== a && o.goal && Math.hypot(o.goal.x - s.x, o.goal.z - s.z) < 0.8));
-    return free.length ? pick(free) : null;
-  }
-  decide(a: Adv, boot = false) {
-    const g = this.game, env = g.env, night = env.isNight(), storm = env.weather === 'storm' || env.weather === 'rain' && Math.random() < 0.3;
-    const L = a.def.level;
-    a.partner = null; a.target = null;
-    const ev = this.events?.ev;
-    let goal: Goal | null = null;
-    // a drop that fits them, not too far off, and not too crowded already
-    if (!boot && ev && (ev.phase === 'inbound' || ev.phase === 'guarded' || ev.phase === 'clear') && this.wantsCrate(a)) {
-      const r = rand(3.5, 7), an = rand(0, TAU);
-      goal = { act: 'crate', x: ev.x + Math.cos(an) * r, z: ev.z + Math.sin(an) * r, yaw: null, dur: 240, label: 'at the supply drop', face: { x: ev.x, z: ev.z } };
-      this.crateTake.add(a);
+  private depart(a: Adv, goal: Goal, boot = false) {
+    if (a.foe) { this.releaseFoe(a.foe); a.foe = null; }
+    if (a.partner) {
+      a.partner.partner = null;
+      if (a.partner.act === 'talk') a.partner.doing = a.partner.goal!.label;
+      a.partner = null;
     }
-    if (!goal && storm && !a.def.night) {
-      const s = this.freeSpot(TOWN_SPOTS.filter((s) => s.covered), a);
-      if (s) goal = { act: s.act === 'sit' ? 'sit' : s.act === 'talk' ? 'talk' : s.act === 'shop' ? 'shop' : 'idle', x: s.x, z: s.z, yaw: s.yaw, dur: rand(60, 140), label: 'sheltering ' + s.label };
-    }
-    if (!goal && night && !a.def.night && Math.random() < 0.85) {
-      const s = this.freeSpot(TOWN_SPOTS.filter((s) => s.act !== 'shop' || Math.random() < 0.3), a);
-      if (s) goal = { act: s.act, x: s.x, z: s.z, yaw: s.yaw, dur: rand(70, 160), label: s.label };
-    }
-    if (!goal) {
-      const r = Math.random(), inT = inTown(a.x, a.z);
-      if (!boot && (r < (inT ? 0.12 : 0.22)) && !night) {
-        // errands: a vendor, the board, a sit down
-        const s = this.freeSpot(TOWN_SPOTS.filter((s) => s.act === 'shop' || (s.act === 'sit' && Math.random() < 0.4)), a);
-        if (s) goal = { act: s.act, x: s.x, z: s.z, yaw: s.yaw, dur: rand(20, 45), label: s.label };
-      }
-      // a rest at an outpost in the band they are hunting in
-      if (!goal && !boot && this.fieldSpots.length && Math.random() < 0.22) {
-        const here = bandAt(a.x, a.z)?.id ?? -1;
-        const s = this.freeSpot(this.fieldSpots.filter((s) => (bandAt(s.x, s.z)?.id ?? -2) === here), a);
-        if (s) goal = { act: s.act === 'sit' ? 'sit' : 'idle', x: s.x, z: s.z, yaw: s.yaw, dur: rand(40, 90), label: s.label };
-      }
-      if (!goal) {
-        const cs = this.campsFor(a, night);
-        // stay in the band they are in when it suits them
-        const here = cs.filter((c) => c.band === (bandAt(a.x, a.z)?.id ?? -1));
-        const c = here.length && Math.random() < 0.7 ? pick(here) : pick(cs);
-        const [x, z] = this.huntSpot(c);
-        goal = { act: 'hunt', x, z, yaw: null, dur: rand(110, 260), label: `hunting ${plural(ENEMIES[c.kind].name)}`, camp: c, face: { x: c.x, z: c.z } };
-      }
-    }
+    if (goal.act !== 'crate') this.crateTake.delete(a);
+    if (this.witness === a) this.witness = null;
+    a.target = null; a.act2 = null; a.acknowledgement = null; a.backing = false;
     a.goal = goal;
-    a.t = 0;
+    a.band = bandAt(goal.x, goal.z)?.id ?? 0;
+    a.ri = 0; a.t = 0;
     if (boot) {
-      // placed already at the goal, mid-activity
-      a.x = goal.x; a.z = goal.z; a.y = g.terrain.h(a.x, a.z); a.groundY = a.y;
-      a.act = goal.act; a.route = []; a.t = rand(0, goal.dur * 0.7);
+      a.x = goal.x; a.z = goal.z; a.y = this.game.terrain.h(a.x, a.z) + (inTown(a.x, a.z) ? .06 : 0);
+      a.groundY = a.y; a.route = []; a.act = goal.act;
       if (goal.yaw !== null) a.yaw = goal.yaw;
       if (goal.act === 'hunt') this.newFoe(a, true);
+      if (a.stop < 0) a.t = this.random.range(0, goal.dur * .7);
     } else {
-      a.route = this.path(a.x, a.z, goal.x, goal.z); a.ri = 0; a.act = 'move';
-      a.mounted = !!a.def.rides && !inTown(a.x, a.z, 4) && this.routeLen(a) > 150;
-      if (a.mounted) a.hPose.rear = 0.3;
-      if (a.foe) { a.foe.st = 'gone'; this.releaseFoe(a.foe); a.foe = null; }
+      a.route = this.path(a.x, a.z, goal.x, goal.z); a.act = 'move';
+      a.mounted = !!a.def.rides && a.x > 18 && this.routeLen(a) > 150;
+      if (!a.mounted) this.dropHorse(a);
     }
-    a.band = bandAt(goal.x, goal.z)?.id ?? 0;
-    a.doing = a.act === 'move' ? `on the way, ${goal.label}` : goal.label;
-    // pairs of talkers face each other
-    if (goal.act === 'talk') for (const o of this.list) if (o !== a && o.goal?.act === 'talk' && Math.hypot(o.goal.x - goal.x, o.goal.z - goal.z) < 3.5) { a.partner = o; o.partner = a; }
+    a.doing = a.act === 'move' ? goal.journey ?? 'on the way · ' + goal.label : goal.label;
+    if (goal.act === 'talk') {
+      const partner = this.list.find(b => b !== a && !b.partner && b.goal?.act === 'talk' && Math.hypot(b.goal.x - goal.x, b.goal.z - goal.z) < 3.5);
+      if (partner) { a.partner = partner; partner.partner = a; }
+    }
+  }
+  private freeSpot(spots: Spot[], a: Adv): Spot | null {
+    const free = spots.filter(s => this.available(s, a));
+    // Finish a conversation pair before filling another bench.
+    const companion = free.find(s => s.act === 'talk' &&
+      this.list.some(b => b !== a && !b.partner && b.goal?.act === 'talk' && Math.hypot(b.goal.x - s.x, b.goal.z - s.z) < 3.5));
+    return companion ?? (free.length ? this.random.pick(free) : null);
+  }
+  private available(s: Spot, a: Adv) {
+    return !this.reserved(s.x, s.z, a, 2.3) &&
+      !this.game.npcs?.list?.some((n: { hidden: boolean; x: number; z: number }) => !n.hidden && Math.hypot(n.x - s.x, n.z - s.z) < 1.6);
+  }
+
+  decide(a: Adv, boot = false) {
+    const g = this.game, night = g.env.isNight(), storm = g.env.weather === 'storm' || g.env.weather === 'rain' && this.random.chance(.3);
+    const ev = this.events?.ev;
+    if (!boot && ev && (ev.phase === 'inbound' || ev.phase === 'guarded' || ev.phase === 'clear') && this.wantsCrate(a) && this.sendToDrop(a)) return;
+
+    // Once they have actually been out, each has a different stop on
+    // the way home. No teleporting or queuing for a place already taken.
+    const returning = a.act === 'hunt' && !boot;
+    const round = apprentice(a.def.id, returning ? -1 : a.stop, g.state);
+    if (round && !storm && !night && (boot || returning || a.stop > 0 && inTown(a.x, a.z)) && this.available(round, a)) {
+      a.stop = returning ? -1 : a.stop + 1;
+      this.depart(a, round, boot);
+      return;
+    }
+    a.stop = -1;
+    const town = inTown(a.x, a.z);
+    const shelter = storm && !a.def.night;
+    const rest = night && !a.def.night && this.random.chance(.85);
+    const errandDue = !boot && !night && this.random.chance(town ? .12 : .22);
+    if (shelter || rest || errandDue) {
+      const s = this.freeSpot(TOWN_SPOTS.filter(s => shelter ? s.covered : rest || s.act === 'shop' || s.act === 'talk'), a);
+      if (s) {
+        const label = shelter ? 'waiting out the rain ' + (s.act === 'shop' ? 'under the shop awning' : s.label) : errand(s, a, g.state);
+        this.depart(a, { ...s, label, dur: rest || shelter ? this.random.range(60, 135) : this.random.range(21, 43) }, boot);
+        return;
+      }
+    }
+    if (!boot && this.fieldSpots.length && this.random.chance(.22)) {
+      const here = bandAt(a.x, a.z)?.id;
+      const s = this.freeSpot(this.fieldSpots.filter(s => bandAt(s.x, s.z)?.id === here), a);
+      if (s) { this.depart(a, { ...s, dur: this.random.range(40, 90) }); return; }
+    }
+    const goal = this.huntGoal(a, night);
+    if (goal) this.depart(a, goal, boot);
+    else {
+      const s = this.freeSpot(TOWN_SPOTS, a);
+      if (s) this.depart(a, { ...s, dur: 20 }, boot);
+      else if (a.goal) a.goal.dur += 15;
+    }
   }
   private wantsCrate(a: Adv): boolean {
     const ev = this.events?.ev;
     if (!ev) return false;
     const b = ev.band, L = a.def.level;
     if (L < b.lo - 2 || L > b.hi + 8) return false;
-    if (this.crateTake.size >= 3) return false;
+    if (this.crateTake.size >= 2) return false;
     // close enough to make it before it is gone
     return Math.hypot(a.x - ev.x, a.z - ev.z) < 260;
   }
-  /** a drop was called: the ones nearby who fit drop what they are doing */
+  private sendToDrop(a: Adv) {
+    const ev = this.events!.ev!, p = this.game.player.pos;
+    // First cover the flank away from the approach, then the opposite
+    // flank. Do not occupy the opening circle, even on a crowded drop.
+    const side = Math.atan2(p.z - ev.z, p.x - ev.x) + (this.crateTake.size ? -1 : 1) * 1.65;
+    for (let i = 0; i < 14; i++) {
+      const angle = side + i * 2.4, x = ev.x + Math.cos(angle) * 7, z = ev.z + Math.sin(angle) * 7;
+      if (this.reserved(x, z, a, 5) || !openField(this.game, x, z, 2.5) || bandAt(x, z)?.id !== ev.band.id || Math.hypot(x - p.x, z - p.z) < 4) continue;
+      a.stop = -1;
+      this.crateTake.add(a);
+      this.depart(a, { act: 'crate', x, z, yaw: null, dur: 240, label: 'watching the drop’s flank', face: { x: ev.x, z: ev.z } });
+      return true;
+    }
+    return false;
+  }
   private crateCall() {
     const ev = this.events?.ev;
     if (!ev) return;
-    const cands = this.list.filter((a) => !this.crateTake.has(a) && this.wantsCrate(a) && a.act !== 'crate').sort((p, q) => Math.hypot(p.x - ev.x, p.z - ev.z) - Math.hypot(q.x - ev.x, q.z - ev.z));
-    for (const a of cands.slice(0, 3 - this.crateTake.size)) {
-      if (Math.random() < 0.8) { this.decide(a); if (a.goal?.act === 'crate') this.onSay?.('crate_go', a, { band: ev.band.name }); }
-    }
-    // make sure there is somebody, so the drop is never lonely
-    if (!this.crateTake.size && this.list.length) {
-      const near = this.list.filter((a) => Math.abs(a.def.level - ev.band.lo) < 8).sort((p, q) => Math.hypot(p.x - ev.x, p.z - ev.z) - Math.hypot(q.x - ev.x, q.z - ev.z))[0];
-      if (near) { this.crateTake.add(near); const r = rand(4, 7), an = rand(0, TAU); near.goal = { act: 'crate', x: ev.x + Math.cos(an) * r, z: ev.z + Math.sin(an) * r, yaw: null, dur: 240, label: 'at the supply drop', face: { x: ev.x, z: ev.z } }; near.route = this.path(near.x, near.z, near.goal.x, near.goal.z); near.ri = 0; near.act = 'move'; near.t = 0; near.doing = 'on the way to the supply drop'; near.mounted = !!near.def.rides && this.routeLen(near) > 150; if (near.foe) { this.releaseFoe(near.foe); near.foe = null; } }
+    const cands = this.list.filter(a => !this.crateTake.has(a) && this.wantsCrate(a) && a.act !== 'crate')
+      .sort((p, q) => Math.hypot(p.x - ev.x, p.z - ev.z) - Math.hypot(q.x - ev.x, q.z - ev.z));
+    for (const a of cands) {
+      if (this.crateTake.size >= 2) break;
+      if (this.sendToDrop(a) && this.crateTake.size === 1) this.onSay?.('crate_go', a, { band: ev.band.name });
     }
   }
   /** A few who fit go and watch something from a distance (a sighted elite): they never engage it. */
@@ -354,30 +406,33 @@ export class Adventurers implements System {
     const cands = this.list.filter((a) => a.def.level >= minLevel && a.goal?.act !== 'crate' && !a.mounted && Math.hypot(a.x - x, a.z - z) < 230)
       .sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).slice(0, n);
     for (const a of cands) {
-      // stand off on the near side, where the road is
-      let gx = x, gz = z;
-      for (let k = 0; k < 8; k++) {
-        const an = Math.atan2(a.z - z, a.x - x) + rand(-0.7, 0.7), r = rand(24, 32);
-        gx = x + Math.cos(an) * r; gz = z + Math.sin(an) * r;
-        if (!forbidden(gx, gz) && this.game.terrain.slope(gx, gz) < 0.3 && this.game.terrain.reachable(gx, gz)) break;
+      for (let k = 0; k < 14; k++) {
+        const an = Math.atan2(a.z - z, a.x - x) + this.random.range(-1.25, 1.25), r = this.random.range(24, 32);
+        const gx = x + Math.cos(an) * r, gz = z + Math.sin(an) * r;
+        if (this.reserved(gx, gz, a, 8) || !openField(this.game, gx, gz, 4) || bandAt(gx, gz) !== bandAt(x, z)) continue;
+        a.stop = -1;
+        this.depart(a, { act: 'idle', x: gx, z: gz, yaw: Math.atan2(x - gx, z - gz), dur, label, face: { x, z } });
+        break;
       }
-      if (a.foe) { this.releaseFoe(a.foe); a.foe = null; }
-      a.goal = { act: 'idle', x: gx, z: gz, yaw: Math.atan2(x - gx, z - gz), dur, label, face: { x, z } };
-      a.route = this.path(a.x, a.z, gx, gz); a.ri = 0; a.act = 'move'; a.t = 0; a.partner = null; a.target = null;
-      a.mounted = !!a.def.rides && !inTown(a.x, a.z, 4) && this.routeLen(a) > 150;
-      a.doing = 'on the way, ' + label; a.band = bandAt(gx, gz)?.id ?? 0;
     }
-    return cands;
+    return cands.filter(a => a.goal?.label === label);
   }
   /** Everyone whose goal starts with this label moves on to something else. */
   release(label: string) { for (const a of this.list) if (a.goal?.label.startsWith(label)) this.decide(a); }
   private crateDone(opened: boolean) {
     for (const a of this.crateTake) {
-      if (a.act === 'crate') { a.act2 = opened ? 'cheer' : null; a.act2T = 0; a.act2Dur = 1.4; a.goal!.dur = Math.min(a.goal!.dur, a.t + rand(6, 14)); }
+      if (a.act === 'crate') {
+        a.target = null; a.act2 = null;
+        a.doing = opened ? 'checking the latch for missing fingers' : 'watching the freight go back up';
+        a.goal!.dur = Math.min(a.goal!.dur, a.t + this.random.range(6, 14));
+      }
       else if (a.act === 'move' && a.goal?.act === 'crate') this.decide(a);
     }
     const who = [...this.crateTake].filter((a) => a.act === 'crate');
-    if (who.length) this.onSay?.(opened ? 'crate_gg' : 'crate_gone', pick(who));
+    if (opened && who.length) {
+      const nearest = who.sort((a, b) => a.dist - b.dist)[0];
+      if (nearest.dist < 14) this.recognize(nearest, { gesture: 'cheer', label: 'giving you the all-clear. Both hands accounted for.' });
+    }
     this.crateTake.clear();
   }
 
@@ -385,14 +440,15 @@ export class Adventurers implements System {
   private newFoe(a: Adv, boot = false) {
     const c = a.goal?.camp;
     if (!c) return;
-    const kinds = c.mix ?? [c.kind], kind = pick(kinds);
-    const an = a.goal!.face ? Math.atan2(a.goal!.face.z - a.goal!.z, a.goal!.face.x - a.goal!.x) + rand(-0.8, 0.8) : rand(0, TAU);
+    const kinds = c.mix ?? [c.kind], kind = this.random.pick(kinds);
+    const mark = a.goal!, end = mark.face!;
     const ranged = a.kind === 'bow' || a.kind === 'crossbow' || a.kind === 'rifle';
-    const r = ranged ? rand(7, 10) : rand(2.5, 4);
-    const x = a.goal!.x + Math.cos(an) * r, z = a.goal!.z + Math.sin(an) * r;
-    const level = clamp(Math.round(rand(c.lo - 0.4, c.hi + 0.4)), c.lo, c.hi);
-    const night = this.game.env.isNight() && Math.random() < 0.4;
-    a.foe = { kind, name: (night ? 'Night Shift ' : '') + ENEMIES[kind].name, level, x, z, y: this.game.terrain.h(x, z), yaw: Math.atan2(a.x - x, a.z - z), hp: boot ? rand(0.3, 1) : 1, st: boot ? 'fight' : 'spawn', t: 0, atkT: rand(1, 2.5), atk: 0, rig: null, pose: ROBOT_POSE(), hitT: 0 };
+    const k = ranged ? 1 : this.random.range(.36, .48);
+    const x = mark.x + (end.x - mark.x) * k, z = mark.z + (end.z - mark.z) * k;
+    const level = clamp(Math.round(this.random.range(c.lo - 0.4, c.hi + 0.4)), c.lo, c.hi);
+    const night = this.game.env.isNight() && this.random.next() < 0.4;
+    a.doing = 'hunting ' + plural(ENEMIES[kind].name);
+    a.foe = { kind, name: (night ? 'Night Shift ' : '') + ENEMIES[kind].name, level, x, z, y: this.game.terrain.h(x, z), yaw: Math.atan2(a.x - x, a.z - z), hp: boot ? this.random.range(0.3, 1) : 1, st: boot ? 'fight' : 'spawn', t: 0, atkT: this.random.range(1, 2.5), atk: 0, rig: null, pose: ROBOT_POSE(), hitT: 0 };
   }
   private takeFoeRig(f: Foe): boolean {
     if (f.rig) return true;
@@ -413,29 +469,34 @@ export class Adventurers implements System {
     if (pool.length < 2) { pool.push(f.rig); this.foePool.set(f.kind, pool); } else f.rig.dispose();
     f.rig = null; this.liveFoes--;
   }
-  /** An attack of theirs connects: sparks, a chip off the robot (theirs), or off a drop guard (never the last of it). */
-  private strike(a: Adv, near: boolean) {
+  /** Private robots lose HP. A real guard only flashes, never losing HP or changing its target. */
+  private strike(a: Adv) {
     const g = this.game, ranged = a.kind === 'bow' || a.kind === 'crossbow' || a.kind === 'rifle';
     const tgt = a.target;
+    const near = a.lod >= 0 && a.dist < FOE_SHOW && !!(tgt || a.foe?.rig) && !g.interior &&
+      !g.cameraRig.cine && !g.combat.inCombat && !g.combat.aiming && !this.hidden;
     let tx: number, ty: number, tz: number;
     if (tgt) {
-      if (!tgt.alive) return;
+      if (!tgt.alive || !near) return;
       tgt.center(_v); tx = _v.x; ty = _v.y; tz = _v.z;
       // the guard is the player's: their blows land as sparks and a flinch, never as damage, kills or loot
       tgt.flash = Math.max(tgt.flash, 0.35);
     } else if (a.foe && a.foe.st === 'fight') {
       const f = a.foe;
       tx = f.x; ty = f.y + (f.rig ? f.rig.height * 0.55 : 0.8); tz = f.z;
-      f.hp -= ranged ? rand(0.09, 0.15) : rand(0.1, 0.17);
+      f.hp -= ranged ? this.random.range(0.09, 0.15) : this.random.range(0.1, 0.17);
       f.hitT = 0.18;
       if (f.rig) for (const m of f.rig.materials) m.flash.value.w = 0.8;
       if (f.hp <= 0) { f.st = 'dead'; f.t = 0; if (near) { _v.set(f.x, f.y, f.z); g.fx.robotDeath(_v, f.rig ? Math.min(3, f.rig.height * 0.6) : 1, ENEMIES[f.kind].colors, ENEMIES[f.kind].glow); g.sfx('kill_pop', { pos: _v, vol: 0.5 }); } }
     } else return;
     if (!near) return;
     _v.set(tx, ty, tz);
-    if (ranged && a.rig) {
+    if (ranged) {
+      if (a.lod !== 0) return; // proxy weapons have no live muzzle
       const muzzle = a.weapon?.muzzle ?? a.weapon?.tip;
-      if (muzzle) { muzzle.getWorldPosition(_v2); g.fx.beam(_v2, _v, a.kind === 'rifle' ? 0xffe2a0 : 0xcff6ff, a.kind === 'rifle' ? 0.06 : 0.04, 0.09, 0, 3); }
+      if (!muzzle) return;
+      muzzle.getWorldPosition(_v2);
+      g.fx.beam(_v2, _v, a.kind === 'rifle' ? 0xffe2a0 : 0xcff6ff, a.kind === 'rifle' ? 0.06 : 0.04, 0.09, 0, 3);
       g.sfx(a.kind === 'rifle' ? 'rifle_fire' : a.kind === 'bow' ? 'bow_release' : 'xbow_fire', { pos: _v2, vol: 0.32 });
     } else g.sfx(a.kind === 'spear' ? 'spear_thrust' : 'swing_light', { pos: _v, vol: 0.3 });
     _v2.set(a.x - tx, 0.3, a.z - tz).normalize();
@@ -448,6 +509,7 @@ export class Adventurers implements System {
     const g = this.game;
     if (!g.human?.makeHumanoid) return;
     const rig = g.human.makeHumanoid(a.def.look) as Adv['rig'] & HumanoidRig;
+    for (const m of rig.materials) m.wholeBodyFade = true;
     a.rig = rig;
     // an adventurer's weapon is part of the model and comes with the rig; anybody else's is a model of its own
     a.weapon = rig.weapon ?? (g.human.makeWeaponModel(a.def.weapon) as WeaponModel);
@@ -558,21 +620,24 @@ export class Adventurers implements System {
       if (!a.rig) { if (!this.buildQ.includes(a)) this.buildQ.push(a); continue; }
       // riders are drawn whole or not at all; a stand-in cannot sit a horse
       const close = a.dist < (a.lod === 0 ? FULL_OUT : FULL_IN);
-      if (a.mounted) { if ((close || a.dist < 60) && full < FULL_MAX + 1 && (a.def.rides === 'board' ? this.takeBoard(a) : this.takeHorse(a))) { want.set(a, 0); full++; models++; } continue; }
+      if (a.mounted) { if ((close || a.dist < 60) && full < FULL_MAX && (a.def.rides === 'board' ? this.takeBoard(a) : this.takeHorse(a))) { want.set(a, 0); full++; models++; } continue; }
       if (close && full < FULL_MAX) { want.set(a, 0); full++; } else want.set(a, 2);
       models++;
     }
     for (const a of this.list) this.show(a, want.get(a) ?? -1);
     // only the nearest whole body throws a sun shadow; the others stand on their contact shadows
     let caster: Adv | null = null;
-    for (const a of order) if (want.get(a) === 0) { caster = a; break; }
+    for (const a of order) if (want.get(a) === 0 && a.dist < (a === this.caster ? 10 : 9)) { caster = a; break; }
     if (caster !== this.caster) { this.caster?.rig?.setShadow?.(false); caster?.rig?.setShadow?.(true); this.caster = caster; }
-    // ...and only that one, close enough to read its buckles, is drawn in its near form (10 to 13k triangles against 2k)
+    // Only that one gets the near form when close enough to read its buckles.
     for (const a of order) a.rig?.setDetail?.(a === caster && a.dist < (a.detail ? NEAR_OUT : NEAR_IN) ? (a.detail = true) : (a.detail = false));
     // ---- the fights worth drawing
-    const fights = this.list.filter((a) => a.foe && a.lod >= 0 && a.dist < FOE_SHOW && a.act === 'hunt').sort((p, q) => p.dist - q.dist);
-    for (const a of this.list) if (a.foe?.rig && !fights.slice(0, FOE_MAX).includes(a)) this.releaseFoe(a.foe);
-    for (const a of fights.slice(0, FOE_MAX)) this.takeFoeRig(a.foe!);
+    const fights = order.filter(a => a.foe && a.lod >= 0 && a.dist < FOE_SHOW && a.act === 'hunt' &&
+      (a.foe.st !== 'dead' || a.foe.t <= 1.4)).slice(0, FOE_MAX);
+    for (const a of this.list) if (a.foe?.rig && !fights.includes(a)) this.releaseFoe(a.foe);
+    for (const a of fights) this.takeFoeRig(a.foe!);
+    this.watchCourier(order);
+    this.greet(order);
     // ---- animate what is drawn
     for (const a of this.list) {
       if (a.lod === 0 && a.rig) this.animate(a, dt);
@@ -581,8 +646,30 @@ export class Adventurers implements System {
     }
     void rdt;
   }
-  /** The gauntlet's courts while a run is on: nobody of ours anywhere near. */
+  /** Keep the conversation frame, fights and closed gates clear. */
   private hiddenByPlace(a: Adv) {
+    // A passer-by can cross the road during a conversation, including
+    // between the close-up lens and the speaker. Clear just that space.
+    const g = this.game, speaker = g.npcs?.speaker;
+    if (g.cameraRig.cine && !speaker && inTown(a.x, a.z)) return true;
+    if (speaker) {
+      const cam = g.camera.position, dx = speaker.x - cam.x, dz = speaker.z - cam.z;
+      const k = clamp(((a.x - cam.x) * dx + (a.z - cam.z) * dz) / (dx * dx + dz * dz || 1), 0, 1.65);
+      if (Math.hypot(cam.x + k * dx - a.x, cam.z + k * dz - a.z) < 1.65) return true;
+    }
+    // The only opening in the blast wall is the arch. Leave some
+    // parallax for the follow camera so a walker never blinks on its lip.
+    const pl = g.player.pos;
+    if ((a.x < 3 && pl.x > 12 || pl.x < 3 && a.x > 12) &&
+      Math.abs(pl.z + (a.z - pl.z) * (7 - pl.x) / (a.x - pl.x)) > 8) return true;
+    // Clear the hero's duel of private fights. Keep a margin on both
+    // combatants so the enemy's wind-up and the space to dodge stay legible.
+    if (g.combat.inCombat || g.combat.aiming) {
+      const t = g.combat.target?.pos;
+      if (a.dist < 10 || t && Math.hypot(a.x - t.x, a.z - t.z) < 8) return true;
+      if (a.foe && Math.hypot(a.foe.x - g.player.pos.x, a.foe.z - g.player.pos.z) < 12) return true;
+    }
+    if (speaker && Math.hypot(a.x - speaker.x, a.z - speaker.z) < 2.65) return true;
     const east = this.game.east as { gState?: string; gateUnlocked?: (d: unknown) => boolean } | null;
     const gs = east?.gState;
     if (gs && gs !== 'idle' && Math.abs(a.x - GAUNTLET.x) < 70 && Math.abs(a.z - GAUNTLET.z) < 40) return true;
@@ -606,10 +693,85 @@ export class Adventurers implements System {
     if (lod === -1 && a.foe?.rig) this.releaseFoe(a.foe);
   }
 
+  // The mite's position is authoritative. No target, no pantomime.
+  // LastShift attaches it directly to the scene once delivery begins.
+  private watchCourier(order: Adv[]) {
+    const g = this.game;
+    if (this.witness) {
+      const age = this.time - this.spottedAt;
+      // The delivery film can start a frame after the mite appears.
+      // If it cut off the turn, let the witness try again afterwards.
+      if (g.cameraRig.cine || !this.courier?.visible || age > 4 || this.witness.act2 || g.state.flag('shift_trail')) {
+        if (age < .8 && (g.cameraRig.cine || !this.courier?.visible)) this.spottedAt = -Infinity;
+        this.witness.doing = this.witness.goal!.label;
+        this.witness = null;
+      }
+      return;
+    }
+    if (this.spottedAt !== -Infinity || this.time < this.courierCheck || g.cameraRig.cine || g.npcs?.speaker ||
+        g.state.d.quests.q_welcome?.state !== 'active' || g.state.flag('shift_trail')) return;
+    this.courierCheck = this.time + .35;
+    this.courier ??= g.scene.children.find(o => o.name === 'relief-mite');
+    if (!this.courier?.visible) return;
+    const pos = this.courier.position;
+    for (const a of order) {
+      if (a.dist > 12) break;
+      if (a.lod !== 0 || a.act2 || a.acknowledgement || a.goal!.dur - a.t < 4 ||
+        (a.act !== 'talk' && a.act !== 'shop' && a.act !== 'idle') || !inTown(a.x, a.z) ||
+        Math.hypot(a.x - pos.x, a.z - pos.z) > 14) continue;
+      _v.set(a.x, a.y + 1.5, a.z);
+      _v2.set(pos.x, pos.y + .85, pos.z).sub(_v);
+      const distance = _v2.length();
+      if (g.physics.raycast(_v, _v2.normalize(), distance, RAY_WORLD)) continue;
+      this.spottedAt = this.time;
+      this.witness = a;
+      break;
+    }
+  }
+
+  private recognize(a: Adv, news: News) {
+    a.acknowledgement = news;
+    a.attentionT = 0;
+    a.greeted = true;
+    this.nextGreeting = this.time + 14;
+  }
+  private greet(order: Adv[]) {
+    const g = this.game;
+    if (this.witness || !this.news || this.time < this.nextGreeting || g.npcs?.speaker || g.panels?.isOpen || g.player.dead ||
+      g.cameraRig.cine || g.combat.inCombat || g.combat.aiming || !g.player.controllable) return;
+    const pl = g.player.pos;
+    for (const a of order) {
+      if (a.dist > 6) break;
+      if (a.greeted || a.lod !== 0 || a.act2 || a.mounted || a.act === 'move' || a.act === 'sit' ||
+        a.act === 'hunt' || a.act === 'crate' || !inTown(a.x, a.z) || a.goal!.dur - a.t < 3) continue;
+      // No saluting through stone or from the wrong side of a shop.
+      _v.set(a.x, a.y + 1.5, a.z);
+      _v2.set(pl.x, pl.y + 1.5, pl.z).sub(_v);
+      if (g.physics.raycast(_v, _v2.normalize(), a.dist, RAY_WORLD)) {
+        this.nextGreeting = this.time + .35;
+        continue;
+      }
+      this.recognize(a, this.news);
+      this.news = null;
+      break;
+    }
+  }
+
   private sim(a: Adv, dt: number) {
     const g = this.game;
-    a.t += dt;
-    a.waveCd -= dt;
+    // Give the two beginners their opening exchange in playable time.
+    // The arrival and first delivery films together can last most of it.
+    const offstage = a.act === 'talk' && a.stop === 1 && g.cameraRig.cine &&
+      (!g.npcs?.speaker || g.npcs.speaker.id === 'quest1') && !g.state.flag('shift_trail');
+    if (!offstage) a.t += dt;
+    if (a.dist > 14) a.greeted = false;
+    if (a.acknowledgement) {
+      a.attentionT += dt;
+      if (a.attentionT > 9 || a.dist > 15) {
+        a.acknowledgement = null;
+        a.doing = a.goal!.label;
+      }
+    }
     if (a.act2) { a.act2T += dt / Math.max(0.1, a.act2Dur); if (a.act2T >= 1) a.act2 = null; }
     // ---- moving along the route
     if (a.act === 'move') {
@@ -617,42 +779,89 @@ export class Adventurers implements System {
       const [tx, tz] = a.route[a.ri];
       const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
       const town = inTown(a.x, a.z, 2);
-      const want = a.mounted ? RIDE : town ? WALK : RUN;
-      a.speed = damp(a.speed, want, 3, dt);
-      const step = a.speed * dt;
-      if (d <= Math.max(step, 0.6)) { a.x = tx; a.z = tz; a.ri++; }
-      else { a.x += (dx / d) * step; a.z += (dz / d) * step; a.yaw = dampAngle(a.yaw, Math.atan2(dx, dz), a.mounted ? 3 : 7, dt); }
-      // gait for the stand-ins
-      a.gait = (a.gait + (a.speed * dt) / (town ? 1.45 : 2.6)) % 1;
+      if (a.mounted && a.x < 18) { a.mounted = false; this.dropHorse(a); }
+      const cruise = a.mounted ? RIDE : town ? WALK * (1 + (a.n % 5 - 2) * .046) : RUN;
+      const last = a.ri === a.route.length - 1;
+      const ease = last ? Math.min(1, Math.sqrt(d / (town ? 1.15 : 4))) : 1;
+      const heading = Math.atan2(dx, dz);
+      const turn = Math.abs(angleDiff(a.yaw, heading));
+      const steer = d > .05 ? this.giveWay(a, dx / d, dz / d, d) : 0;
+      a.yaw = dampAngle(a.yaw, heading + steer, a.mounted ? 4 : 8, dt);
+      a.speed = damp(a.speed, cruise * ease * (1 - .72 * smooth(.8, 2.7, turn)), last || turn > 1 ? 8 : 4, dt);
+      const step = Math.min(a.speed * dt, d);
+      if (d <= step + .008) { a.x = tx; a.z = tz; a.ri++; }
+      else {
+        a.x += Math.sin(heading + steer) * step;
+        a.z += Math.cos(heading + steer) * step;
+      }
+      a.gait = (a.gait + step / (town ? 1.45 : 2.6)) % 1;
       // a moving crate target: keep heading for where it really lands
-      if (a.goal?.act === 'crate' && this.events?.ev && a.ri === a.route.length - 1) { const ev = this.events.ev; a.route[a.ri] = [a.goal.x = clamp(a.goal.x, ev.x - 8, ev.x + 8), a.goal.z = clamp(a.goal.z, ev.z - 8, ev.z + 8)]; }
+      if (a.goal?.act === 'crate' && this.events?.ev && a.ri === a.route.length - 1) {
+        const ev = this.events.ev, point = a.route[a.ri];
+        point[0] = a.goal.x = clamp(a.goal.x, ev.x - 8, ev.x + 8);
+        point[1] = a.goal.z = clamp(a.goal.z, ev.z - 8, ev.z + 8);
+      }
       this.ground(a, dt);
       return;
     }
     a.speed = damp(a.speed, 0, 6, dt);
     const goal = a.goal!;
+    if (goal.covered && g.env.weather !== 'storm' && g.env.weather !== 'rain' && goal.label.startsWith('waiting out')) {
+      goal.label = 'checking the sky for a second opinion';
+      goal.dur = Math.min(goal.dur, a.t + 4 + a.n % 6);
+      a.doing = goal.label;
+    }
     // ---- at the goal
     if (a.act === 'hunt') this.hunt(a, dt);
     else if (a.act === 'crate') this.crate(a, dt);
-    else if (goal.yaw !== null) a.yaw = dampAngle(a.yaw, goal.yaw, 3, dt);
-    if (a.act === 'talk' && a.partner && a.partner.act === 'talk') a.yaw = dampAngle(a.yaw, Math.atan2(a.partner.x - a.x, a.partner.z - a.z), 3, dt);
-    // turn toward the player who comes up close, and wave once per approach
-    const pl = g.player.pos, pd = Math.hypot(pl.x - a.x, pl.z - a.z);
-    if (pd < 5.5 && a.act !== 'hunt' && !a.greeted && a.waveCd <= 0 && !a.act2) { this.wave(a, rand(0.1, 0.5)); a.greeted = true; }
-    if (pd > 14) a.greeted = false;
-    // standing about, they do what players do: stretch a point at something, take a swig, cheer a kill
-    if ((a.act === 'idle' || a.act === 'shop') && !a.act2 && a.dist < 60 && Math.random() < dt * 0.045) {
-      const e = pick(['point', 'drink', 'cheer', 'wave'] as const);
-      a.act2 = e; a.act2T = 0; a.act2Dur = e === 'drink' ? 1.8 : e === 'point' ? 1.5 : 1.4;
+    else {
+      const b = paired(a);
+      let yaw = b ? faceLesson(a, b, g.state) : goal.yaw;
+      if (this.witness === a) {
+        const pos = this.courier!.position;
+        yaw = Math.atan2(pos.x - a.x, pos.z - a.z);
+        a.doing = 'trying to work out who signed for the mite';
+      }
+      if (a.acknowledgement) a.doing = a.acknowledgement.label;
+      if (a.act !== 'sit' && (a.act2 === 'wave' || a.acknowledgement && a.attentionT < 2.45)) {
+        yaw = Math.atan2(g.player.pos.x - a.x, g.player.pos.z - a.z);
+      }
+      if (yaw !== null) a.yaw = dampAngle(a.yaw, yaw, 4.5, dt);
     }
     // a rain shower turns to a storm: the ones in the open head in
-    if ((a.act === 'hunt' || a.act === 'idle') && g.env.weather === 'storm' && !a.def.night && a.t > 8 && Math.random() < dt * 0.05) { this.onSay?.('storm_in', a); this.decide(a); return; }
+    if ((a.act === 'hunt' || a.act === 'idle' || a.act === 'talk') && g.env.weather === 'storm' &&
+      !a.def.night && a.t > 8 && !goal.covered && this.random.chance(dt * .05)) {
+      if (TOWN_SPOTS.some(s => s.covered && this.available(s, a))) { this.decide(a); return; }
+    }
     if (a.t >= goal.dur) {
       // a hunt ends on a kill, not mid-swing
-      if (a.act === 'hunt' && a.foe && a.foe.st === 'fight' && a.t < goal.dur + 20) return;
+      if (a.act === 'hunt' && a.foe && a.t < goal.dur + 20 &&
+        (a.foe.st !== 'dead' || a.foe.t < 3.8)) return;
       if (a.act === 'crate') this.crateTake.delete(a);
       this.decide(a);
     }
+  }
+  /** Look ahead by roughly one stride. Slide round somebody's shoulder
+   * without moving Rook, pushing the resident, or changing the route. */
+  private giveWay(a: Adv, ux: number, uz: number, d: number) {
+    if (d < .25) return 0;
+    const radius = a.mounted ? 1.85 : 1.5;
+    let steer = 0, nearest = radius * 2;
+    const avoid = (x: number, z: number) => {
+      const dx = x - a.x, dz = z - a.z;
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) return;
+      const ahead = dx * ux + dz * uz, side = dx * uz - dz * ux;
+      if (ahead <= 0 || ahead > nearest || ahead > d + .2 || Math.abs(side) >= radius) return;
+      nearest = ahead;
+      steer = (side > .03 ? -1 : 1) * smooth(radius, .2, Math.abs(side)) * smooth(2 * radius, .6, ahead) * 1.26;
+    };
+    for (const b of this.list) if (a !== b) avoid(b.x, b.z);
+    if (a.dist < 48) {
+      const pl = this.game.player.pos;
+      avoid(pl.x, pl.z);
+      for (const n of this.game.npcs?.list ?? []) if (!n.hidden) avoid(n.x, n.z);
+    }
+    return steer * smooth(.25, .85, d);
   }
   private arrive(a: Adv) {
     const goal = a.goal!;
@@ -661,7 +870,7 @@ export class Adventurers implements System {
     a.doing = goal.label;
     if (goal.act === 'hunt') this.newFoe(a);
     if (goal.act === 'crate') { const ev = this.events?.ev; if (!ev || ev.phase === 'opened' || ev.phase === 'expired') { this.crateTake.delete(a); this.decide(a); return; } this.onSay?.('crate_here', a); }
-    if (goal.act === 'shop' && Math.random() < 0.35) this.onSay?.(goal.label.includes('board') ? 'board' : 'shop', a);
+
   }
   private ground(a: Adv, dt: number) {
     const g = this.game, h = g.terrain.h(a.x, a.z);
@@ -680,71 +889,108 @@ export class Adventurers implements System {
     const f = a.foe;
     if (!f) { if (a.t > 1) this.newFoe(a); return; }
     f.t += dt;
-    if (f.st === 'spawn') { if (f.t > 0.9) { f.st = 'fight'; f.t = 0; } }
+    a.backing = false;
+    if (f.st === 'spawn' && f.t > .9) { f.st = 'fight'; f.t = 0; a.swingT = 0; }
     else if (f.st === 'dead') {
+      // Small private victories. No drops, inventory claims or public
+      // callouts. Keep a moment for the impact before walking back.
+      if (f.t <= dt) {
+        a.doing = a.def.id === 'hollis' ? 'checking both boots for teeth' :
+          a.def.id === 'pip' ? 'counting fingers. Still ten.' :
+          a.def.voice === 'new' ? 'practising a victory salute' : 'checking for a second ' + ENEMIES[f.kind].name;
+      }
       if (f.t > 1.4 && f.rig) { this.releaseFoe(f); }
-      if (f.t > 0.5 && f.t - dt <= 0.5 && Math.random() < 0.3) { a.act2 = 'cheer'; a.act2T = 0; a.act2Dur = 1.3; }
-      if (f.t > rand(4, 7)) { if (f.rig) this.releaseFoe(f); a.foe = null; this.newFoe(a); if (Math.random() < 0.06) this.onSay?.('hunt', a); }
+      // Reset the bout on its original mark instead of kiting the
+      // private robot all the way onto a public trail.
+      const goal = a.goal!, dx = goal.x - a.x, dz = goal.z - a.z, d = Math.hypot(dx, dz);
+      if (f.t > 1.8 && d > 0) {
+        const step = Math.min(d, WALK * dt);
+        a.yaw = dampAngle(a.yaw, Math.atan2(dx, dz), 7, dt);
+        if (d <= step) { a.x = goal.x; a.z = goal.z; }
+        else { a.x += step * dx / d; a.z += step * dz / d; }
+        a.speed = WALK;
+        this.ground(a, dt);
+      }
+      if (f.t > 5 + (a.n % 4) * .6) { this.releaseFoe(f); a.foe = null; this.newFoe(a); }
       return;
     }
     // close in (melee) or keep range (ranged), face it, swing on a rhythm
     const ranged = a.kind === 'bow' || a.kind === 'crossbow' || a.kind === 'rifle';
-    const dx = f.x - a.x, dz = f.z - a.z, d = Math.hypot(dx, dz), keep = ranged ? 8 : 1.7 + (f.rig ? f.rig.radius : 0.6);
+    // Use a consistent striking distance, even if the opponent is
+    // between LODs. Changing the camera mustn't change the bout.
+    const dx = f.x - a.x, dz = f.z - a.z, d = Math.hypot(dx, dz), keep = ranged ? 8 : 2.3;
     if (d > keep + 0.5) { const s = Math.min(d - keep, (ranged ? 2.5 : 3.5) * dt); a.x += (dx / d) * s; a.z += (dz / d) * s; a.speed = ranged ? 2.5 : 3.5; }
-    else if (d < keep - 1.5 && ranged) { a.x -= (dx / d) * 2 * dt; a.z -= (dz / d) * 2 * dt; }
+    else if (ranged && d > .01 && d < keep - 1.5 && Math.hypot(a.x - a.goal!.x, a.z - a.goal!.z) < 3) {
+      a.x -= dx / d * 2 * dt; a.z -= dz / d * 2 * dt;
+      a.speed = 2; a.backing = true;
+    }
     a.yaw = dampAngle(a.yaw, Math.atan2(dx, dz), 8, dt);
     this.ground(a, dt);
     // the robot walks up to melee and has a go now and then
     f.yaw = dampAngle(f.yaw, Math.atan2(-dx, -dz), 5, dt);
-    const reach = (f.rig ? f.rig.radius : 0.6) + 1.2;
+    const reach = 1.8;
     if (d > reach && f.st === 'fight') { const s = Math.min(d - reach, 2.2 * dt); f.x -= (dx / d) * s; f.z -= (dz / d) * s; f.y = this.game.terrain.h(f.x, f.z); f.pose.speed = 2.2; }
     else f.pose.speed = 0;
     f.atkT -= dt;
-    if (f.atkT <= 0 && d <= reach + 0.3) { f.atkT = rand(1.8, 3.2); f.atk = 0.001; }
-    if (f.atk > 0) { f.atk += dt / 0.9; if (f.atk > 0.5 && f.atk - dt / 0.9 <= 0.5 && Math.random() < 0.5) { a.act2 = 'hit'; a.act2T = 0; a.act2Dur = 0.4; } if (f.atk >= 1) f.atk = 0; }
-    this.swing(a, dt, ranged);
+    if (f.atkT <= 0 && d <= reach + 0.3) { f.atkT = this.random.range(1.8, 3.2); f.atk = 0.001; }
+    if (f.atk > 0) { f.atk += dt / 0.9; if (f.atk > 0.5 && f.atk - dt / 0.9 <= 0.5 && this.random.next() < 0.5) { a.act2 = 'hit'; a.act2T = 0; a.act2Dur = 0.4; } if (f.atk >= 1) f.atk = 0; }
+    if (f.st === 'fight' && d < keep + .65) this.swing(a, dt, ranged);
+    else a.swingT = 0;
   }
   /** At the drop: fight a guard if there is one, else stand watch facing the crate. */
   private crate(a: Adv, dt: number) {
     const ev = this.events?.ev;
-    if (!ev || ev.phase === 'opened' || ev.phase === 'expired') { if (!a.act2 && a.t > 6) a.goal!.dur = Math.min(a.goal!.dur, a.t + 2); }
-    if (ev) {
-      if (!a.target || !a.target.alive) a.target = ev.guards.filter((m) => m.alive).sort((p, q) => Math.hypot(p.pos.x - a.x, p.pos.z - a.z) - Math.hypot(q.pos.x - a.x, q.pos.z - a.z))[0] ?? null;
-    } else a.target = null;
-    const t = a.target;
-    const ranged = a.kind === 'bow' || a.kind === 'crossbow' || a.kind === 'rifle';
-    if (t) {
-      const dx = t.pos.x - a.x, dz = t.pos.z - a.z, d = Math.hypot(dx, dz), keep = ranged ? 7 : 1.6 + t.radius;
-      if (d > keep + 0.4) { const s = Math.min(d - keep, 5 * dt); a.x += (dx / d) * s; a.z += (dz / d) * s; a.speed = 5; }
-      a.yaw = dampAngle(a.yaw, Math.atan2(dx, dz), 8, dt);
-      if (d < keep + 2.5) this.swing(a, dt, ranged);
-    } else if (ev) {
-      a.yaw = dampAngle(a.yaw, Math.atan2(ev.x - a.x, ev.z - a.z), 3, dt);
+    const p = this.game.player.pos;
+    if (!ev || ev.phase === 'opened' || ev.phase === 'expired') {
+      a.target = null;
+      if (a.acknowledgement) {
+        a.doing = a.acknowledgement.label;
+        a.yaw = dampAngle(a.yaw, Math.atan2(p.x - a.x, p.z - a.z), 4, dt);
+      }
+      // crateDone staggered their departures. Keep those timings.
+      return;
     }
+    // Hold a separate flank. Only strike a guard passing within actual
+    // reach, never chase it across Rook's duel or across the opening.
+    const ranged = a.kind === 'bow' || a.kind === 'crossbow' || a.kind === 'rifle';
+    const guard = ev.guards.find(m => m.alive && m !== this.game.combat.target &&
+      Math.hypot(m.pos.x - p.x, m.pos.z - p.z) > 5 &&
+      Math.hypot(m.pos.x - a.x, m.pos.z - a.z) < (ranged ? 11 : 1.9 + m.radius) &&
+      !this.list.some(b => b !== a && b.target === m));
+    if (a.target !== guard) a.swingT = 0;
+    a.target = guard ?? null;
+    const at = guard?.pos ?? ev;
+    const yaw = Math.atan2(at.x - a.x, at.z - a.z);
+    a.yaw = dampAngle(a.yaw, yaw, 6, dt);
+    if (guard && Math.abs(angleDiff(yaw, a.yaw)) < .4) this.swing(a, dt, ranged);
+    a.doing = guard ? 'covering the flank' : ev.phase === 'inbound' ? 'tracking the fall' :
+      ev.trapArmed ? 'keeping clear of the fuse' : 'keeping the approach clear';
     this.ground(a, dt);
-    // they never stand inside the crate or the player
-    if (ev) { const cx = a.x - ev.x, cz = a.z - ev.z, cd = Math.hypot(cx, cz); if (cd < 2.4 && cd > 1e-3) { a.x = ev.x + (cx / cd) * 2.4; a.z = ev.z + (cz / cd) * 2.4; } }
   }
   private swing(a: Adv, dt: number, ranged: boolean) {
     const rate = a.kind === 'sword' ? 0.62 : a.kind === 'spear' ? 0.75 : a.kind === 'bow' ? 1.3 : a.kind === 'crossbow' ? 1.05 : 1.9;
+    const contact = a.kind === 'bow' ? .72 : a.kind === 'rifle' ? .63 : a.kind === 'crossbow' ? .1 : .4;
+    const before = a.swingT;
     a.swingT += dt / rate;
+    if (before < contact && a.swingT >= contact && !(a.kind === 'crossbow' && a.combo === 2)) this.strike(a);
     if (a.swingT >= 1) {
       a.swingT -= 1;
       a.combo = (a.combo + 1) % 3;
       // a melee combo rests between strings
       if (!ranged && a.combo === 0) a.swingT = -0.6;
-      this.strike(a, a.dist < 70);
     }
   }
   wave(a: Adv, delay = 0) {
-    if (a.act === 'hunt' || a.mounted) return;
-    a.act2 = 'wave'; a.act2T = -delay / 1.6; a.act2Dur = 1.6; a.waveCd = 30;
+    if (a.act === 'hunt' || a.target || a.mounted || a.act2 === 'wave') return;
+    a.act2 = 'wave'; a.act2T = -delay / 1.6; a.act2Dur = 1.6;
   }
-  /** The player waved (or emoted) here: the ones around wave back. Returns who did. */
+  /** Only the nearest available person answers a general wave. */
   answerWave(r = 26): Adv[] {
-    const out: Adv[] = [];
-    for (const a of this.list) if (a.dist < r && a.act !== 'hunt' && !a.mounted && a.lod >= 0) { this.wave(a, rand(0.2, 1.2)); out.push(a); }
-    return out;
+    const who = this.list.filter(a => a.dist < r && a.lod === 0 && a.act !== 'hunt' && !a.target &&
+      !a.mounted && a.act2 !== 'wave').sort((a, b) => a.dist - b.dist)[0];
+    if (!who) return [];
+    this.wave(who, .25 + .08 * (who.n % 4));
+    return [who];
   }
 
   // ------------------------------------------------------------------ drawing
@@ -752,23 +998,68 @@ export class Adventurers implements System {
     const rig = a.rig!, p = a.pose;
     p.time += dt;
     p.weapon = a.kind;
-    const fighting = (a.act === 'hunt' && a.foe && a.foe.st === 'fight') || (a.act === 'crate' && !!a.target);
+    const fighting = (a.act === 'hunt' && a.foe?.rig && a.foe.st === 'fight') || (a.act === 'crate' && !!a.target);
     p.drawn = fighting;
     p.locomotion = a.mounted ? (a.board ? 'board' : 'ride') : a.act === 'sit' ? 'sit' : 'ground';
-    p.speed = a.act === 'move' || a.speed > 0.4 ? a.speed : 0; p.moveZ = p.speed > 0.2 ? 1 : 0; p.moveX = 0;
+    p.speed = a.act === 'move' || a.speed > 0.4 ? a.speed : 0; p.moveZ = p.speed > 0.2 ? (a.backing ? -1 : 1) : 0; p.moveX = 0;
     p.action = null; p.actionT = 0; p.lookYaw = 0; p.lookPitch = 0;
-    if (a.act2 && a.act2T >= 0) { p.action = a.act2; p.actionT = clamp(a.act2T, 0, 1); }
+    p.gesture = p.talkK = p.speak = p.nod = p.focusDistance = undefined;
+    p.settleT = a.act === 'move' || a.act === 'sit' ? undefined : a.t;
+    const b = paired(a);
+    const greeting = a.acknowledgement && a.attentionT < 2.45;
+    if (a.act2 && a.act2T >= 0 && (a.act2 !== 'hit' || fighting)) { p.action = a.act2; p.actionT = clamp(a.act2T, 0, 1); }
     else if (fighting && a.swingT >= 0) {
       const [act] = this.attackOf(a, a.combo);
       if (a.kind === 'bow') { p.action = a.swingT < 0.72 ? 'bowDraw' : 'bowRelease'; p.actionT = a.swingT < 0.72 ? a.swingT / 0.72 : (a.swingT - 0.72) / 0.28; }
       else if (a.kind === 'rifle') { p.action = a.swingT < 0.6 ? 'rifleAim' : 'rifleFire'; p.actionT = a.swingT < 0.6 ? 1 : (a.swingT - 0.6) / 0.4; }
       else { p.action = act; p.actionT = a.swingT; }
-    } else if (a.act === 'talk' && a.partner) {
-      if (Math.floor((this.time + (a.n % 2) * 3.2) / 3.2) % 2 === 0) { p.action = 'talk'; p.actionT = (this.time / 2.6 + a.n * 0.1) % 1; }
-    } else if (a.act === 'shop') { if ((this.time + a.n) % 7 < 3) { p.action = 'talk'; p.actionT = (this.time / 2.6) % 1; } }
-    // eyes on the player when they come close
-    const g = this.game, pl = g.player.pos, dx = pl.x - a.x, dz = pl.z - a.z, d = Math.hypot(dx, dz);
-    if (d < 7 && !fighting) { const rel = angleDiff(a.yaw, Math.atan2(dx, dz)); if (Math.abs(rel) < 1.9) { p.lookYaw = clamp(rel, -1, 1); p.lookPitch = clamp((1.5 - 1.6) / Math.max(1, d), -0.3, 0.3); } }
+    } else if (greeting) {
+      const action = a.acknowledgement!.gesture;
+      const t = clamp((a.attentionT - .42) / 1.6, 0, 1);
+      if (action === 'nod') { p.action = 'talk'; p.talkK = 0; p.speak = 0; p.nod = clamp(t * 1.65, 0, 1); }
+      else { p.action = action; p.actionT = t; }
+    } else if (a.foe?.st === 'dead') {
+      const t = a.foe.t;
+      if (t > .26 && t < 1.75 && a.def.voice === 'new' && a.def.id !== 'pip' && a.def.id !== 'hollis') {
+        p.action = 'cheer'; p.actionT = (t - .26) / 1.49;
+      } else {
+        p.lookPitch = (a.def.voice === 'new' ? -.6 : -.24) * smooth(0, .45, t) * smooth(1.75, 1, t);
+        p.lookYaw = t > 3.8 ? Math.sin((t - 3.8) * 3) * .48 : 0;
+      }
+    } else if (this.witness === a) {
+      const t = this.time - this.spottedAt;
+      if (t > .5 && t < 3.1) { p.action = 'point'; p.actionT = (t - .5) / 2.6; }
+      p.lookPitch = -.12;
+    } else if (b && (b === this.witness || b.act2 === 'wave' || b.acknowledgement && b.attentionT < 2.45)) {
+      // Give the other person room to answer. Follow their gesture
+      // with the eyes without doubling the wave or talking at their back.
+      p.lookYaw = clamp(angleDiff(a.yaw, b.yaw), -.6, .6);
+      p.lookPitch = .07;
+    } else if (b) conversation(a, b, p, this.game.state);
+    else if (a.act === 'shop') {
+      // Read down the board, trace a line, look back up. No talking to timber.
+      const t = (a.t + a.n * .8) % 11;
+      p.lookPitch = .23 - .47 * smooth(0, 6, t) + .47 * smooth(7, 11, t);
+      p.lookYaw = .19 * Math.sin(t * 2.7);
+      if (t >= 3.7 && t < 5.6) { p.action = 'point'; p.actionT = (t - 3.7) / 1.9; }
+    } else if (a.act === 'idle' || a.act === 'sit' || a.act === 'talk') {
+      const t = (a.t + a.n * 1.37) % 14;
+      const scanning = smooth(1, 2, t) * smooth(7, 5, t);
+      p.lookYaw = .42 * Math.sin(t * 1.1) * scanning;
+      p.lookPitch = (a.act === 'sit' ? -.32 : .37) * scanning;
+    } else if (a.act === 'crate' && this.events?.ev?.phase === 'inbound') {
+      p.lookPitch = .65 * smooth(0, 3, this.events.ev.eta);
+    }
+    // A glance belongs to the person answering.
+    const pl = this.game.player.pos, dx = pl.x - a.x, dz = pl.z - a.z, d = Math.hypot(dx, dz);
+    if ((greeting || a.act2 === 'wave' || this.witness !== a && !b && d < 3.8 && a.act !== 'shop' && a.act !== 'hunt') && !fighting) {
+      const rel = angleDiff(a.yaw, Math.atan2(dx, dz));
+      if (Math.abs(rel) < 1.9) {
+        p.lookYaw = clamp(rel, -1, 1);
+        p.lookPitch = clamp((pl.y + 1.55 - a.y - (a.act === 'sit' ? 1.05 : 1.6)) / Math.max(1, d), -.4, .4);
+        p.focusDistance = d;
+      }
+    }
     if (Math.abs(p.lookYaw) < 0.002) p.lookYaw = 0.002;
     if (a.horse) {
       const h = a.horse, hp = a.hPose;
@@ -778,7 +1069,8 @@ export class Adventurers implements System {
     } else {
       // a board rides a hand above the ground and banks into its turns
       const lift = a.board ? 0.34 + 0.04 * Math.sin(p.time * 2.3 + a.n) : 0;
-      rig.root.position.set(a.x, a.y + lift, a.z); rig.root.rotation.y = a.yaw;
+      const back = a.act === 'sit' ? a.goal!.seat ?? 0 : 0;
+      rig.root.position.set(a.x - back * Math.sin(a.yaw), a.y + lift, a.z - back * Math.cos(a.yaw)); rig.root.rotation.y = a.yaw;
       if (a.board) { a.board.update(dt, clamp(a.speed / RIDE, 0, 1)); p.lean = clamp(angleDiff(a.yaw, a.route[a.ri] ? Math.atan2(a.route[a.ri][0] - a.x, a.route[a.ri][1] - a.z) : a.yaw) * 1.5, -1, 1); }
       else p.lean = 0;
     }
@@ -789,12 +1081,13 @@ export class Adventurers implements System {
     const px = a.proxy, F = a.frames;
     if (!px || !F) return;
     let geo = F.idle;
-    const fighting = (a.act === 'hunt' && a.foe && a.foe.st === 'fight') || (a.act === 'crate' && !!a.target);
+    const fighting = (a.act === 'hunt' && a.foe?.rig && a.foe.st === 'fight') || (a.act === 'crate' && !!a.target);
     if (a.act === 'move' && a.speed > 0.3) { const fr = inTown(a.x, a.z, 2) ? F.walk : F.run; geo = fr[Math.floor(a.gait * fr.length) % fr.length]; }
     else if (a.act === 'sit') geo = F.sit;
     else if (fighting && a.swingT >= 0) geo = F.fight[Math.floor(a.swingT * F.fight.length) % F.fight.length];
     if (px.geometry !== geo) px.geometry = geo;
-    px.position.set(a.x, a.y, a.z); px.rotation.y = a.yaw;
+    const back = a.act === 'sit' ? a.goal!.seat ?? 0 : 0;
+    px.position.set(a.x - back * Math.sin(a.yaw), a.y, a.z - back * Math.cos(a.yaw)); px.rotation.y = a.yaw;
   }
   private drawFoe(f: Foe, dt: number) {
     const rig = f.rig!, p = f.pose;
@@ -814,17 +1107,21 @@ export class Adventurers implements System {
 
   private plates() {
     const g = this.game, hud = g.hud;
-    if (g.interior || this.hidden) return;
+    if (g.interior || this.hidden || g.cameraRig.cine || g.npcs?.speaker || g.combat.inCombat || g.combat.aiming || g.hud.inFight) return;
     for (const a of this.list) {
       if (a.lod < 0 || a.dist > PLATE) continue;
+      if (inTown(a.x, a.z)) {
+        if (a.dist > (g.input.isTouch ? 6 : 9)) continue;
+        if (g.state.d.quests.q_welcome?.state === 'active' && !g.state.flag('shift_trail')) continue;
+      }
       const top = a.mounted ? (a.board ? 2.45 : 2.75) : a.act === 'sit' ? 1.55 : 2.08 * (a.def.look.height ?? 1);
       _v.set(a.x, a.y + top, a.z);
       // name and level as far as they can be told apart; the title (or the guild) once they are close
-      hud.plate('adv' + a.n, _v, { name: a.def.name, level: a.def.level, title: a.dist < TITLE ? (a.def.guild ? `&lt;${a.def.guild}&gt;` : a.def.title) : undefined, cls: 'npc lz-adv', scale: a.dist < TITLE ? 0.92 : 0.8 });
+      hud.plate('adv' + a.n, _v, { name: a.def.name, level: a.def.level, title: a.dist < TITLE && !inTown(a.x, a.z) ? (a.def.guild ? `&lt;${a.def.guild}&gt;` : a.def.title) : undefined, cls: 'npc lz-adv', scale: a.dist < TITLE ? 0.92 : 0.8 });
       const f = a.foe;
       if (f?.rig && f.st !== 'gone' && a.dist < 26) {
         _v.set(f.x, f.y + f.rig.height + 0.35, f.z);
-        if (f.st !== 'dead') hud.plate('advf' + a.n, _v, { name: f.name, level: f.level, hp: Math.max(0, f.hp), title: a.dist < 16 ? `${a.def.name.split(' ')[0]}'s fight` : undefined, cls: 'lz-tag', scale: 0.85 });
+        if (f.st !== 'dead') hud.plate('advf' + a.n, _v, { name: f.name, level: f.level, hp: Math.max(0, f.hp), title: a.dist < 16 ? `${a.first}'s fight` : undefined, cls: 'lz-tag', scale: 0.85 });
       }
     }
   }
@@ -833,7 +1130,7 @@ export class Adventurers implements System {
   /** The one under a screen point (tap to inspect), or null. */
   pickAt(sx: number, sy: number): Adv | null {
     const g = this.game, out = { x: 0, y: 0, d: 0 };
-    let best: Adv | null = null, bd = 46;
+    let best: Adv | null = null, bd = g.input.isTouch ? 28 : 18;
     for (const a of this.list) {
       if (a.lod < 0 || a.dist > 40) continue;
       for (const hgt of [0.9, 1.5, 2.1]) {

@@ -23,6 +23,24 @@
 .zc.first .zc-head > :nth-child(2) { animation-delay: .08s; } .zc.first .zc-head > :nth-child(3) { animation-delay: .16s; }
 .zc.first .zc-head > :nth-child(4), .zc.first .zc-head > :nth-child(5) { animation-delay: .24s; }
 
+/* The counterfoil stays the same size when the stamp hits it. */
+.zc-entry { width: min(278px, 100%); margin-top: 12px; }
+.zc.first .zc-head > .zc-entry { animation-delay: .38s; }
+#ui .zc-slip { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; min-height: 48px;
+  padding: 4px 10px; border: 0; border-radius: 3px; color: #393024; font: 800 11px/1.1 var(--font); letter-spacing: .08em; text-transform: uppercase;
+  background: linear-gradient(110deg, #edd7a8ef, #d9c090ef 52%, #f1deafe8), var(--linen); box-shadow: 0 2px 6px #0008, inset 0 0 0 2px #846038;
+  outline: 1px solid #72522766; outline-offset: -4px; }
+#ui button.zc-slip { cursor: pointer; touch-action: pan-y; }
+#ui button.zc-slip:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.zc-slip b { font: 700 23px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.zc-slip strong { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 3px 7px;
+  border-radius: 3px; color: #ffeac0; background: #3c3329; font-size: 11px; letter-spacing: .045em; }
+.zc-slip kbd { color: inherit; }
+.zc-slip.press strong { transform: scale(.94); }
+.zc-slip.inked strong { background: transparent; color: #88321e; border: 3px double currentColor; transform: rotate(-6deg);
+  font-size: 14px; letter-spacing: .09em; animation: zc-seal .21s var(--ease) both; }
+@keyframes zc-seal { from { opacity: 0; transform: rotate(-12deg) scale(1.7); } 70% { opacity: 1; transform: rotate(-6deg) scale(.94); } }
+
 .zc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .zc-st { --c: 8px; display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 8px 7px 7px; animation: zc-in .34s var(--ease) both; animation-delay: calc(.3s + var(--i) * .11s); }
 .zc.first .zc-st { animation-delay: calc(.75s + var(--i) * .11s); }
@@ -38,6 +56,13 @@
 @keyframes zc-card { from { opacity: 0; transform: translateY(14px) scale(.97); } }
 @keyframes zc-in { from { opacity: 0; transform: translateY(6px); } }
 
+/* Leave both actions visible together on shorter phones. */
+@media (orientation: portrait) and (max-height: 625px) {
+  .zc-card { padding: 14px 12px 12px; gap: 9px; }
+  .zc-entry, .zc-line { margin-top: 7px; }
+  .zc-stats, .zc-foot { gap: 5px; }
+  .zc-st { padding-block: 5px; }
+}
 /* a phone on its side: the title on the left, the numbers and the button on the right */
 @media (orientation: landscape) and (max-height: 520px) {
   .zc { padding-top: calc(var(--sat) + 8px); padding-bottom: calc(var(--sab) + 8px); }
@@ -51,6 +76,11 @@
   .zc-line { font-size: var(--fs-sm); }
   .zc-st { padding: 5px 8px 5px 6px; }
   .zc-st b { font-size: 18px; }
+}
+@media (max-width: 372px), (orientation: landscape) and (max-height: 520px) and (max-width: 650px) {
+  .zc-st { gap: 5px; padding-inline: 5px; }
+  .zc-st .pn-disc.sm { width: 26px; height: 26px; }
+  .zc-st small { letter-spacing: .03em; }
 }
 /* a desktop: a wider card, the numbers four a row */
 @media (min-width: 900px) and (min-height: 600px) {

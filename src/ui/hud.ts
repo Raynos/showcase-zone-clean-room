@@ -1,33 +1,40 @@
 import * as THREE from 'three';
 import { bountiesOpen } from '../systems/intro';
+import { navigation } from '../systems/navigation';
+import { reservePlate } from './nameplates';
+import { reserveFloat } from './floats';
+import { levelStamp, threat } from './threat';
 import type { Btn } from '../core/input';
+import { keyFor, viewKey } from './bindings';
+import './scope-hint.css';
 import { clamp, clamp01, fmtNum } from '../core/util';
 import type { Game } from '../game';
-import { QUESTS } from '../data/quests';
 import { OVERDRIVE_LEVEL, SLOT3_LEVEL, WEAPONS } from '../data/weapons';
 import { BLAST_WALL } from '../world/layout';
 import { toggleView } from '../systems/view';
 import { icon } from './icons';
-import { CTX_SEAT, formFor, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
+import { ARRIVAL_NOTICE, CTX_SEAT, formFor, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
 import { Notices, type MomentOpts, type TipOpts } from './notices';
 import { readMech } from './mechRead';
 import type { Mob } from '../systems/mobs';
 import { QuickWheel, type QuickItem } from './quick';
 import './style.css';
+import './foundry.css';
 
 const _v = new THREE.Vector3();
 export const el = (tag: string, cls = '', html = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 
-interface Plate { root: HTMLElement; name: HTMLElement; bar: HTMLElement | null; fill: HTMLElement | null; mark: HTMLElement | null; used: boolean; key: string; sig: string; stag?: HTMLElement | null;
+interface Plate { root: HTMLElement; fill: HTMLElement | null; marked: boolean; compact: boolean; canShift: boolean; used: boolean; key: string; sig: string; stag?: HTMLElement | null;
   /** laid out this frame: the anchor on screen, the scale, the box size at scale 1, who gives way to whom, a bar alone */
-  x: number; y: number; sc: number; w: number; h: number; pri: number; op: number; thin: boolean; shown: boolean }
+  x: number; y: number; sc: number; w: number; h: number; pri: number; op: number; thin: boolean; shown: boolean;
+  speaker?: { x:number; y:number; w:number; h:number } }
 export interface PlateInfo { name: string; level?: number; hp?: number; cls?: string; title?: string; mark?: '' | 'y' | 'g' | 't'; markText?: string; scale?: number;
   /** robots: status icons (shock, burn, jam), the stagger meter (elites) and the broken state */
   fx?: string[]; stagger?: number; broken?: boolean;
   /** robots only: true on the target, false on the rest. The target and the elites carry a full plate;
-   *  any other robot shows a thin health bar once it is in the fight and nothing before. */
+   *  the approach shows one level badge and a thin bar takes over when a robot joins in. */
   focus?: boolean }
-interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw?: number }
+interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean }
 export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
@@ -65,42 +72,38 @@ interface ActSpec { btn: Btn; cls: string; key: string }
 /** What each action is. Where it sits and how big it is comes from the layout table (layout.ts). */
 const ACT: Record<ActionId, ActSpec> = {
   attack: { btn: 'attack', cls: 'atk', key: 'LMB' },
-  dodge: { btn: 'dodge', cls: '', key: 'C' },
-  skill1: { btn: 'skill1', cls: 'sk', key: 'Q' },
-  skill2: { btn: 'skill2', cls: 'sk', key: 'R' },
+  dodge: { btn: 'dodge', cls: '', key: keyFor('dodge') },
+  skill1: { btn: 'skill1', cls: 'sk', key: keyFor('skill1') },
+  skill2: { btn: 'skill2', cls: 'sk', key: keyFor('skill2') },
   jump: { btn: 'jump', cls: '', key: '␣' },
-  skill3: { btn: 'skill3', cls: 'sk', key: 'T' },
-  overdrive: { btn: 'overdrive', cls: 'od', key: 'G' },
-  kit: { btn: 'potion', cls: 'chip kit', key: 'H' },
-  swap: { btn: 'swap', cls: 'chip swp', key: 'F' },
-  target: { btn: 'target', cls: '', key: 'Tab' },
-  mount: { btn: 'mount', cls: 'chip', key: 'X' },
+  skill3: { btn: 'skill3', cls: 'sk', key: keyFor('skill3') },
+  overdrive: { btn: 'overdrive', cls: 'od', key: keyFor('overdrive') },
+  kit: { btn: 'potion', cls: 'chip kit', key: keyFor('potion') },
+  swap: { btn: 'swap', cls: 'chip swp', key: keyFor('swap') },
+  target: { btn: 'target', cls: '', key: keyFor('target') },
+  mount: { btn: 'mount', cls: 'chip', key: keyFor('mount') },
   // the hoverboard call: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
-  board: { btn: 'board', cls: 'chip', key: 'Z' },
+  board: { btn: 'board', cls: 'chip', key: keyFor('board') },
   // empty hands or draw again: a desktop hotbar slot; a phone has it in the quick wheel (no thumb seat)
-  holster: { btn: 'holster', cls: 'chip', key: 'U' },
+  holster: { btn: 'holster', cls: 'chip', key: keyFor('holster') },
   // the grapple out in the zone: a phone has it on the context seat while a ring or a robot is in its sights
-  grapple: { btn: 'grapple', cls: 'chip', key: 'Y' },
+  grapple: { btn: 'grapple', cls: 'chip', key: keyFor('grapple') },
   // main fire is the attack input to combat; the other thumb's fire, aim and reload are their own
   fire: { btn: 'attack', cls: 'atk', key: 'LMB' },
   fire2: { btn: 'fire2', cls: 'f2', key: '' },
   aim: { btn: 'aim', cls: 'aim', key: 'RMB' },
-  reload: { btn: 'reload', cls: 'rl', key: 'R' },
+  reload: { btn: 'reload', cls: 'rl', key: keyFor('reload', true) },
 };
 /** the buttons a drag from steers the view, as a drag on the view would */
 const STEERS = new Set<ActionId>(['attack', 'fire', 'fire2']);
 /** times a skill's name is shown as a caption when it is used, before the player knows it */
 const LEARNED = 3;
-/** health below this share shows the heal kit on the context seat */
-const HURT = 0.6;
-/** below this share the kit takes the context seat from a full Overdrive in a fight */
-const LOW = 0.35;
 const LEGACY_ID: Record<string, ActionId> = { potion: 'kit' };
 const ACT_IDS = Object.keys(ACT) as ActionId[];
 const IDX = Object.fromEntries(ACT_IDS.map((k, i) => [k, i])) as Record<ActionId, number>;
 /** status effect id -> icon id */
 const FX_ICON: Record<string, string> = { shock: 'shock', burn: 'burn', jam: 'jam', guard: 'shield', mend: 'kit' };
-const MENUS: Array<[id: string, ic: string, label: string, key: string]> = [['bag', 'bag', 'Pack', 'I'], ['quests', 'quests', 'Quests', 'J'], ['map', 'map', 'Map', 'M'], ['char', 'char', 'Character', 'P'], ['tally', 'book', 'Tally', 'K'], ['menu', 'gear', 'Settings', 'Esc'], ['view', 'eye', 'View', '']];
+const MENUS: Array<[id: string, ic: string, label: string, key: string]> = [['bag', 'bag', 'Pack', keyFor('bag')], ['quests', 'quests', 'Quests', keyFor('quests')], ['map', 'map', 'Map', keyFor('map')], ['char', 'char', 'Character', keyFor('char')], ['tally', 'book', 'Tally', keyFor('tally')], ['menu', 'gear', 'Settings', keyFor('menu')], ['view', 'eye', 'View', viewKey]];
 export type HudContext = 'explore' | 'fight' | 'ride';
 
 /**
@@ -110,7 +113,7 @@ export type HudContext = 'explore' | 'fight' | 'ride';
  * it stops changing.
  */
 /** interiors by name (game.interior), for the line under the minimap and the map's place chip */
-const PLACES: Record<string, string> = { vault: 'Training Vault', arena: "Titan's Arena" };
+const PLACES: Record<string, string> = { vault: 'Training Vault', arena: 'Titan Works', workings: 'High Workings', locks: 'Drowned Locks' };
 
 export class Hud {
   root: HTMLElement;
@@ -132,6 +135,15 @@ export class Hud {
   private timerEl!: HTMLElement; private timerT = 0; private timerSig = ''; private timerWard = -1;
   private plates = new Map<string, Plate>();
   private plateList: Plate[] = []; private plateBoxes: number[] = [];
+  /** Run the guide's presentation pass after the quest giver, so every
+   * other caption can see the current frame's waypoint footprint. */
+  drawWaypoint?: (occupied: number[]) => void;
+  private nearNpc = ''; private safeGround = false;
+  private reader: Mob | null = null;
+  private reading: Mob | null = null;
+  private readAt = new THREE.Vector3();
+  private readScore = Infinity;
+  private damageBoxes: number[] = [];
   private dmgs: Dmg[] = []; private dmgPool: HTMLElement[] = [];
   acts = {} as Record<ActionId, ActBtn>;
   private actsEl!: HTMLElement; private barEl!: HTMLElement; private actsSig = ''; private mirror = false;
@@ -151,7 +163,7 @@ export class Hud {
   /** draw callback for the minimap (set by the map module) */
   drawMini: ((ctx: CanvasRenderingContext2D, size: number) => void) | null = null;
   /** set by the chat module: open the chat panel, and the emotes as wheel items */
-  chatApi: { open: () => void; emotes: () => QuickItem[]; recent?: (secs: number) => string[] } | null = null;
+  chatApi: { open: () => void; dismiss: () => boolean; emotes: () => QuickItem[]; recent?: (secs: number) => string[] } | null = null;
   readonly wheel: QuickWheel;
   private miniT = 0; private lastHp = -1; private lastEn = -1; private lastXp = -1; private lastScrip = -1; private lastLvl = -1;
   private tLast = -1; private lastZone = ''; private lastClock = ''; private lastInteract = ''; private w = 1; private h = 1;
@@ -178,7 +190,7 @@ export class Hud {
   private probe!: HTMLElement;
   private layoutSig = ''; private touchWas = false;
   /** where the stick rests when no thumb is on it (screen px) */
-  readonly stickRest = { x: 86, y: 700 };
+  readonly stickRest = { x: 86, y: 700, scale: 1 };
   /** how long the last change of layout took to apply, ms (the switch on rotation must stay under 200) */
   lastLayoutMs = 0;
 
@@ -190,7 +202,7 @@ export class Hud {
     // ?safe=top,right,bottom,left fakes the safe-area insets (a notch on one side, the home indicator) for testing
     const safe = q.get('safe')?.split(',').map(Number);
     if (safe && safe.length === 4 && safe.every((n) => isFinite(n))) ['--sat', '--sar', '--sab', '--sal'].forEach((k, i) => document.documentElement.style.setProperty(k, safe[i] + 'px'));
-    this.wheel = new QuickWheel(this.root);
+    this.wheel = new QuickWheel(this.root, this.safe);
     this.wheel.onFx = (k) => {
       const g = this.game;
       // the fan is the only thing a thumb meets while it is open: the cluster under it steps back
@@ -212,7 +224,7 @@ export class Hud {
   /** In the shooter stance R reloads (core/input.ts), so skill 2 shows its other key. */
   private keycaps() {
     const k2 = this.acts.skill2?.root.querySelector('.key');
-    if (k2) k2.textContent = this.stance === 'shooter' ? '2' : ACT.skill2.key;
+    if (k2) k2.textContent = keyFor('skill2', this.stance === 'shooter');
   }
   /** Put an element into a slot (modules that own their own DOM: tip cards, the frame-rate readout). */
   mount(id: SlotId, e: HTMLElement) { if (e.parentElement !== this.slots[id]) this.slots[id].appendChild(e); }
@@ -235,12 +247,18 @@ export class Hud {
     if (this.layout && this.layout.id !== L.id) this.releaseAll();
     this.layout = L;
     const sc = L.scale(this.w, this.h); this.kUi = sc.ui; this.kActs = sc.acts;
-    // key caps and hover looks follow the controls on screen, not the pointer last seen: a mouse on a window the size
-    // of a phone still gets the phone's touch layout, and a touch layout prints no keys (Esc, Space, E)
+    // The compact layout can be driven by a keyboard. Keep its interaction
+    // prompt accurate without putting a hotbar over the smaller viewport.
+    this.ibtn.querySelector('small')!.style.display = touch ? 'none' : 'block';
     document.body.classList.toggle('desktop', form === 'desktop');
     for (const e of [this.hud, this.root]) { e.dataset.layout = L.id; e.dataset.form = form; e.dataset.stance = this.stance; }
-    const r = this.probe.getBoundingClientRect();
-    this.safe.t = r.top; this.safe.l = r.left; this.safe.r = Math.max(0, this.w - r.right); this.safe.b = Math.max(0, this.h - r.bottom);
+    // The HUD may still have its previous height for one resize event on
+    // iOS. Read the resolved insets directly so that delta is never counted
+    // as part of the home indicator.
+    const r = getComputedStyle(this.probe);
+    this.safe.t = parseFloat(r.top) || 0; this.safe.l = parseFloat(r.left) || 0;
+    this.safe.r = parseFloat(r.right) || 0; this.safe.b = parseFloat(r.bottom) || 0;
+    this.hud.classList.toggle('short-wide', form === 'landscape' && this.h - this.safe.t - this.safe.b < 316);
     for (const id of SLOT_IDS) this.place(id, L.slots[id]);
     this.hud.style.setProperty('--k', this.kActs.toFixed(3));
     this.hud.style.setProperty('--ku', this.kUi.toFixed(3));
@@ -253,8 +271,15 @@ export class Hud {
     this.actsSig = ''; this.freshSig = ''; this.laneT = 0; this.layoutActs();
     const st = L.stick;
     if (st) {
-      this.stickRest.x = this.mirror ? this.w - this.safe.r - st.x * this.kActs : this.safe.l + st.x * this.kActs;
-      this.stickRest.y = this.h - this.safe.b - st.y * this.kActs;
+      // Leave the orbit arc (195 + 25) clear in every portrait stance.
+      // Only the idle ring contracts. A drag retains its full travel.
+      const lane = form === 'portrait' ? this.w - this.safe.l - this.safe.r - 220*this.kActs : Infinity;
+      this.stickRest.scale = clamp((lane-6)/124,.8,1);
+      const radius = 62*this.stickRest.scale;
+      const x = clamp(st.x*this.kActs, radius, Math.max(radius, lane-radius-3));
+      this.stickRest.x = this.mirror ? this.w - this.safe.r - x : this.safe.l + x;
+      const compact = form === 'landscape' && this.h - this.safe.b - this.safe.t < 316;
+      this.stickRest.y = this.h - this.safe.b - (compact ? 80 : st.y) * this.kActs;
     }
     g.input.stickZone = st ? { x: st.zx, y: st.zy } : null;
     this.lastLayoutMs = performance.now() - t0;
@@ -273,7 +298,10 @@ export class Hud {
       st.left = st.right = st.top = st.bottom = st.width = st.transform = st.transformOrigin = '';
       return;
     }
-    const k = p.acts ? this.kActs : this.kUi, v = p.at[0], h0 = p.at[1];
+    const frame = p.acts ? this.kActs : this.kUi;
+    // Keep 44 pt targets even in mobile Safari's 292 pt high landscape view.
+    const k = (id === 'menu' || id === 'prompt' || id === 'chat' || id === 'focus') && this.layout.form !== 'desktop' ? Math.max(1, frame) : frame;
+    const v = p.at[0], h0 = p.at[1];
     const h = this.mirror && h0 !== 'c' ? (h0 === 'l' ? 'r' : 'l') : h0;
     // arrangement classes carry a k- prefix so they never meet the HUD's own classes (.bar, .up...)
     // (what the HUD has marked on the slot outlives a change of layout: news, the column's budget, a docked waypoint)
@@ -283,7 +311,16 @@ export class Hud {
     s.dataset.h = h; s.dataset.v = v;
     st.left = st.right = st.top = st.bottom = st.width = '';
     const SW = '(100% - var(--sal) - var(--sar))', SH = '(100% - var(--sat) - var(--sab))';
-    const x = (p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1), y = (p.y ?? 0) * k, yy = `${y.toFixed(1)}px + ${SH} * ${p.yf ?? 0}`;
+    const x = (p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1);
+    // In a short browser viewport keep Talk below the character's head
+    // and crosshair, leaving the line above health clear for feedback.
+    const cap = this.layout.form === 'landscape' && (id === 'caption' || id === 'prompt')
+      ? this.h * .25 - this.safe.b + (id === 'caption' ? -17 : 5) * k
+      : Infinity;
+    // On narrow phones the row above the skills moves with the cluster.
+    // Its buttons keep their full hit area and their horizontal separation.
+    const ky = this.layout.form === 'portrait' && p.acts ? frame : k;
+    const y = Math.min((p.y ?? 0) * ky, cap), yy = `${y.toFixed(1)}px + ${SH} * ${p.yf ?? 0}`;
     if (h === 'l') st.left = `calc(var(--sal) + ${x.toFixed(1)}px)`;
     else if (h === 'r') st.right = `calc(var(--sar) + ${x.toFixed(1)}px)`;
     else st.left = `calc(var(--sal) + ${SW} / 2 + ${x.toFixed(1)}px)`;
@@ -354,6 +391,12 @@ export class Hud {
     window.addEventListener('pointerdown', (e) => { if (this.trayOpen && !(e.target as Element | null)?.closest?.('.s-menu')) this.setTray(false); }, true);
     S.menu.append(this.hub, this.tray);
     S.micro.appendChild(this.micro);
+    const focus = el('button', 'hbtn m-focus', icon('recenter', 22, 1.8));
+    focus.setAttribute('aria-label', 'Recenter camera');
+    const recenter = () => { g.view.recenter(); g.haptic(8); };
+    focus.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); recenter(); });
+    focus.addEventListener('click', e => { if (!e.detail) recenter(); });
+    S.focus.appendChild(focus);
     this.scripEl = el('div', 'scrip', `${icon('coin', 13)}<span>0</span>`); S.scrip.appendChild(this.scripEl);
 
     // target + boss. The target frame is the target control: tap for the next one, hold to let go.
@@ -400,7 +443,7 @@ export class Hud {
     this.tracker = el('div', 'tracker'); S.tracker.appendChild(this.tracker);
     this.tracker.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onMenu('quests'); });
     // the quest line is news when it changes, and steps back when it does not
-    new MutationObserver(() => { this.fresh.tracker = 7; this.dockSig = '~'; }).observe(this.tracker, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(() => { this.fresh.tracker = 7; }).observe(this.tracker, { childList: true, subtree: true, characterData: true });
     this.logEl = el('div', 'log'); S.log.appendChild(this.logEl);
     const xp = el('div', 'xp', '<i></i><span></span>'); S.xp.appendChild(xp);
     this.xpFill = xp.querySelector('i')!; this.xpText = xp.querySelector('span')!;
@@ -418,7 +461,7 @@ export class Hud {
     for (const id of ACT_IDS) this.makeAct(id);
 
     // interact prompt
-    this.ibtn = el('button', 'ibtn', `<span class="ii">${icon('interact', 20)}</span><span class="il"></span><small>E</small>`);
+    this.ibtn = el('button', 'ibtn', `<span class="ii">${icon('interact', 20)}</span><span class="il"></span><small>${keyFor('interact')}</small>`);
     this.ibtnLabel = this.ibtn.querySelector('.il')!; this.ibtnIcon = this.ibtn.querySelector('.ii')!;
     // On a phone the prompt has the context seat's turn while it shows, so it does what the seat does: a tap (on
     // release) is its own action, a hold opens the quick wheel. A mouse presses it at once.
@@ -505,7 +548,7 @@ export class Hud {
 
   // ---- messages ----
   /** News for a moment. Where it shows, and whether it shows now, is the notice lane's call (notices.ts). */
-  toast(text: string, kind = 'info', sub = '', ic = '') { this.notices.toast(text, kind, sub, ic); }
+  toast(text: string, kind = 'info', sub: string | (() => string) = '', ic = '', context?: import('./notices').NoticeContext) { this.notices.toast(text, kind, sub, ic, context); }
   /** A small celebration that takes one tap: a set completed, with what it paid as chips (notices.ts, `moment`). */
   moment(o: MomentOpts) { this.notices.moment(o); }
   /** A headline: a level, a quest done, a zone's name, an encounter's call-out. */
@@ -518,11 +561,6 @@ export class Hud {
       if (lv === SLOT3_LEVEL) got.push('Third skill open');
       if (lv === OVERDRIVE_LEVEL) got.push('Overdrive open');
       if (got.length) b2 = got.join(' · ');
-    }
-    // a job handed in says what it paid under its name: the headline a level gets
-    if (b1 === 'QUEST COMPLETE' && !cls) {
-      const q = QUESTS.find((x) => x.name === b2);
-      if (q) { b2 = `${q.name} · +${fmtNum(q.xp)} XP · +${fmtNum(q.scrip)} scrip`; cls = 'reward'; }
     }
     this.notices.banner(b1, b2, cls);
   }
@@ -546,8 +584,8 @@ export class Hud {
    * when the lane is busy or a fight is on and the tip is not about a control; ask again later.
    */
   tip(o: TipOpts): boolean { return this.notices.tip(o); }
-  /** true while the controls on screen are touch controls: tips word themselves by this, not by the pointer last seen */
-  get touchUi() { return this.layout.form !== 'desktop'; }
+  /** Hints follow the active device, even when a narrow window still has a phone layout. */
+  get touchUi() { return this.game.input.isTouch; }
   /** Where the hero is, by name: indoors the place's own name (the zone outside is not where they are). */
   get placeName() { const i = this.game.interior; return i ? PLACES[i] ?? 'Indoors' : this.game.zoneName; }
   /** The line under a cutscene, for the controls on screen: touch says tap; a keyboard and mouse say click or a key. */
@@ -562,7 +600,7 @@ export class Hud {
     const f = this.layout.form, w = this.w, h = this.h, s = this.safe;
     // [stick side, thumb side] insets
     let a = 34, b = 34;
-    if (f === 'landscape') { a = 224 * this.kUi; b = 176 * this.kActs; }
+    if (f === 'landscape') { a = 224 * this.kUi; b = Math.max(176 * this.kActs, this.markerInset); }
     else if (f === 'desktop') b = 290 * this.kUi;
     const l = (this.mirror ? b : a) + s.l, r = (this.mirror ? a : b) + s.r;
     // top: above the clear middle on a wide screen (the top centre is the lane's, and a marker under it
@@ -572,40 +610,25 @@ export class Hud {
     const y1 = f === 'landscape' ? Math.min(h * 0.6, h - s.b - 178 * this.kActs) : f === 'portrait' ? Math.min(h * 0.6, h - s.b - this.actsHigh - 36) : h * 0.6;
     return { x0: l, x1: w - r, y0: s.t + (f === 'portrait' ? Math.max(h * 0.3, 240) : h * 0.16), y1 };
   }
-  /**
-   * Where an off-screen waypoint sits on a phone held sideways: after the words of the tracked
-   * quest's first objective ("Crate Mites broken 0/5 > 62 m"), so the arrow and its distance read
-   * as part of the quest they belong to instead of hanging a third of the way into the picture.
-   * That line keeps room for it (style.css), so the quest's name is never cut and nothing re-wraps
-   * when the marker comes and goes. HUD px. Null when there is no quest line to carry it.
-   */
-  wayDock(fresh = false): { x: number; y: number } | null {
-    // measured when asked afresh, when the layout changes (a turn of the phone) and when the quest line is rewritten
-    if (!fresh && this.dockSig === this.layoutSig) return this.dockAt;
-    this.dockSig = this.layoutSig; this.dockAt = null;
-    if (this.layout.form !== 'landscape') return null;
-    // (a bounty's line is not a quest's: the waypoint never rides it)
-    const q = this.tracker.querySelector('.q:first-child:not(.gr-bq) .qo') as HTMLElement | null;
-    if (!q) return null;
-    // the last line of its words, as laid out
-    const rg = document.createRange(); rg.selectNodeContents(q);
-    const rs = [...rg.getClientRects()].filter((r) => r.width >= 1);
-    if (!rs.length) return null;
-    const last = Math.max(...rs.map((r) => r.top));
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (const r of rs) if (r.top > last - 6) { x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); y0 = Math.min(y0, r.top); y1 = Math.max(y1, r.bottom); }
-    const o = this.hud.getBoundingClientRect();
-    // the marker is an arrow at its point and the distance from 11 px right of it (systems/guide.ts)
-    const label = (this.hud.querySelector('.gmark b') as HTMLElement | null)?.offsetWidth || 34;
-    const x = this.slots.tracker.dataset.h === 'r' ? x0 - 10 - label - 11 : x1 + 11;
-    return this.dockAt = { x: x - o.left, y: (y0 + y1) / 2 - o.top };
+  /** During combat keep the one gold heading in the quest column, away
+   * from Rook and enemy telegraphs. A short screen uses it for turns too. */
+  dockGuide(mark: HTMLElement, edge: boolean, fight: boolean, prompt: boolean) {
+    this.ibtn.classList.toggle('objective', prompt);
+    const dock = !mark.hidden && mark.classList.contains('on') && (fight || edge && this.layout.form === 'landscape');
+    const parent = dock ? this.slots.tracker : this.hud;
+    if (mark.parentElement !== parent) {
+      parent.appendChild(mark);
+      this.keepAt = -Infinity;
+      this.laneKick();
+    }
+    mark.classList.toggle('dock', dock);
+    return dock;
   }
-  private dockSig = '~'; private dockAt: { x: number; y: number } | null = null;
-  /** the quest line makes room for the docked waypoint */
-  wayDocked(on: boolean) { const c = this.slots.tracker.classList; if (c.contains('way') !== on) c.toggle('way', on); }
+  get inFight() { return this.ctx === 'fight' || this.bossOn; }
   /** A notice has just lit: place the lane for it now, not on the next tick. */
   laneKick() { this.laneT = 0; }
   private laneT = 0; private laneY = 0; private laneHold = 0; private laneUp = false; private timerY = 0;
+  private laneVisible = false;
   /**
    * The notice lane hangs under whatever holds the top centre: the target frame or the boss bar,
    * and a course or wave timer where the lane would otherwise cross it. It steps down at once and
@@ -622,6 +645,13 @@ export class Hud {
     if ((this.laneT -= dt) > 0 && up === this.laneUp) return;
     this.laneT = 0.12; this.laneUp = up;
     const s = this.slots.banner;
+    // Keep the initial place name beside the clock tower. Once a job,
+    // encounter or timer needs the corner, use the normal notice lane.
+    const arrival = !up && this.game.zoneName === 'Brasswick' && !this.game.state.d.quests.q_welcome &&
+      this.notices.el.classList.contains('zone');
+    if (arrival !== s.classList.contains('k-arrival')) {
+      this.place('banner', arrival ? ARRIVAL_NOTICE[this.layout.form] : this.layout.slots.banner);
+    }
     // (a frame the layout has hidden measures zero)
     const bottom = Math.max(tf ? this.tframe.getBoundingClientRect().bottom : 0, bs ? this.boss.getBoundingClientRect().bottom : 0);
     // on a phone the timer is the next line under the frame or the boss bar: it gives way when one grows a row (stagger, effects)
@@ -640,7 +670,10 @@ export class Hud {
     // An upright phone: the lane shares the top of the screen with the left column. The quest line keeps its
     // place and the lane hangs under it; the feed (chat and loot lines, which pass) gives way while a notice is lit.
     let give = false;
-    if (this.layout.form === 'portrait' && this.notices.lit) {
+    // A message spends another 300 ms fading out. Keep it clear of the
+    // quest after a stance change and the feed while its copy reappears.
+    this.laneVisible = this.notices.lit || (this.laneVisible && !this.notices.el.hidden && +getComputedStyle(this.notices.el).opacity > .01);
+    if (!arrival && this.layout.form === 'portrait' && this.laneVisible) {
       const top = s.offsetTop, col = this.slots.tracker, log = this.slots.log;
       let cb = 0;
       for (let i = 0; i < col.children.length; i++) {
@@ -662,6 +695,13 @@ export class Hud {
   }
   /** hidden for a cinematic, or stepped out under a panel or a conversation */
   get away() { return !this.visible || this.veiled; }
+  /** Use the final button state, including the phone's shared quick seat. */
+  canTeach(at: string) {
+    if (this.away) return false;
+    if (at === 'stick') return this.game.player.controllable;
+    const a = this.acts[(at === 'attack' && this.stance === 'shooter' ? 'fire' : at) as ActionId];
+    return !!a && (a.state === 'ready' || a.state === 'active');
+  }
   /** Pulse a control while a tip teaches it. */
   pointAt(at: string | null) {
     this.pointed?.classList.remove('teach'); this.pointed = null;
@@ -703,11 +743,11 @@ export class Hud {
     // sky or its own glow, rises straight and stays long enough to read
     const word = /[A-Za-z]{3}/.test(text) && !/^[+\-]?\d/.test(text);
     // the same word said again over the same robot (PLATED on every turned hit) takes the place of the last one: plates never pile up
-    if (word) for (const o of this.dmgs) if (o.hw && o.hw > 16 && o.el.textContent === text && Math.abs(o.x - pos.x) + Math.abs(o.z - pos.z) < 4) o.t = o.life;
+    if (word) for (const o of this.dmgs) if (o.word && o.el.textContent === text && Math.abs(o.x - pos.x) + Math.abs(o.z - pos.z) < 4) o.t = o.life;
     e.className = 'dmg ' + cls + (word ? ' word' : ''); e.textContent = text;
     this.floatEl.appendChild(e);
     const crit = cls.includes('crit');
-    this.dmgs.push({ el: e, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, hw: word ? 8 + text.length * 4.2 : 16 });
+    this.dmgs.push({ el: e, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
   }
   setInteract(label: string | null, ic = 'interact') {
     const key = label ? label + ic : '';
@@ -854,7 +894,7 @@ export class Hud {
     const gr = this.actBase.grapple;
     if (this.riding === 'none' && seat !== 'grapple' && gr && (gr.state === 'ready' || (gr.state === 'cooldown' && (gr.cdSec ?? 0) > 0))) out.push({ id: 'grapple', icon: 'grapple', label: gr.label || 'Grapple', off: gr.state !== 'ready', count: gr.state === 'cooldown' ? Math.ceil(gr.cdSec ?? 0) : undefined, run: tap('grapple') });
     const kit = this.actBase.kit, kits = st.count('kit');
-    if (kits > 0 && seat !== 'kit') out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
+    if (kits > 0 && (this.riding !== 'none' || this.layout.form === 'desktop')) out.push({ id: 'kit', icon: 'potion', label: 'Heal Kit', count: kits, off: kit?.state === 'cooldown' || this.hpFrac >= 1, run: tap('potion') });
     if (fight && this.riding === 'none') { this.wheelTail(out); return out; }
     const mo = this.actOver.mount, live = !!mo && mo.n >= this.actFrame;
     if (live && !mo!.hidden && seat !== 'mount') out.push({ id: 'mount', icon: mo!.icon ?? 'horse', label: this.riding !== 'none' ? (this.riding === 'board' ? 'Step off' : 'Dismount') : mo!.icon === 'board' ? 'Board' : 'Mount', off: !!mo!.off, run: tap('mount') });
@@ -914,6 +954,8 @@ export class Hud {
    */
   /** how far up from the bottom safe edge the thumb cluster reaches (its highest seat), px */
   private actsHigh = 0;
+  /** How far the upper arc of buttons projects into the waypoint band. */
+  private markerInset = 0;
   private layoutActs() {
     const A = this.layout?.acts;
     if (!A) return;
@@ -934,14 +976,29 @@ export class Hud {
       this.barEl.appendChild(ge);
     }
     const across = this.w - this.safe.l - this.safe.r;
-    this.actsHigh = 0;
+    this.actsHigh = this.markerInset = 0;
     for (const [list, far] of [[A.seats, false], [A.far, true]] as const) for (const [id, x, y, d] of list ?? []) {
-      const a = this.acts[id], xx = far ? across - x * k : x * k;
-      this.actsHigh = Math.max(this.actsHigh, (y + d / 2) * k);
+      // On short phones the innermost button follows a slightly lower arc,
+      // leaving room for both the attack and the centre of the scene.
+      const size = Math.max(44, d*k);
+      const edge = this.w * .3 - (this.mirror ? this.safe.l : this.safe.r) - size/2 - .5;
+      const inner = this.layout.form === 'landscape' && x >= 188 && x*k > edge;
+      // With Safari's two toolbars visible the off-hand fire button would
+      // otherwise land across both the minimap and the objective.
+      const tall = this.h - this.safe.t - this.safe.b;
+      const beside = far && this.layout.form === 'landscape' && tall < 398;
+      const a = this.acts[id], xx = far ? across - (beside ? 119 : x)*k : inner ? Math.max(173*k, edge) : x*k;
+      const yy = beside ? tall/k-43 : inner ? 45 : y;
+      this.actsHigh = Math.max(this.actsHigh, yy*k + size/2);
+      // With no tracked job the arrow is free to slide along this edge.
+      // The second orbit skill reaches into the band on short wide phones.
+      if (!far && yy*k + size/2 + 19 > 178 * k) {
+        this.markerInset = Math.max(this.markerInset, xx + size/2 + 19);
+      }
       if (a.root.parentElement !== this.actsEl) this.actsEl.appendChild(a.root);
       a.root.classList.remove('in-bar');
-      a.root.style.left = (dir * xx).toFixed(1) + 'px'; a.root.style.top = (-y * k).toFixed(1) + 'px';
-      a.root.style.setProperty('--d', (d * k).toFixed(1) + 'px');
+      a.root.style.left = (dir * xx).toFixed(1) + 'px'; a.root.style.top = (-yy * k).toFixed(1) + 'px';
+      a.root.style.setProperty('--d', size.toFixed(1) + 'px');
       seated.add(id);
     }
     for (const id of ACT_IDS) {
@@ -989,14 +1046,14 @@ export class Hud {
   }
   /**
    * Whether the moment shows this button (docs/HUD.md). A desktop's hotbar shows every unlocked
-   * action with its key; a phone shows seven at most, in every context: what the moment needs, with
+   * action with its key. A phone shows up to seven contextual and combat buttons plus a dedicated heal, with
    * the rest one hold away (the context seat's wheel, the shooter's skill fan).
    */
   private gate(t: ActionSlot): boolean {
     if (t.state === 'hidden' || t.state === 'locked') return false;
     const desk = this.layout.form === 'desktop', id = t.id;
     if (desk) return true;
-    // the weapon chip, the kit, Mount and Overdrive take turns on one seat
+    // The weapon chip, Grapple, Mount and Overdrive share one seat.
     if (CTX_SEAT.includes(id)) return id === this.ctxNow;
     if (this.riding !== 'none') {
       // in the saddle: jump (and the context seat: dismount); on the board the two tricks and the flip as well
@@ -1006,6 +1063,7 @@ export class Hud {
     // the skills a held seat fans out have no button of their own, nor what the layout keeps in the quick wheel
     if (this.layout.acts.fan?.items.includes(id) || this.layout.acts.wheel?.includes(id)) return false;
     switch (id) {
+      case 'kit': return (t.count ?? 0) > 0 || this.hpFrac < 1 || t.state === 'cooldown';
       case 'fire2': return this.aiming;
       // aiming down sights the other thumb fires, and jump steps aside for it
       case 'jump': return !(this.aiming && this.stance === 'shooter');
@@ -1015,31 +1073,38 @@ export class Hud {
   }
   /** what the context seat shows this frame; null while the interaction prompt has the turn */
   private ctxNow: ActionId | null = 'swap';
+  /** The visible long-press target, including a prompt that took the weapon's place. */
+  get wheelTrigger() { return this.ctxNow ? this.acts[this.ctxNow].root : this.ibtn; }
+  get wheelHandle() {
+    if (!this.ctxNow) return 'prompt';
+    if (this.ctxNow === 'swap') return this.acts.swap.icon === 'more' ? '•••' : 'weapon';
+    return this.ctxNow === 'mount' ? (this.acts.mount.icon === 'board' ? 'board' : 'horse')
+      : this.ctxNow === 'grapple' ? 'Grapple' : 'Overdrive';
+  }
   /**
    * The context seat's pick (docs/HUD.md, "The context seat"). The interaction prompt first: it is
    * what the player walked up to, and while it shows the seat steps aside. Riding, the seat is
-   * Dismount. In a fight, Overdrive once it is full, unless health is low with a kit left; then the
-   * grapple while it has a robot or a ring in its sights, the kit while hurt, then the weapon chip.
-   * Out of a fight the kit while hurt, then the grapple while lit, then Mount, then the chip. What the seat is not showing is in the wheel a hold on it opens.
+   * Dismount. On foot the seat follows Overdrive, Grapple and Swap.
+   * A repair kit always has its own button. Its press never opens the wheel.
    */
   private ctxPick(): ActionId | null {
     if (this.lastInteract) return null;
     const n = this.actFrame, mo = this.actOver.mount, mount = !!mo && mo.n >= n && !mo.hidden;
     if (this.riding !== 'none') return mount ? 'mount' : null;
-    const od = this.actBase.overdrive, kit = this.actBase.kit;
+    const od = this.actBase.overdrive;
     const odUp = !!od && od.state !== 'hidden' && od.state !== 'locked' && ((od.charge ?? 0) >= 0.995 || od.state === 'active');
-    const kits = !!kit && kit.state !== 'hidden' && kit.state !== 'locked' && (kit.count ?? 0) > 0;
-    const hurt = kits && this.hpFrac < HURT;
+    // A safe lookout still needs the scope. Keep its weapon swap in reach
+    // even if the horse whistle would otherwise own the context button.
+    const survey = this.game.state.d.quests.b1_holes;
+    if (survey?.state === 'active' && !this.game.combat.enabled && this.game.state.d.loadout[1]) return 'swap';
     // the grapple while a ring or a robot is in its sights (world/west/grapple-hooks.ts)
     const gr = this.actBase.grapple?.state === 'ready';
     if (od?.state === 'active') return 'overdrive';
     if (this.ctx === 'fight') {
-      if (hurt && this.hpFrac < LOW) return 'kit';
       if (odUp) return 'overdrive';
       if (gr) return 'grapple';
-      return hurt ? 'kit' : 'swap';
+      return 'swap';
     }
-    if (hurt) return 'kit';
     if (gr) return 'grapple';
     return mount && !mo!.off ? 'mount' : 'swap';
   }
@@ -1069,6 +1134,13 @@ export class Hud {
           if (o.off) { t.state = 'cooldown'; t.cd = 0; t.cdSec = undefined; }
         }
       }
+      // Mounted controls borrow combat slots, including their hover and accessibility labels.
+      if (this.riding === 'board') {
+        if (id === 'skill1') t.label = 'Kickflip';
+        if (id === 'skill2') t.label = 'Indy Grab';
+        if (id === 'dodge') t.label = 'Backflip';
+        if (id === 'mount') t.label = 'Step off';
+      } else if (id === 'mount' && this.riding === 'horse') t.label = 'Dismount';
       if (id === 'swap') {
         // the chip shows the weapon a swap brings in; with one weapon it is the wheel's handle
         const lo = st.d.loadout, other = lo[st.d.active ? 0 : 1];
@@ -1078,6 +1150,10 @@ export class Hud {
       // the reload button carries the magazine; the fire button leaves it to the crosshair
       if (id === 'fire' || id === 'fire2') { t.count = undefined; t.mag = undefined; }
       if (!this.gate(t)) t.state = 'hidden';
+      if (id === 'kit') {
+        a.root.classList.toggle('rested', this.hpFrac >= 1);
+        a.root.classList.toggle('urgent', this.hpFrac < .5 && !!t.count && t.state === 'ready');
+      }
       this.applySlot(a, t, id === 'attack' || id === 'fire' ? odCharge : -1);
     }
     this.drawFan();
@@ -1098,6 +1174,7 @@ export class Hud {
     if (s.icon !== a.icon) { a.icon = s.icon; a.ico.innerHTML = icon(s.icon, 24, 2); }
     if (s.label !== a.label) {
       a.label = s.label;
+      b.setAttribute('aria-label', s.label || a.id);
       a.useKey = 'use_' + a.id + '_' + s.label.toLowerCase().replace(/[^a-z0-9]+/g, '');
       a.uses = this.game.state.flag(a.useKey);
       b.querySelector('.tipn')!.textContent = s.label;
@@ -1127,6 +1204,7 @@ export class Hud {
     const cnt = s.count === undefined ? '' : s.mag ? s.count + '/' + s.mag : String(s.count);
     if (cnt !== a.cnt_) {
       a.cnt_ = cnt; b.classList.toggle('none-left', s.count === 0);
+      if (a.id === 'kit') b.setAttribute('aria-label', `Repair kit, ${s.count ?? 0} left`);
       if (s.mag && s.count !== undefined) a.cnt.innerHTML = `${s.count}<small>/${s.mag}</small>`; else a.cnt.textContent = cnt;
     }
   }
@@ -1214,15 +1292,22 @@ export class Hud {
   private static lineKey(q: Element) { return (q.querySelector('.qt')?.textContent ?? '') + (q.classList.contains('gr-bq') ? '|' + (q.querySelector('.qo')?.textContent ?? '').replace(/[\d/]+/g, '#') : ''); }
   /**
    * The quest column's lines (systems/quests.ts writes them). A count on a line that stays changes at once. A line
-   * that becomes about something else cross-fades once (the old words fade out under the new) and then holds: nothing
-   * replaces it for two and a half seconds, so a line that flips back and forth is read, not flickered.
+   * that becomes about something else cross-fades once. Debounce rotating
+   * bounties, but hand the top line to a newly tracked quest immediately
+   * so it agrees with the guide after a turn-in or tracking change.
    */
   setTracker(html: string) {
     if (html === this.trkHtml) { this.trkPend = null; return; }
     const tpl = document.createElement('div');
     tpl.innerHTML = html;
     const now = Array.from(tpl.children).map(Hud.lineKey), keys = now.join('\n');
-    if (keys !== this.trkKeys && this.trkHold > 0) { this.trkPend = html; return; }
+    if (keys !== this.trkKeys && this.trkHold > 0) {
+      const lead = '.q:not(.out):not(.gr-bq) .qt';
+      if (tpl.querySelector(lead)?.textContent === this.tracker.querySelector(lead)?.textContent) {
+        this.trkPend = html;
+        return;
+      }
+    }
     const t = this.tracker, old = Array.from(t.children).filter((c) => !c.classList.contains('out')) as HTMLElement[], oldKeys = old.map(Hud.lineKey), tops = old.map((o) => o.offsetTop);
     this.trkHtml = html; this.trkPend = null;
     t.innerHTML = html;
@@ -1307,12 +1392,14 @@ export class Hud {
     if (on) { p.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px)`; (p.firstChild as HTMLElement).style.transform = `rotate(${rot.toFixed(3)}rad)`; }
   }
   setTarget(info: { name: string; level: number; frac: number; cls: string; sub: string } | null) {
+    if (info && this.game.combat.safeGround) info = null;
+    if (this.tframe.classList.contains('on') !== !!info) this.keepAt = -Infinity;
     this.tframe.classList.toggle('on', !!info);
     if (!info) { this.tLast = -1; return; }
-    const sig = info.name + info.level + info.cls;
+    const sig = info.name + info.level + info.cls + threat(info.level, this.game.state.d.level);
     if (this.tName.dataset.sig !== sig) {
       this.tName.dataset.sig = sig;
-      this.tName.innerHTML = `<span class="tl">${info.level}</span>${info.name}`;
+      this.tName.innerHTML = levelStamp(info.level, this.game.state.d.level) + info.name;
       this.tframe.className = 'tframe on ' + info.cls + (this.tStateSig ? ' has-stg' : '') + (this.tBroken ? ' broken' : '');
     }
     if (this.tSub.textContent !== info.sub) this.tSub.textContent = info.sub;
@@ -1341,20 +1428,73 @@ export class Hud {
   }
 
   // ---- nameplates (immediate mode) ----
-  beginPlates() { for (const p of this.plates.values()) p.used = false; }
+  beginPlates() {
+    for (const p of this.plates.values()) p.used = false;
+    const g = this.game, goal = navigation(g).trail?.goal;
+    this.safeGround = g.combat.safeGround;
+    this.keepOut(); // settle target-frame visibility before deciding which bars to draw
+    this.readScore = Infinity;
+    this.reading = null;
+    this.nearNpc = '';
+    if (!goal || g.interior) return;
+    if (goal.plate) { this.nearNpc = goal.plate; return; }
+    const who = g.town?.npcs?.find((n: { x:number; z:number }) => Math.hypot(goal.x-n.x, goal.z-n.z)<1.25);
+    if (who) this.nearNpc = 'n' + who.id;
+  }
+  /** Prefer Rook's line of sight. A small bias keeps the badge from jumping
+   * between neighbours as they walk. Mob.sees shares its cached world ray. */
+  scout(m: Mob, pos: THREE.Vector3) {
+    const g = this.game, s = this.scr;
+    if (this.safeGround || g.mobs.inCombat > 0 || g.combat.target?.alive || !this.project(pos,s)) return;
+    const off = Math.abs(s.x/this.w - .5);
+    if (off > .34 || s.y < 35 || s.y > this.h * .74 || s.d > 34) return;
+    const score = s.d + off * 40 - (m === this.reader ? 2 : 0);
+    if (score >= this.readScore || !m.sees()) return;
+    this.readScore = score;
+    this.reading = m;
+    this.readAt.copy(pos);
+  }
+  /** A visible person's name and quest punctuation replace the floating pin. */
+  hasNPCPlate(id: string) {
+    return this.hasPlate('n' + id);
+  }
+  hasPlate(key: string) {
+    const p = this.plates.get(key);
+    return !!(p?.shown && !p.thin && p.op > .15);
+  }
   /** Project to screen. Returns false when behind the camera or off-screen. */
   project(pos: { x: number; y: number; z: number }, out: { x: number; y: number; d: number }): boolean {
     _v.set(pos.x, pos.y, pos.z).applyMatrix4(this.game.camera.matrixWorldInverse);
     const d = -_v.z;
     if (d < 0.3) return false;
     _v.applyMatrix4(this.game.camera.projectionMatrix);
-    out.x = (_v.x * 0.5 + 0.5) * this.w; out.y = (-_v.y * 0.5 + 0.5) * this.h; out.d = d;
+    out.x = (_v.x * 0.5 + 0.5) * this.w; out.y = (-_v.y * 0.5 + 0.5) * (this.game.renderer.height || this.h); out.d = d;
     return _v.x > -1.15 && _v.x < 1.15 && _v.y > -1.15 && _v.y < 1.15;
   }
   private scr = { x: 0, y: 0, d: 0 };
+  /** A projected name may be on screen when its owner is under the
+   * camera. Only label an opponent with a visible aim point. */
+  showsAim(pos: THREE.Vector3) {
+    const s = this.scr, {l,r,t,b} = this.safe;
+    return this.project(pos,s) && s.x >= l && s.x <= this.w-r && s.y >= t && s.y <= this.h-b;
+  }
   plate(key: string, pos: { x: number; y: number; z: number }, info: PlateInfo) {
     const s = this.scr;
+    if (this.safeGround && (info.focus !== undefined || key.startsWith('advf'))) return;
     if (!this.project(pos, s)) return;
+    const lead = key === this.nearNpc, actor = key.startsWith('adv'), pos0 = this.game.player.pos;
+    const dist = actor || lead ? Math.hypot(pos.x-pos0.x,pos.z-pos0.z) : 0;
+    const actorFade = actor ? (this.ctx === 'fight' ? clamp01(1 - dist / 8)*.55 : clamp01((23-dist)/13)*.78) : 1;
+    if (actor && (actorFade < .09 || this.ctx === 'fight' && key.startsWith('advf'))) return;
+    if (lead) {
+      const goal = navigation(this.game).trail?.goal;
+      const d = goal ? Math.hypot(goal.x-pos0.x, goal.z-pos0.z) : dist;
+      // Courier range is a moving lead, so a person chasing it gets
+      // the action instead of a number that never counts down.
+      const caption = key === 'courier' ? 'Follow crate 412' :
+        info.name + ' <small class="plate-distance">' + Math.round(d) + ' m</small>';
+      info = { ...info, title: undefined, mark: info.mark || 'y', name: caption };
+    }
     // one place per fact: the target's name, level, health and stagger are in the target frame while that is up
     if (info.focus && this.tfShown) return;
     // a robot that is neither the target nor an elite: a bar when it is hurt or hunting, else nothing
@@ -1363,21 +1503,26 @@ export class Hud {
     let p = this.plates.get(key);
     if (!p) {
       const root = el('div', 'plate');
-      const name = el('div', 'pn'); root.appendChild(name);
       this.floatEl.appendChild(root);
-      p = { root, name, bar: null, fill: null, mark: null, used: true, key, sig: '', x: 0, y: 0, sc: 1, w: 64, h: 5, pri: 0, op: 1, thin: false, shown: true };
+      p = { root, fill: null, marked: false, compact: false, canShift: false, used: true, key, sig: '', x: 0, y: 0, sc: 1, w: 64, h: 5, pri: 0, op: 1, thin: false, shown: true };
       this.plates.set(key, p);
     }
     p.used = true;
-    const sig = (thin ? '-' : '') + (info.focus ? '+' : '') + info.name + '|' + (info.level ?? '') + '|' + (info.cls ?? '') + '|' + (info.title ?? '') + '|' + (info.mark ?? '') + (info.markText ?? '') + (info.hp !== undefined ? 'h' : '') + (info.stagger !== undefined ? 's' : '') + (info.broken ? 'B' : '') + (info.fx?.join(',') ?? '');
+    const badge = info.level !== undefined && (info.focus !== undefined || key === 'scout');
+    const rank = badge ? threat(info.level!, this.game.state.d.level) : '';
+    const sig = rank + (thin ? '-' : '') + (info.focus ? '+' : '') + info.name + '|' + (info.level ?? '') + '|' + (info.cls ?? '') + '|' + (info.title ?? '') + '|' + (info.mark ?? '') + (info.markText ?? '') + (info.hp !== undefined ? 'h' : '') + (info.stagger !== undefined ? 's' : '') + (info.broken ? 'B' : '') + (info.fx?.join(',') ?? '');
     if (sig !== p.sig) {
       p.sig = sig; p.thin = thin;
-      p.root.className = 'plate ' + (info.cls ?? '') + (thin ? ' thin' : '') + (info.focus ? ' focus' : '');
+      p.marked = info.cls === 'npc' && (info.mark === 'y' || info.mark === 't');
+      p.canShift = p.marked || badge;
+      p.root.className = 'plate ' + (info.cls ?? '') + (thin ? ' thin' : '') + (info.focus ? ' focus' : '') + (lead ? ' lead' : '');
       let html = '';
       if (thin) html = `<div class="pb"><i></i></div>`;
       else {
         if (info.mark) html += `<div class="mark ${info.mark}">${info.markText ?? '!'}</div>`;
-        html += `<div class="pn">${info.level !== undefined ? `<span class="pl">${info.level}</span>` : ''}${info.name}</div>`;
+        const level = badge ? levelStamp(info.level!, this.game.state.d.level)
+          : info.level !== undefined ? `<span class="pl">${info.level}</span>` : '';
+        html += `<div class="pn">${level}${info.name}</div>`;
         if (info.title) html += `<div class="pt">${info.title}</div>`;
         if (info.hp !== undefined) html += `<div class="pb"><i></i></div>`;
         if (info.stagger !== undefined) html += `<div class="${info.broken ? 'broken' : ''}"><div class="stg ps" style="display:block;width:64px;margin:2px auto 0"><i></i></div></div>`;
@@ -1390,41 +1535,63 @@ export class Hud {
     if (p.fill && info.hp !== undefined) p.fill.style.transform = `scaleX(${clamp01(info.hp)})`;
     if (p.stag && info.stagger !== undefined) p.stag.style.transform = `scaleX(${clamp01(info.stagger)})`;
     p.x = s.x; p.y = s.y;
-    p.sc = clamp(9 / s.d, 0.55, 1.1) * (info.scale ?? 1);
-    p.op = s.d > 42 ? clamp01(1 - (s.d - 42) / 12) : 1;
+    const person = key.startsWith('n') && info.cls === 'npc';
+    p.sc = (person || lead
+      ? clamp((this.layout.form === 'desktop' ? 16 : 12) / s.d, info.mark ? .88 : .73, this.layout.form === 'desktop' ? 1.15 : 1.04)
+      : clamp(9 / s.d, 0.55, 1.1)) * (info.scale ?? 1);
+    p.op = actorFade * (s.d > 42 ? clamp01(1 - (s.d - 42) / 12) : 1);
+    if (badge && !thin) p.sc = Math.max(p.sc, this.layout.form === 'desktop' ? 1 : .9);
+    if (this.nearNpc && !lead && info.cls === 'npc' && s.d>9) p.op *= .6;
     // who keeps its place when two meet: the target, an elite, someone with a job for you, the nearer one
-    p.pri = (info.focus ? 500 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : 200) - Math.min(99, s.d);
+    p.pri = (info.focus ? 500 : lead ? 480 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : 200) - Math.min(99, s.d);
+    if (lead) {
+      // 'pos' is 34 cm above the animated head. Reserve the conversation
+      // partner down to their feet, even for a camera high over the square.
+      const c = p.speaker ??= {x:0,y:0,w:0,h:0};
+      const px = (this.game.renderer.height || this.h)*this.game.camera.projectionMatrix.elements[5]/(2*s.d);
+      this.project({ x:pos.x, y:pos.y-2.1, z:pos.z },s);
+      c.x = (p.x+s.x)/2; c.y = Math.max(p.y,s.y)+3;
+      c.w = Math.max(22,px*.94)+Math.abs(p.x-s.x);
+      c.h = Math.abs(p.y-s.y)+6;
+    }
   }
-  /**
-   * Place this frame's plates so that no two overlap: in order of rank each keeps its spot, steps up
-   * clear of the ones already placed, or (a crowd) is left out for the frame. The boxes kept are what
-   * the damage numbers steer round.
-   */
+  /** Give the most important actors the first choice of a readable space.
+   * Damage numbers steer round the actual displayed rectangles. */
   endPlates() {
+    this.reader = this.reading;
+    if (this.reader) this.plate('scout', this.readAt, { name: '', level: this.reader.level, cls: 'scout' });
     const L = this.plateList, B = this.plateBoxes;
     L.length = 0; B.length = 0;
     for (const [k, p] of this.plates) { if (!p.used) { p.root.remove(); this.plates.delete(k); } else L.push(p); }
     L.sort((a, b) => b.pri - a.pri);
-    const K = this.keepOut();
-    for (const p of L) {
-      const w = p.w * p.sc + 6, h = p.h * p.sc + 3;
-      let y = p.y, ok = p.op > 0.02;
-      // a name in the world never runs through the HUD's own words (the quest line, chat, the lane): it waits out of sight
-      for (let i = 0; ok && i < K.length; i += 4) if (p.x + w / 2 > K[i] && p.x - w / 2 < K[i + 2] && y > K[i + 1] && y - h < K[i + 3]) ok = false;
-      for (let n = 0; ok && n < 4; n++) {
-        let hit = -1;
-        for (let i = 0; i < B.length; i += 4) if (Math.abs(B[i] - p.x) < (B[i + 2] + w) / 2 && y > B[i + 1] - B[i + 3] && y - h < B[i + 1]) { hit = i; break; }
-        if (hit < 0) break;
-        if (n === 3) ok = false; else y = B[hit + 1] - B[hit + 3] - 1;
-      }
-      // a step of more than a plate and a half reads as belonging to someone else: leave it out
-      if (ok && p.y - y > Math.max(30, h * 1.6)) ok = false;
-      if (ok) B.push(p.x, y, w, h);
-      if (ok !== p.shown) { p.shown = ok; if (!ok) p.root.style.opacity = '0'; }
-      if (!ok) continue;
-      p.root.style.transform = `translate(${p.x.toFixed(1)}px,${y.toFixed(1)}px) scale(${p.sc.toFixed(3)}) translate(-50%,-100%)`;
-      p.root.style.opacity = p.op >= 1 ? '1' : p.op.toFixed(2);
+    const speaker = this.plates.get(this.nearNpc);
+    if (speaker) {
+      this.placePlate(speaker);
+      const body = speaker.speaker;
+      if (speaker.shown && body) B.push(body.x,body.y,body.w,body.h);
     }
+    this.drawWaypoint?.(B);
+    for (const p of L) if (p !== speaker) this.placePlate(p);
+  }
+  private placePlate(p: Plate) {
+    const B = this.plateBoxes;
+    const { l,t,r,b } = this.safe;
+    const mode = p.op > .02 ? reservePlate(p,l,t,this.w-r,this.h-b,this.keep,B) : 0;
+    if (!mode) {
+      if (p.shown) { p.shown = false; p.root.style.opacity = '0'; }
+      return;
+    }
+    const x = B[B.length-4], y = B[B.length-3];
+    p.shown = true;
+    if (p.marked) {
+      p.compact = mode === 2;
+      p.root.classList.toggle('single', p.compact);
+      p.root.classList.toggle('flip', p.compact && p.x>(l+this.w-r)/2);
+      const reach = Math.max(0, p.w/2-15);
+      p.root.style.setProperty('--pin', clamp((p.x-x)/p.sc,-reach,reach).toFixed(1)+'px');
+    }
+    p.root.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${p.sc.toFixed(3)}) translate(-50%,-100%)`;
+    p.root.style.opacity = p.op >= 1 ? '1' : p.op.toFixed(2);
   }
   private keep: number[] = []; private keepAt = -1; private tfShown = false;
   /**
@@ -1447,6 +1614,14 @@ export class Hud {
       if (lines && lines.length) lines.forEach(add); else add(c);
     }
     if (this.notices.lit) add(this.notices.el);
+    add(this.mini);
+    add(this.mini.parentElement?.querySelector('.zinfo') ?? null);
+    if (this.ibtn.classList.contains('on')) add(this.ibtn);
+    if (this.layout.form !== 'desktop') {
+      add(this.hub);
+      add(this.slots.focus);
+      for (const id of ACT_IDS) add(this.acts[id].root);
+    }
     const ts = this.slots.timer.children;
     for (let i = 0; i < ts.length; i++) if (ts[i].classList.contains('on')) add(ts[i]);
     const n0 = K.length;
@@ -1456,6 +1631,7 @@ export class Hud {
     return K;
   }
   setReticle(pos: { x: number; y: number; z: number } | null, size = 1) {
+    if (pos && this.game.combat.safeGround) pos = null;
     if (!pos || !this.project(pos, this.scr)) { this.reticle.classList.remove('on'); return; }
     this.reticle.classList.add('on');
     const sc = clamp(7 / this.scr.d, 0.4, 1.6) * size;
@@ -1471,7 +1647,7 @@ export class Hud {
     const g = this.game, f = this.fresh;
     this.riding = (g.hooks.mountState?.() as string | undefined) ?? 'none';
     const t = g.combat.target;
-    const fight = g.mobs.inCombat > 0 || this.bossOn || (!!t && t.alive && this.stance !== 'shooter');
+    const fight = !g.combat.safeGround && (g.mobs.inCombat > 0 || this.bossOn || (!!t && t.alive && this.stance !== 'shooter'));
     this.calm = fight ? 0 : this.calm + dt;
     this.ctx = this.riding !== 'none' ? 'ride' : this.calm < 2.5 ? 'fight' : 'explore';
     for (const k in f) { const key = k as keyof typeof f; if (f[key] > 0) f[key] -= dt; }
@@ -1537,7 +1713,7 @@ export class Hud {
         this.stickNub.style.transform = `translate(${sk.x * 40}px,${sk.y * 40}px)`;
       } else {
         this.stick.className = 'stick rest';
-        this.stick.style.transform = `translate(${this.stickRest.x.toFixed(1)}px,${this.stickRest.y.toFixed(1)}px)`;
+        this.stick.style.transform = `translate(${this.stickRest.x.toFixed(1)}px,${this.stickRest.y.toFixed(1)}px) scale(${this.stickRest.scale})`;
         this.stickNub.style.transform = '';
       }
     } else this.stick.className = 'stick';
@@ -1554,7 +1730,8 @@ export class Hud {
     this.notices.update(dt);
     this.laneStep(dt);
     // damage numbers
-    const s = this.scr;
+    const s = this.scr, boxes = this.damageBoxes;
+    boxes.length = 0;
     for (let i = this.dmgs.length - 1; i >= 0; i--) {
       const m = this.dmgs[i];
       m.t += dt;
@@ -1562,22 +1739,11 @@ export class Hud {
       if (k >= 1) { m.el.remove(); this.dmgPool.push(m.el); this.dmgs.splice(i, 1); continue; }
       if (!this.project(m, s)) { m.el.style.opacity = '0'; continue; }
       m.vy += 190 * dt;
-      const ox = m.vx * m.t; let oy = m.vy * m.t * 0.5 - 20;
-      // a number never climbs over a plate: it stops under the plate's foot and slides out sideways
-      const B = this.plateBoxes, hh = m.crit ? 17 : 12;
-      for (let b = 0; b < B.length; b += 4) {
-        if (B[b + 3] < 12) continue;
-        const px = s.x + ox, py = s.y + oy;
-        if (Math.abs(px - B[b]) < B[b + 2] / 2 + 14 && py - hh < B[b + 1] && py + hh > B[b + 1] - B[b + 3]) oy = B[b + 1] + hh + 2 - s.y;
-      }
-      // nor over the HUD's own words: the target frame, the boss bar, the lane, the timer, the quest column
-      const K = this.keep, hw = m.hw ?? 16;
-      for (let b = 0; b < K.length; b += 4) {
-        const px = s.x + ox, py = s.y + oy;
-        if (px + hw > K[b] && px - hw < K[b + 2] && py + hh > K[b + 1] && py - hh < K[b + 3]) oy = K[b + 3] + hh + 3 - s.y;
-      }
+      const x = s.x + m.vx*m.t, y = s.y + m.vy*m.t*.5 - 20;
+      m.slot = reserveFloat(x,y,m.hw,m.crit ? 26 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
+      if (m.slot < 0) { m.el.style.opacity = '0'; continue; }
       const pop = m.t < 0.12 ? 0.6 + (m.t / 0.12) * (m.crit ? 0.9 : 0.6) : (m.crit ? 1.5 : 1.2) - Math.min(1, (m.t - 0.12) / 0.2) * (m.crit ? 0.5 : 0.2);
-      m.el.style.transform = `translate(${(s.x + ox).toFixed(1)}px,${(s.y + oy).toFixed(1)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`;
+      m.el.style.transform = `translate(${boxes[boxes.length-4].toFixed(1)}px,${boxes[boxes.length-3].toFixed(1)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`;
       m.el.style.opacity = k > 0.7 ? String(1 - (k - 0.7) / 0.3) : '1';
     }
   }

@@ -1,9 +1,12 @@
 import type { Game, System } from '../game';
 import { el } from './hud';
+import { keyFor } from './bindings';
+import { inputCode, KEYMAP } from '../core/input';
 import { icon } from './icons';
 import { ZoneMap } from './map';
 import './panels.css';
 import { bagPanel } from './panels/bag';
+import { berthPanel } from './panels/berth';
 import { boardPanel, trophiesPanel } from './panels/board';
 import { charPanel } from './panels/char';
 import { applyComfort, medalRow, type ChoiceOpt, type Host, type PanelSpec, type View } from './panels/common';
@@ -15,9 +18,15 @@ import { shopPanel, tinkerPanel } from './panels/shop';
 import { showTitle } from './panels/title';
 
 export type PanelId = 'bag' | 'char' | 'quests' | 'map' | 'tally' | 'menu' | 'talk' | 'shop' | 'tinker' | 'board' | 'trophies';
-const KEYS: Record<string, PanelId> = { KeyI: 'bag', KeyB: 'bag', KeyL: 'quests', KeyJ: 'quests', KeyM: 'map', KeyP: 'char', KeyK: 'tally' };
+
 /** The six screens behind the menu glyph, in the order of the tray: id, icon, name, key. On a wide screen the head carries them as a switcher. */
-const NAV: Array<[PanelId, string, string, string]> = [['bag', 'bag', 'Pack', 'I'], ['char', 'char', 'Character', 'P'], ['quests', 'quests', 'Quests', 'L'], ['map', 'map', 'Map', 'M'], ['tally', 'book', 'Tally Book', 'K'], ['menu', 'gear', 'Settings', 'Esc']];
+const NAV: Array<[PanelId, string, string, string]> = [['bag', 'bag', 'Pack', keyFor('bag')], ['char', 'char', 'Character', keyFor('char')], ['quests', 'quests', 'Quests', keyFor('quests')], ['map', 'map', 'Map', keyFor('map')], ['tally', 'book', 'Tally Book', keyFor('tally')], ['menu', 'gear', 'Settings', '']];
+// Paused panels bypass the input loop, but accept the same aliases.
+const KEYS: Record<string, PanelId> = {};
+for (const [code, action] of Object.entries(KEYMAP)) {
+  const panel = NAV.find(([id]) => id === action && id !== 'menu');
+  if (panel) KEYS[code] = panel[0];
+}
 /** An icon per tab id: the phone's tab bar sits under the thumb and reads by icon first. */
 const TAB_IC: Record<string, string> = { items: 'bag', gear: 'sword', stats: 'char', perks: 'star', records: 'trophy', active: 'quests', avail: 'exclaim', done: 'check', weapons: 'sword', supplies: 'potion', sell: 'coin',
   bounties: 'board', hunts: 'target', wanted: 'skull', controls: 'pad', camera: 'eye', aiming: 'target', display: 'screen', sound: 'sound', comfort: 'shield', game: 'gear' };
@@ -49,10 +58,9 @@ export class Panels implements System, Host {
   private pausedByMe = false;
   private titleOpen = false;
   private hideT = 0;
-  private swallow = false;
 
   constructor(public game: Game) {
-    this.specs = { bag: bagPanel, char: charPanel, quests: questsPanel, map: mapPanel, menu: settingsPanel, talk: talkPanel, shop: shopPanel, tinker: tinkerPanel, board: boardPanel, trophies: trophiesPanel };
+    this.specs = { bag: bagPanel, berth: berthPanel, char: charPanel, quests: questsPanel, map: mapPanel, menu: settingsPanel, talk: talkPanel, shop: shopPanel, tinker: tinkerPanel, board: boardPanel, trophies: trophiesPanel };
     this.zoneMap = new ZoneMap(game);
     const ui = document.getElementById('ui')!;
     this.root = el('div', 'pn');
@@ -77,6 +85,8 @@ export class Panels implements System, Host {
   }
 
   get isOpen() { return this.current !== null || this.titleOpen; }
+  /** Standalone choices (such as a job board) can be visible without a sheet. */
+  get modalOpen() { return this.modal.classList.contains('on'); }
 
   // ------------------------------------------------------------------ input plumbing
   private bind() {
@@ -106,15 +116,19 @@ export class Panels implements System, Host {
     this.scrim.addEventListener('pointerdown', () => { scrimDown = true; });
     this.scrim.addEventListener('pointerup', () => { if (scrimDown && !this.sheet.classList.contains('dialog')) this.close(true); scrimDown = false; });
     this.bindSwipe();
-    // the game loop (and so update()) is frozen while paused: handle keys directly then
+    // Consume the paused panel's own key before Input sees it. Escape can
+    // unpause inside this event, and must not reopen Settings on resume.
     window.addEventListener('keydown', (e) => {
-      if (e.repeat || !this.game.paused || this.titleOpen) return;
-      if (this.modal.classList.contains('on')) return;
-      if (e.code !== 'Escape' && !KEYS[e.code]) return;
-      // the input system records the same key press: drop it so the next frame does not act on it again
-      this.swallow = true;
-      if (e.code === 'Escape') this.close(); else this.toggle(KEYS[e.code]);
-    });
+      if (!this.current || !this.game.paused || this.modal.classList.contains('on')) return;
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const code = inputCode(e);
+      if (code !== 'Escape' && (this.titleOpen || !Object.hasOwn(KEYS, code))) return;
+      const target = e.target as HTMLElement | null;
+      if (code !== 'Escape' && (target?.isContentEditable || target?.matches?.('input,textarea,select'))) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.repeat) return;
+      if (code === 'Escape') this.close(); else this.toggle(KEYS[code]);
+    }, true);
   }
   /** The phone sheet follows a finger dragged down from its head and closes past a third of a thumb's travel, or on a flick. */
   private bindSwipe() {
@@ -152,8 +166,10 @@ export class Panels implements System, Host {
   update(_dt: number) {
     const inp = this.game.input;
     if (this.titleOpen) return;
-    if (this.swallow) { this.swallow = false; for (const b of ['menu', 'bag', 'quests', 'map', 'char', 'tally'] as const) inp.consume(b); }
-    if (inp.consume('menu')) { if (this.current) this.close(); else this.open('menu'); }
+    if (inp.consume('menu') && !this.game.hooks.dismissInspect?.()) {
+      if (this.current) this.close();
+      else if (!this.game.hud.chatApi?.dismiss()) this.open('menu');
+    }
     for (const b of ['bag', 'quests', 'map', 'char', 'tally'] as const) if (inp.consume(b)) this.toggle(b);
     this.pipT -= _dt;
     if (this.pipT <= 0) {
@@ -179,7 +195,12 @@ export class Panels implements System, Host {
     // menu screen from the strip, leaves the top edge (and the strip on it) where the thumb last found it.
     if (this.current && this.spec?.cls !== 'dialog') {
       const h = this.sheet.offsetHeight;
-      if (h > this.sheetMin + 0.5) { this.sheetMin = h; this.sheet.style.minHeight = h + 'px'; }
+      if (h > this.sheetMin + 0.5) {
+        this.sheetMin = h;
+        // WebKit can report a new size before the home-indicator inset
+        // settles. Let the final safe bounds win over that earlier height.
+        this.sheet.style.minHeight = `min(${h}px, 100% - var(--sat) - var(--sab) - 12px)`;
+      }
     }
     this.raf = requestAnimationFrame(this.tick);
   };
@@ -192,6 +213,7 @@ export class Panels implements System, Host {
     const spec = this.specs[id];
     if (!spec || this.titleOpen && id !== 'menu') return;
     const g = this.game;
+    g.hooks.dismissInspect?.();
     const was = this.current;
     if (was && push) this.stack.push({ id: was, arg: this.arg });
     else if (!push) this.stack.length = 0;
@@ -215,7 +237,9 @@ export class Panels implements System, Host {
     this.backBtn.classList.toggle('on', this.stack.length > 0);
     // the six menu screens switch among themselves from the head (a window only: the phone sheet has the tray for it)
     const menu = !this.stack.length && NAV.some((n) => n[0] === id);
-    this.navEl.innerHTML = menu ? NAV.map(([nid, ic, name, key]) => `<div class="pn-nb${nid === id ? ' on' : ''}" data-a="nav" data-v="${nid}" aria-label="${name}" title="${name} (${key})">${icon(ic, 18)}<kbd>${key}</kbd></div>`).join('') : '';
+    this.navEl.innerHTML = menu ? NAV.map(([nid, ic, name, key]) =>
+      `<div class="pn-nb${nid === id ? ' on' : ''}" data-a="nav" data-v="${nid}" aria-label="${name}" title="${name}${key ? ' (' + key + ')' : ''}">${icon(ic, 18)}${key ? '<kbd>'+key+'</kbd>' : ''}</div>`
+    ).join('') : '';
     this.sheet.style.transform = ''; this.sheet.style.transition = '';
     if (spec.pause && !g.paused) { g.paused = true; this.pausedByMe = true; }
     this.root.classList.add('show');
@@ -298,6 +322,7 @@ export class Panels implements System, Host {
   }
   /** The modal sheet: resolves to the `data-m` of the button tapped ('' for Escape; Enter takes `enter`). */
   private ask(html: string, enter = '1'): Promise<string> {
+    this.game.hooks.dismissInspect?.();
     return new Promise((res) => {
       const m = this.modal;
       m.innerHTML = html;
@@ -309,7 +334,12 @@ export class Panels implements System, Host {
         this.game.sfx(v && v !== '0' ? 'ui_click' : 'ui_close');
         res(v === '0' ? '' : v);
       };
-      const key = (e: KeyboardEvent) => { if (e.code === 'Escape') { e.stopPropagation(); done(''); } else if (e.code === 'Enter') { e.stopPropagation(); done(enter); } };
+      const key = (e: KeyboardEvent) => {
+        const code = inputCode(e);
+        if (e.isComposing || !['Escape','Enter','NumpadEnter'].includes(code)) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!e.repeat) done(code === 'Escape' ? '' : enter);
+      };
       window.addEventListener('keydown', key, true);
       m.onpointerup = (e) => {
         const b = (e.target as HTMLElement).closest('[data-m]') as HTMLElement | null;

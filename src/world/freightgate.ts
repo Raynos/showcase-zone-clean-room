@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Geo } from '../gfx/geo';
+import { wallParts } from '../gfx/wall-cull';
 import { worldMat } from '../gfx/material';
 import { T } from '../gfx/textures';
 import type { Game } from '../game';
@@ -221,6 +222,7 @@ export function freightGateLift(game: Game, def: BandGate, y: number, yaw: numbe
   const drums = drumGeo.mesh(worldMat());
   drums.position.y = shaftY;
   frame.add(wire, drums);
+  for (const part of frame.children) wallParts.add(part);
   const col = game.physics.toggle(game.physics.addBox(def.x, y + bladeHeight / 2, def.z, half + 0.04, bladeHeight / 2, 0.21, yaw));
   return (open: number) => {
     const rise = travel * open * open * (3 - 2 * open);

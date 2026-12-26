@@ -1,27 +1,53 @@
 import type { Game, System } from '../game';
+import type { Mob } from './mobs';
+import { keyFor, skillKeys } from '../ui/bindings';
+import { rangedHint } from '../ui/control-help';
 import { icon } from '../ui/icons';
+import { screenBusy } from './intro';
+const ranged = (g: Game) => ['bow','rifle','crossbow'].includes(g.state.weapon.kind);
+const yard = (g: Game) => !g.interior && g.player.pos.x > 12;
+function teachHook(g:Game) {
+  return yard(g) && g.state.weapon.id==='rebar_pike' && g.combat.enabled && !g.combat.holstered &&
+    !g.player.mode && !g.combat.inCombat && !g.combat.busy && g.combat.skillSlots.some(s=>s?.id==='sweep');
+}
+function teachCombo(g: Game) {
+  if (ranged(g) || !g.combat.enabled) return false;
+  // A player can reach Gatecrasher before ever attacking. The light
+  // string is the one move its larvae resist.
+  const t = g.combat.target as Mob | null;
+  return !t?.mech?.shielded && !t?.summoner?.mech?.shielded;
+}
 
 /**
  * `at` is the control the tip teaches: the HUD pulses it while the tip is up (hud.tip). `when`, if
  * given, must still hold when the tip's turn comes, or it goes back unshown to fire another time
  * (a kit tip queued in a fight must not appear at full health with no kit button on screen).
  */
-interface Tip { id: string; touch: string; desk: string; title: string; at?: string; when?: (g: Game) => boolean }
+type Words = string | ((g: Game) => string);
+interface Tip { id: string; touch: Words; desk: Words; title: string; at?: string; when?: (g: Game) => boolean }
 /** a key cap for a desktop's wording, a control's own glyph for a phone's */
 const K = (k: string) => `<kbd>${k}</kbd>`, G = (id: string) => icon(id, 14, 2.3);
+function wording(t: Tip, g: Game) {
+  const words = g.hud.touchUi ? t.touch : t.desk;
+  return typeof words === 'string' ? words : words(g);
+}
 const TIPS: Record<string, Tip> = {
-  move: { id: 'move', title: 'Getting around', at: 'stick', touch: 'Drag on the left to move, anywhere else to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K('Shift')} sprints.` },
-  quest: { id: 'quest', title: 'Find work', when: (g) => Object.keys(g.state.d.quests).length === 0, touch: 'A yellow ! means a job. Walk up and tap the prompt.', desk: `A yellow ! means a job. Walk up and press ${K('E')}.` },
-  gate: { id: 'gate', title: 'The live yard', touch: 'East of the Blast Wall the robots are hostile.', desk: 'East of the Blast Wall the robots are hostile.' },
-  fight: { id: 'fight', title: 'Fighting', at: 'attack', touch: 'Tap to attack. Keep tapping to chain a combo.', desk: `Left click attacks: keep clicking to combo. ${K('Tab')} next target. ${K('Esc')} frees the mouse.` },
-  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', touch: `Red on the ground? Roll out with ${G('dodge')}.`, desk: `Red on the ground? Roll out with ${K('C')}.` },
-  kit: { id: 'kit', title: 'Repair kits', at: 'kit', when: (g) => !g.player.dead && g.state.count('kit') > 0 && g.state.d.hp < g.state.maxHp * 0.6, touch: `Low on health? Tap ${G('potion')} for a repair kit.`, desk: `Low on health? ${K('H')} uses a repair kit.` },
-  skills: { id: 'skills', title: 'Skills', at: 'skill1', touch: 'Cyan buttons are skills. They cost energy.', desk: `${K('Q')} and ${K('R')} are skills. They cost energy.` },
+  hook: { id:'hook', title:'Rebar Hook', at:'attack', when:teachHook,
+    touch:`Tap Attack once. Hold, then release to pull. ${G('sweep')} Great Sweep pushes back.`,
+    desk:g=>`Click once. Hold, then release to pull. ${K(skillKeys(false)[g.combat.skillSlots.findIndex(s=>s?.id==='sweep')])} pushes back.` },
+  move: { id: 'move', title: 'Getting around', at: 'stick', when: g => g.mobs.inCombat === 0, touch: 'Drag here to walk. Drag elsewhere to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K(keyFor('sprint'))} sprints.` },
+  quest: { id: 'quest', title: 'Find work', when: (g) => Object.keys(g.state.d.quests).length === 0, touch: 'A yellow ! means a job. Walk up and tap the prompt.', desk: `A yellow ! means a job. Walk up and press ${K(keyFor('interact'))}.` },
+  gate: { id: 'gate', title: 'The live yard', when: yard, touch: 'East of the Blast Wall the robots are hostile.', desk: 'East of the Blast Wall the robots are hostile.' },
+  fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to attack. Keep tapping to chain a combo.', desk: `Left-click to combo. ${K(keyFor('target'))} next target. ${K(keyFor('menu'))} frees the mouse.` },
+  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', when: g => g.mobs.inCombat > 0, touch: `Red on the ground? Roll out with ${G('dodge')}.`, desk: `Red on the ground? Roll out with ${K(keyFor('dodge'))}.` },
+  kit: { id: 'kit', title: 'Repair kits', at: 'kit', when: (g) => !g.player.dead && g.state.count('kit') > 0 && g.state.d.hp < g.state.maxHp * 0.6, touch: `Low on health? Tap ${G('potion')} for a repair kit.`, desk: `Low on health? ${K(keyFor('potion'))} uses a repair kit.` },
+  skills: { id: 'skills', title: 'Skills', at: 'skill1', when: g => g.combat.enabled, touch: g => g.hud.layout?.acts.fan ? 'Tap the cyan skill. Hold it for more skills.' : 'Cyan skills cost energy. Tap one to use it.',
+    desk: g => `${skillKeys(g.combat.stance === 'shooter').slice(0, 2).map(K).join(' ')} use skills. Watch your energy.` },
   level: { id: 'level', title: 'Level up', touch: 'New weapons open by level at the shop.', desk: 'New weapons open by level at the shop.' },
-  swap: { id: 'swap', title: 'Two weapons', at: 'swap', touch: 'Tap the weapon chip to switch. Hold it for the wheel.', desk: `${K('F')} switches between your two weapons.` },
-  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', touch: 'Hold to draw, drag to aim, release to fire.', desk: 'Hold left click to draw, release to fire.' },
-  elite: { id: 'elite', title: 'Gate elite', touch: 'An elite holds each band gate. Break it to pass.', desk: 'An elite holds each band gate. Break it to pass.' },
-  night: { id: 'night', title: 'Night shift', touch: 'Night shift: tougher robots, better salvage.', desk: 'Night shift: tougher robots, better salvage.' },
+  swap: { id: 'swap', title: 'Two weapons', at: 'swap', when: g => !!g.state.d.loadout[1], touch: 'Tap the weapon chip to switch. Hold it for the wheel.', desk: `${K(keyFor('swap'))} switches between your two weapons.` },
+  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', when: g => g.combat.enabled && ranged(g) && !g.combat.holstered, touch: rangedHint, desk: rangedHint },
+  elite: { id: 'elite', title: 'Gate elite', when: g => yard(g) && !g.state.flag('gate_g12'), touch: 'An elite holds each band gate. Break it to pass.', desk: 'An elite holds each band gate. Break it to pass.' },
+  night: { id: 'night', title: 'Night shift', when: g => yard(g) && g.env.isNight(), touch: 'Night shift: tougher robots, better salvage.', desk: 'Night shift: tougher robots, better salvage.' },
 };
 
 /**
@@ -29,6 +55,8 @@ const TIPS: Record<string, Tip> = {
  * lane (hud.tip): worded for the controls that are on screen, with the control it teaches pulsing.
  */
 export class Coach implements System {
+  private current: Tip | null = null;
+  private currentText = '';
   private queue: Tip[] = []; private gap = 2; private t = 0; private killN = 0;
   constructor(private game: Game) {
     const ev = game.state.events, st = game.state;
@@ -38,7 +66,14 @@ export class Coach implements System {
     ev.on('equip', () => { if (st.d.loadout[1]) this.tip('swap'); const k = st.weapon.kind; if (k === 'bow' || k === 'rifle' || k === 'crossbow') this.tip('ranged'); });
     game.addSystem(this);
   }
-  private done(id: string) { this.game.state.setFlag('tip_' + id); }
+  private done(id: string) {
+    const st = this.game.state;
+    if (!st.flag('tip_' + id)) st.setFlag('tip_' + id);
+    if (this.current?.id === id) {
+      if (this.game.hud.notices.state.on === this.current.title) this.game.hud.notices.dismissTip();
+      this.current = null;
+    }
+  }
   tip(id: string) {
     const st = this.game.state, t = TIPS[id];
     if (!t || st.flag('tip_' + id) || this.queue.includes(t)) return;
@@ -46,12 +81,32 @@ export class Coach implements System {
   }
   update(_dt: number, rdt: number) {
     const g = this.game, st = g.state;
-    const busy = !g.started || !!g.panels?.isOpen || g.cameraRig.cine;
-    if (busy) return;
+    if (screenBusy(g) || g.player.dead || !g.player.controllable || g.hud.away) return;
+    // Demonstrated actions need no lesson, even if a queued tip has never
+    // reached the notice lane. Stop a visible hint as soon as it is stale.
+    if (this.current && (g.hud.notices.state.on !== this.current.title ||
+      (this.current.when && !this.current.when(g)) || (this.current.at && !g.hud.canTeach(this.current.at)))) {
+      this.done(this.current.id);
+    }
+    if (this.current) {
+      const text = wording(this.current, g);
+      if (text !== this.currentText) { g.hud.notices.refreshTip(text); this.currentText = text; }
+    }
+    if (g.input.holdingMove && !g.input.uiCapture) this.done('move');
+    if (g.player.rolling) this.done('dodge');
+    if (g.combat.potionCd > 0) this.done('kit');
+    if (g.combat.skillRunning || g.combat.cd1 > 0 || g.combat.cd2 > 0) this.done('skills');
+    if (g.combat.enabled && (g.input.down('attack') || g.input.down('fire2'))) {
+      this.done('fight');
+      if (ranged(g)) this.done('ranged');
+    }
+    if (g.input.down('swap') && st.d.loadout[1]) this.done('swap');
+    if (g.combat.hookOpen) this.done('hook');
+    else if (!st.flag('tip_hook') && teachHook(g)) this.tip('hook');
     this.t += rdt;
     // situational triggers
-    if (this.t > 1.5) this.tip('move');
-    if (this.t > 14 && g.zoneName) this.tip('quest');
+    if (this.t > 9 && this.t < 25) this.tip('move');
+    if (this.t > 22 && g.zoneName) this.tip('quest');
     if (g.mobs.inCombat > 0 && this.t > 3) this.tip('dodge');
     if (st.d.hp < st.maxHp * 0.45 && st.count('kit') > 0 && !g.player.dead) this.tip('kit');
     if (g.env.isNight() && !g.interior && g.player.pos.x > 12) this.tip('night');
@@ -61,10 +116,13 @@ export class Coach implements System {
     if (this.gap > 0) return;
     for (let i = 0; i < this.queue.length; i++) {
       const t = this.queue[i];
-      if (t.when && !t.when(g)) { this.queue.splice(i--, 1); continue; }
-      if (!g.hud.tip({ title: t.title, text: g.hud.touchUi ? t.touch : t.desk, at: t.at, secs: 6 })) continue;
+      if (st.flag('tip_' + t.id) || t.when && !t.when(g)) { this.queue.splice(i--, 1); continue; }
+      if (t.at && !g.hud.canTeach(t.at)) continue;
+      const text = wording(t, g);
+      if (!g.hud.tip({ title: t.title, text, at: t.at, secs: 6 })) continue;
       this.queue.splice(i, 1);
-      this.done(t.id);
+      st.setFlag('tip_' + t.id);
+      this.current = t; this.currentText = text;
       this.gap = 8;
       g.sfx('ui_tab', { vol: 0.6 });
       break;

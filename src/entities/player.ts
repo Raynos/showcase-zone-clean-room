@@ -147,7 +147,16 @@ export class Player {
     this.body.setTranslation({ x, y: y + CENTER_Y, z }, true);
     this.body.setNextKinematicTranslation({ x, y: y + CENTER_Y, z });
     this.grounded = false; this.airTime = 0; this.fallStart = y;
+    this.clearFooting();
     this.root.position.copy(this.pos);
+  }
+
+  /** A new placement cannot inherit a conveyor, a buffered jump, or the face
+   * that stopped a jump at the previous location. */
+  private clearFooting() {
+    this.sliding = false; this.faceT = 9;
+    this.coyote = this.jumpBuf = 0; this.jumpsLeft = 1;
+    this.groundRef = null; this.groundVel.set(0, 0, 0); this.groundTag = '';
   }
 
   /** a mode's exit is running: its teleport settles (teleport) */
@@ -160,10 +169,15 @@ export class Player {
     this.leaving = true;
     try { this.mode?.exit?.(this); } finally { this.leaving = false; }
     this.mode = m;
+    this.clearFooting();
     // off a mount, a board, a bench, a ladder: the hero stands where the mode left it, so on open ground
     if (was && !m && !this.dead) {
       const s = this.game.settle?.(this.pos.x, this.pos.y, this.pos.z);
       if (s) this.teleport(s.x, s.y, s.z);
+      // A drop starts at the point of release. A ride may have descended a
+      // whole mountain since the last frame on foot.
+      this.fallStart = this.pos.y;
+      this.airTime = 0;
     }
     m?.enter?.(this);
     this.rolling = false; this.lungeT = 0;
@@ -192,10 +206,18 @@ export class Player {
   }
 
   /** Collide-and-slide the capsule by a displacement. Returns true when standing on something. */
-  moveBy(d: THREE.Vector3, snap = true): boolean {
+  moveBy(d: THREE.Vector3, snap = true, ridingPass = false): boolean {
     const k = this.kcc;
     if (snap) k.enableSnapToGround(0.4); else k.disableSnapToGround();
+    if (ridingPass) {
+      k.setMaxSlopeClimbAngle(60 * Math.PI / 180);
+      k.setMinSlopeSlideAngle(63 * Math.PI / 180);
+    }
     k.computeColliderMovement(this.collider, d, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER);
+    if (ridingPass) {
+      k.setMaxSlopeClimbAngle(52 * Math.PI / 180);
+      k.setMinSlopeSlideAngle(58 * Math.PI / 180);
+    }
     const m = k.computedMovement();
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     // world bounds
@@ -280,8 +302,9 @@ export class Player {
     return true;
   }
   /** For mounts: is the ground under the capsule too steep to stand on (see WALK)? Its level downhill direction goes in `out`. */
-  steepGround(out: THREE.Vector3): boolean {
+  steepGround(out: THREE.Vector3, ridingPass = false): boolean {
     if (this.walkable()) return false;
+    if (ridingPass && _gn.y >= .5 && Math.abs(this.pos.y - this.game.terrain.h(this.pos.x, this.pos.z)) < .55) return false;
     out.set(_gn.x, 0, _gn.z).normalize();
     return true;
   }
@@ -332,6 +355,7 @@ export class Player {
     if (this.downT >= 0) { this.downT += dt; if (this.downT >= KNOCKDOWN.end || this.mode || this.dead) this.downT = -1; }
     this.flinchT += dt; this.jumpT += dt; this.justJumped = false; this.pivotT += dt; this.settleT += dt;
 
+    const walking = !this.mode;
     if (this.mode) {
       this.mode.update(this, dt);
     } else {
@@ -339,7 +363,13 @@ export class Player {
     }
     // pose
     const p = this.pose;
-    const sp = this.speed2d;
+    // Gait and steps use actual travel relative to the floor. Keep the
+    // requested velocity for pushing crates and maintaining uphill speed.
+    const onFoot = walking && !this.mode && this.grounded && dt > 0;
+    const dx = onFoot ? this.pos.x - _pre.x : this.vel.x;
+    const dz = onFoot ? this.pos.z - _pre.z : this.vel.z;
+    const length = Math.hypot(dx, dz);
+    const sp = onFoot ? Math.min(this.speed2d, length / dt) : this.speed2d;
     const turn = angleDiff(this.lastYaw, this.yaw) / Math.max(dt, 1e-3);
     this.lastYaw = this.yaw;
     this.lean = damp(this.lean, clamp(-turn * 0.09, -1, 1) * Math.min(1, sp / 5), 8, dt);
@@ -363,7 +393,9 @@ export class Player {
     p.flinch = this.flinchT < 0.04 ? (this.flinchT / 0.04) * this.flinchPow : this.flinchT < 0.6 ? Math.exp(-(this.flinchT - 0.04) * 9) * Math.cos((this.flinchT - 0.04) * 6) * this.flinchPow : 0;
     // local move direction
     this.forward(_f); _r.set(_f.z, 0, -_f.x);
-    if (sp > 0.2) { p.moveX = (this.vel.x * _r.x + this.vel.z * _r.z) / sp; p.moveZ = (this.vel.x * _f.x + this.vel.z * _f.z) / sp; }
+    if (sp > 0.2) {
+      p.moveX = (dx * _r.x + dz * _r.z) / length; p.moveZ = (dx * _f.x + dz * _f.z) / length;
+    }
     else { p.moveX = 0; p.moveZ = 0; }
     p.action = this.action; p.actionT = this.actionT;
     p.fp = g.cameraRig.eyeAmount; p.fpPitch = g.cameraRig.pitch;
@@ -371,8 +403,19 @@ export class Player {
     this.root.rotation.y = this.yaw;
     p.floorAt = this.grounded && p.locomotion === 'ground' ? this.floorAt : undefined;
     this.rig?.update(dt, p);
-    // footsteps
-    if (p.locomotion === 'ground' && sp > 1.5 && this.grounded) {
+    // Follow the rig's alternating contacts. A landing has its own sound,
+    // and neither a planted slide nor a swing in the air is a step.
+    const gait = (this.rig as Partial<import('./humanoid/rig').HumanoidDevRig>)?.anim;
+    if (gait) {
+      const foot = gait.supportFoot;
+      // A one-frame loss of floor contact can still be the same stride.
+      if (p.locomotion !== 'ground' || this.mode) this.stepAcc = 0;
+      else if (this.grounded && foot) {
+        if (this.stepAcc && this.stepAcc !== foot && p.speed > .32 && p.landT > .09 &&
+            this.lungeK < .02 && p.pivot < .02) this.onStep?.();
+        this.stepAcc = foot;
+      }
+    } else if (p.locomotion === 'ground' && sp > 1.5 && this.grounded) {
       this.stepAcc += sp * dt;
       if (this.stepAcc > (this.sprinting ? 2.3 : 1.9)) { this.stepAcc = 0; this.onStep?.(); }
     }
@@ -430,7 +473,7 @@ export class Player {
     this.coyote = this.grounded ? 0.12 : Math.max(0, this.coyote - dt);
     if (can && inp.pressed('jump')) this.jumpBuf = 0.14;
     this.jumpHeld = can && inp.down('jump');
-    if (this.jumpBuf > 0 && !this.rolling) {
+    if (can && this.jumpBuf > 0 && !this.rolling) {
       if (this.coyote > 0) {
         this.vel.y = 9.4; this.grounded = false; this.coyote = 0; this.jumpBuf = 0; this.jumpsLeft = 1; this.fallStart = this.pos.y; this.justJumped = true;
         this.vel.x += this.groundVel.x; this.vel.z += this.groundVel.z;
@@ -496,6 +539,9 @@ export class Player {
         if (!was) this.coyote = 0;
       }
     }
+    // A side contact on take-off can report the ground for a frame. It
+    // mustn't replenish coyote time and turn an air jump into another launch.
+    if (this.vel.y > 0 && this.pos.y > yBefore + 0.001) this.grounded = false;
     // hit a ceiling
     if (this.vel.y > 0 && this.pos.y - yBefore < _v.y * 0.3) this.vel.y = Math.min(this.vel.y, 1);
     if (this.grounded) {

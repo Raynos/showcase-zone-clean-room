@@ -1,3 +1,4 @@
+import { afterHours } from '../shift-progress';
 import { SHIFT, shiftWave } from '../../data/overtime';
 import type { Game } from '../../game';
 import { GAUNTLET } from '../../world/layout';
@@ -44,7 +45,7 @@ export class LongShift {
     g.state.events.on('respawn', () => { if (this.holdCp) { this.holdCp = false; g.combat.checkpoint = null; } });
   }
   private holdCp = false;
-  unlocked() { return this.game.state.flag('titan_dead') > 0; }
+  unlocked() { return afterHours(this.game.state); }
   private async choose(): Promise<'gauntlet' | 'shift' | null> {
     const g = this.game, s = otSave(g).shift;
     const pick = await choose(g, 'The Gauntlet', 'The Long Shift keeps the first court running: wave after wave of level 20 robots until you drop or walk out.', [
@@ -72,7 +73,7 @@ export class LongShift {
     const g = this.game, c = this.court, hs = GAUNTLET.size / 2 - 3.4, run = this.run;
     const list = shiftWave(n), hp = 1 + SHIFT.hpStep * (n - 1), dmg = 1 + SHIFT.dmgStep * (n - 1);
     g.hud.banner(`WAVE ${n}`, list.some((x) => x[1] === 'elite') ? 'A foreman walks in with them' : `${list.length} robots`, 'danger');
-    g.sfx('wave_start');
+    g.state.events.emit('contentCue', { id: 'ls_wave' });
     list.forEach(([kind, variant], k) => {
       const corner = k % 4, sx = corner & 1 ? 1 : -1, sz = corner & 2 ? 1 : -1;
       const x = c.x + sx * hs + rand(-1.2, 1.2), z = c.z + sz * hs + rand(-1.2, 1.2);
@@ -108,7 +109,9 @@ export class LongShift {
     g.state.touch(); g.state.save();
     const medalName = ['', 'BRONZE', 'SILVER', 'GOLD'][medal];
     g.hud.banner(medal ? `${medalName} · LONG SHIFT` : 'SHIFT OVER', `${n} wave${n === 1 ? '' : 's'} cleared${pb ? ' · new best' : ` · best ${s.best}`}`, medal ? 'reward' : 'danger');
-    g.sfx(pb ? 'course_pb' : 'wave_clear');
+    if (pb) g.state.events.emit('contentCue', { id: 'ls_record' });
+    else if (medal) g.state.events.emit('contentCue', { id: 'medal', tier: medal });
+    else g.sfx('wave_clear');
     g.hud.log(`Long Shift over (${why.toLowerCase()}): ${n} waves. Best ${s.best}.${pay.length ? ` Paid: ${pay.join('; ')}.` : ''}`, pay.length ? 'loot' : 'warn');
   }
 

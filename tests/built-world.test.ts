@@ -3,13 +3,43 @@
 // exit driven to its end, and teleports that never leave the hero in a solid.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGame, close, type Built } from './built-world';
+import { buildGame, close, load, type Built } from './built-world';
 
 let W: Built;
 before(async () => { W = await buildGame(); });
 after(close);
 
 const g = () => W.game as any;
+
+test('antenna stays meet their pads on sloping ground in Plumb Heights', async () => {
+  const { Geo } = await load<typeof import('../src/gfx/geo')>('/src/gfx/geo.ts');
+  const { Ctx, antennaMast } = await load<typeof import('../src/world/dressing/kit')>('/src/world/dressing/kit.ts');
+  const { Rng } = await load<typeof import('../src/core/util')>('/src/core/util.ts');
+  const c = new Ctx(g());
+  for (const yaw of [0, .72, 2.55, 4.1]) {
+    const mesh = new Geo(), stays: number[][] = [];
+    const beam = mesh.beam.bind(mesh);
+    mesh.beam = (a, b, w, d, opt) => {
+      stays.push(b);
+      return beam(a, b, w, d, opt);
+    };
+    const x = 146, z = 100, y = c.h(x, z);
+    mesh.at(x, y, z, yaw, () => antennaMast(mesh, new Rng(412), c, 13));
+    assert.equal(stays.length, 3);
+    assert.equal(mesh.colliders.length, 1, 'only the mast blocks movement');
+    for (const [dx, dy, dz] of stays) {
+      const wx = x + dx * Math.cos(yaw) + dz * Math.sin(yaw);
+      const wz = z - dx * Math.sin(yaw) + dz * Math.cos(yaw);
+      const floor = c.h(wx, wz);
+      const ys: number[] = [];
+      for (let k = 0; k < mesh.pos.length; k += 3) {
+        if (Math.hypot(mesh.pos[k] - wx, mesh.pos[k + 2] - wz) < .22) ys.push(mesh.pos[k + 1]);
+      }
+      assert.ok(Math.min(...ys) < floor, 'foot must penetrate the local slope');
+      assert.ok(y + dy > floor && Math.max(...ys) > y + dy, 'cable should end inside the exposed part of the pad');
+    }
+  }
+});
 /** what is wrong with the hero's spot now ('ok' when nothing), on the surface or in the interior it is in */
 const here = () => { const G = g(), p = G.player.pos; return G.ground.check(p.x, p.y, p.z, { surface: !G.interior }); };
 /** run the hero's own update (and its mode's) for `secs`, the physics stepped as the frame does */

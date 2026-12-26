@@ -18,7 +18,7 @@ export function wardenLegs(rig: Rig, bones: Record<string, Bone>) {
         hip.rotation.set(-strides[i],0,0); knee.rotation.x = .12; boot.rotation.set(-.12,0,0);
         continue;
       }
-      ankle.set(sign*.52,.17+lifts[i],strides[i]).multiplyScalar(size).applyQuaternion(heading).add(root.position);
+      ankle.set(sign*.52,.185+lifts[i],strides[i]).multiplyScalar(size).applyQuaternion(heading).add(root.position);
       bones.hips.worldToLocal(ankle).sub(hip.position);
       const down = Math.hypot(ankle.x,ankle.y), distance = Math.max(.001,Math.hypot(down,ankle.z));
       const cosHip = (thigh*thigh + distance*distance - shin*shin)/(2*thigh*distance);

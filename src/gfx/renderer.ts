@@ -64,6 +64,8 @@ export class PostState {
   fade = 0;
   /** cinematic letterbox 0..1 */
   letterbox = 0;
+  /** Depth of a close performance in metres. Zero for normal play. */
+  focus = 0;
   tint = new THREE.Color(1, 1, 1);
   shadowTint = new THREE.Color(0.9, 1.0, 1.08);
   highTint = new THREE.Color(1.06, 1.0, 0.92);
@@ -185,7 +187,7 @@ export class Renderer {
     this.mFinal = fsMat(/* glsl */ `
       varying vec2 vUv;
       uniform sampler2D tMap; uniform sampler2D tBloom; uniform sampler2D tRays; uniform sampler2D tDepth; uniform float uNear;
-      uniform float uExposure, uBloom, uSat, uContrast, uVig, uHurt, uHurtEdge, uDesat, uSpeed, uFade, uLetter, uChroma, uRays, uTime, uAspect, uSharp;
+      uniform float uExposure, uBloom, uSat, uContrast, uVig, uHurt, uHurtEdge, uDesat, uSpeed, uFade, uLetter, uChroma, uRays, uTime, uAspect, uSharp, uFocus;
       uniform vec2 uTexel;
       uniform vec4 uFlash; uniform vec4 uLift; uniform float uVib; uniform vec3 uTint, uShadowTint, uHighTint, uSunCol; uniform vec3 uSun;
       ${resolveObscurance}
@@ -210,6 +212,29 @@ export class Renderer {
         s *= s;
         return s / (1.0 - max(s.r, max(s.g, s.b))) / max(uExposure, 1e-4);
       }
+      // Small far-field disc in the existing linear colour pass. Reject
+      // taps in front of the focal plane to protect hair, hands and hats.
+      float beyondSubject(vec2 uv) {
+        float z = uNear*uFar/mix(uFar,uNear,texture2D(tDepth,uv).r);
+        return smoothstep(.48, 3.2, z-uFocus);
+      }
+      vec3 portraitColour(vec3 centre) {
+        float soft = beyondSubject(vUv);
+        if (soft < .01) return sharpen(centre);
+        vec2 radius = uTexel * min(3.35, .0038/uTexel.y) * soft;
+        vec3 sum = centre;
+        float weight = 1.;
+        // Staggered rings avoid outlining bright lamps with a second rim.
+        vec2 dir = vec2(.92,.39);
+        for (int i=0; i<8; ++i) {
+          vec2 uv = vUv + radius * dir * sqrt((float(i)+.5)*.125);
+          float w = beyondSubject(uv);
+          sum += texture2D(tMap,uv).rgb * w;
+          weight += w;
+          dir = mat2(-.73737,.67549,-.67549,-.73737)*dir;
+        }
+        return sum/weight * (1. - soft*.065);
+      }
       void main() {
         vec2 uv = vUv;
         vec2 cc = uv - 0.5;
@@ -221,6 +246,8 @@ export class Renderer {
           float amt = uSpeed * 0.06 * dot(cc, cc) * 4.0 * (1.0 - smoothstep(22.0, 90.0, z));
           for (int i = 0; i < 6; i++) col += texture2D(tMap, uv - cc * amt * float(i) / 5.0).rgb;
           col /= 6.0;
+        } else if (uFocus > 0.) {
+          col = portraitColour(texture2D(tMap,uv).rgb);
         } else if (uChroma > 0.0005) {
           vec2 o = cc * uChroma * dot(cc, cc) * 4.0;
           col = vec3(texture2D(tMap, uv + o).r, texture2D(tMap, uv).g, texture2D(tMap, uv - o).b);
@@ -253,7 +280,7 @@ export class Renderer {
         col *= mix(uShadowTint, uHighTint, smoothstep(0.0, 0.8, l)) * uTint;
         // vignette
         float r2 = dot(cc * vec2(1.0, 1.0 / max(uAspect, 0.6)) , cc * vec2(1.0, 1.0 / max(uAspect, 0.6)));
-        float vig = smoothstep(0.75, 0.12, r2 * 1.9);
+        float vig = 1.0 - smoothstep(0.12, 0.75, r2 * 1.9);
         col *= mix(1.0, vig, uVig);
         // damage pulse
         // (from the eyes the fight is the middle of the picture: the pulse is a frame round it, not a wash over it)
@@ -272,7 +299,7 @@ export class Renderer {
         col *= lb * (1.0 - uFade);
         gl_FragColor = vec4(col, 1.0);
       }`, {
-      tObscurance: { value: null }, uObscurance: { value: 0 }, uFar: { value: 1000 },
+      tObscurance: { value: null }, uObscurance: { value: 0 }, uFar: { value: 1000 }, uFocus: { value: 0 },
       tMap: { value: null }, tBloom: { value: null }, tRays: { value: null }, tDepth: { value: null }, uNear: { value: 0.1 },
       uExposure: { value: 1 }, uBloom: { value: 1 }, uSat: { value: 1 }, uContrast: { value: 1 }, uVig: { value: 0.4 },
       uHurt: { value: 0 }, uHurtEdge: { value: 0 }, uDesat: { value: 0 }, uSpeed: { value: 0 }, uFade: { value: 0 }, uLetter: { value: 0 }, uChroma: { value: 0 },
@@ -329,6 +356,18 @@ export class Renderer {
     const ro = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter } as const;
     this.rtRays = new THREE.WebGLRenderTarget(rw, rh, ro);
     this.rtRays2 = new THREE.WebGLRenderTarget(rw, rh, ro);
+  }
+
+  /** The world draws into a linear target. Compiling for the sRGB canvas would link
+   * another set of programs on the first frame and again as the camera turns. */
+  prepareWorld(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    const gl = this.gl, previous = gl.getRenderTarget();
+    try {
+      gl.setRenderTarget(this.rtMain);
+      gl.compile(scene, camera);
+    } finally {
+      gl.setRenderTarget(previous);
+    }
   }
 
   private pass(mat: THREE.ShaderMaterial, target: THREE.WebGLRenderTarget | null) {
@@ -408,6 +447,7 @@ export class Renderer {
     u.tObscurance.value = this.rtObscurance?.texture ?? null;
     u.uObscurance.value = this.rtObscurance ? p.obscurance : 0;
     u.uFar.value = camera.far;
+    u.uFocus.value = q.name === 'low' ? 0 : p.focus;
     u.tMap.value = this.rtMain.texture;
     u.tDepth.value = this.rtMain.depthTexture; u.uNear.value = camera.near;
     u.tBloom.value = B.length ? B[0].texture : null;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { counterSeal, freightTurnouts } from './dispatch';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
 import { benchmarkGallery, benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
 import { countedNest, tallyCounter, tallyLookout } from './dressing/tallyline';
@@ -9,7 +10,7 @@ import { FIELD_QUESTS } from '../data/quests-field';
 import type { HumanLook } from '../entities/humanoid/types';
 import type { Game } from '../game';
 import type { Geo } from '../gfx/geo';
-import { addGlow } from '../gfx/lighting';
+import { addGlow, addPool } from '../gfx/lighting';
 import { T } from '../gfx/textures';
 import { GUIDE_GIVERS, GUIDE_TARGETS } from '../systems/guide';
 import { KEY_IDS } from '../systems/npcs';
@@ -238,13 +239,29 @@ function feature(g: Geo, band: number, color: number) {
     // an A-frame tally board chalked in fives, a sack truck loaded for the road
     for (const k of [-1, 1]) g.box(1.1, 1.5, 0.05, { at: [0, 0.72, k * 0.28], rot: [k * -0.36, 0, 0], color: 0x4f6a5c, layer: T.FLAT, col: 'none', grad: 0.85 });
     g.box(1.16, 0.08, 0.12, { at: [0, 1.44, 0], color: PAL.wood, layer: T.PLANKS, col: 'none' });
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) g.box(0.03, 0.2, 0.012, { at: [-0.34 + i * 0.1 + (row % 2) * 0.3, 1.12 - row * 0.3, 0.14 + row * 0.11], rot: [-0.36, 0, 0], color: PAL.cream, emit: 0.2, col: 'none' });
-    for (let row = 0; row < 3; row++) g.box(0.4, 0.025, 0.012, { at: [-0.19 + (row % 2) * 0.3, 1.12 - row * 0.3, 0.145 + row * 0.11], rot: [-0.36, 0, 0.5], color: PAL.cream, emit: 0.2, col: 'none' });
+    // Chalk and tray share the easel rake. The last line stops at four.
+    g.push().translate(0,.72,.28).rotateX(-.36);
+    for (const x of [-.505,.505]) g.box(.09,1.51,.09,{at:[x,0,0],color:OAK,layer:T.TIMBER});
+    g.box(1.08,.06,.15,{at:[0,-.5,.06],color:OAK,layer:T.TIMBER});
+    g.box(.14,.025,.025,{at:[.23,-.458,.092],color:CHALK});
+    for (let row=0; row<3; row++) {
+      const x = -.19+(row%2)*.3, y = .44-row*.32;
+      for (let i=0; i<4; i++) g.box(.03,.2,.012,{at:[x+(i-1.5)*.1,y,.03],color:CHALK,emit:.2});
+      if (row<2) g.box(.4,.025,.012,{at:[x,y,.035],rot:[0,0,.5],color:CHALK,emit:.2});
+    }
+    g.pop();
     g.colBox(1.1, 1.4, 0.7, { at: [0, 0.7, 0] });
     g.at(1.7, 0, 0.3, -0.4, () => {
-      for (const sx of [-0.2, 0.2]) g.box(0.04, 1.3, 0.04, { at: [sx, 0.66, -0.12], rot: [0.2, 0, 0], color: PAL.red, layer: T.METAL, col: 'none' });
-      g.box(0.5, 0.03, 0.36, { at: [0, 0.06, 0.18], color: PAL.slate, layer: T.METAL, col: 'none' });
-      g.cyl(0.13, 0.13, 0.5, 8, { at: [0, 0.13, -0.02], rot: [0, 0, Math.PI / 2], color: PAL.slateDeep, layer: T.RUBBER, col: 'none' });
+      // Toe plate, axle and both stiles meet just behind the sacks.
+      for (const s of [-1,1]) {
+        g.box(.048,1.3,.052,{at:[s*.2,.66,-.12],rot:[-.20,0,0],color:PAL.red,layer:T.METAL});
+        g.box(.065,.18,.069,{at:[s*.2,1.22,-.233],rot:[-.20,0,0],color:IRON,layer:T.RUBBER});
+        g.cyl(.133,.133,.083,10,{at:[s*.286,.13,-.012],rot:[0,0,Math.PI/2],color:PAL.slateDeep,layer:T.RUBBER});
+        g.cyl(.072,.072,.026,8,{at:[s*.33,.13,-.012],rot:[0,0,Math.PI/2],color:BRASS,layer:T.BRASS});
+      }
+      g.box(.44,.057,.04,{at:[0,.98,-.185],color:PAL.red,layer:T.METAL});
+      g.box(.5,.055,.061,{at:[0,.13,-.012],color:IRON,layer:T.METAL});
+      g.box(.5,.044,.40,{at:[0,.068,.18],color:PAL.slate,layer:T.METAL});
       g.ico(0.34, 0, { at: [0, 0.3, 0.18], scale: [1, 0.6, 0.8], color: 0xd9c8a2, layer: T.CANVAS, uvScale: 1.5, col: 'none' });
       g.ico(0.32, 0, { at: [0.02, 0.62, 0.14], scale: [1, 0.6, 0.8], color: 0xcbb98f, layer: T.CANVAS, uvScale: 1.5, col: 'none' });
     });
@@ -341,7 +358,12 @@ export function build(game: Game) {
     put(-4.2, -1.3, 0, (g) => terminal(g, o.color));
     if (o.band === 1) {
       const [tx,tz]=wp(o,0,1.4);
-      ctx.plinth(tx,tz,o.yaw,2.20,.92,tallyCounter,{color:0x95856e,layer:T.FREESTONE,lift:.035});
+      const sill = ctx.plinth(tx,tz,o.yaw,2.20,.92,g=>{
+        tallyCounter(g);
+        counterSeal(g);
+      },{color:0x95856e,layer:T.FREESTONE,lift:.035});
+      const [lx,lz] = wp(o,-.69,1.87);
+      addPool(lx,sill+2.05,lz,1,.64,.36,.82,3.1);
     } else put(0, 1.4, 0, (g) => giverTable(g, o.color));
     put(4.6, -2.8, 0, (g) => marketStall(g, r, new THREE.Color(o.color).lerp(new THREE.Color(0x88765d), 0.52).getHex(), o.band % 2 ? 'parts' : 'cloth'));
     put(5.6, 1.6, -0.6, (g) => board(g, o.color, r));
@@ -381,6 +403,11 @@ export function build(game: Game) {
       g.cylUp(0.08, 0.1, 2.6, 6, { at: [1.5, 0, 0], color: PAL.woodDark, layer: T.PLANKS, col: 'none' });
       g.box(3.4, 0.62, 0.08, { at: [0, 2.25, 0], color: DARK, layer: T.PLANKS, col: 'none' });
       g.box(3.4, 0.08, 0.1, { at: [0, 1.92, 0.01], color: o.color, emit: 0.6, col: 'none' });
+      for (const side of [-1,1]) {
+        g.beam([side*1.5,1.53,-.04],[side*1.08,1.96,-.04],.086,.08,{color:OAK,layer:T.TIMBER});
+        g.box(.188,.56,.063,{at:[side*1.5,2.25,.081],color:IRON,layer:T.METAL});
+        for (const y of [2.08,2.42]) g.box(.076,.076,.024,{at:[side*1.5,y,.123],color:BRASS,layer:T.BRASS});
+      }
       g.push().translate(0, 2.25, 0.05);
       pixelText(g, o.short.toUpperCase().replace(/'/g, ''), Math.min(0.065, 3.0 / (o.short.length * 4.2)), { color: 0xf3e3c8, emit: 0.4, depth: 0.02 });
       g.pop();
@@ -399,6 +426,7 @@ export function build(game: Game) {
     ctx.put(tx, tz, o.yaw, (g) => terminal(g, o.color));
   }
   buildQuestProps(ctx);
+  freightTurnouts(ctx);
   (game as unknown as { outpostTris?: unknown }).outpostTris = { ...tris, all: Math.round(ctx.info.tris - t0) };
 }
 
@@ -421,9 +449,13 @@ function buildQuestProps(ctx: Ctx) {
       FLORA_KEEPOUT.push([x,z,6]);
       ctx.paint(x,z,4.9,{grass:0.035,gravel:0.64,dirt:0.32,k:0.32});
       ctx.put(x,z,yaw,g=>crateStack(g,r,6));
-      const [px,pz]=wp({x,z,yaw},2.2,0.6),[tx,tz]=wp({x,z,yaw},-1.9,-0.5);
+      const [px,pz]=wp({x,z,yaw},2.2,0.6);
+      // Leave the crane side clear and keep the covered load inside the
+      // freight prompt's reach even when approached from behind the stack.
+      const freight = q.id === 'b2_union';
+      const [tx,tz] = freight ? wp({x,z,yaw},0,2.36) : wp({x,z,yaw},-1.9,-0.5);
       ctx.put(px,pz,yaw+0.5,g=>palletStack(g,r,3));
-      ctx.put(tx,tz,yaw,g=>tarpPile(g,r,1.2,0xab9254));
+      ctx.put(tx,tz,yaw,g=>tarpPile(g,r,freight ? .72 : 1.2,0xab9254));
     } else if (s.t === 'run') {
       const [x, z] = s.start;
       if (s.mode === 'foot') ctx.put(x, z, 0.6, (g) => ladleCar(g, r));
@@ -606,7 +638,7 @@ function duskBench(g: Game, id: string, pos: THREE.Vector3) {
  * and keep out (the camp is neutral ground: no fighting from inside it either); the plates.
  */
 class Camps {
-  private held = false; private inside: OutpostDef | null = null;
+  private inside: OutpostDef | null = null;
   constructor(private g: Game, private travel: Travel, private boards: JobBoards) { g.plateFns.push(() => this.plates()); }
   update() {
     const g = this.g, p = g.player.pos;
@@ -623,9 +655,7 @@ class Camps {
         if (md < R && md > 1e-3) { m.pos.x = o.x + (dx / md) * R; m.pos.z = o.z + (dz / md) * R; }
       }
     }
-    // neutral ground: the robots treat a player inside as gone (as in town), and the player cannot start a fight from it
-    if (inside && !this.held && g.combat.enabled) { g.combat.enabled = false; this.held = true; }
-    if (!inside && this.held) { g.combat.enabled = true; this.held = false; }
+    // Combat checks the ring before attacks and swaps, including on the entry frame.
     if (inside && inside !== this.inside) g.hud.caption(`${inside.name}: safe ground`);
     this.inside = inside;
   }

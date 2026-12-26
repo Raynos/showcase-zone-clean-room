@@ -5,7 +5,7 @@ import { TOWN } from '../world/layout';
  * The order in which the zone's systems introduce themselves to a new player (docs/PLAYTEST.md,
  * finding 6). From a fresh save the tracker holds the first job and nothing else:
  *
- *  1. The first job ("First Day on the Yard") and its fight.
+ *  1. The first job ("First Day"), the theft of crate 412 and its chase.
  *  2. Bounties, once that job is handed in (systems/grind.ts), and never one that needs a weapon the
  *     player does not own.
  *  3. The cratefall, once the player has left town at least once and reached level 2; the first one
@@ -15,6 +15,13 @@ import { TOWN } from '../world/layout';
  * nothing new is announced while a conversation, a menu or a cutscene has the screen.
  */
 export const FIRST_JOB = 'q_welcome';
+
+/** Evaluate at boot, before the title screen. Legacy saves and a resumed
+ * first shift must never be transported back to the start of the story. */
+export function wantsArrival(g: Game): boolean {
+  const st = g.state;
+  return st.d.playTime < 2 && !st.flag('cine_open') && !st.flag('shift_chapter') && !st.d.quests[FIRST_JOB];
+}
 
 /** Bounties are open: the first job has been handed in (or the save is past it). */
 export function bountiesOpen(g: Game): boolean {
@@ -43,5 +50,5 @@ export function enclosed(g: Game): boolean {
 
 /** The screen is someone else's right now: a conversation or a menu is open, or a cutscene is running. */
 export function screenBusy(g: Game): boolean {
-  return !g.started || !!g.panels?.isOpen || !!g.cameraRig.cine;
+  return !g.started || !!g.panels?.isOpen || !!g.cameraRig.cine || !!g.hooks?.storyScenePending?.();
 }

@@ -54,7 +54,7 @@ export function installDev(game: Game) {
   r = section('WORLD');
   for (const [l, h] of [['Dawn', 6.4], ['Day', 11], ['Dusk', 18.3], ['Night', 23]] as const) btn(r, l, () => { game.env.forcedHour = h; setTimeout(() => { game.env.hour = h; game.env.forcedHour = null; }, 300); });
   for (const w of ['clear', 'rain', 'storm'] as const) btn(r, w, () => { game.env.forcedWeather = game.env.forcedWeather === w ? null : w; });
-  btn(r, 'Open gates', () => { for (const g of BAND_GATES) st.setFlag('gate_' + g.id); st.setFlag('gauntlet_clear'); st.setFlag('vault_open'); });
+  btn(r, 'Open gates', () => { for (const g of BAND_GATES) st.setFlag('gate_' + g.id); st.setFlag('gauntlet_clear'); st.setFlag('shift_road'); st.setFlag('vault_open'); });
   btn(r, 'Kill near', () => { for (const m of [...game.mobs.list]) if (m.alive && m.state !== 'spawn' && m.pos.distanceTo(game.player.pos) < 30) m.takeHit({ dmg: 1e7, crit: true, dirX: 0, dirZ: 1, knock: 2, heavy: true, source: 'skill', color: 0xffffff }); });
   btn(r, 'Reset save', () => { st.reset(); location.reload(); });
   r = section('TRAVEL');

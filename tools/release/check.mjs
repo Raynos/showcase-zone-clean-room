@@ -51,6 +51,8 @@ const files = [];
 (function walk(d) { for (const n of readdirSync(d)) { const p = join(d, n); statSync(p).isDirectory() ? walk(p) : files.push(relative(OUT, p)); } })(OUT);
 const TEXT = /\.(html|js|mjs|css|json|webmanifest|svg|txt|wasm)$/;
 rows = files.map((f) => { const raw = statSync(join(OUT, f)).size; return { f, raw, gz: TEXT.test(f) ? gzipSync(readFileSync(join(OUT, f)), { level: 6 }).length : raw }; }).sort((a, b) => b.gz - a.gz);
+const rawBuild = rows.reduce((sum, r) => sum + r.raw, 0);
+check('build under 65 MB', rawBuild <= 65_000_000, rawBuild + ' bytes');
 const entry = rows.find((r) => /^assets\/index-[\w-]+\.js$/.test(r.f));
 check('physics wasm is its own file', rows.some((r) => /rapier_wasm3d_bg.*\.wasm$/.test(r.f)) && entry && entry.gz < 700 * 1024, entry ? `entry ${mb(entry.gz)} MB gzipped` : 'no entry chunk');
 const html = readFileSync(join(OUT, 'index.html'), 'utf8');
@@ -67,6 +69,9 @@ try {
 try {
   const swSrc = readFileSync(join(OUT, 'sw.js'), 'utf8');
   const list = JSON.parse(/const FILES = (\[[\s\S]*?\]);/.exec(swSrc)[1]);
+  const install = new Set(list.map(([path]) => path));
+  const installBytes = rows.reduce((sum, r) => sum + (install.has(r.f) ? r.gz : 0), 0);
+  check('optional audio loads by place', ![...install].some(p => /^(score|voice)\//.test(p)), mb(installBytes) + ' MiB estimated install');
   const missing = list.filter(([p]) => !existsSync(join(OUT, p)));
   check('every file the service worker caches exists', missing.length === 0, missing.slice(0, 3).map((m) => m[0]).join(', ') || list.length + ' files');
 } catch (e) { check('every file the service worker caches exists', false, e.message); }

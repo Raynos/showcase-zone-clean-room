@@ -307,8 +307,11 @@
     sword: { melee: true, range: 2.9 }, spear: { melee: true, range: 4.3 },
     bow: { melee: false, near: 9, far: 15 }, crossbow: { melee: false, near: 9, far: 15 }, rifle: { melee: false, near: 13, far: 24 },
   };
-  B.pickTarget = (hs, prefer) => {
+  B.pickTarget = (hs, prefer, objective) => {
     if (!hs.length) return null;
+    // Keep the named target on the stick after the first wave of escorts.
+    // A fresh Riveter charging in from a nearby camp cannot steal every lock.
+    if (objective && hs.includes(objective) && objective.__d <= 22) return objective;
     let best = null, bs = 1e9;
     for (const m of hs) {
       let s = m.__d + (m.isBoss ? 14 : 0) + (m.cls === 'elite' ? 6 : 0) + (m.hp / m.maxHp) * 2;
@@ -458,6 +461,7 @@
    * Fight until nothing hostile is left nearby.
    *   until()   stop early
    *   focus     a mob to pull even if it has not noticed us
+   *   objective keep pressure on the focus after the first 15 s if healthy
    *   noFlee    sealed rooms: there is nowhere to run
    *   range     how far to look for hostiles (default 28)
    * Resolves 'clear' | 'until' | 'fled'.
@@ -489,7 +493,8 @@
         if (opts.maxSec && B.now() - t0 > opts.maxSec) return 'budget';
         watch();
         const hs = B.hostiles(opts.range ?? 28);
-        let m = B.pickTarget(hs, opts.prefer);
+        const objective = opts.objective && B.now() - t0 > 15 && st.d.hp >= st.maxHp * .60 ? opts.focus : null;
+        let m = B.pickTarget(hs, opts.prefer, objective);
         if (!m && opts.focus && opts.focus.alive && opts.focus.targetable) { m = opts.focus; m.__d = B.d2(m.pos, g.player.pos); }
         B.reflex();
         if (!m) {

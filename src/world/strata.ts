@@ -1,108 +1,239 @@
-import * as THREE from 'three';
-import { Rng } from '../core/util';
+import { Rng, lerp } from '../core/util';
 import type { Game } from '../game';
+import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
-import { jointBlock, mixHex } from './flora';
-import { HALF } from './layout';
-import { beyondH } from './vista/beyond';
+import { BAND_GATES, BANDS, HALF, LOCKS_OUTFALL, WORKINGS_MOUTH, roadDist } from './layout';
+import { Raw } from './props';
+import type { Terrain } from './terrain';
+import { cutbanks } from './cutbanks';
 
-/**
- * Outcrops on the Slagworks' cliffs: beds of jointed rock standing proud of the face, course over course.
- *
- * The walls round the works are the zone's rim and the mountain behind it, 70 degrees and steeper, and from
- * the works floor each was one surface with a painted grain. A face that size wants a middle scale: ledges
- * that take the light on top and hold shade beneath. Each outcrop is a run of blocks lying on the strike,
- * broken along its joints, its top on the same bedding line as the painted shelves (terrain.ts),
- * so paint and stone agree. A face is found by walking the ground east, west, north and south and stopping
- * wherever it climbs steeply that way, so cliffs of every bearing carry them.
- *
- * None of it can be stood on: an outcrop is only set on the zone's own walls where the ground is out of a
- * player's reach, so it has no collider. (The far land carries none: on its coarser ground a bed sat proud.)
- */
-const BED = 11, LIP = 0.88;
-const Z0 = -70, Z1 = 246, X0 = 150, X1 = 318;
-// (the wall's own stone: a bed is part of the face it stands out of. Paler and bluer, it was a slab laid against it)
-const STONE = [0x6e695f, 0x655f56, 0x777166, 0x6a655c];
+type Point = [number, number, number];
+type Face = { x: number; z: number; nx: number; nz: number; band: number };
+type Site = Face & { y: number };
+
+// Metres between joints, thickness, depth of the nose, colour of the cut
+// stone and of its ironwork. Low shale looks different from basalt even
+// in silhouette. The large-scale weathering is in the height grid (ledges).
+const ROCK = [
+  { width: 5.6, height: 4.1, nose: 2.4, stone: 0xa49880, iron: 0xc58643 }, // Fields
+  { width: 7.3, height: 2.5, nose: 2.7, stone: 0x727a7b, iron: 0x518889 }, // Docks
+  { width: 8.4, height: 4.2, nose: 3.2, stone: 0xad6d4b, iron: 0xe5b567 }, // Heights
+  { width: 2.9, height: 8.3, nose: 2.9, stone: 0x514949, iron: 0xbd532d }, // Slag
+  { width: 4.3, height: 6.6, nose: 2.6, stone: 0x755a4d, iron: 0xa25f37 }, // Row
+  { width: 3.8, height: 7.8, nose: 2.3, stone: 0x656f7a, iron: 0x4a9799 }, // Arc
+];
+const steel = { color: 0x403e39, layer: T.METAL, col: 'none', uvScale: .38 } as const;
+const wood = { ...steel, color: 0x7b5237, layer: T.TIMBER, grad: .72 };
+
+function sample(t: Terrain, p: Face, u: number, v: number) {
+  return t.h(p.x + p.nz * u + p.nx * v, p.z - p.nx * u + p.nz * v);
+}
+
+/** All projections, including the foot of a knee brace, must be over
+ * inaccessible terrain. Keep a margin around it for the hero and horse. */
+function high(t: Terrain, p: Face, half: number, front: number) {
+  const a = Math.ceil((half + 1) / 2) * 2, b = Math.ceil((front + 1) / 2) * 2;
+  for (let u = -a; u <= a; u += 2) for (let v = -6; v <= b; v += 2) {
+    if (t.reachable(p.x + p.nz * u + p.nx * v, p.z - p.nx * u + p.nz * v)) return false;
+  }
+  return true;
+}
+
+// Look from the crest down the fall line for a steep, supported panel.
+// A wall shared by two bands is sampled independently from either side.
+function find(t: Terrain, face: Face, half: number, front: number, inset = false) {
+  const rim = Math.max(Math.abs(face.x), Math.abs(face.z)) === HALF;
+  let best: Site | undefined, score = -Infinity;
+  for (let d = rim ? 6 : 2; d <= (rim ? 22 : 10); d += 2) {
+    const x = face.x + face.nx * d, z = face.z + face.nz * d;
+    const p = { ...face, x, z, y: t.h(x, z) };
+    const rise = p.y - sample(t, p, 0, 2);
+    if (p.y < 7 || rise < 2.3 || roadDist(x, z) < 5) continue;
+    if (!inset) {
+      if (!high(t, p, half, front)) continue;
+      // Low corners of a bed and the heels of the timbers are inside the
+      // face even where the hill turns away at one end of the run.
+      if ([-half, 0, half].some(u => sample(t, p, u, -4) < p.y - 1)) continue;
+    }
+    const rank = Math.min(8, rise) - .23 * Math.abs(p.y - (rim ? 19 : 13));
+    if (rank > score) { score = rank; best = p; }
+  }
+  return best;
+}
+
+/** Closed jointed blocks. The toe pulls back into the bank, the brow
+ * catches a narrow line of light, and the top is one dipping plane. */
+function bed(g: Geo, r: Rng, t: Terrain, p: Site, width: number, height: number, nose: number) {
+  const band = p.band;
+  const stone = ROCK[band - 1];
+  const raw = new Raw(g).mat(stone.stone, T.ROCK);
+  const w = width / 2, h = height;
+  const taper = band === 6 ? .53 : band === 4 ? .94 : r.range(.76, .97);
+  const tilt = band === 5 ? .29 : r.range(-.12, .13);
+  const dip = band === 2 || band === 3 ? .036 : r.range(-.19, .16);
+  const outline = [
+    [-w, -4], [-w, nose * .31], [-w * r.range(.46, .88), nose * .9],
+    [w * r.range(.06, .51), nose], [w * .88, nose * r.range(.5, .9)], [w, -.4], [w, -4],
+  ];
+  const ring = (y: number, span: number, setback: number) => outline.map(([x, z]): Point => [
+    x * span + tilt * (y + .12) * w,
+    y * h + x * dip + z * .054,
+    z - Math.max(0, z) * setback,
+  ]);
+  const base = ring(-.58, 1, -.22), lip = ring(.28, 1, 0), crown = ring(.44, taper, .15);
+  // Continue the spurs all the way down to scree. A uniform horizontal
+  // cut under them makes a row of floating teeth on an undulating face.
+  for (const v of base) v[1] = Math.min(v[1], sample(t, p, v[0], v[2]) - p.y - 1.1);
+  const shade = r.range(.83, 1.17);
+  for (let i = 0; i < base.length; i++) {
+    const j = (i + 1) % base.length;
+    raw.flatQuad(base[i], base[j], lip[j], lip[i], .14, shade * r.range(.64, .92));
+    raw.flatQuad(lip[i], lip[j], crown[j], crown[i], .14, shade * 1.18);
+    if (i && j) {
+      raw.flatTri(crown[0], crown[i], crown[j], .14, shade);
+      raw.flatTri(base[0], base[j], base[i], .14, shade * .52);
+    }
+  }
+  STRATA.blocks++;
+}
+
+/** The load takes a path from the cap into stacked boxes or an oak
+ * diagonal, down to the sill, then through two knees into the mountain. */
+function shores(g: Geo, r: Rng, band: number, tiers = r.pick([1, 2, 2, 3])) {
+  const paint = ROCK[band - 1].iron;
+  const levels = tiers, h = levels * 1.48, side = r.sign();
+  const crates = band === 1 || r.chance(.73);
+  // Keep each load and its supports as one LOD. Small fittings can go
+  // earlier without leaving a crate or a beam in mid-air.
+  g.group(() => {
+    for (const s of [-1, 1]) {
+      const x = s * 2.05;
+      g.box(.58, .61, 7, { ...wood, at: [x, -.53, -.12] });
+      g.beam([x, -3.6, -2], [x, -.63, 2.92], .52, .5, wood);
+      g.box(.49, h + .6, .56, { ...wood, at: [s * 2.35, h * .5, 2.53] });
+    }
+    g.box(5.6, .5, 3.3, { ...wood, at: [0, -.25, 1.67] });
+    g.box(5.9, .62, 7, { ...wood, at: [0, h + .3, -.46] });
+    if (crates) {
+      for (let i = 0; i < levels; i++) {
+        const x = -side * 1.02, y = i * 1.48 + .74;
+        g.box(1.94, 1.48, 1.85, { ...wood, layer: T.PLANKS, color: r.pick([0xb9844d, 0xaf7842, 0x94714f]), at: [x, y, 1.96] });
+      }
+    } else {
+      g.beam([-side * 2, 0, 2.35], [0, h, 2.35], .52, .48, wood);
+    }
+    g.beam([side * 2, 0, 2.35], [0, h, 2.35], .52, .48, wood);
+    g.box(1.1, .68, 7.1, { ...steel, color: paint, at: [0, h + .3, -.46] });
+  });
+  const saved = g.lodK;
+  g.lodK = .52;
+  for (const s of [-1, 1]) {
+    g.box(.64, .67, .6, { ...steel, at: [s * 2.05, -.53, 3.14] });
+    g.box(.61, .58, .65, { ...steel, color: paint, at: [s * 2.35, h - .25, 2.53] });
+  }
+  if (crates) for (let i = 0; i < levels; i++) {
+    const x = -side * 1.02, y = i * 1.48;
+    for (const s of [-1, 1]) {
+      g.box(.16, 1.48, 1.96, { ...steel, at: [x + s * .74, y + .74, 1.96] });
+      g.beam([x - .7 * s, y + .07, 2.92], [x + .7 * s, y + 1.4, 2.92], .15, .11, { ...wood, color: paint });
+    }
+  }
+  g.lodK = saved;
+}
+
+// The short ridge between the two low passes is too narrow for a full
+// apron. Support the winding gear here with a pair of recessed galleries.
+// Their knees start inside the rock, above the last reachable slope.
+function windingGallery(game: Game, r: Rng) {
+  const t = game.terrain, g = game.chunks.solid(118, -32);
+  for (const z of [-35, -29]) {
+    g.at(117, 15.7, z, -Math.PI / 2, () => shores(g, r, 1, 3));
+    STRATA.shores++;
+  }
+  for (const z of [-41, -38.5, -25.5, -23]) {
+    const p = { x: 117, y: t.h(117, z), z, nx: -1, nz: 0, band: 1 };
+    g.at(p.x, p.y, p.z, -Math.PI / 2, () =>
+      g.group(() => bed(g, r, t, p, 3.7, r.range(5.2, 8), 1.45)));
+  }
+}
+
+// Some low ridges can be reached from the back. These get recessed
+// survey ties alone. Each band of iron follows an actual 2 m grid edge,
+// so it never bridges a hollow or presents a new step to climb.
+function tie(g: Geo, t: Terrain, p: Site, r: Rng) {
+  const paint = ROCK[p.band - 1].iron, saved = g.lodK;
+  const count = r.int(1, 3);
+  g.lodK = .18;
+  g.group(() => {
+    for (let u = count === 3 ? -2 : 0; u <= (count === 1 ? 0 : 2); u += 2) {
+      const y = sample(t, p, u, 0) - p.y, down = sample(t, p, u, 2) - p.y;
+      if (y - down < 1.75) continue;
+      g.beam([u, y, 0], [u, down, 2], .43, .17, wood);
+      for (const v of [.14, .83]) {
+        g.beam([u, lerp(y, down, v - .07), 2 * v - .14], [u, lerp(y, down, v + .07), 2 * v + .14], .68, .24, { ...steel, color: paint });
+      }
+      if (u !== 2 && count > 1) g.beam([u, y, 0], [u + 2, sample(t, p, u + 2, 0) - p.y, 0], .21, .25, steel);
+    }
+  });
+  g.lodK = saved;
+}
+
+export const STRATA = { blocks: 0, shores: 0, ties: 0 };
 
 export function build(game: Game) {
   const t = game.terrain, r = new Rng(9091);
-  const inZone = (x: number, z: number) => Math.abs(x) < HALF - 1 && Math.abs(z) < HALF - 1;
-  const H = (x: number, z: number) => (inZone(x, z) ? t.h(x, z) : beyondH(x, z));
-  const reach = (x: number, z: number) => inZone(x, z) && t.reachable(x, z);
-  const strike = (x: number, z: number) => 2.6 * Math.sin(x * 0.021 + z * 0.013) + 3.1 * Math.sin(z * 0.017 - x * 0.009) + 0.13 * z - 0.08 * x;
-  const size = new THREE.Vector3(), set: Array<[number, number, number]> = [];
-  let n = 0;
-  // walk from (x, z) in the direction (dx, dz); at each bedding line crossed on a face that climbs that way, an outcrop may stand
-  const walk = (x0: number, z0: number, dx: number, dz: number, steps: number) => {
-    let last = -1e9;
-    for (let i = 0; i < steps; i++) {
-      const x = x0 + dx * i, z = z0 + dz * i, y = H(x, z), y1 = H(x + dx, z + dz);
-      if (y1 - y < 0.72) continue;                                          // only on a face (36 degrees and up)
-      // and only where the face climbs this way more than across it: the other walks own the rest
-      if (Math.abs(H(x - dz, z + dx) - H(x + dz, z - dx)) * 0.5 > (y1 - y) * 1.5) continue;
-      const s = strike(x, z), q = Math.floor((y1 - s) / BED - LIP), lip = (q + LIP) * BED + s;
-      if (lip < y || lip > y1 || lip - last < BED * 0.7 || lip < 9) continue;
-      // not on a crest or a narrow peak: the wall must go on up behind it, or the bed hangs off it like a claw
-      if (H(x + dx * 6, z + dz * 6) < lip + 3 || H(x + dx * 14, z + dz * 14) < lip + 5) continue;
-      last = lip;
-      if (r.next() > 0.8) continue;
-      const f = (lip - y) / (y1 - y), px = x + dx * f, pz = z + dz * f;
-      if (reach(px, pz)) continue;
-      // (and only on the zone's own walls: on the far land's coarser ground a bed sits proud, and reads as a slab hung there)
-      if (!inZone(px, pz)) continue;
-      // near ground a player walks, only a bed well over their head
-      const near = reach(px - dx * 6, pz - dz * 6) || reach(px - dx * 3 - dz * 5, pz - dz * 3 + dx * 5) || reach(px - dx * 3 + dz * 5, pz - dz * 3 - dx * 5);
-      if (near && lip - H(px - dx * 6, pz - dz * 6) < 10) continue;
-      if (set.some(([ax, ay, az]) => Math.hypot(ax - px, az - pz) < 11 && Math.abs(ay - lip) < 6)) continue;
-      const far = inZone(px, pz) ? 1 : 1.25;
-      // the hill must be there at both ends of the block, or it hangs in the air off a flank
-      let len = r.range(10, 20) * far;
-      const held = (e: number) => H(px + dx * 2 - dz * e, pz + dz * 2 + dx * e) >= lip - 1.5;
-      while (len > 5 && !(held(len * 0.45) && held(-len * 0.45))) len *= 0.7;
-      if (len <= 5) continue;
-      set.push([px, lip, pz]);
-      const tall = r.range(4.2, 6.8) * far, deep = r.range(6, 8.5) * far;
-      const g = game.chunks.solid(Math.max(-HALF + 2, Math.min(px, HALF - 2)), Math.max(-HALF + 2, Math.min(pz, HALF - 2)));
-      // the block's long side lies on the strike and its face looks down the slope; most of it is inside the hill
-      const yaw = Math.atan2(-dx, -dz) + r.range(-0.1, 0.1), dip = r.range(-0.04, 0.04);
-      g.mat(STONE[0], T.ROCK).uvScale(0.16).sway(0);
-      g.at(px + dx * deep * 0.26, lip - tall * 0.92, pz + dz * deep * 0.26, yaw, () => {
-        // a bed is not one slab: it is a run of blocks broken along its joints, each its own height and
-        // depth, here and there one fallen away, and a second course set back on top of some of them
-        const put = (u: number, y: number, w: number, h: number, d: number, back: number) => {
-          size.set(w, h, d);
-          g.add(jointBlock(r.int(0, 15), true), {
-            at: [u, y, -back], rot: [dip + r.range(-0.04, 0.04), r.range(-0.16, 0.16), r.range(-0.04, 0.04)],
-            color: mixHex(r.pick(STONE), 0x57524a, r.range(0, 0.34)), grad: 0.72, col: 'none',
-          }, size);
-          n++;
-        };
-        for (let u = -len / 2; u < len / 2 - 1.4;) {
-          const w = Math.min(len / 2 - u, r.range(2.8, 5.4) * far);
-          if (r.next() > 0.12) {
-            const h = tall * r.range(0.72, 1.04), d = deep * r.range(0.72, 1);
-            put(u + w / 2, 0, w * 1.12, h, d, (deep - d) * 0.5);
-            if (r.next() < 0.42) put(u + w / 2 + r.range(-0.6, 0.6), h * 0.82, w * r.range(0.7, 0.95), tall * r.range(0.3, 0.5), d * 0.7, deep * 0.24);
+  STRATA.blocks = STRATA.shores = STRATA.ties = 0;
+  windingGallery(game, new Rng(713));
+  cutbanks(game);
+  const station = (face: Face) => {
+    const { x, z, band } = face;
+    if (band === 1 && x === 120 && z > -43 && z < -20) return;
+    if (BAND_GATES.some(p => Math.hypot(p.x - x, p.z - z) < p.half + 4)
+      || Math.hypot(x - WORKINGS_MOUTH.x, z - WORKINGS_MOUTH.z) < 18
+      || Math.hypot(x - LOCKS_OUTFALL.x, z - LOCKS_OUTFALL.z) < 19) return;
+    const seat = find(t, face, 3, 3.5);
+    const p = seat ?? find(t, face, 0, 0, true);
+    if (!p) return;
+    const yaw = Math.atan2(face.nx, face.nz);
+    const g = game.chunks.solid(p.x, p.z);
+    g.at(p.x, p.y, p.z, yaw, () => {
+      if (seat) { shores(g, r, band); STRATA.shores++; }
+      else { tie(g, t, p, r); STRATA.ties++; }
+    });
+    const rock = ROCK[band - 1];
+    // Run each spur through several joints with one tall member, some
+    // partial ones and the odd missing bay. The narrow cooling columns
+    // bunch more closely than the broad shelves under the survey camp.
+    for (const sign of [-1, 1]) {
+      const extent = r.range(7, 12);
+      for (let u = 4; u < extent;) {
+        const w = rock.width * r.range(.72, 1.32), h = rock.height * r.range(.76, 1.55);
+        const nose = rock.nose * r.range(.65, 1.26);
+        const offset = sign * 2 * Math.round((u + w * .32) / 2);
+        u += w * .81;
+        const center = { ...face, x: x + face.nz * offset, z: z - face.nx * offset };
+        const at = find(t, center, w * .6, nose * 1.22);
+        if (!at || Math.max(Math.abs(at.x), Math.abs(at.z)) + w * .6 > HALF) continue;
+        g.at(at.x, at.y, at.z, yaw, () => {
+          g.group(() => bed(g, r, t, at, w, h, nose));
+          if ((band === 2 || band === 3) && r.chance(.72)) {
+            const top = { ...at, x: at.x - at.nx, z: at.z - at.nz, y: at.y + h * .68 };
+            g.at(0, h * .68, -1, 0, () => g.group(() => bed(g, r, t, top, w * .84, h * .62, nose * .8)));
           }
-          u += w;
-        }
-      });
-      // what has broken off a bed lies under it: stones a metre or so across, strewn down the slope from its foot.
-      // (a face carrying only blocks of one size has one outline at every distance)
-      for (let k = r.int(4, 8); k > 0; k--) {
-        const f = r.range(deep * 0.6, deep * 0.6 + 7), u = r.range(-len * 0.5, len * 0.5);
-        const tx = px - dx * f - dz * u, tz = pz - dz * f + dx * u;
-        if (reach(tx, tz)) continue;
-        const s = r.range(0.7, 1.9) * far;
-        size.set(s * r.range(1, 1.6), s * r.range(0.6, 1), s * r.range(0.8, 1.2));
-        g.add(jointBlock(r.int(0, 15), true), { at: [tx, H(tx, tz) - size.y * 0.3, tz], rot: [r.range(-0.3, 0.3), r.range(0, 6.28), r.range(-0.3, 0.3)], color: mixHex(r.pick(STONE), 0x57524a, r.range(0, 0.34)), grad: 0.72, col: 'none' }, size);
-        n++;
+        });
       }
     }
   };
-  for (let z = Z0; z <= Z1; z += r.range(7, 12)) { walk(X0, z, 1, 0, X1 - X0); walk(X1, z, -1, 0, X1 - X0); }
-  for (let x = X0; x <= X1; x += r.range(7, 12)) { walk(x, Z0, 0, 1, Z1 - Z0); walk(x, Z1, 0, -1, Z1 - Z0); }
-  STRATA.blocks = n;
+  // Stations stay on even coordinates. Every face has its own inwards
+  // normal, including the two sides of a dividing ridge.
+  for (const { id: band, x0, x1, z0, z1 } of BANDS) {
+    for (let x = x0 + 10; x < x1; x += 20) {
+      station({ x: x + r.int(-1, 1) * 2, z: z0, nx: 0, nz: 1, band });
+      station({ x: x + r.int(-1, 1) * 2, z: z1, nx: 0, nz: -1, band });
+    }
+    for (let z = z0 + 10; z < z1; z += 20) {
+      if (x0 > 10) station({ x: x0, z: z + r.int(-1, 1) * 2, nx: 1, nz: 0, band });
+      station({ x: x1, z: z + r.int(-1, 1) * 2, nx: -1, nz: 0, band });
+    }
+  }
 }
-/** what the last build set down */
-export const STRATA = { blocks: 0 };

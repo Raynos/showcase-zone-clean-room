@@ -280,7 +280,7 @@ const V3s: Vig[] = [
   { r: 3, w: 2.4, f: (c, x, z, yaw, r, b) => { // antenna mast + cabinet
     dirt(c, b, x, z, 3.6, 0.5);
     const h = r.range(13, 19);
-    at(c, x, z, yaw, 0, 0, 0, (g) => antennaMast(g, r, h));
+    at(c, x, z, yaw, 0, 0, 0, (g) => antennaMast(g, r, c, h));
     c.info.lamps.push({ x, y: c.h(x, z) + h + 0.2, z, color: PAL.red });
     masts.push([x, c.h(x, z) + h - 0.8, z]);
     at(c, x, z, yaw, 1.6, 1.0, 0.3, (g) => { g.box(1.0, 1.5, 0.7, { at: [0, 0.75, 0], color: PAL.slate, layer: T.PANEL, uvScale: 0.6, col: true, grad: 0.8 }); g.box(0.5, 0.3, 0.04, { at: [0, 1.1, 0.36], color: PAL.cyan, emit: 1.5, col: 'none' }); g.box(1.1, 0.08, 0.8, { at: [0, 1.54, 0], color: PAL.orange, col: 'none' }); });
@@ -529,7 +529,8 @@ const V5: Vig[] = [
     dirt(c, b, x, z, 5.8, 0.5);
     at(c, x, z, yaw, -0.6, -2.4, 0, (g) => rivetWall(g, r, 7, 3.6));
     at(c, x, z, yaw, 3.2, 0.6, Math.PI / 2, (g) => rivetWall(g, r, 5.5, 3.2));
-    at(c, x, z, yaw, -1.4, -0.4, 0, (g) => scaffold(g, r, 3.6, 1, 1.4));
+    // Steps on the outer end leave the inside corner open for workers.
+    at(c, x, z, yaw, -1.4, -0.4, Math.PI, (g) => scaffold(g, r, 3.6, 1, 1.4));
     at(c, x, z, yaw, 0.4, 2.6, 0.7, (g) => rivetPile(g, r, 0.9));
     at(c, x, z, yaw, -3.6, 2.2, 0.2, (g) => plateStack(g, r, r.int(4, 9)));
     c.nook(b, x, z, yaw, 1.4, 0.6);
@@ -787,7 +788,7 @@ function camps(c: Ctx) {
         else if (i % 2) c.put(x, z, yaw, (g) => { palletStack(g, r, r.int(4, 9)); g.push().translate(1.5, 0, 0.1); palletStack(g, r, r.int(2, 6)); g.pop(); g.push().translate(0.6, 0, 0.8); palletLean(g, r); g.pop(); });
         else c.put(x, z, yaw + Math.PI / 2, (g) => container(g, 6, r.pick(CONT)));
       } else if (cp.kind === 'drone') {
-        if (first) { const h = r.range(11, 15); c.put(x, z, yaw, (g) => antennaMast(g, r, h)); c.info.lamps.push({ x, y: c.h(x, z) + h + 0.2, z, color: PAL.red }); if (b === 3) masts.push([x, c.h(x, z) + h - 0.8, z]); }
+        if (first) { const h = r.range(11, 15); c.put(x, z, yaw, (g) => antennaMast(g, r, c, h)); c.info.lamps.push({ x, y: c.h(x, z) + h + 0.2, z, color: PAL.red }); if (b === 3) masts.push([x, c.h(x, z) + h - 0.8, z]); }
         else if (i % 2) c.put(x, z, yaw, (g) => { tripod(g); g.push().translate(1.6, 0, 0.4); rangePole(g, 2.6); g.pop(); g.push().translate(-1.4, 0, -0.3); crate(g, 0.9, {}); g.pop(); });
         else c.put(x, z, yaw, (g) => { g.box(1.8, 0.3, 1.8, { at: [0, 0.15, 0], color: PAL.slateDark, layer: T.PLATE, uvScale: 0.6, col: 'none' }); g.torus(0.6, 0.05, 4, 12, { at: [0, 0.32, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.6, col: 'none' }); g.box(0.9, 0.04, 0.14, { at: [0, 0.32, 0], color: PAL.cyan, emit: 1.2, col: 'none' }); g.box(0.14, 0.04, 0.9, { at: [0, 0.32, 0], color: PAL.cyan, emit: 1.2, col: 'none' }); });
       } else if (cp.kind === 'welder') {
@@ -884,6 +885,8 @@ function roadside(c: Ctx) {
       if (!b || !c.free(x, z, 0.7) || ridgeAt(x, z) > 0.4 || c.game.terrain.slope(x, z) > 0.12) continue;
       c.reserve(x, z, 1.2);
       const yaw = Math.atan2(ax - x, az - z), k = r.int(0, 2);
+      // The eastern gate's open doors occupy the first roadside bay.
+      if (b === 1 && k === 0 && x < 15 && Math.abs(z) < 11) continue;
       c.put(x, z, yaw, (g) => {
         if (b === 1) {
           if (k === 0) { g.box(0.1, 2.4, 0.1, { at: [0, 1.2, 0], color: 0x7a5632, layer: T.PLANKS, col: 'none' }); g.box(0.5, 0.08, 0.08, { at: [0.2, 2.3, 0], color: 0x7a5632, col: 'none' }); g.box(0.22, 0.3, 0.22, { at: [0.4, 2.05, 0], color: PAL.amber, emit: 2, col: 'none' }); crate(g, 0.8, { x: -0.7, z: -0.2, ry: 0.3 }); }

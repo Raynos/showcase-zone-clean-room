@@ -6,7 +6,7 @@ from people.base import Y_CHEST
 from lib.kit import PI
 
 
-def surface(y,x,back=False,clearance=.009):
+def surface(y,x,back=False,clearance=.013):
     # The bottom seam of the separate yoke stands 6.5 mm proud of the shirt.
     yoke=.007*B.sm(1.275,1.285,Y_CHEST+y)*(1-B.sm(1.3,1.42,Y_CHEST+y))
     return B.chest_z(Y_CHEST+y,x,back)+(-1 if back else 1)*(clearance+yoke)
@@ -45,7 +45,7 @@ def waistcoat(m):
                     edge_rows=[]
                     for row in rows:
                         x,y,z=row[0]
-                        width=.008+.012*B.sm(.084,.158,y)
+                        width=.011+.013*B.sm(.084,.158,y)
                         xx=x+k*width
                         edge_rows.append([(x,y,z+.003),(xx,y,surface(y,xx)+.0015)])
                     B.grid(m,edge_rows,(0,.04,0))
@@ -119,3 +119,21 @@ def overalls(m):
                 patch.append([(x*w,y,surface(y,x*w)+out*(1-.65*abs(x))) for x in (-1,-.6,0,.6,1)])
             B.grid(m,patch,(0,-.05,0))
     m.mat(lod=0)
+
+
+def tailor(m, opt):
+    """Bind the lower course of every outer layer to the same ribs as the
+    shirt. Keep the outfit tag on *each* influence for the LOD filter."""
+    for tag in ('vest', 'overalls', 'shirtFront', 'mantle', 'apron'):
+        chest = 'opt_'+tag
+        index = m.bone_ix[chest]
+        names = {'chest': chest,
+                 'spine': opt(m, tag, 'spine', '_spine'),
+                 'hips': opt(m, tag, 'hips', '_hips')}
+        for face, bone in zip(m.F, m.f_bone):
+            if bone != index:
+                continue
+            for v in face:
+                y = m.V[v][1]
+                if y < Y_CHEST + .06:
+                    m.weights[v] = [(names[n],w) for n,w in B.w_torso(y)]

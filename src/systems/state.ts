@@ -6,11 +6,14 @@ import type { WeaponId } from '../entities/humanoid/types';
 import { PERK_BY_ID, perkGate, perkPoints } from '../data/perks';
 import { TRAITS, WEAPON_TRAIT, type TraitId } from '../data/traits';
 import { QUEST_BY_ID } from '../data/quests';
+import { migrateShift, restoreShift } from './shift-progress';
 
 export type ToastKind = 'info' | 'good' | 'warn' | 'loot' | 'quest' | 'zone' | 'level' | 'pb' | 'secret';
 /** Where XP came from (the playthrough bot's pacing report reads it off the xp event). */
 export type XpSource = 'kill' | 'quest' | 'contract' | 'bounty' | 'event' | 'other';
 export interface GameEvents {
+  contentCue: import('../core/audio/director-content').ContentCue;
+  mechCue: import('../core/audio/director-mech').MechCue;
   levelUp: { level: number };
   xp: { amount: number; src?: XpSource };
   scrip: { amount: number };
@@ -26,7 +29,7 @@ export interface GameEvents {
   stateChanged: Record<string, never>;
   interact: { id: string };
   reach: { place: string };
-  course: { id: string; time: number; pb: boolean };
+  course: { id: string; time: number; pb: boolean; clearPay: number };
   flag: { key: string };
   /** a robot's stagger meter filled and it broke */
   mobBreak: { id: number; kind: string; elite: boolean; boss: boolean };
@@ -57,7 +60,7 @@ export interface GrindSave {
   rares: number; camps: number; champions: number;
 }
 export interface SaveData {
-  /** the save's schema version: SAVE_VERSION, else the save is dropped (docs/SAVES.md) */
+  /** Written with SAVE_VERSION. parseSave upgrades schema 2 before the sheet enters play. */
   v: number;
   /** the stamp of the world the position was saved in (core/world-stamp.ts); another world, and the position is not used */
   world?: string;
@@ -96,6 +99,8 @@ export interface SaveData {
     /** first person, close targets (systems/view.ts FP_CLOSE): widen the view beside a big robot (unset: on); ease the
      *  view's pitch toward a close locked melee target (unset: off) */
     fpWideClose?: boolean; fpAssist?: boolean;
+    /** Until explicitly set, use the existing camera follow preference. */
+    combatFollow?: boolean;
     /** shooter stance (systems/shooter.ts): aim button hold or tap-toggle (unset: toggle, on touch and with a mouse); look speed aimed;
      *  touch aim assist on/off, its slow-down and pull 0..1; gyroscope aiming and its sensitivity */
     adsMode?: 'hold' | 'tap'; adsSens?: number; aimAssist?: boolean; assistSlow?: number; assistPull?: number; gyro?: boolean; gyroSens?: number;
@@ -125,9 +130,12 @@ export const XP_BOOST = (() => {
  * The save's schema version. Change what a save holds (rename, remove or retype a field), bump this, and
  * either migrate the old version in load() or let it drop. Never half-load. (docs/SAVES.md)
  */
-export const SAVE_VERSION = 2;
-export const BASE_KEY = 'cratefall.save.v2';
+export const SAVE_VERSION = 3;
+// A v2 tab already in play still writes its old sheet on pagehide. Import only.
+export const V2_KEY = 'cratefall.save.v2';
+export const BASE_KEY = 'cratefall.save.v3';
 const KEY = XP_BOOST > 1 ? BASE_KEY + '.boost' : BASE_KEY;
+const READ_KEYS = XP_BOOST > 1 ? [KEY, V2_KEY + '.boost', BASE_KEY, V2_KEY] : [KEY, V2_KEY];
 /**
  * Keys this game wrote before the save carried its world's stamp. They held raw positions from worlds
  * that no longer exist (a hero restored into rock that a later build grew), so every one is removed once,
@@ -144,8 +152,16 @@ export function nukeLegacySaves(store: Pick<Storage, 'getItem' | 'removeItem'> =
   for (const k of LEGACY_KEYS) { try { if (store.getItem(k) !== null) { store.removeItem(k); gone.push(k); } } catch { /* storage unavailable */ } }
   return gone;
 }
-/** what a boosted slot holds after a reset, so the next load starts fresh instead of copying the normal save */
+/** A reset must also prevent fallback to the import or the normal character. */
 const FRESH = 'fresh';
+function readSlot() {
+  nukeLegacySaves();
+  for (const key of READ_KEYS) {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) return { key, raw };
+  }
+  return null;
+}
 /** One slot per kind of item; more than the game has kinds, so the pack only fills if items are added without raising this. */
 const PACK_SLOTS = 16;
 /** what the three tiers of the removed Pack Expansion upgrade cost, by tier */
@@ -153,7 +169,7 @@ const PACK_REFUND = [0, 80, 300, 900];
 export function freshSave(): SaveData {
   return {
     v: SAVE_VERSION, name: 'Rook', level: 1, xp: 0, hp: 120, energy: 100, scrip: 25,
-    pos: [-30, 0, 6], yaw: -Math.PI / 2, hour: 9.3,
+    pos: [-30, 0, 6], yaw: -Math.PI / 2, hour: 7.5,
     weapons: ['shop_blade'], loadout: ['shop_blade', null], active: 0, ammo: 'bolt', skills: {},
     inv: { kit: 3 }, upgrades: {}, quests: {}, kills: {}, contracts: {}, trophies: [], titles: [], title: null,
     pbs: {}, found: {}, flags: {}, playTime: 0,
@@ -174,12 +190,12 @@ function counts(v: unknown, keep: (k: string) => boolean = () => true, lo = -Inf
  * Read a stored save: the right version, every field checked. Unknown items, weapons, quests, perks and
  * traits are dropped; numbers that are not finite take their fresh value; a position that is not three
  * finite numbers becomes the arrival spot (playTime is kept, so the world places the hero, game.ts).
- * Returns null for anything that is not a save of this version (the caller drops it).
+ * Accepts schema 2 and the current schema. State.load protects a future schema before parsing.
  */
 export function parseSave(raw: string): SaveData | null {
   let d: unknown;
   try { d = JSON.parse(raw); } catch { return null; }
-  if (!isObj(d) || d.v !== SAVE_VERSION) return null;
+  if (!isObj(d) || (d.v !== SAVE_VERSION && d.v !== 2)) return null;
   const f = freshSave();
   const out = { ...f, ...d, settings: { ...f.settings, ...(isObj(d.settings) ? d.settings : {}) } } as SaveData;
   out.v = SAVE_VERSION;
@@ -210,7 +226,7 @@ export function parseSave(raw: string): SaveData | null {
   const quests: Record<string, QuestSave> = {};
   if (isObj(d.quests)) for (const id in d.quests) {
     const q = d.quests[id];
-    if (!QUEST_BY_ID[id] || !isObj(q) || !(q.state === 'active' || q.state === 'ready' || q.state === 'done')) continue;
+    if (!Object.hasOwn(QUEST_BY_ID, id) || !isObj(q) || !(q.state === 'active' || q.state === 'ready' || q.state === 'done')) continue;
     quests[id] = { state: q.state, prog: (Array.isArray(q.prog) ? q.prog : []).map((n) => num(n, 0, 0)) };
   }
   out.quests = quests;
@@ -234,6 +250,8 @@ export function parseSave(raw: string): SaveData | null {
   // Pack Expansion is gone (every kind of item already fitted the base pack, so it bought nothing): pay back what it cost
   const paid = out.upgrades.pack ?? 0;
   if (paid > 0) { out.scrip += PACK_REFUND.slice(0, Math.min(paid, 3) + 1).reduce((x, y) => x + y, 0); delete out.upgrades.pack; }
+  if (d.v === 2) migrateShift(out);
+  restoreShift(out);
   return out;
 }
 
@@ -250,21 +268,25 @@ export class State {
   static load(): SaveData | null {
     State.newer = false;
     try {
-      nukeLegacySaves();
-      let raw = localStorage.getItem(KEY), key = KEY;
-      if (raw === FRESH) return null;
-      // a boosted session starts from where the normal save stands
-      if (!raw && KEY !== BASE_KEY) { raw = localStorage.getItem(BASE_KEY); key = BASE_KEY; }
-      if (!raw) return null;
+      const slot = readSlot();
+      if (!slot) return null;
+      const { key, raw } = slot;
       // a newer build's save (an older cached build on the shared origin) is left alone: not loaded, not removed
       if (isNewerSave(raw)) { State.newer = true; return null; }
-      const out = parseSave(raw);
-      // a save this build cannot read (an older version, or garbage) is dropped, never half-loaded
-      if (!out) { try { localStorage.removeItem(key); } catch { /* storage unavailable */ } return null; }
+      const out = raw === FRESH ? null : parseSave(raw);
+      if (key !== KEY && (out || raw === FRESH)) {
+        // Claim the new slot before play. A denied write still permits play from the source.
+        try { localStorage.setItem(KEY, out ? JSON.stringify(out) : FRESH); } catch { /* retry on save */ }
+      } else if (!out && raw !== FRESH && key === KEY) {
+        localStorage.removeItem(KEY);
+      }
       return out;
     } catch { return null; }
   }
-  static hasSave(): boolean { try { nukeLegacySaves(); const r = localStorage.getItem(KEY) ?? (KEY !== BASE_KEY ? localStorage.getItem(BASE_KEY) : null); return !!r && r !== FRESH && !isNewerSave(r) && !!parseSave(r); } catch { return false; } }
+  static hasSave(): boolean {
+    try { const raw = readSlot()?.raw; return !!raw && raw !== FRESH && !!parseSave(raw); }
+    catch { return false; }
+  }
   /** a newer build's save is in the slot (State.load): this build never writes over it nor removes it */
   static newer = false;
   /** the XP multiplier in force (1 unless the page was opened with ?boost) */
@@ -275,16 +297,33 @@ export class State {
   onSave: (() => void) | null = null;
   /** the stamp of the world this session built (set once at boot, before the save's position is used); written into every save */
   world: string | null = null;
+  private saveDepth = 0;
+  /** Level-up and other synchronous listeners may call save midway through a reward. */
+  commitReward(grant: () => void) {
+    this.saveDepth++;
+    try { grant(); } finally { this.saveDepth--; }
+    this.save();
+  }
   save() {
-    if (this.wiped || State.newer) return;
+    if (this.wiped || State.newer || this.saveDepth) return;
     this.onSave?.();
     this.d.v = SAVE_VERSION;
     if (this.world) this.d.world = this.world;
     this.d.savedAt = Date.now();
-    try { localStorage.setItem(KEY, JSON.stringify(this.d)); } catch { /* storage unavailable */ }
-    this.dirty = false;
+    try {
+      if (isNewerSave(localStorage.getItem(KEY) ?? 'null')) return;
+      localStorage.setItem(KEY, JSON.stringify(this.d));
+      this.dirty = false;
+    } catch { this.dirty = true; }
   }
-  reset() { if (State.newer) { this.d = freshSave(); this.events.emit('stateChanged', {}); return; } try { if (KEY !== BASE_KEY) localStorage.setItem(KEY, FRESH); else localStorage.removeItem(KEY); } catch { /* ignore */ } this.wiped = true; this.d = freshSave(); this.events.emit('stateChanged', {}); }
+  reset() {
+    try {
+      if (!State.newer && !isNewerSave(localStorage.getItem(KEY) ?? 'null')) localStorage.setItem(KEY, FRESH);
+    } catch { /* storage unavailable */ }
+    this.wiped = true;
+    this.d = freshSave();
+    this.events.emit('stateChanged', {});
+  }
   touch() { this.dirty = true; }
   update(dt: number) {
     this.d.playTime += dt;

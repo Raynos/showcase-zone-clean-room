@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { L, R, SK, type Pose } from './anim';
 import { basisYZ } from './ik';
+import { BOW_SHAPE, DRAW_LEN, NOCK_X, NOCK_Y } from './archery';
 import type { HumanPose, ShootPose, WeaponModel } from './types';
 
 export const SHOOT_POSES: readonly ShootPose[] = ['bowHip', 'bowDraw', 'bowAds', 'bowReload', 'xbowHip', 'xbowAds', 'xbowReload', 'rifleHip', 'rifleAds', 'rifleReload'];
@@ -28,6 +29,7 @@ const GRIP = 0.06;
 
 /** A weapon's named nodes in the frame of the hand that holds it. */
 export class GunNodes {
+  brace = .14;
   sight = new THREE.Vector3(0, 0.085, 0.12 + GRIP);
   foregrip = new THREE.Vector3(0, 0.0, 0.34 + GRIP);
   muzzle = new THREE.Vector3(0, 0.03, 0.7 + GRIP);
@@ -35,6 +37,8 @@ export class GunNodes {
 const _n = new THREE.Vector3();
 export function readNodes(model: WeaponModel | null, out: GunNodes) {
   const d = new GunNodes();
+  const bow = model?.kind === 'bow' ? BOW_SHAPE[model.id as keyof typeof BOW_SHAPE] : undefined;
+  out.brace = bow ? -bow.z : d.brace;
   out.sight.copy(d.sight); out.foregrip.copy(d.foregrip); out.muzzle.copy(d.muzzle);
   if (!model) return out;
   model.object.updateWorldMatrix(true, true);
@@ -71,11 +75,12 @@ export const THIRD: Record<ShootPose, Def> = {
   xbowAds: { p: [-0.14, -0.09, 0.24], fwd: [0.05, 0, 1], up: [0, 1, 0], kick: [0.07, 0.1], off: FG },
   xbowReload: { p: [-0.14, -0.2, 0.2], fwd: [0.1, -0.55, 0.8], up: [0, 1, 0.5], kick: [0, 0],
     off: [[0.1, 'fg', 0, 0, 0], [0.24, 'fg', 0, 0.08, 0.08], [0.48, 'w', 0, 0.09, 0.12], [0.64, 'f', 0.2, -0.45, -0.04], [0.8, 'w', 0, 0.09, 0.22], [0.86, 'w', 0, 0.09, 0.2], [0.95, 'fg', 0, 0, 0]] },
-  bowHip: { p: [0.14, -0.25, 0.32], fwd: [-0.05, -0.05, 1], up: [-0.55, 0.8, 0.1], kick: [0, 0], off: STR },
-  bowDraw: { p: [0.07, 0.02, 0.52], fwd: [0, 0, 1], up: [-0.14, 1, 0], kick: [-0.03, 0.3], off: STR },
-  bowAds: { p: [0.06, 0.03, 0.54], fwd: [0, 0, 1], up: [-0.06, 1, 0], kick: [-0.03, 0.3], off: STR },
-  bowReload: { p: [0.14, -0.22, 0.34], fwd: [-0.05, 0, 1], up: [-0.5, 0.85, 0.1], kick: [0, 0],
-    off: [[0.05, 's', 0, 0, 0], [0.38, 'f', -0.16, 0.22, -0.16], [0.5, 'f', -0.17, 0.26, -0.12], [0.84, 's', 0, 0.02, 0.04], [0.95, 's', 0, 0, 0]] },
+  bowHip: { p: [.073, -.226, .347], fwd: [.12,-.155,1], up: [-.56,.86,.2], kick: [0,0], off: STR },
+  bowDraw: { p: [-.117,.081,.626], fwd: [0,0,1], up: [-.092,1,0], kick: [-.024,.14], off: STR },
+  bowAds: { p: [-.113,.096,.634], fwd: [0,0,1], up: [-.044,1,0], kick: [-.024,.14], off: STR },
+  bowReload: { p: [.114,-.201,.394], fwd: [.14,-.14,1], up: [-.56,.83,.12], kick: [0,.14],
+    off: [[0,'f',-.158,.155,.035], [.17,'f',-.208,.173,-.091], [.39,'f',-.241,.269,-.155],
+          [.51,'f',-.276,.342,-.062], [.69,'f',-.306,.106,.243], [.84,'s',-.033,.037,.014], [.94,'s',0,0,0]] },
 };
 
 /** A hold worked out for one frame. */
@@ -94,17 +99,16 @@ export function hold(table: Record<ShootPose, Def>, name: ShootPose, t: number, 
   H.p.set(D.p[0], D.p[1], D.p[2]); H.fwd.set(D.fwd[0], D.fwd[1], D.fwd[2]).normalize(); H.up.set(D.up[0], D.up[1], D.up[2]).normalize();
   H.sight = D.sight ? 1 : 0;
   H.draw = name === 'bowDraw' || name === 'bowAds' ? t : 0;
-  if (reload) {
-    const B = table[(name.replace('Reload', 'Hip')) as ShootPose], w = smooth(0, 0.14, t) * (1 - smooth(0.86, 1, t));
-    H.p.lerp(_d.set(B.p[0], B.p[1], B.p[2]), 1 - w);
-    H.fwd.lerp(_d.set(B.fwd[0], B.fwd[1], B.fwd[2]).normalize(), 1 - w).normalize();
-    H.up.lerp(_d.set(B.up[0], B.up[1], B.up[2]).normalize(), 1 - w).normalize();
-  }
-  if (name === 'bowDraw') {
-    // the bow comes up from the hip hold as the string goes back
-    const B = table.bowHip, w = smooth(0, 0.35, t);
-    H.p.lerp(_d.set(B.p[0], B.p[1], B.p[2]), 1 - w);
-    H.up.lerp(_d.set(B.up[0], B.up[1], B.up[2]).normalize(), 1 - w).normalize();
+  if (reload || name === 'bowDraw') {
+    // At release the bow stays up through the snap. Only then does it
+    // rock down and across the archer as the other hand fetches an arrow.
+    const start = name === 'bowReload' && t < .5 ? table.bowDraw :
+      name === 'bowDraw' ? table.bowHip : table[name.replace('Reload','Hip') as ShootPose];
+    const blend = name === 'bowDraw' ? smooth(0,.67,t) :
+      smooth(0, H.bow ? .49 : .14,t)*(1-smooth(.83,1,t));
+    H.p.lerp(_d.set(...start.p),1-blend);
+    H.fwd.lerp(_d.set(...start.fwd).normalize(),1-blend).normalize();
+    H.up.lerp(_d.set(...start.up).normalize(),1-blend).normalize();
   }
   if (kick) { H.p.z -= D.kick[0] * kick; H.fwd.y += D.kick[1] * kick; H.fwd.normalize(); }
   return H;
@@ -126,7 +130,7 @@ export interface ArmTargets { handPos: THREE.Vector3[]; handQ: THREE.Quaternion[
 
 const _qm = new THREE.Quaternion(), _qo = new THREE.Quaternion(), _ti = new THREE.Quaternion(), _f = new THREE.Vector3(), _u = new THREE.Vector3(), _mp = new THREE.Vector3(), _op = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _h = new THREE.Vector3(), _sh = new THREE.Vector3();
-const ELBOW_GUN = [new THREE.Vector3(0.5, -1, 0), new THREE.Vector3(-1, -0.5, -0.5)], ELBOW_BOW = [new THREE.Vector3(1, -0.3, -0.2), new THREE.Vector3(-0.6, 0.5, -1)];
+const ELBOW_GUN = [new THREE.Vector3(0.5, -1, 0), new THREE.Vector3(-1, -0.5, -0.5)], ELBOW_BOW = [new THREE.Vector3(1, -0.3, -0.2), new THREE.Vector3(-1, .04, .4)];
 const ELBOW_FP = [new THREE.Vector3(0.8, -0.75, -0.1), new THREE.Vector3(-0.75, -0.7, -0.15)];
 
 /**
@@ -141,12 +145,30 @@ export function solveHold(H: Hold, N: GunNodes, origin: THREE.Vector3, frame: TH
   _mp.copy(H.p).applyQuaternion(frame).add(origin);
   if (H.sight) _mp.sub(_a.copy(N.sight).applyQuaternion(_qm));
   // the off hand: under the barrel with the thumb up its left side; on a string, knuckles to the right
-  if (H.bow) basisYZ(_qo, _a.set(0, 1, 0).applyQuaternion(frame), _b.set(-1, 0, 0).applyQuaternion(frame));
+  if (H.bow) {
+    // Wrist behind the nock, back of the hand facing out. The two wrists
+    // define overlapping reach spheres. Project the grip into both before
+    // solving either elbow so even at steep aim the fingers stay attached.
+    basisYZ(_qo, _u, _f);
+    const reach = (SK.upper+SK.fore)*.955;
+    for (let pass=0;pass<3;pass++) {
+      for (let s=0;s<2;s++) {
+        if (s===R && H.off!==STR && H.t < .8) continue;
+        _sh.set(s===L ? SK.shX : -SK.shX,SK.shY,0).applyQuaternion(tq).add(tc);
+        if (s===R) _sh.sub(_a.set(NOCK_X,NOCK_Y,-N.brace-DRAW_LEN*H.draw).applyQuaternion(_qm));
+        _h.copy(_mp).sub(_sh);
+        if (_h.lengthSq()>reach*reach) _mp.copy(_sh).add(_h.setLength(reach));
+      }
+    }
+  }
   else basisZY(_qo, _f, _a.set(1, 0.5, 0).applyQuaternion(frame));
   const at = (K: Key, v: THREE.Vector3) => {
     v.set(K[2], K[3], K[4]);
     if (K[1] === 'f') return v.applyQuaternion(frame).add(origin);
-    if (K[1] === 's') return v.applyQuaternion(frame).add(_mp).addScaledVector(_f, -(0.14 + 0.46 * H.draw));
+    if (K[1] === 's') {
+      v.x += NOCK_X; v.y += NOCK_Y; v.z -= N.brace+DRAW_LEN*H.draw;
+      return v.applyQuaternion(_qm).add(_mp);
+    }
     if (K[1] === 'fg') v.add(N.foregrip);
     return v.applyQuaternion(_qm).add(_mp).sub(_h.set(0, 0, GRIP).applyQuaternion(_qo));
   };
@@ -182,12 +204,15 @@ export function torsoOf(P: Pose, q: THREE.Quaternion, c: THREE.Vector3) {
 
 /** The orbit camera's version: lay hold `hp.shoot` over the arms of `P` (and a bow's draw). */
 export function shootPose(P: Pose, hp: HumanPose, N: GunNodes, k: number) {
-  const name = hp.shoot;
+  const name = hp.shoot ?? (hp.action === 'bowDraw' ? 'bowDraw' : null);
   if (!name || k <= 0) return;
   torsoOf(P, _tq, _tc);
-  hold(THIRD, name, hp.shootT ?? 0, hp.shootKick ?? 0, _H);
+  hold(THIRD, name, hp.shoot ? hp.shootT ?? 0 : hp.actionT, hp.shootKick ?? 0, _H);
   _o.set(0, 0.15, 0).add(_tc);
-  _fr.setFromAxisAngle(X, -hp.aimPitch);
+  // A bow carried at the hip only follows part of a steep sight line.
+  const aim = name === 'bowHip' ? .32 : name === 'bowDraw' ? .32+.68*smooth(0,.67,_H.t) :
+    name === 'bowReload' ? 1-.68*smooth(0,.49,_H.t) : 1;
+  _fr.setFromAxisAngle(X, -hp.aimPitch*aim);
   solveHold(_H, N, _o, _fr, _tq, _tc, P, k);
   if (_H.bow) P.draw += (_H.draw - P.draw) * k;
 }

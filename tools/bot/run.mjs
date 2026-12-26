@@ -3,9 +3,10 @@
 // Opens the game in its own agent-browser session, injects the bot (tools/bot/NN-*.js), watches
 // it, re-injects after a page reload, takes a screenshot at every stall and writes the report.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keepBackup, recoverSlots, runKeys, runTarget, snapshotLabels } from './save-backup.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -27,26 +28,36 @@ if (flag('help') || flag('h')) {
                       skills, perks. careless: walks in and taps attack, drinks kits below 30%, nothing else
   --boost N           play with ?boost=N (XP times N, on the game's separate boost save slot): the fast
                       full-journey run. Pacing checks run without it.
+  --story             follow the Last Shift main quest chain, declining optional jobs
+  --archive-state     retain raw browser slots at each chapter and level, plus the latest recovery copy
+  --rejoin            with --from resume, keep this session's matching unfinished report
+  --through-level N   play through the card, then continue until at least level N
   --until-level N     stop when the player reaches level N (one band's honest pacing check)
   --keep-open         leave the browser session open when the run ends (it is closed by default)
   --list              list checkpoints and exit`);
   process.exit(0);
 }
-const boost = Number(opt('boost', '1'));
+const { boost, url } = runTarget(opt('url', 'http://localhost:5174/?q=medium'), opt('boost'));
 const untilLevel = Number(opt('until-level', '0'));
-const url = (() => { const u = new URL(opt('url', 'http://localhost:5174/?q=medium')); if (boost > 1) u.searchParams.set('boost', String(boost)); return u.toString(); })();
+const throughLevel = Number(opt('through-level', '0'));
+if (!Number.isInteger(throughLevel) || throughLevel < 0 || throughLevel > 20 || throughLevel && untilLevel)
+  throw new Error('Use --through-level 1 to 20 without --until-level');
 const from = opt('from', 'fresh');
 const maxMin = Number(opt('max-minutes', '180'));
 const scale = opt('scale', '1');
 const reloadAt = Number(opt('reload-at', '0'));
 const style = opt('style', 'competent');
 if (!['competent', 'careless'].includes(style)) { console.error('--style is competent or careless'); process.exit(1); }
-const runId = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-') + '-' + from + (style === 'careless' ? '-careless' : '') + (boost > 1 ? '-boost' + boost : '') + (untilLevel ? '-to' + untilLevel : '');
+let runId = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-') + '-' + from + (style === 'careless' ? '-careless' : '') + (boost > 1 ? '-boost' + boost : '') + (untilLevel ? '-to' + untilLevel : '');
 const outDir = resolve(opt('out', join(ROOT, 'shots', 'playthrough', runId)));
-const env = { ...process.env, AGENT_BROWSER_SESSION: process.env.PLAYTHROUGH_SESSION || 'playthrough-bot', AGENT_BROWSER_IDLE_TIMEOUT_MS: '0' };
+const archive = flag('archive-state'), stateDir = join(outDir, 'states'), latest = join(stateDir, 'latest.json');
+// The watcher polls every four seconds. A zero timeout on some native CLI
+// versions tears down the session before the following command arrives.
+const env = { ...process.env, AGENT_BROWSER_SESSION: process.env.PLAYTHROUGH_SESSION || 'playthrough-bot' };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ab = (argv, input) => execFileSync('agent-browser', argv, { env, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000, maxBuffer: 64 << 20 }).trim();
+const attach = process.env.PLAYTHROUGH_CDP ? ['--cdp', process.env.PLAYTHROUGH_CDP] : [];
+const ab = (argv, input) => execFileSync('agent-browser', [...attach, ...argv], { env, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 60000, maxBuffer: 64 << 20 }).trim();
 /** Evaluate in the page. Returns the parsed value, or undefined if the page could not be reached. */
 const ev = (js) => {
   try {
@@ -64,7 +75,12 @@ async function openGame(u) {
     try { ab(['open', u]); } catch { /* retried below */ }
     for (let i = 0; i < 30; i++) {
       await sleep(1000);
-      if (ev('!!(window.game && window.game.state && window.game.player && window.game.mobs)') === true) return;
+      if (ev('!!(window.game && window.game.state && window.game.player && window.game.mobs)') === true) {
+        const actual = ev('window.game.state.xpBoost');
+        if (actual === undefined) continue;
+        if (actual !== boost) throw new Error('Refusing to use a different save slot from the requested boost');
+        return;
+      }
     }
     log('game did not load (someone may be mid-edit): waiting 30 s and retrying');
     await sleep(30000);
@@ -77,32 +93,59 @@ async function openGame(u) {
  * long run is not lost. That is the bot's own save coming back, never an edited one; the report counts it.
  */
 let backup = null;
-// a boosted run plays on the game's boost save slot (src/systems/state.ts)
-const KEYS = [boost > 1 ? 'cratefall.save.v1.boost' : 'cratefall.save.v1', 'cratefall.bot.report'];
-const takeBackup = () => {
-  const v = evJson(`JSON.stringify(${JSON.stringify(KEYS)}.map((k) => localStorage.getItem(k)))`);
-  if (Array.isArray(v) && v[0] && v[1]) { try { if (JSON.parse(v[1]).rep.runId === runId) backup = v; } catch { /* keep the old one */ } }
-};
+const KEYS = runKeys(boost);
+const readSlots = () => evJson(`JSON.stringify(${JSON.stringify(KEYS)}.map((k) => localStorage.getItem(k)))`);
+function writeSnapshot(path, data) {
+  // The one recovery file must survive the runner itself losing power mid-write.
+  const tmp = path + '.' + process.pid + '.part';
+  writeFileSync(tmp, data);
+  renameSync(tmp, path);
+}
+function takeBackup() {
+  const before = backup;
+  backup = keepBackup(backup, readSlots(), runId);
+  if (!archive || !backup || before === backup) return;
+  const data = JSON.stringify({ runId, keys: KEYS, slots: backup, at: new Date().toISOString() });
+  for (const label of snapshotLabels(backup)) {
+    const path = join(stateDir, label + '.json');
+    if (!existsSync(path)) writeSnapshot(path, data);
+  }
+  writeSnapshot(latest, data);
+}
 async function restoreIfLost() {
   if (!backup) return;
-  const cur = evJson(`JSON.stringify(${JSON.stringify(KEYS)}.map((k) => localStorage.getItem(k)))`);
-  let ok = false;
-  try { ok = JSON.parse(cur[1]).rep.runId === runId; } catch { /* lost */ }
-  if (ok) return;
+  const recover = recoverSlots(KEYS, backup, readSlots(), runId);
+  if (!recover) return;
   log('the browser lost the save (session restarted): restoring the last copy the runner took');
-  const b = JSON.parse(backup[1]); b.rep.restores = (b.rep.restores || 0) + 1;
-  const js = `window.game && window.game.state && (window.game.state.onSave = null, window.game.state.save = () => {}); localStorage.setItem(${JSON.stringify(KEYS[0])}, ${JSON.stringify(backup[0])}); localStorage.setItem(${JSON.stringify(KEYS[1])}, ${JSON.stringify(JSON.stringify(b))}); "restored"`;
+  const js = `window.game && window.game.state && (window.game.state.onSave = null, window.game.state.save = () => {}); for (const [slot, value] of ${JSON.stringify(recover.sheets)}) { if (localStorage.getItem(slot) === null) localStorage.setItem(slot, value); } localStorage.setItem(${JSON.stringify(recover.reportKey)}, ${JSON.stringify(recover.report)}); "restored"`;
   ab(['eval', '--stdin'], js);
   await openGame(withDev(url, false));
 }
-const inject = () => { ab(['eval', '--stdin'], botSource() + '\n;"injected"'); };
-const startBot = () => ev(`window.__pb.start(${JSON.stringify({ runId, from, style, boost, untilLevel })})`);
+const inject = () => {
+  const source = botSource();
+  ab(['eval', '--stdin'], source + '\n;"injected"');
+  if (archive) {
+    const path = join(outDir, 'bot-source.js');
+    if (!existsSync(path)) writeFileSync(path, source);
+    else if (readFileSync(path, 'utf8') !== source) writeFileSync(join(outDir, 'bot-source-' + Date.now() + '.js'), source);
+  }
+};
+const startBot = () => ev(`window.__pb.start(${JSON.stringify({ runId, from, style, boost, untilLevel, throughLevel, story: flag('story') })})`);
 
 function summary(r) {
   const t = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + 'h' : '') + String(m).padStart(h ? 2 : 1, '0') + 'm' + String(s % 60).padStart(2, '0') + 's'; };
   const at = (x) => (x === 'checkpoint' ? 'before run' : x ? t(x.game) : '-');
   const L = [];
   L.push(`PLAYTHROUGH ${r.runId}`);
+  if (r.boost > 1) L.push(`Review slot with XP ×${r.boost}. Exclude this run from pacing samples.`);
+  if (r.story) L.push('Last Shift, main jobs only.');
+  if (r.cardAt) L.push(`First completion card at ${at(r.cardAt)}${r.cardAt.level ? ' on level ' + r.cardAt.level : ''}.`);
+  if (r.route) L.push(`${r.route.chapter} chapters complete. Crack stage ${r.route.crack}. Titan road ${r.route.door ? 'open' : 'sealed'}. Ending card ${r.route.card ? 'shown' : 'pending'}.`);
+  if (r.route?.films) {
+    const s = r.route;
+    L.push(`Scene receipts ${s.films.length}. Still pending ${s.pending.join(', ') || 'none'}.`);
+    L.push(`Clock repairs ${s.clock}/5. Heart installed ${s.installed ? 'yes' : 'no'}. Hearts in pack ${s.hearts}.`);
+  }
   const how = { fresh: 'true fresh start (level 1, empty save): every number below was played',
     resume: `RESUMED an existing save at level ${r.startLevel}: numbers cover only the stretch played in this run`,
     checkpoint: `CHECKPOINT "${r.checkpoint}" (level ${r.startLevel}, set up with dev cheats): numbers cover only the stretch played after it` };
@@ -166,6 +209,7 @@ function summary(r) {
 }
 
 async function main() {
+  if (flag('rejoin') && from !== 'resume') throw new Error('--rejoin requires --from resume');
   if (flag('list')) {
     await openGame(withDev(url, true));
     ab(['eval', '--stdin'], readFileSync(join(HERE, 'checkpoints.js'), 'utf8') + '\n;"ok"');
@@ -173,6 +217,10 @@ async function main() {
     return;
   }
   mkdirSync(outDir, { recursive: true });
+  if (archive) {
+    if (existsSync(latest) && !flag('rejoin')) throw new Error('A run already exists in --out. Choose a new directory or use --from resume --rejoin.');
+    mkdirSync(stateDir, { recursive: true });
+  }
   const reportPath = join(outDir, 'report.json'), summaryPath = join(outDir, 'summary.txt');
   log(`run ${runId}: ${url} from ${from}, limit ${maxMin} min, session ${env.AGENT_BROWSER_SESSION}`);
   log(`report will be written to ${reportPath}`);
@@ -187,6 +235,24 @@ async function main() {
     if (lvl !== 1 || pt > 5) throw new Error(`fresh start did not take: level ${lvl}, play time ${pt}`);
   } else if (from === 'resume') {
     await openGame(withDev(url, false));
+    if (flag('rejoin')) {
+      const saved = archive && existsSync(latest) ? JSON.parse(readFileSync(latest, 'utf8')) : null;
+      const live = readSlots();
+      if (!Array.isArray(live)) throw new Error('could not verify session storage to rejoin');
+      if (saved && JSON.stringify(saved.keys) !== JSON.stringify(KEYS)) throw new Error('archive uses different save slots');
+      const previous = JSON.parse(live[2] ?? saved?.slots?.[2] ?? 'null')?.rep;
+      if (!previous?.runId || previous.outcome.result !== 'running' || previous.url !== url || previous.boost !== boost ||
+          previous.style !== style || !!previous.story !== flag('story') || (previous.throughLevel || 0) !== throughLevel ||
+          (saved && previous.runId !== saved.runId)) throw new Error('no matching unfinished run');
+      runId = previous.runId;
+      if (saved) {
+        backup = keepBackup(null, saved.slots, runId);
+        if (!backup || (!live[2] && (live[0] || live[1]))) throw new Error('archive does not match this browser session');
+        await restoreIfLost();
+      }
+      takeBackup();
+      log('rejoining ' + runId);
+    }
   } else {
     await openGame(withDev(url, true));
     ev(`localStorage.removeItem('cratefall.bot.report'); window.game.state.reset(); "wiped"`);
@@ -199,6 +265,13 @@ async function main() {
   }
   try { ab(['set', 'viewport', '402', '874', scale]); } catch { /* ignore */ }
   if (ev('location.search.includes("dev")') === true) throw new Error('refusing to play with ?dev in the URL');
+  if (archive) {
+    const build = evJson('JSON.stringify({ entry: document.querySelector("script[type=module]")?.src, quality: game.renderer.quality.name, viewport: [innerWidth, innerHeight, devicePixelRatio], ua: navigator.userAgent, url: location.href })');
+    if (!build?.entry) throw new Error('could not identify the game build');
+    const path = join(outDir, 'build.json');
+    if (existsSync(path) && JSON.parse(readFileSync(path, 'utf8')).entry !== build.entry) throw new Error('the frozen game changed');
+    if (!existsSync(path)) writeSnapshot(path, JSON.stringify({ ...build, runId }, null, 2));
+  }
   inject();
   log('bot ' + startBot());
 
@@ -223,6 +296,11 @@ async function main() {
       continue;
     }
     lost = 0; last = s;
+    if (s.viewport && (s.viewport[0] !== 402 || s.viewport[1] !== 874 || s.viewport[2] !== Number(scale))) {
+      // A new CDP session loses its predecessor's device emulation while
+      // leaving the page intact. Keep the rendering budget reproducible.
+      try { ab(['set', 'viewport', '402', '874', scale]); } catch { /* next poll retries */ }
+    }
     frozen = s.frameAge > 15000 ? frozen + 1 : 0;
     if (frozen >= 4) { log('page stopped rendering frames: reloading'); try { ab(['reload']); } catch { /* next poll re-injects */ } frozen = 0; continue; }
     for (const id of s.shots || []) {
@@ -233,7 +311,13 @@ async function main() {
       lastLine = Date.now();
       log(`${String(Math.round(mins)).padStart(3)}m L${s.level} ${s.xp}% hp ${s.hp}% kits ${s.kits} scrip ${s.scrip} kills ${s.kills} deaths ${s.deaths} stalls ${s.stalls} | ${s.where} (${s.pos.x}, ${s.pos.z}) | ${s.goal}${s.err ? ' | ERR ' + String(s.err).split('\n')[0] : ''}`);
     }
-    if (Date.now() - lastWrite > 45000) { lastWrite = Date.now(); const r = evJson('window.__pb.report()'); if (r && r.v) writeFileSync(reportPath, JSON.stringify(r, null, 1)); takeBackup(); }
+    if (Date.now() - lastWrite > 12000) {
+      lastWrite = Date.now();
+      const r = evJson('window.__pb.report()');
+      if (r && r.v) writeSnapshot(reportPath, JSON.stringify(r, null, 1));
+      if (archive) appendFileSync(join(outDir, 'progress.ndjson'), JSON.stringify({ at: new Date().toISOString(), ...s, chapter: r?.route?.chapter }) + '\n');
+      takeBackup();
+    }
     if (!reloaded && mins >= reloadAt) { reloaded = true; log('reloading the page on request (--reload-at)'); try { ab(['reload']); } catch { /* next poll re-injects */ } continue; }
     if (s.done) break;
     if (mins >= maxMin) { ev(`window.__pb.halt(${JSON.stringify(`time limit reached (--max-minutes ${maxMin})`)})`); await sleep(500); break; }
@@ -241,7 +325,18 @@ async function main() {
   const r = evJson('window.__pb.report()');
   if (!r || !r.v) throw new Error('could not read the final report' + (last ? '; last status: ' + JSON.stringify(last) : ''));
   r.finishedAt = new Date().toISOString();
-  writeFileSync(reportPath, JSON.stringify(r, null, 1));
+  takeBackup();
+  if (archive && r.outcome.result === 'complete') {
+    // The last kill in a --through-level run can beat the game's six-second
+    // autosave. Let the real sheet catch up before closing the browser.
+    const label = 'level-' + String(r.outcome.level).padStart(2, '0');
+    for (let i = 0; i < 12 && !snapshotLabels(backup).includes(label); i++) {
+      await sleep(1000);
+      takeBackup();
+    }
+    if (!snapshotLabels(backup).includes(label)) log('Warning: final save has not reached ' + label);
+  }
+  writeSnapshot(reportPath, JSON.stringify(r, null, 1));
   const text = summary(r);
   writeFileSync(summaryPath, text + '\n');
   console.log('\n' + text + '\n');

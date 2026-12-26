@@ -3,8 +3,8 @@ import type { HumanLook } from './types';
 /** The player: test-yard technician-adventurer. */
 export const HERO_LOOK: HumanLook = {
   kind: 'hero',
-  skin: 0xe9b48e, hair: 0x483223, hairStyle: 'short', eyes: 0x594333,
-  top: 0x424f60, bottom: 0x443f39, accent: 0x894c39, boots: 0x544235,
+  skin: 0xdba17a, hair: 0x503427, hairStyle: 'short', eyes: 0x3f6661,
+  top: 0x354d61, bottom: 0x423a34, accent: 0xb24a2e, boots: 0x544235,
   hat: 'none',
   extra: ['scarf', 'toolbelt'],
   height: 1, build: 1,
@@ -18,15 +18,49 @@ const HAIR = { black: 0x25201e, brown: 0x4a3122, auburn: 0x7a3b1e, blond: 0xd9b2
  * outfit, kit, frame and (optionally) face proportions; fit.ts turns it into a worn model.
  */
 export const TOWN_LOOKS: Record<string, HumanLook> = {
-  // Marshal: yard marshal, runs the gate and the first quest chain
-  quest1: { kind: 'townsfolk', skinStudy: 'deepLines', shape: 'long', age: 'elder', skin: 0xbc997e, hair: 0x544942, hairStyle: 'short', top: 0x4b5350, top2: 0x353c3c, cloth2: 0xd0c6ae, bottom: 0x403e39, accent: 0xa37848, boots: 0x48382c, eyes: 0x4a3524, hat: 'hardhat', head: 0.83, outfit: 'vest', sleeves: 'long', face: { smile: 0.1, eye: 1.1, lidDrop: 0.105, jawL: 1.035, nose: 1.03, noseL: 1.03, browTilt: 0.02, browThick: 0.80 }, extra: ['toolbelt'], height: 1.04, build: 1.03 },
-  // Surveyor: maps the bands
-  quest2: { kind: 'townsfolk', skinStudy: 'fineLines', shape: 'heart', age: 'adult', skin: SKIN.fair, hair: HAIR.auburn, hairStyle: 'bun', top: 0xd9c19a, bottom: 0x6e4a2a, accent: 0x46696a, boots: 0x4a3626, hat: 'strawhat', outfit: 'vest', sleeves: 'long', extra: ['glasses', 'toolbelt'], height: 0.97, build: 0.9 },
-  // Warden-Captain: veteran of the east half
-  quest3: { kind: 'townsfolk', skinStudy: 'deepLines', shape: 'long', age: 'elder', skin: SKIN.tan, hair: HAIR.grey, hairStyle: 'short', top: 0x4b535e, bottom: 0x2b3038, accent: 0xb5311f, boots: 0x231f1e, hat: 'bandana', sleeves: 'long', extra: ['cape', 'beard', 'pauldron'], face: { smile: -0.6, browTilt: 0.14, browThick: 1.3 }, height: 1.08, build: 1.18 },
-  tinker: { kind: 'townsfolk', skinStudy: 'clear', shape: 'heart', age: 'young', skin: SKIN.pale, hair: HAIR.teal, hairStyle: 'mohawk', top: 0x8a939e, bottom: 0x3b424c, accent: 0xb29360, boots: 0x33302e, hat: 'weldmask', outfit: 'overalls', extra: ['glasses', 'toolbelt'], height: 0.94, build: 0.86 },
-  weapons: { kind: 'townsfolk', skinStudy: 'weathered', shape: 'square', age: 'adult', skin: SKIN.deep, hair: HAIR.black, hairStyle: 'bald', top: 0x9a4a2a, bottom: 0x3a3330, accent: 0xa87546, boots: 0x231f1e, hat: 'none', extra: ['beard', 'apron'], height: 1.1, build: 1.25 },
-  stable: { kind: 'townsfolk', skinStudy: 'clear', shape: 'oval', age: 'young', skin: SKIN.tan, hair: HAIR.blond, hairStyle: 'braid', outfit: 'vest', top: 0x7b9a5a, bottom: 0x6e4a2a, accent: 0x955647, boots: 0x4a3626, hat: 'strawhat', extra: ['scarf'], height: 0.98, build: 0.95 },
+  quest1: {
+    kind: 'townsfolk', lead: 'odell', skinStudy: 'deepLines', shape: 'long', age: 'elder',
+    skin: 0xc19877, hair: 0x73614f, hairStyle: 'short', eyes: 0x8a5525,
+    top: 0x546663, top2: 0x34484b, cloth2: 0xc9b38a, bottom: 0x403e39, accent: 0xb58243, boots: 0x48382c,
+    hat: 'felt', outfit: 'vest', sleeves: 'long', extra: ['toolbelt', 'mantle'],
+    head: .81, height: 1.04, build: 1.03,
+    face: { smile: .065, eye: 1, lidDrop: .038, jawW: .98, jawL: 1.15, nose: 1.16, noseL: 1.06, browTilt: .07, browRest: -.12, browThick: .91, mouthW: 1.1 },
+  },
+  quest2: {
+    kind: 'townsfolk', lead: 'ines', skinStudy: 'fineLines', shape: 'heart', age: 'adult',
+    skin: 0xd9a277, hair: HAIR.auburn, hairStyle: 'bun', eyes: 0x456052,
+    top: 0xd6c19b, top2: 0x714830, cloth2: 0x315c62, bottom: 0x473832, accent: 0xa26032, boots: 0x4a3626,
+    hat: 'none', outfit: 'vest', sleeves: 'long', extra: ['glasses', 'toolbelt'], height: .98, build: .91,
+    face: { jawW: .86, jawL: 1.07, cheek: 1.065, nose: .89, noseL: 1.14, eyeTilt: .09, lidDrop: .075, browTilt: .13, browY: .002, mouthW: .91, smile: -.04 },
+  },
+  quest3: {
+    kind: 'townsfolk', lead: 'brask', skinStudy: 'deepLines', shape: 'square', age: 'elder',
+    skin: SKIN.tan, hair: HAIR.grey, hairStyle: 'short', eyes: 0x465458,
+    top: 0x414f64, bottom: 0x2b3038, accent: 0x8c3027, boots: 0x231f1e, hat: 'bandana', sleeves: 'long',
+    extra: ['cape', 'moustache', 'pauldron', 'bracers'], height: 1.09, build: 1.16,
+    face: { smile: -.41, browTilt: .18, browThick: 1.25, lidDrop: .125, jawW: 1.19, jawL: 1.09, chin: 1.12, cheek: .91, nose: 1.08, noseL: 1.18, mouthW: 1.19 },
+  },
+  tinker: {
+    kind: 'townsfolk', lead: 'pim', skinStudy: 'clear', shape: 'round', age: 'young',
+    skin: 0xe8b193, hair: 0x285250, hairStyle: 'mohawk', eyes: 0x876135,
+    top: 0xcf8748, top2: 0x804839, bottom: 0x344457, accent: 0xb6864f, boots: 0x33302e,
+    hat: 'weldmask', outfit: 'overalls', extra: ['toolbelt','kneepads'], head: .82, height: .92, build: .9,
+    face: { smile: .48, jawW: 1.04, jawL: .84, cheek: 1.12, nose: .85, noseL: .95, browTilt: -.08, browY: .003, lidDrop: .012, mouthW: 1.04 },
+  },
+  weapons: {
+    kind: 'townsfolk', lead: 'voss', skinStudy: 'weathered', shape: 'square', age: 'adult',
+    skin: 0x91593c, hair: 0x2c201c, hairStyle: 'bald', eyes: 0x865832,
+    top: 0x9e4f32, bottom: 0x3a3330, accent: 0xa87546, boots: 0x231f1e,
+    hat: 'none', extra: ['beard', 'apron', 'bracers'], height: 1.1, build: 1.25,
+    face: { jawW: 1.12, jawL: .98, cheek: 1.045, nose: 1.19, noseL: .86, lidDrop: .075, smile: .26, browTilt: .05, mouthW: 1.18 },
+  },
+  stable: {
+    kind: 'townsfolk', lead: 'wren', skinStudy: 'clear', shape: 'heart', age: 'young',
+    skin: 0xc78b62, hair: 0x9e6735, hairStyle: 'braid', eyes: 0x617147,
+    top: 0x879654, cloth2: 0x755137, bottom: 0x544134, accent: 0xbd5035, boots: 0x4a3626,
+    outfit: 'vest', hat: 'strawhat', extra: ['scarf'], height: 1, build: .95,
+    face: { cheek: 1.04, jawW: .87, jawL: .96, nose: .89, noseL: 1.06, eyeTilt: -.06, lidDrop: .053, smile: .57, mouthW: 1.13 },
+  },
   folk1: { kind: 'townsfolk', skinStudy: 'fineLines', shape: 'round', age: 'adult', skin: SKIN.fair, hair: HAIR.auburn, hairStyle: 'bun', top: 0xe3d2b8, top2: 0x43505a, bottom: 0x4e3e34, accent: 0x9f775c, boots: 0x44352c, hat: 'none', outfit: 'vest', sleeves: 'long', extra: ['apron'], height: 1.0, build: 1.05 },
   folk2: { kind: 'townsfolk', skinStudy: 'deepLines', shape: 'round', age: 'elder', skin: SKIN.brown, hair: 0x82796d, hairStyle: 'short', top: 0x696c61, bottom: 0x52483e, accent: 0x766550, boots: 0x4a3626, hat: 'cap', sleeves: 'long', extra: ['beard', 'toolbelt'], height: 0.95, build: 0.92 },
   folk3: { kind: 'townsfolk', shape: 'long', age: 'young', skin: SKIN.pale, hair: HAIR.red, hairStyle: 'long', top: 0x5b6470, bottom: 0x383e47, accent: 0x738889, boots: 0x2a2624, hat: 'none', sleeves: 'long', extra: ['scarf', 'glasses'], height: 0.99, build: 0.88 },

@@ -25,11 +25,15 @@ export async function launch(): Promise<void> {
       for (const k of await caches.keys()) if (k.startsWith('cratefall')) await caches.delete(k);
       return;
     }
-    const sw = navigator.serviceWorker, had = !!sw.controller;
-    if (had) loadstats.offline = 'ready';
-    // a newer deploy took over (it can happen while the game is still loading): this page keeps
-    // running on its own deploy until the player restarts
-    sw.addEventListener('controllerchange', () => { if (had) notice(); });
+    const sw = navigator.serviceWorker;
+    let controlled = !!sw.controller;
+    if (controlled) loadstats.offline = 'ready';
+    // A first install claims the network page. Only a subsequent takeover is an update.
+    sw.addEventListener('controllerchange', () => {
+      if (!sw.controller) return;
+      if (controlled) notice();
+      controlled = true;
+    });
   } catch { /* storage blocked: play online */ }
 }
 

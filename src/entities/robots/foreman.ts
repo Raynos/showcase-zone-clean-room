@@ -131,10 +131,21 @@ export function makeForeman(look: RobotLook): RobotRig {
     } else if (a === 'stun') {
       tg.lean = 0.18 + Math.sin(tm * 2.4) * 0.1; tg.roll = Math.cos(tm * 2.4) * 0.09; tg.hp = 0.25 + Math.sin(tm * 3.8) * 0.15; tg.hyaw = Math.cos(tm * 3.8) * 0.5; tg.aR = -0.1; tg.eR = -0.15; tg.aL = 0.2; tg.hy = -0.06; tg.bsp = 0.6; tg.eL = 0.3; tg.jaw = 0.18 + Math.sin(tm * 5) * 0.06;
     } else if (a === 'death') {
-      const k = ss(0, 0.3, t), f = bounceOut(ss(0.3, 0.8, t));
-      tg.fall = f; tg.lean = 0.25 * k; tg.hy = -0.1 * k; tg.aR = -0.3 - 1.6 * ss(0.3, 0.75, t); tg.eR = -0.2; tg.sR = 0.9 * ss(0.3, 0.8, t); tg.aL = 0.3 * k - 1.9 * ss(0.3, 0.8, t); tg.sL = 0.8 * ss(0.35, 0.85, t);
-      tg.hp = 0.5 * k; tg.hyaw = 0.7 * ss(0.5, 1, t); tg.lL = 0.25 * k; tg.lR = 0.1 * k; tg.bsp = 14 * (1 - t);
-      tg.kL = 0.5 * k; tg.kR = 0.25 * k; tg.eL = 0.4 * k; tg.jaw = 0.3 * k;
+      // Brace on the spanner. The knees give first, the clock swings
+      // over the stopped tool and the whistle drops a beat later.
+      const seatTool = ss(.02,.38,t);
+      const fold = bounceOut(ss(.24,.84,t));
+      const nod = ss(.54,.88,t);
+      tg.fall = bump(t,0,.21,.61);
+      tg.hy = -.10*seatTool-.39*fold; tg.hz = -.18*fold;
+      tg.twist = -.22*fold; tg.lean = .20*seatTool+.82*fold;
+      tg.aR = -.68*seatTool-.57*fold; tg.eR = -.83+.64*fold;
+      tg.sR = .24+.32*fold; tg.yR = -.27; tg.wr = -.11;
+      tg.plant = seatTool; tg.wrist = .54;
+      tg.aL = -.24-.71*fold; tg.sL = .18+.25*fold; tg.eL = -.39*fold;
+      tg.hp = -.28*fold+.67*nod; tg.hyaw = .36*nod;
+      tg.lL = -.41*fold; tg.lR = .16*fold;
+      tg.bsp = 15*(1-t)**2; tg.jaw = .53*nod;
     } else if (a === 'spawn') {
       const u = easeOutBack(t);
       tg.sink = 3.3 * (1 - u); tg.lean = 0.4 * (1 - u); tg.hp = 0.5 * (1 - t); tg.aL = -0.8 * (1 - t); tg.bsp = 20 * (1 - t) + 3; tg.hyaw = 0;
@@ -147,15 +158,18 @@ export function makeForeman(look: RobotLook): RobotRig {
     b.deadlineHand.rotation.z = (1 - 2 * (pose.deadline ?? 0)) * 132 * Math.PI / 180;
     b.overtimeFlag.rotation.x = pose.overtime ? Math.PI : 0;
     const c = rig.blend(tg, dt, loading || striking ? 32 : 14);
-    all.rotation.x = c.fall * 1.5;
-    all.position.y = -c.sink + c.fall * 0.45;
-    hips.position.set(0, HIP + c.hy, c.hz);
+    const hit = rig.impact;
+    hit.tip(all,c.fall*.19);
+    // The board slaps shut on a glance. A heavier hit folds the hips
+    // under the tool while the helmet and whistle whip forward.
+    all.position.y = -c.sink;
+    hips.position.set(0,HIP+c.hy-.12*hit.compress,c.hz);
     hips.rotation.z = c.roll;
-    torso.rotation.set(c.lean, c.twist, 0);
-    head.rotation.set(c.hp, c.hyaw, 0);
+    torso.rotation.set(c.lean-.12*hit.spring,c.twist+.21*hit.snap,-.13*hit.snap);
+    head.rotation.set(c.hp+.38*hit.compress,c.hyaw-.29*hit.snap,-.14*hit.snap);
     armR.rotation.set(c.aR, c.yR, -c.sR); foreR.rotation.set(c.eR, 0, c.wr);
-    armL.rotation.set(c.aL, 0, c.sL); foreL.rotation.x = c.eL;
-    if (a === 'death' || a === 'spawn') {
+    armL.rotation.set(c.aL, 0, c.sL); foreL.rotation.x = c.eL-.68*Math.abs(hit.snap);
+    if (a === 'spawn') {
       const comp = Math.asin(Math.max(-0.6, Math.min(0.6, c.hz / HIP)));
       legL.rotation.x = -c.lL + comp; legR.rotation.x = -c.lR + comp;
       legL.position.y = c.liftL - c.hy + legGround(HIP, 0.42, -c.lL + comp); legR.position.y = c.liftR - c.hy + legGround(HIP, 0.42, -c.lR + comp);
@@ -166,7 +180,7 @@ export function makeForeman(look: RobotLook): RobotRig {
       setFeet(c.lL,c.lR,c.liftL,c.liftR);
       setWrist(c.wrist, Math.max(c.plant, seat));
     }
-    jaw.rotation.x = Math.max(0, c.jaw);
+    jaw.rotation.x = Math.max(0,c.jaw+.39*hit.spring);
     bSpin += c.bsp * dt; beacon.rotation.y = bSpin;
     const bl = Math.max(0, c.blast);
     const pulse = (tm * 3.2) % 1;

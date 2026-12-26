@@ -182,6 +182,13 @@ def skeleton(m):
     m.bone('jaw', 'head', hc(H.JAW_PIVOT))
     m.bone('nose', 'head', hc(H.NOSE_PIVOT))
     m.bone('cheek', 'head', hc(H.CHEEK_PIVOT))
+    if m.name in ('rook', 'folk'):
+        # Move the chin below the lip without opening the mouth. The alae
+        # broaden independently of the bridge, including in profile.
+        m.bone('chin', 'jaw', (0, -.077, .105))
+        m.bone('ala', 'head', hc((0, -.056, .136)))
+        m.bone('upperLip', 'head', hc((0, H.Y_MOUTH, .14)))
+        m.bone('lowerLip', 'jaw', (0, H.Y_MOUTH-H.JAW_PIVOT[1], .14))
     for s, k in SIDES:
         m.bone('armU_' + s, 'chest', (k * SK['shX'], SK['shY'], 0))
         m.bone('armF_' + s, 'armU_' + s, (0, -SK['upper'], 0))
@@ -458,11 +465,29 @@ def _tube(m, pts, weights, seg, squash=1.0):
     return rng
 
 
+def digit_pad(m, bone, k, joint, direction, length, radius, nail):
+    """A curved nail or raised hide pad seated on the back of a phalanx."""
+    outer = k * np.cross((0., 1., 0.), direction)
+    outer /= np.linalg.norm(outer)
+    across = np.cross(direction, outer)
+    if nail:
+        skin(m, 1.8).mat(rough=.36)
+    else:
+        leather(m, 'leather', 1.8)
+    rows = []
+    for t, width, height in ((.19,.32,.97),(.33,.63,1.09),(.71,.64,.98),(.87,.48,.81)):
+        c = joint + direction * (t * length)
+        rows.append([tuple(c + radius * (outer * (height-.42*u*u) + across * u*width))
+                     for u in (-1, 0, 1)])
+    ids = m.mesh(sum(rows, []), [(i,i+1,i+4,i+3) for i in (0,1,3,4,6,7)], recalc=False)
+    for i in ids: m.weights[i] = [(bone, 1.)]
+
+
 def hands(m, slot='skin', texel=1.25, seg=6):
     """
     Real hands in the hand frame (+Z knuckles, +Y thumb, the back of the hand toward +k X): a palm
     with a heel and a thumb muscle, four round fingers of three joints with knuckles, and a thumb.
-    Fingers curl on fingA / fingB / fingC, the thumb on thumb; far away the fingers are one mitt.
+    Rook and the cast have a separate index and little finger. The far mitt stays rigid.
     """
     a0, a1, a2 = FING_REST
     for s, k in SIDES:
@@ -477,9 +502,15 @@ def hands(m, slot='skin', texel=1.25, seg=6):
         # palm: wrist, heel, the broad middle, the knuckle line
         P = [(-0.008, 0.012, 0.022, 0.0, 0.010), (0.004, 0.0155, 0.030, 0.002, 0.013), (0.026, 0.018, 0.041, 0.004, 0.017),
              (0.054, 0.0175, 0.0465, 0.001, 0.019), (0.076, 0.0165, 0.047, 0.0, 0.02), (0.088, 0.0145, 0.046, 0.0, 0.02), (0.096, 0.008, 0.041, 0.0, 0.02)]
+        if m.name in ('rook', 'folk'):
+            # A continuous heel inside the cuff even at full wrist extension.
+            P[:2] = [(-.024,.022,.027,.002,.004),(-.005,.023,.034,.002,.010),(.012,.020,.038,.002,.014)]
         m.loft([ell_xy(z, rx, ry, cy=cy, cx=k * cx, seg=10, p=2.35) for z, rx, ry, cy, cx in P])
         # thumb muscle, and the pad under the roots of the fingers (an opening hand shows no gap there)
-        m.sphere(0.0225, 6, 4, at=(k * 0.007, 0.033, 0.03), scale=(0.85, 1.0, 1.4))
+        if m.name in ('rook', 'folk'):
+            m.sphere(0.0225, 8, 5, at=(k * 0.007, 0.031, 0.032), scale=(.97, 1.07, 1.53))
+        else:
+            m.sphere(0.0225, 6, 4, at=(k * 0.007, 0.033, 0.03), scale=(0.85, 1.0, 1.4))
         m.sphere(0.0125, 6, 4, at=(k * 0.0125, 0.001, 0.0845), scale=(0.95, 3.5, 1.25))
         # far away the hand is a mitt: palm and fingers, a box each
         m.box(0.032, 0.088, 0.1, at=(k * 0.019, 0.004, 0.044), bevel=0, lod=2)
@@ -489,10 +520,20 @@ def hands(m, slot='skin', texel=1.25, seg=6):
         m.pop()
         d1, d2, d3 = (np.asarray(finger_dir(k, a)) for a in (a0, a0 + a1, a0 + a1 + a2))
         z0 = np.array([0.0, 0.0, 1.0])
-        for y, L1, L2, L3, r, back in FINGERS:
+        detailed = m.name in ('rook', 'folk')
+        for i, (y, L1, L2, L3, r, back) in enumerate(FINGERS):
             K = np.array([k * 0.02, y, 0.088 - back]) * HAND
             r *= HAND; L1 *= HAND; L2 *= HAND; L3 *= HAND
             J1 = K + d1 * L1; J2 = J1 + d2 * L2
+            chain = ('idx', 'fing', 'fing', 'little')[i] if detailed else 'fing'
+            A, Bn, C = (chain + j + '_' + s for j in 'ABC')
+            if chain != 'fing':
+                # The first-person index already has these pivots.
+                m.bone(A, H_, knuckle(k) if i == 0 else tuple(K))
+                m.bone(Bn, A, tuple(d1 * L1))
+                m.bone(C, Bn, tuple(d2 * L2))
+                m.bake_groups[0 if s == 'L' else 1].extend((A, Bn, C))
+                m.on(H_)
             e = 0.005 * HAND
             # two rings at each joint, so a bent knuckle stays round instead of pinching
             pts = [(K - z0 * 0.02 * HAND, z0, r * 0.98, [(H_, 1.0)]),
@@ -503,6 +544,10 @@ def hands(m, slot='skin', texel=1.25, seg=6):
                    (J2 + d3 * L3 * 0.62, d3, r * 0.88, [(C, 1.0)]), (J2 + d3 * L3 * 0.96, d3, r * 0.62, [(C, 1.0)]), (J2 + d3 * L3 * 1.06, d3, r * 0.25, [(C, 1.0)])]
             brush(1)
             _tube(m, [q[:3] for q in pts], [q[3] for q in pts], seg)
+            if detailed:
+                digit_pad(m, C, k, J2, d3, L3, r, slot == 'skin')
+                if slot == 'glove':
+                    digit_pad(m, A, k, K, d1, L1, r*1.13, False)
         # thumb: out of the muscle, forward and across the palm
         T = np.array([k * 0.004, 0.04, 0.03]) * HAND
         from lib.kit import rot_xyz
@@ -516,6 +561,8 @@ def hands(m, slot='skin', texel=1.25, seg=6):
         Tn = 'thumb_' + s
         brush(1)
         _tube(m, pts, [[(H_, 0.5), (Tn, 0.5)]] + [[(Tn, 1.0)]] * 5, seg)
+        if detailed:
+            digit_pad(m, Tn, k, J, t2, .03 * HAND, r, slot == 'skin')
         m.mat(lod=0)
         m.on(H_)
 
@@ -555,13 +602,13 @@ def boots(m, slot='boots', cuff=('fixed', 0x8b939d), toe=None, welt=None, seg=10
             else: m.steel(slot=toe[0], texel=texel)
             R = [(0.125, 0.079, 0.036, -0.047), (0.135, 0.086, 0.046, -0.044), (0.2, 0.077, 0.041, -0.05), (0.244, 0.036, 0.024, -0.058)]
             m.loft([ell_xy(z, rx, ry, cy=cy, seg=seg, p=2.4, flat=fl) for z, rx, ry, cy in R], close_start=False)
-        if m.name == 'rook':
+        if m.name == 'rook' or (m.name == 'folk' and lod == 1):
             # Stacked leather follows the last around the toe and narrows at the instep.
             outline = [(-.050,-.096),(-.072,-.056),(-.069,.018),(-.057,.073),
                        (-.075,.135),(-.073,.183),(-.050,.222),(-.021,.240),
                        (.021,.243),(.052,.223),(.076,.182),(.077,.135),
                        (.061,.071),(.068,.018),(.071,-.056),(.050,-.096)]
-            sole_y = -SK['ankle']
+            sole_y = -SK['ankle'] - (.005 if m.name == 'folk' else 0)
             for colour, lo, hi, spread in [(0x302b28,.006,.021,1.02),(0x534539,.021,.033,1.04)]:
                 m.fixed(colour,surf='leather',rough=.90,texel=1.1)
                 m.loft([[(x*spread,sole_y+y,z) for x,z in outline] for y in (lo,hi)])
@@ -631,7 +678,7 @@ def head(m, texel=2.4, ears=True, lod=0):
     anatomy.build(m, sys.modules[__name__], texel, lod)
     # A dark oral cavity sits behind the weighted lips during speech.
     m.on('head')
-    m.fixed(0x372523,surf='flat',rough=0.96,texel=0.8,lod=lod)
+    m.fixed(0x622f32 if m.name in ('rook', 'folk') else 0x372523,surf='flat',rough=0.96,texel=0.8,lod=lod)
     m.sphere(0.032,12,8,at=(0,HC+H.Y_MOUTH-0.007,0.128),scale=(1.3,0.46,0.39))
     if lod!=2: anatomy.teeth(m,sys.modules[__name__])
     m.on('head')

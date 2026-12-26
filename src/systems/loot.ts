@@ -33,6 +33,7 @@ export class Loot {
   }
   private push(pos: { x: number; y: number; z: number }, kind: 'scrip' | 'item', id: string, n: number, color: number, power: number, marker?: 'strongbox') {
     if (this.orbs.length >= MAX) {
+      if (!n) return;
       // too many on the ground: just bank it
       if (kind === 'scrip') this.game.state.addScrip(n); else this.game.state.addItem(id, n);
       return;
@@ -55,6 +56,12 @@ export class Loot {
     const def = ITEMS[id];
     if (!def) return;
     this.push(pos, 'item', id, n, parseInt(RARITY_COLOR[def.rarity].slice(1), 16), power, marker);
+  }
+  /** The strongbox manifest is already in the save. Show its contents with
+   * the same rolling, settling and pickup animation, with no second payout. */
+  showDelivery(pos: THREE.Vector3, ids: string[], power: number) {
+    for (let i = 0; i < 6; i++) this.push(pos, 'scrip', '', 0, 0xffc83a, power);
+    for (const id of ids) this.item(pos, id, 0, power, 'strongbox');
   }
   update(dt: number) {
     const g = this.game, p = g.player.pos;
@@ -86,8 +93,8 @@ export class Loot {
       }
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt;
       if (magnet && d < 0.9) {
-        if (o.kind === 'scrip') g.state.addScrip(o.n);
-        else {
+        if (o.kind === 'scrip' && o.n) g.state.addScrip(o.n);
+        else if (o.n) {
           o.n -= g.state.addItem(o.id, o.n);
           if (o.n > 0) { o.t = -3; o.vy = 5; this.orbs[w++] = o; continue; }
         }
@@ -96,7 +103,7 @@ export class Loot {
         if (this.chime <= 0) { this.chime = 0.05; this.chain = Math.min(10, this.chain + 1); g.sfx(o.kind === 'scrip' ? 'coin' : 'pickup', { pitch: 1 + this.chain * 0.05 }); }
         continue;
       }
-      if (o.t > 90) { if (o.kind === 'scrip') g.state.addScrip(o.n); continue; }
+      if (o.t > 90) { if (o.kind === 'scrip' && o.n) g.state.addScrip(o.n); continue; }
       if (o.kind === 'item') {
         if (magnet) g.fx.tail(o, o, o.color, 'loot');
         else if (o.settled) {

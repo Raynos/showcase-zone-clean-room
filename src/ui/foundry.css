@@ -1,0 +1,192 @@
+/* Brasswick's clock, workshop signs and the surveyor's instruments. */
+.s-mini > .mini::before {
+  content: ""; position: absolute; inset: -5.2%; pointer-events: none;
+  background: url("./survey-rim.svg") center / contain no-repeat;
+}
+.mini .north {
+  top: -6px; width: 16px; height: 14px; line-height: 14px;
+  background: linear-gradient(140deg,#39463d,#151c19); border-radius: 5px 5px 2px 2px;
+  box-shadow: 0 0 0 1px #ddbd7e, 0 0 0 2px #342718, inset 0 1px #fff2b23b;
+}
+.s-mini.k-big .north { top: -7px; width: 22px; height: 18px; line-height: 18px; }
+.s-mini.k-big .mini .zinfo { top: calc(100% + 10px); font-size: 12px; letter-spacing: .075em; color: #fff2d2; }
+.mini .clock { font-variant-numeric: tabular-nums; color: #ffe1a3; letter-spacing: .035em; }
+/* An event reserves the width of its inscription for plate placement.
+   Reserving the empty part of the column can push an NPC off their mark. */
+#ui[data-form=desktop] .s-tracker > .lz-evcard { max-width: 100%; align-self: flex-start; }
+#ui[data-form=desktop] .s-tracker[data-h=r] > .lz-evcard { align-self: flex-end; }
+#ui[data-form=desktop] .lz-ev-s { color: #f7dfb9; }
+@media (min-width: 1200px) and (min-height: 700px) {
+  .s-mini.k-big .mini, .s-mini.k-big .mini canvas { width: 144px; }
+  .s-mini.k-big .mini canvas { height: 144px; }
+}
+
+/* A hanging clock pennant leaves the actual tower and street open.
+   The initial place card has its own anchor until the quest column fills. */
+#ui .s-banner.k-arrival {
+  --crest: 27px; --place: 19px; --region: 10px;
+  --title-ink: 0 1px 2px #211600, 0 0 5px #090901ec;
+}
+#ui[data-form=desktop] .s-banner.k-arrival { --crest: 40px; --place: 30px; --region: 13px; }
+#ui:not([data-form=desktop]) .s-fps:has(#perf.mini:not(.off)) ~ .s-banner.k-arrival { translate: 0 25px; }
+#ui .s-banner.k-arrival .note.brief.zone {
+  display: grid; grid-template-columns: var(--crest) 1fr; align-items: center;
+  gap: 0 6px; padding: 3px 0 4px; border: 0; text-align: left;
+  background: linear-gradient(90deg,#111a1700,#15211dda 21%,#191b13b8 77%,#211c1200);
+}
+#ui .s-banner.k-arrival .note.brief.zone::before {
+  position: static; grid-row: 1 / 3; z-index: auto;
+  width: var(--crest); height: calc(var(--crest) * 1.39);
+  background: url("./bell-crest.svg") center / contain no-repeat;
+  filter: drop-shadow(0 2px 1px #140e09b3);
+}
+#ui .s-banner.k-arrival .note.zone .n-t {
+  font: bold var(--place)/1.1 var(--font-display); color: #fff2cb; letter-spacing: .02em;
+  text-transform: none; text-shadow: var(--title-ink); max-width: none; overflow: visible;
+}
+#ui .s-banner.k-arrival .note.zone .n-s {
+  margin-top: 1px; font: 700 var(--region)/1.3 var(--font); color: #f7d995;
+  text-transform: uppercase; text-shadow: var(--title-ink); letter-spacing: .115em;
+}
+
+/* The quest ticket echoes a clipped brass cartouche on the guild signs.
+   Its measured caption and the exclamation pin can move independently. */
+.plate.npc:not(.lead) .pn { letter-spacing: .03em; color: #c7f9d8; }
+.plate.npc .pt { color: #ffe0a1; letter-spacing: .095em; }
+.plate.npc.lead .pn {
+  padding: 4px 10px; text-shadow: 0 1px 2px #0e0b07;
+  font: bold 13px/1.2 var(--font-display); letter-spacing: .005em; color: #fff1c9;
+  background: linear-gradient(112deg,#2e3129ec,#141e1bf2 48%,#272721e0);
+  box-shadow: inset 0 1px #fae4adab, inset 0 -1px #bf8c4d;
+  clip-path: polygon(0 5px,5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px));
+}
+.plate.npc.lead .plate-distance {
+  display: inline-block; margin-left: 3px; padding-left: 6px;
+  border-left: 1px solid #ebcc845e; font: 800 12.5px/1 var(--font);
+  color: #ffd890; font-variant-numeric: tabular-nums; letter-spacing: .015em;
+}
+.plate.npc .mark:is(.y,.t)::before {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #ffedbe6b, inset 0 0 0 1px #fff4c9, inset 0 0 0 2px #66431645;
+}
+.plate.npc .mark.y::before { background: linear-gradient(135deg,#fff9ce,#fcce6e 52%,#dd9238); }
+
+/* Keep the prompt's hit box independent of its inset lip. */
+#ui .ibtn {
+  padding: 0 14px 0 8px; gap: 9px; border-radius: 8px;
+  background: linear-gradient(160deg,#354339f7,#1a241ff5 70%);
+  box-shadow: inset 0 0 0 1px #a2b8a9, inset 0 0 0 3px #12231a, inset 0 0 0 4px #74897888, 0 2px 6px #0a0b0875;
+  color: #fff4d7; text-shadow: 0 1px 2px #181309; text-transform: none;
+  font: bold 14.5px/1.18 var(--font-display); letter-spacing: .005em;
+}
+#ui .ibtn.on.objective {
+  background: linear-gradient(150deg,#47412ff7,#2b2a1ff9 56%,#251e12f7);
+  box-shadow: inset 0 0 0 1px #f0cb85, inset 0 0 0 3px #372f1e, inset 0 0 0 4px #a6844d99, 0 2px 8px #1d100872;
+}
+#ui .ibtn .ii {
+  flex: none; width: 29px; height: 29px; place-items: center; border-radius: 50%;
+  color: #c1eddb; background: #131d18a6; box-shadow: inset 0 0 0 1px #adcdb666;
+}
+#ui .ibtn .ii svg { width: 17px; height: 17px; }
+#ui .ibtn.objective .ii { color: #302412; background: linear-gradient(135deg,#f8e5ac,#d0a869); box-shadow: inset 0 0 0 1px #fff1c4a6; }
+#ui .ibtn.on.down { background: #3d5b4d; box-shadow: inset 0 0 0 2px #d7e9ce; }
+#ui[data-form=desktop] .ibtn { padding-right: 10px; font-size: 16px; min-height: 46px; }
+#ui .ibtn small { min-width: 21px; padding: 3px 6px; border-radius: 4px; font: 800 13px/1 var(--font); color: #251f13; text-shadow: none; background: linear-gradient(#fff0c9,#d2b17d); box-shadow: 0 2px #886948; }
+#ui:not([data-form=desktop]) .ibtn { font-size: 14px; padding-right: 11px; gap: 8px; }
+#ui:not([data-form=desktop]) .ibtn .il { text-wrap: balance; }
+@media (max-width: 385px) {
+  #ui[data-form=portrait] .ibtn { font-size: 13px; padding: 0 9px 0 7px; gap: 6px; }
+}
+#ui[data-form=landscape] .ibtn { max-width: min(37vw,252px); }
+.s-prompt { z-index: 2; }
+
+/* Desktop. Key faces sit below their symbols, free of the item count
+   and the seconds in a cooling skill. */
+.hb-g {
+  position: relative; gap: 4px; padding: 6px; border-radius: 6px;
+  background: linear-gradient(135deg,#34352df5,#131b18fa 50%,#2b2c22ed);
+  box-shadow: inset 0 0 0 1px #d7ba80ae, inset 0 0 0 3px #161a14, inset 0 0 0 4px #90764c7a, 0 2px 6px #0a0b087d;
+}
+.hb-g::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  --rivet: radial-gradient(circle, #dbbf81 1px, #413321 1.5px, transparent 2px);
+  background: var(--rivet) left top, var(--rivet) left bottom, var(--rivet) right top, var(--rivet) right bottom;
+  background-size: 7px 7px; background-repeat: no-repeat;
+}
+#ui .abtn.in-bar { border-radius: 4px; }
+.abtn.in-bar .face { background: linear-gradient(165deg,#414339,#202621 80%); }
+.abtn.in-bar.atk .face { background: linear-gradient(155deg,#735632,#362913); }
+.abtn.in-bar.sk .face { background: linear-gradient(155deg,#304643,#182622); }
+.abtn.in-bar .ico, .abtn.in-bar .cdt { translate: 0 -7px; }
+.abtn.in-bar .key,
+.abtn.in-bar.atk .key {
+  top: auto; bottom: 2px; left: 50%; translate: -50% 0;
+  padding: 0 4px; min-width: 18px; height: 14px;
+  font: 750 11.5px/14px system-ui,sans-serif; letter-spacing: .01em; text-align: center;
+  color: #271d0e; text-shadow: none; white-space: nowrap;
+  background: linear-gradient(#f6e6c0,#d5bd91); border-radius: 3px;
+  box-shadow: 0 1px #9e8153, 0 2px 3px #12110e70;
+}
+.abtn.in-bar.atk .key { background: linear-gradient(#fff2c8,#efbd67); }
+.abtn.in-bar .key:empty { display: none; }
+.abtn.in-bar .cnt:not(:empty) { top: 2px; bottom: auto; right: 2px; padding: 1px 3px; font-size: 12px; background: #141b17db; }
+.abtn.in-bar .cnt small { font-size: 10px; }
+#ui .micro {
+  gap: 2px; border-radius: 5px; background: linear-gradient(150deg,#38382dec,#171c18e8);
+  box-shadow: 0 0 0 1px #d4b78096, 0 0 0 3px #151913bf, 0 3px 6px #0b0d098c;
+}
+#ui .micro .mbtn { color: #fff2d7; background: none; box-shadow: none; }
+#ui .micro .mbtn:not(:first-child)::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: -1px; width: 1px;
+  background: linear-gradient(transparent,#dac4986b,transparent);
+}
+#ui .micro .mbtn .mi { translate: 0 -6px; }
+#ui .micro .mbtn .mk { left: 0; right: 0; bottom: 1px; font-size: 12px; text-align: center; color: #ffe0a6; }
+#ui .micro .mbtn:hover { color: #ffdc94; background: #f4c36920; box-shadow: inset 0 0 0 1px #f3d18991; }
+.s-status.k-unit .u-lv {
+  color: #ffebc1; font: bold 16px/1 var(--font-display);
+  background: radial-gradient(circle at 40% 30%,#375449,#18241f);
+  box-shadow: inset 0 0 0 1px #f2d494,inset 0 0 0 3px #3e3324,inset 0 0 0 4px #a58450,0 1px 3px #0008;
+}
+
+/* Touch. The green glass is clearest at the centre so a moving enemy
+   remains visible through the controls. */
+#ui .m-hub::before, #ui .m-focus::before {
+  inset: 4px; z-index: -1; border-radius: 50%;
+  background: linear-gradient(145deg,#404537b0,#15231ec4);
+  box-shadow: inset 0 0 0 1px #dcc6909e, inset 0 2px #fff1cd42;
+}
+#ui .m-focus { color: #fff2d8; }
+#ui .abtn.sk { --tint: #b6dfd6; }
+#ui .abtn.kit { --tint: #bfe5ae; }
+#ui .abtn.atk { --tint: #ffedba; }
+.abtn.atk:not(.in-bar) .face {
+  background: radial-gradient(ellipse at 35% 28%,#6b5d39a8,#2d3024d5 60%,#212117f2 90%);
+}
+.abtn.atk.s-ready:not(.in-bar) .face {
+  box-shadow: inset 0 0 0 1px #281f10,inset 0 0 0 2px #ffe2a4,inset 0 0 0 4px #624d2e,inset 0 0 0 5px #b6894d,0 2px 4px #080b0794;
+}
+.abtn.atk:not(.in-bar) .face::before {
+  inset: 6px;
+  background: repeating-conic-gradient(from -1deg,#f8d58d 0deg 2deg,transparent 2deg 45deg);
+  mask: radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+}
+.abtn.atk:not(.in-bar) .face::after {
+  content: ""; position: absolute; inset: 10px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #f0d38f55,0 0 0 1px #1713065c;
+}
+.abtn.s-ready:not(.in-bar,.od,.atk,.kit,.f2) .face {
+  background: linear-gradient(155deg,#504f41bd,#1e2520cc 72%);
+  box-shadow: inset 0 0 0 1px #e5cd99ab,inset 0 2px 1px #f3e3b936,0 1px 3px #0b0e0a91;
+}
+.abtn.sk.s-ready:not(.in-bar) .face {
+  background: linear-gradient(155deg,#36574eaa,#0c211dd1 72%);
+  box-shadow: inset 0 0 0 1px #acd7bdca, inset 0 0 0 3px #1d3029a3,inset 0 0 0 4px #d6ebbf36,0 1px 3px #050d0c94;
+}
+.stick::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%;
+  background: repeating-conic-gradient(from -1deg,#ebdbb5b0 0deg 2deg,transparent 2deg 45deg);
+  mask: radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+}
+.stick i { background: radial-gradient(circle,#cdc5ac30 60%,#ffdf9438); box-shadow: inset 0 0 0 1.5px #fff0d1be, inset 0 0 0 3px #382f244a; }
+.stick i::before { content: ""; position: absolute; inset: 42%; transform: rotate(45deg); border: 1px solid #fff2cadb; background: #3f3b2960; }

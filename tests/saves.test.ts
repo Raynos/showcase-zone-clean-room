@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { installStorage, type FakeStorage } from './fake-storage';
 
 const store: FakeStorage = installStorage();
-const { State, BASE_KEY, LEGACY_KEYS, SAVE_VERSION, freshSave, nukeLegacySaves, parseSave } = await import('../src/systems/state');
+const { State, BASE_KEY, V2_KEY, LEGACY_KEYS, SAVE_VERSION, freshSave, nukeLegacySaves, parseSave } = await import('../src/systems/state');
 
 /** a v1 save as builds before the fix wrote it (cratefall.save.v1, a raw position, no world stamp) */
 function v1Blob() {
@@ -16,9 +16,10 @@ function v1Blob() {
 
 beforeEach(() => store.clear());
 
-test('the save key carries the version, and the version is 2', () => {
-  assert.equal(BASE_KEY, 'cratefall.save.v2');
-  assert.equal(SAVE_VERSION, 2);
+test('schema 3 has its own slot even when a v2 tab stays open', () => {
+  assert.equal(V2_KEY, 'cratefall.save.v2');
+  assert.equal(BASE_KEY, 'cratefall.save.v3');
+  assert.equal(SAVE_VERSION, 3);
   assert.equal(freshSave().v, SAVE_VERSION);
 });
 
@@ -135,15 +136,64 @@ test('every field is checked: unknown ids dropped, bad numbers fresh, bad enums 
 });
 
 test('a good v2 save loads whole', () => {
-  const d: any = { ...freshSave(), playTime: 100, level: 5, xp: 30, scrip: 400, world: 'w1', pos: [10, 2, -3], yaw: 0.5 };
+  const d: any = { ...freshSave(), v: 2, playTime: 100, level: 5, xp: 30, scrip: 400, world: 'w1', pos: [10, 2, -3], yaw: 0.5 };
   d.weapons = ['shop_blade', 'trainer_bow']; d.loadout = ['trainer_bow', 'shop_blade']; d.active = 1;
   d.inv = { kit: 2 }; d.settings = { ...d.settings, sfx: 0.2 };
   (d as any).tally = { perks: 2 };
-  store.setItem(BASE_KEY, JSON.stringify(d));
+  store.setItem(V2_KEY, JSON.stringify(d));
   const out = State.load()! as any;
   assert.equal(out.level, 5); assert.equal(out.xp, 30); assert.equal(out.scrip, 400);
   assert.deepEqual(out.pos, [10, 2, -3]);
   assert.deepEqual(out.loadout, ['trainer_bow', 'shop_blade']); assert.equal(out.active, 1);
   assert.equal(out.settings.sfx, 0.2);
   assert.deepEqual(out.tally, { perks: 2 }, 'fields other systems keep ride along');
+});
+
+test('Continue previews without writing, then imports once and survives an old tab and New game', () => {
+  const raw = JSON.stringify({ ...freshSave(), v: 2, name: 'Iris', playTime: 123, custom: { badge: 7 } });
+  store.setItem(V2_KEY, raw);
+  store.setItem('cratefall.save.custom', 'unrelated');
+  assert.ok(State.hasSave());
+  assert.equal(store.getItem(BASE_KEY), null);
+  const st = new State();
+  assert.equal(store.getItem(V2_KEY), raw);
+  assert.equal(JSON.parse(store.getItem(BASE_KEY)!).v, 3);
+  st.addScrip(5000);
+  st.save();
+  store.setItem(V2_KEY, raw);
+  const resumed = new State();
+  assert.equal(resumed.d.scrip, 5025);
+  assert.deepEqual((resumed.d as any).custom, { badge: 7 });
+  resumed.reset();
+  resumed.save(); // pagehide
+  assert.equal(State.hasSave(), false);
+  assert.equal(State.load(), null);
+  assert.equal(store.getItem(V2_KEY), raw);
+  assert.equal(store.getItem('cratefall.save.custom'), 'unrelated');
+  const next = new State();
+  next.save();
+  assert.equal(new State().d.name, 'Rook');
+});
+
+test('a provisional v3 sheet in the old slot is imported without remapping its objectives', () => {
+  const raw = JSON.stringify({ ...freshSave(), quests: { q_welcome: { state: 'active', prog: [1,0] } } });
+  store.setItem(V2_KEY, raw);
+  assert.deepEqual(State.load()?.quests.q_welcome.prog, [1,0]);
+  assert.equal(store.getItem(V2_KEY), raw);
+});
+
+test('future versions are protected even if written after boot, and old source bytes survive a failed import', () => {
+  const st = new State(), future = JSON.stringify({ v: 10 });
+  store.setItem(BASE_KEY, future);
+  st.save(); st.reset();
+  assert.equal(store.getItem(BASE_KEY), future);
+  store.clear();
+  const raw = JSON.stringify({ ...freshSave(), v: 2, level: 9 });
+  store.setItem(V2_KEY, raw);
+  const write = store.setItem;
+  store.setItem = () => { throw Error('quota'); };
+  try { assert.equal(new State().d.level, 9); } finally { store.setItem = write; }
+  assert.equal(store.getItem(BASE_KEY), null);
+  assert.equal(store.getItem(V2_KEY), raw);
+  assert.equal(new State().d.level, 9);
 });

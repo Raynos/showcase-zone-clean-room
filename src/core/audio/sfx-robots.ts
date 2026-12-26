@@ -125,13 +125,26 @@ function voice(f: Fam, e: Ev): SfxDef {
 // ---- telegraphs: the wind-up, timed to land on the strike (kit.len seconds)
 export type Tell = 'melee' | 'leap' | 'charge' | 'shot' | 'cone' | 'slam' | 'lob' | 'beam' | 'ring' | 'rain' | 'summon' | 'channel' | 'spin';
 export const TELLS: Tell[] = ['melee', 'leap', 'charge', 'shot', 'cone', 'slam', 'lob', 'beam', 'ring', 'rain', 'summon', 'channel', 'spin'];
+// A brief mechanical onset for the slow swells. The direction of the sweep follows
+// the motion. Leave the existing shot, mortar, ring and summon attacks exposed.
+const ONSET: Partial<Record<Tell, [number, number, number]>> = {
+  melee: [1460, 940, 0.28], leap: [830, 1670, 0.24], charge: [560, 390, 0.29],
+  cone: [2350, 1180, 0.3], slam: [920, 410, 0.52], beam: [2210, 3130, 0.23],
+  rain: [1980, 1370, 0.24], channel: [1320, 2050, 0.28], spin: [640, 930, 0.29],
+};
 function tell(kind: Tell): SfxDef {
   return {
-    c: 'loud', cat: 'tell', min: 0.15, rev: 0.15, fn: (k, t) => {
-      const L = Math.max(0.3, Math.min(2, k.len)), end = t + L;
+    c: 'huge', cat: 'tell', min: 0.055, rev: 0.08, fn: (k, t) => {
+      const L = Math.max(0.22, Math.min(4, k.len)), end = t + L;
+      const onset = ONSET[kind];
+      if (onset) {
+        const [start, finish, gain] = onset;
+        k.tone(t, 0.088, [start, finish], gain, { type: 'triangle', a: 0.002, end: 0.014 });
+        k.noise(t, 0.036, gain * 0.7, { bp: start * 1.6, q: 1.6, a: 0.001 });
+      }
       switch (kind) {
         case 'melee':
-          k.tone(t, L, [300, 950], 0.5, { type: 'sawtooth', bp: [900, 2800], q: 3, a: L * 0.7, end: 0.6 });
+          k.tone(t, L, [300, 950], 0.5, { type: 'sawtooth', bp: [900, 2800], q: 3, a: L * 0.46, end: 0.6 });
           k.noise(t, L, 0.12, { hp: 4500, a: L * 0.8, end: 0.6 });
           k.ring(end - 0.07, 0.2, 2600, 0.4, RING_BAR); k.noise(end - 0.07, 0.08, 0.35, { bp: [5000, 8000], q: 2, a: 0.004 });
           break;
@@ -144,7 +157,7 @@ function tell(kind: Tell): SfxDef {
           const h = L * 0.5;
           k.tone(t, h, [55, 95], 0.55, { type: 'sawtooth', lp: 700, trem: [14, 0.8], a: 0.04, r: 0.04 });
           k.tone(t + h, L - h, [95, 190], 0.6, { type: 'sawtooth', lp: [800, 1600], trem: [32, 0.8], a: 0.02, end: 0.7 });
-          k.noise(end - 0.32, 0.32, 0.35, { bp: [2800, 3400], q: 7, a: 0.04, end: 0.6 });
+          k.noise(end - Math.min(L, 0.32), Math.min(L, 0.32), 0.35, { bp: [2800, 3400], q: 7, a: 0.04, end: 0.6 });
           // the engine revving, heard on a phone: its second and fourth harmonics through a climbing band
           k.tone(t, L, [220, 760], 0.3, { type: 'square', bp: [500, 1500], q: 3, trem: [14, 0.6], a: L * 0.3, end: 0.7 });
           break;
@@ -162,12 +175,14 @@ function tell(kind: Tell): SfxDef {
           for (let i = 0; i < 3; i++) click(k, end - 0.2 + i * 0.065, 0.7, 2600, 0.012);
           break;
         case 'slam':
-          k.tone(t, L, [38, 115], 0.8, { a: L * 0.85, end: 0.7 });
+          k.tone(t, L, [38, 115], 0.54, { a: L * 0.85, end: 0.7 });
           k.tone(t, L, [76, 230], 0.25, { type: 'triangle', a: L * 0.85, end: 0.7 });
           hiss(k, t + L * 0.3, L * 0.7, 0.25, [2600, 5200]);
           thump(k, end - 0.06, 0.08, 220, 120, 0.6); k.ring(end - 0.06, 0.12, 420, 0.3, RING_BAR);
-          // the swell, heard on a phone: a groaning saw rising through the mids
-          k.tone(t, L, [150, 460], 0.5, { type: 'sawtooth', bp: [450, 1300], q: 4, a: L * 0.8, end: 0.6 });
+          // A straining piston above the sub. Even at the Titan's 0.7 pitch
+          // the upper partial stays above 400 Hz through the whole lift.
+          k.tone(t, L, [610, 745, 1320], 0.53, { type: 'triangle', trem: [16, 0.36], a: L * 0.46, end: 0.88 });
+          k.tone(t, L, [150, 460], 0.43, { type: 'sawtooth', bp: [450, 1300], q: 4, a: L * 0.48, end: 0.75 });
           break;
         case 'lob':
           k.noise(t, L, 0.7, { bp: [260, 340], q: 9, a: L * 0.8, end: 0.6 });
@@ -178,7 +193,7 @@ function tell(kind: Tell): SfxDef {
           k.tone(t + 0.08, L - 0.1, [900, 1500], 0.18, { a: L * 0.5, end: 0.5 });
           break;
         case 'beam':
-          k.tone(t, L, [420, 3300], 0.4, { a: L * 0.9, end: 0.8 });
+          k.tone(t, L, [420, 3300], 0.38, { a: L * 0.52, end: 0.8 });
           k.fm(t, L, [210, 1650], 0.25, { ratio: 3.01, idx: [0.5, 3], a: L * 0.9, end: 0.8 });
           k.noise(t + L * 0.5, L * 0.5, 0.15, { hp: 6000, color: 'c', a: L * 0.4, rate: 1.6 });
           break;

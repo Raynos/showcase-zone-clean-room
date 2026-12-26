@@ -33,20 +33,25 @@
     if (!cb || cb.__pbForensics) return;
     cb.__pbForensics = true;
     const hurt0 = cb.hurtPlayer.bind(cb);
-    cb.hurtPlayer = (amount, from, knock, src, dot) => {
-      const hp0 = g.state.d.hp, r = hurt0(amount, from, knock, src, dot);
+    cb.hurtPlayer = (...args) => {
+      const [, from, , src, dot, cause, avoid] = args;
+      const deaths = B.rep?.deathLog?.length ?? 0;
+      const hp0 = g.state.d.hp, r = hurt0(...args);
       if (r && B.rep) {
         const p = g.player.pos, s = src ? seen.get(src) : null;
         const fx = src ? src.pos.x : from.x, fz = src ? src.pos.z : from.z, fy = src ? src.pos.y + 1 : from.y;
         hits.push({
           t: +g.time.toFixed(2), dmg: Math.round(hp0 - g.state.d.hp), hp: Math.round(g.state.d.hp), max: Math.round(g.state.maxHp),
-          by: src ? `${src.name || src.kind} L${src.level}` : dot ? 'damage over time' : 'hazard',
+          by: cause ?? (src ? `${src.name || src.kind} L${src.level}` : dot ? 'damage over time' : 'hazard'),
+          avoid: avoid ?? cb.lastHurt?.avoid,
           atk: src && src.atk ? src.atk.id : '', dist: +Math.hypot(fx - p.x, fz - p.z).toFixed(1),
           seen: onScreen(fx, fy, fz), tell: s && g.time - s.windAt < 4 ? +(g.time - s.windAt).toFixed(2) : null,
           age: s ? +(g.time - s.born).toFixed(1) : null, elite: !!(src && (src.elite || src.isBoss)),
           arrow: s && s.arrowAt !== undefined ? g.time - s.arrowAt < 4 : false,
           aggro: g.mobs.list.filter((m) => m.alive && m.aggro).length,
         });
+        // Combat can emit playerDeath inside hurt0, before this final hit is recorded.
+        if ((B.rep.deathLog?.length ?? 0) > deaths) B.rep.deathLog[deaths].hits.push(hits[hits.length - 1]);
         if (hits.length > 40) hits.splice(0, hits.length - 40);
       }
       return r;
@@ -54,7 +59,7 @@
     g.state.events.on('playerDeath', () => {
       if (!B.rep) return;
       const t = g.time, last = hits.filter((h) => t - h.t < 8);
-      const lh = cb.lastHurt ? { by: cb.lastHurt.by, ago: +(t - cb.lastHurt.t).toFixed(2) } : null;
+      const lh = cb.lastHurt ? { by: cb.lastHurt.by, avoid: cb.lastHurt.avoid, ago: +(t - cb.lastHurt.t).toFixed(2) } : null;
       (B.rep.deathLog = B.rep.deathLog || []).push({ ...B.stamp(), level: g.state.d.level, pos: B.pos(), goal: B.goal, hits: last, lastHurt: lh, hpTrail: hpTrail.slice() });
     });
     // any vertical jump of more than 8 m (a teleport, or a frame that moved the hero that far): who did it

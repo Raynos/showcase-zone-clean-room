@@ -5,6 +5,7 @@ import { Chat } from '../ui/chat';
 import { Adventurers, type Adv } from './adventurers';
 import { CLASS_OF } from './adventurers/roster';
 import { Director } from './chat/director';
+import { Dispatch } from './drops/dispatch';
 import { ZoneEvents } from './events';
 import { Sightings } from './sightings';
 
@@ -15,42 +16,80 @@ import { Sightings } from './sightings';
  */
 export class Living {
   events: ZoneEvents | null;
+  dispatch: Dispatch;
   advs: Adventurers;
   chat: Chat;
   director: Director;
   sightings: Sightings;
   private card: HTMLElement;
   private shown: Adv | null = null;
-  private down: { x: number; y: number; t: number; id: number } | null = null;
+  private down: { x: number; y: number; t: number; id: number; who: Adv } | null = null;
 
   constructor(private game: Game) {
     const g = game;
     this.events = g.cratefall ? new ZoneEvents(g) : null;
+    this.dispatch = new Dispatch(g);
     this.advs = new Adventurers(g, this.events);
     this.chat = new Chat(g);
     this.director = new Director(g, this.chat, this.advs, this.events);
     this.sightings = new Sightings(g, this.advs, this.chat);
-    g.addSystem({ update: (_dt: number, rdt: number) => { this.chat.update(rdt); this.director.update(rdt); this.tick(); } });
+    g.addSystem({ update: (dt: number, rdt: number) => { this.dispatch.update(dt); this.chat.update(rdt); this.director.update(rdt); this.tick(); } });
     // ---- tap an adventurer to see who they are
     this.card = document.createElement('div');
     this.card.className = 'lz-inspect';
+    this.card.hidden = true;
+    this.card.setAttribute('role', 'dialog');
+    this.card.setAttribute('aria-label', 'Inspect adventurer');
     this.card.addEventListener('pointerdown', (e) => e.stopPropagation());
     g.hud.root.appendChild(this.card);
+    g.hooks.dismissInspect = () => {
+      if (!this.shown) return false;
+      this.inspect(null);
+      return true;
+    };
     const cv = g.renderer.canvas;
-    cv.addEventListener('pointerdown', (e) => { this.down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; }, { passive: true });
+    cv.addEventListener('pointerdown', (e) => {
+      this.down = null;
+      if (g.hooks.dismissInspect()) { e.stopImmediatePropagation(); return; }
+      if (e.button !== 0 || !this.canInspect() || g.input.holdingMove || g.input.pointerLocked) return;
+      const who = this.advs.pickAt(e.clientX, e.clientY);
+      if (!who) return;
+      this.down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, who };
+      // An unlocked click on a friendly opens the card without attacking
+      // or taking the mouse. A locked mouse always controls combat.
+      if (e.pointerType === 'mouse') e.stopImmediatePropagation();
+    }, { capture: true });
+    cv.addEventListener('pointercancel', () => { this.down = null; });
+    cv.addEventListener('pointermove', e => {
+      const d = this.down;
+      // Crossing the stick's dead zone commits the gesture to movement,
+      // including a swipe that returns to its starting point.
+      if (d && d.id === e.pointerId && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) this.down = null;
+    }, { passive: true });
     cv.addEventListener('pointerup', (e) => {
       const d = this.down; this.down = null;
-      if (!d || d.id !== e.pointerId || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-      const a = this.advs.pickAt(e.clientX, e.clientY);
-      if (a) this.inspect(a); else if (this.shown) this.inspect(null);
-    }, { passive: true });
+      if (!d || d.id !== e.pointerId || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+      // Merely touching the lower movement quadrant makes holdingMove
+      // true. An unmoved finger there is still a quiet tap.
+      if (g.input.moveX || g.input.moveY || !this.canInspect() || this.advs.pickAt(e.clientX, e.clientY) !== d.who) return;
+      // Let input release its look pointer, but don't target through the card.
+      e.preventDefault();
+      this.inspect(d.who);
+    });
   }
 
-  hide(on: boolean) { this.advs.hidden = on; if (this.events) this.events.hidden = on; }
+  hide(on: boolean) { this.dispatch.hidden = on; this.advs.hidden = on; if (this.events) this.events.hidden = on; }
+
+  private canInspect() {
+    const g = this.game;
+    return g.started && !g.player.dead && !g.interior && !g.panels?.isOpen && !g.hud.away &&
+      !g.cameraRig.cine && !g.hud.inFight && !g.combat.inCombat && !g.combat.aiming && !g.input.down('attack');
+  }
 
   inspect(a: Adv | null) {
     this.shown = a;
     const c = this.card;
+    c.hidden = !a;
     if (!a) { c.classList.remove('on'); return; }
     const d = a.def, w = WEAPONS[d.weapon];
     const cls = CLASS_OF[w.kind] ?? 'Adventurer';
@@ -80,7 +119,7 @@ export class Living {
 
   private tick() {
     const a = this.shown;
-    if (a && (a.dist > 45 || a.lod < 0 || this.game.interior || !this.game.hud.visible)) this.inspect(null);
+    if (a && (a.dist > 45 || a.lod < 0 || !this.canInspect())) this.inspect(null);
   }
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -77,8 +77,9 @@ export function medalOf(c: { score?: boolean; gold: number; silver: number; bron
   if (c.score) return best >= c.gold ? 3 : best >= c.silver ? 2 : best >= c.bronze ? 1 : 0;
   return best <= c.gold ? 3 : best <= c.silver ? 2 : best <= c.bronze ? 1 : 0;
 }
-/** what the first medal of each tier on a course pays (bronze, silver, gold) */
-export const MEDAL_PAY = [0, 150, 300, 600];
+/** Each tier pays once. Even a straight-to-gold lap pays 40 + 20 + 35 + 55 = 150. */
+export const COURSE_CLEAR_PAY = 40;
+export const MEDAL_PAY = [0, 20, 35, 55];
 
 // ---------------------------------------------------------------- the long shift
 /** Endless waves in the gauntlet's first court. A wave is cleared when its last robot falls. */

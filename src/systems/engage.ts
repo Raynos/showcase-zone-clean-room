@@ -1,6 +1,7 @@
 import { angleDiff, clamp01 } from '../core/util';
 import type { Game } from '../game';
 import type { Hittable } from './combat';
+import type { Mob } from './mobs';
 
 /**
  * Whether the player is in the fight or leaving it, for the camera.
@@ -16,6 +17,39 @@ import type { Hittable } from './combat';
 export class Engagement {
   /** the target to frame this frame, or null */
   framed: Hittable | null = null;
+  danger = false;
+  /** Passing a camp with the stick held keeps the route in view. */
+  travelling = false;
+  private fightT = 0;
+  private travelT = 0;
+  /** A tap or cycle is a request to turn even if the player is moving. */
+  chooseTarget() { this.fightT = 1.7; this.travelT = 0; }
+  private lastThreat: Hittable | null = null;
+  private hold = 0;
+  /** Safer side of a melee exchange along a bank. Zero keeps the normal
+   * shoulder. Hold it through a turn so a circling target cannot flip it
+   * back and forth on consecutive frames. */
+  openSide = 0;
+  private sideTime = 0;
+  private bankSide(dt:number) {
+    const g=this.game, t=this.framed, p=g.player.pos;
+    if (!t || g.interior || !(g.cameraRig.combatFollow ?? g.cameraRig.autoFollow) || g.cameraRig.fp ||
+        g.cameraRig.steering || g.cameraRig.cine || !(t as Partial<Mob>).camp) {
+      this.sideTime = this.openSide = 0;
+      return;
+    }
+    if ((this.sideTime -= dt) > 0) return;
+    this.sideTime = .25;
+    // The three samples lie beyond the fighters in the direction of
+    // view. Prefer a low horizon beside a high wall or embankment.
+    const a=Math.atan2(p.x-t.pos.x,p.z-t.pos.z);
+    const horizon=(yaw:number)=>g.terrain.h(p.x-Math.sin(yaw)*10,p.z-Math.cos(yaw)*10)-p.y;
+    const left=horizon(a-.68), right=horizon(a+.68);
+    if (Math.max(left,right)>2.8 && Math.abs(left-right)>2.6) {
+      this.openSide = left<right ? -1 : 1;
+      this.sideTime = 1.25;
+    } else if (horizon(a)<1) this.openSide=0;
+  }
   /** 0..1 strength of the swing behind the direction of travel */
   flee = 0;
   /** true once the target has been dropped for running away */
@@ -44,6 +78,15 @@ export class Engagement {
       }
     }
     const attacking = c.busy || c.aiming;
+    this.fightT = attacking ? 1.2 : Math.max(0,this.fightT-dt);
+    const pack = !!(threat as Partial<Mob> | null)?.camp;
+    const held = g.input?.holdingMove || pl.moveHeading != null;
+    // Losing control briefly to a flinch must not turn a through-run
+    // into a lock-on. Stopping, striking or choosing a target invites
+    // the framing back. Named threats keep their explicit cues.
+    if (!pack || !inFight || this.fightT > 0) this.travelT = 0;
+    else this.travelT = held ? .45 : Math.max(0,this.travelT-dt);
+    this.travelling = this.travelT > 0;
     // judged by where the stick points, so a knockback or a roll is not a retreat
     let along = 0;
     if (threat && pl.moveHeading !== null && !pl.rolling && pl.speed2d > 2) {
@@ -66,10 +109,50 @@ export class Engagement {
     }
     c.autoTargetOff = this.disengaged;
     this.framed = t && !fleeing && inFight && c.target === t ? t : null;
+    this.danger = false;
+    this.hold -= dt;
+    // A selected enemy owns the attack controls. The lens also needs to
+    // protect the enemy winding up a blow, even while the hero is idle.
+    if (this.travelling) { this.framed=null; this.flee=0; }
+    if (inFight && !this.travelling && !fleeing && !this.disengaged && c.stance === 'melee' && !g.cameraRig.fp) {
+      let nearest = Infinity, windup: Mob | null = null, brood: Mob | null = null;
+      for (const m of g.mobs.list) {
+        if (!m.alive || !m.aggro) continue;
+        if (m.mech?.kind === 'brood' && m.targetable && m.pos.distanceToSquared(pl.pos) < 25 ** 2) brood = m;
+        if (!m.atk || !(m.state === 'windup' || m.state === 'active')) continue;
+        if (m.atk.type === 'summon' || m.atk.type === 'rain' || m.atk.type === 'ring') continue;
+        const d = Math.hypot(m.pos.x - pl.pos.x, m.pos.z - pl.pos.z);
+        if (d > m.atk.range[1] + m.radius + 2 || d > 24) continue;
+        const score = d - (m === this.lastThreat ? 2 : 0) - (m === t ? 1 : 0);
+        if (score < nearest) { nearest = score; windup = m; }
+      }
+      // Larvae cross the hero's feet during the mother's pounce. Following
+      // each one can swing the lens away from a charge and back twice in a
+      // second. Keep the parent in view through the turn after a joust.
+      const charging = brood?.state === 'windup' || brood?.state === 'active' || brood?.atk?.id === 'joust';
+      if (brood && (charging || (!windup || windup.summoner === brood) && (!attacking || t === brood))) {
+        this.lastThreat = brood;
+        this.hold = .4;
+        this.danger = charging;
+      } else if (windup) {
+        this.lastThreat = windup; this.hold = .4; this.danger = true;
+      }
+      // Ordinary packs have two attack turns. Whipping between their
+      // opposite flanks leaves the chosen target under or behind the lens.
+      // Keep its lane through knockback and recovery. The red edge cue
+      // still points at a second attacker out of view. Named encounters
+      // retain priority for their committed mechanics.
+      const other = this.lastThreat as Mob | null;
+      if (t && !brood && g.mobs.inCombat > 1 && !other?.isBoss && !other?.elite) {
+        this.framed = t;
+      } else if (this.hold > 0 && this.lastThreat?.alive) this.framed = this.lastThreat;
+      else this.framed ??= threat;
+    } else { this.hold = 0; this.lastThreat = null; }
     // First person never turns the view by itself: the target keeps its marker and the player looks.
     // Engagement still decides when a retreat drops the target. The shooter stance has no target to
     // frame at all: the crosshair is the aim (systems/stance.ts).
     if (g.cameraRig.view === 'first' || c.stance === 'shooter') { this.framed = null; this.flee = 0; }
     if (c.stance === 'shooter') { this.disengaged = false; this.manual = false; c.autoTargetOff = true; }
+    this.bankSide(dt);
   }
 }

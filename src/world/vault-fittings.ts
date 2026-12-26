@@ -69,9 +69,14 @@ export function liftRack(g: Geo, side: number, z: number, top: number) {
   const height = top + .65;
   const x = side * (RACK_FACE + .09);
   g.box(.18, height, .36, { at: [x, height / 2, z], color: GUNMETAL, layer: T.METAL });
+  // Cut one tapered profile per rack and stamp it at the pinion pitch.
+  const tooth = new Geo().extrude([
+    [side*.06,-.074],[-side*.06,-.044],[-side*.06,.044],[side*.06,.074],
+  ],.31).build();
   for (let y = .12; y < height; y += TOOTH_PITCH) {
-    g.box(.12,.115,.31,{ at: [side * RACK_FACE, y, z], bevel:.021, color:BRASS, layer:T.METAL });
+    g.add(tooth,{at:[side*RACK_FACE,y,z],color:BRASS,layer:T.METAL});
   }
+  tooth.dispose();
   for (const dz of [-.94,.94]) {
     g.box(.16,height,.14,{ at:[x,height / 2,z+dz],color:IRON,layer:T.METAL });
   }
@@ -175,6 +180,10 @@ function wayFrame(way: ShuttleWay) {
 
 export function shuttleTrack(g: Geo, way: ShuttleWay) {
   const {x,y,z,length,yaw,grade}=wayFrame(way);
+  // The flat shuttle crosses the walkable pit. Keep its running surface
+  // against the rollers but use shallow, visual-only rails and sleepers
+  // underneath. A full-depth web leaves just 1.73 m above the pit floor.
+  const low = grade === 0;
   g.at(x,y,z,yaw,()=>{
     const start=-way.lead, end=length+way.tail;
     for(const side of [-1,1]){
@@ -182,19 +191,19 @@ export function shuttleTrack(g: Geo, way: ShuttleWay) {
       const stock=(off:number,w:number,h:number,col:number,solid=false)=>{
         g.beam([rail,start*grade+off,start],[rail,end*grade+off,end],w,h,{color:col,layer:T.METAL,col:solid});
       };
-      stock(-.93,.13,.48,IRON,true);
-      stock(-1.16,.35,.095,GUNMETAL);
+      stock(low ? -.77 : -.93,.13,low ? .16 : .48,IRON,!low);
+      stock(low ? -.84 : -1.16,.35,.095,GUNMETAL);
       stock(-.69,.23,.09,0xb3a38a);
     }
     const ties=Math.ceil((end-start)/2);
     for(let i=0;i<=ties;i++){
       const t=start+(end-start)*i/ties;
-      g.box(2.27,.17,.19,{at:[0,t*grade-1.28,t],color:IRON,layer:T.METAL});
+      g.box(2.27,low ? .11 : .17,.19,{at:[0,t*grade-(low ? .94 : 1.28),t],color:IRON,layer:T.METAL});
     }
-    if(grade===0){
+    if(low){
       for(const t of [start+.2,end-.2]){
         g.box(2.42,.2,.79,{at:[0,.10-y,t],color:0x8e877b,layer:T.FREESTONE});
-        for(const sx of [-.91,.91])g.boxUp(.29,y-1.46,.40,{at:[sx,.18-y,t],color:GUNMETAL,layer:T.METAL});
+        for(const sx of [-.91,.91])g.boxUp(.29,y-1.12,.40,{at:[sx,.18-y,t],color:GUNMETAL,layer:T.METAL});
       }
     }
   });

@@ -157,11 +157,38 @@ const TABLE = {
   },
 
   // ------------------------------------------------------------------ movement
-  step_grass: { c: 'soft', min: 0.08, fn: (k, t) => { k.noise(t, 0.1, 0.6, { bp: R(1500, 2300), q: 0.7, a: 0.012 }); k.noise(t, 0.06, 0.4, { lp: 320 }); k.noise(t + 0.03, 0.07, 0.25, { hp: 4500, a: 0.02 }); } },
-  step_dirt: { c: 'soft', min: 0.08, fn: (k, t) => { k.noise(t, 0.075, 0.7, { lp: R(600, 850) }); k.noise(t + 0.008, 0.045, 0.35, { bp: R(2200, 3000), q: 1 }); thump(k, t, 0.05, 130, 80, 0.3); } },
-  step_stone: { c: 'soft', min: 0.08, fn: (k, t) => { k.noise(t, 0.04, 0.7, { bp: R(2200, 2900), q: 1.6 }); thump(k, t, 0.055, 150, 90, 0.5); click(k, t, 0.2, 5000, 0.006); } },
-  step_metal: { c: 'soft', min: 0.08, fn: (k, t) => { k.ring(t, 0.13, R(380, 470), 0.45, RING_BAR); click(k, t, 0.4, 3200, 0.012); thump(k, t, 0.05, 160, 100, 0.35); } },
-  step_wood: { c: 'soft', min: 0.08, fn: (k, t) => { k.tone(t, 0.075, [R(200, 250), 125], 0.7, { type: 'triangle' }); k.noise(t, 0.03, 0.4, { bp: 950, q: 1.2 }); } },
+  step_grass: { c: 'soft', min: 0.08, fn: (k, t) => {
+    k.noise(t, 0.1, 0.52, { bp: R(1500, 2300), q: 0.7, a: 0.012 });
+    k.noise(t, 0.06, 0.4, { lp: 320 });
+    k.noise(t + R(0.034, 0.061), 0.095, 0.24, { hp: [3800, 5100], a: 0.018 });
+    k.noise(t + 0.056, 0.08, 0.23, { bp: [1200, 2500], color: 'c', rate: 1.8 });
+  } },
+  step_dirt: { c: 'soft', min: 0.08, fn: (k, t) => {
+    k.noise(t, 0.075, 0.65, { lp: R(600, 850) });
+    k.noise(t + R(0.032, 0.049), 0.074, 0.31, { bp: [R(2200, 3000), 860], q: 1, a: 0.008 });
+    thump(k, t, 0.05, 130, 80, 0.3);
+    k.tone(t + 0.038, 0.044, [391, 214], 0.12, { type: 'triangle' });
+  } },
+  step_stone: { c: 'soft', min: 0.08, fn: (k, t) => {
+    k.noise(t, 0.04, 0.62, { bp: R(2200, 2900), q: 1.6 });
+    thump(k, t, 0.055, 150, 90, 0.46);
+    click(k, t, 0.2, 5000, 0.006);
+    knock(k, t + R(0.037, 0.058), 0.22, R(510, 620));
+  } },
+  step_metal: { c: 'soft', min: 0.08, fn: (k, t) => {
+    const f = R(380, 470);
+    k.ring(t, 0.13, f, 0.41, RING_BAR);
+    click(k, t, 0.36, 3200, 0.012);
+    thump(k, t, 0.05, 160, 100, 0.33);
+    k.tone(t + R(0.03, 0.052), 0.1, f * 1.81, 0.17, { type: 'triangle', a: 0.002 });
+    click(k, t + 0.063, 0.12, 2200, 0.012);
+  } },
+  step_wood: { c: 'soft', min: 0.08, fn: (k, t) => {
+    k.tone(t, 0.084, [R(200, 250), 125], 0.6, { type: 'triangle' });
+    k.noise(t, 0.03, 0.35, { bp: 950, q: 1.2 });
+    knock(k, t + R(0.029, 0.042), 0.27, R(410, 480));
+    if (k.v === 2) k.tone(t + 0.058, 0.14, [123, 153, 117], 0.19, { type: 'sawtooth', bp: 630, q: 4, a: 0.028, vib: [27, 82] });
+  } },
   jump: { c: 'low', fn: (k, t) => { whoosh(k, t, 0.16, [480, 1900], 0.6, 0.9, 0.05); k.tone(t, 0.11, [190, 350], 0.3, { a: 0.01 }); } },
   land: { c: 'low', fn: (k, t) => { thump(k, t, 0.13, 145, 58, 0.8); k.noise(t, 0.09, 0.4, { lp: 520 }); k.noise(t, 0.05, 0.2, { bp: 2000, q: 0.8 }); } },
   land_heavy: { c: 'loud', fn: (k, t) => { thump(k, t, 0.3, 115, 38, 0.9); k.noise(t, 0.24, 0.6, { lp: [950, 180] }); k.noise(t, 0.11, 0.3, { bp: 2100, q: 0.8 }); debris(k, t, 0.2, 3, 0.15); } },
@@ -344,14 +371,13 @@ const TABLE = {
     c: 'huge', min: 3, rev: 0.5, fixed: true, fn: (k, t) => {
       k.tone(t, 2.6, [300, 25], 0.5, { type: 'sawtooth', lp: [2600, 200], a: 0.03, end: 0.05 });
       k.tone(t, 2.6, [150, 22], 0.4, { a: 0.03, end: 0.05 });
-      for (let i = 0; i < 42; i++) {
-        const u = Math.pow(i / 41, 1.6);
-        knock(k, t + 0.15 + u * 2.9 + R(0, 0.06), R(0.18, 0.45) * (1 - u * 0.5), R(140, 520));
-      }
-      for (const [dt, g] of [[0.3, 0.6], [1.1, 0.7], [2.0, 0.8]]) { thump(k, t + dt, 0.45, 100, 30, g); k.noise(t + dt, 0.25, g * 0.5, { lp: [1500, 200] }); }
-      k.tone(t + 2.62, 0.85, [90, 22], 1.0, { a: 0.002, end: 0.004 });
-      k.noise(t + 2.62, 0.5, 0.8, { lp: [4000, 150], a: 0.001 });
-      k.noise(t + 2.7, 0.75, 0.3, { lp: [180, 60], color: 'b', a: 0.06, end: 0.01 });
+      // The drive winds down. Let each joint fall on its actual animation
+      // beat instead of playing a second, fixed-duration collapse over it.
+      k.tone(t, 1.58, [1140, 790, 355], 0.27, { type: 'triangle', a: 0.045, trem: [18, 0.55], end: 0.018 });
+      k.noise(t + 0.12, 1.36, 0.32, { bp: [3000, 710], q: 1.8, a: 0.16, end: 0.025 });
+      for (const dt of [0.16, 0.23, 0.34, 0.52, 0.79]) knock(k, t + dt, 0.33 - dt * 0.23, R(260, 580));
+      thump(k, t + 0.3, 0.52, 109, 34, 0.65);
+      k.noise(t + 0.52, 1.67, 0.42, { lp: [910, 105], color: 'b', a: 0.21, end: 0.015 });
     },
   },
   warden_bash: { c: 'impact', min: 0.2, rev: 0.25, fn: (k, t) => { k.ring(t, 0.65, 330, 0.45, [[1, 1, 1], [1.5, 0.5, 0.8], [2.6, 0.4, 0.6], [4.2, 0.2, 0.35]]); thump(k, t, 0.22, 160, 48, 1.0); const sh = k.shaper(4, 0.4); k.noise(t, 0.1, 0.8, { bp: 1100, q: 0.7, to: sh, a: 0.001 }); click(k, t, 0.6, 2500, 0.012); } },
@@ -377,7 +403,20 @@ const TABLE = {
     },
   },
   plate_click: { c: 'mid', min: 0.1, fn: (k, t) => { k.tone(t, 0.065, [265, 150], 0.7, { type: 'triangle', a: 0.001 }); k.noise(t, 0.03, 0.5, { bp: 1450, q: 1 }); thump(k, t + 0.01, 0.09, 95, 58, 0.7); } },
-  crate_break: { c: 'loud', min: 0.08, fn: (k, t) => { k.noise(t, 0.09, 0.9, { bp: 1250, q: 0.8, a: 0.001 }); for (let i = 0; i < 5; i++) { const tt = t + R(0, 0.2); k.tone(tt, 0.045, [R(400, 720), 190], 0.5, { type: 'triangle', a: 0.001 }); click(k, tt, 0.4, 2600, 0.012); } thump(k, t, 0.14, 150, 60, 0.7); } },
+  crate_break: {
+    c: 'loud', min: 0.08, fn: (k, t) => {
+      // The slat splits along its grain, then unequal lengths drop and skid.
+      k.noise(t, 0.09, 0.82, { bp: [1820, 830], q: 0.8, a: 0.001 });
+      thump(k, t, 0.14, 150, 60, 0.66);
+      k.tone(t + 0.006, 0.077, [780, 385], 0.42, { type: 'triangle', a: 0.001 });
+      for (const dt of [0.013, 0.024, 0.057, 0.126, 0.207]) {
+        const tt = t + dt * R(0.85, 1.16);
+        k.tone(tt, 0.056, [R(400, 720), 190], 0.44, { type: 'triangle', a: 0.001 });
+        click(k, tt, 0.36, 2600, 0.012);
+      }
+      k.noise(t + 0.17, 0.22, 0.23, { color: 'c', bp: [2800, 1200], a: 0.026 });
+    },
+  },
   crate_bump: { c: 'low', min: 0.08, fn: (k, t) => { k.tone(t, 0.085, [R(165, 200), 108], 0.8, { type: 'triangle', a: 0.002 }); k.noise(t, 0.05, 0.4, { lp: 850 }); } },
   ball_roll_hit: { c: 'low', min: 0.08, fn: (k, t) => { k.tone(t, 0.11, [310, 225], 0.8, { type: 'triangle', a: 0.001 }); k.ring(t, 0.12, 640, 0.25, RING_BAR); k.noise(t, 0.025, 0.3, { bp: 1800, q: 1 }); } },
   seesaw_creak: { c: 'soft', min: 0.3, fn: (k, t) => { k.tone(t, 0.52, [128, 182, 118], 0.7, { type: 'sawtooth', bp: 720, q: 5, vib: [R(21, 30), 80], a: 0.08, end: 0.2 }); k.noise(t, 0.45, 0.15, { bp: 1900, q: 3, color: 'c', a: 0.05 }); } },

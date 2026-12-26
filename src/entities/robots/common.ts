@@ -7,6 +7,9 @@ import type { Palette } from '../../gfx/models';
 import { T } from '../../gfx/textures';
 import type { RobotKind, RobotLook, RobotPose, RobotRig, RobotVariant } from './types';
 import { foundryFinish } from './finish';
+import { Impact } from './impact';
+import { wreckContact } from './wreck';
+import { fitShiftKit } from './shift-kit';
 
 /** Per-variant paint job. */
 export interface Paint {
@@ -28,20 +31,20 @@ const LIVERIES: Record<RobotKind, [number, number]> = {
 export function paintFor(variant: RobotVariant, kind: RobotKind): Paint {
   const [body, body2] = LIVERIES[kind];
   const base = { variant, body, body2, steel: 0xacafa6, dark: 0x434742, rubber: 0x292b2a,
-    glow: 0xd2bb89, glow2: 0xd59159, trim: 0xb1996c, wood: 0x9b7954, woodDark: 0x72563f, e: 0.85 };
+    glow: 0x88e0da, glow2: 0xe49958, trim: 0xb1996c, wood: 0x9b7954, woodDark: 0x72563f, e: 0.85 };
   switch (variant) {
     case 'rare':
       return { ...base, body: 0xcfccbb, body2: 0xa49677, steel: 0xabb0a4, dark: 0x534c50,
         glow: 0xb7a1c5, glow2: 0xd2b8ca, trim: 0xb69a64, wood: 0xb9a27f };
     case 'night':
       return { ...base, body: 0x495455, body2: 0x333d3e, steel: 0x84908c,
-        glow: 0x91b5b0, glow2: 0xc19588, trim: 0x98a8a0, wood: 0x756859 };
+        glow: 0xf08cc1, glow2: 0x96dbe0, trim: 0x98a8a0, wood: 0x756859 };
     case 'elite':
       return { ...base, body: 0xa26649, body2: 0x724a39, glow: 0xddbb85,
         glow2: 0xdf985e, trim: 0xc2a06a, wood: 0x98714d };
     case 'nightElite':
       return { ...base, body: 0x4a5058, body2: 0x343d42, steel: 0x939a98,
-        glow: 0xa6c0be, glow2: 0xd6a28a, trim: 0xb6a07b, wood: 0x77695a };
+        glow: 0xf6a0cb, glow2: 0xf9bd75, trim: 0xb6a07b, wood: 0x77695a };
     default: return base;
   }
 }
@@ -76,11 +79,16 @@ export class Rig implements RobotRig {
   private cur: Record<string, number> | null = null;
   private key: string;
   private prevAction = '';
+  readonly impact = new Impact();
+  private readonly response: number;
+  private floorOffset = new THREE.Vector3();
+  private seat: ReturnType<typeof wreckContact> | null = null;
   /** seconds since the action last changed */
   since = 0;
 
   constructor(kind: RobotKind, look: RobotLook, baseHeight: number, baseRadius: number) {
     this.scale = look.scale ?? 1;
+    this.response = (kind === 'titan' ? .48 : baseHeight >= 3 ? .70 : 1) / Math.sqrt(this.scale);
     this.paint = paintFor(look.variant, kind);
     this.key = `${kind}|${look.variant}`;
     this.height = baseHeight * this.scale; this.radius = baseRadius * this.scale;
@@ -99,7 +107,7 @@ export class Rig implements RobotRig {
    * `opt_<variant>` carry variant dressing and are dropped unless this rig is that variant
    * (night dressing also shows on night elites).
    */
-  useModel(name: string, extra: Palette = {}): Record<string, THREE.Bone> {
+  useModel(name: RobotKind, extra: Palette = {}): Record<string, THREE.Bone> {
     const p = this.paint, v = p.variant;
     const unused = (bone: string) => {
       if (!bone.startsWith('opt_')) return false;
@@ -107,8 +115,10 @@ export class Rig implements RobotRig {
       return !(tag === v || (tag === 'night' && v === 'nightElite'));
     };
     const inst = instantiate(name, { body: p.body, body2: p.body2, steel: p.steel, dark: p.dark, rubber: p.rubber, glow: p.glow, glow2: p.glow2, trim: p.trim, wood: p.wood, woodDark: p.woodDark, ...extra }, unused, undefined, { shadowLow: true });
+    fitShiftKit(name, inst.mesh);
     inst.material.rim.value.copy(this.mat.rim.value);
-    foundryFinish(inst.material, name === 'titan' ? 2.1 : 0.85);
+    foundryFinish(inst.material, name === 'titan' ? 2.1 : 0.85, this.impact.wave);
+    if (name !== 'titan') this.seat = wreckContact(inst.mesh);
     this.mat.dispose();
     this.mat = inst.material; this.materials = [this.mat];
     this.skinned = inst.mesh;
@@ -163,6 +173,16 @@ export class Rig implements RobotRig {
   }
   update(dt: number, pose: RobotPose) {
     if (pose.action !== this.prevAction) { this.prevAction = pose.action; this.since = 0; } else this.since += dt;
+    this.impact.update(dt,pose,this.root,this.response);
+    if (this.floorOffset.lengthSq()) {
+      this.inner.position.sub(this.floorOffset);
+      this.floorOffset.set(0,0,0);
+    }
+    // Clear the last status before solving any of the planted joints.
+    if (this.worn) {
+      this.inner.rotation.set(0,0,0);
+      this.inner.position.set(0,0,0);
+    }
     const broken = pose.action === 'broken';
     if (broken) {
       // helpless: no aim, no charge, the winded pose held still, then the slump on top of it
@@ -197,13 +217,24 @@ export class Rig implements RobotRig {
       const j = Math.sin(tm * 11) > 0.55 ? 1 : 0;
       inner.rotation.set(0.05, 0, 0.13 + j * 0.035);
       inner.position.set(0, -0.02 * this.height + j * 0.008 * this.height, 0);
-    } else if (this.worn) { inner.rotation.set(0, 0, 0); inner.position.set(0, 0, 0); }
+    }
+    // A roof support may flicker, but its shoes cannot drift off the girder.
+    if (!this.seat && st) {
+      inner.rotation.set(0,0,0);
+      inner.position.set(0,0,0);
+    }
     this.worn = !!st;
     inner.scale.setScalar(sc);
+    if (this.seat && pose.action === 'death') {
+      this.root.updateWorldMatrix(true,true);
+      const dy = this.seat(this.root.position.y + .004*sc, pose.t >= .88);
+      this.floorOffset.set(0,dy,0).applyQuaternion(inverse.copy(this.root.quaternion).invert()).divide(this.root.scale);
+      inner.position.add(this.floorOffset);
+    }
     // badly damaged robots brown out: lights stutter below ~half health
     if (pose.damage > 0.5 && pose.action !== 'death') this.mat.emitMul.value *= 1 - (pose.damage - 0.5) * 1.1 * (Math.sin(pose.time * 31) * Math.sin(pose.time * 7.3) > 0.25 ? 1 : 0);
     // Pilot lamps sit behind smoked glass at rest; attack charge still gets the full range.
-    this.mat.emitMul.value *= 0.50 + 0.50 * Math.max(pose.charge, pose.action.startsWith('attack') ? 1 : 0);
+    this.mat.emitMul.value *= 0.66 + 0.34 * Math.max(pose.charge, pose.action.startsWith('attack') ? 1 : 0);
   }
   dispose() {
     this.root.removeFromParent();
@@ -347,6 +378,7 @@ export function bx(g: Geo, w: number, h: number, d: number, o: BoxOpts = {}) {
   g.add(chamferGeo(w, h, d, b, o.uv === 'fit'), rest);
 }
 
+const inverse = new THREE.Quaternion();
 const _pv = new THREE.Vector3();
 /** After setting obj.rotation, place it so the rotation pivots about (px,py,pz) in parent space, plus an offset. */
 export function rotAbout(obj: THREE.Object3D, px: number, py: number, pz: number, ox = 0, oy = 0, oz = 0) {

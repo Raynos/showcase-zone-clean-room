@@ -91,14 +91,38 @@ def shoulder_plates(m):
         B.leather(m,'leather',1.4)
         B.grid(m,lining,(0,-.08,0))
         edge(lining[-1],.003)
+        # The top cop wraps all the way round. Keep the inner skirt short
+        # against the armpit and roll the lower edge back under the liner.
+        # A closed loft also gives the metal an unbroken crown in silhouette.
+        def dome(r, h):
+            row = []
+            for j in range(28):
+                a = 2*PI*j/28
+                ca, sa = math.cos(a), math.sin(a)
+                inner = max(0, -ca)
+                ridge = max(0, 1 - abs(sa + .22)*3.3)*max(0, ca)
+                rise = (.045*inner + .012*sa*sa) * B.sm(.054, .121, r)
+                row.append((-k*r*ca*(1-.39*inner + .034*ridge),
+                            h+rise+.006*ridge, r*sa*(1.06-.025*sa)))
+            return row
+
+        profile = [(.015,.082),(.054,.077),(.087,.059),(.111,.029),
+                   (.122,-.003),(.125,-.034),(.122,-.043),(.115,-.045),
+                   (.111,-.033),(.100,.008)]
+        crown_rows = [dome(r,h) for r,h in profile]
+        m.fixed(0x667079,surf='metal',metal=.69,rough=.51,texel=1.8)
+        m.loft(crown_rows)
+        m.fixed(0xb49260,surf='metal',metal=.64,rough=.47,texel=1.35)
+        edge(crown_rows[6]+[crown_rows[6][0]],.0033)
+        for j in (3, 6, 22, 25):
+            p = crown_rows[5][j]
+            m.bolt(p,.006,(p[0],0,p[2]))
         for i,(crown,lip,base,radius,span) in enumerate([
             (-.129,-.185,-.190,.100,1.64),(-.084,-.137,-.143,.110,1.78),
-            (-.037,-.088,-.096,.118,1.92),(.057,-.038,-.046,.122,2.05)]):
-            profile = [(.016,crown),(.058,crown-.004),(.095,crown-.020),
-                       (radius,crown-.053),(radius+.003,lip),(radius-.003,base)] if i==3 else [
-                       (radius-.015,crown+.016),(radius,crown),(radius+.003,lip),(radius-.004,base)]
+            (-.037,-.088,-.096,.118,1.92)]):
+            profile = [(radius-.015,crown+.016),(radius,crown),(radius+.003,lip),(radius-.004,base)]
             rows = course(profile,span)
-            m.fixed((0x444b4c,0x50595a,0x5a6162,0x666c6d)[i],surf='metal',metal=.74,rough=.50+i*.024,texel=1.9)
+            m.fixed((0x444b4c,0x50595a,0x5a6162)[i],surf='metal',metal=.74,rough=.50+i*.024,texel=1.9)
             B.grid(m,rows,(0,-.11,0))
             # The plate rolls under at its lip. The inner tabs carry the slide pins.
             m.fixed(0x86775c,surf='metal',metal=.67,rough=.57,texel=1.2)
@@ -163,7 +187,7 @@ def field_kit(m):
         rings.append(ring)
     B.cloth(m, 'accent', 1.6)
     m.loft(rings, close_start=False, close_end=False)
-    m.fixed(0x795139, surf='cloth', rough=0.95, texel=1)
+    m.fixed(0xb78751, surf='cloth', rough=0.95, texel=1)
     m.tube(rings[-1] + [rings[-1][0]], 0.0038, seg=5)
 
     dispatch_bag(m)
@@ -409,18 +433,23 @@ def scarf(m):
             fold = (.009*math.cos(4.1*PI*t + .88*math.sin(a-.4))
                     + .004*math.sin(2*a + 6*t))
             bulge = .014*math.sin(PI*t) + fold
-            rad_x = .119 - .031*t + bulge
-            rad_z = .112 - .027*t + bulge
+            rad_x = .127 - .024*t + bulge
+            rad_z = .119 - .019*t + bulge
             y = .220 + .064*t + .015*math.cos(a+.35) - .018*max(0,math.sin(a))*(1-t)
             row.append((rad_x*math.cos(a), y, rad_z*math.sin(a) - .003))
         rings.append(row)
-    lip = [(x*.73,y-.004,z*.74) for x,y,z in rings[-1]]
+    lip = [(x*.64,y-.018,z*.63) for x,y,z in rings[-1]]
     m.loft([*rings,lip], close_start=False, close_end=False)
     for i in (0,-1):
         m.tube(rings[i]+[rings[i][0]], .0022, seg=5)
     # The gathered end crosses the mantle at the live cloth's attachment.
     m.tube([(.091,.252,-.059),(.102,.250,-.083),(.092,.247,-.119),
-            (.081,.235,-.146)], .024, seg=9)
+            (.081,.235,-.146)], .032, seg=9)
+    # A folded keeper binds the live tail to the knot.
+    B.leather(m, 'leather', 1.6)
+    m.loft([B.ell(y,.044,.029,cx=.081,cz=-.146,seg=12) for y in (.212,.240)])
+    m.fixed(0xb99a5c,surf='metal',metal=.61,rough=.48,texel=1.4)
+    m.bolt((.081,.226,-.176),.009,(0,0,-1))
 
 
 def make():

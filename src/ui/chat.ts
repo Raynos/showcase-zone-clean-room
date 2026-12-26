@@ -94,6 +94,11 @@ export class Chat {
     // the quick wheel's Chat and Emote items
     hud.chatApi = {
       open: () => this.toggle(true),
+      dismiss: () => {
+        if (!this.open) return false;
+        this.toggle(false);
+        return true;
+      },
       emotes: () => EMOTES.map(([id, label, ic]) => ({ id, icon: ic, label, run: () => { this.onEmote?.(id); } })),
       // the notice lane asks what the feed has just said, so it does not say it twice
       recent: (secs) => { const now = g.time, out: string[] = []; for (let i = this.msgs.length - 1; i >= 0 && now - this.msgs[i].t <= secs; i--) out.push(this.msgs[i].text); return out; },
@@ -107,9 +112,9 @@ export class Chat {
     this.msgs.push(m);
     if (this.msgs.length > 160) this.msgs.splice(0, this.msgs.length - 160);
     if (ch === 'sys' || o.direct || m.mine) this.addFeed(m);
-    if ((this.open || this.docked) && (this.tab === 'all' || this.tab === ch)) this.addRow(m, true);
+    if ((this.open) && (this.tab === 'all' || this.tab === ch)) this.addRow(m, true);
     else if (o.direct && !m.mine) { this.unread++; this.badge.textContent = this.unread > 9 ? '9+' : String(this.unread); }
-    if (!(this.open || this.docked) || (this.tab !== 'all' && this.tab !== ch)) this.tabs[ch]?.classList.add('unread');
+    if (!(this.open) || (this.tab !== 'all' && this.tab !== ch)) this.tabs[ch]?.classList.add('unread');
   }
   system(text: string, kind = 'sys') { this.post('sys', null, text, { kind }); }
   /** seconds since anything new came into chat */
@@ -138,8 +143,6 @@ export class Chat {
 
   // ------------------------------------------------------------------ the panel
   toggle(on: boolean) {
-    // the docked window is always there: asking for chat lights it for a moment
-    if (this.docked) { if (on) { this.panel.classList.remove('flash'); void this.panel.offsetWidth; this.panel.classList.add('flash'); } return; }
     if (on === this.open) return;
     this.open = on;
     this.game.sfx(on ? 'ui_open' : 'ui_close', { vol: 0.5 });
@@ -161,7 +164,7 @@ export class Chat {
     this.panel.classList.toggle('dock', dock);
     (dock ? hud.slots.log : hud.root).appendChild(this.panel);
     this.lines.style.visibility = '';
-    if (dock) { this.unread = 0; this.badge.textContent = ''; this.setTab(this.tab, true); }
+
   }
   private setTab(id: Channel | 'all', force = false) {
     if (id === this.tab && !force) return;

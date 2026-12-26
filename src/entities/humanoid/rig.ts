@@ -26,6 +26,7 @@ import { makeWeaponNodes } from './weapons';
 import { Ribbon } from './ribbon';
 import { spectacleLenses } from './spectacles';
 import { GroundedFeet } from './footing';
+import { BEARING, fingerCurl } from './performance';
 import type { FpDraw, HumanLook, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from './types';
 
 let neckclothPaint: THREE.Texture | undefined;
@@ -153,7 +154,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const mat = inst.material;
   mat.rim.value.set(0.72, 0.69, 0.59, 0.075);
   // a brimmed hat shades the brow: the brim sits 0.21 above the head joint in the rest pose
-  const brim = BRIM_SHADE[look.hat ?? 'none'];
+  const brim = fit.lead === 'ilse' ? 0 : BRIM_SHADE[look.hat ?? 'none'];
   if (inst.bones.head) {
     const neck = restNeck;
     mat.headY.value = neck + 0.15;                     // the head's centre: the face's regions are measured from it
@@ -215,7 +216,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   let vergence = 0, gazeYaw = 0, headAim = 0, headAimOn = false;
   const browY = brow[0].position.y + fit.face.browY, cornerAt = corner[0].position.clone();
   // one brow rides a little higher than the other, the same way every time this person is built
-  const browSkew = fit.model === 'rook' ? 0 : (((Math.round((fit.face.jawW + fit.face.nose * 3.7 + fit.face.mouthW * 7.3) * 9973) % 200) / 100) - 1) * 0.045;
+  const browSkew = fit.model === 'rook' ? .021 : (((Math.round((fit.face.jawW + fit.face.nose * 3.7 + fit.face.mouthW * 7.3) * 9973) % 200) / 100) - 1) * 0.045;
   for (let s = 0; s < 2; s++) {
     const k = s === L ? 1 : -1;
     brow[s].scale.set(1, fit.face.browThick, 1);
@@ -223,9 +224,17 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
     // the tilt of the eye's opening is the lids', turned about the line of sight
     lid[s].rotation.z = lidLo[s].rotation.z = k * fit.face.eyeTilt;
   }
-  const grip = side((s) => { const g = new THREE.Object3D(); g.position.set(0, 0, 0.06); B[`hand_${s}`].add(g); return g; });
+  const grip = side((s) => {
+    const g = new THREE.Object3D(), h = B[`hand_${s}`];
+    g.position.set(0, 0, .06);
+    // A smaller palm moves the socket in, but a held tool keeps its scale.
+    g.scale.set(1/h.scale.x, 1/h.scale.y, 1/h.scale.z);
+    h.add(g);
+    return g;
+  });
   const shX = fit.shoulderX, hipX = fit.hipX;
   const stance = look.kind === 'hero' ? new GroundedFeet() : null;
+  let pelvisDrop = 0;
 
   const headSock = new THREE.Object3D(); headSock.position.set(0, fit.headY, 0); head.add(headSock);
   const back = new THREE.Object3D(); back.position.set(0, 0.04, -fit.backDepth); chest.add(back);
@@ -337,7 +346,6 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   // bones, so whatever poses his arms poses them. The eye camera draws them in place of the body's arms; no
   // other camera does, and no shadow pass. Their gloves are brought down about the grip (FP_GLOVE) in their
   // own skeleton's matrices, so the fingers stay closed round what they hold and the body's are untouched.
-  const idx: Array<THREE.Bone[] | null> = [null, null];
   if (look.kind === 'hero' && hasModel('fparms')) {
     const fa = instantiate('fparms', fit.palette, undefined, 2.4, { shadowDist: Infinity, lodDist: Infinity });
     const src = fa.mesh.skeleton;
@@ -354,7 +362,6 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const j = skel.bones.indexOf(mine);
       inv.push((j >= 0 ? skel.boneInverses[j] : src.boneInverses[i]).clone());
     });
-    for (let s = 0; s < 2; s++) { const n = s === L ? 'L' : 'R'; if (B[`idxA_${n}`]) idx[s] = [B[`idxA_${n}`], B[`idxB_${n}`], B[`idxC_${n}`]]; }
     const fskel = new THREE.Skeleton(bones, inv);
     const fm = new THREE.SkinnedMesh(fa.mesh.geometry, fa.material);
     fm.name = 'fparms';
@@ -412,6 +419,19 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   let fpLift = 0;
   const arms = new FpArms();
   const st = new AnimState();
+  st.lead = fit.lead;
+  const bearing = fit.lead && BEARING[fit.lead];
+  const digit = (prefix: string) => side(s => B[prefix+'A_'+s] ?
+    [B[prefix+'A_'+s], B[prefix+'B_'+s], B[prefix+'C_'+s]] : null);
+  const idx = digit('idx'), little = digit('little');
+  const upperLip = B.upperLip, lowerLip = B.lowerLip;
+  const mantle = fit.lead === 'odell' ? B.opt_mantle : undefined;
+  const mantleRest = mantle?.scale.clone();
+  const sleeveLift = (s: number) => THREE.MathUtils.smoothstep(
+    _a.copy(armF[s].position).applyQuaternion(armU[s].quaternion).z, .05, .22);
+  const upperRest = upperLip?.position.clone(), lowerRest = lowerLip?.position.clone();
+  let accent = 0, rounding = 0, gazePitch = 0, stress = 0;
+  const indexCurl = [.4,.4], pinkyCurl = [.5,.5];
   let weapon: WeaponModel | null = null;
   let time = 0;
   const shoulder = [new THREE.Vector3(shX, SK.shY, 0), new THREE.Vector3(-shX, SK.shY, 0)];
@@ -431,7 +451,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
   const curl = [0, 0];
   const _q0 = new THREE.Quaternion();
   const thumbFist = [1, -1].map((k) => new THREE.Quaternion().setFromUnitVectors(_a.set(-k * 0.523, 0.409, 0.748).normalize(), _b.set(-k * 0.72, -0.3, 0.62).normalize()));
-  const thumbGrip = [1, -1].map((k) => new THREE.Quaternion().setFromUnitVectors(_a.set(-k * 0.523, 0.409, 0.748).normalize(), _b.set(-k * 0.9, 0.02, 0.44).normalize()));
+  const thumbGrip = [1, -1].map((k) => new THREE.Quaternion().setFromUnitVectors(_a.set(-k * 0.523, 0.409, 0.748).normalize(), _b.set(-k * .82, -.34, .46).normalize()));
   let effort = 0, talk = 0, mouth = 0, attend = 0, glance = 0, glanceIn = 2 + Math.random() * 4;
   const phase = Math.random() * 10;
 
@@ -529,11 +549,25 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       st.rideSync = pose.locomotion === 'ride' && ud && typeof ud.gaitPhase === 'number' ? ud.gaitPhase : -1;
       st.ridePitch = pose.locomotion === 'ride' && ud && typeof ud.pitch === 'number' ? ud.pitch : 0;
       const P = evaluate(pose, st, dt);
+      // Keep Tally's count above the ledger. Bring Odell's open palm inside
+      // the portrait frame without pulling the elbow across his waistcoat.
+      if (pose.action === 'talk' && pose.talkK !== undefined && pose.eyeAt) {
+        const k = pose.talkK;
+        if (fit.lead === 'tally') {
+          P.handPos[L].y += .105 * k;
+          // Stop the pointing finger at the palm, short of the wrist.
+          P.handPos[R].x -= .024 * k;
+          P.handPos[R].y += .145 * k;
+        } else if (fit.lead === 'odell') {
+          P.handPos[R].x += .12 * k;
+          P.handPos[R].y += .126 * k;
+        }
+      }
       const fp = pose.fp ?? 0;
       fpArmK = fp;
       if (fpMesh) fpMesh.visible = fp > 0 && !!fpFn;
       // the shooter stance's named hold over the arms (shootpose.ts); the eyes have their own (fpHold)
-      if (pose.shoot && fp < 1) shootPose(P, pose, nodes, pose.shootK ?? 1);
+      if ((pose.shoot || pose.action === 'bowDraw') && fp < 1) shootPose(P, pose, nodes, pose.shootK ?? 1);
       // first person: a spin or the leap keeps the torso square to the lens
       steadyK = damp1(steadyK, fp > 0 && FP_STEADY.test(pose.action ?? '') ? 0.85 * fp : 0, dt * 10);
       if (steadyK > 0.002) fpSteady(P, steadyK);
@@ -553,15 +587,30 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const low = out ? ou * ou : fpDrawT < FP_DRAW ? (1 - du) * (1 - du) : 0;
       fpPresent(P, pose, fpLift < 0.002 ? 0 : fpLift, eyeRest.y / sc, eyeRest.z / sc, arms, sc, dt, low);
       // first person with a ranged weapon: the weapon is on the view (systems/viewmodel.ts) and the hands go to it
-      if (pose.fpHold) fpHold(arms, pose.fpHold);
+      if (pose.fpHold) fpHold(arms, pose.fpHold, pose.shoot === 'bowReload' ? pose.shootT : undefined);
       // ...and whichever it is, the shoulders sit under and outside the lens
       fpShoulders(P, pose, arms.presentK, pose.fpHold ? pose.fpHold.k * fp : 0, arms, sc);
       // first person: the arms of a roll, a knockdown, a death and a ride are posed to the lens
       fpMove(P, pose, dt, pose.fpEye ? _eye.copy(pose.fpEye).divideScalar(sc) : null, pose.fpDir ?? null, arms);
       hips.position.copy(P.hipsPos); hips.quaternion.copy(P.hipsQ);
       if (stance) {
-        stance.update(body,P,pose,dt);
-        hips.position.y+=Math.min(0,stance.lift[0],stance.lift[1]);
+        stance.update(body,P,pose,dt,st.phase);
+        // Allow for the horizontal reach too, especially on a switchback.
+        if (pose.floorAt && pose.locomotion === 'ground') {
+          let drop = 0;
+          for (let s=0;s<2;s++) {
+            const support = 1-THREE.MathUtils.smoothstep(P.footPos[s].y-SK.ankle,.012,.12);
+            if (!support) continue;
+            _a.set((s === L ? 1 : -1)*hipX,-SK.hipDrop,0).applyQuaternion(P.hipsQ).add(hips.position);
+            _sole.copy(P.footPos[s]).add(stance.offset[s]);
+            const d2 = (_sole.x-_a.x)**2 + (_sole.z-_a.z)**2;
+            const reach = Math.sqrt(Math.max(0,((SK.thigh+SK.shin)*.965)**2-d2));
+            drop = Math.max(drop,(_a.y-_sole.y-stance.lift[s]-reach)*support);
+          }
+          // Release the crouch gradually as weight leaves a downhill foot.
+          pelvisDrop = Math.max(Math.min(.14,drop),pelvisDrop*Math.exp(-dt*11));
+          hips.position.y -= pelvisDrop*(1-fp);
+        } else pelvisDrop = 0;
       }
       spine.quaternion.copy(P.spineQ); chest.quaternion.copy(P.chestQ); head.quaternion.copy(P.headQ);
       // spoken to, a head turns most of the way to whoever it is speaking to, whatever the body and the
@@ -570,14 +619,15 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         head.updateWorldMatrix(true, false);
         _inv.copy(head.matrixWorld).invert();
         _a.set(pose.eyeAt.x, pose.eyeAt.y, pose.eyeAt.z).applyMatrix4(_inv);
-        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.86, -0.8, 0.8);
+        const want = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * (.86 - .28 * attend), -.8, .8);
         headAim = headAimOn ? headAim + (want - headAim) * Math.min(1, dt * 6) : want;
         headAimOn = true;
       } else { headAim *= Math.max(0, 1 - dt * 6); headAimOn = false; }
       if (Math.abs(headAim) > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimY, headAim));
       // (nobody listens with a level head square to the other: it is cocked a little to one side, a shade off the
       // line between them, and it does not hold still)
-      if (attend > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimZ, attend * (browSkew >= 0 ? 1 : -1) * (0.06 + 0.015 * Math.sin(time * 0.7 + phase))));
+      if (attend > 1e-3) head.quaternion.multiply(_aimQ.setFromAxisAngle(_aimZ,
+        attend * (.015*Math.sin(time*.7+phase) - (bearing?.cant ?? 0)*.55)));
       for (let s = 0; s < 2; s++) {
         // arm, in chest space
         _sh.copy(shoulder[s]);
@@ -609,7 +659,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         _a.set((s === L ? 1 : -1) * hipX, -SK.hipDrop, 0).applyQuaternion(P.hipsQ).add(hips.position);
         thigh[s].position.copy(_a);
         _sole.copy(P.footPos[s]);
-        if (stance) _sole.y+=stance.lift[s];
+        if (stance) { _sole.add(stance.offset[s]); _sole.y+=stance.lift[s]; }
         solve(_a, _sole, P.knee[s], SK.thigh, SK.shin, _q1, _q2);
         thigh[s].quaternion.copy(_q1);
         const tail = coatTail[s];
@@ -663,6 +713,12 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const parent = inHand ? (weapon.kind === 'bow' ? grip[L] : grip[R]) : backMount;
         if (weapon.object.parent !== parent) { parent.add(weapon.object); weapon.object.position.set(0, 0, 0); weapon.object.quaternion.identity(); }
         weapon.setDraw?.(inHand ? P.draw : 0);
+        if (weapon.setArrow) {
+          const reload = pose.shoot === 'bowReload' ? pose.shootT ?? 0 : undefined;
+          const ready = inHand && (reload !== undefined ? reload >= .92 :
+            pose.action !== 'bowRelease' && (!!pose.shoot || pose.action === 'bowDraw' || !!pose.fpHold));
+          weapon.setArrow(ready, inHand ? reload : undefined, fp > .5 ? undefined : grip[R]);
+        }
         // a thrown spear leaves the hand at the release (combat fires the javelin at 0.42) and is back for the recovery
         const thrown = pose.action === 'spearThrow' && pose.actionT > 0.42 && pose.actionT < 0.9;
         if (weapon.object.visible === thrown) weapon.object.visible = !thrown;
@@ -691,42 +747,71 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         }
       }
 
+      // The reaching sleeve carries the near hem up. Rotate around the
+      // binding at the neck and let the leather open across the shoulders.
+      if (mantle && mantleRest) {
+        const left = sleeveLift(L), right = sleeveLift(R), reach = Math.max(left, right);
+        const tilt = .153 * (left - right);
+        mantle.rotation.z = tilt;
+        mantle.position.set(.26*tilt, .011*reach, .003*reach);
+        mantle.scale.set(mantleRest.x+.086*reach, mantleRest.y, mantleRest.z+.113*reach);
+      }
+
       // ---- hands: closed around whatever they hold, loose otherwise
       const act = pose.action ?? '', dead = pose.locomotion === 'dead';
       const hang = HANGING.has(pose.locomotion);
       const two = inHand && weapon!.kind !== 'sword';
       for (let s = 0; s < 2; s++) {
         const holding = grip[s].children.length > 0;
-        let want = holding ? 1 : hang ? 1 : 0.48 + 0.06 * Math.sin(time * 0.7 + s * 2 + phase);
+        let want = holding || hang ? 1 : .29 + s*.044 + .044 * Math.sin(time * .7 + s * 2 + phase);
         if (two) want = Math.max(want, 0.85);
         if (pose.locomotion === 'ground' && pose.speed > 4 && !holding) want = 0.85;      // running fists
         if (act === 'cheer' || act === 'carry' || act === 'sweep') want = Math.max(want, 0.9);
-        if (act === 'wave' || act === 'point') want = holding ? 1 : 0;
-        if (act === 'talk' && !holding) want = 0.62 + 0.14 * Math.sin(time * 1.3 + s * 2.4 + phase);   // loose fists, not splayed fingers
-        if (dead) want = 0.25;
-        curl[s] += (want - curl[s]) * Math.min(1, dt * 14);
-        const k = s === L ? 1 : -1, c = curl[s];
-        // each knuckle from nearly straight (0) to a closed fist (1), less the curl the fingers were modelled with
-        fingA[s].rotation.y = -k * (0.1 + 1.4 * c - 0.5);
-        fingB[s].rotation.y = -k * (0.15 + 1.55 * c - 0.75);
-        fingC[s].rotation.y = -k * (0.1 + 0.9 * c - 0.45);
-        // the thumb folds from beside the palm to round a grip, or down across the fingers of an empty fist
-        thumb[s].quaternion.slerpQuaternions(_q0, (holding ? thumbGrip : thumbFist)[s], c);
-        if (act === 'point' && s === R && !holding) { fingA[s].rotation.y = -k * 0.2; fingB[s].rotation.y = k * 0.5; fingC[s].rotation.y = k * 0.35; }
-        const ix = idx[s];
-        if (ix) {
-          // the index finger (first-person arms only): with the others, but along the guard of a gun or a crossbow until the
-          // shot, and hooked on a bowstring's nock rather than closed on it
-          let ci = c;
-          if (inHand && s === R) {
-            const wk = weapon!.kind;
-            if (wk === 'rifle' || wk === 'crossbow') ci = /^(rifle|xbow)/.test(act) ? 0.78 : 0.46;
-            else if (wk === 'bow') ci = 0.7;
+        if (!holding) {
+          if (act === 'wave' && s === R) want = .035;
+          if (act === 'point' && s === R) want = .83;
+          if (act === 'talk') {
+            const engaged = pose.talkK ?? 1;
+            const gesture = fit.lead ? fingerCurl(fit.lead,s,pose.actionT) : .35+.18*Math.sin(time*2+s*2.4+phase);
+            want += (gesture-want)*engaged;
           }
-          ix[0].rotation.y = -k * (0.1 + 1.4 * ci - 0.5);
-          ix[1].rotation.y = -k * (0.15 + 1.55 * ci - 0.75);
-          ix[2].rotation.y = -k * (0.1 + 0.9 * ci - 0.45);
+          if (act === 'interact' || act === 'pickup') want = .27+.48*Math.sin(Math.PI*pose.actionT)**4;
+          if (act === 'hammer' && s === R) want = .96;
+          if (inHand && weapon!.kind === 'bow' && s === R) {
+            const t = pose.shootT ?? 0;
+            want = pose.shoot === 'bowReload' ? .16+.57*THREE.MathUtils.smoothstep(t,.31,.53) : act === 'bowRelease' ? .23 : .73;
+          }
         }
+        if (dead) want = .25;
+        const k = s === L ? 1 : -1;
+        const c = curl[s] = THREE.MathUtils.damp(curl[s], want, holding ? 30 : 17, dt);
+        const spread = hang || holding || two ? 0 : 1-c;
+        const extend = act === 'talk' && ((s === R && (fit.lead === 'pim' || fit.lead === 'tally' || fit.lead === 'brask'))
+          || (s === L && fit.lead === 'ilse'));
+        let ci = want;
+        if (s === R && inHand) {
+          const wk = weapon!.kind;
+          if (wk === 'rifle' || wk === 'crossbow') ci = /^(rifle|xbow)/.test(act) ? .78 : .46;
+          else if (wk === 'bow') ci = want*.82;
+        } else if (!holding && (extend || (act === 'point' && s === R))) {
+          ci *= 1 - (extend ? pose.talkK ?? 1 : 1);
+        } else if (!holding && !hang && !two) ci = Math.max(.01,want-.102);
+        indexCurl[s] = THREE.MathUtils.damp(indexCurl[s],ci,24,dt);
+        pinkyCurl[s] = THREE.MathUtils.damp(pinkyCurl[s],Math.min(.98,want+.115*spread),15,dt);
+        // Subtract the rest curl baked in base.py. Spread round the root
+        // knuckle, so the fingers meet again as they close on a shaft.
+        fingA[s].rotation.y = -k*(1.5*c-.5);
+        fingB[s].rotation.y = -k*(1.7*c-.75);
+        fingC[s].rotation.y = -k*(c-.45);
+        for (let i=0;i<2;i++) {
+          const d = i === 0 ? idx[s] : little[s];
+          if (!d) continue;
+          const u = i === 0 ? indexCurl[s] : pinkyCurl[s];
+          d[0].rotation.set((i === 0 ? -.056 : .086)*spread,-k*(1.5*u-.5),0);
+          d[1].rotation.y = -k*(1.7*u-.75);
+          d[2].rotation.y = -k*(u-.45);
+        }
+        thumb[s].quaternion.slerpQuaternions(_q0.identity(), (holding || (act === 'hammer' && s === R) ? thumbGrip : thumbFist)[s], c);
       }
 
       // ---- face
@@ -758,51 +843,79 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         ey = THREE.MathUtils.clamp(Math.atan2(_a.x, _a.z) * 0.8 + glance * 0.05, -.4, .4);
         ep = THREE.MathUtils.clamp(Math.atan2(_a.y, Math.hypot(_a.x, _a.z)), -.3, .3);
       }
-      // (two eyes turned in on a face a metre off read as a stare: they converge as if it were three)
-      const focus = Math.atan2(halfEyeSpacing, Math.max(pose.eyeAt ? 3 : .70, pose.focusDistance ?? 16));
+      // Limit toe-in on the shallow eyeballs, especially in the reverse shot.
+      const focus = Math.atan2(halfEyeSpacing, Math.max(4, pose.focusDistance ?? 16));
       // (eyes held on a point jump to it, as eyes do: easing there leaves them behind when the view cuts)
       if (pose.eyeAt) gazeYaw = ey; else gazeYaw += (ey - gazeYaw) * (1 - Math.exp(-dt*36));
       vergence += (focus - vergence) * (1 - Math.exp(-dt*12));
+      gazePitch = pose.eyeAt ? ep : THREE.MathUtils.damp(gazePitch,ep,32,dt);
+      ep = gazePitch;
       const surprise = act === 'cheer' || act === 'wave' ? 1 : 0;
+      // Anticipate a stressed syllable with the inner brows. Leave the
+      // cheeks and the far corner of the mouth a fraction behind on release.
+      const speech = act === 'talk' ? (pose.speak ?? .5) : 0;
+      const beat = Math.sin(pose.actionT*Math.PI*4-.6)*.5+.5;
+      const emphasis = (bearing?.emphasis ?? .82) * (pose.talkK ?? 1);
+      accent = THREE.MathUtils.damp(accent,speech*emphasis*(.3+.7*beat),speech > accent ? 18 : 7,dt);
+      const strain = Math.max(pose.flinch ?? 0,pose.charge ?? 0,pose.shoot === 'bowAds' ? .42 : 0);
+      stress = THREE.MathUtils.damp(stress, strain,14,dt);
       const F = fit.face;
       // in a conversation a face attends: its brows lift, the higher one more, the eyes open a little and the corners
       // of the mouth sit up, one higher than the other, and all of it eases in and breathes
       attend += ((pose.speak !== undefined ? 1 : 0) - attend) * Math.min(1, dt * 3);
+      // The close key reaches under the brim. Fade the painted shadow back in
+      // when the speaker leaves the shot, without changing the other residents.
+      if (brim) mat.brim.value.y = brim * (1 - .58 * attend);
       const lean = browSkew >= 0 ? 1 : -1, breathe = 0.85 + 0.15 * Math.sin(time * 0.9 + phase);
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         eye[s].rotation.set(-ep, gazeYaw - k*vergence, 0);
+        // Retract the raised cornea under the closing lid without moving
+        // the eye joint used by the first-person camera.
+        eye[s].scale.z = F.eye * (1-.13*THREE.MathUtils.smoothstep(shut,.46,.81));
         // the upper lid rolls shut over the eye, follows the gaze, droops with age and narrows with effort
         // (no two lids rest alike, and a face attending to someone opens them a little: a gaze through slits
         // cannot be read from across a counter. Only a little: the lid still lies over the top of the iris)
         // (the cheek under the lifted corner of the mouth pushes that eye a little narrower)
-        const squint = attend * (k * lean > 0 ? 1.15 : 0.45);
-        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * 0.1 - ep * 0.6 - surprise * 0.08 + squint * 0.022 - attend * 0.01);
-        lidLo[s].rotation.x = -(effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.04) - ep * 0.3;
+        const raised = k * lean > 0;
+        const measure = fit.lead === 'odell' ? attend*(1 - accent)*.52 : 0;
+        const squint = attend * (raised ? .32 : .86) + measure;
+        lid[s].rotation.x = shut * 0.86 + (1 - shut) * (F.lidDrop + k * browSkew * 0.7 + (pose.focusDistance !== undefined ? 0.015 : 0) + effort * .088 + stress * .12 - accent*(raised ? .072 : .022) - ep * .51 - surprise * .08 + squint * .036);
+        lidLo[s].rotation.x = -shut*.14 - (stress*.074 + effort * 0.12 + Math.max(0, F.smile) * talk * 0.04 + squint * 0.04) - ep * 0.3;
         // (no face has two brows at one angle: each person carries one a little higher and more arched than the other)
         // (and a face turned to someone opens: the brows lift and their inner ends come up. On the residents this moves
         // the skin their brows are painted on, art/people/head.py; until that was weighted to these bones no brow pose showed)
-        brow[s].rotation.z = k * (effort * 0.34 + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 + (F.browRest ?? 0) - attend * 0.05 * (k * lean > 0 ? 1.6 : 1.45)) + browSkew * 0.9;
+        brow[s].rotation.z = k * (effort * .19 + stress*.11 - accent*(raised ? .14 : .042) + F.browTilt * (1 - 0.55 * attend) - surprise * 0.1 + (F.browRest ?? 0) - attend * 0.05 * (k * lean > 0 ? 1.6 : 1.45)) + browSkew * 0.9;
         brow[s].position.y = browY + k * browSkew * 0.016 - effort * 0.006 + surprise * 0.007 + talk * 0.0025 * Math.sin(time * 3.1 + phase) - shut * 0.0015
-          + attend * breathe * (k * lean > 0 ? 0.0115 : 0.0098);
+          + (attend*.0045*breathe + accent*.010)*(raised ? 1.38 : .48) - stress*.003 - measure*.003;
       }
       // the jaw drops to talk; the corners of the mouth carry its width and its mood
       // (in a conversation the mouth is given: it follows the words as they are revealed, and rests between them)
       mouth += ((pose.speak ?? 0) - mouth) * Math.min(1, dt * 26);
       const chatter = pose.speak === undefined ? Math.max(0, 0.5 + 0.5 * Math.sin(time * 12.5 + phase) * Math.sin(time * 4.3 + phase * 2)) : mouth * 0.94;
-      // (their line said, a speaker waiting on the answer does not shut their face: the lips rest a little parted,
-      // and move with the breath. The residents' lower teeth sit behind the lower lip for this (art/people/anatomy.py):
-      // set as they bite, a parted mouth showed them as a row, which is a grimace)
-      const open = Math.max(talk * chatter, pose.speak !== undefined ? attend * 0.15 * breathe : 0) + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
-      jaw.rotation.x = open * 0.108 + effort * 0.03;
+      // Allow a quiet syllable to close the mouth fully between vowels.
+      const open = talk * chatter + (act === 'cheer' ? 0.6 : 0) + (act === 'drink' ? 0.5 : 0) + (dead ? 0.25 : 0);
+      rounding = THREE.MathUtils.damp(rounding,speech*(1-beat),19,dt);
+      jaw.rotation.x = Math.min(1.06,open) * .122 + effort * .022;
+      if (upperLip && lowerLip) {
+        upperLip.position.copy(upperRest);
+        lowerLip.position.copy(lowerRest);
+        // Seal the lips between phrases so the tooth line does not sparkle at rest.
+        const seal = 1 - THREE.MathUtils.smoothstep(open, .05, .28);
+        upperLip.position.y += .0038*accent - .001*rounding - .0016*seal;
+        lowerLip.position.y += .002*rounding + .0025*seal;
+        upperLip.position.z += .0055*rounding;
+        lowerLip.position.z += .006*rounding;
+        upperLip.scale.x = lowerLip.scale.x = 1-.065*rounding;
+      }
       // (a smile is not the mouth alone: the cheeks rise with its corners and stand a little forward under the eyes)
-      if (cheekB && cheekAt) { const lift = attend * (0.0075 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
+      if (cheekB && cheekAt) { const lift = accent*.002 + attend * (0.0055 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
-        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * 0.0012;
+        const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * .0009 - rounding*.004;
         // (someone with you in front of them is pleased to be, each as far as their nature goes: the corners lift, one
         // a little more, and take the cheeks with them. The residents' corner bones hold the real corners of their mouths for this, art/people/anatomy.py)
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (0.0075 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * (k * lean > 0 ? 1.28 : 0.74);
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (.002 + .007 * F.smile) * (k * lean > 0 ? 1.34 : .54) + accent*(k*lean > 0 ? .0035 : .001) - .002*stress;
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

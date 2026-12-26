@@ -112,7 +112,10 @@ export function makeWarden(look: RobotLook): RobotRig {
       tg.liftL = Math.max(0, s) * 0.14; tg.liftR = Math.max(0, -s) * 0.14;
     }
     const c = rig.blend(tg, dt, a === 'windup' || a.startsWith('attack') ? 27 : 15);
-    all.rotation.x = -c.fall * 1.5;
+    const hit = rig.impact;
+    hit.tip(all, c.fall*1.51);
+    // The lock's counterweight twists first. On a crush, the yoke folds
+    // in against the door while the weight travels down through both feet.
     all.position.y = -c.sink + c.fall * 0.42;
     hips.position.set(0, HIP - .065 + c.hy, c.hz);
     hips.rotation.z = c.roll;
@@ -122,12 +125,12 @@ export function makeWarden(look: RobotLook): RobotRig {
     if (pose.sweepYaw !== undefined) bearing = pose.sweepYaw;
     else bearing = Math.atan2(Math.sin(bearing), Math.cos(bearing)) * Math.exp(-dt * 5);
     b.bearing.rotation.y = bearing;
-    torso.rotation.set(c.lean, c.twist, 0);
-    head.rotation.set(c.hp, c.hyaw, 0);
-    armL.rotation.set(c.aL, 0, c.sL); armR.rotation.set(c.aR, 0, -c.sR);
+    torso.rotation.set(c.lean-.15*hit.spring, c.twist+.22*hit.snap, -.09*hit.snap);
+    head.rotation.set(c.hp+.34*hit.compress,c.hyaw-.37*hit.snap,0);
+    armL.rotation.set(c.aL+.28*hit.compress,0,c.sL+.18*hit.snap); armR.rotation.set(c.aR, 0, -c.sR);
     b.shieldElbow.rotation.x = c.eL; rotAbout(b.shieldElbow,.04,-.68,.04);
     b.ramElbow.rotation.x = c.eR; rotAbout(b.ramElbow,0,-.54,0);
-    b.shieldYoke.rotation.x = c.wrist;
+    b.shieldYoke.rotation.x = c.wrist-.48*hit.compress;
     // Seat the pad on the actual impact tick even when simulation and animation
     // advance at different rates. The arm and the return stroke remain damped.
     const seated = cue === 'slam' && ((a === 'windup' && t >= .97) || a === 'attack2');
@@ -136,7 +139,8 @@ export function makeWarden(look: RobotLook): RobotRig {
     tick -= dt;
     if (Math.abs(c.dsp) < 0.2) { if (tick <= 0) { tick = 0.55 + Math.random() * 0.8; dialA += (Math.random() > 0.5 ? 1 : -1) * 0.63; } }
     else dialA += c.dsp * dt;
-    dial.rotation.z += (dialA - dial.rotation.z) * Math.min(1, dt * 14);
+    dial.rotation.z += (dialA-dial.rotation.z)*Math.min(1,dt*14);
+    dial.rotation.z += hit.snap * Math.min(1,dt*20);
     const dead = a === 'death' ? ss(0.3, 0.95, t) : 0;
     rig.mat.emitMul.value = (1 + pose.charge * 2.2 + (a === 'stun' ? Math.sin(tm * 16) * 0.5 - 0.3 : 0)) * (1 - dead * 0.95);
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { climbTips } from '../ui/bindings';
 import { clamp, lerp, smooth } from '../core/util';
 import type { Locomotion } from '../entities/humanoid/types';
 import type { MoveMode, Player } from '../entities/player';
@@ -98,9 +99,7 @@ class FaceClimb implements MoveMode {
  */
 export function climbFaces(game: Game, faces: ClimbFace[], near: () => boolean) {
   const pl = game.player;
-  let hinted = false;
-  const hint = () => { if (!hinted) { hinted = true; game.hud.toast('Climbing', 'info', 'Stick to climb · Jump to let go'); } };
-  const mode = new FaceClimb(game, hint);
+  const mode = new FaceClimb(game, climbTips(game));
   for (const s of faces) {
     const uOf = () => (pl.pos.x - s.x) * -s.nz + (pl.pos.z - s.z) * s.nx;
     game.interact.add({

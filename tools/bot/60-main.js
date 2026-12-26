@@ -21,6 +21,7 @@
       kits: st.count('kit'), scrip: st.d.scrip, goal: B.goal, where: B.where(), pos: B.pos(), wall: Math.round(r.wallSec), game: Math.round(r.gameSec),
       kills: r.kills, deaths: r.deaths.length, stalls: r.stalls.length, shots: B.shotQueue.slice(), outcome: r.outcome.result, weapon: st.weaponId, err: B.lastError || null,
       frameAge: Math.round(performance.now() - (B.lastFrameWall || 0)),
+      viewport: [innerWidth, innerHeight, devicePixelRatio],
     });
   };
   B.shotDone = (id, path) => { const s = B.rep.stalls.find((x) => x.shotId === id); if (s) s.shot = path; B.shotQueue = B.shotQueue.filter((x) => x !== id); B.save(); };
@@ -72,6 +73,8 @@
       const D = await B.data();
       if (D.WEAPONS) { const d = {}; for (const id in D.WEAPONS) { const x = D.WEAPONS[id]; d[id] = [x.kind, x.level, x.price, x.power]; } B._wd = d; }
       if (D.xpToNext) B._xpToNext = D.xpToNext;
+      if (D.UPGRADES) B.upgrades = Object.fromEntries(D.UPGRADES.map(u => [u.id, u]));
+      if (D.MAIN_QUESTS) B.story = new Set(D.MAIN_QUESTS);
       if (D.QUESTS) { B.questNames = {}; for (const x of D.QUESTS) B.questNames[x.id] = x.name; }
     } catch (e) { B.note('could not read the game data tables: ' + e.message); }
   };
@@ -84,6 +87,7 @@
     const saved = B.load();
     if (saved && saved.rep && saved.rep.runId === B.cfg.runId) { B.rep = saved.rep; B.mem = saved.mem || {}; B.rep.reloads++; B.resumed = true; }
     else { B.rep = B.newReport(B.cfg); B.mem = {}; }
+    if (B.cfg.story) B.rep.story = true;
     B.done = false; B.started = false; B.running = true;
     B.hook();
     // a gate opening (an elite dies, level 10 unlocks the service gate) changes where we may walk

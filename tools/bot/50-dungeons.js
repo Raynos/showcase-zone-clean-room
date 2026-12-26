@@ -161,6 +161,19 @@
       await ride(M.express, [-7.5, -31.9], (x, y) => y < 0.6, (x, y) => y > 8.85, [-7.5, -39.6]);
       return;
     }
+    // A miss can drop us under the moving carriage. Back off its low
+    // crossbar, go round the end of the tracks, then skirt the first stair.
+    if (z < -20.2) {
+      B.note('vault ascent: walking round the shuttle rails after a fall');
+      if (z <= -23.28) {
+        const lane = z < -25.1 ? -27.2 : -24.2;
+        await B.walk(pl.pos.x, lane, { r: .18, timeout: 3, jumpStuck: false });
+        await B.walk(VX - 8.9, lane, { r: .24, timeout: 6, jumpStuck: false });
+        await B.walk(VX - 8.9, -20.3, { r: .2, timeout: 6, jumpStuck: false });
+      }
+      await B.walk(VX - 4.1, -20.3, { r: .23, timeout: 5, jumpStuck: false });
+      await B.walk(VX - 4.1, -13.4, { r: .35, timeout: 5 });
+    }
     await B.walk(VX - 7.5, -13.4, { r: 0.5, timeout: 15 });
     await B.jumpTo(VX - 7.5, -17.4, { double: true });
   };
@@ -271,20 +284,30 @@
         B.setGoal('Crate Titan: walking in');
         await B.walk(AX, AZ + 44, { r: 2, timeout: 20, until: () => a.stage !== 'wait' });
         break;
-      case 'intro': case 'assemble':
+      case 'intro':
         B.setGoal('Crate Titan: intro');
-        // a returning player taps to skip the cinematic
-        if (a.stage === 'intro' && g.state.flag('titan_seen') && B.now() - (B.lastSkipTap || 0) > 1) { B.lastSkipTap = B.now(); B.tapBtn('attack', 0.06); }
         B.stop(); await B.sleep(0.3);
         break;
       case 'fight': {
         if (!t || !t.alive) { await B.sleep(0.3); break; }
         B.setGoal(`Crate Titan: phase ${t.phase}${a.shieldOn ? ' (shielded)' : ''}, ${Math.round(100 * t.hp / t.maxHp)}% left`);
+        // Read the same action prompts the player gets. Keep dodging on the
+        // way and let a missed grip expire so we can try the next slam.
+        const prompt = () => g.interact.list.find(i =>
+          (i.id === 'arena_grip' || i.id === 'arena_bell' || i.id === 'arena_vent') && i.enabled());
+        const action = prompt();
+        if (action) {
+          B.setGoal('Crate Titan: ' + action.label);
+          const id = action.id;
+          await B.walk(action.pos.x, action.pos.z, { r: action.radius - 1, until: () => !action.enabled(), timeout: 12 });
+          if (action.enabled() && await B.use(id, .4)) B.progress(id);
+          break;
+        }
         if (a.shieldOn && a.lit >= 0) { await titanPylon(a.lit); break; }
-        await B.fight({ noFlee: true, range: 130, focus: t, linger: 0.5, prefer: (m) => m !== t && m.__d < 7, until: () => a.stage !== 'fight' || (a.shieldOn && a.lit >= 0) });
+        await B.fight({ noFlee: true, range: 130, focus: t, linger: 0.5, prefer: (m) => m !== t && m.__d < 7, until: () => a.stage !== 'fight' || (a.shieldOn && a.lit >= 0) || prompt() });
         break;
       }
-      case 'dying': B.setGoal('Crate Titan: destroyed'); B.stop(); await B.sleep(0.5); break;
+      case 'dying': B.setGoal('Crate Titan: props holding'); B.stop(); await B.sleep(0.5); break;
       case 'done':
         B.setGoal('Crate Titan: strongbox and exit');
         await B.collectLoot(4);

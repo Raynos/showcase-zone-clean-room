@@ -52,7 +52,12 @@ export abstract class Trick {
   /** the pace of the trick's clocks: 1, or more under a run rule (Mob.run.trick) */
   protected get rate() { return this.m.run.trick; }
   protected dist() { const p = this.g.player.pos; return Math.hypot(p.x - this.m.pos.x, p.z - this.m.pos.z); }
-  protected word(text: string, cls = 'crit') { const m = this.m; m.center(_v); this.g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.6, z: _v.z }, text, cls); }
+  protected word(text: string, cls = 'crit', id?: import('../../core/audio/director-mech').MechCue['id'], stacks?: number) {
+    const m = this.m;
+    if (id) this.g.state.events.emit('mechCue', { id, mob: m, stacks });
+    m.center(_v);
+    this.g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.6, z: _v.z }, text, cls);
+  }
   /** a telegraph sound from the bank, timed to land after `len` seconds */
   protected tell(type: string, len: number, vol = 1.1) { const m = this.m; this.g.audio?.cue?.('tell_' + type, { pos: { x: m.pos.x, y: m.pos.y + m.height * 0.5, z: m.pos.z }, len, vol, pitch: 0.9 }); }
   /** the robot's own voice for an event (alert, guard, broken, hurt...) */
@@ -77,7 +82,7 @@ export class Joust extends Trick {
     // dodged in the open: it overruns and has to wheel round (a shorter opening than a wall)
     if (this.armed && m.state !== 'active') {
       this.armed = false;
-      if (m.alive && m.state === 'recover') { m.interrupt(1.6); m.stunTaken = 1.25; this.word('OVERRAN', 'miss'); }
+      if (m.alive && m.state === 'recover') { m.interrupt(1.6); m.stunTaken = 1.25; this.word('OVERRAN', 'miss', 'mt_joust_overrun'); }
     }
     if (!this.fighting) return;
     this.t -= dt * this.rate;
@@ -88,7 +93,7 @@ export class Joust extends Trick {
     const m = this.m;
     this.armed = false;
     m.interrupt(3); m.stunTaken = 1.4;
-    this.word('UNHORSED'); this.voice('broken');
+    this.word('UNHORSED', 'crit', 'mt_joust_crash'); this.voice('broken');
     m.center(_v); this.g.fx.play('robot.crack', _v, undefined, 0xffc46a, m.radius, m.height, m.def.colors);
     this.g.cameraRig.shake(0.3);
   }
@@ -112,7 +117,7 @@ export class Overheat extends Trick {
       const m = this.m;
       this.g.mobs.after(a.active + 0.05, m, () => { if (m.alive) { m.interrupt(3.2); m.stunTaken = 1.6; } });
       m.center(_v); this.g.fx.explosion(_v, 0.8, 0xffb04a);
-      this.word('VENTING', 'crit'); this.g.sfx('flame', { pos: m.pos, vol: 1 });
+      this.word('VENTING', 'crit', 'mt_vent_release'); this.g.sfx('flame', { pos: m.pos, vol: 1 });
     } else this.heat = Math.min(1, this.heat + this.per * this.rate);
   }
   override poiseMul() { return this.ventT > 0 ? 2 : 1; }
@@ -161,7 +166,7 @@ export class RivetRing extends Trick {
     if (this.t <= 0 && this.free) {
       this.t = 24; this.ringT = 0; this.tick = 0.8; this.cx = m.pos.x; this.cz = m.pos.z;
       this.tele = g.fx.telegraph({ shape: 0, x: this.cx, y: m.pos.y, z: this.cz, radius: RivetRing.R0 + 14, inner: RivetRing.R0, dur: 99, color: 0xff2a1a, hold: true });
-      this.tell('ring', 1.2); this.word('RIVET RING', 'miss');
+      this.tell('ring', 1.2); this.word('RIVET RING', 'miss', 'mt_ring_tell');
       g.fx.ring(_v.set(this.cx, m.pos.y + 0.1, this.cz), RivetRing.R0, 0xffb04a, 0.6, 3);
     }
   }
@@ -177,7 +182,7 @@ export class PlayDead extends Trick {
   override cheatDeath() {
     if (this.used) {
       // struck while it lay there: that is the end of its luck
-      if (this.downT > 0) { this.downT = 0; this.m.fakeDead = false; this.word('CAUGHT'); }
+      if (this.downT > 0) { this.downT = 0; this.m.fakeDead = false; this.word('CAUGHT', 'crit', 'mt_playdead_caught'); }
       return false;
     }
     this.used = true; this.downT = 2.6;
@@ -195,7 +200,7 @@ export class PlayDead extends Trick {
     if (Math.random() < dt * 6) { m.center(_v); g.fx.play('gun.glint', _v.set(_v.x, m.pos.y + m.height * 0.4, _v.z), undefined, 0xffd23a, 0.8); }
     if (this.downT <= 0 && m.alive) {
       m.fakeDead = false; m.hp = Math.round(m.maxHp * 0.35);
-      this.word('LUCKY!', 'miss'); this.voice('alert');
+      this.word('LUCKY!', 'miss', 'mt_playdead_lucky'); this.voice('alert');
       g.fx.ring(_v.set(m.pos.x, m.pos.y + 0.1, m.pos.z), 4, 0xffd23a, 0.5, 3);
     }
   }
@@ -222,7 +227,7 @@ export class Forks extends Trick {
       _v.set(m.pos.x + fx * (m.radius + 1.2) - pl.pos.x, 0, m.pos.z + fz * (m.radius + 1.2) - pl.pos.z);
       pl.moveBy(_v.multiplyScalar(Math.min(1, dt * 12)), false); pl.stagger(0.2);
       if (this.pinT < 0.6 && this.ticks === 1) { this.ticks = 2; g.combat.hurtPlayer(m.dmg * 0.55, m.pos, 0, m, true); }
-      if (this.pinT <= 0) { g.combat.hurtPlayer(m.dmg * 0.8, m.pos, 10, m); this.word('THROWN', 'miss'); }
+      if (this.pinT <= 0) { g.combat.hurtPlayer(m.dmg * 0.8, m.pos, 10, m); this.word('THROWN', 'miss', 'mt_forks_throw'); }
       return;
     }
     if (!this.fighting) return;
@@ -239,7 +244,7 @@ export class Forks extends Trick {
   private overreach() {
     const m = this.m;
     if (m.broken || !m.alive) return;
-    this.word('OVERREACHED'); this.voice('broken');
+    this.word('OVERREACHED', 'crit', 'mt_forks_jam'); this.voice('broken');
     m.forceBreak(); m.freeFinish = 4;
     m.center(_v); this.g.fx.play('robot.crack', _v, undefined, 0xffd27a, m.radius, m.height, m.def.colors);
   }
@@ -271,7 +276,7 @@ export class Glass extends Trick {
     if (m.atk?.id === 'glassdive' && m.state === 'recover' && this.dazeArm) {
       this.dazeArm = false;
       // it landed: if the player was not under it, it is dazed and open
-      if (this.g.player.pos.distanceTo(m.pos) > 2.2 || this.g.player.invuln > 0) { m.interrupt(2.2); m.stunTaken = 1.4; this.word('DAZED'); }
+      if (this.g.player.pos.distanceTo(m.pos) > 2.2 || this.g.player.invuln > 0) { m.interrupt(2.2); m.stunTaken = 1.4; this.word('DAZED', 'crit', 'mt_glass_land'); }
     }
     if (!this.fighting) return;
     this.t -= dt * this.rate;
@@ -294,7 +299,7 @@ export class Fuse extends Trick {
   override onHit(h: HitInfo) {
     if (this.fuse < 0.15 || this.m.atk?.id === 'fuse') return;
     if (h.weak === 'TANK' || (h.source === 'melee' && this.behind(h))) {
-      this.fuse = 0; this.word('SNUFFED'); this.g.sfx('flame', { pos: this.m.pos, vol: 0.6, pitch: 1.6 });
+      this.fuse = 0; this.word('SNUFFED', 'crit', 'mt_fuse_snuff'); this.g.sfx('flame', { pos: this.m.pos, vol: 0.6, pitch: 1.6 });
       this.m.center(_v); this.g.fx.emit(_v, { count: 10, speed: [1, 3], up: 2, life: [0.6, 1], size: [0.3, 0.6], grow: 2, color: 0xdfe6ea, alpha: 0.5, sprite: SP.SMOKE, additive: false, radius: 0.5 });
     }
   }
@@ -327,11 +332,11 @@ export class Encore extends Trick {
   get playing() { return this.n > 0; }
   override onHit(h: HitInfo) {
     // a shot into the hot drum during the encore jams it at once
-    if (this.n > 0 && h.weak === 'DRUM') { this.n = 0; this.reload('JAMMED', 2.8); this.g.sfx('hit_guard', { pos: this.m.pos }); }
+    if (this.n > 0 && h.weak === 'DRUM') { this.n = 0; this.reload('JAMMED', 2.8, true); this.g.sfx('hit_guard', { pos: this.m.pos }); }
   }
-  private reload(word: string, sec: number) {
+  private reload(word: string, sec: number, jammed = false) {
     this.keep = null; this.reloadT = sec;
-    this.m.interrupt(sec); this.m.stunTaken = 1.4; this.word(word, word === 'JAMMED' ? 'crit' : 'miss');
+    this.m.interrupt(sec); this.m.stunTaken = 1.4; this.word(word, jammed ? 'crit' : 'miss', jammed ? 'mt_encore_jam' : 'mt_encore_reload');
   }
   override onActive(a: AttackDef) { if (a.id === 'encore') this.n--; }
   update(dt: number) {
@@ -347,7 +352,7 @@ export class Encore extends Trick {
       return;
     }
     this.t -= dt * this.rate;
-    if (this.t <= 0 && this.free) { this.t = rand(13, 15); this.n = 3; this.keep = [13, 20]; this.word('ENCORE', 'miss'); this.voice('alert'); }
+    if (this.t <= 0 && this.free) { this.t = rand(13, 15); this.n = 3; this.keep = [13, 20]; this.word('ENCORE', 'miss', 'mt_encore_tell'); this.voice('alert'); }
   }
 }
 
@@ -359,7 +364,7 @@ export class Cling extends Trick {
   override onHit(h: HitInfo) { if (this.on >= 0 && (h.heavy || (h.poise ?? 1) >= 2 || h.weak === 'COIL' || h.weak === 'LENS')) this.snap('SNAPPED'); }
   /** how far the tether has charged, 0 to 1, or -1 when there is none (ui/mechRead.ts) */
   get charge() { return this.on < 0 ? -1 : clamp01(this.on / 3.6); }
-  private snap(w: string) { this.on = -1; this.word(w, 'miss'); this.g.sfx('arc_zap', { pos: this.m.pos, pitch: 1.4 }); }
+  private snap(w: string) { this.on = -1; this.word(w, 'miss', 'mt_tether_snap'); this.g.sfx('arc_zap', { pos: this.m.pos, pitch: 1.4 }); }
   update(dt: number) {
     const g = this.g, m = this.m, pl = g.player;
     if (this.on >= 0) {
@@ -378,7 +383,7 @@ export class Cling extends Trick {
     }
     if (!this.fighting) return;
     this.t -= dt * this.rate;
-    if (this.t <= 0 && this.free && this.dist() < 14 && m.sees()) { this.t = rand(9, 11); this.on = 0; this.tell('channel', 3.6, 1); this.word('STATIC CLING', 'miss'); }
+    if (this.t <= 0 && this.free && this.dist() < 14 && m.sees()) { this.t = rand(9, 11); this.on = 0; this.tell('channel', 3.6, 1); this.word('STATIC CLING', 'miss', 'mt_tether_on'); }
   }
 }
 
@@ -395,13 +400,13 @@ export class Grudge extends Trick {
   landed() {
     if (this.m.atk?.id === 'settle') return;
     this.stacks = Math.min(3, this.stacks + 1); this.m.dmg = this.base * (1 + 0.12 * this.stacks);
-    this.word('GRUDGE ' + 'I'.repeat(this.stacks), 'miss'); this.voice('alert');
+    this.word('GRUDGE ' + 'I'.repeat(this.stacks), 'miss', 'mt_grudge_pip', this.stacks); this.voice('alert');
   }
   override onActive(a: AttackDef) { if (a.id === 'settle') { this.stacks = 0; this.m.dmg = this.base; } }
   override onBreak() {
     if (!this.stacks) return;
     const g = this.g;
-    this.word('GRUDGE BROKEN');
+    this.word('GRUDGE BROKEN', 'crit', 'mt_grudge_broken');
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15 * this.stacks); g.combat.addOverdrive(6 * this.stacks);
     this.stacks = 0; this.m.dmg = this.base;
   }
@@ -445,7 +450,7 @@ export class Guard extends Trick {
     const g = this.g, m = this.m;
     m.center(_v); _v.x -= h.dirX * m.radius; _v.z -= h.dirZ * m.radius;
     g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), 0xdfe8ff, 1.4);
-    if (g.time - this.hintT > 0.3) { this.hintT = g.time; this.word('PARRIED', 'miss'); g.sfx('hit_guard', { pos: m.pos }); }
+    if (g.time - this.hintT > 0.3) { this.hintT = g.time; this.word('PARRIED', 'miss', 'mt_guard_parry'); g.sfx('hit_guard', { pos: m.pos }); }
     if (this.parries >= 2) this.riposte();
   }
   private riposte() {
@@ -462,7 +467,7 @@ export class Guard extends Trick {
       if (this.guardT <= 0) {
         this.busy = false; this.speedMul = 1;
         if (this.parries > 0) this.riposte();
-        else { this.openT = 2.6; this.word('OPEN'); g.sfx('enemy_crash', { pos: m.pos, vol: 0.5, pitch: 1.3 }); m.interrupt(1.0); }
+        else { this.openT = 2.6; this.word('OPEN', 'crit', 'mt_guard_open'); g.sfx('enemy_crash', { pos: m.pos, vol: 0.5, pitch: 1.3 }); m.interrupt(1.0); }
       }
       return;
     }
@@ -470,7 +475,7 @@ export class Guard extends Trick {
     this.t -= dt * this.rate;
     if (this.t <= 0 && this.free) {
       this.t = rand(10, 12); this.guardT = 2.4; this.parries = 0; this.busy = true; this.speedMul = 0;
-      this.word('ON GUARD', 'miss'); this.voice('guard'); g.sfx('hit_guard', { pos: m.pos, vol: 0.8 });
+      this.word('ON GUARD', 'miss', 'mt_guard_tell'); this.voice('guard'); g.sfx('hit_guard', { pos: m.pos, vol: 0.8 });
     }
   }
 }
@@ -485,7 +490,7 @@ export class Link extends Trick {
   get linked() { return this.live() > 0; }
   override takenMul() { return this.live() > 0 ? 0.3 : 1; }
   override poiseMul() { return this.live() > 0 ? 0.3 : 1; }
-  override onHit() { if (this.live() > 0) { const g = this.g; if (g.time - this.tick > 0.6) { this.tick = g.time; this.word('LINKED', 'miss'); } } }
+  override onHit() { if (this.live() > 0) { const g = this.g; if (g.time - this.tick > 0.6) { this.tick = g.time; this.word('LINKED', 'miss', 'mt_link_deflect'); } } }
   update(dt: number) {
     const g = this.g, m = this.m, pl = g.player;
     this.scanT -= dt;
@@ -507,7 +512,8 @@ export class Link extends Trick {
         l.cutT = 9;
         if (!pl.rolling) g.combat.hurtPlayer(m.dmg * 0.3, pl.pos, 0, m, true);
         g.fx.play('robot.crack', _w.lerpVectors(_v, _w, along / L), undefined, 0x7ff0ff, 0.6, 0.6);
-        this.word(this.live() ? 'LINK CUT' : 'SHIELD DOWN'); g.sfx('arc_zap', { pos: pl.pos, pitch: 0.7 });
+        const linked = this.live();
+        this.word(linked ? 'LINK CUT' : 'SHIELD DOWN', 'crit', linked ? 'mt_link_cut' : 'mt_link_down'); g.sfx('arc_zap', { pos: pl.pos, pitch: 0.7 });
       }
     }
     if (this.live() && m.rig.root.visible && Math.random() < dt * 10) g.fx.play('robot.shell', m.pos, undefined, 0x7ff0ff, m.radius, m.height);
@@ -528,8 +534,8 @@ export class Deadline extends Trick {
     this.base = m.dmg;
   }
   get overtime() { return this.over > 0; }
-  override onBreak() { if (this.clock > 0.05 || this.over > 0) { this.clock = 0; this.endOver(); this.word('DEADLINE MISSED', 'crit'); } }
-  override onHit(h: HitInfo) { if (h.weak === 'WHISTLE' && this.over <= 0) { this.clock = Math.max(0, this.clock - 0.2); this.word('WHISTLE HIT', 'miss'); } }
+  override onBreak() { if (this.clock > 0.05 || this.over > 0) { this.clock = 0; this.endOver(); this.word('DEADLINE MISSED', 'crit', 'mt_deadline_reset'); } }
+  override onHit(h: HitInfo) { if (h.weak === 'WHISTLE' && this.over <= 0) { this.clock = Math.max(0, this.clock - 0.2); this.word('WHISTLE HIT', 'miss', 'mt_whistle_hit'); } }
   private endOver() { this.over = 0; this.m.dmg = this.base; this.speedMul = 1; }
   update(dt: number) {
     this.advance(dt);
@@ -552,10 +558,10 @@ export class Deadline extends Trick {
     t.mesh.position.set(m.pos.x, m.pos.y + 0.08, m.pos.z);
     t.life = Math.min(1, this.clock) * t.dur;
     // the last stretch beeps down to the whistle (the lock-on tell)
-    if (this.clock > 1 - 3 / Deadline.LEN && g.time - this.beepAt > 4) { this.beepAt = g.time; this.tell('shot', 3, 1.2); this.word('DEADLINE', 'miss'); }
+    if (this.clock > 1 - 3 / Deadline.LEN && g.time - this.beepAt > 4) { this.beepAt = g.time; this.tell('shot', 3, 1.2); this.word('DEADLINE', 'miss', 'mt_deadline_tell'); }
     if (this.clock >= 1 && this.free) {
       this.clock = 0; this.over = 12; m.dmg = this.base * 1.3; this.speedMul = 1.2;
-      this.word('OVERTIME!'); g.sfx('boss_roar', { pos: m.pos });
+      this.word('OVERTIME!', 'crit', 'mt_deadline_whistle'); g.sfx('boss_roar', { pos: m.pos });
       const w = m.attacks.find((a) => a.type === 'summon');
       if (w && m.mobs.countSummons(m) < 4) m.forceAttack(w);
     }

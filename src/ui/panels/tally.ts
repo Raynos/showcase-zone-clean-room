@@ -113,7 +113,7 @@ export const tallyPanel: PanelSpec = {
       if (!ot?.open) return `<div class="pn-empty"><div class="ei">${icon('moon', 40, 1.6)}</div><b>After hours</b><span>Break the Crate Titan, and Brask has more work: overtime at the vault and the arena, and the Long Shift at the gauntlet.</span></div>`;
       let h = '';
       // Cratefall handed in: its zone-complete card, to see again
-      if (st.d.quests.q_titan?.state === 'done') h += `<div class="pn-row con tb-zc" data-a="zonecard"><div class="wi sm">${icon('trophy', 24)}</div><div class="grow"><b>Zone complete</b><small>See the Cratefall card and the run's numbers again</small></div><div class="go">${icon('chev', 16, 2.4)}</div></div>`;
+      if (st.flag('zone_card') && st.d.quests.q_titan?.state === 'done') h += `<div class="pn-row con tb-zc" data-a="zonecard"><div class="wi sm">${icon('trophy', 24)}</div><div class="grow"><b>Zone complete</b><small>See the Cratefall card and the run's numbers again</small></div><div class="go">${icon('chev', 16, 2.4)}</div></div>`;
 
       // records: one card a run, each with its medal row
       h += '<div class="pn-sec">Records</div><div class="tb-recs">';

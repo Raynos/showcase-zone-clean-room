@@ -32,9 +32,13 @@ export function makeMite(look: RobotLook): RobotRig {
     orientation.copy(root.quaternion).invert();
     const cos = Math.cos(root.rotation.y), sin = Math.sin(root.rotation.y);
     const groundAt = look.groundAt, ground = groundAt?.(root.position.x, root.position.z) ?? 0;
-    const strideZ = Math.sin(rig.gait) * .13 * stride, strideLift = Math.cos(rig.gait) * .11 * stride;
+    // Linear travel through stance cancels the root's advance. The other
+    // tripod swings through a rounder arc on its way to the next foothold.
+    const gait = Math.sin(rig.gait), travel = Math.asin(gait)*2/Math.PI;
+    const strideLift = Math.cos(rig.gait) * .10 * stride;
     for (const { hip, knee, side, tripod, reachX, reachZ } of legs) {
       const x = hip.position.x + side * (reachX * spread - .12 * tuck);
+      const strideZ = (tripod * strideLift > 0 ? gait : travel) * .214 * stride;
       const z = hip.position.z + reachZ * spread + tripod * strideZ - tuck * .12;
       const dx = (cos * x + sin * z) * scale, dz = (cos * z - sin * x) * scale;
       const grade = groundAt ? groundAt(root.position.x + dx, root.position.z + dz) - ground : 0;
@@ -57,26 +61,31 @@ export function makeMite(look: RobotLook): RobotRig {
   // broken: lid thrown right back off the cell, body dropped askew on splayed legs
   rig.slump = (k, tm) => {
     lid.rotation.x -= (1.75 + Math.sin(tm * 3.1) * 0.05) * k;
-    chassis.position.y -= 0.13 * k; chassis.rotation.z += 0.24 * k; chassis.rotation.x += 0.1 * k;
+    chassis.position.y += .012 * k; chassis.rotation.z += .13 * k; chassis.rotation.x += .03 * k;
     placeFeet(0, 1 + .55 * k, 0, 0);
   };
 
   rig.animate = (dt, pose) => {
     const t = pose.t, tm = pose.time, a = pose.action;
     const jousting = a === 'attack2' && pose.cue === 'charge';
-    if (a === 'move' || jousting) rig.gait += (jousting ? 26 : Math.min(22, 6 + pose.speed * 3.6)) * dt;
+    const pace = pose.speed / rig.scale;
+    if (a === 'move' || jousting) rig.gait += (jousting ? 28 : Math.min(32, 9 + pace*4.9)) * dt;
     const idleChomp = Math.max(0, Math.sin(tm * 1.7 + 1)) ** 6;
     const tg = {
       y: Math.sin(tm * 3.1) * 0.012, z: 0, pitch: 0, roll: 0, yaw: Math.sin(tm * 0.7) * 0.18 + pose.aimYaw * 0.5,
       lid: 0.22 + idleChomp * 0.25 + Math.sin(tm * 2.3) * 0.03, amp: 0, spread: 1, sq: 1, jump: 0, flip: 0, tuck: 0, jaws: .08,
     };
     if (a === 'move') {
-      tg.amp = 1; tg.pitch = 0.1; tg.lid = 0.16 + Math.abs(Math.sin(rig.gait)) * 0.12; tg.y = Math.abs(Math.sin(rig.gait)) * 0.02;
+      tg.amp = Math.min(1, pace*.54); tg.pitch = 0.1; tg.lid = 0.16 + Math.abs(Math.sin(rig.gait)) * 0.12; tg.y = Math.abs(Math.sin(rig.gait)) * 0.02;
       tg.roll = Math.sin(rig.gait) * 0.05; tg.yaw = pose.aimYaw * 0.5;
     } else if (a === 'windup') {
       const load = ss(0, .68, t);
       tg.yaw = 0;
-      if (pose.cue === 'leap') {
+      if (pose.cue === 'charge') {
+        // Couch Sir Nibbles' lance and brace the two outside legs.
+        tg.pitch = .10*load; tg.roll = -.17*load; tg.y = -.07*load;
+        tg.jaws = -.08; tg.lid = .04; tg.spread = 1+.42*load;
+      } else if (pose.cue === 'leap') {
         tg.y = -.15 * load; tg.spread = 1 + .56 * load; tg.z = -.06 * load;
         tg.pitch = -.15 * load; tg.lid = .23 - .18 * load; tg.jaws = .16 + .25 * load;
       } else {
@@ -142,10 +151,14 @@ export function makeMite(look: RobotLook): RobotRig {
       }
     }
     const c = rig.blend(tg, dt, a === 'attack' || a === 'attack2' ? 30 : 20);
-    chassis.position.set(0, 0.42 + c.y + c.jump, c.z);
-    chassis.rotation.set(c.pitch, c.yaw, c.roll + c.flip * Math.PI);
+    const hit = rig.impact;
+    const tumble = c.flip * .23;
+    chassis.position.set(hit.x*tumble, .42+c.y+c.jump-.055*hit.compress, c.z+hit.z*tumble);
+    if (c.flip > .001) hit.tip(chassis,c.flip*Math.PI);
+    else chassis.rotation.set(c.pitch-.17*hit.spring, c.yaw+.34*hit.snap, c.roll-.20*hit.snap);
+    if (b.opt_nightElite) b.opt_nightElite.rotation.x = (pose.cue === 'charge' && (a === 'windup' || jousting) ? -.02 : -.29) + .22*hit.spring;
     chassis.scale.set(1 + (1 - c.sq) * 0.5, c.sq, 1 + (1 - c.sq) * 0.5);
-    lid.rotation.x = -c.lid;
+    lid.rotation.x = -c.lid - .6*hit.compress - .27*hit.spring;
     if (rack) {
       // Cam followers lift the rear first. With the lid down, the entire load
       // nests below the planks. The open centre leaves the power cell exposed.
@@ -167,7 +180,7 @@ export function makeMite(look: RobotLook): RobotRig {
         pods[i].scale.setScalar(i < firstPacked ? .0001 : 1);
       }
     }
-    jawL.rotation.y = -c.jaws; jawR.rotation.y = c.jaws;
+    jawL.rotation.y = -c.jaws-.43*hit.snap; jawR.rotation.y = c.jaws-.43*hit.snap;
     if (c.flip < .03 && a !== 'spawn') {
       placeFeet(c.amp, c.spread, c.tuck, c.jump);
     } else {

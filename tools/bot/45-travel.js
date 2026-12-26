@@ -62,8 +62,15 @@
       if (hyp(p.x, p.z, d.x, d.z) > 70 || !B.bandOpen(B.bandAt(d.x, d.z))) continue;
       if ((B.mem.postFail || {})[d.id] > 2) continue;
       return { goalKey: 'post', label: `light the signal post at ${d.name}`, run: async () => {
-        const r = await goTo0(d.x, d.z, { r: 6, partialOk: 3, fight: true });
-        if (r === 'combat') { await B.fight(); await B.afterFight(); return; }
+        let r = await goTo0(d.x, d.z, { r: 6, partialOk: 3, fight: true });
+        if (r === 'combat') {
+          const result = await B.fight({ maxSec: 20 });
+          if (result !== 'budget' || g.state.d.hp < g.state.maxHp * .55) { await B.afterFight(); return; }
+          // The Arc Field patrols replace one another faster than they
+          // clear. Run the last stretch to the mast with evasions enabled.
+          B.note('breaking away to light ' + d.name);
+          r = await goTo0(d.x, d.z, { r: 6, partialOk: 3, timeout: 25, fight: false });
+        }
         if (!h.travelList().find((x) => x.id === d.id).unlocked) { B.mem.postFail = B.mem.postFail || {}; B.mem.postFail[d.id] = (B.mem.postFail[d.id] || 0) + 1; B.note(`could not light the post at ${d.name}: ${r}`); }
         else { B.note(`lit the signal post at ${d.name}`); B.tool('post lit'); }
       } };
@@ -90,6 +97,8 @@
   const step0 = B.step;
   B.step = async () => {
     const g = G();
+    // Stay with Brask for the closing sequence, even if a dark post is nearby.
+    if (g.quests.status('q_titan') === 'done' || B.workNearby()) return step0();
     // the vault is built 70 m under the Slagworks: a hero standing on the surface with the vault still
     // "entered" cannot reach its rooms or its robots (qa2 twice, qa3 once; cause not found yet, see rep.lifts)
     if (g.interior === 'vault' && g.player.pos.y > VAULT_Y + 30 && !g.travelling) {

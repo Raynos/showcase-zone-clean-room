@@ -1,8 +1,11 @@
+import { skillKeys } from './bindings';
+import { Vector3 } from 'three';
 import type { Game } from '../game';
 import type { Mob } from '../systems/mobs';
 import { Deadline } from '../systems/mechanics/tricks';
 import type { Cling, Encore, Fuse, Glass, Grudge, Guard, Link, Overheat, PlayDead, RivetRing } from '../systems/mechanics/tricks';
 import type { WardenExam } from '../systems/mechanics/exam';
+import { icon } from './icons';
 
 /**
  * What an elite's or a boss's signature mechanic is doing right now, in the HUD's words (docs/HUD.md, "Elites and
@@ -43,14 +46,58 @@ function opening(m: Mob): { left: number; frac: number } | null {
 
 /** The answer in a few words, by mechanic or trick (the long form is the robot's introduction, mechanics/roster.ts). */
 const ANSWER: Record<string, string> = {
-  brood: 'Sweep the larvae', ram: 'Dodge the ram, then counter', plumb: 'Take cover, or cut the beam', plate: 'Crack it: a breaker or a full shot', bulwark: 'Get behind it',
+  ram: 'Dodge the ram, then counter', plumb: 'Take cover, or cut the beam', plate: 'Crack it: a breaker or a full shot', bulwark: 'Get behind it',
   deadline: 'Break it before the whistle', joust: 'Dodge the lance into a wall', overheat: 'Back off the vent, then strike', rivetring: 'Stay inside the ring', playdead: 'Hit it while it lies there',
   forks: 'Roll through the forks late', glass: 'Dodge the dive', fuse: 'Snuff the fuse at its tank', encore: 'Hit the drum, or close in', cling: 'Snap the line: a heavy blow',
   grudge: 'Break it to settle the grudge', guard: 'Wait out the guard', link: 'Roll through the lines',
 };
 const NOW = 'Strike now';
+const broodPoint = new Vector3();
+
+/** The shell is powered by the little mites. Offer one usable move from
+ * the player's current bar. A held attack still works while it recharges. */
+function broodAnswer(g: Game) {
+  const c = g.combat;
+  if (c.kind !== 'sword' && c.kind !== 'spear') return 'Shoot the larvae';
+  for (const [i, skill] of c.skillSlots.entries()) {
+    if (skill && (skill.id === 'whirlwind' || skill.id === 'sweep') &&
+        c.skillCd(skill.id) <= 0 && g.state.d.energy >= skill.energy) {
+      return g.hud.touchUi ? icon(skill.icon, 11, 2.4) + ' ' + skill.name : skillKeys(c.stance === 'shooter')[i] + ' · Sweep larvae';
+    }
+  }
+  return g.hud.touchUi ? 'Hold Attack' : 'Hold left mouse';
+}
+
+/** Keep the existing edge arrow quiet when any larva is in view. With
+ * the entire brood behind the camera it points to the nearest one. */
+function hiddenBrood(g: Game, mother: Mob) {
+  let nearest: Mob | undefined, best = Infinity;
+  for (const larva of mother.mobs.list) {
+    if (larva.summoner !== mother || !larva.alive || !larva.targetable) continue;
+    const p = larva.center(broodPoint).project(g.camera);
+    if (Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && Math.abs(p.z) <= 1) return;
+    const d = larva.pos.distanceToSquared(g.player.pos);
+    if (d < best) { best = d; nearest = larva; }
+  }
+  return nearest?.center(new Vector3());
+}
+
+/** A held nameplate can still reveal the long form. Do not put the same
+ * advice immediately underneath a visible target or boss answer. */
+export function hasInlineCounter(g: Game, m: Mob) {
+  if (g.hideHud || g.cameraRig.cine || !m.elite) return false;
+  if (g.bossMob && g.bossMob !== m) return false;
+  return (m.isBoss || g.combat.target === m) && !!readMech(g, m)?.answer;
+}
 
 export function readMech(g: Game, m: Mob): MechRead | null {
+  // Switching to an add must not erase the instruction that sent us there.
+  if (m.summoner?.alive && m.summoner.mech?.kind === 'brood') m = m.summoner;
+  if (m.alive && g.interior === 'locks' && g.hooks.activeLocksBoss?.() === m) {
+    if (!m.targetable) return { kind: 'rage', word: 'Diving', ic: 'target', answer: 'Leave the ring' };
+    if (!m.invuln && m.dmgTakenMul > .5) return { kind: 'weak', word: 'Stranded', ic: 'target', answer: NOW };
+    return { kind: 'shield', word: 'Shell', ic: 'shield', answer: 'Wait for the dive' };
+  }
   const mech = m.mech;
   let note: MechRead | null = null;
   if (mech) {
@@ -67,14 +114,26 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (dead?.down) return say('weak', 'Playing dead', 'target', ANSWER.playdead);
     if (enc?.reloading) return now('Reloading');
     if (grd?.open) return now('Open');
-    if (op) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
+    // Sir Nibbles can crash a joust while the brood still powers its shield.
+    if (op && !mech.shielded) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
+    if (m.atk?.id === 'joust' && (m.state === 'windup' || m.state === 'active')) return say('rage', 'Joust', 'target', 'Dodge beside a wall');
     if (mech.kind === 'plate' && !mech.plated && !heat) return say('weak', 'Plate cracked', 'target', NOW);
     // then what it has turned up
     const dl = T<Deadline>('deadline'), gr = T<Grudge>('grudge');
     if (dl?.overtime) return say('rage', 'Overtime', 'bolt', 'Break it to end the overtime');
     if (gr && gr.stacks > 0) return say('rage', 'Grudge', 'skull', ANSWER.grudge, undefined, Math.min(3, gr.stacks));
     // then what is turning hits
-    if (mech.shielded) return say('shield', `Shelled · ${m.mobs.countSummons(m)} larvae`, 'shield');
+    if (mech.shielded) {
+      const r = say('shield', `Shelled · ${m.mobs.countSummons(m)} larvae`, 'shield', broodAnswer(g));
+      r.at = hiddenBrood(g, m);
+      return r;
+    }
+    if (mech.kind === 'brood') {
+      if (m.atk?.id === 'unpack' && m.pose.broodPacked)
+        return say('timer', 'Hatching', 'target', 'Watch for larvae');
+      if (m.pose.broodPacked === 0) return now('Shell down', m.elite ? 'Hit ' + m.elite.name : NOW);
+      return say('note', '', '', 'Larvae power its shield');
+    }
     if (mech.plated) return say('shield', 'Plated', 'shield', ANSWER.plate);
     if (grd?.guarding) return say('shield', 'Guarding', 'shield', ANSWER.guard);
     if (T<Link>('link')?.linked) return say('shield', 'Linked', 'shield', ANSWER.link);
@@ -111,6 +170,7 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     // the Titan's planted fist: a target of its own for as long as it stays down
     const fist = m.kind === 'titan' ? (g as unknown as { arena?: { fistLeft?: number } }).arena?.fistLeft ?? 0 : 0;
     if (fist > 0) return { kind: 'weak', word: 'Fist planted', ic: 'target', secs: Math.ceil(fist), frac: fist / 2.6, answer: 'Strike the glowing fist' };
+    if (m.kind === 'titan' && m.alive && !m.invuln) { const read = g.hooks.reliefRead?.(); if (read) return read; }
     if (m.alive && (m.invuln || m.dmgTakenMul <= 0.5) && m.state !== 'spawn') return { kind: 'shield', word: 'Shielded', ic: 'shield', answer: '' };
     if (m.alive && m.dmgTakenMul >= 1.3) return { kind: 'weak', word: 'Exposed', ic: 'target', answer: NOW };
   }

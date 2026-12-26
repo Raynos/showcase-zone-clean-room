@@ -9,6 +9,10 @@ import type { SfxDef } from './sfx';
 const B3 = 59, D4 = 62, E4 = 64, Fs4 = 66, G4 = 67, A4 = 69, B4 = 71, Cs5 = 73, D5 = 74, E5 = 76, Fs5 = 78, G5 = 79, A5 = 81, B5 = 83,
   D6 = 86, E6 = 88, Fs6 = 90, A6 = 93, B6 = 95, D7 = 98;
 
+// The same four pitches as the existing town clock. The crew calls the
+// first three. The last note belongs to the great bell (or its stand-in).
+const SHIFT = [B4, G4, A4, D4];
+
 export const WORLD_SFX = {
   // ---------------------------------------------------------------- cratefall
   /** the freighter announces itself: a deep two-tone horn that carries across the zone */
@@ -27,6 +31,80 @@ export const WORLD_SFX = {
       k.tone(t, L, [R(1900, 2100), 1300, 520], 0.4, { vib: [7, 30], a: L * 0.5, end: 0.6 });
       k.noise(t, L, 0.5, { bp: [1500, 2600, 900], q: 1.6, a: L * 0.6, end: 0.5 });
       k.noise(t + L * 0.5, L * 0.5, 0.35, { lp: [400, 1400], color: 'p', a: L * 0.45, end: 0.5 });
+    },
+  },
+  // The latch ratchets independently of the lid. Its last stop is less than
+  // 150 ms before release, so leave space for the release clunk and the burst.
+  crate_pawl: {
+    c: 'mid', cat: 'foley', min: 0.04, rev: 0.06, fn: (k, t) => {
+      click(k, t, 0.32, 2800, 0.008);
+      k.tone(t, 0.053, [1320, 730], 0.42, { type: 'triangle', a: 0.001 });
+      knock(k, t + 0.024, 0.53, R(420, 470));
+      k.noise(t + 0.046, 0.065, 0.28, { bp: [1800, 760], q: 2, color: 'c' });
+    },
+  },
+  crate_burst: {
+    c: 'impact', cat: 'world', min: 0.35, rev: 0.15, fn: (k, t) => {
+      snap(k, t, 0.56, 1550);
+      thump(k, t + 0.006, 0.19, 179, 61, 0.8);
+      // Dry slats part, the hinge sweeps around, then iron strikes the stops.
+      for (const dt of [0.012, 0.037, 0.069]) knock(k, t + dt, 0.42, R(340, 710));
+      k.noise(t + 0.04, 0.27, 0.43, { bp: [870, 2200, 680], q: 1.3, a: 0.08 });
+      k.tone(t + 0.035, 0.29, [180, 360, 242], 0.27, { type: 'sawtooth', bp: 880, q: 4, vib: [26, 55], a: 0.04 });
+      knock(k, t + 0.45, 0.46, 335);
+      k.ring(t + 0.452, 0.18, 706, 0.16, RING_BAR);
+      click(k, t + 0.53, 0.15, 2600, 0.01);
+    },
+  },
+  // A wired lid ticks ever faster. Storm danger is continuous, with a descending arc.
+  crate_trap: {
+    c: 'huge', cat: 'tell', fixed: true, min: 0.3, rev: 0.045, fn: (k, t) => {
+      const d = Math.max(0.15, k.len);
+      for (const u of [0, 0.23, 0.42, 0.58, 0.7, 0.8, 0.88, 0.94]) {
+        const f = 1020 + u * 860;
+        k.tone(t + u * d, Math.min(0.09, d * (1 - u)), [f, f * 0.92], 0.55, { type: 'square', lp: 3900, a: 0.002, r: 0.025 });
+        click(k, t + u * d, 0.34, 2400, 0.012);
+      }
+      k.noise(t, d, 0.35, { bp: [1200, 3700], q: 2, color: 'c', a: d * 0.78, r: 0.04 });
+    },
+  },
+  crate_storm: {
+    c: 'huge', cat: 'tell', fixed: true, min: 0.35, rev: 0.08, fn: (k, t) => {
+      const d = Math.max(0.15, k.len);
+      k.tone(t, d, [2550, 1540, 740], 0.36, { type: 'triangle', trem: [14, 0.74], a: 0.01, r: 0.04 });
+      k.fm(t, d, [1240, 410], 0.23, { ratio: 1.72, idx: [0.2, 2.4], a: d * 0.55, r: 0.025 });
+      k.noise(t, d, 0.48, { hp: [6000, 1900], color: 'c', rate: 1.8, a: d * 0.75, r: 0.04 });
+      k.noise(t + d * 0.72, d * 0.28, 0.32, { bp: [530, 2700], q: 1, a: d * 0.21 });
+    },
+  },
+  // The first three changes to the north face are fractures. The last two are
+  // timber taking the load, with no repeat of the initial shock.
+  quarry_slip: {
+    c: 'impact', cat: 'world', min: 1.2, rev: 0.34, fn: (k, t) => {
+      snap(k, t, 0.44, 1160);
+      k.noise(t, 0.33, 0.52, { bp: [2900, 510], q: 0.9, a: 0.012 });
+      thump(k, t + 0.061, 0.73, 122, 36, 0.72);
+      k.tone(t + 0.07, 0.51, [445, 265, 162], 0.25, { type: 'triangle', trem: [18, 0.65], a: 0.046 });
+      k.noise(t + 0.075, 1.38, 0.65, { lp: [960, 160], a: 0.12, end: 0.007 });
+      for (const dt of [0.12, 0.22, 0.38, 0.49, 0.69, 0.98]) knock(k, t + dt, 0.23 / (1 + dt * 4), R(260, 620));
+    },
+  },
+  quarry_brace: {
+    c: 'loud', cat: 'world', min: 1, rev: 0.19, fn: (k, t) => {
+      k.tone(t, 0.47, [138, 168, 110], 0.42, { type: 'sawtooth', bp: 580, q: 4, vib: [22, 86], a: 0.11, end: 0.04 });
+      k.noise(t, 0.5, 0.36, { bp: [1800, 620], q: 2, color: 'c', a: 0.12 });
+      for (const dt of [0.23, 0.33, 0.4]) knock(k, t + dt, 0.4, R(390, 560));
+      thump(k, t + 0.41, 0.35, 183, 56, 0.69);
+      k.noise(t + 0.43, 0.65, 0.43, { lp: [700, 200], a: 0.028 });
+    },
+  },
+  yard_applause: {
+    c: 'low', cat: 'crowd', min: 5, rev: 0.21, fn: (k, t) => {
+      for (let i = 0; i < 10; i++) {
+        const u = (i + R(0, 1)) / 10, at = t + u * 0.93;
+        k.noise(at, 0.084, R(0.19, 0.38) * (1 - u * 0.54), { bp: R(960, 1680), q: 0.88, a: 0.001 });
+        k.noise(at + R(0.009, 0.02), 0.036, 0.14, { hp: R(2400, 3900), a: 0.002 });
+      }
     },
   },
   crate_land: {
@@ -57,7 +135,10 @@ export const WORLD_SFX = {
   gull: { c: 'soft', cat: 'amb', min: 3, rev: 0.4, fn: (k, t) => { for (let i = 0; i < 3; i++) k.tone(t + i * 0.2, 0.17, [R(1500, 1700), 1200, R(1400, 1600)], 0.4, { type: 'sawtooth', bp: 1800, q: 3, vib: [12, 60], a: 0.02 }); } },
 
   // ---------------------------------------------------------------- town
-  clock_chime: { c: 'mid', cat: 'world', min: 2, rev: 0.7, fixed: true, fn: (k, t) => { [B4, G4, A4, D4].forEach((m, i) => k.note(t + i * 0.7, 2.2, m, 0.5, 'bell')); } },
+  clock_chime: { c: 'mid', cat: 'world', min: 2, rev: 0.7, fixed: true, fn: (k, t) => { SHIFT.forEach((m, i) => k.note(t + i * 0.7, 2.2, m, 0.5, 'bell')); } },
+  shift_call: { c: 'mid', cat: 'world', min: 2, rev: .5, fixed: true, fn: (k, t) => {
+    [0, .23, .58].forEach((dt, i) => k.note(t + dt, 1.18, SHIFT[i], .45, 'bell'));
+  } },
   clock_strike: { c: 'mid', cat: 'world', min: 1, rev: 0.7, fixed: true, fn: (k, t) => { k.note(t, 2.6, D4 - 12, 0.6, 'bell'); k.ring(t, 2.4, 146.8, 0.25, RING_BELL); } },
   amb_cart: { c: 'soft', cat: 'amb', min: 3, fn: (k, t) => { for (let i = 0; i < 6; i++) k.tone(t + i * R(0.11, 0.16), 0.05, [R(220, 300), 140], 0.4, { type: 'triangle', a: 0.002 }); k.noise(t, 0.9, 0.12, { lp: 500, a: 0.2, r: 0.3 }); } },
   amb_anvil: { c: 'low', cat: 'amb', min: 0.5, rev: 0.3, fn: (k, t) => { k.ring(t, 0.7, R(1150, 1300), 0.5, RING_BELL); snap(k, t, 0.6, 2400); thump(k, t, 0.06, 200, 120, 0.3); } },

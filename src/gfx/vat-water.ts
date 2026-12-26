@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Reflector } from 'three/addons/objects/Reflector.js';
 import type { Game } from '../game';
 import { addCaustics } from './caustics';
+import { boundWater } from './ssr';
 import { lightWater, liquidMat } from './energy';
 
 const WATER_LAYER = 6;
@@ -15,6 +16,7 @@ export function vatWater(game: Game, x: number, y: number, z: number, width: num
   surface.name = 'Movers Run coolant';
   surface.rotation.x = -Math.PI / 2;
   surface.position.set(x,y,z);
+  boundWater(surface);
   // (water is drawn over the finished frame, which it bends and mirrors: gfx/ssr.ts)
   game.renderer.frame.water.add(surface);
   addCaustics(x, z, width / 2, depth / 2, y, false, 0.8, bedDepth + 0.6);

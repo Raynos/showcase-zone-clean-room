@@ -178,14 +178,19 @@ export function bladeContact(m: Mob, base: THREE.Vector3, tip: THREE.Vector3, ou
   if (reach < 0.01) return;
   _a.divideScalar(reach);
   let hit = bodyCast(m, base, _a, 0, reach, 0);
-  if (hit < 0) {
-    m.center(_a).sub(base);
-    reach = _a.length();
-    if (reach < 0.01) return;
-    _a.divideScalar(reach);
-    hit = bodyCast(m, base, _a, 0, reach + m.radius, 0);
-  }
-  if (hit >= 0) out.copy(base).addScaledVector(_a, Math.max(0, hit - 0.018));
+  if (hit >= 0) { out.copy(base).addScaledVector(_a, Math.max(0, hit - 0.018)); return; }
+  // The narrow edge can slip between two plates, or stop a little short
+  // of the shell. Start the second ray at the nearest point on the steel.
+  m.center(_n);
+  const along = Math.max(0, Math.min(reach, _w.subVectors(_n, base).dot(_a)));
+  _w.copy(base).addScaledVector(_a, along);
+  _a.subVectors(_n, _w);
+  reach = _a.length();
+  if (reach < .01) { out.copy(_w); return; }
+  _a.divideScalar(reach);
+  hit = bodyCast(m, _w, _a, 0, reach, 0);
+  if (hit >= 0) out.copy(_w).addScaledVector(_a, Math.max(0, hit - .018));
+  else if (reach <= Math.min(m.radius, m.height * .5)) out.copy(_w);
 }
 
 /** Ray against a vertical capsule (base, height, radius). Returns the entry distance or -1. */

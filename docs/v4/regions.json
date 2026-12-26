@@ -1,0 +1,748 @@
+{
+  "labels": [
+    "Crate Fields",
+    "Pallet Docks",
+    "Plumb Heights",
+    "The Slagworks",
+    "Rivet Row",
+    "Arc Field"
+  ],
+  "answers": {
+    "1": {
+      "A": [
+        1,
+        6,
+        6,
+        6,
+        4,
+        3,
+        4,
+        2,
+        2,
+        5,
+        4,
+        1,
+        4,
+        3,
+        5,
+        2,
+        5,
+        5,
+        5,
+        1,
+        1,
+        4,
+        1,
+        3,
+        3,
+        2,
+        2,
+        4,
+        1,
+        1,
+        6,
+        6
+      ],
+      "B": [
+        6,
+        1,
+        2,
+        1,
+        1,
+        2,
+        5,
+        2,
+        5,
+        4,
+        3,
+        4,
+        2,
+        1,
+        1,
+        6,
+        1,
+        3,
+        6,
+        5,
+        3,
+        1,
+        4,
+        4,
+        6,
+        3,
+        2,
+        4,
+        5,
+        5,
+        4,
+        6
+      ]
+    },
+    "2": {
+      "A": [
+        1,
+        6,
+        6,
+        6,
+        4,
+        3,
+        4,
+        2,
+        5,
+        5,
+        4,
+        1,
+        4,
+        3,
+        5,
+        2,
+        5,
+        5,
+        5,
+        1,
+        1,
+        4,
+        1,
+        3,
+        3,
+        2,
+        2,
+        4,
+        1,
+        1,
+        6,
+        5
+      ],
+      "B": [
+        6,
+        1,
+        2,
+        1,
+        1,
+        5,
+        5,
+        2,
+        5,
+        4,
+        3,
+        4,
+        2,
+        1,
+        1,
+        6,
+        1,
+        3,
+        6,
+        5,
+        3,
+        1,
+        4,
+        4,
+        6,
+        3,
+        2,
+        4,
+        5,
+        5,
+        4,
+        5
+      ]
+    },
+    "3": {
+      "A": [
+        1,
+        6,
+        6,
+        6,
+        4,
+        3,
+        4,
+        2,
+        2,
+        5,
+        4,
+        1,
+        4,
+        3,
+        5,
+        2,
+        5,
+        5,
+        5,
+        1,
+        1,
+        4,
+        1,
+        3,
+        3,
+        2,
+        2,
+        4,
+        1,
+        1,
+        6,
+        6
+      ],
+      "B": [
+        6,
+        1,
+        2,
+        1,
+        1,
+        2,
+        5,
+        2,
+        5,
+        4,
+        3,
+        4,
+        2,
+        1,
+        1,
+        6,
+        1,
+        3,
+        6,
+        5,
+        3,
+        1,
+        4,
+        4,
+        6,
+        3,
+        2,
+        4,
+        5,
+        5,
+        4,
+        6
+      ]
+    },
+    "4": {
+      "A": [
+        1,
+        6,
+        6,
+        6,
+        4,
+        3,
+        4,
+        2,
+        2,
+        5,
+        4,
+        1,
+        4,
+        3,
+        5,
+        2,
+        5,
+        5,
+        5,
+        1,
+        1,
+        4,
+        1,
+        3,
+        3,
+        2,
+        2,
+        4,
+        1,
+        1,
+        6,
+        6
+      ],
+      "B": [
+        6,
+        1,
+        2,
+        1,
+        1,
+        2,
+        5,
+        2,
+        5,
+        4,
+        3,
+        4,
+        2,
+        1,
+        1,
+        6,
+        1,
+        3,
+        6,
+        5,
+        3,
+        1,
+        4,
+        4,
+        6,
+        3,
+        2,
+        4,
+        5,
+        5,
+        4,
+        6
+      ]
+    },
+    "5": {
+      "A": [
+        1,
+        6,
+        6,
+        6,
+        4,
+        3,
+        4,
+        2,
+        2,
+        5,
+        4,
+        1,
+        4,
+        3,
+        5,
+        2,
+        5,
+        5,
+        5,
+        1,
+        1,
+        4,
+        1,
+        3,
+        3,
+        2,
+        2,
+        4,
+        1,
+        1,
+        6,
+        5
+      ],
+      "B": [
+        6,
+        1,
+        2,
+        1,
+        1,
+        2,
+        5,
+        2,
+        5,
+        4,
+        3,
+        4,
+        2,
+        1,
+        1,
+        6,
+        1,
+        3,
+        6,
+        5,
+        3,
+        1,
+        4,
+        4,
+        6,
+        3,
+        2,
+        4,
+        5,
+        5,
+        4,
+        5
+      ]
+    }
+  },
+  "key": [
+    {
+      "code": "A01",
+      "spot": "05",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A02",
+      "spot": "32",
+      "band": "Arc Field",
+      "light": "noon"
+    },
+    {
+      "code": "A03",
+      "spot": "29",
+      "band": "Arc Field",
+      "light": "noon"
+    },
+    {
+      "code": "A04",
+      "spot": "31",
+      "band": "Arc Field",
+      "light": "noon"
+    },
+    {
+      "code": "A05",
+      "spot": "21",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A06",
+      "spot": "16",
+      "band": "Plumb Heights",
+      "light": "noon"
+    },
+    {
+      "code": "A07",
+      "spot": "18",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A08",
+      "spot": "09",
+      "band": "Pallet Docks",
+      "light": "noon"
+    },
+    {
+      "code": "A09",
+      "spot": "07",
+      "band": "Pallet Docks",
+      "light": "noon"
+    },
+    {
+      "code": "A10",
+      "spot": "25",
+      "band": "Rivet Row",
+      "light": "noon"
+    },
+    {
+      "code": "A11",
+      "spot": "20",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A12",
+      "spot": "02",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A13",
+      "spot": "19",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A14",
+      "spot": "15",
+      "band": "Plumb Heights",
+      "light": "noon"
+    },
+    {
+      "code": "A15",
+      "spot": "27",
+      "band": "Rivet Row",
+      "light": "noon"
+    },
+    {
+      "code": "A16",
+      "spot": "08",
+      "band": "Pallet Docks",
+      "light": "noon"
+    },
+    {
+      "code": "A17",
+      "spot": "24",
+      "band": "Rivet Row",
+      "light": "noon"
+    },
+    {
+      "code": "A18",
+      "spot": "23",
+      "band": "Rivet Row",
+      "light": "noon"
+    },
+    {
+      "code": "A19",
+      "spot": "26",
+      "band": "Rivet Row",
+      "light": "noon"
+    },
+    {
+      "code": "A20",
+      "spot": "12",
+      "band": "Plumb Heights",
+      "light": "noon"
+    },
+    {
+      "code": "A21",
+      "spot": "06",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A22",
+      "spot": "22",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A23",
+      "spot": "03",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A24",
+      "spot": "14",
+      "band": "Plumb Heights",
+      "light": "noon"
+    },
+    {
+      "code": "A25",
+      "spot": "13",
+      "band": "Plumb Heights",
+      "light": "noon"
+    },
+    {
+      "code": "A26",
+      "spot": "11",
+      "band": "Pallet Docks",
+      "light": "noon"
+    },
+    {
+      "code": "A27",
+      "spot": "10",
+      "band": "Pallet Docks",
+      "light": "noon"
+    },
+    {
+      "code": "A28",
+      "spot": "17",
+      "band": "The Slagworks",
+      "light": "noon"
+    },
+    {
+      "code": "A29",
+      "spot": "04",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A30",
+      "spot": "01",
+      "band": "Crate Fields",
+      "light": "noon"
+    },
+    {
+      "code": "A31",
+      "spot": "28",
+      "band": "Arc Field",
+      "light": "noon"
+    },
+    {
+      "code": "A32",
+      "spot": "30",
+      "band": "Arc Field",
+      "light": "noon"
+    },
+    {
+      "code": "B01",
+      "spot": "32",
+      "band": "Arc Field",
+      "light": "dusk"
+    },
+    {
+      "code": "B02",
+      "spot": "01",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B03",
+      "spot": "09",
+      "band": "Pallet Docks",
+      "light": "dusk"
+    },
+    {
+      "code": "B04",
+      "spot": "06",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B05",
+      "spot": "04",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B06",
+      "spot": "07",
+      "band": "Pallet Docks",
+      "light": "dusk"
+    },
+    {
+      "code": "B07",
+      "spot": "25",
+      "band": "Rivet Row",
+      "light": "dusk"
+    },
+    {
+      "code": "B08",
+      "spot": "11",
+      "band": "Pallet Docks",
+      "light": "dusk"
+    },
+    {
+      "code": "B09",
+      "spot": "27",
+      "band": "Rivet Row",
+      "light": "dusk"
+    },
+    {
+      "code": "B10",
+      "spot": "19",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B11",
+      "spot": "13",
+      "band": "Plumb Heights",
+      "light": "dusk"
+    },
+    {
+      "code": "B12",
+      "spot": "20",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B13",
+      "spot": "08",
+      "band": "Pallet Docks",
+      "light": "dusk"
+    },
+    {
+      "code": "B14",
+      "spot": "03",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B15",
+      "spot": "12",
+      "band": "Plumb Heights",
+      "light": "dusk"
+    },
+    {
+      "code": "B16",
+      "spot": "29",
+      "band": "Arc Field",
+      "light": "dusk"
+    },
+    {
+      "code": "B17",
+      "spot": "05",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B18",
+      "spot": "16",
+      "band": "Plumb Heights",
+      "light": "dusk"
+    },
+    {
+      "code": "B19",
+      "spot": "28",
+      "band": "Arc Field",
+      "light": "dusk"
+    },
+    {
+      "code": "B20",
+      "spot": "26",
+      "band": "Rivet Row",
+      "light": "dusk"
+    },
+    {
+      "code": "B21",
+      "spot": "14",
+      "band": "Plumb Heights",
+      "light": "dusk"
+    },
+    {
+      "code": "B22",
+      "spot": "02",
+      "band": "Crate Fields",
+      "light": "dusk"
+    },
+    {
+      "code": "B23",
+      "spot": "22",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B24",
+      "spot": "17",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B25",
+      "spot": "31",
+      "band": "Arc Field",
+      "light": "dusk"
+    },
+    {
+      "code": "B26",
+      "spot": "15",
+      "band": "Plumb Heights",
+      "light": "dusk"
+    },
+    {
+      "code": "B27",
+      "spot": "10",
+      "band": "Pallet Docks",
+      "light": "dusk"
+    },
+    {
+      "code": "B28",
+      "spot": "18",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B29",
+      "spot": "23",
+      "band": "Rivet Row",
+      "light": "dusk"
+    },
+    {
+      "code": "B30",
+      "spot": "24",
+      "band": "Rivet Row",
+      "light": "dusk"
+    },
+    {
+      "code": "B31",
+      "spot": "21",
+      "band": "The Slagworks",
+      "light": "dusk"
+    },
+    {
+      "code": "B32",
+      "spot": "30",
+      "band": "Arc Field",
+      "light": "dusk"
+    }
+  ]
+}

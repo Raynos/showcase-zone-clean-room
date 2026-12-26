@@ -12,6 +12,8 @@ import { startTrophyWall } from './trophies';
 import { buildSeals } from './vista/seals';
 import { buildThinBands } from './vista/fill';
 import { buildRanges } from './vista/ranges';
+import { buildNorthFace } from './northface';
+import { buildRim } from './vista/rim';
 
 /**
  * World scale and drama: what lies beyond the wall, what stands on the skyline, what crosses the
@@ -23,7 +25,9 @@ export function build(game: Game) {
   const v: Vista = {};
   (game as any).vista = v;
   v.beyond = buildBeyond(game);
+  buildNorthFace(game, v.beyond.group);
   v.ranges = buildRanges(game);
+  buildRim(game);
   v.beams = buildBeams(game);
   if (v.beams) game.scene.add(v.beams);
   buildSeals(game);

@@ -1,0 +1,60 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  objectVersion = 56;
+  objects = {
+    B00000000000000000000001 = {
+      isa = PBXProject;
+      buildConfigurationList = B00000000000000000000002;
+      compatibilityVersion = "Xcode 14.0";
+      developmentRegion = en;
+      knownRegions = (en, Base);
+      mainGroup = B00000000000000000000003;
+      productRefGroup = B00000000000000000000004;
+      projectDirPath = "";
+      projectRoot = "";
+      targets = (B00000000000000000000005);
+    };
+    B00000000000000000000002 = { isa = XCConfigurationList; buildConfigurations = (B00000000000000000000006); defaultConfigurationName = Debug; };
+    B00000000000000000000003 = { isa = PBXGroup; children = (B00000000000000000000007, B00000000000000000000004); sourceTree = "<group>"; };
+    B00000000000000000000004 = { isa = PBXGroup; name = Products; children = (B00000000000000000000008); sourceTree = "<group>"; };
+    B00000000000000000000005 = {
+      isa = PBXNativeTarget;
+      name = CF4;
+      productName = CF4;
+      productType = "com.apple.product-type.bundle.ui-testing";
+      productReference = B00000000000000000000008;
+      buildConfigurationList = B00000000000000000000009;
+      buildPhases = (B00000000000000000000010);
+      buildRules = ();
+      dependencies = ();
+    };
+    B00000000000000000000006 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = {
+        SDKROOT = iphoneos;
+        SUPPORTED_PLATFORMS = iphonesimulator;
+        IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+        SWIFT_VERSION = 5.0;
+        TARGETED_DEVICE_FAMILY = 1;
+        CLANG_ENABLE_MODULES = YES;
+      };
+    };
+    B00000000000000000000007 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ios.swift; sourceTree = "<group>"; };
+    B00000000000000000000008 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = CF4.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    B00000000000000000000009 = { isa = XCConfigurationList; buildConfigurations = (B00000000000000000000011); defaultConfigurationName = Debug; };
+    B00000000000000000000010 = { isa = PBXSourcesBuildPhase; files = (B00000000000000000000012); buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; };
+    B00000000000000000000011 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = {
+        PRODUCT_BUNDLE_IDENTIFIER = local.cratefall.CF4;
+        PRODUCT_NAME = CF4;
+        GENERATE_INFOPLIST_FILE = YES;
+      };
+    };
+    B00000000000000000000012 = { isa = PBXBuildFile; fileRef = B00000000000000000000007; };
+  };
+  rootObject = B00000000000000000000001;
+}

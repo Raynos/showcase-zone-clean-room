@@ -76,7 +76,7 @@ export class Crosshair {
     // spread to pixels: the half-angle against the vertical field of view
     const cam = g.camera, half = Math.tan((cam.fov * Math.PI) / 360);
     const scoped = s.scope > 0.6;
-    const gap = Math.round(Math.max(3, Math.min(90, (Math.tan(s.spread) / half) * (innerHeight / 2))) * 2) / 2;
+    const gap = Math.round(Math.max(3, Math.min(90, (Math.tan(s.spread) / half) * (g.renderer.height / 2))) * 2) / 2;
     if (gap !== this.sig.gap) {
       this.sig.gap = gap;
       this.c.style.setProperty('--gap', gap + 'px');

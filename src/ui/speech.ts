@@ -15,6 +15,8 @@
 type Heard = (speaking: boolean, text: string) => void;
 
 class Speech {
+  /** Present only while playing a recorded scene or quest line. */
+  jaw?: () => number;
   text = '';
   shown = 0;
   speaking = false;

@@ -6,7 +6,7 @@ import { endingPanel } from '../ui/panels/ending';
 
 /** The main quest's last job: handing it in to Brask is the end of the zone's story. */
 const LAST = 'q_titan';
-/** Set the moment the card first plays, so it plays once a save (the Tally Book can show it again). */
+/** Set after the card has been presented. The Tally Book can show it again. */
 export const CARD_FLAG = 'zone_card';
 /** Times the hero went down. Counted from this module on; `deaths_kept` marks a save counted from its first minute. */
 export const DEATHS = 'deaths', DEATHS_KEPT = 'deaths_kept';
@@ -26,10 +26,11 @@ export class Ending {
     // a save that is this young has every death in front of it, so its count is the whole run's
     if (!st.flag(DEATHS_KEPT) && st.d.playTime < 5 && !st.flag(DEATHS)) st.setFlag(DEATHS_KEPT, 1);
     st.events.on('playerDeath', () => st.setFlag(DEATHS, st.flag(DEATHS) + 1));
+    // Completion, rewards and changed town are already committed in one hand-in.
+    // Only a displayed card discharges the remaining obligation, even after a reload.
+    if (st.d.quests[LAST]?.state === 'done' && !st.flag(CARD_FLAG)) this.pending = 1.1;
     st.events.on('questUpdate', (e) => {
       if (e.id !== LAST || st.d.quests[LAST]?.state !== 'done' || st.flag(CARD_FLAG)) return;
-      st.setFlag(CARD_FLAG, 1); st.save();
-      // a beat for the hand-in's own chime and Brask's nod, then the card
       this.pending = 1.1;
     });
     g.addSystem(this);
@@ -40,11 +41,12 @@ export class Ending {
     // the card has gone and the conversation with it: the closing shot
     if (this.giver && g.panels?.current !== 'ending' && !g.panels?.current) { this.frame(this.giver); this.giver = null; }
     if (this.pending < 0) return;
+    if (!g.started || g.player.dead || g.interior || g.travelling || g.panels?.current || g.cameraRig.cine
+      || (g as Game & { shiftScenePending?: boolean }).shiftScenePending) return;
     if ((this.pending -= rdt) > 0) return;
-    this.pending = -1;
-    // the one who took the hand-in (still in the conversation's close-up behind the card)
-    const talking = (g.npcs as unknown as { talking?: { x: number; z: number } | null } | null)?.talking;
-    this.giver = talking ? { x: talking.x, z: talking.z } : null;
+    // Opening only schedules a frame. A close or reload before presentation
+    // still owes the player the card and keeps After Hours locked.
+    this.pending = .5;
     this.show(true);
   }
   private giver: { x: number; z: number } | null = null;
@@ -68,7 +70,18 @@ export class Ending {
   }
 
   /** Open the card; `first` is the hand-in itself (the fanfare plays in full). */
-  show(first = false, over = false) { this.game.panels?.open('ending', { first }, over); }
+  show(first = false, over = false) {
+    const g = this.game;
+    const presented = () => {
+      if (g.panels?.current !== 'ending' || g.state.flag(CARD_FLAG) || g.state.d.quests[LAST]?.state !== 'done') return;
+      this.pending = -1;
+      this.giver = g.town?.npcs.find((n: { id: string }) => n.id === 'quest3') ?? null;
+      g.state.setFlag(CARD_FLAG); g.state.save();
+    };
+    g.panels?.open('ending', { first, presented: first ? presented : undefined }, over);
+  }
 }
 
-export function start(game: Game) { (game as unknown as { ending: Ending }).ending = new Ending(game); }
+export function start(game: Game) {
+  (game as unknown as { ending: Ending }).ending = new Ending(game);
+}

@@ -1,3 +1,4 @@
+import { afterHours } from '../shift-progress';
 import { COURSE_PARS, MEDALS, MEDAL_PAY, medalOf } from '../../data/overtime';
 import type { RobotKind } from '../../entities/robots/types';
 import type { Game } from '../../game';
@@ -46,25 +47,35 @@ export class Overtime {
       const now = medalOf(c, t.best(c.id)), was = o.medals[c.id] ?? 0;
       if (now > was) {
         o.medals[c.id] = now;
-        let pay = 0; for (let m = was + 1; m <= now; m++) pay += MEDAL_PAY[m];
-        g.state.addScrip(pay);
-        g.hud.toast(`${MEDALS[now]}: ${c.name}`, 'pb', `${pay} scrip${now < 3 ? ` · ${MEDALS[now + 1].toLowerCase()} at ${c.score ? (now === 1 ? c.silver : c.gold).toLocaleString('en-US') + ' pts' : (now === 1 ? c.silver : c.gold) + ' s'}` : ''}`, 'trophy');
-        g.sfx('course_pb');
+        // Even bronze on a pre-V4 save already paid the full new allowance.
+        // Keep that money and continue to award records and trophies.
+        const purse = 'medal_pay_' + c.id;
+        let pay = 0;
+        if (!was || g.state.flag(purse)) {
+          for (let m = was + 1; m <= now; m++) pay += MEDAL_PAY[m];
+          g.state.setFlag(purse, g.state.flag(purse) + pay);
+          g.state.addScrip(pay);
+        }
+        const next = now === 1 ? c.silver : c.gold;
+        const goal = now < 3 ? ` · ${MEDALS[now + 1].toLowerCase()} at ${c.score ? next.toLocaleString('en-US') + ' pts' : next + ' s'}` : '';
+        const paid = ev.clearPay + pay;
+        g.hud.toast(`${MEDALS[now]}: ${c.name}`, 'pb', (paid ? `${paid} scrip` : 'New medal') + goal, 'trophy');
+        g.state.events.emit('contentCue', { id: 'medal', tier: now });
         g.state.touch();
-      }
+      } else if (ev.clearPay) g.hud.toast(c.name, 'good', `First clear · ${ev.clearPay} scrip`, 'trophy');
       if (COURSE_PARS.every((x) => (o.medals[x.id] ?? 0) >= 3)) t.own('ot_golds');
     });
     g.addSystem(this);
   }
   /** Is there anything after hours yet? */
-  get open() { return this.game.state.flag('titan_dead') > 0; }
+  get open() { return afterHours(this.game.state); }
 
   /** The hand-over: once, the first time the player is back in the open after the Titan. */
   private handOver() {
     const g = this.game, o = otSave(g);
     o.handed = 1; g.state.touch(); g.state.save();
     g.hud.banner('AFTER HOURS', 'Overtime at the portals · the Long Shift at the gauntlet', 'reward');
-    g.sfx('quest_complete');
+    g.state.events.emit('contentCue', { id: 'ah_handover' });
     g.hud.log("After hours: Brask's overtime is open at the vault and arena portals, and the Long Shift at the gauntlet. The Tally Book in the menu keeps the records.", 'quest');
     setTimeout(() => g.hud.tip({ title: 'After hours', text: 'Menu, then Tally: the work and its records', at: 'menu', secs: 9 }), 5200);
   }
@@ -75,8 +86,7 @@ export class Overtime {
     this.shift.update(dt);
     this.hand.update(rdt);
     // (the AFTER HOURS headline waits for Cratefall to be handed in: before that the way back to Brask is the news)
-    const tq = g.state.d.quests.q_titan;
-    if (this.open && !otSave(g).handed && (!tq || tq.state === 'done') && !g.interior && !g.travelling && g.player.controllable && !g.panels?.current) {
+    if (this.hand.offering() && !otSave(g).handed && !g.interior && !g.travelling && g.player.controllable && !g.panels?.current) {
       if ((this.handT += rdt) > 2.5) this.handOver();
     } else this.handT = 0;
   }

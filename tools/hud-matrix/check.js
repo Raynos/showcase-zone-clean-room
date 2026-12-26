@@ -59,7 +59,7 @@
      * (notch, home indicator), boxes in the clear centre of a landscape or desktop screen (30 to
      * 70% of the width, 22 to 75% of the height), touch targets under 44 pt (40 for the edge chips
      * and the bare glyphs, which carry a wider hit area), buttons closer than 8 pt, and a
-     * thumb over its budget (7 buttons in every context: the cluster, the context seat and the prompt).
+     * thumb over its budget (7 regular actions including the prompt, plus one fixed repair kit).
      */
     check() {
       const W = innerWidth, Hh = innerHeight, hud = window.game.hud, S = hud.safe, form = hud.layout.form;
@@ -147,7 +147,7 @@
         // (a scrim is there to be tapped around the sheet, not at its own centre)
         if (e.closest('#dev, .perf') || e.matches('.pn-scrim') || (!modal && e.closest('.pn'))) continue;
         const cs = getComputedStyle(e);
-        if (cs.pointerEvents === 'none' || !e.parentElement || getComputedStyle(e.parentElement).pointerEvents !== 'none') continue;
+        if (cs.pointerEvents === 'none' || !e.parentElement || !e.matches('.qw-i') && getComputedStyle(e.parentElement).pointerEvents !== 'none') continue;
         const r = e.getBoundingClientRect();
         if (r.width < 8 || r.height < 8 || !vis(e)) continue;
         controls++;
@@ -160,6 +160,10 @@
         // (the open tray is a menu the player asked for: what it lies over for that moment is behind it, not lost)
         const by = HM.under(e, '.tray.on');
         if (by) issues.push({ kind: 'covered', what: (e.dataset.act || String(e.className).split(' ').slice(0, 2).join('.')) + ' is under ' + by, at: [r.left, r.top, r.width, r.height].map(Math.round) });
+        if (e.matches('.qw-i')) {
+          const label = e.querySelector('small'), rect = label.getBoundingClientRect();
+          if (rect.left < S.l - 1 || rect.top < S.t - 1 || rect.right > W - S.r + 1 || rect.bottom > Hh - S.b + 1) issues.push({kind:'unsafe', what:'wheel label '+label.textContent});
+        }
       }
       // one system for transient feedback: nothing may draw its own toast, card or meter (docs/HUD.md, "Overlays")
       for (const e of document.querySelectorAll('.toast, .toasts > *, .banner.on, .coach.on, .gr-streak.on')) if (vis(e)) issues.push({ kind: 'stray', what: e.className });
@@ -178,7 +182,7 @@
           touch++;
           const act = e.classList.contains('abtn'), chip = e.classList.contains('chip'), glyph = e.matches('.hbtn, .lz-cb');
           if (act) { if (chip) chips++; else cluster++; btns.push({ id: e.dataset.act, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }); }
-          const need = act && !chip ? 44 : chip || glyph ? 40 : e.matches('.ibtn, .mbtn') ? 44 : 0;
+          const need = act && (!chip || e.dataset.act === 'kit') || e.matches('.hbtn') ? 44 : chip || glyph ? 40 : e.matches('.ibtn, .mbtn') ? 44 : 0;
           if (need && m < need - 0.5) issues.push({ kind: 'small', what: e.dataset.act || e.className.split(' ').slice(0, 2).join('.'), px: Math.round(m) });
         }
         for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
@@ -189,7 +193,13 @@
         // button thumb's: the other thumb's fire, which comes over the stick while aiming, is not in it
         const ib = document.querySelector('.ibtn.on'), f2 = document.querySelector('.abtn[data-act="fire2"]');
         const thumbs = cluster + chips + (ib && vis(ib) ? 1 : 0) - (f2 && vis(f2) && f2.getBoundingClientRect().width > 2 ? 1 : 0);
-        if (thumbs > 7) issues.push({ kind: 'budget', what: thumbs + ' thumb buttons (cluster, context seat, prompt), the cap is 7' });
+        const kit = btns.find(b => b.id === 'kit');
+        if (kit) {
+          const x = hud.mirror ? S.l + 117 * hud.kActs : W - S.r - 117 * hud.kActs;
+          const y = Hh - S.b - 26 * hud.kActs;
+          if (Math.hypot(kit.x - x, kit.y - y) > 1 || hud.ctxNow === 'kit') issues.push({kind:'healing', what:'kit moved out of its dedicated position'});
+        }
+        if (thumbs > (kit ? 8 : 7)) issues.push({ kind: 'budget', what: thumbs + ' thumb buttons, limit 7 regular actions plus the dedicated kit' });
       }
       return JSON.stringify({ layout: hud.layout.id, w: W, h: Hh, safe: S, ms: +hud.lastLayoutMs.toFixed(2), boxes: units.length, cluster, chips, touch, controls, ctx: hud.ctx, issues });
     },

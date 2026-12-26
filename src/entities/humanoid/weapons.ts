@@ -11,6 +11,8 @@
  * `base` = blade base / spear head base / arrow rest / chamber.
  */
 import * as THREE from 'three';
+import { BOW_SHAPE, DRAW_LEN, NOCK_X, NOCK_Y } from './archery';
+export { DRAW_LEN } from './archery';
 import { instantiate } from '../../gfx/models';
 import type { WeaponId, WeaponKind, WeaponModel } from './types';
 
@@ -35,17 +37,14 @@ const SHAPE: Record<WeaponId, { tip: V3; base: V3; bow?: { y: number; z: number 
   rebar_pike: { tip: [0, 1.35, 0], base: [0, 1.0, 0] },
   jack_lance: { tip: [0, 1.48, 0], base: [0, 1.1, 0] },
   stormrod: { tip: [0, 1.46, 0], base: [0, 1.04, 0] },
-  trainer_bow: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: { y: 0.645, z: -0.14 }, muzzle: [0, 0, 0.05], sight: [0.03, 0.1, 0.02] },
-  tension_bow: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: { y: 0.6, z: -0.155 }, muzzle: [0, 0, 0.06], sight: [0.045, 0.14, 0.05] },
-  arcstring: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: { y: 0.675, z: -0.15 }, muzzle: [0, 0, 0.06], sight: [0, 0.105, 0.045] },
+  trainer_bow: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: BOW_SHAPE.trainer_bow, muzzle: [0, 0, 0.05], sight: [0.03, 0.1, 0.02] },
+  tension_bow: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: BOW_SHAPE.tension_bow, muzzle: [0, 0, 0.06], sight: [0.045, 0.14, 0.05] },
+  arcstring: { tip: [0, 0, -0.14], base: [0, 0.03, 0.03], bow: BOW_SHAPE.arcstring, muzzle: [0, 0, 0.06], sight: [0, 0.105, 0.045] },
   bolt_driver: { tip: [0, 0.162, 0.48], base: [0, 0.162, 0.1], muzzle: [0, 0.162, 0.48], sight: [0, 0.192, 0.1], foregrip: [0, 0.06, 0.3] },
   twin_driver: { tip: [0, 0.19, 0.5], base: [0, 0.19, 0.1], muzzle: [0, 0.19, 0.5], sight: [0, 0.264, 0.08], foregrip: [0, 0.05, 0.31] },
   rivet_rifle: { tip: [0, 0.09, 0.9], base: [0, 0.09, 0.24], muzzle: [0, 0.09, 0.9], sight: [0, 0.142, -0.07], foregrip: [0, -0.02, 0.4] },
   rail_rifle: { tip: [0, 0.088, 0.97], base: [0, 0.088, 0.22], muzzle: [0, 0.088, 0.97], sight: [0, 0.185, -0.04], foregrip: [0, -0.01, 0.38] },
 };
-
-/** Draw length from brace to full draw (m). */
-const DRAW_LEN = 0.44;
 
 /** Pose both the player's separate weapon and an adventurer's embedded copy. */
 function rigBow(model: WeaponModel, bones: Record<string, THREE.Bone>, own: string, rest: {y:number; z:number}) {
@@ -55,25 +54,54 @@ function rigBow(model: WeaponModel, bones: Record<string, THREE.Bone>, own: stri
   const pivot = upper?.position.y ?? 0;
   const span = Math.hypot(rest.y - pivot, rest.z);
   const neutral = Math.atan2(rest.z, rest.y - pivot);
-  let last = -1;
+  let last = -1, seated = false;
+  const point = new THREE.Vector3();
+  const up = new THREE.Vector3(0,1,0);
+  model.setArrow = (ready, reload = 1, hand) => {
+    seated = ready;
+    const fetching = reload >= .4 && reload < .92;
+    arrow.scale.setScalar(ready || fetching ? 1 : 1e-4);
+    if (fetching) {
+      // From the shoulder to the rest, keep the feathered end in the
+      // fingers. First person places its weapon after the body is posed.
+      const loose = 1 - THREE.MathUtils.smoothstep(reload,.67,.92);
+      if (hand) {
+        hand.getWorldPosition(point);
+        model.object.worldToLocal(point);
+        arrow.position.copy(point).sub(nock.position).multiplyScalar(loose);
+      } else {
+        arrow.position.set(-.28*loose,.15*loose,-.18*loose);
+      }
+      arrow.quaternion.setFromAxisAngle(up,-.67*loose);
+      arrow.rotateX(.73*loose);
+    } else {
+      arrow.position.set(0,0,0);
+      arrow.quaternion.identity();
+    }
+  };
   model.setDraw = (draw: number) => {
     const d = THREE.MathUtils.clamp(draw, 0, 1);
     if (Math.abs(d - last) < 1e-4) return;
     last = d;
     const z = rest.z - d * DRAW_LEN;
     if (upper && lower) {
-      // In the stave's plane the tip stays on the limb's arc and one half-string from the nock.
-      const distance = Math.hypot(pivot, z);
-      const along = (span * span + distance * distance - rest.y * rest.y) / (2 * distance);
-      const across = Math.sqrt(Math.max(0, span * span - along * along));
-      const yTip = (-pivot * along - z * across) / distance;
-      const zTip = (z * along - pivot * across) / distance;
-      upper.rotation.x = Math.atan2(zTip, yTip) - neutral;
-      lower.rotation.x = -upper.rotation.x;
+      // The arrow sits above centre, so the two spans have different
+      // lengths. Intersect each limb arc with its own string arc.
+      for (let sign = -1; sign <= 1; sign += 2) {
+        const dy = sign * NOCK_Y - pivot;
+        const length = rest.y - sign * NOCK_Y;
+        const distance = Math.hypot(dy, z);
+        const along = (span * span + distance * distance - length * length) / (2 * distance);
+        const across = Math.sqrt(Math.max(0, span * span - along * along));
+        const yTip = (dy * along - z * across) / distance;
+        const zTip = (z * along + dy * across) / distance;
+        const limb = sign === 1 ? upper : lower;
+        limb.rotation.x = sign * (Math.atan2(zTip, yTip) - neutral);
+      }
     }
-    nock.position.z = z;
-    arrow.scale.setScalar(d > .04 ? 1 : 1e-4);
-    model.tip.position.set(0, 0, z);
+    nock.position.set(NOCK_X, NOCK_Y, z);
+    arrow.scale.setScalar(seated || d > .04 ? 1 : 1e-4);
+    model.tip.position.copy(nock.position);
   };
   model.setDraw(0);
 }

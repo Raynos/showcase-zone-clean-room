@@ -1,3 +1,4 @@
+import { afterHours } from '../shift-progress';
 import { fmtTime } from '../../core/util';
 import { MEDALS, OT, OT_RULES, type OtAct, type OtRule } from '../../data/overtime';
 import type { Game } from '../../game';
@@ -46,7 +47,7 @@ export class Heroic {
    * kind ends, cleared or failed, so every rule comes round. The titan starts two along from the vault.
    */
   rule(act: OtAct): OtRule { const r = otSave(this.game).runs[act]; return OT_RULES[(r.clears + r.fails + (act === 'titan' ? 2 : 0)) % OT_RULES.length]; }
-  unlocked() { return this.game.state.flag('titan_dead') > 0; }
+  unlocked() { return afterHours(this.game.state); }
   /** an overtime run is on, not failed, in its own interior, and (with `rule`) has that rule */
   live(rule?: OtRule['id']): boolean {
     const r = this.run;
@@ -75,7 +76,7 @@ export class Heroic {
     const pick = await choose(g, def.place, 'Overtime: level 20 robots with more health and bite, and a clock. A death or the bronze time ends it.', [
       { id: 'over', title: 'Start overtime', sub: 'Against the clock, under this run\'s rule', pri: true, chip: { name: rule.name, text: rule.line, label: 'This run\'s rule' },
         pars: { gold: fmtPar(def.gold), silver: fmtPar(def.silver), bronze: fmtPar(def.bronze), earned: rec.medal }, best },
-      { id: 'normal', title: 'Normal run', sub: act === 'vault' ? 'The four chambers as they always are' : 'The Titan as it always is' },
+      { id: 'normal', title: 'Normal run', sub: act === 'vault' ? 'The four chambers as they always are' : 'The Titan drill on the test rig' },
     ]);
     return pick as 'normal' | 'over' | null;
   }
@@ -104,7 +105,10 @@ export class Heroic {
     const g = this.game, def = OT[act], rule = this.rule(act);
     this.run = { act, rule, t: 0, arrived: true, failed: false, done: false, spawned: 0, wait: 0 };
     // the interior's own banner goes first; the shift's terms follow it
-    this.after(3.2, () => { if (this.run?.act === act && !this.run.failed) g.hud.toast(`OVERTIME · ${rule.name}`, 'good', `${rule.line} · gold ${fmtPar(def.gold)}`, 'moon'); });
+    this.after(3.2, () => { if (this.run?.act === act && !this.run.failed) {
+      g.state.events.emit('contentCue', { id: 'ot_start' });
+      g.hud.toast(`OVERTIME · ${rule.name}`, 'good', `${rule.line} · gold ${fmtPar(def.gold)}`, 'moon');
+    } });
     g.hud.log(`Overtime: ${def.place}. ${rule.name}: ${rule.line.toLowerCase()}. Par: gold ${fmtPar(def.gold)}, silver ${fmtPar(def.silver)}, bronze ${fmtPar(def.bronze)}.`, 'quest');
   }
   private fail(r: Run, why: string) {
@@ -136,7 +140,8 @@ export class Heroic {
     // after the boss's own moment: the Warden's CERTIFIED, the Titan's long fall
     this.after(r.act === 'titan' ? 11.5 : 3.5, () => {
       g.hud.banner(medal ? `${MEDALS[medal].toUpperCase()} · OVERTIME` : 'OVERTIME CLEARED', `${fmtTime(t)}${pb ? ' · new best' : ` · best ${fmtTime(rec.best)}`}`, 'reward');
-      g.sfx(medal >= 3 ? 'victory_sting' : 'course_pb');
+      if (medal) g.state.events.emit('contentCue', { id: 'medal', tier: medal });
+      else g.sfx('course_pb');
       if (pay.length) g.hud.log(`Overtime paid: ${pay.join('; ')}.`, 'loot');
     });
   }

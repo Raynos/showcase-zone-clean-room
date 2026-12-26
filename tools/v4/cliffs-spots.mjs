@@ -1,0 +1,38 @@
+// Band, feature, player XZ, aim XZ and down-pitch (radians). Six face
+// inspections, six entries, road middles, returns, and peripheral angles.
+export const bands = ['Crate Fields','Pallet Docks','Plumb Heights','The Slagworks','Rivet Row','Arc Field'];
+export const spots = [
+  [1,'cliff',89,53,103,80,.05],
+  [1,'entry',24,0,66,6,.15],
+  [1,'trail',68,32,62,80,.18],
+  [1,'service',96,3,120,0,.14],
+  [1,'north',54,-31,63,-76,.21],
+  [1,'return',38,-5,9,0,.14],
+  [2,'cliff',95,115,97,90,.06],
+  [2,'entry',63,96,55,151,.16],
+  [2,'bend',61,131,89,162,.19],
+  [2,'apron',94,161,47,152,.15],
+  [2,'back',60,185,84,228,.14],
+  [3,'cliff',146,100,123,90,.01],
+  [3,'entry',140,168,188,149,.14],
+  [3,'bend',180,157,185,95,.18],
+  [3,'east',212,147,242,165,.10],
+  [3,'return',187,105,154,172,.20],
+  [4,'cliff',151,54,143,80,.03],
+  [4,'entry',183,62,182,9,.16],
+  [4,'junction',181,-6,208,4,.16],
+  [4,'kilns',191,-36,170,-5,.14],
+  [4,'return',155,-4,117,0,.17],
+  [4,'vault',204,0,214,8,.10],
+  [5,'cliff',205,-117,216,-80,.04],
+  [5,'entry',184,-98,179,-143,.15],
+  [5,'bend',174,-144,129,-164,.17],
+  [5,'back',190,-200,153,-164,.19],
+  [5,'return',140,-165,188,-158,.13],
+  [6,'cliff',82,-108,96,-80,.03],
+  [6,'entry',102,-162,68,-155,.15],
+  [6,'courts',68,-179,62,-204,.14],
+  [6,'fork',67,-151,22,-116,.17],
+  [6,'return',44,-135,82,-161,.17],
+].map(([band,feature,x,z,tx,tz,pitch],i)=>({id:String(i+1).padStart(2,'0'),band,feature,x,z,tx,tz,pitch}));
+export const lights = {noon:12,dusk:18.5};

@@ -573,7 +573,7 @@ export class FX {
 
   /** 0..1 while the picture is taken from the hero's eyes (systems/view.ts sets it): sprites are held to the narrower side of the picture and near dust thins further */
   eye = 0;
-  update(dt: number, camera: THREE.Camera, fogColor: THREE.Color, fogDensity: number) {
+  update(dt: number, camera: THREE.Camera, fogColor: THREE.Color, fogDensity: number, simulationDt = dt) {
     this.time += dt;
     this.camPos.copy(camera.position);
     this.add.uniforms.uEye.value = this.alpha.uniforms.uEye.value = this.eye;
@@ -643,7 +643,8 @@ export class FX {
     }
     this.debrisN = w;
     this.debrisBatches.end();
-    this.marks.update(dt);
+    // Danger zones share the attacker's clock through a pause or slow motion.
+    this.marks.update(simulationDt);
     if (this.weakHit.t > 0) this.weakHit.t -= dt;
     this.glints.update(dt, (camera as THREE.PerspectiveCamera).aspect ?? 1);
     this.ribbons.update(dt, this.camPos, fogColor, fogDensity * 0.9);

@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>District recognition</title>
+<style>
+body{background:#11191e;color:#fff;font:18px/1.5 system-ui;margin:4vh auto;text-align:center;max-width:960px}
+img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#080d10;display:block}
+button,a{display:inline-block;background:#f9d07a;color:#151d24;font:inherit;border:0;border-radius:.35em;padding:.38em .72em;margin:.3em;cursor:pointer}
+[hidden]{display:none}
+</style>
+<p id="status"></p>
+<img alt="" id="view">
+<div id="actions"></div>
+<script>
+const view=document.querySelector('#view'),statusLine=document.querySelector('#status'),actions=document.querySelector('#actions');
+const labels=['Arc Field','Crate Fields','Pallet Docks','Plumb Heights','Rivet Row','The Slagworks','Unsure'];
+const guesses=['code,guess'];
+function button(label,click){
+  const b=document.createElement('button');
+  b.textContent=label;
+  b.onclick=click;
+  actions.append(b);
+}
+function download(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([guesses.join('\n')+'\n'],{type:'text/csv'}));
+  a.download='responses.csv';
+  a.textContent='Save answers';
+  actions.append(a);
+}
+function next(i){
+  actions.replaceChildren();
+  if(i===64){statusLine.textContent='All 64 views complete.';download();return}
+  const code=(i<32?'A':'B')+String(i%32+1).padStart(2,'0');
+  statusLine.textContent='View '+(i+1)+' of 64. You have two seconds to identify the district.';
+  button('Show view',async()=>{
+    actions.replaceChildren();
+    const image=new Image();
+    image.src=code+'.jpg';
+    await image.decode();
+    view.src=image.src;
+    requestAnimationFrame(()=>setTimeout(()=>{
+      view.removeAttribute('src');
+      statusLine.textContent='Which district were you standing in?';
+      for(const label of labels)button(label,()=>{guesses.push(code+','+label);next(i+1)});
+    },2000));
+  });
+  if(i)download();
+}
+next(0);
+</script>

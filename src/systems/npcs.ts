@@ -9,9 +9,11 @@ import { Geo } from '../gfx/geo';
 import { FLASHL, worldMat } from '../gfx/material';
 import { T } from '../gfx/textures';
 import { speech } from '../ui/speech';
-import { PAL } from '../world/layout';
+import { ARRIVAL, inTown, PAL } from '../world/layout';
 import type { NpcSpot, TownInfo } from '../world/town';
-import { EXTRA_WALKERS, FOLK, type FolkDef } from './npcs/cast';
+import { attachHandProp, TownLife } from '../world/townlife';
+import { DropWatch, followMotion, gather, makeWork, type Guest, type Work } from './npcs/routines';
+import { EXTRA_WALKERS, FOLK, streetTalk, type FolkDef } from './npcs/cast';
 
 /** People with a plate and a quest mark; field outposts add their givers (world/outposts.ts) before the cast is built. */
 export const KEY_IDS = ['quest1', 'quest2', 'quest3', 'tinker', 'weapons', 'stable'];
@@ -19,13 +21,14 @@ const SHOW_DIST = 70, NEAR_DIST = 14, PROXY_OUT = 21, PROXY_IN = 18, SHADOW_OUT 
 /** Lets a baked figure cast the shadow for a live rig without drawing anything itself. */
 const SHADOW_ONLY = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 const _m = new THREE.Matrix4(), _mi = new THREE.Matrix4();
-const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
 
 const WALK_FRAMES = 8, LOOP_FRAMES = 6, SNAP_ATTRS = ['position', 'normal', 'color', 'uv', 'aLayer', 'aEmit'];
 
 type Mode = 'post' | 'walk' | 'pause' | 'chat' | 'dialog';
 interface Path { pts: Array<[number, number]>; cum: number[]; len: number }
-interface Npc {
+export interface Npc {
+  job: Work | null; guest: Guest | null; watching: boolean;
   id: string; name: string; title: string; key: boolean; folk: FolkDef | null;
   idle: NpcSpot['idle']; look: HumanLook;
   x: number; y: number; z: number; yaw: number; baseYaw: number; grounded: boolean;
@@ -87,9 +90,18 @@ const BOARD_ARM_DOWN = -Math.PI / 2, BOARD_ARM_UP = 1.05;
 // ---- hand props ----
 function broom(): THREE.Object3D {
   const g = new Geo();
-  g.cyl(0.017, 0.017, 1.3, 6, { at: [0, -0.1, 0], color: PAL.woodLight, layer: T.PLANKS });
-  g.box(0.36, 0.07, 0.07, { at: [0, -0.76, 0], color: PAL.woodDark, layer: T.PLANKS });
-  g.box(0.34, 0.2, 0.05, { at: [0, -0.88, 0], color: 0xd9b25e, layer: T.CANVAS, uv: 'fit', grad: 0.6 });
+  g.cyl(.016, .02, 1.14, 6, { at: [0, -.18, 0], color: PAL.woodLight, layer: T.PLANKS });
+  g.cyl(.024, .045, .104, 6, { at: [0, -.696, 0], color: 0xb17a38, layer: T.BRASS });
+  g.box(.36, .055, .078, { at: [0, -.76, 0], color: PAL.woodDark, layer: T.PLANKS, bevel: .008 });
+  // Reed bundles fan out towards the kerb. Keep the tips on the
+  // contact plane used to fit the shaft to each person's sweep.
+  const straw = [0xc9984d, 0xb68039, 0xd5a560, 0xb87e42];
+  for (let i = -5; i <= 5; i++) {
+    const tip = -.98 + (Math.abs(i * 7) % 5) * .002;
+    g.beam([i * .029, -.775, 0], [i * .036, tip, .012], .035, .056,
+      { color: straw[(i + 5) % straw.length], layer: T.CANVAS, uv: 'fit', grad: .66 });
+  }
+  g.box(.34, .019, .069, { at: [0, -.813, .002], color: 0x853c26, layer: T.CANVAS });
   return g.mesh(worldMat());
 }
 function hammer(): THREE.Object3D {
@@ -117,24 +129,43 @@ export class Npcs implements System {
   private paths: Path[] = [];
   private queue: Npc[] = [];
   private talking: Npc | null = null;
+  get speaker() { return this.talking; }
   private talkOpen = false;
   /** the conversation's performance: how far the speaker's hands are into a gesture, the mouth's opening, a nod's progress (-1 none) */
   private talkK = 0; private mouth = 0; private nodT = -1; private nodHooked = false;
   /** the key and the rim on the speaker's face: who is lit and how far it has come up */
   private lit: Npc | null = null; private litK = 0; private litRim = 0.65;
-  private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3(); private camDir = new THREE.Vector3();
+  private camPos = new THREE.Vector3();
   private marks = new Map<string, '' | 'y' | 'g' | 't'>();
   private pollT = 0; private claimable = false; private frame = 0; private night = false;
   private boardArm: THREE.Group | null = null; private boardLens: THREE.Object3D | null = null; private boardBlank: THREE.Object3D | null = null; private boardPos = new THREE.Vector3(); private trophyPos = new THREE.Vector3();
   private time = 0;
+  private danceTime = 0;
+  private life!: TownLife;
+  private sky!: DropWatch;
+  private party = false;
 
   constructor(private game: Game) {
     const g = game;
     this.town = (g.town as TownInfo | null) ?? null;
     g.scene.add(this.group);
-    if (!this.town || !g.human?.makeHumanoid) { g.addSystem(this); return; }
+    if (!this.town || !g.human?.makeHumanoid) { this.town = null; g.addSystem(this); return; }
     const town = this.town;
+    this.sky = new DropWatch(g);
     this.paths = town.walkPaths.map(makePath);
+    // The old diagonal crosses the stone lip of the well. Take its west side.
+    const court = town.walkPaths[3];
+    if (court) this.paths[3] = makePath([...court.slice(0, 6), [-41.4, 30.9], [-39.8, 32.8], ...court.slice(6)]);
+    // Join the shopping street and the fountain loop. Two directions give the
+    // surveyor and the apprentice a chance to meet on either side of town.
+    const street = town.walkPaths[0], ring = town.walkPaths[1];
+    // The south pavement skirts the lamp and Odell's meeting spot.
+    // Cutting across the plaza sent Edda through the space between
+    // Rook and the camera just as the player took their first steps.
+    if (street && ring) this.paths[6] = makePath([
+      ...street, ...ring.slice(7), ...ring.slice(1, 5),
+      [-32.3, 8.3], [-37, 8.2], [-38.6, 6.55],
+    ]);
     const looks: Record<string, HumanLook> = g.human.TOWN_LOOKS ?? {};
 
     const add = (id: string, spot: NpcSpot | null) => {
@@ -151,7 +182,7 @@ export class Npcs implements System {
         pairSeed: 0, pairSlot: -1,
         waveT: 0, waveCd: 0, greeted: false, lineN: hash(id) % 2, dist: 999, acc: 0, tick: hash(id) % 6,
         hidden: false, wantHidden: false, homeT: 0, fade: 1, height: 1.75 * (look.height ?? 1), strikeDone: false,
-        ipos: new THREE.Vector3(),
+        ipos: new THREE.Vector3(), job: null, guest: null, watching: false,
       };
       n.pose.time = seed * 40;
       const w = folk?.walk;
@@ -162,16 +193,34 @@ export class Npcs implements System {
         pathAt(n.path, n.s, _v); n.x = _v.x; n.z = _v.z;
         pathAt(n.path, n.s + n.dir * 0.5, _v2); n.yaw = n.baseYaw = Math.atan2(_v2.x - n.x, _v2.z - n.z);
       }
+      n.job = makeWork(n);
+      if (n.job) {
+        const run = n.job.post.run;
+        if (run) {
+          n.mode = 'walk'; n.path = makePath([run.from, run.to]); n.speed = run.speed;
+        } else if (n.idle === 'talk') n.idle = 'stand';
+      }
       n.y = g.terrain.h(n.x, n.z);
       n.ipos.set(n.x, n.y + 0.6, n.z);
       this.list.push(n);
       // prompt
       g.interact.add({
         id: 'npc_' + id, pos: n.ipos, radius: key ? 3.3 : 2.8, icon: 'chat', priority: key ? 1 : 0,
-        label: () => (key ? `Talk to ${n.name}` : n.name),
+        label: () => (key ? `Talk to ${id === 'quest3' ? g.npcName(id) : n.name}` : n.name),
         // a job to offer or to hand in: this prompt wins over anything else in reach
         boost: () => { const m = g.quests?.marker(id); return m === 'y' || m === 't' ? 4 : 0; },
-        enabled: () => !g.interior && !n.hidden && !!n.rig && !this.talking && !!g.panels,
+        enabled: () => {
+          if (g.interior || n.hidden || n.fade <= .45 || !n.rig || this.talking || !g.panels) return false;
+          if (key) return true;
+          // A passer-by behind the camera must not steal the context button.
+          // Leave the first view down the street to Odell until Rook sets off.
+          const p = g.player.pos;
+          if (!g.state.d.quests.q_welcome && Math.hypot(p.x-ARRIVAL.x,p.z-ARRIVAL.z) < 1.8) return false;
+          const yaw = g.cameraRig.yaw;
+          if ((n.x-p.x)*Math.sin(yaw) + (n.z-p.z)*Math.cos(yaw) > 0) return false;
+          _v.set(n.x,n.y+1.45,n.z).project(g.camera);
+          return Math.abs(_v.x)<.96 && Math.abs(_v.y)<1 && Math.abs(_v.z)<1;
+        },
         onUse: () => this.startTalk(n),
       });
       return n;
@@ -187,11 +236,13 @@ export class Npcs implements System {
       if (b) { b.pairSlot = 1; b.pairSeed = a.pairSeed; }
     }
     this.queue = this.list.slice();
+    this.life = new TownLife(g, this.group, this.list);
 
     // ---- map markers ----
     const poi = (id: string, icon: string, color: string, big = false) => {
       const n = this.list.find((x) => x.id === id);
-      if (n) g.pois.push({ id: 'npc_' + id, x: n.x, z: n.z, icon, label: n.name, color, big });
+      if (n) g.pois.push({ id: 'npc_' + id, x: n.x, z: n.z, icon,
+        get label() { return id === 'quest3' ? g.npcName(id) : n.name; }, color, big });
     };
     poi('quest1', 'quests', '#ffc94a', true); poi('quest2', 'quests', '#ffc94a'); poi('quest3', 'quests', '#ffc94a');
     poi('tinker', 'hammer', '#ffc46a'); poi('weapons', 'sword', '#ffb968'); poi('stable', 'horse', '#7dffb0');
@@ -242,17 +293,24 @@ export class Npcs implements System {
   private build(n: Npc) {
     const g = this.game;
     const rig: HumanoidRig = g.human.makeHumanoid(n.look);
+    for (const m of rig.materials) m.wholeBodyFade = true;
     n.rig = rig;
     rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) n.meshes.push(o as THREE.Mesh); });
     // real floor height (paving, steps, shop floors); spots inside a building's collider keep the terrain height
     const h = g.physics.raycast(_v.set(n.x, n.y + 1.3, n.z), DOWN, 2.4, RAY_WORLD);
     if (h && h.dist > 0.08) n.y = n.y + 1.3 - h.dist;
+    // The thin decorative paving has no collider of its own.
+    if (n.job || n.path) n.y = Math.max(.05, n.y);
     n.grounded = true;
     rig.root.position.set(n.x, n.y, n.z); rig.root.rotation.y = n.yaw;
     if (n.idle === 'sweep') { n.prop = broom(); rig.sockets.handR.add(n.prop); }
     else if (n.idle === 'hammer') { n.prop = hammer(); rig.sockets.handR.add(n.prop); }
-    else if (n.idle === 'carry') { n.prop = crate(); rig.root.add(n.prop); }
-    if (n.prop) n.meshes.push(n.prop as THREE.Mesh);
+    else if (n.idle === 'carry' && !n.job) { n.prop = crate(); rig.root.add(n.prop); }
+    if (n.prop) {
+      const held = n.prop as THREE.Mesh;
+      attachHandProp(n, held);
+      n.meshes.push(held);
+    }
     rig.root.visible = false;
     this.group.add(rig.root);
     // settle into the pose before the first visible frame
@@ -287,7 +345,7 @@ export class Npcs implements System {
     const loop = !n.path && (n.idle === 'hammer' || n.idle === 'sweep' || n.idle === 'talk');
     p.action = n.idle === 'carry' ? 'carry' : null; p.actionT = 0; p.speed = 0; p.moveZ = 0; p.focusDistance = undefined; p.lookYaw = 0; p.lookPitch = 0;
     p.locomotion = n.idle === 'sit' && !n.path ? 'sit' : 'ground';
-    const settle = (dt: number) => { p.time += dt; rig.update(dt, p); if (n.prop && n.idle === 'carry') this.holdCrate(n); };
+    const settle = (dt: number) => { p.time += dt; rig.update(dt, p); this.fitProp(n); };
     settle(0.3); settle(0.3);
     n.idleGeo = this.snapshot(n);
     // where the thing in their hands is in each baked pose, so the far stand-in keeps it
@@ -329,11 +387,12 @@ export class Npcs implements System {
     const g = this.game, panels = g.panels, pl = g.player;
     if (!panels || this.talking) return;
     this.talking = n; this.talkOpen = false;
-    n.partner = null; n.mode = 'dialog'; n.modeT = 0;
+    n.partner = null; n.mode = 'dialog'; n.modeT = 0; n.waveT = 0;
     if (n.key) panels.open('talk', { npc: n.id, line: n.folk ? n.folk.lines[n.lineN++ % n.folk.lines.length] : undefined });
     else {
       const lines = n.folk?.lines ?? ['Lovely day for it.'];
-      panels.open('talk', { npc: n.id, name: n.name, title: n.title, line: lines[n.lineN % lines.length] });
+      const reply = n.id.startsWith('folk') ? streetTalk(n.id, n.lineN, g.state.flag('shift_chapter'), this.party, !!this.sky.active, this.sky.recent > 0) : undefined;
+      panels.open('talk', { npc: n.id, name: n.name, title: n.title, line: reply ?? lines[n.lineN % lines.length] });
       n.lineN++;
     }
     g.sfx('dialog_blip');
@@ -359,51 +418,103 @@ export class Npcs implements System {
         }
       }
     }
-    // ---- camera: the speaker's close-up. The hero is behind the lens in every size, so no shoulder or head of
-    // his fills the frame, and first person gets the same picture from just in front of his own eyes
-    const dx = n.x - pl.pos.x, dz = n.z - pl.pos.z, d = Math.max(0.6, Math.hypot(dx, dz));
-    const ux = dx / d, uz = dz / d, rx = uz, rz = -ux;
-    const portrait = g.camera.aspect < 1;
-    const side = (hash(n.id) & 1 ? 1 : -1);
-    const sit = n.idle === 'sit' ? 0.5 : 0;
-    // the height of the speaker's eyes: read off the body when it is there (a seated one sits lower than its height says)
-    const eyeBone = n.rig?.root.getObjectByName('lid_L');
-    const eye = eyeBone ? eyeBone.getWorldPosition(_v).y : n.y + n.height * 0.9 - sit;
-    let fov = 50;
-    if (portrait) {
-      // a 3/4 portrait from beside the player, framed into the upper half (the sheet covers the rest). The lens
-      // stays a clear step in front of the hero (HERO_CLEAR), so nothing he carries on his back or shoulder can
-      // cross the speaker's face; nearer than the usual distance it widens to keep the same head and shoulders
-      const distance = clamp(d - HERO_CLEAR, 1.3, 2.36), lateral = 0.45 * side;
-      fov = (2 * Math.atan((Math.tan((21 * Math.PI) / 180) * 2.36) / distance) * 180) / Math.PI;
-      this.camLook.set(n.x, eye - 0.36, n.z);
-      this.camPos.set(n.x - ux * distance + rx * lateral, eye + 0.04, n.z - uz * distance + rz * lateral);
-    } else {
-      // landscape and desktop: head and shoulders on the left third (the choices are on the right), from a lens a
-      // step in front of the hero and to his left, so the speaker's body opens toward the empty side of the frame
-      const want = 2.0, ahead = Math.min(Math.max(HERO_CLEAR, d - want), Math.max(0.35, d - 1.2)), lat = 0.5, dc = Math.hypot(d - ahead, lat);
-      // the same head-and-shoulders whatever the distance: about 1.5 m of the speaker down the frame
-      fov = clamp((2 * Math.atan(0.74 / dc) * 180) / Math.PI, 30, 58);
-      const th = Math.tan((fov * Math.PI) / 360) * g.camera.aspect, shift = 0.36 * th * dc;
-      this.camPos.set(pl.pos.x + ux * ahead + rx * lat, eye + 0.04, pl.pos.z + uz * ahead + rz * lat);
-      this.camLook.set(n.x - rx * shift, eye - 0.24, n.z - rz * shift);
-    }
-    // keep the lens out of walls: pull it toward the NPC if something is in the way
-    _v.copy(this.camPos).sub(this.camLook); const len = _v.length(); _v.multiplyScalar(1 / len);
-    _v2.copy(this.camLook); _v2.y = eye;
-    const hit = g.physics.raycast(_v2, _v, len, RAY_WORLD);
-    if (hit && hit.dist < len - 0.2) this.camPos.copy(_v2).addScaledVector(_v, Math.max(1.4, hit.dist - 0.35));
-    this.camDir.copy(this.camLook).sub(this.camPos).normalize();
-    const p0 = this.camPos.clone(), out = new THREE.Vector3(), look = new THREE.Vector3();
-    g.cameraRig.startCine({
-      pos: (t) => out.copy(p0).addScaledVector(this.camDir, (1 - Math.exp(-t * 0.35)) * 0.32).add(_v3.set(Math.sin(t * 0.7) * 0.012, Math.sin(t * 0.9 + 1) * 0.01, 0)),
-      look: () => look.copy(this.camLook),
-      fov,
-    });
+    this.frameSpeaker(n);
     this.talkK = 0; this.mouth = 0; this.nodT = -1;
     // a deal struck (a job taken, a job handed in) gets a nod
     if (!this.nodHooked) { this.nodHooked = true; g.state.events.on('questUpdate', () => { if (this.talking) this.nodT = 0; }); }
   }
+  /** Choose the side of the conversation once, before the blend begins. */
+  private placeTalkLens(n: Npc, eye: THREE.Vector3, yaw: number, distance: number) {
+    const { physics, cameraRig } = this.game;
+    // Shoot across Odell's open hand. Preserve the usual shoulder and distance
+    // whenever the whole face is clear, including room for a nod or a turn.
+    const side = n.look.lead === 'odell' || (hash(n.id) & 1) ? 1 : -1;
+    const shoulder = Math.atan2(.55, distance);
+    const radius = Math.hypot(distance, .55);
+    const lift = n.id === 'quest_b1' ? .24 : .075; // above Tally's ledger
+    const lens = this.camPos;
+    // Thin decorative shafts (including the Quest Hall stair lamps) have
+    // neither colliders nor camera triangles. Check for a raised footing
+    // under nearby lights so a hanging lamp above a shop stays out of this.
+    const postClearance = .41; // shaft plus room for a turning head
+    const posts = this.town?.lanterns.filter(l => {
+      const h = l.y - eye.y;
+      if (h < -.25 || h > 1.6 || Math.hypot(l.x - n.x, l.z - n.z) > radius + postClearance) return false;
+      return h < .35 || !!physics.raycast(_v.set(l.x, eye.y, l.z), DOWN, 1, RAY_WORLD);
+    }) ?? [];
+    let best = -1;
+    for (const angle of [shoulder, -shoulder, 0, .56, -.56, .82, -.82, 1.05, -1.05, 1.3, -1.3, 1.5, -1.5]) {
+      // A side view is a last resort for someone backed against a wall.
+      if (Math.abs(angle) > 1.05 && best > 1.2) break;
+      const a = yaw - side * angle, sx = Math.sin(a), sz = Math.cos(a);
+      const test = _v.set(n.x + sx * radius, eye.y + lift, n.z + sz * radius);
+      // Never reject a view for a lamp behind the speaker. If every angle
+      // is crowded, keep the option of shortening the shot before the post.
+      let post = Infinity;
+      for (const p of posts) {
+        const x = p.x - n.x, z = p.z - n.z;
+        if (x * sx + z * sz > 0 && Math.abs(x * sz - z * sx) < postClearance) {
+          post = Math.min(post, Math.max(0, Math.hypot(x, z) - postClearance));
+        }
+      }
+      const dir = _v2.subVectors(test, eye);
+      const len = dir.length();
+      dir.normalize();
+      // The portrait capture tool has only a ray. In game sweep the whole
+      // head, plus the mouth inside the five-ray outline of the scenery test.
+      const solid = physics.spherecast ? physics.spherecast(eye, dir, len, .21, RAY_WORLD)
+        : physics.raycast(eye, dir, len, RAY_WORLD)?.dist;
+      const free = Math.min(post, solid ?? Infinity, cameraRig.occ?.sweep(eye, dir, len, .21) ?? Infinity,
+        cameraRig.occ?.sweep(eye, dir, len, .115) ?? Infinity);
+      if (free === Infinity) return lens.copy(test);
+      // In a tight stall keep the longest clear shot.
+      if (free > best) {
+        best = free;
+        lens.copy(eye).addScaledVector(dir, Math.max(.55, free - .12));
+      }
+    }
+    return lens;
+  }
+
+  /**
+   * One lens for the whole exchange. Recompose around the eyes as the choices move
+   * from below the speaker to their right, without restarting the shot or the line.
+   */
+  private frameSpeaker(n: Npc) {
+    const g = this.game, pl = g.player;
+    const dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, d = Math.hypot(dx, dz);
+    const yaw = d > .05 ? Math.atan2(dx, dz) : n.yaw;
+    const eye = new THREE.Vector3(n.x, n.y + n.height * .9 - (n.idle === 'sit' ? .5 : 0), n.z);
+    n.rig?.eyes?.(eye);
+    const lens = this.placeTalkLens(n, eye, yaw, clamp(d - HERO_CLEAR, 1.25, 2.15));
+
+    const look = new THREE.Vector3();
+    let last = 0;
+    const shot = {
+      pos: () => lens,
+      look: (t: number) => {
+        // Let a walker finish turning to the player, then hold still through nods.
+        if (t < .9 && n.rig?.eyes) eye.lerp(n.rig.eyes(_v), 1 - Math.exp(-6 * (t - last)));
+        last = t;
+        const aspect = g.camera.aspect, portrait = aspect <= 1;
+        const depth = Math.hypot(lens.x - eye.x, lens.z - eye.z);
+        const push = .96 + .08 * Math.exp(-t * .6);
+        const halfHeight = (portrait ? Math.max(.64, .325 / aspect) : .59) * push;
+        shot.fov = 2 * Math.atan2(halfHeight, depth) * 180 / Math.PI;
+        // Keep the right column open on a sideways phone. Desktop captions are centred.
+        const desktop = g.renderer.width >= 1100 && g.renderer.height >= 600;
+        const shift = portrait || desktop ? 0 : .39 * aspect * halfHeight;
+        _v.subVectors(eye, lens);
+        look.copy(eye).addScaledVector(_v2.set(-_v.z, 0, _v.x).normalize(), shift);
+        look.y -= (portrait ? .37 : .29) * halfHeight;
+        return look;
+      },
+      fov: 40,
+      focus: lens.distanceTo(eye),
+    };
+    g.cameraRig.startCine(shot);
+  }
+
   /**
    * The speaker's performance, taken from the line being said (ui/speech.ts: the conversation sheet reveals each
    * line at a reading pace and reports it there, so the mouth and the words end together and a tap that finishes
@@ -411,10 +522,11 @@ export class Npcs implements System {
    * a full stop. The hands gesture while the line is being said and rest while the hero chooses.
    */
   private perform(dt: number) {
-    const speaking = speech.speaking, ch = speech.text.charAt(Math.floor(speech.shown)).toLowerCase();
+    const jaw = speech.jaw?.();
+    const speaking = jaw !== undefined || speech.speaking, ch = speech.text.charAt(Math.floor(speech.shown)).toLowerCase();
     const letter = ch >= 'a' && ch <= 'z';
     // (the letters pass at twice a speaking pace, so the jaw follows them eased, not letter by letter)
-    this.mouth = damp(this.mouth, !speaking ? 0 : 'aeiouy'.includes(ch) && letter ? 1 : letter ? 0.4 : 0.03, speaking ? 26 : 40, dt);
+    this.mouth = damp(this.mouth, jaw ?? (!speaking ? 0 : 'aeiouy'.includes(ch) && letter ? 1 : letter ? 0.4 : 0.03), speaking ? 26 : 40, dt);
     this.talkK = damp(this.talkK, speaking ? 1 : 0, speaking ? 7 : 2.2, dt);
     if (this.nodT >= 0) { this.nodT += dt / 0.95; if (this.nodT >= 1) this.nodT = -1; }
   }
@@ -428,18 +540,19 @@ export class Npcs implements System {
     if (this.talking && this.lit !== this.talking) { this.unlight(); this.lit = this.talking; this.litRim = this.lit.rig?.materials[0]?.rim.value.w ?? 0.65; }
     const n = this.lit;
     if (!n) return;
-    this.litK = damp(this.litK, this.talking === n ? 1 : 0, this.talking === n ? 3.5 : 6, dt);
+    this.litK = damp(this.litK, this.talking === n ? 1 : 0, this.talking === n ? 7 : 6, dt);
     const slot = (g.fx as unknown as { lights?: Array<{ color: THREE.Color; life: number; dur: number; peak: number }> }).lights?.[1];
     if (this.talking !== n && this.litK < 0.02) { this.unlight(); return; }
     const m = n.rig?.materials[0];
     if (m) m.rim.value.w = this.litRim + 0.11 * this.litK;
     if (slot) {
-      const cam = g.camera.position, hy = n.y + n.height * 0.9 - (n.idle === 'sit' ? 0.5 : 0);
-      _v.set(cam.x - n.x, 0, cam.z - n.z).normalize();
-      // in front of the face, toward the lens and off to the side the body opens to, above the brow
-      FLASHL[2].set(n.x + _v.x * 0.9 - _v.z * 0.55, hy + 0.5, n.z + _v.z * 0.9 + _v.x * 0.55, 3.2);
-      slot.color.setRGB(1, 0.88, 0.74);
-      slot.peak = (this.night ? 0.95 : 0.5) * this.litK; slot.life = slot.dur = 1;
+      // A short throw from just above the eyeline catches the iris beneath a brim.
+      // Keep the light anchored to the shot, even during the camera blend.
+      const face = n.rig?.eyes?.(_v2) ?? _v2.set(n.x, n.y + n.height * .9, n.z);
+      _v.set(this.camPos.x - face.x, 0, this.camPos.z - face.z).normalize();
+      FLASHL[2].set(face.x + _v.x * .74 - _v.z * .48, face.y + .28, face.z + _v.z * .74 + _v.x * .48, 1.85);
+      slot.color.setRGB(1, .87, .76);
+      slot.peak = (this.night ? .82 : .94) * this.litK; slot.life = slot.dur = 1;
     }
   }
   private unlight() {
@@ -470,6 +583,13 @@ export class Npcs implements System {
     this.group.visible = !inside;
     if (inside) { if (this.talking) this.endTalk(); return; }
 
+    const party = g.state.flag('shift_party') === 1;
+    if (party !== this.party) {
+      this.party = party; this.pollT = 0; this.danceTime = 0;
+    }
+    if (party) this.danceTime += dt;
+    this.sky.update(dt);
+
     // build a couple of rigs per frame, nearest first
     if (this.queue.length) {
       this.queue.sort((a, b) => Math.hypot(a.x - pl.pos.x, a.z - pl.pos.z) - Math.hypot(b.x - pl.pos.x, b.z - pl.pos.z));
@@ -484,8 +604,12 @@ export class Npcs implements System {
       this.night = g.env.isNight();
       // folk with day jobs drift home over the first minute of night, and back out again at dawn
       for (const n of this.list) {
-        const want = this.night && !!n.folk?.dayOnly;
-        if (want !== n.wantHidden && n.homeT <= 0) n.homeT = this.time < 3 ? 0.01 : 2 + n.seed * 50;
+        const want = !party && this.night && !!n.folk?.dayOnly;
+        if (n.job?.kind === 'salvage') {
+          n.job.closing = want;
+          if (want && this.time >= 3) continue;
+        }
+        if (want !== n.wantHidden && n.homeT <= 0) n.homeT = this.time < 3 ? 0.01 : 2 + ((n.seed * 137) % 1) * 50;
         if (want === n.wantHidden) n.homeT = 0;
       }
     }
@@ -508,9 +632,26 @@ export class Npcs implements System {
     }
     this.faceLight(rdt);
 
+    // Move the actual speakers so the same prompt and plate follow them. The
+    // party comes straight from the save even if the last scene never ran.
+    for (const n of this.list) {
+      if (!n.folk || n === this.talking || party === !!n.guest) continue;
+      const old = n.guest;
+      gather(n, party);
+      if (old === n.guest) continue;
+      if (n.guest) { n.guest.update(n, this.danceTime, 0, null); n.yaw = n.guest.yaw; }
+      else {
+        n.rig?.setDetail?.(true);
+        if (this.night && n.folk.dayOnly) n.hidden = n.wantHidden = true;
+      }
+      n.fade = n.hidden ? 0 : .03; this.setFade(n, n.hidden ? 1 : n.fade);
+    }
     this.walkerChats();
     for (const n of this.list) {
-      const dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, d = Math.hypot(dx, dz);
+      let dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, d = Math.hypot(dx, dz);
+      const drop = this.sky.active;
+      n.watching = !!drop && this.talking !== n && !n.guest && !n.hidden &&
+        inTown(n.x, n.z) && drop.eta < 5.35 - ((n.tick * .17 + n.seed) % 1) * .85;
       n.dist = d;
       n.modeT += dt;
       n.chatCd -= dt; n.waveCd -= dt;
@@ -518,13 +659,24 @@ export class Npcs implements System {
       const tk = this.talking, nearTalk = !!tk && tk !== n && Math.hypot(n.x - tk.x, n.z - tk.z) < 6;
       // a body: the hero slides round anyone he walks into instead of through them (not while riding: the horse is
       // bigger), and never into a wall for it
-      if (d < SOFT_R && !n.hidden && n.rig && pl.controllable && g.hooks.mountState?.() !== 'horse') {
+      if (d < SOFT_R && !n.guest && !n.hidden && n.rig && pl.controllable && g.hooks.mountState?.() !== 'horse') {
         const k = SOFT_R - d, ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0;
         _v.set(pl.pos.x, pl.pos.y + 1.0, pl.pos.z); _v2.set(ux, 0, uz);
         if (!g.physics.raycast(_v, _v2, k + 0.4, RAY_WORLD)) { pl.pos.x += ux * k; pl.pos.z += uz * k; }
       }
-      if (n.path && !nearTalk) this.walk(n, dt, dx, dz, d);
+      const motion = n.guest ?? n.job;
+      if (n.guest) n.guest.update(n, this.danceTime, dt, tk?.guest ?? null);
+      if (n.watching) {
+        n.curSpeed = 0;
+        if (n.idle !== 'sit') n.yaw = dampAngle(n.yaw, Math.atan2(this.sky.x - n.x, this.sky.z - n.z), 3.7, dt);
+      } else if (motion && tk !== n) {
+        const giveWay = n.job?.speed && d < 1.05 && dx * Math.sin(n.yaw) + dz * Math.cos(n.yaw) > 0;
+        const blocked = !n.guest && (nearTalk || !!giveWay || n.hidden);
+        if (!n.guest && !blocked) n.job!.update(n, dt);
+        followMotion(n, motion, dt, blocked);
+      } else if (n.path && !nearTalk) this.walk(n, dt, dx, dz, d);
       else if (n.path) { n.curSpeed = 0; n.pose.speed = 0; }
+      dx = pl.pos.x - n.x; dz = pl.pos.z - n.z; n.dist = d = Math.hypot(dx, dz);
       n.ipos.set(n.x, n.y + 0.6, n.z);
       // townsfolk who go home at night slip away (and come back) only when nobody is close enough to see the pop
       if (n.homeT > 0 && (n.homeT -= dt) <= 0) n.wantHidden = !n.wantHidden;
@@ -543,16 +695,20 @@ export class Npcs implements System {
       const rig = n.rig;
       if (!rig) continue;
       const vis = !n.hidden && d < SHOW_DIST;
+      if (n.guest) rig.setDetail?.(d < 10 || n === tk);
+      if (n.prop) n.prop.visible = !n.guest && n !== tk && n.fade > .5 && (n.shotK ?? 0) < .5;
       // LOD 0: the rig, casting its own shadow. LOD 1: the rig, with one baked mesh casting the shadow for it.
       // LOD 2: just the baked mesh (one draw call instead of fourteen), a few frames of it for anyone who moves.
       const proxy = n.proxy, anim = (rig as HumanoidRig & { anim?: { phase: number } }).anim;
       if (proxy) {
         const was = n.lod;
-        n.lod = n === this.talking ? 0 : d > (was === 2 ? PROXY_IN : PROXY_OUT) ? 2 : d > (was === 0 ? SHADOW_OUT : SHADOW_IN) ? 1 : 0;
+        const live = n.guest ? 26 : n.watching ? 24 : 0;
+        n.lod = n === this.talking ? 0 : d > Math.max(live, was === 2 ? PROXY_IN : PROXY_OUT) ? 2 : d > (was === 0 ? SHADOW_OUT : SHADOW_IN) ? 1 : 0;
         if (was === 2 && n.lod !== 2 && anim && n.path) anim.phase = n.gait;
         const own = n.lod === 0;
         if (own !== n.ownShadow) {
           n.ownShadow = own;
+          rig.setShadow?.(own);
           for (const m of n.meshes) m.castShadow = own && (Array.isArray(m.material) || m.material.depthWrite);
         }
         const pv = vis && n.lod > 0;
@@ -566,20 +722,22 @@ export class Npcs implements System {
           const F = n.frames.length;
           if (F) {
             let k = -1;
-            if (n.path) { if (n.curSpeed > 0.3 && n.mode === 'walk') k = Math.floor(n.gait * F) % F; }
-            else if (n.pose.action === n.idle) k = Math.floor(n.pose.actionT * F) % F;
+            if (n.path) { if (n.curSpeed > 0.3 && (n.mode === 'walk' || n.guest)) k = Math.floor(n.gait * F) % F; }
+            else if (!n.guest && !n.watching && n.pose.action === n.idle) k = Math.floor(n.pose.actionT * F) % F;
             if (k >= 0) { geo = n.frames[k]; at = n.propFrames[k] ?? at; }
           }
           if (proxy.geometry !== geo) proxy.geometry = geo;
           if (n.farProp && n.lod === 2 && at) { proxy.updateMatrix(); n.farProp.matrix.multiplyMatrices(proxy.matrix, at); n.farProp.matrixWorldNeedsUpdate = true; }
         }
-        if (n.farProp) { const fv = pv && n.lod === 2 && n.fade > 0.5; if (n.farProp.visible !== fv) n.farProp.visible = fv; }
+        if (n.farProp) { const fv = pv && !n.guest && n.lod === 2 && n.fade > 0.5; if (n.farProp.visible !== fv) n.farProp.visible = fv; }
       }
       if (rig.root.visible !== (vis && n.lod < 2)) rig.root.visible = vis && n.lod < 2;
       if (!vis) continue;
       if (n.lod === 2) {
         // keep the work loops and the gossips' turn-taking ticking without posing the rig
-        if (!n.path && n.frames.length) {
+        if (motion) {
+          n.pose.action = motion.action; n.pose.actionT = motion.t;
+        } else if (!n.path && n.frames.length) {
           const period = n.idle === 'hammer' ? 1.15 : n.idle === 'sweep' ? 1.7 : 2.6;
           const mine = n.idle !== 'talk' || n.pairSlot < 0 || Math.floor((this.time + n.pairSeed) / 4.2) % 2 === n.pairSlot;
           n.pose.action = mine ? (n.idle as HumanAction) : null; n.pose.actionT = (this.time / period + n.seed) % 1;
@@ -594,8 +752,9 @@ export class Npcs implements System {
       this.pose(n, step, dx, dz, d);
       rig.root.position.set(n.x, n.y, n.z); rig.root.rotation.y = n.yaw;
       rig.update(step, n.pose);
-      if (n.prop && n.idle === 'carry') this.holdCrate(n);
+      this.fitProp(n);
     }
+    this.life.update(this.party, this.danceTime, this.talking);
   }
 
   /** Path following with a carrot point, player avoidance and the odd pause. */
@@ -654,7 +813,7 @@ export class Npcs implements System {
     // follow the paving (gate thresholds, kerbs) with an occasional probe
     if ((this.frame + n.tick) % 12 === 0 && d < SHOW_DIST) {
       const h = this.game.physics.raycast(_v2.set(n.x, n.y + 1.2, n.z), DOWN, 2.4, RAY_WORLD);
-      if (h && h.dist > 0.08) n.y = damp(n.y, n.y + 1.2 - h.dist, 30, 0.2);
+      if (h && h.dist > 0.08) n.y = damp(n.y, Math.max(.05, n.y + 1.2 - h.dist), 30, 0.2);
     }
   }
 
@@ -664,10 +823,10 @@ export class Npcs implements System {
     const ws = this.list;
     for (let i = 0; i < ws.length; i++) {
       const a = ws[i];
-      if (!a.path || a.mode !== 'walk' || a.chatCd > 0 || a.hidden || a.idle === 'carry') continue;
+      if (!a.path || a.job || a.guest || a.watching || a.mode !== 'walk' || a.chatCd > 0 || a.hidden || a.idle === 'carry') continue;
       for (let j = i + 1; j < ws.length; j++) {
         const b = ws[j];
-        if (!b.path || b.mode !== 'walk' || b.chatCd > 0 || b.hidden || b.idle === 'carry') continue;
+        if (!b.path || b.job || b.guest || b.watching || b.mode !== 'walk' || b.chatCd > 0 || b.hidden || b.idle === 'carry') continue;
         if (Math.hypot(a.x - b.x, a.z - b.z) > 2.6) continue;
         a.mode = b.mode = 'chat'; a.modeT = b.modeT = 0; a.partner = b; b.partner = a;
         a.pairSlot = 0; b.pairSlot = 1; a.pairSeed = b.pairSeed = this.time;
@@ -680,6 +839,8 @@ export class Npcs implements System {
   private pose(n: Npc, dt: number, dx = 0, dz = 0, d = 99) {
     const p = n.pose, talkingToMe = this.talking === n;
     p.time += dt;
+    const motion = n.guest ?? n.job;
+    p.lean = 0;
     let action: HumanAction = null, period = 1;
     p.locomotion = 'ground'; p.speed = 0; p.moveZ = 0; p.moveX = 0;
     let lookAtPlayer = d < 7.5, bodyTurn = 0;
@@ -693,6 +854,22 @@ export class Npcs implements System {
       if (n.idle === 'sit') p.locomotion = 'sit';
       else if (!n.path) n.yaw = dampAngle(n.yaw, Math.atan2(dx, dz), 6, dt);
       lookAtPlayer = true;
+    } else if (n.watching) {
+      lookAtPlayer = false;
+      n.waveT = 0;
+      if (n.idle === 'sit') p.locomotion = 'sit';
+      else if (n.idle === 'sweep') action = 'sweep';
+      else if (n.job?.lift || n.idle === 'carry' && !n.job) action = 'carry';
+      else if (!n.prop && (n.tick % 3 === 0 || n.id === 'folk6')) action = 'point';
+    } else if (motion) {
+      lookAtPlayer = !motion.action && d < 3.5;
+      action = motion.action;
+      p.speed = n.curSpeed;
+      if (n.curSpeed > .15) {
+        const heading = motion.side ? motion.yaw - Math.PI / 2 * motion.side : motion.yaw;
+        p.moveX = Math.sin(n.yaw - heading); p.moveZ = Math.cos(n.yaw - heading);
+      }
+      p.lean = motion.lean;
     } else if (n.path) {
       p.speed = n.curSpeed; p.moveZ = n.curSpeed > 0.15 ? 1 : 0;
       if (n.idle === 'carry') { action = 'carry'; period = 1; }
@@ -728,8 +905,15 @@ export class Npcs implements System {
       if (n.idle !== 'sit' && n.idle !== 'talk') n.yaw = dampAngle(n.yaw, n.baseYaw + bodyTurn, talkingToMe ? 6 : 2.2, dt);
       else if (n.idle === 'talk') n.yaw = dampAngle(n.yaw, n.baseYaw, 3, dt);
     }
-    if (n.waveT > 0) { n.waveT -= dt; p.action = 'wave'; p.actionT = clamp(1 - n.waveT / 1.6, 0, 1); }
-    else if (action) {
+    if (n.watching) { p.action = action; p.actionT = action === 'sweep' ? 0 : clamp((5.4 - this.sky.active!.eta) / 5.4, 0, 1); }
+    else if (motion && !talkingToMe) { p.action = action; p.actionT = motion.t; }
+    else if (n.waveT > 0) { n.waveT -= dt; p.action = 'wave'; p.actionT = clamp(1 - n.waveT / 1.6, 0, 1); }
+    else if (talkingToMe) {
+      // Start the first gesture on the greeting. During a pause, let the wrists
+      // settle without running the next count or pointing beat under the choices.
+      p.actionT = p.action === 'talk' && this.talkK > .04 ? (p.actionT + dt * this.talkK / period) % 1 : 0;
+      p.action = 'talk';
+    } else if (action) {
       // loops run off the shared clock so the baked far-LOD frames (and shadows) stay in step with the rig
       p.action = action; p.actionT = (this.time / period + n.seed) % 1;
       if (action === 'hammer') this.hammerFx(n, p.actionT);
@@ -738,7 +922,12 @@ export class Npcs implements System {
     // eyes on the player (or a lazy glance about)
     let ly = 0, lp = 0;
     p.focusDistance = undefined; p.eyeAt = undefined;
-    if (lookAtPlayer && d > 0.4) {
+    if (n.watching) {
+      const sky = this.sky, dx = sky.x - n.x, dz = sky.z - n.z;
+      ly = clamp(angleDiff(n.yaw, Math.atan2(dx, dz)), -1.12, 1.12);
+      lp = clamp(Math.atan2(sky.y - n.y - n.height, Math.hypot(dx, dz)), -.15, .7);
+      p.eyeAt = sky;
+    } else if (lookAtPlayer && d > 0.4) {
       // in conversation they look toward the dialogue camera, where the player is looking from, but not down
       // the lens: a third of the way across to the hero they are talking to, so it is a look and not a stare
       const cam = n.mode === 'dialog' ? this.game.camera.position : null;
@@ -752,6 +941,9 @@ export class Npcs implements System {
         if (cam) p.eyeAt = cam;
         lp = cam ? clamp((cam.y - n.y - n.height * 0.9) / Math.max(1, Math.hypot(cam.x - n.x, cam.z - n.z)), -0.3, 0.3) : clamp((1.6 - n.height * 0.92) / Math.max(1, d), -0.3, 0.3);
       }
+    } else if (motion && !talkingToMe) {
+      lp = motion.pitch;
+      if (n.guest) ly = Math.sin(this.danceTime * Math.PI + n.tick) * .18;
     } else if (!action && p.locomotion === 'ground' && !n.path) {
       ly = Math.sin(p.time * 0.37 + n.seed * 9) * 0.35 * (Math.sin(p.time * 0.11 + n.seed * 5) > 0.2 ? 1 : 0.2);
     } else if (n.mode === 'pause') ly = Math.sin(n.modeT * 1.6) * 0.7;
@@ -770,9 +962,20 @@ export class Npcs implements System {
     g.fx.hitSparks(_v, UP, 0xffc46a, 0.5);
     g.sfx('hit_metal_light', { pos: _v, vol: 0.35, pitch: 1.25 + n.seed * 0.2 });
   }
-  /** The crate rides between the two hands. */
-  private holdCrate(n: Npc) {
-    const rig = n.rig!, prop = n.prop!;
+  private fitProp(n: Npc) {
+    const rig = n.rig!, prop = n.prop;
+    if (!prop || n.guest) return;
+    if (n.idle === 'sweep' && n.pose.action === 'sweep') {
+      // Reach the paving from the lower hand, accounting for each worker's
+      // build and the changing angle of the shaft during the stroke.
+      const grip = rig.sockets.handR;
+      grip.updateWorldMatrix(true, false);
+      const e = grip.matrixWorld.elements;
+      prop.scale.y = clamp((e[13] - n.y) / Math.max(.2, .98 * e[5]), .9, 1.34);
+      return;
+    }
+    if (n.idle !== 'carry') return;
+    // The crate rides between the two hands.
     rig.root.updateWorldMatrix(true, true);
     rig.sockets.handR.getWorldPosition(_v); rig.sockets.handL.getWorldPosition(_v2);
     _v.add(_v2).multiplyScalar(0.5);
@@ -790,9 +993,11 @@ export class Npcs implements System {
       if (n.key) {
         if (d > 34) continue;
         const m = this.marks.get(n.id) ?? '';
-        _v.set(n.x, n.y + n.height + 0.22 - sit, n.z);
-        hud.plate('n' + n.id, _v, { name: n.name, title: d < 16 ? n.title : undefined, cls: 'npc', mark: m, markText: m === 't' ? '?' : '!' });
-      } else if (d < 8) {
+        // Follow the rendered person, including seated and working poses.
+        n.rig.sockets.head.getWorldPosition(_v);
+        _v.y += 0.34;
+        hud.plate('n' + n.id, _v, { name: n.id === 'quest3' ? g.npcName(n.id) : n.name, title: d < 16 ? n.title : undefined, cls: 'npc', mark: m, markText: m === 't' ? '?' : '!' });
+      } else if (d < (n.guest ? 4.6 : 8) && n.fade > .45) {
         _v.set(n.x, n.y + n.height + 0.2 - sit + (n.pairSlot === 1 && !n.path ? 0.24 : 0), n.z);
         hud.plate('n' + n.id, _v, { name: n.name, title: d < 4.5 ? n.title : undefined, cls: 'npc', scale: 0.9 });
       }

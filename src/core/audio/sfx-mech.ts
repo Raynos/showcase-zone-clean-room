@@ -1,8 +1,8 @@
 /**
  * Elite and boss mechanics: every signature trick in docs/COMBAT.md ("Elites and bosses") gets its own
  * tell, its own sound when a blow is turned aside, its own counter (the answer worked) and its own fail
- * (it got you). They live in the telegraph bus (category `tell`, prefix `mt_`, plus the Warden's
- * `exam_` and the Titan's `fist_`), outrank every ordinary hit and duck the music a little.
+ * (it got you). The telegraph bus reserves its highest priority for windups. Repeating
+ * deflections and bonus accents use the impact pool, so they cannot steal a warning.
  *
  * Phone speakers keep little under 300 Hz, so every identity here is carried between 300 Hz and 4 kHz:
  * a rhythm, a pitch contour or a timbre you could hum. Weight below that is a bonus for headphones.
@@ -27,10 +27,19 @@ function whistle(k: Kit, t: number, d: number, f: number, g: number, bend = 1.02
 
 const T = (fn: SfxDef['fn'], o: Partial<SfxDef> = {}): SfxDef => ({ c: 'impact', cat: 'tell', min: 0.15, rev: 0.15, fn, ...o });
 
+// A winding mechanism must speak before a slow hiss or motor reaches full pressure.
+function windup(fn: SfxDef['fn'], onset?: [number, number]): SfxDef {
+  return T((k, t) => {
+    if (onset) k.tone(t, 0.083, onset, 0.28, { type: 'triangle', a: 0.002, end: 0.014 });
+    fn(k, t);
+  }, { c: 'huge', rev: 0.09, min: 0.08 });
+}
+const accent = (fn: SfxDef['fn'], o: Partial<SfxDef>) => T(fn, { cat: 'impact', rev: 0.08, ...o });
+
 export const MECH_SFX = {
   // ---- Sir Nibbles: the joust. A gallop that speeds up and climbs to the lance's level
-  mt_joust_tell: T((k, t) => {
-    const L = len(k, 0.5, 2), end = t + L;
+  mt_joust_tell: windup((k, t) => {
+    const L = len(k, 0.22), end = t + L;
     let tt = t, gap = 0.2;
     while (tt < end - 0.06) { const u = (tt - t) / L; knock(k, tt, 0.5 + u * 0.4, 520 + u * 520); tt += gap; gap = Math.max(0.055, gap * 0.8); }
     k.tone(t, L, [440, 1320], 0.32, { type: 'sawtooth', bp: [700, 2000], q: 4, a: L * 0.6, end: 0.7 });
@@ -52,17 +61,17 @@ export const MECH_SFX = {
     knock(k, t + 0.55, 0.5, 480);
   }, { min: 0.4 }),
   /** the lance found you */
-  mt_joust_hit: T((k, t) => { thump(k, t, 0.2, 170, 60, 1.0); k.ring(t, 0.35, 760, 0.45, RING_BAR); whoosh(k, t - 0.02, 0.12, [3200, 900], 0.5, 1.2, 0.02); }, { min: 0.3 }),
+  mt_joust_hit: T((k, t) => { thump(k, t, 0.2, 170, 60, 1.0); k.ring(t, 0.35, 760, 0.45, RING_BAR); whoosh(k, t, 0.1, [3200, 900], 0.5, 1.2, 0.02); }, { min: 0.3 }),
 
   // ---- Hot Mess, Shift Lead Cinder: heat, then the vent
   /** the pressure rises before it vents: a hiss climbing, a kettle note, the valve chattering faster */
-  mt_vent_tell: T((k, t) => {
-    const L = len(k, 0.5, 2), end = t + L;
+  mt_vent_tell: windup((k, t) => {
+    const L = len(k, 0.22), end = t + L;
     k.noise(t, L, 0.55, { bp: [600, 3000], q: 1.4, a: L * 0.85, end: 0.6 });
     k.tone(t + L * 0.3, L * 0.7, [880, 1760], 0.3, { vib: [7, 30], a: L * 0.5, end: 0.6 });
     let tt = t, gap = 0.16;
     while (tt < end - 0.05) { click(k, tt, 0.35, 1800, 0.012); tt += gap; gap = Math.max(0.04, gap * 0.82); }
-  }),
+  }, [1740, 2580]),
   /** the vent blows: a steam whistle and a burst of hiss */
   mt_vent_release: T((k, t) => {
     whistle(k, t, 0.75, 1050, 0.9, 0.97);
@@ -71,14 +80,14 @@ export const MECH_SFX = {
     thump(k, t, 0.2, 150, 70, 0.6);
   }, { min: 0.5, rev: 0.35 }),
   /** a blow struck while it vents: a hollow boiler bong */
-  mt_vent_strike: T((k, t) => { k.ring(t, 0.5, 520, 0.6, RING_BELL); knock(k, t, 0.4, 340); hiss(k, t + 0.03, 0.2, 0.25); }, { min: 0.28 }),
+  mt_vent_strike: accent((k, t) => { k.ring(t, 0.5, 520, 0.6, RING_BELL); knock(k, t, 0.4, 340); hiss(k, t + 0.03, 0.2, 0.25); }, { min: 0.28 }),
   /** the vent caught you: a scald */
   mt_vent_scald: T((k, t) => { hiss(k, t, 0.45, 0.8, [7000, 2600]); k.noise(t, 0.35, 0.5, { hp: 3000, color: 'c', rate: 1.6, a: 0.002 }); thump(k, t, 0.15, 150, 70, 0.6); }, { min: 0.3 }),
 
   // ---- Plumb Line Prime: the laser lock
   /** the lock-on: one tone gliding up to the shot, pulsing faster as it closes */
-  mt_laser_lock: T((k, t) => {
-    const L = len(k, 0.4, 2.5);
+  mt_laser_lock: windup((k, t) => {
+    const L = len(k, 0.22);
     k.tone(t, L, [700, 2400], 0.45, { a: 0.02, end: 0.9, trem: [6 + 12 / L, 0.7] });
     k.fm(t, L, [350, 1200], 0.18, { ratio: 2, idx: [0.3, 1.5], a: 0.02, end: 0.9 });
     k.tone(t + L - 0.08, 0.1, 2400, 0.45, { type: 'square', lp: 4000, a: 0.002, r: 0.02 });
@@ -95,7 +104,7 @@ export const MECH_SFX = {
 
   // ---- Shift Boss Slag: the slag plate
   /** a blow turned aside by the plate: a dull tonk and a ricochet */
-  mt_plate_deflect: T((k, t) => { k.ring(t, 0.25, 430, 0.5, RING_PLATE, { lp: 1600 }); thump(k, t, 0.1, 200, 90, 0.6); ricochet(k, t, 2800, 0.4); }, { min: 0.12, c: 'loud' }),
+  mt_plate_deflect: accent((k, t) => { k.ring(t, 0.25, 430, 0.5, RING_PLATE, { lp: 1600 }); thump(k, t, 0.1, 200, 90, 0.6); ricochet(k, t, 2800, 0.4); }, { min: 0.12, c: 'loud' }),
   /** cracked: a crack, the plate falling away in pieces */
   mt_plate_crack: T((k, t) => {
     snap(k, t, 1.0, 1500); k.noise(t, 0.12, 0.8, { bp: 1300, q: 0.8, a: 0.001 });
@@ -107,21 +116,21 @@ export const MECH_SFX = {
 
   // ---- Old Reliable: the riveted front
   /** a blow on the front: a bright rivet ping */
-  mt_bulwark_deflect: T((k, t) => { k.ring(t, 0.3, 1900, 0.45, RING_BAR); knock(k, t, 0.5, 330); ricochet(k, t, 3400, 0.25); }, { min: 0.12, c: 'loud' }),
+  mt_bulwark_deflect: accent((k, t) => { k.ring(t, 0.3, 1900, 0.45, RING_BAR); knock(k, t, 0.5, 330); ricochet(k, t, 3400, 0.25); }, { min: 0.12, c: 'loud' }),
   /** a blow on its back: a hollow drum of a thunk */
-  mt_bulwark_back: T((k, t) => { k.tone(t, 0.22, [560, 380], 0.7, { type: 'triangle', a: 0.001, end: 0.02 }); k.noise(t, 0.08, 0.5, { bp: 800, q: 1.4, a: 0.001 }); k.ring(t + 0.01, 0.4, 640, 0.2, RING_BELL); }, { min: 0.2, c: 'loud' }),
+  mt_bulwark_back: accent((k, t) => { k.tone(t, 0.22, [560, 380], 0.7, { type: 'triangle', a: 0.001, end: 0.02 }); k.noise(t, 0.08, 0.5, { bp: 800, q: 1.4, a: 0.001 }); k.ring(t + 0.01, 0.4, 640, 0.2, RING_BELL); }, { min: 0.2, c: 'loud' }),
   /** it turns its front to you: a ratchet */
   mt_bulwark_turn: T((k, t) => { for (let i = 0; i < 6; i++) { click(k, t + i * 0.075, 0.5, 1400, 0.012); k.tone(t + i * 0.075, 0.02, 700, 0.2, { type: 'square', lp: 2200 }); } servo(k, t, 0.48, [180, 260], 0.3); }, { min: 1.2, c: 'loud' }),
 
   // ---- Gatecrasher: the brood shell
   /** unpacking larvae: a wet chitter rising and sacs popping */
-  mt_brood_tell: T((k, t) => {
-    const L = len(k, 0.4, 2);
+  mt_brood_tell: windup((k, t) => {
+    const L = len(k, 0.22);
     let tt = t; while (tt < t + L) { const u = (tt - t) / L; k.tone(tt, 0.03, [1100 + u * 900, 1500 + u * 1200], 0.35, { type: 'square', lp: 4000, a: 0.002 }); tt += R(0.035, 0.07); }
     for (let i = 0; i < 4; i++) { const tp = t + L * (0.55 + i * 0.12); k.tone(tp, 0.05, [600, 220], 0.5, { type: 'triangle', a: 0.001 }); k.noise(tp, 0.04, 0.3, { bp: 1100, q: 1.5 }); }
   }),
   /** a blow on the static shell: a crackling buzz that sends it back */
-  mt_brood_deflect: T((k, t) => { k.tone(t, 0.18, 240, 0.5, { type: 'sawtooth', hp: 320, trem: [60, 0.8], a: 0.002 }); k.noise(t, 0.2, 0.5, { hp: 2600, color: 'c', rate: 1.8, a: 0.002 }); ricochet(k, t, 2200, 0.25); }, { min: 0.12, c: 'loud' }),
+  mt_brood_deflect: accent((k, t) => { k.tone(t, 0.18, 240, 0.5, { type: 'sawtooth', hp: 320, trem: [60, 0.8], a: 0.002 }); k.noise(t, 0.2, 0.5, { hp: 2600, color: 'c', rate: 1.8, a: 0.002 }); ricochet(k, t, 2200, 0.25); }, { min: 0.12, c: 'loud' }),
   /** the shell goes down: static falling away */
   mt_brood_drop: T((k, t) => { k.tone(t, 0.6, [1400, 300], 0.45, { type: 'sawtooth', bp: [2000, 500], q: 3, trem: [40, 0.6], a: 0.005 }); k.noise(t, 0.5, 0.45, { hp: [4000, 1500], color: 'c', rate: 1.6, a: 0.003 }); k.ring(t, 0.5, 1650, 0.2, RING_BELL); }, { min: 0.5 }),
   /** the shell comes up: static gathering */
@@ -129,9 +138,9 @@ export const MECH_SFX = {
 
   // ---- Big Pallet: the ram
   /** the ram coming: a forklift horn, twice, over an engine revving up */
-  mt_ram_tell: T((k, t) => {
-    const L = len(k, 0.4, 2);
-    for (let i = 0; i < 2; i++) for (const h of [1, 1.26]) k.tone(t + i * 0.2, 0.15, 380 * h, 0.4, { type: 'square', lp: 2000, a: 0.006, r: 0.03 });
+  mt_ram_tell: windup((k, t) => {
+    const L = len(k, 0.22);
+    for (let i = 0; i < 2; i++) for (const h of [1, 1.26]) k.tone(t + i * Math.min(L * 0.5, 0.2), Math.min(0.15, L * 0.4), 380 * h, 0.4, { type: 'square', lp: 2000, a: 0.006, r: 0.03 });
     k.tone(t, L, [120, 300], 0.5, { type: 'sawtooth', lp: [600, 1800], trem: [18, 0.7], a: 0.1, end: 0.6 });
   }),
   /** countered out of its skid: the plating gives way and the horn chokes */
@@ -146,7 +155,7 @@ export const MECH_SFX = {
 
   // ---- Foreman Unit 7: the deadline
   /** the last stretch of the deadline: a clock running faster, the whistle's pressure rising */
-  mt_deadline_tell: T((k, t) => {
+  mt_deadline_tell: windup((k, t) => {
     const L = len(k, 0.6, 4), end = t + L;
     let tt = t, gap = 0.4, n = 0;
     while (tt < end - 0.05) { k.tone(tt, 0.03, n++ % 2 ? 1900 : 1500, 0.5, { type: 'triangle', a: 0.001 }); click(k, tt, 0.3, 3000, 0.006); tt += gap; gap = Math.max(0.08, gap * 0.86); }
@@ -158,12 +167,12 @@ export const MECH_SFX = {
   /** broken before the whistle: the time card punched, a bell */
   mt_deadline_reset: T((k, t) => { knock(k, t, 0.8, 260); click(k, t, 0.6, 2000, 0.02); k.ring(t + 0.08, 0.8, 1320, 0.45, RING_BELL); k.ring(t + 0.24, 0.9, 1760, 0.35, RING_BELL); }, { min: 0.6 }),
   /** a shot to the whistle: it squeaks */
-  mt_whistle_hit: T((k, t) => { k.tone(t, 0.16, [1500, 2100, 1300], 0.4, { type: 'sawtooth', bp: 1800, q: 5, a: 0.004 }); knock(k, t, 0.4, 600); }, { min: 0.3, c: 'loud' }),
+  mt_whistle_hit: accent((k, t) => { k.tone(t, 0.16, [1500, 2100, 1300], 0.4, { type: 'sawtooth', bp: 1800, q: 5, a: 0.004 }); knock(k, t, 0.4, 600); }, { min: 0.3, c: 'loud' }),
 
   // ---- Riveting Rita: the rivet ring
   /** the ring driven round her: rivets fired round a circle, faster and faster */
-  mt_ring_tell: T((k, t) => {
-    const L = len(k, 0.5, 2);
+  mt_ring_tell: windup((k, t) => {
+    const L = len(k, 0.22);
     let tt = t, gap = 0.12, n = 0;
     while (tt < t + L - 0.03) { const f = 700 + 200 * Math.sin(n++ * 1.1); click(k, tt, 0.7, 1600, 0.015); k.tone(tt, 0.04, [f * 1.3, f], 0.35, { type: 'square', lp: 2600, a: 0.001 }); tt += gap; gap = Math.max(0.045, gap * 0.9); }
     k.tone(t, L, [600, 1100], 0.15, { type: 'triangle', a: L * 0.5, end: 0.5 });
@@ -188,12 +197,12 @@ export const MECH_SFX = {
 
   // ---- Pallet Royale: the forks
   /** forks out: a hydraulic lift whining up, steel scraping the ground */
-  mt_forks_tell: T((k, t) => {
-    const L = len(k, 0.4, 2);
+  mt_forks_tell: windup((k, t) => {
+    const L = len(k, 0.22);
     k.tone(t, L, [300, 950], 0.45, { type: 'sawtooth', bp: [600, 1900], q: 5, a: 0.04, end: 0.6 });
     k.noise(t + L * 0.4, L * 0.6, 0.45, { bp: [3000, 2200], q: 5, a: 0.03, end: 0.4 });
     hiss(k, t, 0.15, 0.25);
-  }),
+  }, [830, 460]),
   /** rolled through: the forks jam into the ground and hum like a tuning fork */
   mt_forks_jam: T((k, t) => { knock(k, t, 1.0, 250); thump(k, t, 0.2, 160, 60, 0.8); k.tone(t + 0.01, 0.9, 720, 0.45, { trem: [11, 0.6], a: 0.002, end: 0.01 }); k.tone(t + 0.01, 0.6, 1450, 0.15, { a: 0.002 }); }, { min: 0.5 }),
   /** caught on the forks */
@@ -213,7 +222,7 @@ export const MECH_SFX = {
 
   // ---- Slow Burn: the fuse
   /** the fuse reaches the top: fizzing faster, a rising squeal */
-  mt_fuse_tell: T((k, t) => { const L = len(k, 0.5, 2); k.noise(t, L, 0.6, { bp: [1800, 3600], q: 2, color: 'c', rate: 1.5, a: L * 0.6, end: 0.6 }); k.tone(t, L, [600, 2000], 0.3, { type: 'square', lp: 3000, a: L * 0.7, end: 0.6 }); }),
+  mt_fuse_tell: windup((k, t) => { const L = len(k, 0.22); k.noise(t, L, 0.6, { bp: [1800, 3600], q: 2, color: 'c', rate: 1.5, a: L * 0.6, end: 0.6 }); k.tone(t, L, [600, 2000], 0.3, { type: 'square', lp: 3000, a: L * 0.7, end: 0.6 }); }, [1770, 910]),
   /** snuffed: a pssht and a falling squeak */
   mt_fuse_snuff: T((k, t) => { hiss(k, t, 0.5, 0.7, [5000, 1800]); k.tone(t, 0.3, [1700, 500], 0.3, { type: 'triangle', a: 0.003 }); }, { min: 0.5 }),
   /** it went off */
@@ -221,12 +230,12 @@ export const MECH_SFX = {
 
   // ---- Staccato: the encore
   /** an encore: a snare roll swelling as its drum spins up */
-  mt_encore_tell: T((k, t) => {
-    const L = len(k, 0.5, 2);
+  mt_encore_tell: windup((k, t) => {
+    const L = len(k, 0.22);
     // a drum-roll in threes (the three bursts to come), accented, and a three-note fanfare climbing to the shot
     let tt = t, n = 0; while (tt < t + L - 0.05) { const u = (tt - t) / L; k.noise(tt, 0.035, (n % 3 === 0 ? 0.55 : 0.22) + u * 0.25, { bp: 1900, q: 0.8 }); tt += 0.06; n++; }
     [76, 79, 83].forEach((m, i) => k.note(t + L * (0.45 + i * 0.17), 0.16, m, 0.4, 'sq'));
-  }, { min: 0.8 }),
+  }, [960, 1210]),
   /** jammed: a clank, a grind, a stall */
   mt_encore_jam: T((k, t) => { knock(k, t, 0.9, 420); k.noise(t + 0.05, 0.35, 0.5, { bp: 1400, q: 3, trem: [24, 0.9], a: 0.01 }); k.tone(t + 0.05, 0.35, [500, 250], 0.3, { type: 'sawtooth', bp: 800, q: 4 }); click(k, t + 0.42, 0.6, 1800); }, { min: 0.5 }),
   /** reloading with the drum open: rivets clattering out */
@@ -244,7 +253,7 @@ export const MECH_SFX = {
   /** a grudge taken: a growl and a rising tick (pitch rises a step per grudge) */
   mt_grudge_pip: T((k, t) => { k.tone(t, 0.3, [180, 150], 0.4, { type: 'sawtooth', bp: 700, q: 3, trem: [26, 0.6], a: 0.02 }); k.tone(t + 0.05, 0.15, 990, 0.4, { type: 'square', lp: 3000, a: 0.003 }); }, { min: 0.3, fixed: true }),
   /** settling the score: a war drum swelling under a growl */
-  mt_settle_tell: T((k, t) => { const L = len(k, 0.5, 2); let tt = t, gap = 0.3; while (tt < t + L - 0.05) { k.taiko(tt, 0.4, 120); k.noise(tt, 0.05, 0.3, { bp: 700, q: 1 }); tt += gap; gap = Math.max(0.08, gap * 0.75); } k.tone(t, L, [150, 300], 0.35, { type: 'sawtooth', bp: 800, q: 2.5, trem: [24, 0.6], a: L * 0.5, end: 0.6 }); k.tone(t, L, [440, 880], 0.45, { type: 'sawtooth', bp: [700, 1600], q: 5, trem: [24, 0.6], a: L * 0.6, end: 0.6 }); }),
+  mt_settle_tell: windup((k, t) => { const L = len(k, 0.22); let tt = t, gap = 0.3; while (tt < t + L - 0.05) { k.taiko(tt, 0.4, 120); k.noise(tt, 0.05, 0.3, { bp: 700, q: 1 }); tt += gap; gap = Math.max(0.08, gap * 0.75); } k.tone(t, L, [150, 300], 0.35, { type: 'sawtooth', bp: 800, q: 2.5, trem: [24, 0.6], a: L * 0.5, end: 0.6 }); k.tone(t, L, [440, 880], 0.45, { type: 'sawtooth', bp: [700, 1600], q: 5, trem: [24, 0.6], a: L * 0.6, end: 0.6 }); }, [610, 395]),
   /** the grudge broken: chains snapping, a bright chord */
   mt_grudge_broken: T((k, t) => { for (let i = 0; i < 3; i++) { snap(k, t + i * 0.06, 0.6, 1800); k.ring(t + i * 0.06, 0.2, 1200 + i * 300, 0.3, RING_BAR); } [74, 78, 81, 86].forEach((m) => k.note(t + 0.15, 0.8, m, 0.25, 'bell')); }, { min: 0.6 }),
   /** the settle landed */
@@ -252,7 +261,7 @@ export const MECH_SFX = {
 
   // ---- Overseer Volt: the links (the shield itself is the `link_hum` loop)
   /** a blow on the linked shield: an electric bonk */
-  mt_link_deflect: T((k, t) => { k.tone(t, 0.2, [700, 500], 0.5, { type: 'square', lp: 2400, trem: [70, 0.6], a: 0.002 }); ricochet(k, t, 2500, 0.3); }, { min: 0.15, c: 'loud' }),
+  mt_link_deflect: accent((k, t) => { k.tone(t, 0.2, [700, 500], 0.5, { type: 'square', lp: 2400, trem: [70, 0.6], a: 0.002 }); ricochet(k, t, 2500, 0.3); }, { min: 0.15, c: 'loud' }),
   /** a link cut */
   mt_link_cut: T((k, t) => { snap(k, t, 0.9, 2200); k.tone(t, 0.3, [1800, 600], 0.4, { type: 'sawtooth', lp: 4000, a: 0.002 }); k.noise(t, 0.2, 0.35, { hp: 3500, color: 'c', rate: 1.8 }); }, { min: 0.2 }),
   /** the last link gone: the shield falls */
@@ -264,20 +273,19 @@ export const MECH_SFX = {
   /** on guard: a blade raised with a ring */
   mt_guard_tell: T((k, t) => { k.noise(t, 0.25, 0.4, { bp: [2000, 5000], q: 2, a: 0.15 }); k.ring(t + 0.22, 0.7, 1480, 0.45, RING_BAR); knock(k, t + 0.22, 0.4, 400); }, { min: 0.6 }),
   /** parried: a bright clash and a scrape */
-  mt_guard_parry: T((k, t) => { snap(k, t, 0.9, 3000); k.ring(t, 0.45, 2250, 0.45, RING_BELL); k.noise(t + 0.02, 0.25, 0.35, { bp: [5000, 2500], q: 3, a: 0.01 }); }, { min: 0.12 }),
+  mt_guard_parry: accent((k, t) => { snap(k, t, 0.9, 3000); k.ring(t, 0.45, 2250, 0.45, RING_BELL); k.noise(t + 0.02, 0.25, 0.35, { bp: [5000, 2500], q: 3, a: 0.01 }); }, { min: 0.12 }),
   /** waited out: the guard drops with a clunk and it stands open */
   mt_guard_open: T((k, t) => { knock(k, t, 0.8, 280); k.ring(t, 0.4, 700, 0.3, RING_PLATE); [62, 69, 74].forEach((m, i) => k.note(t + 0.1 + i * 0.06, 0.4, m, 0.25, 'pluck')); }, { min: 0.6 }),
   /** the riposte coming */
-  mt_riposte: T((k, t) => { const L = len(k, 0.3, 1); k.tone(t, L, [800, 2600], 0.4, { type: 'sawtooth', bp: [1200, 3500], q: 4, a: L * 0.7, end: 0.6 }); k.ring(t + L - 0.04, 0.2, 3100, 0.35, RING_BAR); }),
-
+  mt_riposte: windup((k, t) => { const L = len(k, 0.18); k.tone(t, L, [800, 2600], 0.4, { type: 'sawtooth', bp: [1200, 3500], q: 4, a: L * 0.7, end: 0.6 }); k.ring(t + L - 0.04, 0.2, 3100, 0.35, RING_BAR); }, [2470, 3300]),
   /** the riposte landed: a cut and a ring */
-  mt_riposte_hit: T((k, t) => { whoosh(k, t - 0.03, 0.1, [4000, 1500], 0.5, 1.2, 0.02); k.ring(t, 0.4, 2600, 0.35, RING_BAR); thump(k, t, 0.12, 200, 90, 0.7); }, { min: 0.4 }),
+  mt_riposte_hit: T((k, t) => { whoosh(k, t, 0.07, [4000, 1500], 0.5, 1.2, 0.02); k.ring(t, 0.4, 2600, 0.35, RING_BAR); thump(k, t, 0.12, 200, 90, 0.7); }, { min: 0.4 }),
   /** an encore burst found you: a rivet spray */
   mt_encore_hit: T((k, t) => { for (let i = 0; i < 3; i++) { click(k, t + i * 0.05, 0.7, 1500, 0.014); k.tone(t + i * 0.05, 0.05, [1100, 700], 0.3, { type: 'square', lp: 2600 }); } thump(k, t, 0.12, 180, 80, 0.6); }, { min: 0.5 }),
   /** a dive found you: a rotor's crash and a buzz cut short */
   mt_dive_hit: T((k, t) => { thump(k, t, 0.18, 200, 70, 0.9); k.tone(t, 0.2, [1400, 600], 0.35, { type: 'sawtooth', lp: 3000, trem: [40, 0.7] }); k.noise(t, 0.12, 0.4, { bp: 1800, q: 1 }); }, { min: 0.4 }),
   /** an open robot struck in its window (vent, guard down, grounded, dazed, unhorsed): a bright accent over the impact */
-  mt_open_hit: T((k, t) => { k.ring(t, 0.3, 1568, 0.35, RING_BELL); k.tone(t, 0.12, [2093, 2093], 0.2, { a: 0.002 }); }, { min: 0.22, c: 'loud', fixed: true }),
+  mt_open_hit: accent((k, t) => { k.ring(t, 0.3, 1568, 0.35, RING_BELL); k.tone(t, 0.12, [2093, 2093], 0.2, { a: 0.002 }); }, { min: 0.22, c: 'loud', fixed: true }),
 
   // ---- the Vault Warden, phase 3: "Exam: Final"
   /** a pillar lamp lights: one bell note per pillar (the director passes the pillar's pitch) */
@@ -312,6 +320,7 @@ export const TELL_SET: Array<[string, number]> = [
   ['mt_ram_tell', 0.9], ['mt_deadline_tell', 3], ['mt_ring_tell', 1.2], ['mt_playdead_tell', 2.4], ['mt_forks_tell', 0.85], ['mt_dive', 0],
   ['mt_glass_tell', 0], ['mt_fuse_tell', 1.4], ['mt_encore_tell', 1.0], ['mt_tether_on', 0], ['mt_grudge_pip', 0], ['mt_settle_tell', 1.2],
   ['mt_guard_tell', 0], ['mt_riposte', 0.5], ['exam_lamp', 0], ['exam_lane', 1.0], ['fist_slam', 0],
+  ['crate_trap', 1.35], ['crate_storm', 1.3],
   ['tell_melee', 0.8], ['tell_leap', 0.8], ['tell_charge', 0.9], ['tell_shot', 0.6], ['tell_cone', 0.8], ['tell_slam', 1.0], ['tell_lob', 0.8],
   ['tell_beam', 0.9], ['tell_ring', 1.0], ['tell_rain', 1.0], ['tell_summon', 0.8], ['tell_channel', 1.2], ['tell_spin', 1.0],
 ];

@@ -22,13 +22,13 @@ export const LINES: Record<string, Line[]> = {
     ['new', 'CRATE. {band}. omw'],
     ['rp', 'The sky-barge sounds her horn. Something falls on {band}.'],
     ['trade', 'Supply drop in {band}. Whoever opens it, I buy the salvage.'],
-    ['grind', 'Drop timer up. {band}, about forty seconds.'],
+    ['grind', 'Drop timer up. {band}. Meet you at the beam.'],
     ['*', 'drop incoming, {band}'],
     ['*', 'anyone near {band}? crate on the way'],
   ],
   crate_go: [
     ['vet', 'Heading for the drop.'],
-    ['vet', 'On it. Two minutes out.'],
+    ['vet', 'On my way. Save me a guard.'],
     ['new', 'running there now!!'],
     ['new', 'going for the crate, pls dont open it without me lol'],
     ['rp', 'I go to meet the falling star.'],
@@ -38,11 +38,11 @@ export const LINES: Record<string, Line[]> = {
   crate_here: [
     ['vet', 'At the drop. Robots already on it.'],
     ['vet', 'Drop is guarded. Come help.'],
-    ['new', 'theres robots ON the crate. like sitting on it'],
+    ['new', 'the guards saw me first. little help'],
     ['new', 'at the crate, who called it? ill help'],
     ['rp', 'I stand at the fallen crate. Its guardians stir.'],
     ['trade', 'At the drop. Guards are being unreasonable about it.'],
-    ['grind', 'At the drop, {n} guards. Need someone to pull.'],
+    ['grind', 'At the drop. Pull one at a time.'],
   ],
   crate_gg: [
     ['vet', 'Good grab.'],
@@ -58,12 +58,38 @@ export const LINES: Record<string, Line[]> = {
     ['new', 'aw the crate went away'],
     ['rp', 'The barge reclaims what no one dared to open.'],
     ['trade', 'Unopened drop reclaimed. Tragic waste of salvage.'],
-    ['grind', 'Drop expired. Next one in about three and a half minutes.'],
+    ['grind', 'Missed it. Back to camp until the next horn.'],
   ],
   crate_trap: [
     ['vet', 'That one was wired. Careful with the lids.'],
     ['new', 'the CRATE EXPLODED??'],
     ['grind', 'Trapped lid. Roll out of the ring, then open it again.'],
+  ],
+
+  // A job has already been handed in before its news can reach chat.
+  shift_crack: [
+    ['new', 'look up from the square. was that line in the rock there yesterday?'],
+    ['vet', 'Felt that all the way back at the stable. Biscuit did too.'],
+  ],
+  shift_storm: [
+    ['new', 'did you see them all turn at once when the fourth light came on'],
+    ['rp', 'Four lights in the rain. For a breath the whole yard stood still.'],
+  ],
+  shift_relief: [
+    ['vet', 'Read the log too, {player}. I owe those machines a year of back pay.'],
+    ['new', 'all those crates and i never thought to look up'],
+  ],
+  shift_line: [
+    ['trade', 'Line’s working. First thing I heard was someone asking after my invoices.'],
+    ['vet', 'Heard the call out on Rivet Row. Clear as a bell.'],
+  ],
+  shift_party: [
+    ['new', 'the count is right. somebody tell Tally she can dance now'],
+    ['rp', 'The last crate is home. Save me a dance, {player}.'],
+  ],
+  dispatch: [
+    ['trade', 'Keep those little winged lamps in mind, {player}. Night mail pays.'],
+    ['vet', 'Found a dispatch box? Try charging it in a storm. Step clear first.'],
   ],
 
   // ---- the world
@@ -72,7 +98,7 @@ export const LINES: Record<string, Line[]> = {
     ['new', 'why is everything glowing. why are they angrier'],
     ['rp', 'The lamps are lit. The night shift clocks on.'],
     ['trade', 'Night already. Town stalls stay open, mine included.'],
-    ['grind', 'Night variants up. Better scrip, worse tempers.'],
+    ['grind', 'Night mail pays again. Start at a winged lamp by the road.'],
     ['*', 'night shift. stay sharp out there'],
   ],
   dawn: [
@@ -83,11 +109,11 @@ export const LINES: Record<string, Line[]> = {
     ['grind', 'Day respawns again. Back to the camp.'],
   ],
   weather_storm: [
-    ['vet', 'Storm coming in. Get under something.'],
+    ['vet', 'Storm’s up. Charge a dispatch box and step out of the ring.'],
     ['new', 'the sky just went purple, is that normal'],
     ['rp', 'Thunder over the yard. The storm hour stirs.'],
     ['trade', 'Storm. Good weather for selling umbrellas, if I had any.'],
-    ['grind', 'Storm. Lightning hits whoever stands still.'],
+    ['grind', 'Storm drops. Get a guard in the blue circle, then roll out.'],
   ],
   weather_rain: [
     ['vet', 'Rain. Footing is fine, visibility is not.'],
@@ -106,7 +132,7 @@ export const LINES: Record<string, Line[]> = {
     ['new', 'nope, too much lightning, going back to town'],
     ['rp', 'I seek shelter. The storm can have the field.'],
     ['trade', 'Packing up until the storm blows over.'],
-    ['grind', 'Lightning is costing me kits. Back in a bit.'],
+    ['grind', 'Can barely see the road. Heading back.'],
   ],
 
   // ---- elites, truthfully
@@ -133,15 +159,15 @@ export const LINES: Record<string, Line[]> = {
     ['new', 'gratz {player}!!'],
     ['new', 'ding! grats'],
     ['rp', 'Well earned, {player}. Level {lvl}.'],
-    ['trade', 'Congrats on {lvl}. Voss will have new stock for you.'],
+    ['trade', 'Level {lvl} already? Save a little for the forge.'],
     ['grind', 'Grats. {lvl} is a good one.'],
   ],
   player_elite: [
     ['vet', '{player} took down {elite}. Good work.'],
     ['new', 'wait {player} killed {elite}?? how'],
     ['rp', 'Hear it: {elite} has fallen to {player}.'],
-    ['trade', 'First {elite} kill? Hold on to that core.'],
-    ['grind', 'Nice, {elite} down. That opens the gate for good.'],
+    ['trade', 'First time beating {elite}? Keep the salvage.'],
+    ['grind', 'Nice work on {elite}, {player}.'],
   ],
   player_death: [
     ['vet', 'Happens. Dust off and go again.'],
@@ -220,7 +246,7 @@ export const BAND_LINES: Record<number, Line[]> = {
     ['new', 'how do you dodge the jumpy mites'],
     ['vet', 'Fields are full of new faces today. Good to see.'],
     ['rp', 'The crate-mites swarm the long grass. I thin the herd.'],
-    ['grind', 'Fields at level 3 is a waste, go to the docks.'],
+    ['grind', 'Heading for the south gate to the Docks. Anyone need Gatecrasher?'],
     ['*', 'mite camp by the east gate is busy, try further out'],
   ],
   2: [
@@ -242,7 +268,7 @@ export const BAND_LINES: Record<number, Line[]> = {
     ['vet', 'Welders on the west side of the Slagworks are clear.'],
     ['new', 'the welders set my hair on fire. i have a hood. it is also on fire'],
     ['rp', 'The Slagworks burn. I walk the heat and live.'],
-    ['grind', 'Welder camps east of the vault respawn in under a minute. Best spot at 11.'],
+    ['grind', 'I stick to the north side of the Slagworks for welders.'],
     ['trade', 'Slagworks salvage is all burnt wire. Still buying it.'],
     ['*', 'slagworks is a sauna today'],
   ],
@@ -282,27 +308,27 @@ export const LFG: Line[] = [
   ['rp', 'Who would brave the Vault with me? Level {lvl} or better.'],
   ['grind', 'Gauntlet run, need {lvl}+, two spots.'],
   ['vet', 'Looking for one for the gauntlet. {lvl}+.'],
-  ['grind', 'Farming {elite} on respawn, anyone {lvl}+ welcome to tag along.'],
+  ['grind', 'Going after {elite}, anyone {lvl}+ coming?'],
   ['new', 'anyone want to do the storm beacons together? im {lvl}'],
 ];
 
 /** Two people talking: someone asks, someone else answers. */
 export const PAIRS: Pair[] = [
-  [['new', 'how do i get past the docks gate'], ['vet', 'Kill Gatecrasher at the gate. It stays open after that.']],
+  [['new', 'how do i get past the south gate to the docks'], ['vet', 'Beat Gatecrasher at the south gate. It stays open after that.']],
   [['new', 'what does the forge do exactly'], ['grind', 'Every tier hits harder with every weapon you own. Best scrip you will spend.']],
-  [['new', 'where do i even get a bow'], ['vet', 'Voss, weapons shop, west of the plaza. Level 2.']],
-  [['new', 'is there a way to not walk everywhere'], ['vet', 'Wren at the stable lends a horse. West side only.']],
+  [['new', 'where do i even get a bow'], ['vet', 'Try Mind Your Aim with Odell. Or buy a Trainer Bow from Voss at level 2.']],
+  [['new', 'is there a way to not walk everywhere'], ['vet', 'Wren at the stable lends a horse. She’ll take you through the east gate too.']],
   [['new', 'what are the gold glinting robots'], ['grind', 'Rares. More hp, better salvage, board pays extra.']],
-  [['new', 'how do you open the vault'], ['vet', 'Keycard from Ines. Level 10 or so.']],
+  [['new', 'how do you open the vault'], ['vet', 'Take the Training Vault job from Ines. She has the keycard.']],
   [['new', 'anyone know what the crates in the sky are'], ['vet', 'Freighter drops. Follow the beam, beat the guards, open it.']],
   [['rp', 'Has anyone seen the bench atop the Rock?'], ['new', 'yes!! the view is so good']],
-  [['grind', 'Anyone know the night elite spawn times?'], ['vet', 'They come out after eight. Gone by five.']],
+  [['grind', 'Anyone know the night elite spawn times?'], ['vet', 'Watch for the night shift. They clock out at dawn.']],
   [['trade', 'Who keeps leaving scrap on the fountain?'], ['new', 'not me. probably me']],
   [['new', 'my sword is so small'], ['trade', 'Voss sells bigger ones. I sell nothing, but I could.']],
-  [['vet', 'Anyone seen Old Reliable today?'], ['grind', 'Killed it twenty minutes ago, should be back up.']],
+  [['vet', 'anyone else seen little wings on the roadside lamps?'], ['grind', 'Follow the brass birds. Look for a dispatch box at the end.']],
   [['new', 'the robots keep getting up after i knock them down'], ['vet', 'Break the guard, then finish them while they slump.']],
   [['grind', 'Bandsaw or Rivet Rifle at 9?'], ['vet', 'Whatever you dodge best with. Then forge it.']],
-  [['rp', 'Does anyone else hear the Titan at night?'], ['grind', 'That is the forge fans. Probably.']],
+  [['rp', 'Do those little lamps ever go out?'], ['grind', 'At night they pay you to run the mail. Start by the road.']],
   [['new', 'whats the fastest way to level'], ['grind', 'Fight. Camps in your band, contracts on the side.']],
 ];
 

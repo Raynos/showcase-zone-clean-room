@@ -8,7 +8,7 @@ import { FLATS, HALF, LAKE, PAL, ROCK } from '../layout';
 import { BEACONS } from '../east';
 import { hasPiece, piece } from '../pieces';
 import { ASHLAR, BRASS, IRON, OAK, OXIDE, SLATE, VERDIGRIS, stoneArch } from '../west/millwork';
-import { Raw, crate, crateBox, gableRoof } from '../props';
+import { Raw, crate, crateBox, gableRoof, wpos } from '../props';
 import { freightBox } from './dock-freight';
 import { STORIES } from '../stories';
 
@@ -703,14 +703,24 @@ export function surveyTower(g: Geo, h = 12, o: { bob?: number; deck?: boolean } 
   return [0, h + 2.3, 0];
 }
 /** Guyed antenna mast with dishes. Returns local lamp position. */
-export function antennaMast(g: Geo, r: Rng, h = 16): [number, number, number] {
+export function antennaMast(g: Geo, r: Rng, c: Pick<Ctx, 'span'>, h = 16): [number, number, number] {
   g.cylUp(0.12, 0.2, h, 6, { color: PAL.steel, layer: T.METAL, col: 'none', grad: 0.7 });
   for (let i = 0; i < Math.round(h / 3.4); i++) g.cyl(0.24, 0.24, 0.16, 5, { at: [0, 1.2 + i * 2.5, 0], color: i % 2 ? PAL.orange : PAL.white, col: 'none' });
   g.box(0.9, 0.5, 0.9, { at: [0, 0.25, 0], color: PAL.concrete, layer: T.CONCRETE, col: 'none' });
   for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * TAU + r.range(0, 1), d = h * 0.42, len = Math.hypot(d, h * 0.82);
-    g.box(0.03, len, 0.03, { at: [Math.cos(a) * d / 2, h * 0.41, Math.sin(a) * d / 2], rot: [Math.sin(a) * Math.atan2(d, h * 0.82), 0, -Math.cos(a) * Math.atan2(d, h * 0.82)], color: 0x30343a, col: 'none' });
-    g.box(0.3, 0.2, 0.3, { at: [Math.cos(a) * d, 0.1, Math.sin(a) * d], color: PAL.concrete, layer: T.CONCRETE, col: 'none' });
+    const a = (i / 3) * TAU + r.range(0, 1);
+    // The pad is several metres from the mast, often downhill. Sample
+    // its own footprint and pull in a stay that would cross a cliff.
+    for (let step = 0; step < 5; step++) {
+      const d = h * .42 * .77 ** step, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const [wx, base, wz] = wpos(g, x, 0, z);
+      const [lo, hi] = c.span(wx, wz, .213, .213);
+      if (step < 4 && (hi - lo > .26 || Math.abs(hi - base) > 1.4)) continue;
+      const foot = lo - base - .05, top = hi - base + .16;
+      g.beam([0, h * .82, 0], [x, top - .04, z], .033, .033, { color: 0x30343a, col: 'none' });
+      g.box(.3, top - foot, .3, { at: [x, (top + foot) / 2, z], color: PAL.concrete, layer: T.CONCRETE, col: 'none' });
+      break;
+    }
   }
   for (let i = 0; i < 2; i++) {
     const a = r.range(0, TAU), y = h * (0.62 + i * 0.18);

@@ -1,14 +1,25 @@
+import { EGAN } from '../../data/egan';
 import * as THREE from 'three';
 import { clamp } from '../../core/util';
 import { RAY_WORLD } from '../../core/physics';
+import { ScopeHint } from '../../ui/scope-hint';
+import { navigation } from '../navigation';
 import type { FieldQuest, FieldStep, Wave } from '../../data/quests-field';
 import type { HumanPose, HumanoidRig } from '../../entities/humanoid/types';
 import type { RobotKind } from '../../entities/robots/types';
 import type { Game } from '../../game';
-import { PAL } from '../../world/layout';
+import { Geo } from '../../gfx/geo';
+import { worldMat } from '../../gfx/material';
+import { T } from '../../gfx/textures';
+import type { Ctx } from '../../world/dressing/kit';
+import { bandAt, PAL } from '../../world/layout';
 import type { Mob, MobOpts } from '../mobs';
 import { CAMPS } from '../../data/enemies';
 import { OUTPOST_BY_ID } from '../../data/outposts';
+import type { CrateEvent, ZoneEvents } from '../events';
+import type { Interactable } from '../interact';
+import type { Living } from '../living';
+import { fieldSave, type DropAttempt } from './save';
 import { playDt } from '../playclock';
 
 /** A waypoint for the guide: a point, a moving point (re-read twice a second), or an area (r). */
@@ -60,6 +71,12 @@ const segD = (px: number, pz: number, ax: number, az: number, bx: number, bz: nu
   return flat(px, pz, ax + dx * t, az + dz * t);
 };
 const pl = (g: Game) => g.player.pos;
+// The shared save reader accepts finite numbers. Field counts used as array
+// indices or lengths can only represent whole, completed actions.
+function wholeSteps(c: StepCtx) {
+  const n = c.prog();
+  if (!Number.isInteger(n)) c.reset(Math.floor(n));
+}
 /** a soft pulse of light at a point that marks where to go (fx only: no meshes, no draw calls of its own) */
 function beckon(g: Game, x: number, z: number, color: number, r = 1.6, t = 0) {
   if (Math.random() > 0.08) return;
@@ -80,6 +97,12 @@ function clear(g: Game, p: THREE.Vector3) {
   return !h || h.dist > d - 2.5;
 }
 function hurtSince(g: Game, hp0: number) { return g.state.d.hp < hp0 - 0.5; }
+// Death can be reported in the middle of Mobs.update. Remove the failed
+// attempt's survivors on the field tick, never while that list is being walked.
+function standDown(g: Game, group: Mob[]) {
+  for (const m of group) if (m.alive) g.mobs.remove(m);
+  group.length = 0;
+}
 
 // ------------------------------------------------------------------ scan (look and hold)
 /**
@@ -114,9 +137,10 @@ function vantageFor(g: Game, nest: THREE.Vector3, band: number, range: number): 
 }
 /**
  * Count from a distance: each nest has a vantage the waypoint goes to (never the nest itself, which kills a
- * level 2 hero), and standing there the timer slot says what to do: go first person or aim, hold on the nest.
+ * level 2 hero). The hint follows the actual eye view and the guide's selected lookout.
  */
 export function scan(c: StepCtx, s: S<'scan'>): Ctl {
+  wholeSteps(c);
   const g = c.g, done = c.points(), P = s.pts.map(([x, z]) => new THREE.Vector3(x, ground(g, x, z) + 0.9, z));
   const V = P.map((p,i) => {
     const lookout = s.lookouts?.[i];
@@ -124,33 +148,39 @@ export function scan(c: StepCtx, s: S<'scan'>): Ctl {
     const [x,z] = lookout;
     return new THREE.Vector3(x,ground(g,x,z),z);
   });
-  let hold = 0, cur = -1, cool = 0, hint = 0;
+  let hold = 0, cur = -1, cool = 0;
+  const sight = new ScopeHint(g, s.label);
   const spotted = (p: THREE.Vector3) => g.mobs.list.some((m) => m.alive && m.aggro && flat(m.pos.x, m.pos.z, p.x, p.z) < 18);
   // the first time the job is live: what it asks, said once at the start
-  if (!done.length) g.hud.toast('Count from a distance', 'quest', 'Follow the marker to a lookout, then go first person or aim and hold on the nest');
+  if (!done.length) g.hud.toast('Count from a distance', 'quest', 'Stand at the blue lookout. Keep the gold nest centered without firing.');
   return {
     update(dt) {
-      cool -= dt; hint -= dt;
+      if (!playDt(g, dt)) { sight.hide(); return; }
+      cool -= dt;
       const fp = eye(g), p0 = pl(g);
-      let best = -1, ba = 0.13, near = false, at = -1;
+      const goal = navigation(g).trail?.goal;
+      let best = -1, ba = 0.13, at = -1, nearest = 6;
       P.forEach((p, i) => {
         if (done.includes(i)) return;
-        if (flat(V[i].x, V[i].z, p0.x, p0.z) < 7) at = i;
+        // Two lookouts overlap. Use the same bearing as the gold waypoint.
+        const dist = flat(V[i].x, V[i].z, p0.x, p0.z);
+        if (dist < nearest && (!goal || (goal.x === V[i].x && goal.z === V[i].z))) { at = i; nearest = dist; }
         const d = p.distanceTo(_a);
         if (d > s.range) return;
-        near = true;
         const a = off(p); if (a < ba) { ba = a; best = i; }
       });
-      // at the lookout, out of first person: the slot says what to do here
-      if (at >= 0 && !fp && hold <= 0) g.hud.setTimer(s.label, 'SCOPE IT', 'First person or aim, then hold on the nest');
-      if (near && !fp && hint <= 0 && at < 0) { hint = 14; g.hud.toast('Scope it', 'info', 'Go first person or aim down the sights, then hold on the nest'); }
+
       if (best >= 0 && fp && cool <= 0 && clear(g, P[best])) {
         if (cur !== best) { cur = best; hold = 0; }
-        if (s.spoil && spotted(P[best])) { hold = 0; cur = -1; cool = 5; c.fail('Spotted', 'They know they are being counted. Back off until they settle.'); return; }
+        if (s.spoil && spotted(P[best])) { hold = 0; cur = -1; cool = 5; sight.hide(); c.fail('Spotted', 'They know they are being counted. Back off until they settle.'); return; }
         hold += dt;
-        g.hud.setTimer(s.label, `${Math.min(99, Math.round((hold / s.hold) * 100))}%`, 'Hold steady');
+        sight.show(P[best], hold / s.hold);
         if (hold >= s.hold) { done.push(best); c.save(); hold = 0; cur = -1; g.sfx('checkpoint'); c.bump(); }
-      } else if (hold > 0) { hold = Math.max(0, hold - dt * 2); if (hold === 0) cur = -1; }
+      } else {
+        if (hold > 0) { hold = Math.max(0, hold - dt * 2); if (hold === 0) cur = -1; }
+        if (at >= 0 && cool <= 0 && !g.hud.inFight) sight.show(P[at], 0, best === at);
+        else sight.hide();
+      }
       P.forEach((p, i) => { if (!done.includes(i)) { beckon(g, p.x, p.z, 0xffcf3a, 2.2, g.time); beckon(g, V[i].x, V[i].z, 0x7ff0ff, 1.4, g.time); } });
     },
     target() {
@@ -159,12 +189,13 @@ export function scan(c: StepCtx, s: S<'scan'>): Ctl {
       P.forEach((q, i) => { if (done.includes(i)) return; const d = flat(q.x, q.z, p.x, p.z); if (d < bd) { bd = d; t = { x: V[i].x, z: V[i].z, label: 'Lookout: scope the nest', r: 4 }; } });
       return t;
     },
-    dispose() { /* nothing of ours in the world */ },
+    dispose() { sight.dispose(); },
   };
 }
 
 // ------------------------------------------------------------------ sabotage (channel at each device)
 export function sabotage(c: StepCtx, s: S<'sabotage'>): Ctl {
+  wholeSteps(c);
   const g = c.g, done = c.points();
   let chan = -1, t = 0, hp0 = 0, alerts = 0;
   const items = s.pts.map(([x, z], i) => g.interact.add({
@@ -199,6 +230,7 @@ export function sabotage(c: StepCtx, s: S<'sabotage'>): Ctl {
       return t;
     },
     onDeath() {
+      chan = -1;
       if (!done.length) return;
       done.length = 0; c.save(); c.reset();
       c.fail('The mites dug back through', 'Every burrow needs sealing again');
@@ -210,7 +242,7 @@ export function sabotage(c: StepCtx, s: S<'sabotage'>): Ctl {
 
 // ------------------------------------------------------------------ escort
 const ESCORT_LOOKS: Record<string, import('../../entities/humanoid/types').HumanLook> = {
-  Hob: { kind: 'townsfolk', skin: 0xcf9466, hair: 0x4a3122, hairStyle: 'curly', top: 0x7a5a3a, bottom: 0x3a414b, accent: 0xffe066, boots: 0x3a2a1e, hat: 'cap', extra: ['backpack', 'stubble'], height: 0.95, build: 1.05 },
+  Egan: EGAN,
   Dace: { kind: 'townsfolk', skin: 0xe6ae86, hair: 0x7a3b1e, hairStyle: 'braid', top: 0x3f5f8c, bottom: 0x2f3640, accent: 0x6fb4ff, boots: 0x2a2624, hat: 'hardhat', extra: ['backpack', 'toolbelt'], height: 0.97, build: 0.95 },
 };
 function poseOf(): HumanPose {
@@ -235,9 +267,10 @@ export function escort(c: StepCtx, s: S<'escort'>): Ctl {
   };
   let rig: HumanoidRig | null = null;
   const pose = poseOf(), pos = new THREE.Vector3(), ipos = new THREE.Vector3();
-  // the checkpoint: the last quarter of the road passed (kept for the session, so a fall never costs the whole walk)
-  const mem = c.mem as { escCp?: number };
-  let cp = mem.escCp ?? 0;
+  // Keep the last quarter even across reload. The runner discards it on abandonment.
+  const pts = fieldSave(g).pts, quarter = pts[c.key]?.[0] ?? 0;
+  let cp = quarter >= 1 && quarter <= 3 ? quarter * len / 4 : 0;
+  const attackers: Mob[] = [];
   let sv = cp, hp = s.hp, state: 'wait' | 'walk' | 'hold' | 'done' = c.prog() >= 1 ? 'done' : 'wait', said = 0, yaw = 0;
   let fired = s.ambush.map((a) => a.at * len < cp);
   // why the escort is stopped, for the line under the name: '' walking
@@ -253,20 +286,23 @@ export function escort(c: StepCtx, s: S<'escort'>): Ctl {
   const start = g.interact.add({
     id: `fq_${c.q.id}_go`, pos: ipos, radius: 3, icon: 'chat', priority: 3,
     label: () => (sv > 0 ? `Go on with ${s.who}` : `Set off with ${s.who}`), enabled: () => state === 'wait' && !g.player.dead,
-    onUse: () => { state = 'walk'; hp = s.hp; g.sfx('quest_progress'); g.hud.toast(`${s.who}: "${sv > 0 ? 'From here, then. Keep them off me.' : 'Right behind you. Well, in front.'}"`, 'quest'); },
+    onUse: () => { standDown(g, attackers); state = 'walk'; hp = s.hp; g.sfx('quest_progress'); g.hud.toast(`${s.who}: "${sv > 0 ? 'From here, then. Keep them off me.' : 'Right behind you. Well, in front.'}"`, 'quest'); },
   });
   const foes = () => g.mobs.list.filter((m) => m.alive && !m.isBoss);
   const failEscort = (reason: string) => {
     state = 'wait'; sv = cp; hp = s.hp; fired = s.ambush.map((a) => a.at * len < cp); why = ''; place();
+    ipos.copy(pos); ipos.y += 0.9;
     const left = Math.round((1 - cp / len) * 100);
     c.fail(reason, cp > 0 ? `${s.who} waits at the last stretch, ${left}% to go` : `${s.who} waits at the start`, true);
   };
   return {
     update(dt) {
       const p = pl(g), dp = flat(p.x, p.z, pos.x, pos.z);
+      if (state === 'wait') standDown(g, attackers);
       ipos.set(pos.x, pos.y + 0.9, pos.z);
       let moving = false;
       if (state === 'walk' || state === 'hold') {
+        if (dp > 65) { failEscort('You left the road'); return; }
         const all = foes();
         // attackers go for the player first: a robot on top of the escort hurts it only while nobody is fighting it
         let hurting = 0;
@@ -295,6 +331,7 @@ export function escort(c: StepCtx, s: S<'escort'>): Ctl {
         // line under it says what the escort is doing and why
         const line = why === 'hurt' ? 'Under attack: get them off' : why === 'fight' ? 'Holding back while you fight' : why === 'ahead' ? 'Waiting: robots on the road ahead'
           : why === 'behind' ? `Waiting for you: ${Math.round(dp)} m away` : 'Moving';
+        g.state.events.emit('contentCue', { id: 'escort', key: c.key, danger: why === 'hurt' });
         g.hud.setTimer(s.who, `${Math.ceil((hp / s.hp) * 100)}%`, line, hp / s.hp);
         if (why && state === 'walk') { state = 'hold'; if (why === 'behind' && said <= 0) { said = 8; g.hud.toast(`${s.who}: "Not without you."`, 'quest'); } }
         if (!why && state === 'hold') state = 'walk';
@@ -303,17 +340,20 @@ export function escort(c: StepCtx, s: S<'escort'>): Ctl {
           sv = Math.min(len, sv + s.speed * dt); moving = true;
           // every quarter of the road passed is a checkpoint
           const q = Math.floor((sv / len) * 4) / 4 * len;
-          if (q > cp && sv < len) { cp = mem.escCp = q; g.hud.log(`${s.who} is ${Math.round((q / len) * 100)}% of the way. A fall from here starts from this stretch.`, 'quest'); }
+          if (q > cp && sv < len) {
+            cp = q; pts[c.key] = [Math.round(q / len * 4)]; c.save();
+            g.hud.log(`${s.who} is ${Math.round((q / len) * 100)}% of the way. A fall from here starts from this stretch.`, 'quest');
+          }
           at(Math.min(len, sv + 1), _b); const want = Math.atan2(_b.x - pos.x, _b.z - pos.z);
           yaw += Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * Math.min(1, dt * 6);
           place();
           s.ambush.forEach((a, k) => {
             if (fired[k] || sv / len < a.at) return;
             fired[k] = true;
-            for (let n = 0; n < a.wave.n; n++) c.spawn(a.wave, a.from[0] + n * 2.2, a.from[1] + (n % 2) * 2, true);
+            for (let n = 0; n < a.wave.n; n++) attackers.push(c.spawn(a.wave, a.from[0] + n * 2.2, a.from[1] + (n % 2) * 2, true));
             g.hud.toast('Ambush', 'warn', `They are coming for you. Keep them off ${s.who}.`); g.sfx('enemy_alert');
           });
-          if (sv >= len) { state = 'done'; mem.escCp = 0; g.sfx('quest_progress'); c.bump(); }
+          if (sv >= len) { state = 'done'; delete pts[c.key]; g.sfx('quest_progress'); c.bump(); }
         } else yaw += Math.atan2(Math.sin(Math.atan2(p.x - pos.x, p.z - pos.z) - yaw), Math.cos(Math.atan2(p.x - pos.x, p.z - pos.z) - yaw)) * Math.min(1, dt * 3);
       } else if (state === 'wait' || state === 'done') {
         const want = Math.atan2(p.x - pos.x, p.z - pos.z);
@@ -343,12 +383,13 @@ export function escort(c: StepCtx, s: S<'escort'>): Ctl {
     onDeath() { if (state === 'walk' || state === 'hold') failEscort(`You went down`); },
     busy: () => state === 'walk' || state === 'hold',
     linger: () => state === 'done' && flat(pl(g).x, pl(g).z, pos.x, pos.z) < 45,
-    dispose() { g.interact.remove(start); if (rig) { g.scene.remove(rig.root); rig.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry?.dispose?.(); }); } },
+    dispose() { standDown(g, attackers); g.interact.remove(start); if (rig) { g.scene.remove(rig.root); rig.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry?.dispose?.(); }); } },
   };
 }
 
 // ------------------------------------------------------------------ defend
 export function defend(c: StepCtx, s: S<'defend'>): Ctl {
+  wholeSteps(c);
   const g = c.g, [x, z] = s.at;
   let state: 'idle' | 'gap' | 'wave' = 'idle', wave = c.prog(), live: Mob[] = [], hp = s.hp, away = 0, gap = 0;
   const begin = g.interact.add({
@@ -358,13 +399,16 @@ export function defend(c: StepCtx, s: S<'defend'>): Ctl {
   });
   // a failed hold keeps the waves already beaten: the next try starts at the wave that broke it
   const fail = (why: string) => {
-    state = 'idle'; for (const m of live) if (m.alive) m.aggro = false; live = []; hp = s.hp; away = 0;
+    state = 'idle'; hp = s.hp; away = 0;
     wave = c.prog();
     c.fail(why, wave > 0 ? `${wave} of ${s.waves.length} waves held. Use the ${s.label.toLowerCase()} to go again from wave ${wave + 1}.` : `Use the ${s.label.toLowerCase()} to start again`, true);
   };
   return {
     update(dt) {
-      if (state === 'idle') { beckon(g, x, z, 0xffe066, 2.4, g.time); return; }
+      if (state === 'idle') { standDown(g, live); beckon(g, x, z, 0xffe066, 2.4, g.time); return; }
+      // Return to Brasswick clears outdoor mobs without killing them. A missing
+      // wave must never count as a win, even during the eight-second grace.
+      if (live.some(m => !m.alive && m.state !== 'dead')) { fail('You left the stack'); return; }
       const p = pl(g), dp = flat(p.x, p.z, x, z);
       away = dp > s.r ? away + dt : 0;
       if (away > 8) { fail('You left the stack'); return; }
@@ -374,7 +418,7 @@ export function defend(c: StepCtx, s: S<'defend'>): Ctl {
         gap -= playDt(g, dt);
         g.hud.setTimer(`Wave ${wave + 1}/${s.waves.length}`, `${Math.max(0, gap).toFixed(0)}s`, away > 0 ? `Back to the stack: ${Math.ceil(8 - away)}s` : `${s.label} ${Math.round((hp / s.hp) * 100)}%`, hp / s.hp);
         if (gap <= 0) {
-          const w = s.waves[wave]; state = 'wave'; live = [];
+          const w = s.waves[wave]; state = 'wave'; standDown(g, live);
           for (let n = 0; n < w.n; n++) {
             const [entryX, entryZ] = s.entries[(wave + n) % s.entries.length];
             live.push(c.spawn(w, entryX, entryZ, true));
@@ -400,7 +444,7 @@ export function defend(c: StepCtx, s: S<'defend'>): Ctl {
     },
     onDeath() { if (state !== 'idle') fail('You went down'); },
     busy: () => state !== 'idle',
-    dispose() { g.interact.remove(begin); },
+    dispose() { standDown(g, live); g.interact.remove(begin); },
   };
 }
 
@@ -433,6 +477,7 @@ export function run(c: StepCtx, s: S<'run'>): Ctl {
       // the run's clock is a play clock (systems/playclock.ts): it waits out a cutscene or a menu that stops play
       t += playDt(g, dt);
       const left = s.time - t, p = pl(g), [gx, gz] = s.gates[gate];
+      g.state.events.emit('contentCue', { id: 'countdown', key: c.key, left });
       g.hud.setTimer(s.label, `${Math.max(0, left).toFixed(1)}`, `Gate ${gate + 1}/${s.gates.length}`);
       if (Math.random() < dt * 10) g.fx.ring({ x: gx, y: ground(g, gx, gz) + 0.15, z: gz }, horse ? 4.5 : 3.2, horse ? 0x5ef0ff : 0xff7a3a, 0.5, 3);
       if (Math.random() < dt * 24) g.fx.emit({ x: gx, y: ground(g, gx, gz) + 0.3, z: gz }, { count: 2, speed: [0.5, 1], up: 6, life: [0.6, 1], size: [0.12, 0.2], color: horse ? 0x5ef0ff : 0xffa53a, glow: 4, gravity: -2, radius: 0.6 });
@@ -461,7 +506,9 @@ export function run(c: StepCtx, s: S<'run'>): Ctl {
 
 // ------------------------------------------------------------------ signs (a trail read in order)
 export function signs(c: StepCtx, s: S<'signs'>): Ctl {
+  wholeSteps(c);
   const g = c.g;
+  delete fieldSave(g).hunts[c.q.id + ':' + (c.i + 1)];
   const items = s.pts.map(([x, z], i) => g.interact.add({
     id: `fq_${c.q.id}_sign${i}`, pos: new THREE.Vector3(x, ground(g, x, z) + 0.5, z), radius: 2.8, icon: 'eye', priority: 3,
     label: 'Look closer', enabled: () => c.prog() === i,
@@ -477,17 +524,28 @@ export function signs(c: StepCtx, s: S<'signs'>): Ctl {
 // ------------------------------------------------------------------ a named rare at the end of the trail
 export function rare(c: StepCtx, s: S<'rare'>): Ctl {
   const g = c.g, [x, z] = s.at;
-  let mob: Mob | null = null, t = 0, gone = false;
+  const hunts = fieldSave(g).hunts, prior = hunts[c.key];
+  let t = Number.isFinite(prior) && prior > 0 && prior < s.time ? prior : 0;
+  let mob: Mob | null = null, gone = false;
+  const pursuing = () => {
+    if (!mob?.alive) return false;
+    const p = pl(g);
+    return flat(p.x, p.z, mob.pos.x, mob.pos.z) < (mob.aggro ? 95 : 40);
+  };
   return {
     update(dt) {
       const p = pl(g);
+      // Travel removes actors without a kill. Rebuild only on returning to the trail.
+      if (mob && !mob.alive) mob = null;
       if (!mob && !gone && flat(p.x, p.z, x, z) < 70) { mob = c.spawn({ kind: s.kind, n: 1, level: s.level }, x, z, false, { variant: 'rare', name: s.name }); g.hud.toast(s.name, 'warn', 'It knows you are following'); }
-      if (!mob) return;
-      if (mob.aggro || flat(p.x, p.z, mob.pos.x, mob.pos.z) < 40) t += playDt(g, dt);
-      if (t > 0 && mob.alive) g.hud.setTimer(s.name, `${Math.max(0, s.time - t).toFixed(0)}s`, 'before it gets away');
-      if (mob.alive && t > s.time) {
+      if (!mob || !pursuing()) return;
+      t += playDt(g, dt);
+      hunts[c.key] = t; c.save();
+      g.state.events.emit('contentCue', { id: 'countdown', key: c.key, left: s.time - t });
+      g.hud.setTimer(s.name, `${Math.ceil(Math.max(0, s.time - t))}s`, 'before it gets away');
+      if (t >= s.time) {
         g.fx.ring({ x: mob.pos.x, y: mob.pos.y + 0.5, z: mob.pos.z }, 3, 0x7ff0ff, 0.5, 3); g.sfx('teleport', { pos: mob.pos });
-        g.mobs.remove(mob); mob = null; t = 0;
+        g.mobs.remove(mob); mob = null; delete hunts[c.key];
         // it got away: the trail picks up again at its last sign
         c.reset(Math.max(0, (c.q.objectives[c.i - 1]?.n ?? 1) - 1), c.i - 1);
         c.fail(`${s.name} got away`, 'Pick the trail up again at the last sign', true);
@@ -495,9 +553,9 @@ export function rare(c: StepCtx, s: S<'rare'>): Ctl {
       }
     },
     target() { if (mob?.alive) return { x: mob.pos.x, z: mob.pos.z, label: s.name }; return { x, z, label: s.name }; },
-    onKill(k) { if (k.name === s.name) { c.bump(); mob = null; } },
-    busy: () => !!mob && t > 0,
-    dispose() { if (mob?.alive && !mob.aggro) g.mobs.remove(mob); },
+    onKill(k) { if (mob?.state === 'dead' && k.name === s.name) { gone = true; mob = null; delete hunts[c.key]; c.bump(); } },
+    busy: () => t > 0 && pursuing(),
+    dispose() { if (mob?.alive) g.mobs.remove(mob); },
   };
 }
 
@@ -508,13 +566,15 @@ export function rare(c: StepCtx, s: S<'rare'>): Ctl {
  * it holds the order, the count, and which stake is next, and the waypoint goes to that stake.
  */
 export function sequence(c: StepCtx, s: S<'sequence'>): Ctl {
+  wholeSteps(c);
   const g = c.g, [lx, lz] = s.lamp;
-  // a reload starts the reading again (the order is drawn fresh)
-  if (c.prog() > 0) c.reset();
+  const pts = fieldSave(g).pts, stored = pts[c.key];
+  const known = (stored?.length === 3 || stored?.length === 4) && [0, 1, 2].every(i => stored.slice(0, 3).includes(i));
+  if (!known && c.prog() > 0) c.reset();
   const perm = () => { const o = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
-  let order = perm(), t = 0;
+  let order = known ? stored.slice(0, 3) : perm(), t = 0;
   // the flashes seen in this round (from its first), and whether a whole round has been watched
-  let seen: number[] = [], read = false, lastN = -1;
+  let seen: number[] = [], read = known && stored.length === 3, lastN = -1;
   const Name = (i: number) => s.names[i].charAt(0).toUpperCase() + s.names[i].slice(1);
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0x222222, fog: false }));
   lamp.position.set(lx, ground(g, lx, lz) + 1.92, lz); g.scene.add(lamp);
@@ -523,11 +583,15 @@ export function sequence(c: StepCtx, s: S<'sequence'>): Ctl {
     label: `Reset the ${s.names[i]} stake`, enabled: () => c.prog() < 3,
     onUse: () => {
       const want = order[c.prog()];
-      if (i === want) { g.sfx('plate_click'); g.fx.ring({ x, y: ground(g, x, z) + 0.2, z }, 1.6, s.colors[i], 0.5, 3); c.bump(); return; }
+      if (i === want) {
+        // A lucky guess saves the order but does not reveal it on reload.
+        if (c.prog() === 2) delete pts[c.key]; else pts[c.key] = read ? order : [...order, -1];
+        g.sfx('plate_click'); g.fx.ring({ x, y: ground(g, x, z) + 0.2, z }, 1.6, s.colors[i], 0.5, 3); c.bump(); return;
+      }
       // out of true: the line jumps
       g.sfx('arc_zap'); g.fx.emit({ x, y: ground(g, x, z) + 1, z }, { count: 18, speed: [2, 6], up: 2, life: [0.2, 0.5], size: [0.05, 0.12], color: 0x9fd8ff, glow: 5, gravity: 4, radius: 0.3 });
-      g.combat.hurtPlayer(Math.round(g.state.maxHp * 0.06), { x, y: ground(g, x, z) + 1, z }, 1);
-      order = perm(); t = 0; c.reset(); seen = []; read = false; lastN = -1;
+      g.combat.hurtPlayer(Math.round(g.state.maxHp * 0.06), { x, y: ground(g, x, z) + 1, z }, 1, null, false, 'Live stake', 'Follow the lamp order');
+      delete pts[c.key]; order = perm(); t = 0; c.reset(); seen = []; read = false; lastN = -1;
       c.fail('Out of true', 'The order changed. Watch the lamp again.');
     },
   }));
@@ -541,9 +605,11 @@ export function sequence(c: StepCtx, s: S<'sequence'>): Ctl {
       if (Math.random() < dt * 3 && on) g.fx.emit(lamp.position, { count: 1, speed: [0.2, 0.5], up: 0.6, life: [0.4, 0.7], size: [0.2, 0.3], color: s.colors[order[n]], glow: 4, gravity: 0, radius: 0.05 });
       // reading it: a flash counts when the player is near enough to see the lamp; a round read from its first flash is the order
       const p = pl(g), dl = flat(p.x, p.z, lx, lz);
-      if (on && n !== lastN) {
+      if (on && n !== lastN && dl < 32 && !g.interior) {
         lastN = n;
-        if (dl < 32 && !g.interior) { if (n === 0) seen = []; if (seen.length === n) seen.push(order[n]); if (seen.length === 3) read = true; }
+        if (n === 0) seen = [];
+        if (seen.length === n) seen.push(order[n]);
+        if (!read && seen.length === 3) { read = true; pts[c.key] = order; c.save(); }
       }
       if (!on && n >= 3) lastN = -1;
       if (c.prog() >= 3 || dl > 60 || g.interior) return;
@@ -565,9 +631,16 @@ const ROUTE = [[1, 1, 0], [0, 1, 1], [1, 1, 1]];
 export function route(c: StepCtx, s: S<'route'>): Ctl {
   const g = c.g, [x, z] = s.at, cy = Math.cos(s.yaw), sy = Math.sin(s.yaw);
   const wpt = (lx: number) => [x + lx * cy, z - lx * sy] as const;
+  const pts = fieldSave(g).pts, saved = pts[c.key];
   let lit = [0, 0, 0], throws = 0;
-  const scramble = () => { do { lit = [0, 1, 2].map(() => (Math.random() < 0.5 ? 1 : 0)); } while (lit.every(Boolean)); throws = 0; };
-  scramble();
+  const scramble = () => {
+    const mask = Math.floor(Math.random() * 7); // all patterns except the solved one
+    lit = [mask & 1, (mask >> 1) & 1, mask >> 2]; throws = 0;
+  };
+  if (saved?.length === 4 && saved[3] >= 0 && saved[3] < s.heat &&
+      saved.slice(0, 3).every(v => v === 0 || v === 1) && saved.slice(0, 3).includes(0)) {
+    lit = saved.slice(0, 3); throws = saved[3];
+  } else scramble();
   const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ fog: false }), 3);
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   const lampY = ground(g, x, z) + 2.35;
@@ -580,7 +653,7 @@ export function route(c: StepCtx, s: S<'route'>): Ctl {
     onUse: () => {
       for (let k = 0; k < 3; k++) if (ROUTE[i][k]) lit[k] ^= 1;
       throws++; paint(); g.sfx('lever');
-      if (lit.every(Boolean)) { g.sfx('beacon_lit'); g.hud.toast('Coolant routed', 'good', `${throws} throws`); c.bump(); return; }
+      if (lit.every(Boolean)) { delete pts[c.key]; g.sfx('beacon_lit'); g.hud.toast('Coolant routed', 'good', `${throws} throws`); c.bump(); return; }
       if (throws >= s.heat) {
         g.sfx('explosion'); g.cameraRig.shake(0.3);
         g.fx.emit({ x: px, y: ground(g, px, pz) + 1.5, z: pz }, { count: 30, speed: [3, 8], up: 3, life: [0.3, 0.7], size: [0.06, 0.14], color: 0xffb43a, glow: 5, gravity: 6, radius: 0.5 });
@@ -588,6 +661,7 @@ export function route(c: StepCtx, s: S<'route'>): Ctl {
         scramble(); paint();
         c.fail('Overload', 'The welders heard that. The lamps are scrambled: try again.');
       } else if (throws === s.heat - 1) g.hud.toast('Running hot', 'warn', 'One more wrong throw overloads it');
+      pts[c.key] = [...lit, throws]; c.save();
     },
   }); });
   return {
@@ -597,25 +671,59 @@ export function route(c: StepCtx, s: S<'route'>): Ctl {
   };
 }
 
+// Camps do not spawn an elite within 16 m of the hero. After a close kill
+// or a reload on its post, show a place to wait on the outpost side.
+function eliteTarget(c: StepCtx, id: string): Target | null {
+  const g = c.g, slot = g.mobs.elites.find(e => e.def.id === id);
+  if (!slot) return null;
+  const { mob, def: { x, z, name } } = slot;
+  if (mob?.alive) return { x: mob.pos.x, z: mob.pos.z, label: name };
+  const p = pl(g);
+  if (flat(x, z, p.x, p.z) < 26) {
+    const post = OUTPOST_BY_ID['b' + c.q.band], bearing = Math.atan2(post.z - z, post.x - x);
+    for (const offset of [0, .4, -.4, .8, -.8, 1.2, -1.2]) {
+      const px = x + 22 * Math.cos(bearing + offset), pz = z + 22 * Math.sin(bearing + offset);
+      if (bandAt(px, pz)?.id === c.q.band && g.ground.check(px, ground(g, px, pz) + .08, pz) === 'ok') {
+        return { x: px, z: pz, label: 'Wait here for ' + name, r: 3 };
+      }
+    }
+  }
+  return { x, z, label: name };
+}
+
 // ------------------------------------------------------------------ weak points in order
 export function weak(c: StepCtx, s: S<'weak'>): Ctl {
-  const g = c.g, at = new Map<Mob, number>();
+  wholeSteps(c);
+  const g = c.g, at = new WeakMap<Mob, number>();
   const name = (z: string) => z.toLowerCase();
   const matches = (m: Mob) => (s.elite ? m.elite?.id === s.elite : m.kind === s.kind);
   // an elite job starts over on a robot that has reset and mended
-  let eliteHp = 1;
+  let earlyKill = '';
+  // The killing shot emits kill inside strikeTarget, before the runner reports
+  // its weak point and before the next objective can install its listener.
+  const finish = () => {
+    earlyKill = '';
+    const next = c.q.steps[c.i + 1];
+    if (next?.t === 'elite' && next.id === s.elite) {
+      g.state.events.emit('flag', { key: `fq:${c.q.id}:${c.i + 1}` });
+    }
+  };
   return {
     update() {
       if (!s.elite) return;
-      const slot = g.mobs.elites.find((e) => e.def.id === s.elite);
-      // a fresh elite for another try comes back quickly while this job is in hand
-      if (slot && !slot.mob && slot.respawn > 20) slot.respawn = 20;
+      if (earlyKill) {
+        c.reset();
+        c.fail(`${earlyKill} went down too soon`, `Next one: ${s.order.map(name).join(', then ')}, then finish it`);
+        earlyKill = '';
+      }
+      const slot = g.mobs.jobElite(s.elite);
       const m = slot?.mob;
-      if (m && c.prog() > 0 && !m.aggro && m.hp >= m.maxHp * 0.999 && eliteHp < 0.999) { c.reset(); at.clear(); g.hud.toast(`${s.label} recalibrated`, 'warn', 'Start again with the ' + name(s.order[0])); }
-      eliteHp = m ? m.hpFrac : 1;
+      if (m?.alive && c.prog() > 0 && (!at.has(m) || (!m.aggro && m.hp >= m.maxHp * 0.999))) {
+        c.reset(); at.delete(m); g.hud.toast(`${s.label} recalibrated`, 'warn', 'Start again with the ' + name(s.order[0]));
+      }
     },
     target() {
-      if (s.elite) { const slot = g.mobs.elites.find((e) => e.def.id === s.elite)!; const m = slot.mob; return m?.alive ? { x: m.pos.x, z: m.pos.z, label: slot.def.name } : { x: slot.def.x, z: slot.def.z, label: slot.def.name }; }
+      if (s.elite) return eliteTarget(c, s.elite);
       const p = pl(g);
       let best: Target | null = null, nearest = Infinity;
       const consider = (x: number, z: number) => {
@@ -624,20 +732,23 @@ export function weak(c: StepCtx, s: S<'weak'>): Ctl {
       };
       // Across the Blast Wall a higher-level camp can be closer to town.
       for (const m of g.mobs.list) {
-        if (m.alive && m.targetable && !m.elite && m.kind === s.kind && m.camp?.def.band === c.q.band) consider(m.pos.x, m.pos.z);
+        if (m.alive && m.targetable && !m.elite && m.kind === s.kind && m.camp?.def.band === c.q.band && at.get(m) !== s.order.length) consider(m.pos.x, m.pos.z);
       }
       if (!best) for (const camp of CAMPS) {
-        if (camp.band === c.q.band && camp.kind === s.kind && !camp.night) consider(camp.x, camp.z);
+        if (camp.band === c.q.band && camp.kind === s.kind && !camp.night && flat(p.x, p.z, camp.x, camp.z) > 14) consider(camp.x, camp.z);
       }
       return best;
     },
     onWeak(m, zone) {
       if (!matches(m) || !s.order.includes(zone)) return;
-      const k = at.get(m) ?? (s.elite ? c.prog() : 0), want = s.order[k];
+      const k = at.get(m) ?? 0, want = s.order[k];
+      if (!want || (!m.alive && k + 1 < s.order.length)) return;
       if (zone === want) {
         at.set(m, k + 1);
-        if (s.elite) c.bump();
-        else if (k + 1 >= s.order.length) { at.delete(m); g.sfx('quest_progress'); c.bump(); return; }
+        if (s.elite) {
+          c.bump();
+          if (earlyKill && k + 1 === s.order.length) { finish(); g.state.save(); }
+        } else if (k + 1 >= s.order.length) { g.sfx('quest_progress'); c.bump(); return; }
         if (k + 1 < s.order.length) g.hud.toast(`${name(zone)} broken`, 'good', `Now the ${name(s.order[k + 1])}`);
         return;
       }
@@ -648,10 +759,11 @@ export function weak(c: StepCtx, s: S<'weak'>): Ctl {
       c.fail('Out of order', `Start again with the ${name(s.order[0])}`);
     },
     onKill(k) {
-      // the right robot went down before its order was done: say so (an elite comes back soon)
-      if (s.elite && k.id === s.elite && c.prog() < s.order.length) { c.reset(); at.clear(); c.fail(`${k.name} went down too soon`, `Next one: ${s.order.map(name).join(', then ')}, then finish it`); }
+      if (!s.elite || k.id !== s.elite) return;
+      if (c.prog() >= s.order.length) finish();
+      else earlyKill = k.name;
     },
-    dispose() { at.clear(); },
+    dispose() {},
   };
 }
 
@@ -660,13 +772,9 @@ export function elite(c: StepCtx, s: S<'elite'>): Ctl {
   const g = c.g;
   return {
     update() {
-      const slot = g.mobs.elites.find((e) => e.def.id === s.id);
-      if (slot && !slot.mob && slot.respawn > 20) slot.respawn = 20;
+      g.mobs.jobElite(s.id);
     },
-    target() {
-      const slot = g.mobs.elites.find((e) => e.def.id === s.id); if (!slot) return null;
-      const m = slot.mob; return m?.alive ? { x: m.pos.x, z: m.pos.z, label: slot.def.name } : { x: slot.def.x, z: slot.def.z, label: slot.def.name };
-    },
+    target: () => eliteTarget(c, s.id),
     onKill(k) { if (k.id === s.id) c.bump(); },
     dispose() { /* nothing */ },
   };
@@ -685,82 +793,215 @@ export function use(c: StepCtx, s: S<'use'>): Ctl {
 }
 
 // ------------------------------------------------------------------ a cratefall on demand, its spilled cells, its crate
-interface Zev { on: { on(e: string, fn: (ev: { x: number; z: number; y: number; phase: string }) => void): () => void }; ev: { x: number; y: number; z: number; phase: string; band: { id: number } } | null }
-function zone(g: Game): Zev | null { return ((g as unknown as { living?: { events?: Zev | null } }).living?.events) ?? null; }
-export function drop(c: StepCtx, s: S<'drop'>, boardAt: [number, number]): Ctl {
-  const g = c.g, mem = c.mem as { landed?: { x: number; z: number } | null; opened?: boolean; t?: number };
-  const offs: Array<() => void> = [];
-  // the cells' clock, whichever of the job's steps hears the landing
-  const T = (c.q.steps.find((x) => x.t === 'drop' && x.part === 'cells') as S<'drop'> | undefined)?.time ?? s.time;
-  const z0 = zone(g);
-  if (z0) {
-    offs.push(z0.on.on('land', (e) => { mem.landed = { x: e.x, z: e.z }; mem.t = T; }));
-    offs.push(z0.on.on('open', () => { mem.opened = true; }));
-    offs.push(z0.on.on('expire', () => { if (mem.landed && !mem.opened) { mem.landed = null; c.reset(0, 2); c.reset(0, 1); c.reset(0, 0); c.fail('The freighter took the drop back', 'Signal another from the board', true); } }));
-  }
-  let it: ReturnType<Game['interact']['add']> | null = null;
-  const cells: Array<{ x: number; z: number; it: ReturnType<Game['interact']['add']> | null }> = [];
-  let mesh: THREE.InstancedMesh | null = null;
-  if (s.part === 'call') {
-    mem.landed = null; mem.opened = false;
-    it = g.interact.add({ id: `fq_${c.q.id}_call`, pos: new THREE.Vector3(boardAt[0], ground(g, boardAt[0], boardAt[1]) + 1, boardAt[1]), radius: 3, icon: 'star', priority: 4,
-      label: 'Signal the freighter', enabled: () => c.prog() < 1,
-      onUse: () => {
-        const z = zone(g);
-        if (!g.cratefall || !z) { g.hud.toast('No freighter tonight', 'warn', 'The sky lane is closed'); return; }
-        const ev = z.ev;
-        if (ev && ev.phase !== 'opened' && ev.phase !== 'expired') {
-          if (ev.band?.id === 6) { g.hud.toast('A drop is already coming', 'quest', 'That one will do'); if (ev.phase !== 'inbound') mem.landed = { x: ev.x, z: ev.z }; mem.t = T; c.bump(); return; }
-          g.hud.toast('The freighter is busy', 'warn', 'A drop is down elsewhere. Try again when it is gone.'); return;
-        }
-        g.cratefall.callPass();
-        g.sfx('beacon_lit'); g.hud.toast('Signal sent', 'quest', 'Watch the sky over Arc Field');
-        let waited = 0;
-        const off = z.on.on('start', () => { off(); c.bump(); });
-        offs.push(off);
-        void waited;
-      } });
-  }
+function signalDrop(c: StepCtx, zone: ZoneEvents | null, board: Target, time: number): Ctl {
+  wholeSteps(c);
+  const g = c.g, f = fieldSave(g);
+  // An incomplete call can't have a spill or a paid crate. Clear orphaned
+  // downstream counters before a re-signal could complete a damaged save.
+  const progress = g.quests.progress(c.q);
+  if (progress[2]) c.reset(0, 2);
+  if (progress[1]) c.reset(0, 1);
+  delete f.drop;
+  let pending = 0, disposed = false;
+  const bind = (e: CrateEvent) => {
+    if (disposed || c.prog() || e !== zone?.ev || e.band.id !== c.q.band) return;
+    delete c.mem.retryLabel;
+    f.drop = { serial: e.serial, world: g.state.world, x: e.x, z: e.z,
+      phase: e.phase === 'inbound' ? 'inbound' : 'landed', left: time, mask: 0 };
+    c.bump();
+    g.state.save();
+  };
+  // callPass can wait for the ship already overhead (a full crossing is 63.3s).
+  // Its aim is chosen at departure. A trip elsewhere must not claim that district's drop.
+  const off = zone?.on.on('start', (e) => {
+    if (!pending || e !== zone.ev) return;
+    pending = 0;
+    if (e.band.id === c.q.band) bind(e);
+    else g.hud.toast('Wrong freight line', 'warn', 'Signal again at Last Light when the lane clears. No charge.');
+  });
+  const occupied = () => {
+    const e = zone?.ev;
+    return e && e.phase !== 'opened' && e.phase !== 'expired' ? e : null;
+  };
+  const busy = () => {
+    const e = occupied();
+    return e && (e.band.id !== c.q.band || e.phase === 'revealing');
+  };
+  const enabled = () => !disposed && !pending && !c.prog() && !busy() && !g.player.dead;
+  const it = g.interact.add({
+    id: `fq_${c.q.id}_call`, pos: new THREE.Vector3(board.x, ground(g, board.x, board.z) + 1, board.z),
+    radius: 3, icon: 'star', priority: 4, label: c.mem.retryLabel ? 'Signal again · free' : 'Signal the freighter', enabled,
+    onUse() {
+      if (!enabled()) return;
+      if (!g.cratefall || !zone) { g.hud.toast('No freighter tonight', 'warn', 'The sky lane is closed'); return; }
+      const e = occupied();
+      // A live Arc Field crate is eligible only by an explicit signal, including a retry after burnout.
+      if (e) { bind(e); g.hud.toast('Arc Field drop marked', 'quest', 'That one will do'); return; }
+      pending = 68;
+      g.cratefall.callPass();
+      g.sfx('beacon_lit'); g.hud.toast('Signal sent', 'quest', 'Watch the sky over Arc Field');
+    },
+  });
   return {
     update(dt) {
-      if (s.part === 'cells') {
-        const L = mem.landed;
-        if (!L) return;
-        if (!mesh) {
-          // three cells spill round the crate; each glows until it is grabbed or burns out
-          mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.18, 0.5, 8), new THREE.MeshBasicMaterial({ color: 0x7dffb0, fog: false }), 3);
-          const m4 = new THREE.Matrix4();
-          for (let k = 0; k < 3; k++) {
-            const a = k * 2.1 + 0.4, r = 6 + k * 1.5, x = L.x + Math.cos(a) * r, z = L.z + Math.sin(a) * r, y = ground(g, x, z) + 0.3;
-            m4.makeRotationZ(0.6 + k).setPosition(x, y, z); mesh.setMatrixAt(k, m4);
-            const cell = { x, z, it: null as ReturnType<Game['interact']['add']> | null };
-            if (k >= c.prog()) cell.it = g.interact.add({ id: `fq_${c.q.id}_cell${k}`, pos: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, icon: 'bolt', priority: 4, label: 'Grab the power cell',
-              enabled: () => !!cell.it, onUse: () => { g.sfx('collectible'); g.interact.remove(cell.it); cell.it = null; m4.makeScale(0, 0, 0); mesh!.setMatrixAt(k, m4); mesh!.instanceMatrix.needsUpdate = true; c.bump(); } });
-            else { m4.makeScale(0, 0, 0); mesh.setMatrixAt(k, m4); }
-            cells.push(cell);
-          }
-          g.scene.add(mesh);
-        }
-        mem.t = (mem.t ?? T) - playDt(g, dt);
-        g.hud.setTimer('Cells burning out', `${Math.max(0, mem.t).toFixed(0)}s`, `${c.prog()}/3 grabbed`);
-        for (const cl of cells) if (cl.it && Math.random() < dt * 5) g.fx.emit({ x: cl.x, y: ground(g, cl.x, cl.z) + 0.5, z: cl.z }, { count: 1, speed: [0.3, 0.8], up: 2.5, life: [0.5, 0.9], size: [0.1, 0.16], color: 0x7dffb0, glow: 4, gravity: -1, radius: 0.2 });
-        if (mem.t <= 0) { mem.landed = null; c.reset(0, 1); c.reset(0, 0); c.fail('The cells burned out', 'Signal another drop from the board', true); }
+      if (pending && (pending -= dt) <= 0) {
+        pending = 0;
+        g.hud.toast('Signal missed', 'warn', 'Signal again at Last Light. No charge.');
       }
-      if (s.part === 'open' && mem.opened) { mem.opened = false; c.bump(); }
+    },
+    target: () => pending ? { ...board, label: 'Signal sent · stay in Arc Field' }
+      : busy() ? { ...board, label: 'Signal when the lane clears' } : board,
+    dispose() { disposed = true; off?.(); g.interact.remove(it); },
+  };
+}
+
+// The crate's surveyed clearing is smaller than the spill. Keep each cell
+// in its own sector and prefer ground clear of switchgear as well as solids.
+function cellSpot(g: Game, a: DropAttempt, k: number) {
+  // Split the usual three guard posts instead of dropping a cell under each robot.
+  const angle = k * (Math.PI * 2 / 3) + 1.25;
+  const ctx = (g as Game & { dressing?: { ctx: Ctx } }).dressing?.ctx;
+  let fallback;
+  for (const r of [6 + k * 1.5, 5, 4, 3]) for (const offset of [0, .42, -.42]) {
+    const x = a.x + Math.cos(angle + offset) * r, z = a.z + Math.sin(angle + offset) * r, y = ground(g, x, z);
+    if (g.terrain.slope(x, z) >= .4 || g.ground.check(x, y + .08, z) !== 'ok') continue;
+    const point = { x, z, y: y + .34 };
+    if (!ctx) return point;
+    if (ctx.info.pylons.some(p => flat(p.x, p.z, x, z) <= 2.8)) continue;
+    if (ctx.free(x, z, .7, false)) return point;
+    fallback ??= point;
+  }
+  if (fallback) return fallback;
+  // The four cardinal points are surveyed by ZoneEvents.bare.
+  const x = a.x + [2.2, -2.2, 0][k], z = a.z - (k === 2 ? 2.2 : 0);
+  return { x, z, y: ground(g, x, z) + 0.3 };
+}
+
+// Bright glass for the night shift, contrasting collars for the sunlit yard.
+// All three pickups share one draw and the world's existing material.
+function powerCells() {
+  const cell = new Geo();
+  cell.mat(0x56ffae, T.FLAT, 1.65).cyl(.17, .17, .4);
+  for (const end of [-1, 1]) {
+    cell.mat(0x303d45, T.METAL).cyl(.2, .2, .07, 12, { at: [0, end * .22, 0] });
+    cell.mat(0xf7ba60, T.BRASS).cyl(.205, .205, .026, 12, { at: [0, end * .2, 0] });
+  }
+  for (const x of [-.075, .075]) cell.cyl(.036, .046, .058, 8, { at: [x, .28, 0] });
+  const mesh = new THREE.InstancedMesh(cell.build(), worldMat(), 3);
+  mesh.name = 'drop-zone-cells';
+  return mesh;
+}
+
+export function drop(c: StepCtx, s: S<'drop'>, boardAt: [number, number]): Ctl {
+  const g = c.g, f = fieldSave(g);
+  const zone = (g as Game & { living?: Living }).living?.events ?? null;
+  const board = { x: boardAt[0], z: boardAt[1], label: 'Last Light board' };
+  const time = (c.q.steps.find((step) => step.t === 'drop' && step.part === 'cells') as S<'drop'>).time;
+  if (s.part === 'call') return signalDrop(c, zone, board, time);
+
+  let active = true;
+  const retry = (reason?: string) => {
+    if (!active) return;
+    active = false;
+    delete f.drop;
+    c.mem.retryLabel = true;
+    c.reset(0, 2); c.reset(0, 1); c.reset(0, 0);
+    const sub = 'Signal again at Last Light. No charge.';
+    if (reason) c.fail(reason, sub, true);
+    else g.hud.toast('Drop signal lost', 'quest', sub);
+    g.state.save();
+  };
+  const a = f.drop, progress = g.quests.progress(c.q);
+  // Counts in old saves don't identify the cells. Never manufacture a pickup
+  // order or silently attach a lost signal to the next delivery.
+  if (!a || !a.serial || typeof a.serial !== 'string' || a.world !== g.state.world ||
+      !Number.isFinite(a.x) || !Number.isFinite(a.z) || bandAt(a.x, a.z)?.id !== c.q.band ||
+      !['inbound', 'landed', 'opened'].includes(a.phase) || !(Number.isFinite(a.left) && a.left > 0 && a.left <= time) ||
+      !Number.isInteger(a.mask) || a.mask < 0 || a.mask > 7 || (a.phase === 'inbound' && a.mask !== 0) ||
+      (a.phase === 'opened' && (!g.state.flag('evt_cratefall') || (zone?.ev?.serial === a.serial && zone.ev.phase !== 'opened'))) ||
+      (a.mask & 1) + ((a.mask >> 1) & 1) + (a.mask >> 2) !== progress[1] || progress[2] !== 0) {
+    retry();
+    return { update() {}, target: () => board, dispose() {} };
+  }
+
+  const matches = (e: CrateEvent | null | undefined) => e?.serial === a.serial && e.band.id === c.q.band && e.x === a.x && e.z === a.z;
+  // ZoneEvents restores a landed crate without another land signal. An opened
+  // crate leaves traffic entirely, but its uncollected cells still have a clock.
+  const sync = () => {
+    if (!active || a.phase === 'opened') return;
+    const e = zone?.ev;
+    if (!e || !matches(e)) { retry(); return; }
+    if (e.phase === 'expired') { retry('The freighter took the drop back'); return; }
+    if (e.phase === 'opened') a.phase = 'opened';
+    else if (e.phase !== 'inbound') a.phase = 'landed';
+  };
+  // The reward can trigger a level-up save before the public open event. Record
+  // the receipt inside that transaction, even if this is still the cells step.
+  const off = g.state.events.on('flag', ({ key }) => {
+    if (key === 'evt_cratefall' && zone?.ev?.phase === 'opened' && matches(zone.ev)) sync();
+  });
+  const cells: Interactable[] = [];
+  let mesh: THREE.InstancedMesh | null = null;
+  const spill = () => {
+    mesh = powerCells();
+    mesh.count = 0;
+    const m4 = new THREE.Matrix4();
+    for (let k = 0; k < 3; k++) {
+      const bit = 1 << k;
+      if (a.mask & bit) continue;
+      const { x, y, z } = cellSpot(g, a, k);
+      mesh.setMatrixAt(mesh.count++, m4.makeRotationZ(0.6 + k).setPosition(x, y, z));
+      const enabled = () => active && !g.player.dead && !(a.mask & bit) &&
+        (a.phase === 'opened' || (matches(zone?.ev) && zone?.ev?.phase !== 'expired'));
+      const it = g.interact.add({
+        id: `fq_${c.q.id}_cell${k}`, pos: new THREE.Vector3(x, y + 0.3, z), radius: 2.4, icon: 'bolt', priority: 4,
+        label: 'Grab the power cell', enabled,
+        onUse() {
+          if (!enabled() || !mesh) return;
+          a.mask |= bit;
+          g.interact.remove(it);
+          // Compact the draw slots without changing any pickup's identity.
+          const slot = cells.indexOf(it), last = --mesh.count;
+          cells[slot] = cells[last]; cells.pop();
+          mesh.getMatrixAt(last, m4); mesh.setMatrixAt(slot, m4); mesh.instanceMatrix.needsUpdate = true;
+          g.sfx('collectible'); c.bump(); g.state.save();
+        },
+      });
+      cells.push(it);
+    }
+    g.scene.add(mesh);
+  };
+  return {
+    update(dt) {
+      sync();
+      if (!active || a.phase === 'inbound') return;
+      if (s.part === 'open') {
+        if (a.phase === 'opened') { active = false; delete f.drop; c.bump(); g.state.save(); }
+        return;
+      }
+      if (a.mask === 7) return;
+      if (!mesh) spill();
+      a.left -= playDt(g, dt);
+      if (a.left <= 0) { retry('The cells burned out'); return; }
+      c.save();
+      g.state.events.emit('contentCue', { id: 'countdown', key: c.key, left: a.left });
+      g.hud.setTimer('Cells burning out', `${Math.ceil(a.left)}s`, `${c.prog()}/3 grabbed`);
+      for (const { pos } of cells) if (Math.random() < dt * 5) g.fx.emit(pos, { count: 1, speed: [0.3, 0.8], up: 2.5, life: [0.5, 0.9], size: [0.1, 0.16], color: 0x7dffb0, glow: 4, gravity: -1, radius: 0.2 });
     },
     target() {
-      const z = zone(g);
-      if (s.part === 'call') return { x: boardAt[0], z: boardAt[1], label: 'Last Light board' };
-      if (s.part === 'cells') { const cl = cells.find((k) => k.it); if (cl) return { x: cl.x, z: cl.z, label: 'Power cell' }; }
-      if (z?.ev) return { x: z.ev.x, z: z.ev.z, label: 'Supply drop' };
-      return mem.landed ? { x: mem.landed.x, z: mem.landed.z, label: 'Supply drop' } : null;
+      if (!active) return board;
+      const p = pl(g);
+      let cell: THREE.Vector3 | undefined;
+      for (const { pos } of cells) {
+        if (!cell || flat(p.x, p.z, pos.x, pos.z) < flat(p.x, p.z, cell.x, cell.z)) cell = pos;
+      }
+      return cell ? { x: cell.x, z: cell.z, label: 'Power cell' } : { x: a.x, z: a.z, label: 'Supply drop' };
     },
-    busy: () => s.part === 'cells' && !!mem.landed,
+    busy: () => active && s.part === 'cells' && a.phase !== 'inbound' && a.mask !== 7,
     dispose() {
-      for (const o of offs) o();
-      if (it) g.interact.remove(it);
-      for (const cl of cells) if (cl.it) g.interact.remove(cl.it);
-      if (mesh) { g.scene.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+      active = false; off();
+      for (const it of cells) g.interact.remove(it);
+      if (mesh) { g.scene.remove(mesh); mesh.dispose(); mesh.geometry.dispose(); }
     },
   };
 }
@@ -768,27 +1009,29 @@ export function drop(c: StepCtx, s: S<'drop'>, boardAt: [number, number]): Ctl {
 // ------------------------------------------------------------------ photo from a vantage
 export function photo(c: StepCtx, s: S<'photo'>): Ctl {
   const g = c.g, [vx, vz] = s.vantage;
-  let hold = 0, cool = 0, hint = 0;
+  let hold = 0, cool = 0;
+  const sight = new ScopeHint(g, 'Foreman 7');
   const flash = (m: Mob) => { g.sfx('ui_tap'); g.fx.ring({ x: m.pos.x, y: m.pos.y + 0.3, z: m.pos.z }, 3.5, 0xffffff, 0.35, 4); };
   return {
     update(dt) {
-      cool -= dt; hint -= dt;
+      if (!playDt(g, dt)) { sight.hide(); return; }
+      cool -= dt;
       beckon(g, vx, vz, 0xff9ad9, s.r * 0.6, g.time);
       const p = pl(g);
-      if (flat(p.x, p.z, vx, vz) > s.r) { hold = 0; return; }
-      const slot = g.mobs.elites.find((e) => e.def.id === s.elite), m = slot?.mob;
+      if (flat(p.x, p.z, vx, vz) > s.r) { sight.hide(); hold = 0; return; }
+      const slot = g.mobs.jobElite(s.elite), m = slot?.mob;
       const fp = eye(g);
-      if (!fp) { if (hint <= 0) { hint = 12; g.hud.toast('Frame him', 'info', 'Go first person and hold Foreman Unit 7 in the middle of the view'); } hold = 0; return; }
-      if (!m?.alive || cool > 0) { hold = 0; return; }
-      if (m.aggro) { hold = 0; cool = 6; c.fail('He saw the lens', 'Wait for him to settle, then try again'); return; }
+      if (!m?.alive || cool > 0) { sight.hide(); hold = 0; return; }
+      if (!fp) { sight.show(m.pos); hold = 0; return; }
+      if (m.aggro) { hold = 0; cool = 6; sight.hide(); c.fail('He saw the lens', 'Wait for him to settle, then try again'); return; }
       _d.set(m.pos.x, m.pos.y + m.height * 0.6, m.pos.z);
-      if (off(_d) > 0.1 || _d.distanceTo(_a) > 90) { hold = Math.max(0, hold - dt * 2); return; }
+      if (off(_d) > 0.1 || _d.distanceTo(_a) > 90) { sight.show(_d); hold = Math.max(0, hold - dt * 2); return; }
       hold += dt;
-      g.hud.setTimer('Photograph', `${Math.min(99, Math.round((hold / s.hold) * 100))}%`, 'Hold him in frame');
+      sight.show(_d, hold / s.hold);
       if (hold >= s.hold) { hold = 0; flash(m); g.hud.toast('Got him', 'good', 'Photograph filed'); c.bump(); }
     },
     target() { return { x: vx, z: vz, label: 'Vantage', r: s.r }; },
-    dispose() { /* nothing */ },
+    dispose() { sight.dispose(); },
   };
 }
 

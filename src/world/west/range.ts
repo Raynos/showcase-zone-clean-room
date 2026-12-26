@@ -7,10 +7,11 @@ import type { Game } from '../../game';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import type { HitInfo, Hittable } from '../../systems/combat';
-import { Course } from '../../systems/world';
+import { GuidedCourse } from './guided-course';
 import { PADS, PAL } from '../layout';
 import { barrel, cloth, crate, crateStack, hayBale, lampPost, pixelText, sack, stringLights, workbench } from '../props';
 import { arch, courseBoard, dynMesh, kit, near, sandbags } from './kitA';
+import { freightDrill, freightRails } from './pike-bays';
 
 /**
  * WEAPON RANGE (pad x -100..-38, z -118..-62). The trail from town crosses it east to west.
@@ -86,6 +87,7 @@ export function build(game: Game) {
     g.cyl(7.2, 7.2, 0.1, 28, { at: [0, 0.0, 0], color: 0xb09a78, layer: T.PAVER, uvScale: 0.35 });
     g.torus(7.2, 0.14, 4, 36, { at: [0, 0.06, 0], rot: [Math.PI / 2, 0, 0], color: 0xbb9161, layer: T.STRIPE });
     g.torus(3.2, 0.06, 4, 28, { at: [0, 0.07, 0], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 0.8 });
+    freightRails(g);
   });
   for (const d of DUMMIES) g.at(d.x, Y, d.z, 0, () => {
     g.cyl(0.62, 0.74, 0.2, 12, { at: [0, 0.1, 0], color: PAL.slateDark, layer: T.METAL, col: 'none' });
@@ -381,6 +383,7 @@ export function start(game: Game) {
   // ---- dummies ----
   const dummies = DUMMIES.map((d) => new Dummy(game, d.x, Y, d.z, Math.atan2(RING.x - d.x, RING.z - 1 - d.z), d.tier, onDmg));
   for (const d of dummies) game.combat.extras.push(d);
+  const freight=freightDrill(game,RING,Y,onDmg);
 
   // ---- lane targets ----
   const signals = [-2.25, 2.25].map(offset => witnessSignal(game.scene, BACK_X + 1.2, Y, MID_Z - offset));
@@ -408,20 +411,36 @@ export function start(game: Game) {
   });
 
   // ---- target rush ----
-  const course = new Course(game, 'range', 'Target Rush', RUSH_N);
+  const course = new GuidedCourse(game, 'range', 'Target Rush', RUSH_N);
+  const pointer = dynMesh(g => {
+    for (const side of [-1, 1]) {
+      const rot = side * .63;
+      g.box(.53, .16, .1, { at: [side*.19, 0, 0], rot: [0, 0, rot], color: PAL.slateDeep });
+      g.box(.47, .09, .12, { at: [side*.19, 0, 0], rot: [0, 0, rot], color: PAL.cyan, emit: 1.9 });
+    }
+  }, false);
+  pointer.visible = false;
+  game.scene.add(pointer);
   const rushT = RUSH_TARGETS.map((t) => { const p = new PopTarget(game, t.x, Y + 0.12, t.z, t.yaw, false); p.name = 'Rush Target'; game.combat.extras.push(p); return p; });
   const rush = { active: false, i: 0, order: [] as number[] };
-  const endRush = () => { rush.active = false; for (const t of rushT) { t.auto = -1; t.drop(); } };
+  const endRush = () => {
+    rush.active = false; pointer.visible = false;
+    for (const t of rushT) {
+      if (game.combat.target === t) game.combat.target = null;
+      t.auto = -1; t.drop();
+    }
+  };
   const popNext = () => {
     const t = rushT[rush.order[rush.i]];
     t.raise();
     game.fx.ring(t.pos, 2.4, 0x3fe3ff, 0.45, 2.2);
-    game.combat.target = t;
+    pointer.position.copy(t.pos); pointer.position.y += 2.75;
+    pointer.visible = true;
   };
   rushT.forEach((t) => {
     t.onHit = () => {
       t.auto = -1;
-      if (!rush.active) return;
+      if (!rush.active || !course.running || t !== rushT[rush.order[rush.i]]) return;
       course.checkpoint(); rush.i++;
       if (rush.i >= RUSH_N) {
         endRush(); course.finish();
@@ -431,14 +450,20 @@ export function start(game: Game) {
   });
   game.interact.add({
     id: 'range_rush', pos: new THREE.Vector3(RUSH.x, Y + 0.6, RUSH.z), radius: 2.6, icon: 'target', priority: 1,
-    label: () => (isFinite(course.pb) ? 'Start Target Rush' : 'Start Target Rush'),
+    label: () => (isFinite(course.pb) ? 'Retry Target Rush' : 'Start Target Rush'),
     enabled: () => !rush.active,
     onUse: () => {
       course.start();
       if (!course.running) return;
       rush.active = true; rush.i = 0;
-      // order with long hops: step by 3 around the ring from a random start
-      const s = Math.floor(Math.random() * RUSH_N);
+      // Open in the current view, then keep the three-place hops around the ring.
+      const f = game.cameraRig.forward(_v), p = game.player.pos;
+      let s = 0, best = -Infinity;
+      rushT.forEach((t, i) => {
+        const dx = t.pos.x - p.x, dz = t.pos.z - p.z;
+        const facing = (dx * f.x + dz * f.z) / Math.hypot(dx, dz);
+        if (facing > best) { best = facing; s = i; }
+      });
       rush.order = Array.from({ length: RUSH_N }, (_, i) => (s + i * 3) % RUSH_N);
       game.player.action = 'interact'; game.player.actionT = 0;
       game.sfx('lever');
@@ -453,10 +478,26 @@ export function start(game: Game) {
         else if (Math.hypot(game.player.pos.x - RUSH.x, game.player.pos.z - RUSH.z) > RUSH.r + 9) { course.cancel(); endRush(); }
       }
       if (!near(game, -69, -90, 90)) return;
+      freight(dt);
       for (const d of dummies) d.update(dt);
       for (const signal of signals) signal.update(dt);
       for (const t of lanes) t.update(dt, game.time);
-      for (const t of rushT) t.update(dt, game.time);
+      const target = rush.active ? rushT[rush.order[rush.i]] : null;
+      for (const t of rushT) {
+        const was = t.alive;
+        t.update(dt, game.time);
+        // Combat clears targets while the plate is still lifting.
+        if (!was && t.alive && target === t) game.combat.target = t;
+      }
+      if (target) {
+        const f = game.cameraRig.forward(_v), p = game.player.pos;
+        const x = target.pos.x - p.x, z = target.pos.z - p.z;
+        const angle = Math.atan2(z * f.x - x * f.z, x * f.x + z * f.z);
+        const dir = Math.abs(angle) < .30 ? 'Ahead' : angle < 0 ? 'Turn left' : 'Turn right';
+        course.cue = `${dir} · ${Math.round(Math.hypot(x,z))} m`;
+        pointer.position.y = target.pos.y + 2.75 + .09 * Math.sin(game.time * 5);
+        pointer.quaternion.copy(game.camera.quaternion);
+      }
       // damage meter: rolling five second window
       const now = game.time;
       while (hits.length && now - hits[0].t > 5) { hits.shift(); meter.dirty = true; }

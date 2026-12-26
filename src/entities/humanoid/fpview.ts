@@ -251,10 +251,10 @@ const _e = new THREE.Vector3();
  * crossbow's goes for a bolt once the string is cranked, and the bow's string hand reaches back to
  * the quiver and comes forward to the nock.
  */
-export function fpHold(out: FpArms, h: FpHold): FpArms {
+export function fpHold(out: FpArms, h: FpHold, bowReload?: number): FpArms {
   const k = h.k;
   if (k <= 0) return out;
-  const bow = h.kind === 'bow', t = h.t;
+  const bow = h.kind === 'bow', t = bow ? bowReload ?? h.t : h.t;
   const key = (bow ? 'bow:' : 'gun:') + h.phase, EL = HOLD_ELBOW[key] ?? HOLD_ELBOW[bow ? 'bow:hip' : 'gun:hip'];
   for (let s = 0; s < 2; s++) {
     out.handPos[s].lerp(h.handPos[s], k);
@@ -265,7 +265,7 @@ export function fpHold(out: FpArms, h: FpHold): FpArms {
     out.holdElbow[s].lerp(_e, out.holdElbow[s].lengthSq() < 1e-6 ? 1 : 0.22);
     out.elbow[s].lerp(out.holdElbow[s], k);
   }
-  if (h.phase === 'reload') {
+  if (h.phase === 'reload' || (bow && bowReload !== undefined)) {
     if (h.kind === 'rifle') out.handPos[L].lerp(POUCH, k * bell(t, 0.06, 0.2, 0.3, 0.46));
     else if (h.kind === 'crossbow') out.handPos[L].lerp(POUCH, k * bell(t, 0.6, 0.72, 0.78, 0.93));
     else out.handPos[R].lerp(QUIVER, k * bell(t, 0.04, 0.34, 0.48, 0.86));

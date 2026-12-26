@@ -1,3 +1,4 @@
+import { kitEffect } from '../../data/upgrades';
 import { fmtTime } from '../../core/util';
 import { CONTRACTS } from '../../data/quests';
 import { OVERDRIVE_LEVEL, SKILLS, SLOT3_LEVEL, ULTIMATES, WEAPONS, skillLoadout, type SkillDef, type SkillKind } from '../../data/weapons';
@@ -6,7 +7,7 @@ import { icon } from '../icons';
 import { art, btn, cap, itemTile, playTime, weaponTile, type PanelSpec } from './common';
 import './loadout.css';
 import { perksAct, perksHtml, perksSig } from './perks';
-import { livePortrait } from '../portrait';
+import { mountRook } from './wardrobe';
 
 const COURSES: Record<string, string> = { range: 'Weapon Range · Target Rush', physics: 'Physics Yard · Lock-up', riding: 'Riding Course', movers: 'Movers Run', grapple: 'Grapple Course', climb: 'Climb Yard · Summit', hover_score: 'Hoverboard Park · Session' };
 /** point scores (higher is better) rather than times */
@@ -17,7 +18,7 @@ export const charPanel: PanelSpec = {
   make(host, arg) {
     const g = host.game, st = g.state;
     let tab: string = arg?.tab ?? 'stats', sig = '';
-    const signature = () => tab + st.d.level + st.d.xp + (st.d.title ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.skills) + JSON.stringify(st.d.upgrades) + st.d.trophies.length + Object.keys(st.d.pbs).length + (tab === 'perks' ? perksSig(g) : st.perksFree);
+    const signature = () => tab + st.count('kit') + '|' + st.d.level + '|' + st.d.xp + (st.d.title ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.skills) + JSON.stringify(st.d.upgrades) + st.d.trophies.length + Object.keys(st.d.pbs).length + (tab === 'perks' ? perksSig(g) : st.perksFree);
     const weaponCard = (slot: 0 | 1) => {
       const id = st.d.loadout[slot];
       if (!id) return `<div class="pn-slot empty"><div class="sl">Slot ${slot + 1}</div><div class="se">Empty: equip a second weapon to swap mid-fight</div></div>`;
@@ -50,7 +51,7 @@ export const charPanel: PanelSpec = {
           if (!id) return `<div><div class="pn-it empty"></div><small>Slot ${i + 1}</small></div>`;
           return `<div class="${d.active === i ? 'hand' : ''}" data-a="tab" data-v="gear">${weaponTile(id, { level: WEAPONS[id].level, cls: d.active === i ? 'sel' : '' })}<small>${d.active === i ? 'In hand' : `Slot ${i + 1}`}</small></div>`;
         };
-        h += `<div class="ch-hero bev"><div class="ch-port"><img src="ui/rook.webp" alt="" onerror="this.remove()"><div class="ch-lvl">${d.level}</div></div><div class="ch-info"><div class="ph-name">${d.name}</div><div class="ph-title">${d.title ?? 'No title yet'}</div>
+        h += `<div class="ch-hero bev"><div class="ch-port"><div class="rook-view"></div><div class="ch-lvl">${d.level}</div></div><div class="ch-info"><div class="ph-name">${d.name}</div><div class="ph-title">${d.title ?? 'No title yet'}</div>
           <div class="pn-bar cyb"><i style="transform:scaleX(${isFinite(next) ? Math.min(1, d.xp / next) : 1})"></i></div><div class="ph-xp">${isFinite(next) ? `${d.xp.toLocaleString('en-US')} / ${next.toLocaleString('en-US')} XP to level ${d.level + 1}` : 'Maximum level'}</div>
           <div class="ch-gear">${slot(0)}${slot(1)}<div data-a="kits">${itemTile('kit', String(st.count('kit')))}<small>Kits</small></div></div></div></div>`;
         const S = (ic: string, label: string, val: string, why: string, dc = '') => `<div class="pn-stat bev"><div class="pn-disc ${dc}">${icon(ic, 18)}</div><div class="grow"><small>${label}</small><i>${why}</i></div><b>${val}</b></div>`;
@@ -58,9 +59,10 @@ export const charPanel: PanelSpec = {
         h += '<div class="pn-sec">Attributes</div><div class="pn-stats">';
         h += S('shield', 'Max health', String(st.maxHp), `Grows with level · ${fromUp('armor', 'Plate lining', 'Pim\'s plate lining adds more')}`, 'green');
         h += S('bolt', 'Energy', String(st.maxEnergy), `Skills spend it · ${fromUp('cell', 'Energy cell', 'Pim\'s energy cell adds more')}`, 'cy');
-        h += S(st.weapon.kind, 'Attack power', String(Math.round(st.attackPower)), `${st.weapon.name} power ${st.weapon.power}, raised by your level${st.up('forge') ? ` and forge tier ${st.up('forge')}` : ''}`);
+        h += S(st.weapon.kind, 'Attack power', st.attackPower.toFixed(1), `${st.weapon.name} power ${st.weapon.power}, raised by your level${st.up('forge') ? ` and forge tier ${st.up('forge')}` : ''}`);
         h += S('target', 'Crit chance', Math.round(st.critChance * 100) + '%', `A crit hits much harder · ${fromUp('lens', 'Crit lens', 'Pim\'s crit lens adds more')}`, 'gold');
-        h += S('dash', 'Move speed', Math.round(st.moveMult * 100) + '%', fromUp('boots', 'Servo boots', 'Pim\'s servo boots make you faster'), 'cy');
+        h += S('kit', 'Repair kit', '×' + st.count('kit'), kitEffect(st.up('kitcap')), 'green');
+        h += S('dash', 'On-foot speed', Math.round(st.moveMult * 100) + '%', fromUp('boots', 'Servo boots', 'Pim\'s servo boots make you faster'), 'cy');
         h += S('hammer', 'Forge tier', `${st.up('forge')}/6`, `Every weapon you own hits ${st.up('forge') * 15}% harder`);
         h += S('skull', 'Robots scrapped', kills.toLocaleString('en-US'), 'Fighting is where most XP comes from', 'dim');
         h += S('sun', 'Time played', playTime(d.playTime), 'On this device', 'dim');
@@ -96,8 +98,7 @@ export const charPanel: PanelSpec = {
       }
       const top = host.body.scrollTop;
       host.body.innerHTML = h;
-      // the portrait is the live model when it can be taken (ui/portrait.ts); the still stays otherwise
-      if (tab === 'stats') livePortrait(g, host.body.querySelector<HTMLImageElement>('.ch-port img'));
+      if (tab === 'stats') mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g);
       host.body.scrollTop = top;
     };
     return {

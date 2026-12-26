@@ -7,8 +7,9 @@ stand the hero inside the world again.
 
 | Key                     | What                                   | Kind     |
 |-------------------------|----------------------------------------|----------|
-| `cratefall.save.v2`     | the character sheet (below)            | progress |
-| `cratefall.save.v2.boost` | the same, for `?boost` sessions      | progress |
+| `cratefall.save.v3`     | current character sheet                | progress |
+| `cratefall.save.v3.boost` | separate character for `?boost` sessions | progress |
+| `cratefall.save.v2` and `.v2.boost` | retained import sources | read only |
 | `cratefall.living.v2`   | a landed supply drop, 15 minutes max   | progress |
 | `cratefall.autotier`    | the auto quality cap                   | pref     |
 | `cf.stack.best`         | the loading screen game's best stack   | pref     |
@@ -19,7 +20,7 @@ scrip, gear, pack, quests, flags, settings, and where the hero stood:
 taken in a dungeon keeps the doorstep it was entered from
 (`game.capturePos`). Every save also carries:
 
-- `v`: `SAVE_VERSION` (2).
+- `v` carries `SAVE_VERSION` (3).
 - `world`: the stamp of the world it was saved in.
 - `savedAt`: when.
 
@@ -48,15 +49,31 @@ stamp moves with progress: that test fails.
 
 ## Loading
 
+Continue previews the first occupied slot. Normal play checks v3 then v2.
+Boosted play checks v3.boost, v2.boost, v3 and v2 in that order. The first
+load copies a valid fallback into the selected v3 slot, preserving the
+source bytes. A v2 tab still open can write to its own slot on pagehide
+without rolling back the v3 character. Early schema 3 sheets stored under
+the old key also import directly. A boosted session writes only its own slot.
+
+New game writes the marker `fresh` to the selected slot. That stops the
+search, including after a reload. Deleting the slot instead would bring
+back a previous character. The old sheet stays available for recovery.
+To recover it manually, first back up both slots, close the game and copy
+the matching old sheet into the matching current slot. The next load reads
+its schema. Keep normal and boosted backups separate.
+
 1. Before anything reads a save, `nukeLegacySaves()` removes the keys
    older builds wrote: `cratefall.save.v1`, `cratefall.save.v1.boost`,
-   `cratefall.living.v1`. Preferences stay. Everybody starts clean once.
+   `cratefall.living.v1`. Preferences and both v2 character sheets stay.
 2. A save with a newer `v` (an older cached build on the shared origin
    meeting what a newer build wrote) is left alone: not loaded, not
    removed, not offered by Continue, never written over, and New game
    does not wipe it (`State.newer`). This session plays fresh.
-3. `parseSave()`: a save of an older `v` (or garbage) is dropped and its
-   key removed, never half-loaded. Every field is checked: numbers
+3. `parseSave()` imports schema 2 through the
+   [Last Shift quest table](v4/STORY-SAVES.md) and reads schema 3 directly.
+   Unreadable current sheets are removed. Import sources are left alone.
+   The parser checks character data, with numbers
    finite and clamped, unknown items, weapons, quests, perks and traits
    dropped, enums fixed.
 4. Placing the hero (`placeSaved`, `src/systems/saveguard.ts`):
@@ -81,6 +98,11 @@ has no swimming: the lake bed is ground. The terrain is a trimesh that
 `save()` never records a spot that is not open ground, nor one the
 hero is pushed going nowhere on (`StuckWatch.suspect`): the last safe
 spot instead, else the last spot written.
+
+Quest hand-ins and contract payouts defer nested saves until the whole
+reward has been applied, including any level-up, trophy and story effects.
+A failed storage write keeps the character dirty for the next autosave.
+If storage stays unavailable, progress survives only in memory.
 
 ## The rule
 

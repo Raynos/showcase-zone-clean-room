@@ -1,8 +1,7 @@
 # NEXT
 
 > **26 December 2026:** the list of what to do next is now the V4 plan,
-> [`docs/V4-MASTER-PLAN.md`](docs/V4-MASTER-PLAN.md). It is written and not started: begin with its Phase 0,
-> and only when Jake says go. What follows is the older hand-over.
+> [`docs/V4-MASTER-PLAN.md`](docs/V4-MASTER-PLAN.md). Jake authorized the build. Work is underway. What follows is the older hand-over.
 
 Hand-over from the 2026-12-18 graphics round (bible §11.1). It was
 merged to main at `764e729` from branch `gfx/wet-water-gi-sky`.

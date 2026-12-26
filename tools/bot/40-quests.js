@@ -3,7 +3,7 @@
 // objective, and grind robots when the next job is out of reach.
 (() => {
   const B = window.__pb, G = B.G;
-  const ORDER = ['q_welcome', 'q_salvage', 'q_range', 'q_gatecrasher', 'q_tour', 'q_docks', 'q_bigpallet', 'q_heights', 'q_lenses', 'q_prime', 'q_vault', 'q_slag', 'q_storm',
+  const ORDER = ['q_welcome', 'q_411', 'q_salvage', 'q_range', 'q_gatecrasher', 'q_tour', 'q_docks', 'q_bigpallet', 'q_heights', 'q_lenses', 'q_prime', 'q_storm', 'q_slag', 'q_vault',
     'q_nightshift', 'q_row', 'q_reliable', 'q_arc', 'q_gauntlet', 'q_foreman', 'q_titan'];
   const DROPS = { scrap: ['mite', 'pallet', 'welder'], wire: ['mite', 'pallet', 'drone'], servo: ['pallet', 'welder', 'drone'], lens: ['drone', 'sentry'], cell: ['welder', 'riveter', 'sentry'] };
   const PLACES = { range: [-62, -66], physics: [-145, -100], climb: [-218, -69], movers: [-71, 66], hover: [-67, 158], grapple: [-60, -164], rock: [-176, -176] };
@@ -79,6 +79,9 @@
   B.huntOnce = async (spec) => {
     const g = G(), lvl = g.state.d.level;
     const match = (m) => (!spec.kinds || spec.kinds.includes(m.kind)) && !m.elite && !m.isBoss && m.level <= lvl + (spec.over ?? 1) + 1 && m.state !== 'return' && m.targetable
+      // The Rivet Row escarpment can place a sentry 6m ahead but 11m
+      // overhead. A planar arrival at the wall will never start that fight.
+      && (!spec.xp || m.aggro || Math.abs(m.pos.y - g.player.pos.y) < 6)
       && (!spec.xp || m.level >= lvl - 3 || lvl <= 4)        // grinding: only robots that still pay
       && B.bandOpen(B.bandAt(m.pos.x, m.pos.z)) && !(m.__skip > B.now());
     let cand = B.mobs(50, match)[0];
@@ -124,7 +127,7 @@
     const pp = g.player.pos, wrongSide = B.bandAt(pp.x, pp.z) !== B.bandAt(d.x, d.z);
     if (!m || wrongSide) {
       const r = await B.goTo(d.x, d.z, { r: wrongSide ? 8 : 26, partialOk: wrongSide ? 10 : 30, roadOnly: true, until: () => slot.mob && slot.mob.alive && B.bandAt(g.player.pos.x, g.player.pos.z) === B.bandAt(d.x, d.z) });
-      if (r === 'combat') { await B.fight(); await B.afterFight(); return true; }
+      if (r === 'combat') { await B.fight({ maxSec: 25 }); await B.afterFight(); return true; }
       if (r === 'nopath' || r === 'stuck') { B.note(`cannot reach ${d.name} at ${d.x},${d.z}: ${r}`); await B.sleep(3); return false; }
       m = await B.until(() => (slot.mob && slot.mob.alive ? slot.mob : null), 6);
       if (!m) {
@@ -134,10 +137,13 @@
       }
     }
     await B.rest(0.95, 40);
-    const r = await B.goTo(m.pos.x, m.pos.z, { r: 10, noAvoid: true, roadOnly: true, timeout: 60, until: () => !m.alive || m.aggro, fightRange: 9 });
+    // The Arc Field sentries respawn faster than a solo player clears
+    // their camp. Cross it with dodges as soon as the boss is in sight.
+    const approach = B.d2(g.player.pos, m.pos) < 75 && g.state.d.hp >= g.state.maxHp * .7;
+    const r = await B.goTo(m.pos.x, m.pos.z, { r: 10, noAvoid: true, roadOnly: true, timeout: 60, until: () => !m.alive || m.aggro, fightRange: 9, fight: !approach });
     if (r === 'nopath') { B.note(`cannot reach ${d.name}: no path`); await B.sleep(3); return false; }
     const hp0 = m.hp;
-    await B.fight({ focus: m, prefer: (x) => x !== m && x.__d < 6 });
+    await B.fight({ focus: m, objective: true, prefer: (x) => x !== m && x.__d < 6, until: () => !m.alive, maxSec: 180 });
     if (!m.alive) B.note(`${d.name} destroyed`);
     else if (m.hp >= hp0 && m.state === 'return') B.note(`${d.name} leashed and healed`);
     await B.afterFight();
@@ -183,9 +189,22 @@
         if (!kinds.length) continue;
         return job(async () => { if (!(await B.huntOnce({ kinds: [kinds[0]], label }))) await B.huntOnce({ kinds, label }); });
       }
+      if (type === 'reach' && key === 'vista_rock') return job(() => B.doReach('rock', true));
       if (type === 'reach' && PLACES[key]) return job(() => B.doReach(key));
       if (type === 'use' && key === 'beacon') return job(() => B.doBeacons());
       if (type === 'flag' && key === 'gauntlet_clear') return B.bandOpen(6) ? job(() => B.runGauntlet()) : B.gateJob(6, goalKey);
+      if (type === 'flag' && key === 'shift_trail') return job(async () => {
+        const result = await B.goTo(22, 1, { r: 2.5, fight: true, until: () => !!st.flag(key) });
+        if (result === 'combat') { await B.fight(); await B.afterFight(); }
+        else await B.sleep(.25);
+      });
+      if (type === 'flag' && key.startsWith('shift_')) return job(async () => {
+        if (!(await B.goUse(key, { fight: true }))) { B.note('could not use ' + key); await B.sleep(2); return; }
+        // The save credits a catch on use. Give Hob time to clear the lane
+        // before walking on to his support, just as a player watching would.
+        if (key === 'shift_hob') await B.sleep(3);
+        if (key === 'shift_wedge') await B.sleep(1.2);
+      });
     }
     return null;
   };
@@ -198,7 +217,8 @@
     return { goalKey, label: `open the way: destroy ${slot.def.name} (L${slot.def.level})`, run: () => B.huntElite(slot) };
   };
   // the Rock's switchback boardwalk (src/world/west/rock.ts): its faces are too steep to stand on, so walk up the planks
-  const ROCK_WALK = [[-164.5, -152.5], [-163.0, -155.4], [-159.6, -161.5], [-158.2, -169.5], [-160.6, -177.5], [-161.6, -185.5], [-162.2, -194.5]];
+  const ROCK_WALK = [[-164.5, -152.5], [-163.0, -155.4], [-159.6, -161.5], [-158.2, -169.5], [-160.6, -177.5], [-161.6, -185.5], [-162.2, -194.5],
+    [-162.8, -204.0], [-165.4, -209.6], [-171.0, -207.6], [-170.6, -200.0], [-173.0, -192.0], [-177.2, -189.8], [-180.6, -193.4], [-181.8, -197.1], [-179, -199.4]];
   /**
    * Back down the planks to the trail head. The nav grid judges the crag by its terrain (too steep
    * everywhere), so from up on the boardwalk it finds no way anywhere: a bot left there replanned
@@ -228,10 +248,10 @@
     }
     return false;
   };
-  B.doReach = async (key) => {
+  B.doReach = async (key, bench = false) => {
     const g = G(), [x, z] = PLACES[key];
     if (key === 'rock') {
-      const seen = () => !!g.state.d.flags.seen_rock;
+      const seen = () => bench ? g.state.found('vista_rock') : !!g.state.d.flags.seen_rock;
       // to the trail head by the map, then up the planks by eye (the nav grid is too coarse for a switchback)
       const r = await B.goTo(ROCK_WALK[0][0], ROCK_WALK[0][1], { r: 1.6, partialOk: 3, until: seen, fight: true });
       if (r === 'combat') { await B.fight(); return; }
@@ -241,6 +261,14 @@
         if (seen()) break;
       }
       B.stop();
+      if (bench && !seen()) {
+        if (await B.use('rock_bench', 2)) {
+          await B.rawSleep(1.8);
+          if (g.player.mode && g.cameraRig.cine) B.tapBtn('jump', .15);
+          await B.rawUntil(() => !g.player.mode, 3);
+        }
+        if (!seen()) { await B.rockDown(); return; }
+      }
       if (seen()) { await B.rockDown(); return; }
     }
     const r = await B.goTo(x, z, { r: 4, partialOk: 30, until: () => !!g.state.d.flags['seen_' + key], fight: true });
@@ -356,6 +384,7 @@
     for (const id of [...w.turnIn, ...w.offers]) {
       if (done.has(id)) continue; done.add(id);
       await B.visit(id, id === 'weapons' ? B.doArmoury : id === 'tinker' ? B.doTinker : null);
+      if (G().quests.status('q_titan') === 'done' && !G().state.flag('zone_card')) return;
     }
     if (w.board) await B.doBoard();
     // the board and the hand-ins may have paid for something
@@ -367,6 +396,26 @@
   };
 
   // ---------------------------------------------------------------- one strategic step
+  /** Read the surface log on leaving the Vault and stamp the crew on
+   * leaving the gauntlet before spending their rewards across the map. */
+  B.workNearby = () => {
+    const g = G();
+    if (!B.story || g.interior || g.overtime?.shift?.on || (g.east.gState && g.east.gState !== 'idle') ||
+      g.state.d.hp < g.state.maxHp * .60) return null;
+    for (const q of g.quests.active()) {
+      if (!B.story.has(q.id)) continue;
+      const progress = g.quests.progress(q);
+      const on = q.objectives.find((o, i) => progress[i] < o.n)?.on;
+      if (on?.startsWith('kill:')) {
+        const slot = g.mobs.elites.find(e => e.def.id === on.slice(5));
+        if (slot?.mob?.alive && B.d2(slot.mob.pos, g.player.pos) < 75 && B.bandOpen(B.bandAt(slot.def.x, slot.def.z))) return B.jobFor(q);
+      }
+      if (!on?.startsWith('flag:shift_')) continue;
+      const spot = g.interact.list.find(it => it.id === on.slice(5));
+      if (spot && (!spot.enabled || spot.enabled()) && B.d2(spot.pos, g.player.pos) <= 75) return B.jobFor(q);
+    }
+    return null;
+  };
   B.step = async () => {
     const g = G(), st = g.state, qs = g.quests;
     if (g.overtime && g.overtime.shift && g.overtime.shift.on) return B.runShift();
@@ -374,7 +423,15 @@
     if (g.interior === 'arena') return B.runArena();
     if (g.interior) { B.setGoal('inside ' + g.interior + ': finding the way out'); await B.sleep(2); return; }
     // a band check (--until-level) goes on grinding past the Titan to its level
-    if (qs.status('q_titan') === 'done' && !(B.cfg.untilLevel && st.d.level < B.cfg.untilLevel)) { B.finish('complete', 'Cratefall turned in: the Crate Titan is destroyed and the chain is finished'); return; }
+    if (qs.status('q_titan') === 'done') {
+      if (!st.flag('zone_card')) { B.stop(); await B.rawSleep(.5); return; }
+      B.scanQuests();
+      if (st.d.level >= (B.cfg.untilLevel || B.cfg.throughLevel || 0)) {
+        B.finish('complete', 'Cratefall turned in and completion card displayed'); return;
+      }
+    }
+    const nearby = B.workNearby();
+    if (nearby) { B.goalKey = nearby.goalKey; B.setGoal(nearby.label); return nearby.run(); }
     if (B.threatened(13)) {
       // robots keep arriving in a busy camp: with business in town, fight for a while and then break away
       const urgent = B.townWork().urgent;
@@ -399,7 +456,7 @@
       await B.doTown(w);
       return;
     }
-    const rj = B.rareJob && !B.careless() ? B.rareJob() : null;
+    const rj = !B.cfg.story && B.rareJob && !B.careless() ? B.rareJob() : null;
     if (rj) { B.goalKey = rj.goalKey; B.setGoal(rj.label); await rj.run(); return; }
     const active = qs.active().sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
     for (const q of active) {
@@ -412,7 +469,7 @@
     }
     // nothing doable: level up for the next quest in line
     const lows = [];
-    for (const id of B.NPCS) for (const q of qs.forGiver(id).low) lows.push(q);
+    for (const id of B.NPCS) for (const q of qs.forGiver(id).low) if (!B.cfg.story || B.story?.has(q.id)) lows.push(q);
     lows.sort((a, b) => a.level - b.level);
     const waiting = active.filter((q) => qs.status(q.id) === 'active').map((q) => q.name);
     if (st.d.level >= 20 && !lows.length && !waiting.length) { B.finish('stopped', 'level 20 with no quest left to do'); return; }

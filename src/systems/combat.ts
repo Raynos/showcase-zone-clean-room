@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loadPieces } from '../world/pieces';
 import { crateGeometry } from '../world/props';
-import type { Btn } from '../core/input';
+import { dropBetween } from '../world/vista/drop-cover';
 import { RAY_SOLID } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, damp, lerp, rand } from '../core/util';
 import { CRIT_MULT } from '../data/balance';
@@ -14,6 +14,7 @@ import { RB, SP, TRAIL_LOOKS, type Trail } from '../gfx/fx';
 import { WorldMaterial } from '../gfx/material';
 import { Geo } from '../gfx/geo';
 import { FlightModels } from '../gfx/vfx/flight-models';
+import { whirlwind } from '../gfx/vfx/recipes';
 import { T } from '../gfx/textures';
 import { HurtArc } from '../ui/hurtarc';
 import type { Mob } from './mobs';
@@ -21,9 +22,11 @@ import type { StatusKind } from './status';
 import { traitHit, type TraitMove, type TraitOut } from '../data/traits';
 import { applyStatus } from './status';
 import { TELE_RED } from '../data/enemies';
+import { OUTPOSTS, POSTS_OFF } from '../data/outposts';
 import { Shooter } from './shooter';
 import { WeakPoints, type WeakZone } from './weakpoints';
 import { bladeContact, cast } from './ballistics';
+import { stroke, strokePitch, strokeTime } from './strike-pose';
 import { setStance, stanceFor, type Stance } from './stance';
 
 export interface HitInfo {
@@ -36,6 +39,8 @@ export interface HitInfo {
   forced?: boolean;
   /** the hit was a melee breaker (the heavy after the second light) */
   breaker?: boolean;
+  /** Great Sweep caught this robot while it was still on the Rebar Hook. */
+  hookClear?: boolean;
   /** which blow of the weapon's set landed (the Gatecrasher's larvae shrug off the light string) */
   move?: TraitMove;
   source: 'melee' | 'arrow' | 'bolt' | 'rifle' | 'skill'; color: number;
@@ -58,6 +63,13 @@ export interface Hittable {
   center(out: THREE.Vector3): THREE.Vector3;
   /** returns damage actually dealt */
   takeHit(h: HitInfo): number;
+}
+/** One pulse per swing even if several shells are struck. Resolve damage
+ * in its original order, then favour the selected opponent if it took a hit. */
+interface Contact {
+  selected: Hittable | null;
+  hit: Hittable | null;
+  crit: boolean;
 }
 /** One button of the action bar, as the combat-to-HUD contract in docs/COMBAT.md defines it. */
 export interface ActionSlot {
@@ -94,11 +106,12 @@ interface Strike { pos: THREE.Vector3; t: number; dur: number; radius: number; d
 interface Zone { kind: 'rain' | 'jam' | 'mine'; x: number; y: number; z: number; r: number; t: number; dur: number; next: number; color: number }
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Vector3();
+const _cut = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _col = new THREE.Color(), _up = new THREE.Vector3(0, 0, 1);
 const MAXS = 96;
 /** ribbons fed while a skill carries the hero through the air, and behind a lobbed shell (effects only) */
 const FLIP_ARC = { row: RB.WAVE, width: 1.1, life: 0.34, glow: 1.8, core: 0.9, tile: 0.5 }, LEAP_ARC = { row: RB.SPEAR, width: 0.9, life: 0.3, glow: 2, core: 1, tile: 0.4 }, LOB_TAIL = { row: RB.BEAM, width: 0.6, life: 0.3, glow: 1.3, core: 0.5, tile: 0.6 };
-/** Seconds a press of a buffered action waits for the first frame it is legal. */
+/** Real seconds a command waits for its first legal frame, even during slow motion. */
 const BUFFER = 0.2;
 /** A melee swing slides at most this far toward its target, at no more than this average speed (peak is 1.2x). */
 const LUNGE_MAX = 3, LUNGE_SPEED = 15;
@@ -119,6 +132,9 @@ const smooth01 = (x: number) => { const k = clamp01(x); return k * k * (3 - 2 * 
 /** Player offence and defence: targeting, weapons, skills, projectiles, getting hurt. */
 export class Combat {
   target: Hittable | null = null;
+  /** A tap or cycle is explicit. Automatic threat selection and the
+   * brood counter may guide an unchosen swing, never replace a pick. */
+  private chosen: Hittable | null = null;
   /** extra things that can be hit (dummies, switches, crates) besides mobs */
   extras: Hittable[] = [];
   private shots: Shot[] = [];
@@ -132,6 +148,10 @@ export class Combat {
   private swing: Swing | null = null; private swingT = 0; private swingHit = false; private combo = 0; private comboT = 0; private queued = false;
   /** charge level (0..2) the swing in flight was released at */
   private swingLv = 0;
+  /** The return stroke only primes the targets it actually caught. */
+  private pulled = new Set<Hittable>();
+  private hookT = 0;
+  get hookOpen() { return this.hookT>0 && this.pulled.size>0; }
   /** the heavy being held coiled, for how long, and whether the button has been let go */
   private charging: Swing | null = null; private chargeT = 0; private chargeLv = 0; private chargeRel = false;
   /** the newest attack press is still down; and the swing in flight was started by it (so holding on turns it into a heavy) */
@@ -164,11 +184,23 @@ export class Combat {
   private deadT = 0;
   /** seconds after a field respawn in which no robot notices the player (one that is hit still turns) */
   graceT = 0;
+  private retryGate: Mob | null = null;
+  private retrySpot: {x:number; z:number} | null = null;
   /** where the player comes back after dying */
   checkpoint: { x: number; y: number; z: number; yaw: number; onRespawn?: () => void } | null = null;
   perfectT = 0;
   private lastHitSfx = 0;
-  enabled = true;
+  // Safe ground blocks damage and offensive actions only. A lookout inside
+  // Tallyline still needs the bow's sight, and the return swap to a sword.
+  private enabledByMode = true;
+  get safeGround() {
+    const g = this.game, p = g.player.pos;
+    if (g.interior || POSTS_OFF) return false;
+    for (const o of OUTPOSTS) if ((p.x - o.x) ** 2 + (p.z - o.z) ** 2 < o.safe ** 2) return true;
+    return false;
+  }
+  get enabled() { return this.enabledByMode && !this.safeGround; }
+  set enabled(v: boolean) { this.enabledByMode = v; }
   private hurtArc: HurtArc;
   private hudSig = ''; private tgtSig = -1; private lastKind = '';
   /** set by the camera's engagement tracker while the player runs from a fight: no auto-targeting until they turn back */
@@ -202,6 +234,19 @@ export class Combat {
     this.hurtArc = new HurtArc(game);
     this.weak = new WeakPoints(game);
     this.shooter = new Shooter(game, this);
+    game.input.onDiscardActions = () => {
+      // An open menu or a lost window cannot release a charge, queue
+      // another swing or launch the arrow the player was holding.
+      this.buf = null;
+      this.queued = false;
+      if (this.charging || (this.ownPress && this.pressLive && this.swing && !this.swingHit && !this.committed)) {
+        this.clearAttack();
+        game.player.action = null;
+        game.player.lungeT = 0;
+      }
+      this.pressLive = false;
+      if (this.shooter.drawing) this.shooter.interrupt();
+    };
   }
   /** a skill or ultimate is running (the shooter leaves the body's pose to it) */
   get skillRunning() { return !!this.skill; }
@@ -244,21 +289,51 @@ export class Combat {
   }
 
   // ------------------------------------------------------------------ targeting
+  private covered(h: Hittable) {
+    const g = this.game, m = h as Partial<Mob>;
+    return !g.interior && dropBetween(g.cratefall?.cover, g.player.pos, h.pos,
+      h.height*.55 + (m.lift ?? 0) + (m.fly ?? 0));
+  }
   /**
    * The best thing to hit within `range`, weighing distance against how far it lies off `preferYaw`.
    * A practice prop is picked only when nothing else is in reach. With `cone`, only what lies within
    * that many radians of `preferYaw` is considered.
    */
-  private acquire(range: number, preferYaw: number, cone = Infinity): Hittable | null {
+  private acquire(range: number, preferYaw: number, cone = Infinity, engagedOnly = false): Hittable | null {
     const p = this.game.player.pos;
     let best: Hittable | null = null, bs = 1e9;
     for (const h of this.candidates()) {
+      if (engagedOnly && !(h as Partial<Mob>).aggro) continue;
       const dx = h.pos.x - p.x, dz = h.pos.z - p.z, d = Math.hypot(dx, dz) - h.radius;
       if (d > range || Math.abs(h.pos.y - p.y) > 14) continue;
       const a = Math.abs(angleDiff(preferYaw, Math.atan2(dx, dz)));
-      if (a > cone) continue;
+      if (a > cone || this.covered(h)) continue;
       const s = d + a * (d < 4 ? 2.5 : 9) + (h.practice ? 1e5 : 0);
       if (s < bs) { bs = s; best = h; }
+    }
+    return best;
+  }
+  /** During a shell the best melee target is a reachable power source.
+   * Re-evaluate between swings, never redirect steel in flight. */
+  private broodCounter(t:Hittable, range:number, yaw:number): Mob | null {
+    const m=t as Mob, owner=m.summoner ?? m, g=this.game, p=g.player.pos;
+    if (t===this.chosen || owner.mech?.kind!=='brood' || !owner.alive || !owner.aggro ||
+        this.stance!=='melee' || g.cameraRig.fp || this.covered(owner)) return null;
+    if (!owner.mech.shielded) {
+      // The last hatchling no longer powers the shell.
+      return m!==owner && owner.targetable && owner.pos.distanceTo(p)-owner.radius<range ? owner : null;
+    }
+    let best:Mob|null=null, cost=Infinity;
+    for (const o of owner.mobs.list) {
+      if (o.summoner!==owner || !o.alive || !o.targetable || !o.rig.root.visible || this.covered(o)) continue;
+      const x=o.pos.x-p.x, z=o.pos.z-p.z, d=Math.hypot(x,z)-o.radius;
+      if (d>Math.min(range,6) || Math.abs(o.pos.y-p.y)>2.6) continue;
+      const angle=Math.abs(angleDiff(yaw,Math.atan2(x,z)));
+      const screen=o.center(_v).project(g.camera);
+      const visible=Math.abs(screen.x)<.96 && Math.abs(screen.y)<.9 && Math.abs(screen.z)<=1;
+      if (!visible && angle>1.2) continue;
+      const score=d + angle*1.4 + (visible ? 0 : 3) - (o===t ? 1.25 : 0);
+      if (score<cost) { best=o; cost=score; }
     }
     return best;
   }
@@ -266,21 +341,22 @@ export class Combat {
     const hud = this.game.hud, s = { x: 0, y: 0, d: 0 };
     let best: Hittable | null = null, bd = 70;
     for (const h of this.candidates()) {
-      if (!hud.project(h.center(_v), s)) continue;
+      if (!hud.project(h.center(_v), s) || this.covered(h)) continue;
       const r = clamp(h.height * 420 / s.d, 30, 160);
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < Math.max(bd, r * 0.6) && d < 170) { if (!best || d < bd) { bd = d; best = h; } }
     }
-    if (best) { this.target = best; this.game.sfx('ui_target'); }
+    if (best) { this.target = this.chosen = best; this.game.engage.chooseTarget(); this.game.sfx('ui_target'); }
   }
   private cycle() {
     const p = this.game.player.pos;
     // nearest first; a practice prop comes after everything that can fall
-    const list = [...this.candidates()].filter((h) => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < 40)
+    const list = [...this.candidates()].filter((h) => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < 40 && !this.covered(h))
       .sort((a, b) => (a.practice ? 1e6 : 0) + a.pos.distanceToSquared(p) - (b.practice ? 1e6 : 0) - b.pos.distanceToSquared(p));
     if (!list.length) { this.target = null; return; }
     const i = this.target ? list.indexOf(this.target) : -1;
-    this.target = list[(i + 1) % list.length];
+    this.target = this.chosen = list[(i + 1) % list.length];
+    this.game.engage.chooseTarget();
     this.game.sfx('ui_target');
   }
   private ensureTarget(range: number): Hittable | null {
@@ -291,7 +367,10 @@ export class Combat {
     // prefer where the stick points, else where the camera looks
     // first person: where the view looks, not where the stick strafes
     const yaw = g.cameraRig.fp ? g.cameraRig.yaw + Math.PI : pl.moveHeading ?? g.cameraRig.yaw + Math.PI;
-    if (t && t.alive && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) - t.radius < range + 2) {
+    if (t && t.alive && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) - t.radius < range + 2 && !this.covered(t)) {
+      if (t===this.chosen && !t.practice && !t.drill) return t;
+      const counter=this.broodCounter(t,range,yaw);
+      if (counter) return this.target=counter;
       // a practice prop gives way to anything in reach that can fall
       if (t.practice) { const n = this.acquire(range, yaw); if (n && !n.practice) { this.target = n; return n; } return t; }
       // the stick points well away from the target and straight at something else: the attack goes
@@ -303,8 +382,8 @@ export class Combat {
       return t;
     }
     const n = this.acquire(range, yaw);
-    if (n) this.target = n;
-    return n;
+    if (!n) return null;
+    return this.target = this.broodCounter(n,range,yaw) ?? n;
   }
 
   // ------------------------------------------------------------------ damage
@@ -316,7 +395,8 @@ export class Combat {
   /** Apply a hit to something with all the feedback. */
   strikeTarget(h: Hittable, mult: number, o: { heavy?: boolean; knock?: number; source: HitInfo['source']; crit?: boolean; stun?: number; poise?: number; fromX?: number; fromZ?: number; quiet?: boolean; status?: StatusKind; breaker?: boolean; move?: TraitMove;
     /** shooter stance: where the shot struck, the weak point's name if it was one, and that it was a player shot (hit markers, light hit-stop) */
-    at?: THREE.Vector3; weak?: string; shot?: boolean }) {
+    at?: THREE.Vector3; weak?: string; shot?: boolean; contact?: Contact; hookClear?: boolean }) {
+    if (!this.enabled || (o.source === 'melee' && this.covered(h))) return 0;
     const g = this.game, pl = g.player, st = g.state;
     const mob0 = h as Partial<Mob>;
     // a shielded front turns a shot aside unless it finds a weak point (systems/mobs.ts, shooter roles)
@@ -342,10 +422,16 @@ export class Combat {
     let dx = h.pos.x - fx0, dz = h.pos.z - fz0; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
     const color = st.weapon.color;
     const mob = h as Partial<Mob>, was = mob.state;
-    const dealt = h.takeHit({ dmg, crit, dirX: dx, dirZ: dz, knock: (o.knock ?? 2) * tr.knock, heavy: !!o.heavy, stun: o.stun, poise, source: o.source, color, status, forced: o.crit === true, breaker: o.breaker || move === 'breaker', move, weak: o.weak });
+    const pull = move==='sweep' && tr.knock<0;
+    const dealt = h.takeHit({ dmg, crit, dirX: dx, dirZ: dz, knock: (o.knock ?? 2) * tr.knock, heavy: !!o.heavy, stun: o.stun, poise, source: o.source, color, status, forced: o.crit === true, breaker: o.breaker || move === 'breaker', hookClear:o.hookClear, move, weak: o.weak });
     if (dealt > 0) this.afterHit(h, dealt, o.source, move, broken);
     if (dealt <= 0) { h.center(_c); g.hud.damage({ x: _c.x, y: _c.y + 0.6, z: _c.z }, 'IMMUNE', 'miss'); return 0; }
     h.center(_c);
+    if (pull && h.alive) {
+      this.pulled.add(h);
+      this.hookT=3;
+      if (this.pulled.size<=4) g.fx.play('sk.hook.catch',_c,_d.set(-dx,.05,-dz),color);
+    }
     if (o.shot) {
       // a player shot: sparks where it struck, the number there too, the hit marker, almost no hit-stop
       const killed = !h.alive;
@@ -359,30 +445,50 @@ export class Combat {
     } else {
     // impact point on the near side
     _v.set(_c.x - dx * h.radius * 0.7, _c.y + rand(-0.2, 0.3), _c.z - dz * h.radius * 0.7);
+    _d.set(-dx, 0.35, -dz).normalize();
     if (o.source === 'melee' && mob.rig && pl.weaponModel) {
       pl.weaponModel.base.getWorldPosition(_v2);
-      pl.weaponModel.tip.getWorldPosition(_d);
-      bladeContact(h as Mob, _v2, _d, _v);
+      pl.weaponModel.tip.getWorldPosition(_cut);
+      // A pike's trail begins at the ferrule. At close quarters a robot
+      // catches the shaft between that ring and the forward hand.
+      if (this.kind === 'spear') _v2.lerp(_cut, -2.55);
+      bladeContact(h as Mob, _v2, _cut, _v);
+      // Filings leave the shell in the direction of the cut, even on a backhand.
+      if (this.kind === 'sword' && this.trail?.count) {
+        _cut.sub(_v2.fromArray(this.trail.tx));
+        if (_cut.lengthSq() > .001) _d.addScaledVector(_cut.normalize(), 1.8).normalize();
+      }
     }
-    _d.set(-dx, 0.35, -dz).normalize();
     if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
     if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), crit ? 'crit' : '');
     }
     if (!o.quiet && !o.shot) {
-      const melee = o.source === 'melee' || o.source === 'skill';
-      g.hitStop(o.heavy ? 0.11 : crit ? 0.09 : melee ? 0.055 : 0.03);
-      g.cameraRig.shake(o.heavy ? 0.34 : crit ? 0.28 : melee ? 0.16 : 0.1);
-      if (o.heavy || crit) g.cameraRig.punch(-2.5);
-      const now = g.time;
-      if (now - this.lastHitSfx > 0.03) { this.lastHitSfx = now; g.sfx(o.heavy ? 'hit_heavy' : crit ? 'hit_crit' : 'hit_metal', { pos: h.pos, pitch: rand(0.94, 1.08) }); }
-      g.haptic(o.heavy || crit ? 18 : 8);
+      const b = o.contact;
+      if (!b) this.contactPulse(h,crit,o.source,o.heavy);
+      else if (!b.hit || h === b.selected || (b.hit !== b.selected &&
+          h.pos.distanceToSquared(pl.pos) < b.hit.pos.distanceToSquared(pl.pos))) {
+        b.hit = h; b.crit = crit;
+      }
     }
     pl.sinceCombat = 0; this.sinceHit = 0;
     // Overdrive: from damage dealt, from putting a robot on its heels, from kills
     this.addOverdrive(OD_DEALT * dealt / st.attackPower + (!h.alive ? OD_KILL : (mob.state !== was ? (mob.state === 'broken' ? OD_STAGGER * (st.perk('overclock') ? 6 : 3) : mob.state === 'stagger' || mob.state === 'stun' ? OD_STAGGER : 0) : 0)));
-    if (!h.alive) { if (this.target === h) this.target = null; if (!o.shot) { g.hitStop(0.09); g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.08); } }
+    if (!h.alive) { if (this.target === h) { this.target = this.chosen = null; this.autoT=0; } if (!o.shot) { g.hitStop(0.09); g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.08); } }
     return dealt;
+  }
+  private contactPulse(h:Hittable, crit:boolean, source:HitInfo['source'], heavy=false) {
+    const g=this.game, melee=source==='melee' || source==='skill';
+    const hold=heavy ? .105 : crit ? .08 : melee ? .055 : .03;
+    g.hitStop(hold);
+    (h as Partial<Mob>).holdPose?.(hold);
+    g.cameraRig.shake(heavy ? .34 : crit ? .28 : melee ? .16 : .1);
+    if (heavy || crit) g.cameraRig.punch(-2.5);
+    if (g.time - this.lastHitSfx > .03) {
+      this.lastHitSfx = g.time;
+      g.sfx(heavy ? 'hit_heavy' : crit ? 'hit_crit' : 'hit_metal', { pos:h.pos, pitch:rand(.94,1.08) });
+    }
+    g.haptic(heavy || crit ? 18 : 8);
   }
   private tOut: TraitOut = { poise: 1, dmg: 1, knock: 1 };
   private hooked = false;
@@ -421,10 +527,12 @@ export class Combat {
   /** Area damage around a point. `quiet` drops the hit-stop and shake (for ticking fields). */
   private aoe(x: number, y: number, z: number, radius: number, mult: number, o: { heavy?: boolean; knock?: number; source: HitInfo['source']; stun?: number; crit?: boolean; poise?: number; quiet?: boolean; status?: StatusKind }) {
     let n = 0;
+    const contact:Contact = {selected:this.target,hit:null,crit:false};
     for (const h of [...this.candidates()]) {
       if (Math.hypot(h.pos.x - x, h.pos.z - z) > radius + h.radius || Math.abs(h.pos.y - y) > 6 + h.height) continue;
-      this.strikeTarget(h, mult, { ...o, fromX: x, fromZ: z, quiet: o.quiet || n > 0 }); n++;
+      if (this.strikeTarget(h, mult, { ...o, fromX: x, fromZ: z, contact }) > 0) n++;
     }
+    if (contact.hit) this.contactPulse(contact.hit,contact.crit,o.source,o.heavy);
     return n;
   }
   /** Fill the Overdrive meter (it opens at OVERDRIVE_LEVEL and does not fill during an ultimate). */
@@ -458,23 +566,45 @@ export class Combat {
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
     this.drawing = false; this.aiming = false; this.draw = 0;
     this.shooter.interrupt();
-    pl.action = null; pl.lungeT = 0; this.actDur = 0; pl.pose.charge = 0;
+    pl.action = null; pl.lungeT = 0; this.actDur = 0; pl.pose.charge = 0; pl.pose.strikePitch = 0;
   }
   /**
    * Damage the player. Returns true when it landed.
    * `knock` is the attack's knockback; at KNOCKDOWN_KNOCK and above it floors the player whatever the damage.
    */
   /** what last hurt the player and when (a death report reads it: the nearest robot is not always the culprit) */
-  lastHurt = { by: '', t: -99 };
-  hurtPlayer(amount: number, from: { x: number; y: number; z: number }, knock = 2, _src?: Mob | null, dot = false): boolean {
+  lastHurt = { by: '', t: -99, amount: 0, x: 0, y: 0, z: 0, avoid: '' };
+  readonly damageLog: Array<typeof this.lastHurt> = [];
+  private recordDamage(amount: number, from: { x: number; y: number; z: number }, by: string, avoid: string) {
+    const g = this.game, st = g.state;
+    const loss = Math.min(st.d.hp, amount);
+    st.d.hp -= loss; st.touch();
+    this.lastHurt = { by, t: g.time, amount: loss, x: from.x, y: from.y, z: from.z, avoid };
+    this.damageLog.push(this.lastHurt);
+    if (this.damageLog.length > 32) this.damageLog.shift();
+    this.sinceHurt = 0;
+    if (g.player.mode || loss >= st.maxHp * 0.2) g.hud.log(`−${loss} HP · ${by} · ${avoid}`, 'combat');
+  }
+  landHard(fall: number) {
+    const g = this.game, st = g.state;
+    if (fall <= 13 || g.player.mode || g.player.dead || st.god) return;
+    const loss = Math.min(st.d.hp - 1, Math.round((fall - 13) * st.maxHp * 0.03));
+    if (loss <= 0) return;
+    const cause = `Fall · ${Math.round(fall)} m`;
+    this.recordDamage(loss, g.player.pos, cause, 'Take the switchback');
+    g.renderer.post.hurt = 0.5;
+    g.sfx('player_hurt'); g.haptic(30);
+    g.hud.damage(g.player.center, `−${loss} · FALL`, 'hurt');
+  }
+  hurtPlayer(amount: number, from: { x: number; y: number; z: number }, knock = 2, _src?: Mob | null, dot = false, cause?: string, avoid?: string): boolean {
     const g = this.game, pl = g.player, st = g.state;
     if (pl.dead || !this.enabled) return false;
     if (pl.invuln > 0) { if (pl.rolling) this.evaded(); return false; }
     if (st.god) return false;
     const dmg = Math.max(1, Math.round(amount * rand(0.92, 1.08)));
-    st.d.hp -= dmg; st.touch();
-    this.lastHurt = { by: _src ? `${_src.name} L${_src.level}${_src.atk ? ' (' + _src.atk.id + ')' : ''}` : dot ? 'damage over time' : 'hazard', t: g.time };
-    this.sinceHurt = 0; pl.sinceCombat = 0;
+    const by = cause ?? (_src ? `${_src.name} L${_src.level}${_src.atk ? ' (' + _src.atk.id + ')' : ''}` : dot ? 'Scalding ground' : 'Impact');
+    this.recordDamage(dmg, from, by, avoid ?? (dot ? 'Leave the hazard' : 'Dodge the warning'));
+    pl.sinceCombat = 0;
     const c = pl.center;
     // 1 flinch, 2 stagger, 3 knockdown. Mounted or climbing, a hit can only flinch.
     const frac = dmg / st.maxHp;
@@ -484,7 +614,7 @@ export class Combat {
     // Iron Stance: a released heavy is not floored either
     if (tier === 3 && this.committed && st.perk('iron') > 0) tier = 1;
     this.addOverdrive(OD_TAKEN * dmg / st.maxHp);
-    g.hud.damage({ x: c.x, y: c.y + 0.9, z: c.z }, '-' + dmg, 'hurt');
+    g.hud.damage({ x: c.x, y: c.y + 0.9, z: c.z }, '−' + this.lastHurt.amount + (pl.mode ? ' · ' + by : ''), 'hurt');
     g.renderer.post.hurt = Math.min(1, g.renderer.post.hurt + (dot ? 0.25 : tier >= 2 ? 0.8 : 0.55));
     g.cameraRig.shake(dot ? 0.12 : tier === 3 ? 0.75 : tier === 2 ? 0.55 : 0.36);
     g.sfx(dot ? 'player_burn' : 'player_hurt', tier >= 2 ? { pitch: tier === 3 ? 0.8 : 0.9 } : undefined);
@@ -523,7 +653,7 @@ export class Combat {
           pl.knockback(dx, dz, Math.max(knock, 7) * 1.15, 4.5);
           pl.knockDown();
           pl.invuln = Math.max(pl.invuln, DOWN.end + 0.45);
-          g.fx.dust(pl.pos, 8, 1.3);
+          g.fx.play('scrape',pl.pos,_d);
           if (st.d.hp > 0) g.slowMo(0.5, 0.18);
         }
       }
@@ -533,18 +663,38 @@ export class Combat {
   }
   private die() {
     const g = this.game, pl = g.player;
+    // Only a real attempt at the first locked gate earns the short retry.
+    // A different defeat in the Fields still uses its normal signal post.
+    this.retryGate = !g.interior && !this.checkpoint && !g.state.flag('gate_g12') &&
+      g.quests.status('q_gatecrasher') === 'active'
+      ? g.mobs.list.find(m => m.alive && m.aggro && m.elite?.id==='gatecrasher' &&
+          m.home.distanceToSquared(pl.pos)<25*25) ?? null : null;
+    this.retrySpot=null;
     pl.dead = true; pl.controllable = false; this.deadT = 0; this.hurtArc.clear();
+    g.input.discardActions();
     this.clearAttack(); this.skill = null; this.zones.length = 0;
     pl.action = null;
     g.mobs.resetAggro();
     g.sfx('player_death');
     g.slowMo(0.3, 1.2);
     g.state.events.emit('playerDeath', {});
-    g.hud.banner('DOWN', 'Returning to safety', 'danger');
+    g.hud.banner('DOWN', `${this.lastHurt.by} · ${this.lastHurt.avoid}`, 'danger');
   }
   private respawn() {
     const g = this.game, pl = g.player, st = g.state;
-    const cp = this.checkpoint ?? g.hooks.respawnPoint?.() ?? { x: -30, y: g.terrain.h(-30, 6), z: 6, yaw: -Math.PI / 2 };
+    // Allow a projectile already in flight to finish the job while down.
+    // Otherwise clear the old brood and regroup on the open road beyond
+    // the Gallery crates, facing the gate. The post remains available.
+    const gate = this.retryGate;
+    this.retryGate=null;
+    let road: typeof this.checkpoint = null;
+    if (gate?.alive && !this.checkpoint && !g.interior && !st.flag('gate_g12')) {
+      const x=gate.home.x+4, z=gate.home.z-24;
+      road={x,z,y:g.terrain.h(x,z),yaw:Math.atan2(gate.home.x-x,gate.home.z-z)};
+      g.mobs.resetGate(gate);
+    }
+    const cp = this.checkpoint ?? road ?? g.hooks.respawnPoint?.() ?? { x: -30, y: g.terrain.h(-30, 6), z: 6, yaw: -Math.PI / 2 };
+    g.input.discardActions();
     pl.dead = false; pl.controllable = true; pl.invuln = 2.5;
     st.d.hp = st.maxHp; st.d.energy = st.maxEnergy;
     // on the surface a respawn is always open ground (systems/saveguard.ts); a dungeon's checkpoint is its own floor
@@ -552,13 +702,14 @@ export class Combat {
     pl.teleport(at.x, at.y + 0.2, at.z, at.yaw);
     // back up in the open: a few seconds to get bearings before anything notices (an arena or a vault retries its fight)
     this.graceT = this.checkpoint ? 0 : 4;
+    this.retrySpot = road ? {x:at.x,z:at.z} : null;
     g.cameraRig.snap(cp.yaw + Math.PI);
     g.renderer.post.fade = 1;
     cp.onRespawn?.();
     g.state.events.emit('respawn', {});
     g.fx.heal(pl.pos);
     g.sfx('respawn');
-    this.target = null;
+    this.target = this.chosen = null;
   }
 
   // ------------------------------------------------------------------ projectiles
@@ -619,6 +770,12 @@ export class Combat {
   update(dt: number, rdt: number) {
     const g = this.game, pl = g.player, inp = g.input, st = g.state;
     this.hookPerks();
+    if (this.pulled.size) {
+      // A skill admitted before the latch closes earns its full wind-up.
+      if(this.skill!=='sweep') this.hookT-=dt;
+      if(pl.dead || this.hookT<=0 || this.holstered || st.weapon.id!=='rebar_pike') this.pulled.clear();
+      else for(const h of this.pulled) if(!h.alive || !h.targetable) this.pulled.delete(h);
+    }
     this.sinceHurt += dt; this.perfectT -= dt; this.sinceHit += dt; this.counterT -= rdt;
     const cdK = st.perk('jury_rig') > 0 && g.mobs.brokenNear(pl.pos, 12) ? 1.4 : 1;
     for (const id in this.cds) if (this.cds[id] > 0) this.cds[id] = Math.max(0, this.cds[id] - dt * cdK);
@@ -637,17 +794,30 @@ export class Combat {
     // (a range dummy or target lets go sooner: walked away from it, it is not what the player is on any more;
     // the shooter's crosshair already lets go of whatever it leaves)
     const far = t?.drill && !shoot ? (this.kind === 'sword' || this.kind === 'spear' ? 18 : 24) : 55;
-    if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > far)) this.target = null;
+    if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > far || this.covered(t))) this.target = null;
+    if (this.chosen !== this.target) this.chosen = null;
     // the shooter stance targets nothing: a tap on the view is a look, the target button is the aim (systems/shooter.ts)
     if (!shoot) for (const tap of inp.taps) this.tapTarget(tap.x, tap.y);
     if (!shoot && inp.pressed('target')) this.cycle();
     // auto-target the thing hitting us
     if (!shoot && !this.target && g.mobs.inCombat > 0 && !this.autoTargetOff) {
       this.autoT -= dt;
-      if (this.autoT <= 0) { this.autoT = 0.4; this.target = this.acquire(this.kind === 'sword' || this.kind === 'spear' ? 9 : 30, g.cameraRig.yaw + Math.PI); }
+      if (this.autoT <= 0) {
+        this.autoT = .4;
+        const range=this.kind==='sword' || this.kind==='spear' ? 9 : 30, yaw=g.cameraRig.yaw+Math.PI;
+        const near=this.acquire(range,yaw,Infinity,true);
+        if (near) this.target=this.broodCounter(near,range,yaw) ?? near;
+      }
     }
 
     if (this.graceT > 0) this.graceT -= dt;
+    if (this.retrySpot) {
+      // Reading a tip or checking a weapon after a defeat is safe. The
+      // first step off the road or an attack ends this one-use protection.
+      if (g.interior || this.busy || this.sinceHurt<.3 ||
+          Math.hypot(pl.pos.x-this.retrySpot.x,pl.pos.z-this.retrySpot.z)>3) this.retrySpot=null;
+      else this.graceT=Math.max(.3,this.graceT);
+    }
     if (pl.dead) {
       // the aim drops with the hero (and a third-person aim's lens leaves the eyes)
       this.shooter.ads = false; g.cameraRig.adsEye = false;
@@ -679,8 +849,18 @@ export class Combat {
       if (pl.actionT >= 1) { pl.action = null; this.actDur = 0; }
     }
 
-    // ---- input buffer: the newest press replaces the last and waits up to BUFFER for its first legal frame ----
-    for (const a of BUFFERED) if (inp.pressed(a as Btn)) { this.buf = a; this.bufT = BUFFER; }
+    // Both thumbs can change their mind between ticks. Use the actual
+    // event order, even when the browser clock rounds to milliseconds.
+    if (this.buf && (this.bufT -= rdt) < -1e-6) this.buf = null;
+    let newest = 0;
+    for (const a of BUFFERED) {
+      let order = inp.pressOrder(a);
+      if (shoot && a === 'attack') order = Math.max(order, inp.pressOrder('fire2'));
+      if (order > newest) {
+        newest = order;
+        this.buf = a; this.bufT = BUFFER;
+      }
+    }
 
     // ---- dodge (a released heavy cannot be rolled out of until it has landed) ----
     if (this.buf === 'dodge' && can && !pl.mode && !this.skill && !this.committed) {
@@ -706,8 +886,9 @@ export class Combat {
     // ---- counter: an attack press just after a perfect dodge ----
     if (this.counterT > 0 && this.buf === 'attack' && up && !this.skill) { this.buf = null; this.counter(); }
     // ---- swap: in a swing's recovery or just after a hit lands, the incoming weapon enters with a strike ----
-    if (this.buf === 'swap' && up) {
-      const strike = this.swapStrikeOpen;
+    const canSurvey = this.enabledByMode && pl.controllable && !pl.down && !pl.mode && pl.stunT <= 0 && this.safeGround;
+    if (this.buf === 'swap' && (up || canSurvey)) {
+      const strike = up && this.swapStrikeOpen;
       if (strike || !this.busy) {
         this.buf = null;
         if (st.swapWeapon()) {
@@ -760,12 +941,11 @@ export class Combat {
     // weapon trail: only the outer part of the blade draws, so the ribbon is an edge and not a sheet over the enemy
     if (this.trail?.active && pl.weaponModel) {
       pl.weaponModel.base.getWorldPosition(_v); pl.weaponModel.tip.getWorldPosition(_v2);
-      this.trail.feed(_v, _v2);
+      this.trail.feed(_v, _v2, pl.pos);
     }
     this.updateShots(dt);
     this.updateStrikes(dt);
     this.updateZones(dt);
-    if (this.buf && (this.bufT -= dt) <= 0) this.buf = null;
     this.feedHud();
   }
   /**
@@ -784,7 +964,7 @@ export class Combat {
     const pl = this.game.player;
     this.swing = null; this.charging = null; this.queued = false; this.trail?.stop(); this.trailOn = false;
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
-    this.drawing = false; this.aiming = false; this.draw = 0; this.burstN = 0; pl.pose.charge = 0;
+    this.drawing = false; this.aiming = false; this.draw = 0; this.burstN = 0; pl.pose.charge = 0; pl.pose.strikePitch = 0;
   }
 
   // ------------------------------------------------------------------ melee
@@ -806,7 +986,7 @@ export class Combat {
       if (lv > this.chargeLv) { this.chargeLv = lv; this.chargeFx(lv); }
       pl.action = c.anim; pl.actionT = c.holdAt! * smooth01(this.chargeT / 0.16); pl.actionSlow = 0.12; pl.sinceCombat = 0;
       pl.pose.charge = clamp01(this.chargeT / CHARGE_LV[1]);
-      if (!held) this.chargeRel = true;
+      if (!held || inp.released('attack')) this.chargeRel = true;
       if ((this.chargeRel && this.chargeT >= CHARGE_MIN) || this.chargeT >= CHARGE_MAX) { this.charging = null; pl.pose.charge = 0; this.startSwing(c, this.chargeLv); }
       return;
     }
@@ -819,18 +999,37 @@ export class Combat {
         if (inp.heldFor('attack') >= HEAVY_HOLD) { this.beginCharge(); return; }
         wait = this.swingT >= Math.max(0.1, s.hitAt - 0.17);
       }
-      if (!wait) this.swingT += (dt / s.dur) * (this.swingHit ? 1 : this.windK);
-      pl.action = s.anim; pl.actionT = Math.min(1, this.swingT);
-      pl.actionSlow = light ? 0.25 : 0.1;
+      if (!wait && (!this.swingHit || !this.game.holdingImpact)) this.swingT += (dt / s.dur) * (this.swingHit ? 1 : this.windK);
+      const contact = !this.swingHit && this.swingT >= s.hitAt;
+      pl.action = s.anim;
+      pl.actionT = strokeTime(s, this.swingT, contact || (this.swingHit && this.game.holdingImpact));
+      if (!this.swingHit && this.target?.alive) {
+        const aim = this.target.center(_c);
+        pl.pose.strikePitch = strokePitch(s, aim.y - pl.pos.y, Math.hypot(aim.x - pl.pos.x, aim.z - pl.pos.z));
+      }
+      // A light cut plants the lead foot until contact. Let the feet turn
+      // back out under the recovery, including on a missed cut into a wall.
+      // The blade keeps its full recovery time and heavy blows stay committed.
+      pl.actionSlow = light ? .25 + .75 * smooth01((this.swingT - s.hitAt) * s.dur / .14) : .1;
       // the trail marks the cut itself, not the wind-up or the recovery
       if (!this.trailOn && this.swingT >= s.hitAt - 0.16 && this.swingT < s.hitAt + 0.1) { this.trailOn = true; this.startTrail(this.kind === 'spear' ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword', true); }
       else if (this.trailOn && this.swingT > s.hitAt + 0.2) { this.trailOn = false; this.trail?.stop(); }
       // a press at any point of a swing chains the next one
       if (press) { this.queued = true; this.buf = null; this.pressLive = held; this.ownPress = false; }
-      if (!this.swingHit && this.swingT >= s.hitAt) { this.swingHit = true; this.meleeHit(s); }
+      if (contact) {
+        // Locomotion posed the previous frame of the swing. At 30 Hz the point
+        // travels over a metre in this frame. Sample both sides of that sweep
+        // and hold on the actual contact pose without ticking the gait twice.
+        if (pl.weaponModel && pl.rig) {
+          if (this.trail?.active) this.trail.feed(pl.weaponModel.base.getWorldPosition(_v), pl.weaponModel.tip.getWorldPosition(_v2), pl.pos);
+          pl.pose.action = pl.action; pl.pose.actionT = pl.actionT;
+          pl.rig.update(0, pl.pose);
+        }
+        this.swingHit = true; this.meleeHit(s);
+      }
       // cancel window into the next swing
       if (this.swingT >= (this.queued ? s.cancel ?? 0.78 : 1)) {
-        this.swing = null; this.trail?.stop(); this.trailOn = false; pl.action = null;
+        this.swing = null; this.trail?.stop(); this.trailOn = false; pl.action = null; pl.pose.strikePitch = 0;
         this.comboT = 0.55;
         if (!light) this.combo = 0;
         if (this.queued) { this.queued = false; this.startSwing(set.light[this.combo % 3]); }
@@ -857,7 +1056,8 @@ export class Combat {
     if (t && g.cameraRig.inView(t.pos)) {
       const dx = t.pos.x - pl.pos.x, dz = t.pos.z - pl.pos.z, d = Math.hypot(dx, dz) - t.radius;
       yaw = Math.atan2(dx, dz);
-      step = clamp(d - (s.burst ? s.range - 0.4 : s.range - 1.3), 0, Math.max(LUNGE_MAX, s.step));
+      const gap = stroke(s)?.gap ?? (s.burst ? s.range - 0.4 : s.range - 1.3);
+      step = clamp(d - gap, 0, Math.max(LUNGE_MAX, s.step));
       pl.yaw = yaw;
     } else if (pl.moveHeading !== null) pl.yaw = yaw;
     // the slide normally takes 85% of the wind-up; a longer one stretches the wind-up so the hit waits for arrival
@@ -875,7 +1075,7 @@ export class Combat {
     const g = this.game, pl = g.player, set = this.melee;
     const n = (this.combo + 2) % 3;
     const c = n === 1 ? set.sweep : n === 2 ? set.breaker : set.heavy;
-    this.swing = null; this.trail?.stop(); this.trailOn = false; this.queued = false; pl.lungeT = 0;
+    this.swing = null; this.trail?.stop(); this.trailOn = false; this.queued = false; pl.lungeT = 0; pl.pose.strikePitch = 0;
     this.charging = c; this.chargeT = 0; this.chargeLv = 0; this.chargeRel = false; this.ownPress = false;
     pl.action = c.anim; pl.actionT = 0; pl.sinceCombat = 0;
     this.ensureTarget(c.range + 6);
@@ -905,19 +1105,22 @@ export class Combat {
     const range = s.range + (s.line ? lv * 0.8 : 0);
     const sy = Math.sin(pl.yaw), cy = Math.cos(pl.yaw), px = pl.pos.x, py = pl.pos.y, pz = pl.pos.z;
     const bx = px + sy * s.range, bz = pz + cy * s.range;
+    const hook=s===this.melee.sweep && g.state.weaponTraits().includes('hooked');
+    if (hook) this.pulled.clear();
     let n = 0;
+    const contact:Contact = {selected:this.target,hit:null,crit:false};
     for (const h of [...this.candidates()]) {
       const dx = h.pos.x - px, dz = h.pos.z - pz, d = Math.hypot(dx, dz);
-      if (Math.abs(h.pos.y - py) > 2.6 + h.height * 0.5) continue;
+      if (Math.abs(h.pos.y - py) > 2.6 + h.height * 0.5 || this.covered(h)) continue;
       if (s.burst) { if (Math.hypot(h.pos.x - bx, h.pos.z - bz) > s.burst + h.radius) continue; }
       else if (s.line) { const along = dx * sy + dz * cy; if (along < -0.6 || along - h.radius > range || Math.abs(dx * cy - dz * sy) > s.line + h.radius) continue; }
       else {
         if (d - h.radius > range) continue;
         if (d > h.radius + 0.6 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) > s.arc + Math.atan2(h.radius, d)) continue;
       }
-      this.strikeTarget(h, mult, { heavy: s.heavy, knock: s.knock, source: 'melee', quiet: n > 0, poise, crit: s.crit || undefined, stun: s.stun, breaker: s === this.melee.breaker || undefined, move: this.moveOf(s) });
-      n++;
+      if (this.strikeTarget(h, mult, { heavy: s.heavy, knock: s.knock, source: 'melee', contact, poise, crit: s.crit || undefined, stun: s.stun, breaker: s === this.melee.breaker || undefined, move: this.moveOf(s) }) > 0) n++;
     }
+    if (contact.hit) this.contactPulse(contact.hit,contact.crit,'melee',s.heavy);
     if (n > 0) g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 5 + n);
     if (s.burst) {
       _v.set(bx, py + 0.1, bz);
@@ -926,7 +1129,7 @@ export class Combat {
     } else if (s.line) {
       _v.set(px + sy * 0.6, py + 1.15, pz + cy * 0.6); _v2.set(px + sy * range, py + 1.15, pz + cy * range);
       g.fx.beam(_v, _v2, col, 0.34 + 0.14 * lv, 0.24, 0, 4.5, RB.SPEAR); g.fx.play('sk.airring', _v2, undefined, col, 0.7 + 0.25 * lv);
-    } else if (s.arc > 2) g.fx.play(this.kind === 'spear' ? 'sk.sweep' : 'sk.whirl', pl.pos, pl.forward(_v), col, 0.8, range);
+    } else if (s.arc > 2) g.fx.play(hook ? 'sk.hook' : this.kind === 'spear' ? 'sk.sweep' : 'sk.whirl', pl.pos, pl.forward(_v), col, 0.8, range);
     if (s.heavy) { pl.forward(_v).multiplyScalar(1.6).add(pl.pos); _v.y += 0.1; g.fx.dust(_v, 5, 1.1); if (n === 0) g.cameraRig.shake(0.08); }
     if (s.holdAt !== undefined && s.from === undefined) {
       // a released charge is felt whether or not it connects; a full one whites out for a frame when it does
@@ -1114,9 +1317,10 @@ export class Combat {
       return;
     }
     if (!hits.length && wh) g.fx.surfaceHit(_v2, wh.normal);
+    let struck=false;
     for (let i = 0; i < hits.length && i < max; i++) {
       const crit = o.crit || (o.steady && i === 0 && Math.random() < 0.5) ? true : undefined;
-      this.strikeTarget(hits[i].h, mult * (o.rail ? 1 : RIFLE.falloff[i]), { heavy: true, knock: o.knock ?? (oc ? 12 : 6), source: o.rail ? 'skill' : 'rifle', crit, stun: o.stun ?? (oc ? 2 : 0), poise: o.poise, quiet: i > 0 });
+      if (this.strikeTarget(hits[i].h, mult * (o.rail ? 1 : RIFLE.falloff[i]), { heavy: true, knock: o.knock ?? (oc ? 12 : 6), source: o.rail ? 'skill' : 'rifle', crit, stun: o.stun ?? (oc ? 2 : 0), poise: o.poise, quiet: struck }) > 0) struck=true;
     }
   }
 
@@ -1127,6 +1331,7 @@ export class Combat {
     if (!st.removeItem('kit', 1)) { g.hud.toast('No repair kits', 'warn'); g.sfx('ui_deny'); return; }
     const tier = st.up('kitcap');
     const amt = Math.round(st.maxHp * (0.45 + 0.08 * tier));
+    const hpBefore = st.d.hp;
     st.d.hp = Math.min(st.maxHp, st.d.hp + amt);
     this.potionCd = 12 * (1 - 0.1 * tier);
     g.fx.heal(g.player.pos); g.sfx('potion');
@@ -1139,7 +1344,7 @@ export class Combat {
         this.strikeTarget(m, 0.3, { source: 'skill', knock: 9, poise: 0.25 * m.staggerCap / Math.max(1, st.attackPower * 0.3), quiet: true });
       }
     }
-    g.hud.damage({ x: g.player.pos.x, y: g.player.pos.y + 2, z: g.player.pos.z }, '+' + amt, 'heal');
+    g.hud.damage({ x: g.player.pos.x, y: g.player.pos.y + 2, z: g.player.pos.z }, '+' + Math.round(st.d.hp - hpBefore), 'heal');
     if (!this.busy) { g.player.action = 'drink'; g.player.actionT = 0; this.actDur = 0.7; }
   }
 
@@ -1310,11 +1515,15 @@ export class Combat {
     const sy = Math.sin(this.dashYaw), cy = Math.cos(this.dashYaw);
     const len = Math.hypot(pl.pos.x - this.dashFrom.x, pl.pos.z - this.dashFrom.z) + 1.5;
     let n = 0;
+    const contact:Contact = {selected:this.target,hit:null,crit:false};
     for (const h of [...this.candidates()]) {
       const dx = h.pos.x - this.dashFrom.x, dz = h.pos.z - this.dashFrom.z;
       const along = dx * sy + dz * cy, side = Math.abs(dx * cy - dz * sy);
-      if (along > -1 && along < len && side < 1.8 + h.radius && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5) { this.strikeTarget(h, mult, { heavy: true, source: 'skill', quiet: n > 0, ...o }); n++; }
+      if (along > -1 && along < len && side < 1.8 + h.radius && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5) {
+        if (this.strikeTarget(h, mult, { heavy: true, source: 'skill', contact, ...o }) > 0) n++;
+      }
     }
+    if(contact.hit) this.contactPulse(contact.hit,contact.crit,'skill',true);
     _v.copy(this.dashFrom); _v.y += 1; _v2.copy(pl.pos); _v2.y += 1;
     g.fx.play('sk.dash', this.dashFrom, _v.set(sy, 0, cy), g.state.weapon.color, this.kind === 'spear' ? 2 : 1, len - 1.5);
     return n;
@@ -1345,9 +1554,10 @@ export class Combat {
     pl.actionT = Math.min(1, t);
     switch (this.skill) {
       case 'whirlwind':
+        if (pl.weaponModel) whirlwind(g.fx, pl.pos, pl.weaponModel.tip.getWorldPosition(_v), t, col, 4.4);
         for (const x of [0.25, 0.47, 0.69]) if (crossed(x)) {
           this.aoe(pl.pos.x, pl.pos.y, pl.pos.z, 4.4, 0.95, { knock: 3, source: 'skill', heavy: x > 0.6 });
-          g.fx.play('sk.whirl', pl.pos, undefined, col, 1, 4.4); g.sfx('swing_sword', { pitch: 1 + x * 0.3 });
+          g.fx.play('sk.whirl.hit', pl.pos, undefined, col, 1, 4.4); g.sfx('swing_sword', { pitch: 1 + x * 0.3 });
         }
         break;
       case 'dash_strike':
@@ -1355,14 +1565,16 @@ export class Combat {
         break;
       case 'rising_cut':
         if (crossed(0.38)) {
-          let n = 0;
+          const contact:Contact = {selected:this.target,hit:null,crit:false};
           for (const h of [...this.candidates()]) {
             const dx = h.pos.x - pl.pos.x, dz = h.pos.z - pl.pos.z, d = Math.hypot(dx, dz);
-            if (d - h.radius < 3.6 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 1.1 + Math.atan2(h.radius, d) && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5) { this.strikeTarget(h, 2.4, { heavy: true, knock: 3, source: 'skill', stun: 1.2, poise: 3, quiet: n > 0 }); n++; }
+            if (d - h.radius < 3.6 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 1.1 + Math.atan2(h.radius, d) && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5) {
+              this.strikeTarget(h, 2.4, { heavy: true, knock: 3, source: 'skill', stun: 1.2, poise: 3, contact });
+            }
           }
           pl.forward(_v).multiplyScalar(1.5).add(pl.pos); _v.y += 0.3;
           g.fx.play('sk.rise', _v, pl.forward(_d), col);
-          if (n) g.cameraRig.punch(-3);
+          if (contact.hit) { this.contactPulse(contact.hit,contact.crit,'skill',true); g.cameraRig.punch(-3); }
         }
         break;
       case 'arc_wave':
@@ -1384,12 +1596,19 @@ export class Combat {
         break;
       case 'sweep':
         if (crossed(0.42)) {
-          let n = 0;
+          const contact:Contact = {selected:this.target,hit:null,crit:false};
+          let cleared=false;
           for (const h of [...this.candidates()]) {
             const dx = h.pos.x - pl.pos.x, dz = h.pos.z - pl.pos.z, d = Math.hypot(dx, dz);
-            if (d - h.radius < 5.4 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 2.0 && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5) { this.strikeTarget(h, 1.9, { heavy: true, knock: 13, source: 'skill', quiet: n > 0 }); n++; }
+            if (d - h.radius < 5.4 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 2.0 && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5 && !this.covered(h)) {
+              const hookClear=this.pulled.has(h);
+              const hit=this.strikeTarget(h,1.9,{heavy:true,knock:hookClear ? 17 : 13,poise:hookClear ? 1.6 : 1,source:'skill',contact,hookClear});
+              if (hit>0 && hookClear) cleared=true;
+            }
           }
-          g.fx.play('sk.sweep', pl.pos, pl.forward(_d), col, 1, 5.4);
+          if(contact.hit) this.contactPulse(contact.hit,contact.crit,'skill',true);
+          this.pulled.clear();
+          g.fx.play('sk.sweep', pl.pos, pl.forward(_d), col, cleared ? 1.3 : 1, 5.4);
         }
         break;
       case 'impale':
@@ -1428,7 +1647,7 @@ export class Combat {
           let n = 0;
           for (const hh of hits) {
             if (!hh.h) break;
-            this.strikeTarget(hh.h, 3.1 * (hh.zone ? hh.zone.def.mult : 1), { heavy: true, knock: 9, source: 'skill', quiet: n > 0, at: hh.point, weak: hh.zone?.def.name, shot: true, poise: hh.zone ? 3 : 2 }); n++;
+            if (this.strikeTarget(hh.h, 3.1 * (hh.zone ? hh.zone.def.mult : 1), { heavy: true, knock: 9, source: 'skill', quiet: n > 0, at: hh.point, weak: hh.zone?.def.name, shot: true, poise: hh.zone ? 3 : 2 }) > 0) n++;
           }
           _v2.copy(hits[hits.length - 1].point);
           this.muzzlePos(_v); g.fx.play('sk.piercer', _v, _d.subVectors(_v2, _v).normalize(), col, 1, _v.distanceTo(_v2));
@@ -1442,7 +1661,9 @@ export class Combat {
             h.center(_c);
             const ox = _c.x - ox0, oy = _c.y - oy0, oz = _c.z - oz0, tt = ox * ax + oy * ay + oz * az;
             if (tt < 0 || tt > len) continue;
-            if (Math.hypot(ox - ax * tt, oz - az * tt) < h.radius + 0.6 && Math.abs(oy - ay * tt) < h.height * 0.6 + 0.5) { this.strikeTarget(h, 3.1, { heavy: true, knock: 9, source: 'skill', quiet: n > 0 }); n++; }
+            if (Math.hypot(ox - ax * tt, oz - az * tt) < h.radius + 0.6 && Math.abs(oy - ay * tt) < h.height * 0.6 + 0.5) {
+              if (this.strikeTarget(h, 3.1, { heavy: true, knock: 9, source: 'skill', quiet: n > 0 }) > 0) n++;
+            }
           }
           _v.set(ox0, oy0, oz0); _v2.set(ox0 + ax * len, oy0 + ay * len, oz0 + az * len);
           this.muzzlePos(_v); g.fx.play('sk.piercer', _v, _d.subVectors(_v2, _v).normalize(), col, 1, _v.distanceTo(_v2));
@@ -1740,6 +1961,7 @@ export class Combat {
   /** Reset transient state (teleports, cutscenes). */
   cancel() {
     const pl = this.game.player;
+    this.pulled.clear();
     this.clearAttack(); this.skill = null;
     this.buf = null; this.counterT = 0;
     this.shooter.reset();
@@ -1776,7 +1998,7 @@ export class Combat {
     else {
     // attack: the weapon in hand, what a hold does with it, and the hold itself as a 0..1 charge
     const atk: ActionSlot = { id: 'attack', icon: k === 'none' ? 'sword' : k, label: ATTACK_LABEL[k] ?? 'Strike', state: this.busy && !this.aiming ? 'active' : 'ready' };
-    if (this.charging) { atk.charge = clamp01(this.chargeT / CHARGE_LV[1]); atk.label = this.chargeLv === 2 ? 'Full' : 'Charge'; }
+    if (this.charging) { atk.charge = clamp01(this.chargeT / CHARGE_LV[1]); atk.label = this.charging===SPEAR.sweep && st.weapon.id==='rebar_pike' ? 'Hook' : this.chargeLv === 2 ? 'Full' : 'Charge'; }
     else if (this.drawing) atk.charge = this.draw;
     else if (this.aiming) atk.charge = clamp01(this.draw * RIFLE.steady / RIFLE.full);
     else if (this.counterT > 0) { atk.state = 'active'; atk.label = 'Counter'; }
@@ -1793,6 +2015,7 @@ export class Combat {
       if (!s) { if (i === 2 && lvl < SLOT3_LEVEL) out.push({ id, icon: 'lock', label: '', state: 'locked', unlock: SLOT3_LEVEL }); continue; }
       const cd = this.cds[s.id] ?? 0;
       const b: ActionSlot = { id, icon: s.icon, label: s.name, state: this.skill === s.id ? 'active' : cd > 0 ? 'cooldown' : e < s.energy ? 'noenergy' : 'ready' };
+      if(s.id==='sweep' && b.state==='ready' && this.hookOpen && !this.committed) b.state='active';
       // a skill in use glows; its sweep and number show once it is over
       if (cd > 0 && b.state !== 'active') { b.cd = s.cd > 0 ? clamp01(cd / s.cd) : 0; if (s.cd >= 2) b.cdSec = cd; }
       out.push(b);

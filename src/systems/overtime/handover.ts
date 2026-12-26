@@ -1,3 +1,4 @@
+import { afterHours } from '../shift-progress';
 import * as THREE from 'three';
 import type { Game } from '../../game';
 import { GUIDE_IDLE, type Target } from '../guide';
@@ -37,10 +38,10 @@ export class HandOver {
     g.plateFns.push(() => this.plates());
   }
 
-  /** The Titan is down and Cratefall handed in (or never taken): the offers stand. */
+  /** Legacy activity access can precede the card. New prompts still wait for it. */
   offering() {
-    const g = this.game, q = g.state.d.quests.q_titan;
-    return g.state.flag('titan_dead') > 0 && (!q || q.state === 'done');
+    const st = this.game.state;
+    return afterHours(st) && !!st.flag('zone_card');
   }
   private open(): Array<(typeof STARTERS)[number]> { return this.offering() ? STARTERS.filter((s) => !this.game.state.flag(s.flag)) : []; }
   private where(s: (typeof STARTERS)[number]): THREE.Vector3[] {
@@ -81,7 +82,7 @@ export class HandOver {
       if ((this.downT += dt) > 1.5) {
         g.state.setFlag('ah_down'); g.state.touch();
         if (g.quests.tracked !== 'q_titan') g.quests.track('q_titan');
-        g.hud.banner('CRATE TITAN DOWN', `${g.npcName('quest3')} is waiting in Brasswick`, 'reward');
+        g.hud.banner('THE ROOF HOLDS', `${g.npcName('quest3')} is waiting in Brasswick`, 'reward');
         g.sfx('quest_progress');
       }
     } else this.downT = 0;
