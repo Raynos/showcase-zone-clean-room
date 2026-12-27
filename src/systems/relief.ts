@@ -30,6 +30,16 @@ export class Relief {
     return this.vented ? 0 : 1;
   }
 
+  /** Keep the current job on the bar when a short-lived stun, enrage
+   * or wound takes the mechanic chip. Each amber tick is a handoff. */
+  phaseLabel(phase: number) {
+    if (phase === 1) return this.left ? 'Phase 1 · Legs to 67%' : 'Phase 1 · Release the fist';
+    if (phase === 2) return this.right ? 'Phase 2 · Casing to 34%' : 'Phase 2 · Power the jack';
+    if (!this.recalled) return 'Phase 3 · Ring the bell';
+    if (!this.crewClear) return 'Phase 3 · Crew crossing';
+    return this.vented ? 'Phase 3 · Core exposed' : 'Phase 3 · Open the vent';
+  }
+
   instruction(phase: number) {
     if (phase === 1) return this.left ? 'Hit the Titan’s legs' : 'Dodge, then strike the fist';
     if (phase === 2) return this.right ? 'Strike the casing' : 'Strike or use the lit pylon';

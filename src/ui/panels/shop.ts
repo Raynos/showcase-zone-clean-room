@@ -131,7 +131,7 @@ export const shopPanel: PanelSpec = {
         }
         h += '</div>';
       } else if (tab === 'supplies') {
-        h += fieldWork(g) + '<div class="pn-sec">Supplies</div>';
+        h += (g.interior === 'arena' ? '' : fieldWork(g)) + '<div class="pn-sec">Supplies</div>';
         for (const s of SUPPLIES) {
           const d = ITEMS[s.id], max = limit(s), n = quantity(s);
           const unavailable = st.d.level < s.level ? `Level ${s.level}` :

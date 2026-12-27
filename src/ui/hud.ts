@@ -649,6 +649,8 @@ export class Hud {
     const cause = split < 0 ? 'Systems down' : sub.slice(0, split);
     this.downEl.querySelector('.d-k span')!.textContent = showLoss ? `${cause} · −${loss} HP` : cause;
     this.downEl.querySelector('.d-t')!.textContent = title;
+    if (this.game.interior === 'arena' && this.game.state.count('kit') < 3)
+      this.downEl.querySelector('.d-n')!.textContent = 'Full health at the lift. Buy kits at the bench.';
     this.downEl.querySelector('.d-s')!.textContent = split < 0 ? sub : sub.slice(split + 3);
     this.downRoad = null;
     if (report) {
@@ -1502,6 +1504,11 @@ export class Hud {
     this.bossFill.style.transform = s; this.bossLag.style.transform = s;
     // a boss with phases says which it is in, unless its own script already does (the Titan names its phases)
     const b = this.game.bossMob;
+    const load = b?.kind === 'titan' ? String(b.phase) : '';
+    if ((this.boss.dataset.load ?? '') !== load) {
+      if (load) this.boss.dataset.load = load;
+      else delete this.boss.dataset.load;
+    }
     if (b && b.def.boss && b.kind !== 'foreman' && !/phase/i.test(sub)) sub = `Phase ${b.phase} of 3 · ${sub}`;
     if (this.bossSub.textContent !== sub) { this.bossSub.textContent = sub; this.laneKick(); }
   }

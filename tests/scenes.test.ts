@@ -242,8 +242,41 @@ test('Warden cannot attack under the captions, begins the exam once, and never r
 test('the arena retains its live intro, payout clock and exit through holds at both ends', () => {
   const g = game, a = g.arena;
   g.interior = 'arena'; g.mobs.outdoor = false;
-  g.player.teleport(80, -180, -91, Math.PI);
-  a.reset(); a.startIntro(); tick();
+  a.reset();
+  const post = g.interact.list.find((p:any) => p.id === 'arena_supplies');
+  const st = g.state, n = st.count('kit'), paid = st.d.scrip, previous = g.panels.open;
+  const orders: unknown[] = [];
+  try {
+    g.panels.open = (panel:string,arg:unknown) => orders.push([panel,arg]);
+    if (n) st.removeItem('kit',n);
+    const cp = g.combat.checkpoint;
+    g.player.teleport(cp.x,cp.y,cp.z,cp.yaw);
+    assert.equal(post.enabled(),true,'empty on the landing');
+    post.onUse();
+    assert.deepEqual(orders,[['shop',{tab:'supplies',from:'vend_b6'}]]);
+    assert.equal(st.d.scrip,paid,'browsing is free');
+    assert.equal(st.count('kit'),0);
+    g.travelling = true;
+    post.onUse();
+    g.travelling = false;
+    g.player.dead = true;
+    post.onUse();
+    g.player.dead = false;
+    st.addItem('kit',4,true);
+    assert.equal(post.enabled(),false,'a stocked player can walk straight in');
+    g.player.teleport(post.pos.x+1.6,cp.y,cp.z,cp.yaw);
+    assert.equal(post.enabled(),true,'deliberate bench visit');
+    g.player.teleport(80, -180, -91, Math.PI);
+    post.onUse();
+    a.startIntro(); tick();
+    assert.equal(post.enabled(),false);
+    post.onUse();
+    assert.equal(orders.length,1);
+  } finally {
+    g.panels.open = previous;
+    st.removeItem('kit',st.count('kit'));
+    if (n) st.addItem('kit',n,true);
+  }
   assert.equal(g.hooks.storyScene(), 'titan');
   hold(); idle();
   assert.equal(a.stage, 'fight');
@@ -357,7 +390,8 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   pose(1);
   const braced = height('shoeR');
   a.plantT=2; pose(1); use('arena_grip');
-  a.plantT=0;
+  assert.equal(a.fistLeft,0,'the invitation disappears on the transfer frame');
+  assert.match(g.bossSub,/Legs to 67%/);
   pose(120);
   assert.equal(titan.phase,1);
   assert.ok(height('shoeR') < braced-6,'the locked left jack takes the ram out of service');
@@ -368,6 +402,7 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   floor(2,Math.ceil(titan.maxHp*.34));
   assert.ok(a.lit>=0);
   use('arena_pylon#'+a.lit);
+  assert.match(g.bossSub,/Casing to 34%/);
   pose(12);
   assert.ok(height('foreL') > 12,'the second hand waits for the jack to seat');
   pose(108);
@@ -379,7 +414,12 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   floor(3,1);
   use('arena_bell');
   assert.equal(prompt('arena_vent').enabled(),false);
-  a.relief.advance(6); use('arena_vent');
+  assert.match(g.bossSub,/Crew crossing/);
+  assert.equal(g.hooks.reliefRead().secs,6);
+  for(let i=0;i<61;i++) a.update(.1,.1);
+  assert.match(g.bossSub,/Open the vent/);
+  use('arena_vent');
+  assert.match(g.bossSub,/Core exposed/);
   const oldKills=g.state.d.kills.titan??0;
   hit(); tick(); a.updateDying(.05,3); tick();
   assert.equal(g.hooks.storyScene(),'release');

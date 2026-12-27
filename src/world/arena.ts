@@ -15,6 +15,7 @@ import { ductStart, ductEnd, furnaceFloor, furnaceSlot } from './titan-floor';
 import { stoneArch } from './west/millwork';
 import { TransferLift } from './transferlift';
 import { landingStores } from './titan-landing';
+import { OUTPOST_BY_ID } from '../data/outposts';
 import { SP } from '../gfx/fx';
 import { openHalo } from '../gfx/vfx/tells';
 import type { Telegraph } from '../gfx/fx';
@@ -55,7 +56,6 @@ const LOOKS: Record<number, Look> = {
   2: { fog: 0x2a2424, fogD: 0.0021, hemiSky: 0xb4c8e0, hemiGround: 0xa07a52, hemiI: 1.6, exposure: 1.05, light: 0xffc890, lightI: 3.7, lightDir: [1.21, 1, .81], lamp: 0xffa53a },
   3: { fog: 0x2a1820, fogD: 0.0026, hemiSky: 0xc8dcec, hemiGround: 0xb06048, hemiI: 2.5, exposure: 1.06, light: 0xff9c80, lightI: 3.0, lightDir: [1.21, 1, .81], lamp: 0xff4a2a },
 };
-const PHASE_SUB = ['', 'Phase 1 · Stacked', 'Phase 2 · Unpacked', 'Phase 3 · Core Exposed'];
 
 // ------------------------------------------------------------------------------------------------
 // Static shell
@@ -356,6 +356,21 @@ export class Arena implements System {
       this.group.add(mesh);
       this.door = { mesh, col: null, open: 1, want: true };
       this.entryLift = new TransferLift(g, this.group, X, Y + .30, Z + WR + 13.7, Math.PI, 1.20, 'Titan Works', 'SURFACE LANDING  ·  UP SERVICE', true, 1);
+      // The mounted locker draws from Last Light. Empty-handed arrivals
+      // can shop immediately. With supplies, walk up to the bench to trade.
+      const bench = new THREE.Vector3(X-4.2,Y+1.2,SPAWN_Z+.2);
+      const canRestock = () => {
+        const p = g.player;
+        if (g.interior!=='arena' || this.stage!=='wait' || this.restoringRelease || g.travelling ||
+            p.dead || !p.controllable || Math.abs(p.pos.y-Y)>2) return false;
+        const distance = Math.hypot(p.pos.x-bench.x,p.pos.z-bench.z);
+        return distance <= (g.state.count('kit') < 3 ? 4.85 : 2.85);
+      };
+      g.interact.add({ id:'arena_supplies', pos:bench, radius:4.85, icon:'kit', priority:-1,
+        label:()=>g.state.count('kit') ? 'Restock kits & bolts' : 'Out of kits · Restock',
+        enabled:canRestock,
+        onUse:()=>{ if (canRestock()) g.panels.open('shop',{tab:'supplies',from:OUTPOST_BY_ID.b6.vendor}); },
+      });
       g.interact.add({ id: 'arena_leave', pos: new THREE.Vector3(X, Y + 1, Z + WR + 14), radius: 3.2, icon: 'star', label: 'Leave the arena',
         enabled: () => g.interior === 'arena' && (this.stage === 'wait' || this.stage === 'done'), onUse: () => this.leave() });
     }
@@ -514,6 +529,10 @@ export class Arena implements System {
       if (this.stage !== 'fight' || !m || !m.alive || this.transT > 0) return null;
       const at = !r.left && this.plantT > 0 ? this.fist.pos : this.lit >= 0 ? this.pylons[this.lit].top :
         m.phase === 3 ? !r.recalled ? BELL : !r.vented ? VENT : undefined : undefined;
+      if (r.recalled && !r.crewClear) return {
+        at, answer:r.instruction(m.phase), kind:'timer', ic:'target', word:'Crew',
+        secs: Math.ceil((1-r.crewProgress)*6), frac: r.crewProgress,
+      };
       return { at, answer: r.instruction(m.phase), kind: at ? 'weak' : 'note', ic: 'target',
         word: m.phase === 1 ? (r.left ? 'Left locked' : 'Grip')
           : m.phase === 2 ? (r.right ? 'Right locked' : 'Jack')
@@ -688,6 +707,8 @@ export class Arena implements System {
     if (!m?.alive || this.stage !== 'fight' || this.transT > 0 || g.player.dead) return;
     if (action === 'fist' && this.plantT <= 0) return;
     if (!this.relief.release(m.phase,action)) return;
+    if (action === 'fist') this.endPlant();
+    g.bossSub = this.relief.phaseLabel(m.phase);
     const title = { fist:'Left jack locked', pylon:'Right jack locked', bell:'Crew recalled', vent:'Props holding' }[action];
     g.hud.banner(title.toUpperCase(), this.relief.instruction(m.phase), 'level');
     g.sfx(action === 'bell' ? 'quest_done' : 'gate_open', {pos: action === 'bell' ? BELL : m.pos});
@@ -842,7 +863,7 @@ export class Arena implements System {
     this.stage = 'fight'; this.holdSpawn = false; this.poseOv = null;
     m.targetable = true; m.state = 'chase'; m.stT = 0; m.aggro = true; (m as any).gcd = 1.8;
     g.player.controllable = true; g.player.invuln = 1.2;
-    g.musicOverride = 'boss'; g.bossSub = PHASE_SUB[1];
+    g.musicOverride = 'boss'; g.bossSub = this.relief.phaseLabel(1);
     g.state.setFlag('titan_seen');
     this.shieldT = 0;
   }
@@ -872,7 +893,7 @@ export class Arena implements System {
     // shove the player clear of the falling armour
     const dx = pl.pos.x - m.pos.x, dz = pl.pos.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
     if (d < 20) pl.knockback(dx / d, dz / d, 16, 5);
-    g.bossSub = PHASE_SUB[Math.min(3, p)];
+    g.bossSub = this.relief.phaseLabel(p);
     this.setLook(Math.min(3, p));
     g.combat.clearShots();
     if (p === 2) {
@@ -1234,7 +1255,12 @@ export class Arena implements System {
     this.entryLift.setOpen(this.entryLift.open + Math.max(-rdt, Math.min(rdt, entryReady - this.entryLift.open)));
     if (g.interior !== 'arena') { if (!g.travelling) this.shutdown(); return; }   // left by some other road (fast travel, dev teleport)
     this.t += rdt;
+    const crossing = this.relief.recalled && !this.relief.crewClear;
     this.relief.advance(dt);
+    if (this.stage==='fight' && this.titan) g.bossSub = this.relief.phaseLabel(this.titan.phase);
+    if (crossing && this.relief.crewClear && this.stage==='fight') {
+      g.sfx('lift_start', {pos:VENT,vol:.72,pitch:1.24});
+    }
     this.support.update(dt, this.t, this.relief, this.stage === 'fight' ? g.fx : undefined);
     this.exhaust.update(dt, this.vents.some(v => v.fire));
     if (g.renderer.quality.name !== 'low') {

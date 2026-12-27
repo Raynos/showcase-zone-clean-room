@@ -258,6 +258,15 @@ html[data-motion=reduced] .tm .mc[data-kind=weak] { animation: none; }
 .bossbar .bar { height: 9px; margin-top: 4px; border-radius: 4px; }
 .bossbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), #000a calc(33.333% - 1px) 33.333%); }
 .bossbar .bs { font-size: 9.5px; font-weight: 700; letter-spacing: .2em; color: var(--dim); margin-top: 4px; text-transform: uppercase; text-shadow: var(--tsh); }
+.bossbar[data-load] .bs { font-size: 11px; letter-spacing: .08em; color: #ffedc6; }
+.bossbar[data-load] .ticks { background: none; }
+.bossbar[data-load] .ticks::before, .bossbar[data-load] .ticks::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+  background: #261c19; box-shadow: 0 0 0 1px #1f1214b3;
+}
+.bossbar[data-load] .ticks::before { left: 67%; }
+.bossbar[data-load] .ticks::after { left: 34%; }
+.bossbar[data-load="1"] .ticks::before, .bossbar[data-load="2"] .ticks::after { background: #ffdb84; }
 .bossbar .tfx { justify-content: center; margin-top: 4px; }
 .bossbar .tfx:empty { display: none; }
 .hud[data-form=desktop] .bossbar .bn { font-size: 18px; } .hud[data-form=desktop] .bossbar .bar { height: 12px; }
