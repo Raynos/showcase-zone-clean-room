@@ -179,30 +179,34 @@
     const kinds0 = B.rangedKinds;
     B.rangedKinds = [...(kinds0 || []), m.kind];
     const p0 = prog(q, i), t0 = B.now();
+    // Observe only this attempt. Part 60 installs start after this file loads.
+    // Common jobs count complete robots. Elite jobs expose each step directly.
+    const combat = g.combat, strike = combat.strikeTarget;
+    let part = 0;
+    const observe = function (mob, mult, opts) {
+      const result = strike.call(this, mob, mult, opts);
+      const zone = opts?.weak;
+      if (mob === m && s.order.includes(zone) && part < s.order.length) {
+        part = zone === s.order[part] ? part + 1 : 0;
+      }
+      return result;
+    };
+    if (!s.elite) combat.strikeTarget = observe;
     try {
-      // the zone wanted next: an elite job counts along its order; a common job counts per robot
-      const zoneNow = () => { if (s.elite) return s.order[Math.min(s.order.length - 1, prog(q, i))]; const ord = B.weakAt && B.weakAt.m === m ? B.weakAt.k : 0; return s.order[ord]; };
-      B.weakAt = { m, k: 0 };
-      const hook = (mob, zone) => { if (mob === m && zone === s.order[B.weakAt.k]) B.weakAt.k = Math.min(s.order.length - 1, B.weakAt.k + 1); };
-      B._weakHook = hook;
       await B.fight({ focus: m, prefer: (o) => o === m, maxSec: 90, until: () => {
-        B.wantZone = { m, zone: zoneNow() };
+        const next = s.elite ? prog(q, i) : part;
+        B.wantZone = { m, zone: s.order[Math.min(next, s.order.length - 1)] };
         return prog(q, i) > p0 && (!s.elite || prog(q, i) >= q.objectives[i].n) || !m.alive;
       } });
-    } finally { B.rangedKinds = kinds0; B.wantZone = null; B._weakHook = null; }
+    } finally {
+      if (combat.strikeTarget === observe) combat.strikeTarget = strike;
+      B.rangedKinds = kinds0;
+      B.wantZone = null;
+    }
     if (prog(q, i) > p0) fieldNote(q, 'weak'); else B.note(`field: ${q.name} weak points not scored in ${Math.round(B.now() - t0)} s`);
     if (s.elite && prog(q, i) >= q.objectives[i].n && m.alive) { await B.fight({ focus: m, prefer: (o) => o === m, maxSec: 120 }); }
     await B.afterFight();
   };
-  // the weak-point hits we land (the game's own strike entry point, as the field runner hears them)
-  const hookWeak = () => {
-    const g = G(), cb = g.combat;
-    if (cb.__pbWeak) return;
-    cb.__pbWeak = true;
-    const orig = cb.strikeTarget.bind(cb);
-    cb.strikeTarget = (h, mult, o) => { const r = orig(h, mult, o); if (o && o.weak && B._weakHook) B._weakHook(h, o.weak); return r; };
-  };
-
   const fieldSequence = async (q, i, s) => {
     const g = G(), [lx, lz] = s.lamp;
     const r = await B.goTo(lx, lz, { r: 6, partialOk: 10, fight: true });
@@ -270,6 +274,4 @@
   // a field quest's XP on hand-in is 'quest' to the game: the report keeps it apart as 'field'
   const flow0 = B.questFlow;
   B.questFlow = async (kind, qid) => { B.turningField = kind === 'turnin' && /^b\d_/.test(qid); try { return await flow0(kind, qid); } finally { await B.rawTick(); B.turningField = false; } };
-  const start0 = B.start;
-  B.start = async (cfg) => { const r = await start0(cfg); try { hookWeak(); } catch (e) { B.note('field: weak hook ' + e.message); } return r; };
 })();
