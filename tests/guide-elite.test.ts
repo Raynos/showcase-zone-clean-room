@@ -69,11 +69,13 @@ test('guide handoffs for named machines and the Vault', async t => {
     const t = tick(.26);
     assert.equal(markerRange(p,t.goal,t.next,false),2);
     check(guard.pos);
+    assert.equal(nav.fighter,true,'Center stays with the quest fighter');
     guard.pos.x-=.75;
     check(guard.pos);
     guard.aggro=false; guard.state='return';
     tick(.26);
     check(camp.def);
+    assert.equal(nav.fighter,false,'the marker is back at the post');
     guard.aggro=true; guard.state='chase';
     tick(.26); check(guard.pos);
     pin(g,{x:x-9,z,label:'My pin'});

@@ -149,6 +149,7 @@ export class Combat {
   /** A tap or cycle is explicit. Automatic threat selection and the
    * brood counter may guide an unchosen swing, never replace a pick. */
   private chosen: Hittable | null = null;
+  get targetChosen() { return this.chosen !== null && this.chosen === this.target; }
   /** extra things that can be hit (dummies, switches, crates) besides mobs */
   extras: Hittable[] = [];
   private shots: Shot[] = [];

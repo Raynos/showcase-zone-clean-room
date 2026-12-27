@@ -1592,6 +1592,8 @@ export class Mobs {
   /** an instanced fight holds the player this frame (from `instanced`, or any interior) */
   sealed = false;
   inCombat = 0;
+  /** All active pursuers belong to ordinary outdoor camps. */
+  campOnly = false;
   /** robots fighting the player last frame: a lone robot does not bother flanking */
   packSize = 0;
   /** seconds the player has stood (nearly) still while robots are on them */
@@ -1844,16 +1846,19 @@ export class Mobs {
       q.t -= dt;
       if (q.t <= 0) { this.pending.splice(i, 1); if (!q.owner || q.owner.alive) q.fn(); }
     }
-    let combat = 0;
+    let combat = 0, campOnly = true;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const m = this.list[i];
       const d = Math.hypot(m.pos.x - p.x, m.pos.z - p.z);
       if (d > 95 && !m.isBoss && m.state !== 'dead') { m.rig.root.visible = false; continue; }
       m.rig.root.visible = true;
       m.update(dt);
-      if (m.alive && m.aggro && m.state !== 'return') combat++;
+      if (m.alive && m.aggro && m.state !== 'return') {
+        combat++;
+        if (!m.camp || m.elite || m.summoner || m.isBoss || m.floor !== null) campOnly = false;
+      }
     }
-    this.inCombat = combat; this.packSize = combat;
+    this.inCombat = combat; this.packSize = combat; this.campOnly = combat > 0 && campOnly;
     this.playerStill = combat > 0 && !pl.dead && Math.hypot(pl.vel.x, pl.vel.z) < 1 && !pl.rolling ? this.playerStill + dt : 0;
     this.arrows.update();
     (this.finishers ??= new Finishers(g)).update(dt);

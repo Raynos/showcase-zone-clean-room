@@ -123,7 +123,8 @@ export class ViewSystem {
   recenter() {
     const g=this.game, p=g.player, rig=g.cameraRig, c=g.combat;
     if (g.paused || g.input.uiCapture || !p.controllable || p.dead || rig.cine || c.aiming || c.shooter.ads) return;
-    const t=c.stance==='shooter' ? c.skiddingRam : g.mobs.inCombat ? c.target : null;
+    const next = routeLook(g);
+    const t=c.stance==='shooter' ? c.skiddingRam : !next && g.mobs.inCombat ? c.target : null;
     const at=t?.alive && t.targetable ? t.center(new THREE.Vector3()) : null;
     const origin=p.pos.clone(); origin.y+=rig.fp ? 1.52 : 1;
     const still=g.state.d.settings.reduceMotion || (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -140,7 +141,6 @@ export class ViewSystem {
         origin.z += p.vel.z * lead;
       }
     }
-    const next = !at && routeLook(g);
     if (next) {
       // Take one bearing only. Subsequent stick or mouse input is manual.
       const y = next.y === undefined ? g.terrain.h(next.x, next.z) + 1.25 : next.y - .95;

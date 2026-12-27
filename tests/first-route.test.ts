@@ -72,3 +72,33 @@ test('Route faces the walking turn and yields to encounters, aiming, activities 
   Object.assign(g.player.pos,next);
   assert.equal(routeLook(g),null);
 });
+
+test('travel and deliberate release can keep the road through a passing pack', () => {
+  const g=game(), nav=navigation(g), next={x:26,z:4,label:'Tally'};
+  nav.trail={goal:next,next,distance:59,points:[],rise:0,blocked:''};
+  Object.assign(g.mobs,{inCombat:3,campOnly:true});
+  Object.assign(g.combat,{stance:'melee',target:{alive:true},inCombat:true});
+  const engage={travelling:false,disengaged:false};
+  Object.assign(g,{engage});
+  assert.equal(routeLook(g),null,'idle in range faces the opponent');
+  engage.travelling=true;
+  assert.equal(routeLook(g),next,'held walk through a passing pack');
+  for (const key of ['busy','targetChosen','counterFraction','aiming']) {
+    Reflect.set(g.combat,key,true);
+    assert.equal(routeLook(g),null,key);
+    Reflect.set(g.combat,key,false);
+  }
+  g.mobs.campOnly=false;
+  assert.equal(routeLook(g),null,'named or event threat present');
+  g.mobs.campOnly=true;
+  nav.fighter=true;
+  assert.equal(routeLook(g),null,'the machine is the objective');
+  nav.fighter=false;
+  engage.travelling=false;
+  assert.equal(routeLook(g),null);
+  engage.disengaged=true;
+  g.combat.target=null;
+  assert.equal(routeLook(g),next,'released the target while stationary');
+  g.combat.stance='shooter';
+  assert.equal(routeLook(g),null,'keep the sights manual');
+});

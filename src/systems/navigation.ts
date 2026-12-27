@@ -77,6 +77,8 @@ export interface Trail {
 }
 interface Nav {
   trail: Trail | null;
+  /** The live objective is the actual machine in front of us. */
+  fighter?: boolean;
   pin: Destination | null;
   refresh?: () => void;
   /** Reveal the walking line. True only for a clear stride on the requested bearing. */
@@ -94,12 +96,19 @@ export function navigation(game: Game): Nav {
  * as the last threat is gone. Combat.inCombat also covers four seconds
  * after taking damage, when Center would turn back toward a dead foe. */
 export function routeLook(g: Game) {
-  const { trail: route, pin } = navigation(g);
+  const { trail: route, pin, fighter } = navigation(g);
   if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly || g.hud?.drillAction ||
       g.interior || g.travelling || g.activeCourse || g.cameraRig.cine ||
       g.player.mode || g.player.dead || g.player.rolling || !g.player.controllable ||
-      g.mobs.inCombat || g.bossMob?.alive || g.mobs.finishers?.offer || g.mobs.finishers?.target ||
+      g.bossMob?.alive || g.mobs.finishers?.offer || g.mobs.finishers?.target ||
       g.combat.aiming || g.combat.shooter.ads || g.combat.skiddingRam) return null;
+  if (g.mobs.inCombat) {
+    // Passing a camp already suspends the combat camera. A Route press
+    // should not call the incidental auto-target back onto the screen.
+    const c = g.combat;
+    if (!g.mobs.campOnly || fighter || c.stance !== 'melee' || c.targetChosen ||
+        c.busy || c.counterFraction || !(g.engage.travelling || g.engage.disengaged)) return null;
+  }
   const p = g.player.pos, t = route.next;
   return Math.hypot(t.x - p.x, t.z - p.z) > 2.2 ? t : null;
 }

@@ -336,6 +336,7 @@ export class Guide implements System {
     const goal = this.goal, live = this.nearbyFighter();
     const changed = this.liveId !== live?.id;
     this.liveId = live?.id;
+    navigation(g).fighter = !!live;
     if (goal && this.post) {
       const at = live?.pos ?? this.post.def;
       if (!refresh && !changed && goal.x === at.x && goal.z === at.z) return;
@@ -377,7 +378,7 @@ export class Guide implements System {
     // The health and skill displays linger briefly after a fight. A
     // tracked road can use its full world marker again during that time.
     const road = routeLook(g);
-    const fight = g.hud.inFight && !dungeon && !road;
+    const fight = g.hud.inFight && !dungeon && (!road || g.mobs.inCombat > 0);
     this.mark.classList.toggle('speaker', speaker);
     if (!goal || !t || t.mapOnly || this.mark.hidden || prompt || (!plate && !goal.aim && this.liveId === undefined && d < 1.7) ||
         !g.started || g.cameraRig.cine || g.panels?.isOpen || g.player.dead || (speaker && g.hud.hasPlate(plate))) {
