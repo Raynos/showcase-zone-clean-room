@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bountiesOpen } from '../systems/intro';
 import { navigation } from '../systems/navigation';
+import { TargetHold } from './target-hold';
 import { reservePlate } from './nameplates';
 import { reserveFloat } from './floats';
 import { levelStamp, threat } from './threat';
@@ -13,7 +14,8 @@ import { OVERDRIVE_LEVEL, SLOT3_LEVEL, WEAPONS } from '../data/weapons';
 import { BLAST_WALL } from '../world/layout';
 import { toggleView } from '../systems/view';
 import { icon } from './icons';
-import { ARRIVAL_NOTICE, CTX_SEAT, formFor, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
+import { ARRIVAL_NOTICE, CTX_SEAT, formFor, landscapeSeat, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
+import { steerTouch } from './touch-controls';
 import { Notices, type MomentOpts, type TipOpts } from './notices';
 import { readMech } from './mechRead';
 import { broodFrame, finishResult } from './encounter';
@@ -23,6 +25,7 @@ import { QuickWheel, type QuickItem } from './quick';
 import './style.css';
 import './foundry.css';
 import './encounter.css';
+import './touch-controls.css';
 
 const _v = new THREE.Vector3();
 export const el = (tag: string, cls = '', html = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -134,9 +137,15 @@ export class Hud {
   private logEl!: HTMLElement; private xpFill!: HTMLElement; private xpText!: HTMLElement;
   private stick!: HTMLElement; private stickNub!: HTMLElement;
   private ibtn!: HTMLElement; private ibtnLabel!: HTMLElement; private ibtnIcon!: HTMLElement;
+  private cancelPrompt!: () => void;
   private result!: HTMLElement;
   private brood: Mob | null = null;
   private pinned: Mob | null = null;
+  private readonly targetHold: TargetHold;
+  private centerButton!: HTMLElement;
+  private lostTarget: object | null = null;
+  private lostTime = 0;
+  get needsCenter() { return this.lostTime >= .8; }
   private reticleState: TargetState | null = null;
   private guideMark: HTMLElement | null = null;
   private localThreat = false;
@@ -226,7 +235,9 @@ export class Hud {
       else if (k === 'deny') g.sfx('ui_deny', { vol: 0.4 });
     };
     this.notices = new Notices(game, this);
+    this.targetHold = new TargetHold(game);
     this.build();
+    window.addEventListener('blur', () => this.releaseAll());
     this.resize();
     // a rotation re-lays the HUD at once (the resize event can trail it on some browsers)
     matchMedia('(orientation: portrait)').addEventListener?.('change', () => this.resize());
@@ -269,7 +280,10 @@ export class Hud {
     const sig = L.id + '|' + this.w + 'x' + this.h + (this.mirror ? 'L' : 'R') + (touch ? 't' : 'm');
     if (!force && sig === this.layoutSig) return;
     this.layoutSig = sig;
-    if (this.layout && this.layout.id !== L.id) this.releaseAll();
+    this.keepAt = -Infinity;
+    // A weapon swap changes the buttons but leaves the movement thumb
+    // in the same lane. Keep its heading even if it is perfectly still.
+    if (this.layout && this.layout.id !== L.id) this.releaseAll(this.layout.form === form);
     this.layout = L;
     const sc = L.scale(this.w, this.h); this.kUi = sc.ui; this.kActs = sc.acts;
     // The compact layout can be driven by a keyboard. Keep its interaction
@@ -297,15 +311,17 @@ export class Hud {
     this.actsSig = ''; this.freshSig = ''; this.laneT = 0; this.layoutActs();
     const st = L.stick;
     if (st) {
-      // Leave the orbit arc (195 + 25) clear in every portrait stance.
+      // Leave the widest arc (188 + 26) clear in every portrait stance.
       // Only the idle ring contracts. A drag retains its full travel.
-      const lane = form === 'portrait' ? this.w - this.safe.l - this.safe.r - 220*this.kActs : Infinity;
-      this.stickRest.scale = clamp((lane-6)/124,.8,1);
+      const lane = form === 'portrait' ? this.w - this.safe.l - this.safe.r - 214*this.kActs : Infinity;
+      const flank = this.w * .3 - (this.mirror ? this.safe.r : this.safe.l);
+      this.stickRest.scale = form === 'portrait' ? clamp((lane-6)/124,.8,1)
+        : clamp((flank - st.x*this.kActs)/62, .8, 1);
       const radius = 62*this.stickRest.scale;
       const x = clamp(st.x*this.kActs, radius, Math.max(radius, lane-radius-3));
       this.stickRest.x = this.mirror ? this.w - this.safe.r - x : this.safe.l + x;
       const compact = form === 'landscape' && this.h - this.safe.b - this.safe.t < 316;
-      this.stickRest.y = this.h - this.safe.b - (compact ? 80 : st.y) * this.kActs;
+      this.stickRest.y = this.h - this.safe.b - (compact ? 74 : st.y) * this.kActs;
     }
     g.input.stickZone = st ? { x: st.zx, y: st.zy } : null;
     this.lastLayoutMs = performance.now() - t0;
@@ -337,9 +353,13 @@ export class Hud {
     s.dataset.h = h; s.dataset.v = v;
     st.left = st.right = st.top = st.bottom = st.width = '';
     const SW = '(100% - var(--sal) - var(--sar))', SH = '(100% - var(--sat) - var(--sab))';
-    const closeFocus = id === 'focus' && this.layout.form === 'landscape' &&
-      this.w * .3 - (this.mirror ? this.safe.l : this.safe.r) < 188*this.kActs;
-    const x = (closeFocus ? 19 : p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1);
+    const x = (p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1);
+    if (id === 'prompt' && this.layout.form === 'landscape') {
+      // Long instructions must end before the stick's outer rim, plus
+      // space for the thumb. The slot itself is scaled around its edge.
+      const width = (this.w - this.safe.l - this.safe.r - x - 62) / k - (this.layout.stick!.x + 12);
+      s.style.setProperty('--prompt-room', width + 'px');
+    }
     // In a short browser viewport keep Talk below the character's head
     // and crosshair, leaving the line above health clear for feedback.
     const cap = this.layout.form === 'landscape' && (id === 'caption' || id === 'prompt')
@@ -363,7 +383,7 @@ export class Hud {
     st.transform = `translate(${h === 'c' ? '-50%' : '0'}, ${v === 'm' ? '-50%' : '0'}) scale(${k.toFixed(3)})`;
   }
   /** Let go of every held HUD button and the stick (a layout change moves them out from under the fingers). */
-  releaseAll() {
+  releaseAll(keepMovement = false) {
     const inp = this.game.input;
     for (const a of Object.values(this.acts)) {
       if (a.ptr === -1) continue;
@@ -374,8 +394,10 @@ export class Hud {
       try { a.root.releasePointerCapture(pid); } catch { /* ignore */ }
       inp.release(a.btn);
     }
-    if (this.ibtn?.classList.contains('down')) { this.ibtn.classList.remove('down'); inp.release('interact'); }
-    inp.cancelTouches();
+    this.cancelPrompt();
+    this.targetHold.cancel();
+    this.wheel.close();
+    if (!keepMovement) inp.cancelTouches();
   }
 
   private build() {
@@ -419,9 +441,12 @@ export class Hud {
     window.addEventListener('pointerdown', (e) => { if (this.trayOpen && !(e.target as Element | null)?.closest?.('.s-menu')) this.setTray(false); }, true);
     S.menu.append(this.hub, this.tray);
     S.micro.appendChild(this.micro);
-    const focus = el('button', 'hbtn m-focus', icon('recenter', 22, 1.8));
+    const focus = this.centerButton = el('button', 'hbtn m-focus', icon('recenter', 22, 1.8) + '<span class="act-word">Center</span>');
     focus.setAttribute('aria-label', 'Recenter camera');
-    const recenter = () => { g.view.recenter(); g.haptic(8); };
+    const recenter = () => {
+      g.view.recenter();
+      focus.classList.remove('resetting'); void focus.offsetWidth; focus.classList.add('resetting');
+    };
     focus.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); recenter(); });
     focus.addEventListener('click', e => { if (!e.detail) recenter(); });
     S.focus.appendChild(focus);
@@ -436,31 +461,8 @@ export class Hud {
     S.boss.appendChild(this.boss);
     this.bossName = this.boss.querySelector('.bn')!; this.bossFill = this.boss.querySelector('.fill')!; this.bossLag = this.boss.querySelector('.lag')!; this.bossSub = this.boss.querySelector('.bs')!;
     this.bStg = this.boss.querySelector('.stg i')!; this.bFx = this.boss.querySelector('.tfx')!;
-    // the frame at the top is the target control: tap for the next target, hold to let go. A robot with a signature
-    // mechanic answers a hold with its introduction first (the line the lane showed when the fight began); keep holding
-    // and it lets go as any other does.
-    for (const tf of [this.tframe, this.boss]) {
-      let hold = 0, ptr = -1, told = false;
-      const letGo = () => { hold = 0; if (ptr === -1) return; g.engage.clearTarget(); g.sfx('ui_click', { vol: 0.7, pitch: 0.75 }); g.haptic(20); };
-      tf.addEventListener('pointerdown', (e) => {
-        e.stopPropagation(); e.preventDefault();
-        if (ptr !== -1) return;
-        ptr = e.pointerId; told = false; tf.classList.add('down'); g.haptic(8);
-        hold = window.setTimeout(() => {
-          hold = 0; if (ptr === -1) return;
-          const m = tf === this.boss ? g.bossMob : this.pinned ?? g.combat.target, hint = m && 'mech' in m ? (m as Mob).mech?.hint : '';
-          if (!m || !hint) { letGo(); return; }
-          told = true; this.toast(m.name, 'warn', hint); g.haptic(12);
-          hold = window.setTimeout(letGo, 750);
-        }, 450);
-      });
-      const up = (e: PointerEvent) => {
-        if (e.pointerId !== ptr) return;
-        ptr = -1; tf.classList.remove('down');
-        if (hold) { clearTimeout(hold); hold = 0; if (e.type === 'pointerup' && !told) { g.sfx('ui_click', { vol: 0.5 }); g.input.press('target'); g.input.release('target'); } }
-      };
-      tf.addEventListener('pointerup', up); tf.addEventListener('pointercancel', up);
-    }
+    this.targetHold.bind(this.tframe, () => this.pinned ?? g.combat.target);
+    this.targetHold.bind(this.boss, () => g.bossMob);
 
     // minimap: opens the map. The zone shows when it changes; a desktop keeps it, with the clock.
     const mm = el('div', 'mini', `<canvas width="208" height="208"></canvas><div class="north">N</div><div class="zinfo"><span class="zone"></span><span class="clock"></span></div>`);
@@ -493,12 +495,20 @@ export class Hud {
     this.ibtnLabel = this.ibtn.querySelector('.il')!; this.ibtnIcon = this.ibtn.querySelector('.ii')!;
     // On a phone the prompt has the context seat's turn while it shows, so it does what the seat does: a tap (on
     // release) is its own action, a hold opens the quick wheel. A mouse presses it at once.
-    let ihold = 0, iwheel = false, iptr = -1;
+    let ihold = 0, iwheel = false, iptr: number | null = null, interaction: string | undefined;
+    this.cancelPrompt = () => {
+      if (iptr === null) return;
+      const pid = iptr;
+      iptr = null; iwheel = false;
+      clearTimeout(ihold); ihold = 0;
+      this.ibtn.classList.remove('down');
+      try { this.ibtn.releasePointerCapture(pid); } catch { /* already gone */ }
+      g.input.release('interact');
+    };
     this.ibtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); e.preventDefault();
-      // (releaseAll takes 'down' off on a change of layout: a new press is then welcome)
-      if (iptr !== -1 && this.ibtn.classList.contains('down')) return;
-      clearTimeout(ihold); ihold = 0;
+      if (iptr !== null) return;
+      interaction = g.interact.current?.id;
       iptr = e.pointerId; this.ibtn.classList.add('down');
       try { this.ibtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       iwheel = false;
@@ -507,17 +517,19 @@ export class Hud {
       if (this.layout.form === 'desktop' || (g.interact.current?.id === 'finisher' && g.mobs.finishers?.offer)) {
         g.sfx('ui_click', {vol:.5}); g.input.press('interact'); return;
       }
-      ihold = window.setTimeout(() => { ihold = 0; if (iptr !== -1) { iwheel = true; this.openWheel(this.ibtn); } }, 300);
+      ihold = window.setTimeout(() => { ihold = 0; iwheel = true; this.openWheel(this.ibtn, e); }, 300);
     });
     this.ibtn.addEventListener('pointermove', (e) => { if (e.pointerId === iptr && iwheel) this.wheel.move(e.clientX, e.clientY); });
     const iup = (e: PointerEvent) => {
       if (e.pointerId !== iptr) return;
-      iptr = -1; this.ibtn.classList.remove('down');
-      if (ihold) { clearTimeout(ihold); ihold = 0; if (e.type === 'pointerup') { g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); g.input.release('interact'); } return; }
-      if (iwheel) { iwheel = false; this.wheel.release(); return; }
-      g.input.release('interact');
+      const tap = ihold && e.type === 'pointerup' && interaction === g.interact.current?.id;
+      const wheel = iwheel;
+      this.cancelPrompt();
+      if (tap) { g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); g.input.release('interact'); }
+      if (wheel) this.wheel.endHold(e);
     };
     this.ibtn.addEventListener('pointerup', iup); this.ibtn.addEventListener('pointercancel', iup);
+    this.ibtn.addEventListener('lostpointercapture', iup);
     // every HUD button answers a press with a tick (the action buttons send their own)
     h.addEventListener('pointerdown', (e) => { const b = (e.target as Element | null)?.closest?.('button, .mini, .tracker'); if (b && !b.classList.contains('abtn')) g.haptic(8); }, true);
     this.result = el('div', 'finish-result');
@@ -530,7 +542,7 @@ export class Hud {
     this.notices.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.notices.tapped(); });
   }
 
-  setVisible(v: boolean) { if (v !== this.visible) { this.visible = v; this.hud.classList.toggle('hidden', !v); if (!v) { this.setTray(false); this.wheel.close(); } } }
+  setVisible(v: boolean) { if (v !== this.visible) { this.visible = v; this.hud.classList.toggle('hidden', !v); if (!v) { this.setTray(false); this.releaseAll(); } } }
 
   // ---- menu tray ----
   private setTray(on: boolean) {
@@ -749,6 +761,7 @@ export class Hud {
   canTeach(at: string) {
     if (this.away) return false;
     if (at === 'stick') return this.game.player.controllable;
+    if (at === 'focus') return this.needsCenter && !this.trayOpen;
     const a = this.acts[(at === 'attack' && this.stance === 'shooter' ? 'fire' : at) as ActionId];
     return !!a && (a.state === 'ready' || a.state === 'active');
   }
@@ -758,7 +771,7 @@ export class Hud {
     if (!at) return;
     if (at === 'attack' && this.stance === 'shooter') at = 'fire';
     const a = this.acts[(LEGACY_ID[at] ?? at) as ActionId];
-    const e = a ? a.root : at === 'stick' ? this.stick : at === 'prompt' ? this.ibtn : at === 'menu' ? this.hub : at === 'tracker' ? this.tracker : at === 'mini' ? this.mini.parentElement : null;
+    const e = a ? a.root : at === 'focus' ? this.centerButton : at === 'stick' ? this.stick : at === 'prompt' ? this.ibtn : at === 'menu' ? this.hub : at === 'tracker' ? this.tracker : at === 'mini' ? this.mini.parentElement : null;
     if (e) { e.classList.add('teach'); this.pointed = e; }
   }
   /**
@@ -829,6 +842,7 @@ export class Hud {
     if (recipient && f) this.ibtn.style.setProperty('--window', clamp01(f.remaining / Math.max(.001, f.window)).toFixed(2));
     if (key === this.lastInteract) return;
     this.lastInteract = key;
+    this.keepAt = -Infinity;
     this.ibtn.classList.toggle('on', !!label);
     this.ibtn.classList.toggle('finishing', !!recipient);
     if (label) {
@@ -874,6 +888,8 @@ export class Hud {
       `<b class="cdt"></b><b class="cnt"></b><span class="en">${icon('bolt', 9, 2.8)}</span><span class="cap"></span><em class="key">${sp.key}</em><span class="tipn"></span><span class="fanp"></span>`);
     const lesson = id === 'attack' ? 'HOLD' : id === 'fire' ? 'TAP' : id === 'dodge' ? 'ROLL' : id === 'kit' ? 'KIT' : '';
     if (lesson) b.appendChild(el('span','lesson',lesson));
+    if (id === 'swap') b.appendChild(el('span', 'act-word', 'Swap'));
+    if (CTX_SEAT.includes(id)) b.classList.add('wheel-seat');
     b.dataset.act = id;
     const a: ActBtn = {
       id, root: b, ico: b.querySelector('.ico')!, cd: b.querySelector('.cd')!, cdt: b.querySelector('.cdt')!, cnt: b.querySelector('.cnt')!, ring: b.querySelector('.ring .val')!,
@@ -903,7 +919,7 @@ export class Hud {
     const down = (e: PointerEvent) => {
       e.stopPropagation(); e.preventDefault();
       if (a.ptr !== -1) return;
-      a.ptr = e.pointerId; b.classList.add('down');
+      a.ptr = e.pointerId; b.classList.remove('ready-flash'); b.classList.add('down');
       try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       g.haptic(8);
       held = holds();
@@ -911,28 +927,27 @@ export class Hud {
         // a tap is the seat's own action (on release), a hold opens the rest under the thumb
         const kind = held;
         a.wheel = false; a.sx = e.clientX; a.sy = e.clientY;
-        a.hold = window.setTimeout(() => { a.hold = 0; if (a.ptr !== -1) { a.wheel = true; if (kind === 'fan') this.openFan(b); else this.openWheel(b); } }, 300);
+        a.hold = window.setTimeout(() => {
+          a.hold = 0; a.wheel = true;
+          if (kind === 'fan') this.fanAt(b, this.fanItems(), e); else this.openWheel(b, e);
+        }, 300);
         return;
       }
       fire();
-      if (STEERS.has(id)) { a.sx = a.lx = e.clientX; a.sy = a.ly = e.clientY; a.aim = false; }
+      if (STEERS.has(id) || id === 'aim') { a.sx = e.clientX; a.sy = e.clientY; a.aim = false; }
     };
     const move = (e: PointerEvent) => {
       if (e.pointerId !== a.ptr) return;
       if (held) { if (a.wheel) this.wheel.move(e.clientX, e.clientY); return; }
-      if (!STEERS.has(id)) return;
-      // past 8 px the finger holding the button steers the aim, as a drag on the view would
-      if (!a.aim) {
-        if (Math.hypot(e.clientX - a.sx, e.clientY - a.sy) < 8) return;
-        a.aim = true; a.lx = e.clientX; a.ly = e.clientY; b.classList.add('steer');
-        return;
-      }
-      g.input.dragLook(e.clientX - a.lx, e.clientY - a.ly);
-      a.lx = e.clientX; a.ly = e.clientY;
+      if (!STEERS.has(id) && !(id === 'aim' && e.pointerType === 'touch')) return;
+      const was = a.aim;
+      steerTouch(a, e.clientX, e.clientY, g.input);
+      if (!was && a.aim) b.classList.add('steer');
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId !== a.ptr) return;
       e.stopPropagation();
+      if (!held && e.type === 'pointerup') move(e);
       a.ptr = -1; b.classList.remove('down', 'steer');
       if (held) {
         held = null;
@@ -943,12 +958,13 @@ export class Hud {
           // with one weapon there is nothing to swap to: the chip is the wheel
           else if (this.actBase.swap && this.actBase.swap.state !== 'hidden') { g.sfx('ui_click', { vol: 0.3 }); g.input.press('swap'); g.input.release('swap'); }
           else this.openWheel(b);
-        } else if (a.wheel) { a.wheel = false; this.wheel.release(); }
+        } else if (a.wheel) { a.wheel = false; this.wheel.endHold(e); }
         return;
       }
       g.input.release(sp.btn);
     };
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('lostpointercapture', up);
     b.addEventListener('contextmenu', (e) => e.preventDefault());
     this.actsEl.appendChild(b);
     this.acts[id] = a;
@@ -1001,17 +1017,18 @@ export class Hud {
     out.push({ id: 'view', icon: 'eye', label: g.state.d.settings.view === 'first' ? 'Third person' : 'First person', run: () => { toggleView(g); } });
   }
   /** Open the wheel as a fan on the inward side of the context seat (or of the prompt that has its turn, or `from`). */
-  openWheel(from?: HTMLElement) {
+  openWheel(from?: HTMLElement, press?: PointerEvent) {
     const seat = from ?? (this.ctxNow ? this.acts[this.ctxNow].root : this.ibtn);
-    this.fanAt(seat, this.wheelItems());
+    this.fanAt(seat, this.wheelItems(), press);
   }
-  private fanAt(from: HTMLElement, items: QuickItem[]) {
+  private fanAt(from: HTMLElement, items: QuickItem[], press?: PointerEvent) {
+    // A long prompt can cross the centre line. Its owner is still the
+    // action hand, and the original contact survives a changed prompt.
     const r = from.getBoundingClientRect();
-    // (the prompt is a long pill: its thumb-side end, where the seat would be)
-    const right = r.left + r.width / 2 > this.w / 2, cx = r.width > r.height * 1.5 ? (right ? r.right - r.height / 2 : r.left + r.height / 2) : r.left + r.width / 2, cy = r.top + r.height / 2;
+    const cx = press?.clientX ?? r.left + r.width / 2, cy = press?.clientY ?? r.top + r.height / 2;
     // the menu glyph is in the corner above the seat on a landscape phone: the fan stays clear of it
     const hub = this.hub.getBoundingClientRect(), near = hub.width > 0 && Math.abs(hub.left + hub.width / 2 - cx) < 120;
-    this.wheel.open(cx, cy, right ? -1 : 1, items, near ? hub.bottom : 0);
+    this.wheel.open(cx, cy, this.mirror ? 1 : -1, items, near ? hub.bottom : 0);
   }
   /** The skills a held seat fans out (the shooter's one skill seat): slotted ones only, dim while they cannot be used. */
   private fanItems(): QuickItem[] {
@@ -1024,11 +1041,11 @@ export class Hud {
     }
     return out;
   }
-  private openFan(from: HTMLElement) { this.fanAt(from, this.fanItems()); }
 
   /** Left-handed layout: buttons on the left, stick on the right. */
   setMirror(on: boolean) {
     if (on === this.mirror) return;
+    this.releaseAll();
     this.mirror = on; this.game.input.mirror = on;
     this.hud.classList.toggle('lefty', on);
     this.applyLayout(true);
@@ -1064,29 +1081,16 @@ export class Hud {
     }
     const across = this.w - this.safe.l - this.safe.r;
     const flank = this.w * .3 - (this.mirror ? this.safe.l : this.safe.r);
-    const narrow = this.layout.form === 'landscape' && flank < 188*k;
     this.actsHigh = this.markerInset = 0;
-    for (const [list, far] of [[A.seats, false], [A.far, true]] as const) for (const [id, x, y, d] of list ?? []) {
-      // On short phones the innermost button follows a slightly lower arc,
-      // leaving room for both the attack and the centre of the scene.
+    for (const [list, far] of [[A.seats, false], [A.far, true]] as const) for (const seat of list ?? []) {
+      const [id, x, y, d] = this.layout.form === 'landscape' && !far ? landscapeSeat(seat, flank / k) : seat;
       const size = Math.max(44, d*k);
-      const edge = flank - size/2 - .5;
-      const inner = this.layout.form === 'landscape' && x >= 188 && x*k > edge;
-      // With Safari's two toolbars visible the off-hand fire button would
-      // otherwise land across both the minimap and the objective.
+      // Put off-hand Fire just outside the idle stick, below the
+      // objective even with both Safari toolbars visible.
       const tall = this.h - this.safe.t - this.safe.b;
-      const beside = far && this.layout.form === 'landscape' && tall < 398;
       const a = this.acts[id];
-      let xx = far ? across - (beside ? 119 : x)*k : inner ? Math.max(173*k, edge) : x*k;
-      let yy = beside ? tall/k-43 : inner ? 45 : y;
-      // At 568×320 a second skill level with Attack would sit over the
-      // first larva. Curve the two upper seats around the primary instead.
-      if (this.layout.form === 'landscape' && !far && !inner && x >= 172) {
-        xx = Math.min(xx,edge);
-        if (narrow) yy = y > 150 ? 169 : 153;
-        else if (xx < x*k && y === 120) yy = 128;
-      }
-      if (narrow && !far && x === 116) { xx = 112*k; yy = 218; }
+      const xx = far ? across - x*k : x*k;
+      const yy = far && this.layout.form === 'landscape' && tall < 316 ? 96 : y;
       this.actsHigh = Math.max(this.actsHigh, yy*k + size/2);
       // With no tracked job the arrow is free to slide along this edge.
       // The second orbit skill reaches into the band on short wide phones.
@@ -1269,7 +1273,10 @@ export class Hud {
       b.style.display = s.state === 'hidden' ? 'none' : '';
     }
     if (s.state === 'hidden') return;
-    if (s.icon !== a.icon) { a.icon = s.icon; a.ico.innerHTML = icon(s.icon, 24, 2); }
+    if (s.icon !== a.icon) {
+      a.icon = s.icon; a.ico.innerHTML = icon(s.icon, 24, 2);
+      if (a.id === 'swap') b.classList.toggle('has-swap', s.icon !== 'more');
+    }
     if (s.label !== a.label) {
       a.label = s.label;
       b.setAttribute('aria-label', s.label || a.id);
@@ -1671,6 +1678,20 @@ export class Hud {
     return _v.x > -1.15 && _v.x < 1.15 && _v.y > -1.15 && _v.y < 1.15;
   }
   private scr = { x: 0, y: 0, d: 0 };
+  /** Let a passing swing play through. Offer the existing camera button
+   * only after losing sight of the same target for most of a second. */
+  private updateCenter(dt:number) {
+    const g = this.game, c = g.combat, t = c.target;
+    const lost = t?.alive && t.targetable && c.stance === 'melee' && !c.aiming &&
+      g.mobs.inCombat && !this.away && !g.paused && !g.input.uiCapture && g.player.controllable &&
+      !g.player.dead && !g.player.mode && !g.cameraRig.cine && !g.engage.disengaged &&
+      !g.engage.travelling && !g.engage.flee && !this.showsAim(t.center(_v)) ? t : null;
+    const previous = this.needsCenter;
+    this.lostTime = lost && lost === this.lostTarget ? this.lostTime + dt : 0;
+    this.lostTarget = lost;
+    if (previous !== this.needsCenter) this.centerButton.classList.toggle('find-target', this.needsCenter);
+  }
+
   /** A projected name may be on screen when its owner is under the
    * camera. Only label an opponent with a visible aim point. */
   showsAim(pos: THREE.Vector3) {
@@ -1804,6 +1825,8 @@ export class Hud {
     p.root.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${p.sc.toFixed(3)}) translate(-50%,-100%)`;
     p.root.style.opacity = p.op >= 1 ? '1' : p.op.toFixed(2);
   }
+  /** Last measured HUD rectangles. Reuse without triggering layout. */
+  get markerBounds(): readonly number[] { return this.keep; }
   private keep: number[] = []; private keepAt = -1; private tfShown = false;
   /**
    * Where the HUD is showing words right now (left, top, right, bottom for each): the left column's lines, the
@@ -1827,7 +1850,11 @@ export class Hud {
     if (this.notices.lit) add(this.notices.el);
     add(this.mini);
     add(this.mini.parentElement?.querySelector('.zinfo') ?? null);
-    if (this.ibtn.classList.contains('on')) add(this.ibtn);
+    if (this.ibtn.classList.contains('on')) {
+      // Reserve the prompt as it fades in, including its 8 px rise.
+      const r = this.ibtn.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4) K.push(r.left - 2, r.top - 10, r.right + 2, r.bottom + 2);
+    }
     if (this.layout.form !== 'desktop') {
       add(this.hub);
       add(this.slots.focus);
@@ -1878,6 +1905,8 @@ export class Hud {
   }
 
   update(dt: number) {
+    this.targetHold.update();
+    this.updateCenter(dt);
     const g = this.game, st = g.state, d = st.d;
     if (this.recoveryBar) {
       this.recoveryBar.style.transform = `scaleX(${g.combat.respawnRemaining})`;

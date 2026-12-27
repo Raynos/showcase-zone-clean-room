@@ -113,6 +113,10 @@
 #ui .hbtn:active .gly { transform: scale(.9); }
 #ui .hbtn:active, #ui .hbtn.on { color: var(--amber); }
 #ui .m-focus { color: #d0dedb; }
+#ui .hud[data-touch] .m-focus.find-target:not(.counter-ready) {
+  color: #fff8df; border-radius: 50%; box-shadow: inset 0 0 0 2px #ffe2a1, 0 0 0 1px #271809a8;
+}
+#ui .m-focus.find-target:not(.counter-ready)::before { background: #795221ed; }
 #ui .m-focus::before { inset: 4px; z-index: -1; border-radius: 50%; background: #14201f69; box-shadow: inset 0 0 0 1px #d2e3df55; }
 #ui .hud:has(.tray.on, .abtn.aim.s-active) .m-focus { visibility: hidden; }
 .pip { position: absolute; right: 7px; top: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 1.5px #14171c; display: none; }
@@ -168,7 +172,14 @@
 .tframe { position: relative; width: 100%; text-align: center; opacity: 0; transition: opacity .15s, transform .07s; }
 .tframe::before { content: ''; position: absolute; inset: -5px -8px -8px; }
 .tframe.on { opacity: 1; pointer-events: auto; }
-.tframe.down { transform: scale(.97); }
+.tframe[data-target-hold] { transform: scale(.97); }
+[data-target-hold]::after {
+  content: ''; position: absolute; pointer-events: none; bottom: -4px; left: 10%; width: 80%; height: 2px;
+  background: var(--gold); box-shadow: 0 1px 2px #1b120e; transform-origin: left;
+  animation: target-hold .45s linear both;
+}
+[data-target-hold="hint"]::after { animation-duration: 1.2s; }
+@keyframes target-hold { from { transform: scaleX(0) } to { transform: scaleX(1) } }
 .tframe .tname { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; display: flex; justify-content: center; gap: 6px; align-items: center; }
 .rank {
   --shape: polygon(24% 0,76% 0,100% 50%,76% 100%,24% 100%,0 50%);
@@ -242,7 +253,7 @@ html[data-motion=reduced] .tm .mc[data-kind=weak] { animation: none; }
 .tfx .fx.brk { width: auto; display: flex; gap: 3px; padding: 0 6px; border-radius: 10px; color: #0b0e12; background: linear-gradient(180deg, #fff, #9ff6ff); box-shadow: none; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .bossbar { position: relative; width: 100%; text-align: center; opacity: 0; transition: opacity .4s; }
 .bossbar.on { opacity: 1; pointer-events: auto; }
-.bossbar.down { transform: scale(.985); }
+.bossbar[data-target-hold] { transform: scale(.985); }
 .bossbar .bn { font-size: 15px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #efdcac; text-shadow: 0 1px 2px #16170f, 0 0 5px #171910; }
 .bossbar .bar { height: 9px; margin-top: 4px; border-radius: 4px; }
 .bossbar .ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(33.333% - 1px), #000a calc(33.333% - 1px) 33.333%); }

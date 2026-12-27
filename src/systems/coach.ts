@@ -1,6 +1,6 @@
 import type { Game, System } from '../game';
 import type { Mob } from './mobs';
-import { keyFor, skillKeys } from '../ui/bindings';
+import { keyFor, recenterKey, skillKeys } from '../ui/bindings';
 import { rangedHint } from '../ui/control-help';
 import { icon } from '../ui/icons';
 import { screenBusy } from './intro';
@@ -44,7 +44,10 @@ const TIPS: Record<string, Tip> = {
   hook: { id:'hook', title:'Rebar Hook', at:'attack', when:teachHook,
     touch:`Tap Attack once. Hold, then release to pull. ${G('sweep')} Great Sweep pushes back.`,
     desk:g=>`Click once. Hold, then release to pull. ${K(skillKeys(false)[g.combat.skillSlots.findIndex(s=>s?.id==='sweep')])} pushes back.` },
-  move: { id: 'move', title: 'Getting around', at: 'stick', when: g => g.mobs.inCombat === 0, touch: 'Drag here to walk. Drag elsewhere to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K(keyFor('sprint'))} sprints.` },
+  center: { id: 'center', title: 'Target out of view', at: 'focus',
+    when: g => g.hud.needsCenter && !g.engage.danger && !g.mobs.finishers?.offer && !teachingRam(g),
+    touch: 'Tap Center to face it again.', desk: `Press ${K(recenterKey)} to face it again.` },
+  move: { id: 'move', title: 'Getting around', at: 'stick', when: g => g.mobs.inCombat === 0, touch: 'Slide here to walk. Return to stop. Drag elsewhere to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K(keyFor('sprint'))} sprints.` },
   quest: { id: 'quest', title: 'Find work', when: (g) => Object.keys(g.state.d.quests).length === 0, touch: 'A yellow ! means a job. Walk up and tap the prompt.', desk: `A yellow ! means a job. Walk up and press ${K(keyFor('interact'))}.` },
   gate: { id: 'gate', title: 'The live yard', when: yard, touch: 'East of the Blast Wall the robots are hostile.', desk: 'East of the Blast Wall the robots are hostile.' },
   fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to strike. Hold and release for a heavy hit.', desk: `Left-click to strike. Hold for a heavy hit. ${K(keyFor('target'))} cycles targets. ${K(keyFor('menu'))} frees the mouse.` },
@@ -102,7 +105,10 @@ export class Coach implements System {
       const text = wording(this.current, g);
       if (text !== this.currentText) { g.hud.notices.refreshTip(text); this.currentText = text; }
     }
-    if (g.input.holdingMove && !g.input.uiCapture) this.done('move');
+    // Touching down can be an inspection. Wait for a direction outside
+    // the stick dead zone, including a tap already released this frame.
+    const input = g.input;
+    if (!input.uiCapture && (input.moveX || input.moveY || (input.holdingMove && !input.stick?.active))) this.done('move');
     if (g.player.rolling) this.done('dodge');
     if (g.combat.potionCd > 0) this.done('kit');
     if (g.combat.skillRunning || g.combat.cd1 > 0 || g.combat.cd2 > 0) this.done('skills');
@@ -117,6 +123,7 @@ export class Coach implements System {
     // situational triggers
     if (this.t > 9 && this.t < 25) this.tip('move');
     if (this.t > 22 && g.zoneName) this.tip('quest');
+    if (g.hud.needsCenter && !st.flag('tip_center')) this.tip('center');
     if (g.mobs.inCombat > 0 && this.t > 3) this.tip('dodge');
     if (st.d.hp < st.maxHp * 0.45 && st.count('kit') > 0 && !st.flag('tip_kit') && g.hud.canTeach('kit')) {
       if (this.current) this.done(this.current.id);

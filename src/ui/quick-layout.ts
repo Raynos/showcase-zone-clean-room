@@ -2,6 +2,28 @@
  * leaves too little height for the normal fan. All coordinates are CSS px. */
 export interface WheelInsets { t: number; r: number; b: number; l: number }
 export type WheelSide = -1 | 0 | 1;
+type Point = { x: number; y: number };
+
+/** The dead zone travels with the finger that opened the wheel, even
+ * on a long prompt. A ring may have several choices on the same ray. */
+export function wheelChoice(points: Point[], ring: boolean, start: Point, x: number, y: number) {
+  const dx = x - start.x, dy = y - start.y;
+  if (Math.hypot(dx, dy) <= 26) return -1;
+  let hot = -1, best = 30;
+  points.forEach((p, i) => {
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d < best) { best = d; hot = i; }
+  });
+  if (ring || hot >= 0) return hot;
+  const a = Math.atan2(dy, dx);
+  best = .42;
+  points.forEach((p, i) => {
+    const b = Math.atan2(p.y - start.y, p.x - start.x);
+    const d = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    if (d < best) { best = d; hot = i; }
+  });
+  return hot;
+}
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const arc = .72 * Math.PI;
 

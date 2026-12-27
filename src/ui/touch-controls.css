@@ -1,0 +1,80 @@
+/* Brass rims and enamel tabs. Only stamp controls whose icons can be
+   mistaken for another action (the spare weapon in particular). */
+.act-word { display: none; }
+.hud[data-touch] .has-swap .act-word,
+.hud[data-touch] .m-focus:not(.counter-ready) .act-word,
+.hud[data-touch]:not([data-ctx=ride]) .abtn:is([data-act=dodge],.kit):not(.teach,.counter-ready) .lesson {
+  display: block; position: absolute; z-index: 1; left: 50%; bottom: 0; translate: -50% 0;
+  padding: 2px 5px; border-radius: 3px; font: 800 10.5px/1 var(--font);
+  text-transform: uppercase; letter-spacing: .045em; pointer-events: none;
+  color: #ffedc3; background: linear-gradient(#353b2f,#151e19);
+  box-shadow: inset 0 0 0 1px #d8bc807a,0 1px 2px #090c08b3;
+}
+.hud[data-touch] .has-swap .ico,
+.hud[data-touch]:not([data-ctx=ride]) .abtn:is([data-act=dodge],.kit) :is(.ico,.cdt) { translate: 0 -5px; }
+.hud[data-touch] .m-focus svg { translate: 0 -4px; }
+#ui .hud[data-touch] .m-focus::before { inset: 0; }
+#ui .hud[data-touch] .m-focus.resetting::before { animation: sight-click .36s ease-out; }
+@keyframes sight-click {
+  from { box-shadow: inset 0 0 0 2px #c2fff2,0 0 0 2px #98ebd8; }
+  to { box-shadow: inset 0 0 0 1px #dcc6909e,0 0 0 7px #98ebd800; }
+}
+#ui .hud[data-touch] .kit:not(.teach) .lesson { color: #d7f7c1; background: #152b21; }
+.hud[data-touch] .abtn.kit .cnt:not(:empty) {
+  top: -2px; bottom: auto; left: 89%; height: 18px; line-height: 18px;
+  background: #10241b; box-shadow: inset 0 0 0 1px #a6d490b3;
+}
+.hud[data-touch].lefty .abtn.kit .cnt:not(:empty) { left: 11%; }
+.hud[data-touch] .abtn.kit.none-left .cnt:not(:empty) { background: #301b17; box-shadow: inset 0 0 0 1px #f9957b; }
+.hud[data-touch] .abtn.kit.urgent .face { background: radial-gradient(ellipse at top,#466c45,#193f30); }
+.hud[data-touch] .abtn.has-swap.s-active .act-word { color: #271d0c; background: #ffdd90; }
+
+/* Keep the contact surface still, including when a repeat tap is refused.
+   The bright edge of the sweep remains visible around a fingertip. */
+.acts .abtn.chip::before { pointer-events: none; }
+.acts .abtn.deny { animation: none; }
+.acts .abtn.deny .face { animation: contact-denied .26s ease-out; }
+@keyframes contact-denied {
+  from { box-shadow: inset 0 0 0 3px #ffbd91,0 0 8px #fe9066; }
+}
+.acts .abtn.has-cd .cd {
+  background: conic-gradient(#080e10cd var(--cd),#ffe4a7 var(--cd) calc(var(--cd) + 1.4%),#060e0d29 0);
+  box-shadow: inset 0 0 0 1px #ffebb069;
+}
+.acts .abtn.has-cd .cdt { font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px #030606,0 0 4px #030606; }
+/* One reload number. Classic already has it on the magazine. */
+.acts .abtn.f2 .cdt { display: none; }
+.hud[data-layout$="-orbit"] .acts .abtn.atk.has-cd:not(.counter) .cdt { display: grid; font-size: calc(var(--d) * .26); }
+.acts .abtn.down:not(.s-cooldown) .face {
+  box-shadow: inset 0 0 0 2px #fff7df,inset 0 0 14px #fff1b497,0 0 6px #fff3be94;
+}
+.acts .abtn.atk.down:not(.s-cooldown) .face {
+  background: radial-gradient(ellipse at 45% 35%,#a77b3a,#583419 75%);
+}
+.acts .abtn.down::after { animation: none; border-color: #fff5d7; }
+.acts .abtn.steer::after { inset: -6px; border-color: #bbf7ed; border-style: solid; }
+.acts .wheel-seat:not(.od) .face::after {
+  content: ''; position: absolute; inset: 3px; border-radius: inherit;
+  border-top: 2px dotted #f6d797; clip-path: inset(0 30% 75%);
+}
+.acts .wheel-seat:not(.od).down .ring { opacity: 1; }
+.acts .wheel-seat:not(.od).down .ring .val { stroke: #ffe3a0; animation: hold-for-wheel .3s linear forwards; }
+@keyframes hold-for-wheel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+/* Face the button's icon toward the hand. Keep the text inward so it
+   can still be read while pressing or waiting for the fan. */
+#ui .hud[data-touch]:not(.lefty) .ibtn .ii { order: 1; }
+#ui[data-form=landscape] .ibtn { max-width: min(252px,37vw,var(--prompt-room)); }
+@media (max-width: 620px) {
+  #ui[data-form=landscape] .ibtn:not(.finishing) { padding: 4px 8px; gap: 7px; font-size: 13px; }
+}
+#ui .hud[data-touch] .ibtn .il { overflow-wrap: anywhere; }
+#ui .hud[data-touch] .ibtn.down:not(.finishing) .ii { animation: wheel-press .3s linear forwards; }
+@keyframes wheel-press {
+  to { box-shadow: inset 0 0 0 1px #fee4a5,0 0 0 3px #ffde998c; }
+}
+#ui .qw.fan .qw-i {
+  background: linear-gradient(155deg,#384439f5,#141f1cf5);
+  box-shadow: inset 0 0 0 1px #e2c58e,inset 0 0 0 3px #16211c,inset 0 0 0 4px #9f885880,0 2px 5px #100f0aba;
+}
+#ui .qw.fan .qw-i small { color: #fff1cf; letter-spacing: .035em; }

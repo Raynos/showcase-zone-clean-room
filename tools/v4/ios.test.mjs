@@ -277,6 +277,8 @@ function gameSurface(t, width, height, stance, style) {
   host.game = { input: new Input(canvas), haptic() {}, sfx() {} };
   const hud = host.game.hud = Object.assign(Object.create(Hud.prototype), {
     game: host.game, layout, acts: {}, actsEl: new Surface(), hud: new Surface(), mirror: false,
+    // This fixture builds the thumb buttons without the prompt, bars or radial menu.
+    cancelPrompt: t.mock.fn(), targetHold: { cancel: t.mock.fn() }, wheel: { close: t.mock.fn() },
     applyLayout() {
       this.stickRest = { x: this.mirror ? width - layout.stick.x : layout.stick.x, y: height - layout.stick.y };
       host.game.input.stickZone = { x: layout.stick.zx, y: layout.stick.zy };
@@ -328,6 +330,7 @@ test('layout release while holding move and fire clears both, late up is harmles
   assert.equal(input.moveY, 1);
   assert.ok(input.down('attack'));
   hud.releaseAll();
+  for (const cancel of [hud.cancelPrompt, hud.targetHold.cancel, hud.wheel.close]) assert.equal(cancel.mock.callCount(), 1);
   send(host, 'pointerup', 1, 680);
   send(controls.get('fire'), 'pointerup', 2, 700);
   input.update(0.016);

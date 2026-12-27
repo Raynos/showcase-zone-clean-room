@@ -75,10 +75,6 @@ export interface Cluster {
  * turns on one seat, whichever the moment needs (`Hud.ctxPick`). A hold on it opens the quick wheel, which has the rest.
  */
 export const CTX_SEAT: ActionId[] = ['overdrive', 'grapple', 'mount', 'swap'];
-// Separate from context and hold handling. Every phone stance keeps
-// healing at this same point below the primary button.
-const healSeat: Seat = ['kit', 117, 26, 48];
-const ctxSeat = (x: number, y: number): Seat[] => [['overdrive', x, y, 50], ['grapple', x, y, 44], ['mount', x, y, 44], ['swap', x, y, 44]];
 export type Form = 'portrait' | 'landscape' | 'desktop';
 export type Stance = 'melee' | 'shooter';
 /** The shooter stance's two layouts (Settings, Controls): the orbit layout, and the classic one it replaced as the phone default. */
@@ -110,6 +106,44 @@ export const ARRIVAL_NOTICE: Record<Form, Place> = {
 };
 /** combat sends attack and target as copies of fire and aim in the shooter stance; target is never a button */
 const NEVER: ActionId[] = ['target'];
+
+/**
+ * One grip in both orientations. Swapping weapons changes faces, never
+ * the location of Hit / Fire, Roll, Kit, or the wheel. On the board the
+ * skills become tricks and Jump takes back the sight's position.
+ */
+function phoneCluster(form: 'portrait' | 'landscape', mode: 'melee' | RangedLayout): Cluster {
+  const seats: Seat[] = [
+    [mode === 'melee' ? 'attack' : 'fire', 110, 104, mode === 'orbit' ? 84 : 78],
+    ['dodge', 36, 50, 52], ['jump', 30, 115, 48], ['kit', 117, 26, 48],
+    ...CTX_SEAT.map((id): Seat => [id, 50, 181, 50]),
+  ];
+  if (mode === 'classic') {
+    // Tap the upper skill, hold for its fan. The second trick shares Aim.
+    seats.push(['aim', 188, 57, 52], ['reload', 177, 149, 48],
+      ['skill1', 116, 187, 50], ['skill2', 188, 57, 50]);
+  } else {
+    seats.push(['skill1', 188, 57, 50], ['skill2', 177, 149, 50], ['skill3', 116, 187, 50]);
+    if (mode === 'orbit') seats.push(['aim', 30, 115, 48]);
+  }
+  if (mode === 'melee') return { seats, hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'] };
+  return {
+    seats, hide: [...NEVER, 'attack'],
+    far: [form === 'portrait' ? ['fire2', 38, 250, 48] : ['fire2', 28, 128, 48]],
+    ...(mode === 'classic' ? { fan: { at: 'skill1', items: ['skill2', 'skill3'] } } : { wheel: ['jump', 'reload'] }),
+  };
+}
+
+/** Keep the middle clear on short, notched phones. Use a steeper arc
+ * around Fire when the safe edge is less than a full cluster away. */
+export function landscapeSeat(seat: Seat, flank: number): Seat {
+  const [id, x, y, d] = seat;
+  const edge = flank - d / 2 - .5;
+  if (x === 188 && x > edge) return [id, Math.max(173, edge), 43, d];
+  if (flank < 194 && (x === 177 || x === 116)) return [id, Math.max(145, edge), x === 177 ? 172 : 232, d];
+  if (x === 177 && x > edge) return [id, edge, 157, d];
+  return seat;
+}
 
 // ---------------------------------------------------------------- landscape phone (874x402 is the target)
 /**
@@ -148,59 +182,13 @@ const LAND: Layout = {
     // over the health bar, and over the streak's tier name at the bar's end
     caption: { at: 'bc', y: 62, w: 200 },
     cast: HIDE, bar: HIDE, micro: HIDE,
-    prompt: { at: 'br', x: 236, y: 92, acts: true },
+    prompt: { at: 'br', x: 224, y: 92, acts: true },
   },
-  acts: {
-    seats: [
-      ['attack', 105, 95, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
-      ['skill1', 196, 52, 50], ['skill2', 172, 120, 50], ['skill3', 116, 165, 50],
-      healSeat, ...ctxSeat(52, 176),
-    ],
-    hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
-  },
-  stick: { x: 104, y: 92, zx: 0.42, zy: 0.34 },
+  acts: phoneCluster('landscape', 'melee'),
+  stick: { x: 116, y: 92, zx: 0.42, zy: 0.34 },
 };
-
-/**
- * Shooter stance, after the mobile shooters' defaults less the stances this game does not have:
- * fire where attack was, aim low and inward of it (the thumb slides between the two), reload on
- * the arc only while the magazine is short, dodge and jump where they always are. The three skills
- * share one seat where the third skill sits in melee: a tap is the first, a hold fans out the other
- * two. The other thumb's fire button shows only while aiming, and jump steps aside for it then.
- * Skill 2's seat (aim's) is only for the board's second trick, when aim is gone.
- */
-const LAND_SHOOT = derive(LAND, 'landscape-shooter', {
-  acts: {
-    seats: [
-      ['fire', 105, 95, 72], ['dodge', 40, 44, 50], ['jump', 36, 110, 48],
-      ['aim', 196, 52, 52], ['reload', 172, 120, 44],
-      ['skill1', 116, 165, 50], ['skill2', 196, 52, 50],
-      healSeat, ...ctxSeat(52, 176),
-    ],
-    far: [['fire2', 40, 196, 48]],
-    hide: [...NEVER, 'attack'],
-    fan: { at: 'skill1', items: ['skill2', 'skill3'] },
-  },
-});
-/**
- * The orbit layout, the shooter stance's phone default: a larger fire (84 pt) with the three skills and
- * the context seat round it at one distance, dodge and aim on the edge. Aim is a toggle and has jump's
- * seat; jump is in the quick wheel on foot and back on its seat in the saddle. Reload is automatic on an
- * empty magazine, and in the wheel while the magazine is short. Seven actions and the heal button for the right thumb in
- * every state; the other thumb's fire still comes while aiming.
- */
-const LAND_ORBIT = derive(LAND, 'landscape-orbit', {
-  acts: {
-    seats: [
-      ['fire', 112, 100, 84], ['dodge', 34, 54, 50], ['aim', 26, 118, 48], ['jump', 26, 118, 48],
-      ['skill1', 188, 52, 50], ['skill2', 174, 165, 50], ['skill3', 116, 194, 50],
-      healSeat, ...ctxSeat(56, 172),
-    ],
-    far: [['fire2', 40, 196, 48]],
-    hide: [...NEVER, 'attack'],
-    wheel: ['jump', 'reload'],
-  },
-});
+const LAND_SHOOT = derive(LAND, 'landscape-shooter', { acts: phoneCluster('landscape', 'classic') });
+const LAND_ORBIT = derive(LAND, 'landscape-orbit', { acts: phoneCluster('landscape', 'orbit') });
 
 // ---------------------------------------------------------------- portrait phone (402x874 is the target)
 /**
@@ -233,46 +221,15 @@ const PORTRAIT: Layout = {
     timer: { at: 'tc', y: 166, cls: 'small' },
     banner: { at: 'tc', y: 122, w: -44 },
     // over the cluster on the thumb side; while it is up it is the context seat's turn (the seat steps aside)
-    focus: { at: 'br', x: 8, y: 230, acts: true },
-    prompt: { at: 'br', x: 61, y: 230, acts: true },
+    focus: { at: 'br', x: 8, y: 226, acts: true },
+    prompt: { at: 'br', x: 61, y: 226, acts: true },
     cast: HIDE, bar: HIDE, micro: HIDE,
   },
-  acts: {
-    seats: [
-      ['attack', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
-      ['skill1', 184, 62, 50], ['skill2', 168, 132, 50], ['skill3', 112, 184, 50],
-      healSeat, ...ctxSeat(46, 196),
-    ],
-    hide: [...NEVER, 'fire', 'fire2', 'aim', 'reload'],
-  },
+  acts: phoneCluster('portrait', 'melee'),
   stick: { x: 92, y: 124, zx: 0.5, zy: 0.5 },
 };
-const PORTRAIT_SHOOT = derive(PORTRAIT, 'portrait-shooter', {
-  acts: {
-    seats: [
-      ['fire', 98, 100, 76], ['dodge', 32, 50, 50], ['jump', 28, 124, 48],
-      ['aim', 184, 62, 52], ['reload', 168, 132, 44],
-      ['skill1', 112, 184, 50], ['skill2', 184, 62, 50],
-      healSeat, ...ctxSeat(46, 196),
-    ],
-    far: [['fire2', 38, 250, 48]],
-    hide: [...NEVER, 'attack'],
-    fan: { at: 'skill1', items: ['skill2', 'skill3'] },
-  },
-});
-/** The orbit layout upright: the same ring, rebuilt for the narrower half (see `LAND_ORBIT`). */
-const PORTRAIT_ORBIT = derive(PORTRAIT, 'portrait-orbit', {
-  acts: {
-    seats: [
-      ['fire', 110, 110, 84], ['dodge', 28, 72, 50], ['aim', 26, 141, 48], ['jump', 26, 141, 48],
-      ['skill1', 195, 79, 50], ['skill2', 192, 148, 50], ['skill3', 141, 195, 50],
-      healSeat, ...ctxSeat(72, 192),
-    ],
-    far: [['fire2', 38, 250, 48]],
-    hide: [...NEVER, 'attack'],
-    wheel: ['jump', 'reload'],
-  },
-});
+const PORTRAIT_SHOOT = derive(PORTRAIT, 'portrait-shooter', { acts: phoneCluster('portrait', 'classic') });
+const PORTRAIT_ORBIT = derive(PORTRAIT, 'portrait-orbit', { acts: phoneCluster('portrait', 'orbit') });
 
 // ---------------------------------------------------------------- desktop (mouse and keyboard)
 /**

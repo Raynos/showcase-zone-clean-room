@@ -61,7 +61,8 @@ export function controlHelp(g: Game, orbit: boolean) {
       if (touch) row('Fine aim', 'Drag to turn. While aiming, use the second trigger above the stick.');
     } else {
       row('Melee', (touch ? 'Tap Attack' : 'Left-click') + ' to chain hits. Hold for a heavy strike.');
-      row('Target', touch ? 'Tap a robot to target it. Tap its bar to cycle, hold to release.' : key('target') + ' cycle enemies');
+      row('Target', touch ? 'Tap a robot to select it. Tap its bar to cycle. Hold through any hint to release.'
+        : key('target') + ' cycle enemies · ' + key('releaseTarget') + ' or middle-click to release');
     }
     if (!g.combat.holstered) {
       const bindings = g.combat.skillSlots.map((skill, i) => {
@@ -80,8 +81,8 @@ export function controlHelp(g: Game, orbit: boolean) {
     const handle = g.hud.wheelHandle;
     const press = handle === '•••' ? handle : handle === 'prompt' ? 'the prompt' : 'the ' + handle + ' button';
     row('Quick wheel', `Hold ${press}. Slide to a choice and release.`);
-    row('View', `${glyph('recenter')} Recenter · Wheel → ${glyph('eye')} change view` + (shooter && !mode ? '. Ranged weapons use first person.' : ''));
-    row('Move', 'Drag low on the ' + (settings.lefty ? 'right' : 'left') + (mode ? '.' : '. Push fully to sprint outside combat.'));
+    row('View', `${glyph('recenter')} Center · Wheel → ${glyph('eye')} change view` + (shooter && !mode ? '. Ranged weapons use first person.' : ''));
+    row('Move', 'Slide low on the ' + (settings.lefty ? 'right' : 'left') + '. Return to your starting point to stop.' + (mode ? '' : ' Push fully to sprint outside combat.'));
     row('Look', 'Drag elsewhere to turn. Pinch to zoom.');
     row('Interact', 'Tap the prompt to talk or use an object.');
     if (!mode) {

@@ -9,7 +9,7 @@ function labels(shooter: boolean) {
   for (const code of codes) {
     const action = keyAction(code, shooter);
     if (!action) continue;
-    const label = code.replace(/^(Key|Digit)/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace('ControlLeft', 'Left Ctrl').replace('Escape', 'Esc');
+    const label = code.replace(/^(Key|Digit)/, '').replace(/^Shift(Left|Right)$/, 'Shift').replace('ControlLeft', 'Left Ctrl').replace('Escape', 'Esc').replace('Backquote', '` ~');
     const list = result[action] ??= [];
     if (!list.includes(label)) list.push(label);
   }

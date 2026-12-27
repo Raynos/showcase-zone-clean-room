@@ -244,6 +244,38 @@ test('the arrival stays clear, movement retires the prompt immediately and a wal
   assert.ok(moving.flags.has('tip_move'));
 });
 
+test('a resting thumb or inspection keeps movement help until a real steering sample', () => {
+  const {g,c,notices,flags} = coach();
+  const input = Object.assign(g.input,{holdingMove:true,stick:{active:true},moveX:0,moveY:0});
+  c.update(10,10);
+  assert.equal(notices.state.on,'Getting around');
+  input.moveY = .22;
+  c.update(.02,.02);
+  assert.equal(notices.state.on,'');
+  const key = coach();
+  Object.assign(key.g.input,{holdingMove:false,moveX:-1,moveY:0});
+  key.c.update(.1,.1);
+  assert.equal(key.flags.has('tip_move'),true);
+  assert.equal(flags.has('tip_move'),true);
+});
+
+test('lost target help yields to a warning and leaves when the target comes back', () => {
+  const {g,c,notices,flags} = coach();
+  const engage = {danger:true};
+  Object.assign(g,{engage});
+  const hud = Object.assign(g.hud,{ needsCenter:true });
+  c.update(2.1,2.1);
+  assert.equal(notices.state.on,'');
+  assert.equal(flags.has('tip_center'),false);
+  engage.danger = false;
+  c.update(.1,.1);
+  assert.equal(notices.state.on,'Target out of view');
+  hud.needsCenter = false;
+  c.update(.1,.1);
+  assert.equal(notices.state.on,'');
+  assert.equal(flags.has('tip_center'),true);
+});
+
 test('combat tips wait for usable controls and expired conditions cancel them', () => {
   const {g,c,shown,flags} = coach();
   g.state.d.hp = 24;

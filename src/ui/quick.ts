@@ -1,5 +1,5 @@
 import { icon } from './icons';
-import { wheelLayout, type WheelInsets } from './quick-layout';
+import { wheelChoice, wheelLayout, type WheelInsets } from './quick-layout';
 
 /**
  * The quick wheel (docs/HUD.md): the things a player does less than once a minute, behind one
@@ -16,13 +16,15 @@ export interface QuickItem {
   /** return items to stay open with them as a second fan */
   run: () => QuickItem[] | void;
 }
-const DEAD = 26;
 
 export class QuickWheel {
   readonly root: HTMLElement;
   private name: HTMLElement;
   private items: QuickItem[] = []; private els: HTMLElement[] = [];
-  private ox = 0; private oy = 0; private dir = -1; private hot = -1; private top = 0; private ring = false;
+  private dir = -1; private hot = -1; private top = 0; private ring = false;
+  private points: { x: number; y: number }[] = [];
+  private start = { x: 0, y: 0 };
+  private denied = 0;
   isOpen = false;
   /** a sound and a tick for the HUD to play: 'open', 'close', 'hot', 'pick', 'deny' */
   onFx: (kind: string) => void = () => {};
@@ -45,7 +47,8 @@ export class QuickWheel {
 
   /** Open at a point; `dir` is -1 when the fan opens leftward (the chip is on the right edge), 1 rightward. */
   open(cx: number, cy: number, dir: number, items: QuickItem[], top = 0) {
-    this.ox = cx; this.oy = cy; this.dir = dir; this.top = top;
+    this.start.x = cx; this.start.y = cy;
+    this.dir = dir; this.top = top;
     this.fill(items);
     if (!this.isOpen) { this.isOpen = true; this.onFx('open'); }
     this.root.inert = false;
@@ -56,8 +59,8 @@ export class QuickWheel {
     for (const e of this.els) e.remove();
     this.els = [];
     const st = this.root.style;
-    const p = wheelLayout(items.length, this.ox, this.oy, this.dir, this.top, innerWidth, innerHeight, this.safe);
-    this.ring = p.ring;
+    const p = wheelLayout(items.length, this.start.x, this.start.y, this.dir, this.top, innerWidth, innerHeight, this.safe);
+    this.ring = p.ring; this.points = p.points;
     st.setProperty('--qx', p.cx + 'px'); st.setProperty('--qy', p.cy + 'px'); st.setProperty('--qr', p.radius + 'px');
     st.setProperty('--ql', p.label + 'px');
     this.root.dataset.dir = p.ring ? 'ring' : this.dir < 0 ? 'l' : 'r';
@@ -78,22 +81,7 @@ export class QuickWheel {
   /** The finger that opened the wheel moved (held mode): light the item it points at. */
   move(x: number, y: number) {
     if (!this.isOpen) return;
-    // the item the finger points at from where it started; it need not travel all the way there
-    const dx = x - this.ox, dy = y - this.oy;
-    let hot = -1;
-    // a finger that has slid onto an item picks that item; short of one, the direction it moved in does
-    this.els.forEach((e, i) => { if (Math.hypot(x - parseFloat(e.style.left), y - parseFloat(e.style.top)) < 30) hot = i; });
-    // The ring has choices in front of one another. Drag to the actual
-    // item rather than selecting a distant action from a short movement.
-    if (hot < 0 && !this.ring && Math.hypot(dx, dy) > DEAD) {
-      const a = Math.atan2(dy, dx);
-      let best = 0.42;
-      this.els.forEach((e, i) => {
-        const b = Math.atan2(parseFloat(e.style.top) - this.oy, parseFloat(e.style.left) - this.ox);
-        const d = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-        if (d < best) { best = d; hot = i; }
-      });
-    }
+    const hot = wheelChoice(this.points, this.ring, this.start, x, y);
     if (hot === this.hot) return;
     this.hot = hot;
     this.els.forEach((e, i) => e.classList.toggle('hot', i === hot));
@@ -101,12 +89,17 @@ export class QuickWheel {
     if (hot >= 0) this.onFx('hot');
   }
   /** The finger that opened the wheel lifted: pick what it points at, or stay open for a tap. */
+  endHold(e: PointerEvent) {
+    if (e.type !== 'pointerup') { this.close(); return; }
+    this.move(e.clientX, e.clientY);
+    this.release();
+  }
   release() {
     if (!this.isOpen || this.hot < 0) return;
     const off = this.items[this.hot]?.off;
     this.pick(this.hot);
     // an item that cannot be used refuses, and the wheel does not hang open over the fight
-    if (off) setTimeout(() => this.close(), 240);
+    if (off) this.denied = window.setTimeout(() => this.close(), 240);
   }
   private pick(i: number) {
     const it = this.items[i], e = this.els[i];
@@ -118,6 +111,7 @@ export class QuickWheel {
   }
   close() {
     if (!this.isOpen) return;
+    clearTimeout(this.denied);
     this.isOpen = false; this.hot = -1;
     // Yield input immediately, including during the closing animation.
     // An invisible wheel choice could otherwise steal a kit or dodge tap.
