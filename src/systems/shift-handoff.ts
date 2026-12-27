@@ -1,3 +1,4 @@
+import { xpToNext } from '../data/balance';
 import { OUTPOSTS } from '../data/outposts';
 import { CAMPS } from '../data/enemies';
 import { CONTRACTS, MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
@@ -8,6 +9,14 @@ import type { JobBoards } from './objectives/boards';
 import { craneStop } from './crane-order';
 import { LOAD_TEST } from './load-test';
 import { patrolCount } from './quests';
+
+/** Experience still required for this offer, including intervening levels. */
+export function unlockGap(g: Game, q: QuestDef) {
+  const d = g.state.d;
+  let missing = -d.xp;
+  for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
+  return Math.max(0, missing).toLocaleString('en-US');
+}
 
 /** A greeting can recommend a regular choice or offer directions. Only an
  * explicit tap changes the player's route. No part of this is a quest gate. */
@@ -146,8 +155,25 @@ export function storyHandoff(g: Game, npc: string): Handoff | undefined {
   if (status !== 'low' && status !== 'available') return;
 
   // The previous speaker can point across town even if another job is tracked.
-  if (id === 'q_gatecrasher' && npc === 'quest_b1')
-    return mark(g, 'Seals intact. Odell will want to hear that before he opens the south gate.', next.giver, 'Report to Brasswick');
+  if (id === 'q_gatecrasher' && npc === 'quest_b1') {
+    if (status === 'available')
+      return mark(g, 'Seals intact. Odell will want to hear that before he opens the south gate.', next.giver, 'Report to Brasswick');
+    // Show the requirement here, before someone crosses the district.
+    // An already claimed or tracked lookout must not turn into a new offer.
+    const count = QUEST_BY_ID.b1_holes, state = qs.status(count.id);
+    const canCount = state === 'available' || state === 'active' || state === 'ready';
+    const range = qs.status('q_range');
+    const line = state === 'ready' ? 'Three nests on your sheet? Good. Let me pay you before you head back.'
+      : canCount && range === 'available' ? 'The south gate takes a trained hand. Count the nests for me, or ask Odell for range work.'
+      : canCount ? 'I need a count of those three nests. I’ll pay you here before you head back to Odell.'
+      : 'Take the seal numbers back to Odell. He’ll find you work before you head south.';
+    const offer = mark(g, line, next.giver, unlockGap(g, next) + ' XP to level ' + next.level + ' · South gate');
+    if (offer && canCount) {
+      offer.local = count;
+      offer.detail = 'Scope three nests · +' + g.state.rewardXp(count.xp) + ' XP';
+    }
+    return offer;
+  }
   if (id === 'q_prime' && npc === 'quest1')
     return mark(g, 'Ines drew up those forks herself. Tell her exactly what Hob saw.', next.giver, 'Ask about the span · Brasswick');
   if (npc !== next.giver) return;

@@ -1,5 +1,5 @@
-import { districtJobs, readyPay, speakerPin } from '../../systems/shift-handoff';
-import { MAX_LEVEL, xpToNext } from '../../data/balance';
+import { districtJobs, readyPay, speakerPin, unlockGap } from '../../systems/shift-handoff';
+import { MAX_LEVEL } from '../../data/balance';
 import { ITEMS } from '../../data/items';
 import { OUTPOSTS } from '../../data/outposts';
 import { pin } from '../../systems/navigation';
@@ -19,13 +19,7 @@ export function jobHint(g: Game, q: QuestDef) {
     : 'Drones carry lenses. Follow the winged signs east of Benchmark. I left two spares under the brass scope.';
 }
 
-/** Experience still required for this offer, including intervening levels. */
-export function unlockGap(g: Game, q: QuestDef) {
-  const d = g.state.d;
-  let missing = -d.xp;
-  for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
-  return Math.max(0, missing).toLocaleString('en-US');
-}
+export { unlockGap };
 
 /** Reward strip shared by the quest log and conversations. */
 export function rewardsHtml(q: QuestDef, g: Game): string {

@@ -366,3 +366,27 @@ test('a board-only receipt survives a missing kill log, and unrelated hunts stil
     assert.deepEqual(g.quests.progress(QUEST_BY_ID.q_heights), [0]);
   }
 });
+
+test('Tally prices the south gate before the return trip and remembers the nest survey', () => {
+  const d = character(2, 2);
+  d.xp = xpToNext(2) - 453;
+  const g = game(d);
+  const lead = () => storyHandoff(g, 'quest_b1')!;
+  const offer = lead();
+  assert.equal(offer.route!.detail, '453 XP to level 3 · South gate');
+  assert.equal(offer.local?.id, 'b1_holes');
+  assert.ok(offer.detail?.includes('+' + g.state.rewardXp(QUEST_BY_ID.b1_holes.xp)));
+  assert.equal(g.quests.tracked, null);
+  assert.equal(g.quests.accept('b1_holes'), true);
+  assert.equal(lead().local!.id, 'b1_holes');
+  assert.equal(g.quests.tracked, 'b1_holes');
+  const progress = g.state.d.quests.b1_holes!;
+  progress.prog[0] = 3;
+  assert.match(lead().line, /pay you/);
+  progress.state = 'done';
+  assert.equal(lead().local, undefined);
+  assert.equal(lead().route!.detail, '453 XP to level 3 · South gate');
+  g.state.d.level = 3;
+  assert.equal(lead().route!.detail, 'Report to Brasswick');
+  assert.equal(lead().local, undefined);
+});
