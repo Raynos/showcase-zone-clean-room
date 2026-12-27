@@ -350,7 +350,10 @@ export class Combat {
     const p = this.game.player.pos;
     let best: Hittable | null = null, bs = 1e9;
     for (const h of this.candidates()) {
-      if (group === 'engaged' && !(h as Partial<Mob>).aggro) continue;
+      if (group === 'engaged') {
+        const m = h as Partial<Mob>;
+        if (!m.aggro || m.camp && m.guarded) continue;
+      }
       const dx = h.pos.x - p.x, dz = h.pos.z - p.z, d = Math.hypot(dx, dz) - h.radius;
       if (d > range || Math.abs(h.pos.y - p.y) > 14) continue;
       if (group === 'swing' && (!availableForSwing(h) || !inMeleeHeight(p, h) || !this.game.cameraRig.inView(h.pos))) continue;
@@ -1000,6 +1003,15 @@ export class Combat {
     // the shooter's crosshair already lets go of whatever it leaves)
     const far = t?.drill && !shoot ? (this.kind === 'sword' || this.kind === 'spear' ? 18 : 24) : 55;
     if (t && (!t.alive || !t.targetable || Math.hypot(t.pos.x - pl.pos.x, t.pos.z - pl.pos.z) > far || this.covered(t))) this.target = null;
+    // An incidental lock may still be in range long after that guard has
+    // gone home. Release it before the next camp gets its first attack.
+    // Keep a deliberate pick and let a committed cut or reply finish.
+    const guard = this.target as Partial<Mob> | null;
+    if (!shoot && guard?.camp && (!guard.aggro || guard.guarded) &&
+        !this.targetChosen && !this.busy && !this.counterT) {
+      this.target = null;
+      this.autoT = 0;
+    }
     if (this.chosen !== this.target) this.chosen = null;
     // the shooter stance targets nothing: a tap on the view is a look, the target button is the aim (systems/shooter.ts)
     if (!shoot) for (const tap of inp.taps) this.tapTarget(tap.x, tap.y);

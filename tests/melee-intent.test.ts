@@ -155,6 +155,41 @@ test('melee intent in the yard', async t => {
       assert.ok(back.hp < back.maxHp);
     });
 
+    await t.test('crossing camps drops a returning auto-target and keeps a deliberate pick', () => {
+      frames = [1/60];
+      try {
+        reset();
+        const first = machine(0,2);
+        first.camp = mobs.camps[0];
+        mobs.inCombat = 1;
+        c.target = first;
+        tick();
+        assert.ok(c.target === first);
+        const next = machine(-1,4);
+        next.camp = mobs.camps[2];
+        first.state = 'return'; // still aggro on this tick
+        tick();
+        assert.ok(c.target === next, 'target the new attacker on the first frame, even with a nearer returning guard');
+        next.aggro = false;
+        next.state = 'idle';
+        mobs.inCombat = 0;
+        tick();
+        assert.ok(!c.target, 'a returning camp should not keep its frame');
+        tap('target');
+        tick();
+        assert.ok(c.target === first && c.targetChosen, 'Tab can still choose a retreating robot');
+        first.aggro = false;
+        first.state = 'idle';
+        next.state = 'chase';
+        next.aggro = true;
+        mobs.inCombat = 1;
+        tick();
+        assert.ok(c.target === first && c.targetChosen, 'another crew cannot take a deliberate choice');
+      } finally {
+        mobs.inCombat = 0;
+      }
+    });
+
     await t.test('a reachable mite beats a distant soft lock, a live larva beats a hatching one, Tab still wins', () => {
       reset();
       c.target = machine(0,10);
