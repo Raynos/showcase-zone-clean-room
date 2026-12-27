@@ -20,6 +20,7 @@ import { buildNoiseTexture, surfaceTargets, loadStagedArrays } from './gfx/textu
 import { prepareShaders } from './gfx/preflight';
 import { BOOT_MODELS, LATE_MODELS, loadModels, hasModel } from './gfx/models';
 import { Combat } from './systems/combat';
+import { GateRecovery } from './systems/gate-recovery';
 import { Engagement } from './systems/engage';
 import { ViewSystem, setView } from './systems/view';
 import { Interact } from './systems/interact';
@@ -70,6 +71,7 @@ export class Game {
   input!: Input;
   cameraRig!: CameraRig;
   state = new State();
+  readonly gateRecovery = new GateRecovery(this);
   player!: Player;
   fx!: FX;
   hud!: Hud;
@@ -637,6 +639,7 @@ export class Game {
       pl.update(dt);
       this.watchStuck(dt);
       this.combat.update(dt, rdt);
+      this.gateRecovery.update(dt);
       this.mobs.playerHostile = !pl.dead && this.combat.enabled;
       this.mobs.update(dt);
       this.triggers.update(dt);
