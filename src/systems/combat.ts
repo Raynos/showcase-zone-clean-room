@@ -352,7 +352,7 @@ export class Combat {
     for (const h of this.candidates()) {
       if (group === 'engaged') {
         const m = h as Partial<Mob>;
-        if (!m.aggro || m.camp && m.guarded) continue;
+        if (!m.aggro || m.state === 'spawn' || m.camp && m.guarded) continue;
       }
       const dx = h.pos.x - p.x, dz = h.pos.z - p.z, d = Math.hypot(dx, dz) - h.radius;
       if (d > range || Math.abs(h.pos.y - p.y) > 14) continue;
@@ -393,8 +393,7 @@ export class Combat {
     }
     let best:Mob|null=null, cost=Infinity;
     for (const o of owner.mobs.list) {
-      if (o.summoner!==owner || !o.alive || !o.targetable || !o.rig.root.visible || this.covered(o)) continue;
-      if (swing && !availableForSwing(o)) continue;
+      if (o.summoner !== owner || !availableForSwing(o) || this.covered(o)) continue;
       const x=o.pos.x-p.x, z=o.pos.z-p.z, d=Math.hypot(x,z)-o.radius;
       if (swing ? d > range || !inMeleeHeight(p, o) : d > Math.min(range,6) || Math.abs(o.pos.y-p.y)>2.6) continue;
       const angle=Math.abs(angleDiff(yaw,Math.atan2(x,z)));
@@ -435,6 +434,9 @@ export class Combat {
       if (!this.covered(h)) options.push(h);
     }
     if (!options.length) return;
+    // The pinned bar says to wait for the hatch. A tap while the larvae
+    // form must not turn the temporary sight on the shell into a hard lock.
+    if (active && options.length === 1 && (options[0] as Partial<Mob>).mech?.shielded) return;
     const previous = this.target;
     if (!this.targetChosen || g.time - this.cycleAt > 1.6) this.cycled = new WeakSet();
     this.cycleAt = g.time;
@@ -445,7 +447,8 @@ export class Combat {
       if ((options.length > 1 && h === previous) || this.cycled.has(h)) continue;
       const v = h.center(_v).project(g.camera);
       const visible = v.z > 0 && v.z < 1 && Math.abs(v.x) < .98 && Math.abs(v.y) < .96;
-      const rank = h.practice ? 2 : visible ? 0 : 1;
+      const shielded = active && (h as Partial<Mob>).mech?.shielded;
+      const rank = h.practice ? 3 : shielded ? 2 : visible ? 0 : 1;
       const score = rank * range + Math.hypot(h.pos.x - p.x, h.pos.z - p.z);
       if (score < best) { best = score; pick = h; }
     }
@@ -1042,6 +1045,16 @@ export class Combat {
     // the shooter stance targets nothing: a tap on the view is a look, the target button is the aim (systems/shooter.ts)
     if (!shoot) for (const tap of inp.taps) this.tapTarget(tap.x, tap.y);
     if (!shoot && inp.pressed('target')) this.cycle();
+    // A hatch can start and finish while the player is watching the bar.
+    // Hand the automatic sight over at those two edges, never mid-swing
+    // or on a manual pick. The pinned health bar stays with the mother.
+    if (!shoot && this.target && !this.targetChosen && !this.autoTargetOff &&
+        !this.busy && !this.counterT && g.mobs.inCombat && !g.cameraRig.fp) {
+      const current = this.target as Mob, owner = current.summoner ?? current;
+      if (owner.mech?.kind === 'brood' && owner.mech.shielded === (current === owner)) {
+        this.target = this.broodCounter(current, 9, g.cameraRig.yaw + Math.PI) ?? current;
+      }
+    }
     // auto-target the thing hitting us
     if (!shoot && !this.target && g.mobs.inCombat > 0 && !this.autoTargetOff) {
       this.autoT -= dt;

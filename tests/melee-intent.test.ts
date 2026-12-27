@@ -233,6 +233,31 @@ test('melee intent in the yard', async t => {
       } finally { mobs.inCombat=0; }
     });
 
+    await t.test('tapping through the hatch does not pin the closed shell over live larvae', () => {
+      reset();
+      const owner=machine(0,2,gate), left=machine(-2,3), right=machine(2,3);
+      left.summoner=right.summoner=owner;
+      left.state=right.state='spawn';
+      mobs.inCombat=3;
+      try {
+        c.target=owner;
+        tap('target'); tick();
+        assert.ok(c.target===owner && !c.targetChosen, 'wait for a real larva instead of pinning the shield');
+        left.state='chase'; tick();
+        assert.ok(c.target===left && !c.targetChosen, 'the sight follows the first usable power source');
+        right.state='chase';
+        tap('target'); tick();
+        assert.ok(c.target===right && c.targetChosen, 'cycle reaches the other power source before the closed shell');
+        tap('target'); tick();
+        assert.ok(c.target===owner && c.targetChosen, 'a deliberate full rotation can still reach the shell');
+        tick(); assert.ok(c.target===owner && c.targetChosen);
+        c.target=null; tick();
+        c.target=left;
+        right.alive=false; tick();
+        assert.ok(c.target===owner && !c.targetChosen, 'go back to the exposed machine when one larva remains');
+      } finally { mobs.inCombat=0; }
+    });
+
     await t.test('a live exam fitting can be picked in a fight while dormant fittings stay out', () => {
       reset();
       const boss = machine(0,3);

@@ -1054,6 +1054,9 @@ test('combat in the built world', async t => {
       const a=ai.spawn('mite',{level:2,x:66,z:73,aggro:true,noLoot:true});
       const b=ai.spawn('mite',{level:2,x:65,z:65,aggro:true,noLoot:true});
       a.summoner=b.summoner=gate; c.target=gate;
+      gate.state='chase';
+      assert.equal(c.ensureTarget(9)===gate,true,'both larvae are still spawning and cannot take a hit');
+      a.state=b.state='chase';
       assert.equal(c.ensureTarget(9)===a,true,'pick the reachable larva in front');
       c.target=c.chosen=gate;
       assert.equal(c.ensureTarget(9)===gate,true,'retain a manual selection');
