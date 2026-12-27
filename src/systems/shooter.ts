@@ -82,7 +82,8 @@ export class Shooter {
 
   onStance(s: Stance) { this.reset(); this.overlay.setStance(s); }
   /** Drop aim, draw and reload (stance change, weapon change, a cutscene). Magazines keep their rounds. */
-  reset() {
+  reset(keepNewBurst = false) {
+    if (!keepNewBurst) this.burstN = 0;
     const pl = this.game.player;
     pl.pose.shoot = null;
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
@@ -160,7 +161,11 @@ export class Shooter {
   update(dt: number, rdt: number, ok: boolean) {
     const g = this.game, c = this.combat, pl = g.player, inp = g.input, st = g.state, s = st.d.settings, G = this.gun, k = this.kind;
     if (!G || !k) return;
-    if (k !== this.lastKind) { if (this.lastKind) this.reset(); this.lastKind = k; }
+    if (k !== this.lastKind) {
+      // A swap strike can queue the incoming crossbow before this tick.
+      if (this.lastKind) this.reset(k === 'crossbow' && this.burstFirst);
+      this.lastKind = k;
+    }
     this.fireCd = Math.max(0, this.fireCd - dt); this.sinceShot += dt;
     this.bloom = Math.max(0, this.bloom - G.bloomDecay * dt * (this.firing ? 0.35 : 1));
 
@@ -229,9 +234,11 @@ export class Shooter {
       } else if (ok && this.mag < G.mag && (inp.pressed('reload') || (this.mag <= 0 && (firePressed || this.sinceShot > 0.3)))) this.startReload();
     }
 
-    // ---- the weapon
+    // A counter has already used this tap. Let a held trigger resume
+    // after the three free bolts. A new press still works immediately.
+    const repeat = G.auto && this.firing && !(this.burstCrit && this.burstN > 0);
     if (k === 'bow') this.bow(dt, ok, firePressed);
-    else if (ok && this.reloadT <= 0 && this.mag > 0 && this.fireCd <= 0 && (G.auto ? this.firing || firePressed : firePressed)) {
+    else if (ok && this.reloadT <= 0 && this.mag > 0 && this.fireCd <= 0 && (firePressed || repeat)) {
       if (k === 'crossbow') this.fireBolt(); else this.fireRifle();
     }
     if (this.cockT > 0 && (this.cockT -= dt) <= 0) g.sfx('rifle_cock', { vol: 0.5, pitch: 1.1 });

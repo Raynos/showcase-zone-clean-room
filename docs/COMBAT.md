@@ -50,8 +50,10 @@ Touch is the primary input; every action also has a key.
   The roll checks for ground and obstructions on both sides before choosing.
   A perfect dodge adds 0.42 s to counter in melee or 1 s at range. With a
   ranged weapon, press N or tap Turn to face the skidding machine. That
-  single turn accounts for both fighters moving. Dragging stops the turn,
-  and shooting still uses the actual crosshair.
+  single turn accounts for both fighters moving. During a roll the eye
+  camera levels as it turns. Reduced motion takes one instant bearing from
+  partway along the slide. Dragging stops the turn, and shooting still uses
+  the actual crosshair.
 - **Swap strike.** Swap during an attack's recovery, or within 0.4 s of a
   hit landing, and the incoming weapon enters with its own fast attack.
   Six-second cooldown on the strike, none on plain swapping.
@@ -115,9 +117,11 @@ clips), so the spear pokes faster and recovers slower.
 
 - **Bow.** A full draw staggers a common robot and carries x2.5 stagger. A
   release within 0.3 s of full is still a critical.
-- **Crossbow.** A press looses three bolts at 0.6 each from a magazine of
-  six; the first bolt of a burst carries the selected ammunition at full
-  value.
+- **Crossbow.** The shooter stance fires from an 18-round magazine.
+  Hold for automatic fire. Every third bolt carries the selected
+  ammunition. A counter leads with the selected ammunition and fires
+  three bolts outside the magazine. Holding the trigger resumes normal
+  fire after that burst. A separate press fires immediately if ready.
 - **Rifle.** A round goes through up to three robots at 100%, 60% and 35%.
   Steady at 0.55 s (up to 1.5); full charge at 1.1 s (2.0, x3 stagger).
 - **Counter.** 2.0, always critical, x3 stagger, for every weapon (the
@@ -246,7 +250,7 @@ for free. The bot's answers are in `tools/bot/27-mechanics.js`.
 | Robot (band)          | Mechanic and tell          | Answer                  |
 | --------------------- | -------------------------- | ----------------------- |
 | Gatecrasher (1)       | shell while 2+ larvae live | sweep the larvae        |
-| Big Pallet (2)        | ram, plating vs stagger    | roll in, counter: break |
+| Big Pallet (2)        | ram, plating vs stagger    | roll sideways and counter |
 | Plumb Line Prime (3)  | tracking laser             | cover, or cut the line  |
 | Shift Boss Slag (4)   | slag plate, ×0.2           | breaker, full-draw shot |
 | Old Reliable (5)      | riveted front, ×0.25       | get behind it           |

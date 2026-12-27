@@ -1179,7 +1179,14 @@ test('combat in the built world', async t => {
           assert.ok(c.counterFraction>0 && c.counterFraction<1,'ranged cue drains through the turn');
           shots.length=0;
           const trigger=weapon==='trainer_bow'?'fire2':'attack';
-          i.press(trigger);i.release(trigger);tick();
+          const before = c.shooter.mag;
+          i.press(trigger);tick();
+          if (weapon==='bolt_driver') {
+            tick();
+            assert.equal(shots.length,1,'a real tap spanning two frames opens with the free critical alone');
+            assert.ok(shots[0].crit);
+          }
+          i.release(trigger);
           assert.ok(!triggers().some((a:any)=>a.label==='Counter'),'one press spends both cues');
           for(let j=0;j<9;j++)tick();
           assert.equal(c.skiddingRam,null);
@@ -1188,11 +1195,39 @@ test('combat in the built world', async t => {
           assert.ok(first.poise>=3 && first.weakPoise>=3,weapon+' counter must crack the plate on either hit zone');
           if(weapon==='bolt_driver') {
             assert.equal(shots.filter(o=>o.crit).length,1);
+            assert.equal(c.shooter.mag,before,'the held edge cannot spend an extra round during the burst');
+            assert.equal(shots.length,3);
             assert.ok(shots.some(o=>!o.crit && o.poise<3),'ordinary follow-up bolts stay light');
+            i.press('fire2');tick();
+            assert.equal(c.shooter.mag,before-1,'a new press still fires');
+            i.release('fire2');tick();
+
+            for(let j=0;j<12;j++)tick();
+            c.perfectT=0;c.evaded(m);
+            shots.length=0;
+            const full=c.shooter.mag;
+            i.press('fire2');tick();
+            for(let j=0;j<16 && shots.length<3;j++)tick();
+            assert.equal(c.shooter.mag,full);
+            assert.equal(shots.length,3);
+            tick();
+            assert.equal(c.shooter.mag,full-1,'holding through the counter resumes normal fire');
+            i.release('fire2');tick();
+
+            shots.length=0;
+            c.shooter.burst(3,.95,true);tick();
+            assert.equal(shots.length,1);
+            c.shooter.reset();
+            for(let j=0;j<16;j++)tick();
+            assert.equal(shots.length,1,'leaving the stance cancels any remaining free bolts');
+            c.shooter.lastKind='rifle';
+            c.shooter.burst(3,.5,false);
+            for(let j=0;j<16;j++)tick();
+            assert.equal(shots.length,4,'the incoming weapon retains its swap strike');
           }
         }
       } finally {
-        c.spawnShot=original;i.release('attack');ai.clear();c.resetForTest();
+        c.spawnShot=original;i.release('attack');i.release('fire2');ai.clear();c.resetForTest();
         s.equip('shop_blade',s.d.active);c.setHolster(false);tick();
       }
     });
@@ -1609,6 +1644,49 @@ test('combat in the built world', async t => {
         reset();r.recenter(origin,0,to,false,()=>null);r.update(dt,origin,opts);
         assert.equal(r.recovery,null,'losing the counter releases the target');
       } finally {r.setStance('melee');r.setStick(0,0);r.snap(0);}
+    });
+    await t.test('a requested turn levels the eye camera through one rolling counter', () => {
+      const { player:p, view:v, cameraRig:r, combat:c } = g;
+      const stance=c.stance, view=r.view, pose={...p.pose}, eyes=p.rig.eyes, rest=p.rig.eyeRest;
+      const saved={rolling:p.rolling,landT:p.landT,controllable:p.controllable,dead:p.dead};
+      const truck={alive:true,targetable:true,mech:{kind:'ram'},atk:{type:'charge'},
+        center:(at:Vector3)=>at.copy(p.pos).add(new Vector3(1.5,1.25,-5))};
+      try {
+        c.resetForTest();c.stance='shooter';r.setStance('shooter');
+        p.rig.eyeRest=new Vector3(0,1.52,0);
+        p.rig.eyes=(at:Vector3)=>at.copy(p.pos).add(p.rig.eyeRest);
+        Object.assign(p,{rolling:true,landT:1,dead:false,controllable:true});
+        const roll=()=>{p.pose.locomotion='roll';p.pose.rollT=.5;return v.feed(dt);};
+        const checkRoll=()=>{const f=roll();assert.ok(f.tilt>.09 && f.dip>.4,'ordinary roll still has weight');};
+        checkRoll();
+        v.recenter();checkRoll();
+        c.counterSource=truck;c.counterT=1;
+        c.shooter.ads=true;v.recenter();checkRoll();
+        c.shooter.ads=false;v.recenter();
+        assert.ok(r.recovery?.acquire);
+        for(let i=0;i<6;i++){
+          const f=roll();
+          assert.equal(f.tilt,0,'the roll must not nod past the target during the turn');
+          assert.equal(f.dip,0);
+        }
+        p.rolling=false;p.pose.locomotion='ground';v.feed(dt);
+        p.rolling=true;checkRoll();
+        const settings=g.state.d.settings, previous=settings.reduceMotion;
+        const velocity=p.vel.clone(), phase=p.rollT;
+        try {
+          settings.reduceMotion=true;
+          p.vel.set(0,0,13.2);p.rollT=.5;
+          v.recenter();
+          assert.equal(r.recovery.duration,0);
+          r.update(dt,p.pos.clone().setY(p.pos.y+1),{lookX:0,lookY:0,zoom:0,speed:13,moveHeading:null,fp:roll()});
+          assert.equal(r.recovery,null,'reduced motion does not chase after the instant turn');
+          const after=Math.atan2(-1.5,8.4);
+          assert.ok(Math.abs(r.yaw-after)<.05,'the view accounts for the rest of the roll');
+        } finally {settings.reduceMotion=previous;p.vel.copy(velocity);p.rollT=phase;}
+      } finally {
+        Object.assign(p,saved);Object.assign(p.pose,pose);p.rig.eyes=eyes;p.rig.eyeRest=rest;
+        c.resetForTest();c.stance=stance;r.setStance(stance);r.setView(view,true);r.snap(0);
+      }
     });
     await t.test('the shoulder markers leave room for a full roll either way on Big Pallet’s approach', () => {
       const {player:p,combat:c,input:i,cameraRig:r,physics:w}=g;

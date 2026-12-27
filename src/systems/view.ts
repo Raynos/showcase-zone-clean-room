@@ -90,6 +90,7 @@ export class ViewSystem {
   /** the head's offset from rest as last followed, held through moves the lens does not ride */
   private held = new THREE.Vector3();
   private treat: FpDraw = 'body';
+  private levelRoll = false;
   private deadT = 0; private sinceRoll = 9; private airMinVy = 0; private lastLandT = 9; private landDip = 0;
   private _o = new THREE.Vector3(); private _r = new THREE.Vector3();
   /** the weight of the weapon in the hands (systems/fpmotion.ts): the melee carry and the ranged view model both read it */
@@ -127,7 +128,18 @@ export class ViewSystem {
     const still=g.state.d.settings.reduceMotion || (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const acquire = c.stance === 'shooter' && t && at ? () =>
       c.skiddingRam === t && !c.shooter.ads && !c.aiming ? t.center(at) : null : undefined;
-    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,acquire);
+    if (acquire && p.rolling) {
+      this.levelRoll = true;
+      // Reduced motion makes the turn instantaneous. Take one bearing
+      // partway through the remaining slide so the last few steps do
+      // not carry the sight off the far side of the machine.
+      if (still) {
+        const lead = Math.min(.18, .52 * (1 - p.rollT) * .75);
+        origin.x += p.vel.x * lead;
+        origin.z += p.vel.z * lead;
+      }
+    }
+    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,still ? undefined : acquire);
   }
 
   /**
@@ -240,6 +252,7 @@ export class ViewSystem {
   /** Once a frame, before the camera: the first-person feed, or null when there is nothing to feed. */
   feed(dt: number): FirstPersonFeed | null {
     const g = this.game, pl = g.player, rig = pl.rig, cr = g.cameraRig, s = g.state.d.settings;
+    if (!pl.rolling) this.levelRoll = false;
     // the camera rule: the weapon in hand, or a mount, may have changed the view since last frame
     this.sync();
     // comfort: the field of view per orientation, and the eyes' share of screen shake (a head's shudder, less for reduced motion)
@@ -338,7 +351,11 @@ export class ViewSystem {
       const side = this.sideOf(pl.vel.x, pl.vel.z);
       if (loc === 'roll') {
         const s = Math.sin(Math.PI * clamp01(p.rollT));
-        f.dip = 0.5 * s; f.tilt = 0.2 * s; f.roll = -0.12 * side * s;
+        // An explicit turn back to the forklift can land mid-roll.
+        // Let the lens ease out of its nod while it turns, or the
+        // crosshair skims the tyres before dropping to the road.
+        if (!this.levelRoll) { f.dip = 0.5 * s; f.tilt = 0.2 * s; }
+        f.roll = -0.12 * side * s;
         if (p.rollT > 0.05) this.treat = 'none';
         vig = FP_VIG.roll * s;
       } else if (this.sinceRoll < 0.16) {
