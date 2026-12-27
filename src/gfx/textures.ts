@@ -682,6 +682,8 @@ async function loadTile(file: string, S: number): Promise<Uint8ClampedArray | nu
   } catch { return null; }
 }
 
+interface PackedArrays extends TexArrays { support: KTX2Loader['workerConfig'] }
+
 /**
  * The same arrays, baked ahead of time to GPU-compressed KTX2 (tools/tex/ktx.ts writes
  * public/tex/k): transcoded to ASTC on a phone and BC7 on a desktop, they take one byte a texel
@@ -689,8 +691,6 @@ async function loadTile(file: string, S: number): Promise<Uint8ClampedArray | nu
  * albedo's size. Returns null when the files or a usable format are missing, and the caller
  * falls back to building the arrays from the painted tiles in the page.
  */
-interface PackedArrays extends TexArrays { support: KTX2Loader['workerConfig'] }
-
 async function loadCompressedArrays(base: TexArrays, size: number, progress?: (k: number) => void,
   support?: PackedArrays['support']): Promise<PackedArrays | null> {
   let loader: KTX2Loader | null = null;

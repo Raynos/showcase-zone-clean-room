@@ -27,6 +27,7 @@ export function prepareSharedMaps(gl: THREE.WebGLRenderer, materials: Set<THREE.
     if (occlusion) maps.add(occlusion);
   }
   for (const map of maps) {
-    if (map.version && map.image && !map.isRenderTargetTexture) gl.initTexture(map);
+    const image = map.image as { complete?: boolean } | null;
+    if (map.version && image && image.complete !== false && !map.isRenderTargetTexture) gl.initTexture(map);
   }
 }

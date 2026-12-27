@@ -12,7 +12,7 @@ export function trackModelPaint(texture: THREE.Texture, renderer: THREE.WebGLRen
 export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, original: HTMLImageElement, current: () => boolean) {
   const { width, height } = bitmap;
   const renderer = renderers.get(map);
-  if (!renderer || width * height < 2048 * 2048 || !renderer.properties.has(map) ||
+  if (!renderer || !renderer.properties.has(map) || document.hidden ||
       map.mapping !== THREE.UVMapping || map.format !== THREE.RGBAFormat || map.type !== THREE.UnsignedByteType ||
       map.flipY || map.premultiplyAlpha || !map.generateMipmaps || !map.mipmapsAutoUpdate ||
       Math.max(width, height) > renderer.capabilities.maxTextureSize) return false;
@@ -29,7 +29,9 @@ export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, origin
     renderer.initTexture(dst);
     dst.mipmapsAutoUpdate = false;
     for (let y = 0; y < height; y += 512) {
-      if (y) await new Promise(requestAnimationFrame);
+      // Background tabs can suspend animation frames indefinitely. Fall
+      // back to the regular expiring bitmap if the view stops drawing.
+      if (y && !await nextFrame()) return false;
       if (!current() || map.flipY || map.premultiplyAlpha || renderer.getContext().isContextLost()) return false;
       rect.min.set(0, y);
       rect.max.set(width, Math.min(height, y + 512));
@@ -48,4 +50,11 @@ export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, origin
     dst.source.dataReady = true;
     dst.dispose();
   }
+}
+
+function nextFrame() {
+  return new Promise<boolean>(resolve => {
+    const frame = requestAnimationFrame(() => { clearTimeout(timer); resolve(true); });
+    const timer = setTimeout(() => { cancelAnimationFrame(frame); resolve(false); }, 1000);
+  });
 }

@@ -74,11 +74,12 @@ function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: strin
       if (retired || texture.image !== preview) return;
       const { original, bitmap } = await loadDetail(images, url, flipY, !texture.premultiplyAlpha);
       if (retired || texture.image !== preview) { bitmap?.close(); return; }
-      if (bitmap && texture.flipY === flipY && !texture.premultiplyAlpha) {
-        if (await stagePaint(texture, bitmap, original, () => !retired && texture.image === preview)) return;
+      if (bitmap && !flipY && !texture.flipY && !texture.premultiplyAlpha && bitmap.width * bitmap.height >= 2048 * 2048) {
+        const current = () => !retired && texture.image === preview;
+        if (await stagePaint(texture, bitmap, original, current).catch(() => false)) return;
         if (retired || texture.image !== preview) { bitmap.close(); return; }
-        firstUpload(texture, bitmap, original);
       }
+      if (bitmap && texture.flipY === flipY && !texture.premultiplyAlpha) firstUpload(texture, bitmap, original);
       else { bitmap?.close(); replaceImage(texture, original); }
     } finally { texture.removeEventListener('dispose', stop); }
   };
