@@ -18,8 +18,13 @@ test('picking a melee target in a crowd', async t => {
     };
     Object.assign(g,{hud:{project}});
     g.player.teleport(65,30,78,Math.PI);
+    g.started = true;
+    g.paused = false;
+    g.player.controllable = true;
     const pick = (x:number,y:number) => {
-      (combat as any).tapTarget(x,y);
+      const commit = input.prepareTap?.(x,y);
+      assert.ok(commit);
+      commit();
       return combat.target;
     };
     const robot = (x:number,z:number) => {
@@ -48,6 +53,22 @@ test('picking a melee target in a crowd', async t => {
         front.rig.root.visible = false;
         try { assert.ok(pick(x,y)===far); }
         finally { front.rig.root.visible = true; }
+      });
+      await t.test(width+' × '+height+' · a tap stays with a moving machine and lets a dead one go', () => {
+        combat.target = far;
+        const hit = input.prepareTap?.(x,y);
+        assert.ok(hit && combat.target===far);
+        const before=front.pos.x;
+        try {
+          front.pos.x+=2;
+          hit();
+          assert.ok(combat.target===front);
+        } finally { front.pos.x=before; }
+        const gone = input.prepareTap?.(x,y);
+        combat.target = null;
+        front.alive=false;
+        try { gone?.(); assert.ok(combat.target===null); }
+        finally { front.alive=true; }
       });
       await t.test(width+' × '+height+' · empty space keeps the previous pick, the body still responds', () => {
         combat.target = front;

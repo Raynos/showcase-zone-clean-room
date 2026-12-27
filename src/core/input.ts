@@ -61,7 +61,8 @@ export function stickStrength(distance: number, travel: number) {
   return t * (1 + (1 - t) ** 2);
 }
 const TOUCH_DRAG = 3, MOUSE_DRAG = 1;
-interface Drag { x: number; y: number; t: number; active: boolean }
+interface Tap { x: number; y: number; pick?: () => void }
+interface Drag extends Tap { t: number; active: boolean }
 function contact(e: PointerEvent): Drag {
   return { x: e.clientX, y: e.clientY, t: e.timeStamp, active: false };
 }
@@ -98,7 +99,10 @@ export class Input {
   }
   onDiscardActions?: () => void;
   /** screen-space taps on the 3D view this frame (for target selection) */
-  taps: Array<{ x: number; y: number }> = [];
+  taps: Tap[] = [];
+  /** Capture what was under the finger before the view moves. Only a
+   * completed tap delivers the pick to the gameplay tick. */
+  prepareTap?: (x: number, y: number) => (() => void) | undefined;
   /** live joystick visual state for the HUD */
   stick = { active: false, ox: 0, oy: 0, x: 0, y: 0 };
   travel = touchOption('travel');
@@ -135,6 +139,7 @@ export class Input {
   // WebKit can issue negative pointer IDs. Only null means nobody owns the stick.
   private stickId: number | null = null;
   private stickTapAt = -Infinity;
+  private stickPick?: () => void;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
   private heldStick: { id: number; mirror: boolean; portrait: boolean } | null = null;
   // A roll can be pressed and the movement thumb lifted between two
@@ -319,17 +324,21 @@ export class Input {
 
   private touchDown(e: PointerEvent, multi = false) {
     const z = this.stickZone;
+    const pick = !multi && !this.lookIds.size ? this.prepareTap?.(e.clientX,e.clientY) : undefined;
     const x = this.mirror ? window.innerWidth - e.clientX : e.clientX;
     if (z && this.stickId === null && x < window.innerWidth * z.x && e.clientY > window.innerHeight * z.y &&
         !z.nearAction?.(e.clientX, e.clientY)) {
       this.heldStick = null;
       this.stickId = e.pointerId;
+      this.stickPick = pick;
       this.stickTapAt = !multi && this.touches.size === 1 ? e.timeStamp : -Infinity;
       this.stick.active = true;
       this.stick.ox = e.clientX; this.stick.oy = e.clientY;
       this.stick.x = this.stick.y = 0;
     } else {
-      this.lookIds.set(e.pointerId, contact(e));
+      const look = contact(e);
+      look.pick = pick;
+      this.lookIds.set(e.pointerId, look);
       // A pinch commits every participant. Even the stationary anchor
       // must never become a tap, and can steer as soon as its partner lifts.
       if (multi || this.lookIds.size > 1) for (const p of this.lookIds.values()) p.active = true;
@@ -416,6 +425,10 @@ export class Input {
     this.lookY -= dy * k * (this.invertY ? -1 : 1);
   }
 
+  private tap({ clientX:x, clientY:y }: PointerEvent, pick?: () => void) {
+    this.taps.push(pick ? { x,y,pick } : { x,y });
+  }
+
   private onUp(e: PointerEvent) {
     const cancel = e.type !== 'pointerup';
     const id = e.pointerId;
@@ -428,7 +441,7 @@ export class Input {
       // the entire gesture once it has left the quiet disc.
       if (!cancel && !e.defaultPrevented && !this.uiCapture && e.timeStamp-this.stickTapAt < 320 &&
           Math.hypot(e.clientX-this.stick.ox,e.clientY-this.stick.oy) <= DEAD)
-        this.taps.push({ x:e.clientX, y:e.clientY });
+        this.tap(e,this.stickPick);
       this.endStick();
       return;
     }
@@ -453,7 +466,7 @@ export class Input {
     }
     if (p && !p.active && !pending?.multi && !pending?.move && !cancel && !e.defaultPrevented && !this.uiCapture &&
         e.timeStamp - p.t < 320 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < (mouse ? MOUSE_DRAG : TOUCH_DRAG)) {
-      this.taps.push({ x: e.clientX, y: e.clientY });
+      this.tap(e,p.pick);
     }
     if (mouse) this.endMouse(cancel);
     else { this.pending.delete(id); this.lookIds.delete(id); }
@@ -488,7 +501,10 @@ export class Input {
     this.endStick();
     this.lookIds.clear();
   }
-  private endStick() { this.stickTapAt = -Infinity; this.stickId = null; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
+  private endStick() {
+    this.stickTapAt = -Infinity; this.stickPick = undefined; this.stickId = null;
+    this.stick.active = false; this.stick.x = 0; this.stick.y = 0;
+  }
 
   private axis(positive: string, plusArrow: string, negative: string, minusArrow: string) {
     const pos = this.keys.has(positive) || this.keys.has(plusArrow);

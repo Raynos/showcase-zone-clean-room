@@ -76,6 +76,32 @@ test('both hands keep a slight diagonal after overshoot and stop at touchdown', 
   }
 });
 
+test('only an unclaimed tap delivers its original target to the combat tick', () => {
+  const {i,point}=surface();
+  let at=7;
+  const picks:number[]=[];
+  i.prepareTap=()=>{const id=at;return ()=>{picks.push(id);};};
+  for(const x of [65,310]) {
+    at=7;
+    point(1,'down',x,580);
+    at=12;
+    point(1,'up',x,580);
+    point(2,'down',x,580);
+    point(2,'move',x+30,580);
+    point(2,'up',x,580);
+    point(3,'down',x,580);
+    point(3,'cancel',x,580);
+    assert.equal(i.taps.length,1);
+    i.taps[0].pick?.();
+    i.endFrame();
+    point(4,'down',x,580);
+    i.uiCapture=true; i.uiCapture=false;
+    point(4,'up',x,580);
+    assert.equal(i.taps.length,0);
+  }
+  assert.deepEqual(picks,[7,7]);
+});
+
 test('a quiet world tap can pick on the stick side but a movement, chord or inspection cannot', () => {
   for (const mirror of [false,true]) {
     const { i,point,page }=surface();

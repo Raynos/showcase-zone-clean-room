@@ -262,6 +262,17 @@ export class Combat {
     this.hurtArc = new HurtArc(game);
     this.weak = new WeakPoints(game);
     this.shooter = new Shooter(game, this);
+    game.input.prepareTap = (x,y) => {
+      if (!game.started || game.paused || this.stance !== 'melee' || !this.enabled ||
+          !game.player.controllable || game.player.dead || game.cameraRig.cine) return;
+      const touched = this.atPointer(x,y);
+      return () => {
+        // A pounce can carry the target a body length before the
+        // finger lifts. Never substitute the robot now behind it.
+        if (!touched || !touched.alive || !touched.targetable || !this.canPick(touched)) return;
+        for (const h of this.candidates()) if (h === touched) { this.selectTap(h); break; }
+      };
+    };
     game.input.onDiscardActions = () => {
       // An open menu or a lost window cannot release a charge, queue
       // another swing or launch the arrow the player was holding.
@@ -444,9 +455,11 @@ export class Combat {
     return best;
   }
 
-  private tapTarget(x: number, y: number) {
-    const best = this.atPointer(x,y);
-    if (best) { this.cycleAt = -Infinity; this.target = this.chosen = best; this.game.engage.chooseTarget(); this.game.sfx('ui_target'); }
+  private selectTap(h: Hittable) {
+    this.cycleAt = -Infinity;
+    this.target = this.chosen = h;
+    this.game.engage.chooseTarget();
+    this.game.sfx('ui_target');
   }
   // A run of taps visits each participant once even when they trade
   // places. Keep no strong references to robots after they despawn.
@@ -1076,7 +1089,13 @@ export class Combat {
     }
     if (this.chosen !== this.target) this.chosen = null;
     // the shooter stance targets nothing: a tap on the view is a look, the target button is the aim (systems/shooter.ts)
-    if (!shoot) for (const tap of inp.taps) this.tapTarget(tap.x, tap.y);
+    if (!shoot) for (const tap of inp.taps) {
+      if (tap.pick) tap.pick();
+      else {
+        const h = this.atPointer(tap.x,tap.y);
+        if (h) this.selectTap(h);
+      }
+    }
     if (!shoot && inp.pressed('target')) this.cycle();
     // A hatch can start and finish while the player is watching the bar.
     // Hand the automatic sight over at those two edges, never mid-swing
