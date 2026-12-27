@@ -138,6 +138,18 @@ test('a burst of hits fits round a nameplate, HUD and earlier hits, keeping its 
   assert.equal(reserveFloat(10,10,20,20,35,35,[],[],[]), -1);
 });
 
+test('a long reward stays on screen and a shifting health bar moves a number just one row', () => {
+  const caption: number[] = [];
+  assert.equal(reserveFloat(308, 80, 108, 15, 320, 568, caption, [], []), 0);
+  assert.equal(caption[0] + caption[2], 318);
+  const burst: number[] = [];
+  // Column two on the first upper row now belongs to a health bar.
+  const slot = reserveFloat(160, 150, 16, 15, 320, 568, burst, [120,122,40,8], [], 4);
+  assert.equal(slot, 1);
+  assert.equal(burst[0], 120);
+  assert.equal(burst[1], 150);
+});
+
 // Record actual survey commands in world coordinates. A change of captions
 // alone cannot mask two floors drawn with the same geometry.
 function floor(interior: string, x: number, y: number, z: number) {

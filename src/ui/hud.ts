@@ -39,7 +39,9 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
   focus?: boolean;
   /** Keep this robot's bar at its body while another subject owns the top frame. */
   body?: boolean }
-interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean; relevant?: () => boolean }
+interface Dmg {
+  target?: object; kind: string; amount: number; hits: number;
+  el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean; relevant?: () => boolean }
 export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
@@ -781,18 +783,41 @@ export class Hud {
     setTimeout(() => d.remove(), 7000);
   }
   /** Floating combat text at a world position. */
-  damage(pos: { x: number; y: number; z: number }, text: string, cls = '', relevant?: () => boolean) {
+  damage(pos: { x: number; y: number; z: number }, text: string, cls = '', relevant?: () => boolean, target?: object) {
+    // Pool plain hits only. A weak spot, finishing shot, critical or status gets
+    // its own immediate mark, even in a fast chain.
+    const ordinary = target && (cls === '' || cls === 'shot') && /^\d+$/.test(text);
+    let amount = ordinary ? Number(text) : 0, hits = ordinary ? 1 : 0;
+    let reused: HTMLElement | undefined;
+    if (ordinary) {
+      for (let i = this.dmgs.length - 1; i >= 0; i--) {
+        const old = this.dmgs[i];
+        if (old.target !== target) continue;
+        if (old.kind === cls && old.amount && old.t < .47 && old.hits < 6) {
+          amount += old.amount;
+          hits += old.hits;
+          text = String(amount);
+          reused = old.el;
+          this.dmgs.splice(i, 1);
+        }
+        break;
+      }
+    }
     if (this.dmgs.length > 40) return;
-    const e = this.dmgPool.pop() ?? el('div', 'dmg');
+    const e = reused ?? this.dmgPool.pop() ?? el('div', 'dmg');
     // a word (GROUNDED, VENTING, PLATED) is not a number: it sits on a dark plate so it reads on any ground, a night
     // sky or its own glow, rises straight and stays long enough to read
     const word = /[A-Za-z]{3}/.test(text) && !/^[+\-]?\d/.test(text);
     // the same word said again over the same robot (PLATED on every turned hit) takes the place of the last one: plates never pile up
     if (word) for (const o of this.dmgs) if (o.word && o.el.textContent === text && Math.abs(o.x - pos.x) + Math.abs(o.z - pos.z) < 4) o.t = o.life;
     e.className = 'dmg ' + cls + (word ? ' word' : ''); e.textContent = text;
+    if (hits > 1) {
+      e.classList.add('total');
+      e.dataset.hits = String(hits);
+    } else e.removeAttribute('data-hits');
     this.floatEl.appendChild(e);
     const crit = cls.includes('crit');
-    this.dmgs.push({ el: e, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
+    this.dmgs.push({ el: e, target, kind: cls, hits, amount, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
   }
   setInteract(label: string | null, ic = 'interact') {
     const g = this.game, f = g.mobs.finishers;
@@ -1912,6 +1937,22 @@ export class Hud {
     // damage numbers
     const s = this.scr, boxes = this.damageBoxes;
     boxes.length = 0;
+    // Leave the centre of each fighter clear. The shared list also keeps
+    // a flurry's subtotals off the other numbers without measuring the DOM.
+    if (this.dmgs.length) {
+      const focal = (g.renderer.height || this.h) * g.camera.projectionMatrix.elements[5] * .5;
+      if (!g.cameraRig.fp && this.project(g.player.center, s)) {
+        const size = clamp(focal / s.d, 14, 90);
+        boxes.push(s.x, s.y - size * .16, size * .31, size * .56);
+      }
+      const focus = g.engage.framed, next = g.engage.packThreat;
+      for (let i = 0; i < 2; i++) {
+        const m = i === 0 ? focus : next;
+        if (!m?.alive || (i && m === focus) || !this.project(m.center(_v), s)) continue;
+        const size = clamp(focal / s.d * m.height, 26, 156);
+        boxes.push(s.x, s.y, size * .34, size * .30);
+      }
+    }
     for (let i = this.dmgs.length - 1; i >= 0; i--) {
       const m = this.dmgs[i];
       m.t += dt;
@@ -1919,8 +1960,10 @@ export class Hud {
       if (k >= 1 || (m.relevant && !m.relevant())) { m.el.remove(); this.dmgPool.push(m.el); this.dmgs.splice(i, 1); continue; }
       if (!this.project(m, s)) { m.el.style.opacity = '0'; continue; }
       m.vy += 190 * dt;
-      const x = s.x + m.vx*m.t, y = s.y + m.vy*m.t*.5 - 20;
-      m.slot = reserveFloat(x,y,m.hw,m.crit ? 26 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
+      const x = s.x + m.vx*m.t;
+      const y = s.y + (m.hits ? Math.min(-28, m.vy*m.t*.5 - 34) : m.vy*m.t*.5 - 20);
+      const total = m.hits > 1;
+      m.slot = reserveFloat(x, y, total ? Math.max(23,m.hw) : m.hw, m.crit ? 26 : total ? 21 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
       if (m.slot < 0) { m.el.style.opacity = '0'; continue; }
       const pop = m.t < 0.12 ? 0.6 + (m.t / 0.12) * (m.crit ? 0.9 : 0.6) : (m.crit ? 1.5 : 1.2) - Math.min(1, (m.t - 0.12) / 0.2) * (m.crit ? 0.5 : 0.2);
       m.el.style.transform = `translate(${boxes[boxes.length-4].toFixed(1)}px,${boxes[boxes.length-3].toFixed(1)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`;

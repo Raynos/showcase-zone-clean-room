@@ -119,7 +119,7 @@
         if (g.panels && g.panels.current) await B.closeUi();
         // a tuning found for a weapon that already has one waits on the player's choice: fit the new one (as the card's first button does)
         // through the card itself: the chip shows out of combat, a tap opens it, Fit takes the new tuning
-        if (g.grind && g.state.d.grind && g.state.d.grind.tunes.length && g.mobs.inCombat === 0) await B.takeTuneCard();
+        if (g.grind && g.state.d.grind?.tunes.length && (g.grind.canShowTune?.() ?? (g.mobs.inCombat === 0 && !g.interior))) await B.takeTuneCard();
         if (!pl.controllable || g.cameraRig.cine) { B.stop(); await B.rawSleep(0.3); if (g.interior !== 'arena' && g.interior !== 'vault') continue; }
         if (B.cfg.maxGameSec && B.rep.gameSec > B.cfg.maxGameSec) { B.finish('stopped', 'time limit reached'); break; }
         if (B.cfg.untilLevel && g.state.d.level >= B.cfg.untilLevel) { B.finish('stopped', `reached level ${B.cfg.untilLevel} (--until-level)`); break; }

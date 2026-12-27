@@ -601,6 +601,22 @@ body.desktop .ibtn small { display: block; }
 /* ---------- world-anchored ---------- */
 .float { position: absolute; left: 0; top: 0; pointer-events: none; }
 .dmg { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; will-change: transform, opacity; white-space: nowrap; letter-spacing: .02em; }
+.dmg.total {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  line-height: 1.02;
+  font-variant-numeric: tabular-nums;
+}
+.dmg.total::after {
+  content: attr(data-hits) ' hits';
+  margin-top: 1px;
+  font-size: 11px;
+  letter-spacing: .02em;
+  font-weight: 650;
+  color: #ffdf9c;
+  text-shadow: 0 1px 2px #080908,0 0 4px #080908;
+}
 .dmg.crit { font-size: 30px; color: var(--gold); text-shadow: 0 2px 0 #7a2a00, 0 0 12px #ff7a1a; }
 /* a state word over a robot (GROUNDED, VENTING, PLATED): on its own dark plate with a hairline, so it reads over a night sky, sand or
    its own glow. Good for the player is gold with a gold line; anything else is pale. */

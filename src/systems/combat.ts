@@ -466,7 +466,7 @@ export class Combat {
       if (o.at) _v.copy(o.at); else _v.set(_c.x - dx * h.radius * 0.7, _c.y, _c.z - dz * h.radius * 0.7);
       _d.set(-dx, 0.35, -dz).normalize();
       g.fx.shotImpact(_v, _d, o.weak ? 'weak' : killed ? 'kill' : deflect ? 'deflect' : 'body', color, mob.def?.colors ?? null);
-      if (st.d.settings.dmgNumbers) g.hud.damage({ x: _v.x + rand(-0.15, 0.15), y: _v.y + 0.25, z: _v.z + rand(-0.15, 0.15) }, String(dealt) + (crit ? '!' : ''), killed ? 'kill' : o.weak ? 'weak' : deflect ? 'deflect' : crit ? 'crit shot' : 'shot');
+      if (st.d.settings.dmgNumbers) g.hud.damage({ x: _v.x + rand(-0.15, 0.15), y: _v.y + 0.25, z: _v.z + rand(-0.15, 0.15) }, String(dealt) + (crit ? '!' : ''), killed ? 'kill' : o.weak ? 'weak' : deflect ? 'deflect' : crit ? 'crit shot' : 'shot', undefined, h);
       if (!o.quiet || killed) this.shooter.onHit(killed ? 'kill' : o.weak ? 'weak' : deflect ? 'deflect' : 'body');
       if (g.time - this.lastHitSfx > 0.05) { this.lastHitSfx = g.time; g.sfx('hit_metal', { pos: h.pos, vol: 0.45, pitch: rand(1, 1.15) }); }
       if (killed) { g.hitStop(0.04); g.cameraRig.shake(0.12); } else if (o.weak && !o.quiet) g.hitStop(0.018);
@@ -489,7 +489,7 @@ export class Combat {
     }
     if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
-    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), crit ? 'crit' : '');
+    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), crit ? 'crit' : '', undefined, h);
     }
     if (!o.quiet && !o.shot) {
       const b = o.contact;

@@ -110,10 +110,12 @@ export class Grind {
     // the streak is drawn by the HUD, at the end of the health bar (hud.setStreak)
     // tuning offers: a one-line chip at the edge that opens into the choice on a tap, only while nothing is fighting us
     this.tuneEl = document.createElement('div'); this.tuneEl.className = 'gr-tune';
+    this.tuneEl.inert = true;
     this.tuneEl.addEventListener('pointerdown', (e) => {
+      if (!this.tuneSig || !this.canShowTune()) return;
       e.stopPropagation();
       const b = (e.target as Element).closest('button') as HTMLElement | null;
-      if (b) { e.preventDefault(); this.tuneEl.classList.remove('open'); this.chooseTune(b.dataset.k === 'take'); }
+      if (b) { e.preventDefault(); this.chooseTune(b.dataset.k === 'take'); }
       else { this.tuneEl.classList.toggle('open'); g.sfx('ui_click', { vol: 0.5 }); }
     });
     g.hud.hud.appendChild(this.tuneEl);
@@ -324,9 +326,16 @@ export class Grind {
       return;
     }
     const q = this.s.tunes;
+    // A busy fight can postpone the choice for several drops. Keep every
+    // distinct offer. An extra copy pays the same as an already fitted one.
+    if (q.some(o => o.weapon === weapon && o.trait === trait)) {
+      const n = 60 + 12 * st.d.level;
+      st.addScrip(n);
+      g.hud.toast(`${TRAITS[trait].name} again`, 'loot', `One waiting in Gear · Extra sold for ${n} scrip`);
+      return;
+    }
     q.push({ weapon, trait, from });
     this.tuneSeconds = 12;
-    if (q.length > 3) q.shift();
     g.hud.toast(`Tuning found: ${TRAITS[trait].name}`, 'loot', `For your ${w.name}: review in Pack → Gear`, 'star');
     g.sfx('loot');
     st.touch();
@@ -346,18 +355,34 @@ export class Grind {
       g.hud.toast(`Kept ${old ? TRAITS[old].name : 'your tuning'}`, 'info', `The spare tuning sold for ${n} scrip`);
       g.sfx('coin');
     }
-    st.touch(); st.save(); st.events.emit('stateChanged', {});
-    this.tuneSig = '';
+    // Resolve the input immediately. Another tap cannot choose the next
+    // weapon during the old card's exit transition.
+    this.hideTune();
     this.tuneSeconds = this.s.tunes.length ? 12 : 0;
+    st.touch(); st.save(); st.events.emit('stateChanged', {});
+  }
+  canShowTune() {
+    const g = this.game;
+    // A shielded Titan or a diving boss can release ordinary mob aggro.
+    return g.mobs.inCombat === 0 && !g.player.dead && g.hud.visible && !g.hud.inFight
+      && !enclosed(g) && !screenBusy(g) && !g.panels?.modalOpen;
+  }
+  private hideTune() {
+    this.tuneSig = '';
+    this.tuneEl.inert = true;
+    this.tuneEl.classList.remove('on', 'open');
   }
   private drawTune() {
     const g = this.game, o = this.s.tunes[0] as { weapon: string; trait: TraitId; from: string } | undefined;
-    const show = !!o && (this.tuneSeconds > 0 || this.tuneEl.classList.contains('open')) && g.mobs.inCombat === 0 && !g.player.dead && !g.cameraRig.cine && !g.panels?.current && g.hud.visible;
-    const sig = show ? `${o.weapon}:${o.trait}:${this.s.tunes.length}` : '';
+    if (!o || !this.canShowTune() || (this.tuneSeconds <= 0 && !this.tuneEl.classList.contains('open'))) {
+      if (this.tuneSig) this.hideTune();
+      return;
+    }
+    const sig = `${o.weapon}:${o.trait}:${this.s.tunes.length}`;
     if (sig === this.tuneSig) return;
     this.tuneSig = sig;
-    this.tuneEl.classList.toggle('on', show);
-    if (!show) return;
+    this.tuneEl.inert = false;
+    this.tuneEl.classList.add('on');
     const w = WEAPONS[o.weapon as WeaponId], cur = g.state.d.wtraits?.[o.weapon] as TraitId, nt = TRAITS[o.trait], ct = TRAITS[cur];
     const uniq = UNIQUE.includes(o.trait);
     this.tuneEl.innerHTML = `<div class="bev">
