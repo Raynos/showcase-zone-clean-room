@@ -84,3 +84,34 @@ test('Plumb Line Prime uses saved objective progress without observing strikes',
   assert.equal(bot.rep.fieldSteps['b3_level:weak'], 1);
   assert.equal(game.combat.strikeTarget, strikeTarget);
 });
+
+test('after an early kill, leave the empty post using the field guide before looking for Prime', async () => {
+  const q = { ...quest, id: 'b3_level', steps: [{ t: 'weak', elite: 'plumb_prime', order: ['LENS', 'BUBBLE'] }] };
+  const slot = { def: { id: 'plumb_prime', x: 185, z: 93 }, mob: null };
+  const wait = { x: 178.04, z: 113.87, r: 3 };
+  const prime = { kind: 'drone', alive: true };
+  game.mobs = { elites: [slot] };
+  game.field = { runner: { live: new Map([['b3_level:0', { ctl: { target: () => wait } }]]) } };
+  game.quests.progress = () => [0];
+  game.state.d.settings = {};
+  game.input = { isTouch: true };
+  game.combat = { strikeTarget, shooter: { ads: true } };
+  let dropped = false, fought = false;
+  bot.tapBtn = btn => { assert.equal(btn, 'aim'); dropped = true; };
+  bot.goTo = (x, z, options) => {
+    assert.deepEqual([x, z, options.r], [wait.x, wait.z, 3]);
+    assert.equal(dropped, true);
+    assert.ok(!options.until());
+    slot.mob = prime;
+    assert.ok(options.until());
+  };
+  bot.until = find => find();
+  bot.fight = ({ focus, until }) => {
+    assert.equal(focus, prime);
+    assert.equal(until(), false);
+    assert.equal(bot.wantZone.zone, 'LENS');
+    fought = true;
+  };
+  await bot.jobFor(q).run();
+  assert.equal(fought, true);
+});

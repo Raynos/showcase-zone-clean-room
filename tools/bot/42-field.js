@@ -156,8 +156,22 @@
     if (s.elite) {
       const slot = g.mobs.elites.find((e) => e.def.id === s.elite);
       if (!slot) return;
-      if (!slot.mob || !slot.mob.alive) { await B.goTo(slot.def.x, slot.def.z, { r: 26, partialOk: 30, fight: true, until: () => slot.mob && slot.mob.alive }); m = await B.until(() => (slot.mob && slot.mob.alive ? slot.mob : null), 8); }
-      else m = slot.mob;
+      const find = () => slot.mob?.alive ? slot.mob : null;
+      m = find();
+      if (!m) {
+        // Prime cannot return while we stand on its post. Follow the same
+        // waiting marker as the player, and lower the scope for the walk.
+        const target = c?.target() ?? slot.def;
+        const r = target.r ?? 26;
+        if (g.combat.shooter.ads) {
+          const tap = (g.state.d.settings.adsMode ?? (g.input.isTouch ? 'tap' : 'hold')) === 'tap';
+          if (tap) B.tapBtn('aim', 0.05);
+          else B.hold('aim', false);
+        }
+        const result = await B.goTo(target.x, target.z, { r, partialOk: r + 1, fight: true, until: find });
+        if (result === 'combat' && !find()) { await B.fight(); await B.afterFight(); return; }
+        m = await B.until(find, 8);
+      }
     } else {
       const visibleQuarry = (range) => B.mobs(range, (mob) => {
         if (mob.kind !== s.kind || mob.elite || !mob.targetable || mob.camp?.def.band !== q.band) return false;
