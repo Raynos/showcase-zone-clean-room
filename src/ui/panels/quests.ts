@@ -10,6 +10,7 @@ import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import type { Game } from '../../game';
 import { icon } from '../icons';
+import { TITAN_BOX, unclaimedBox } from '../../systems/drops/cargo';
 import { art, btn, itemTile, reveal, scripHtml, weaponTile, type Host, type PanelSpec } from './common';
 
 /** Let an explorer use the spare optics on the mail run. Once the parcel
@@ -33,6 +34,8 @@ export function rewardsHtml(q: QuestDef, g: Game): string {
   let h = `<div class="pn-rew"><span class="rxp">${icon('star', 14)}${g.state.d.level === MAX_LEVEL ? 'Max level' : xp.toLocaleString('en-US') + ' XP'}</span>${scripHtml(q.scrip)}`;
   for (const [id, n] of q.items ?? []) h += `<span class="ri">${itemTile(id, null, { size: 18 })}${n > 1 ? n + '× ' : ''}${ITEMS[id]?.name ?? id}</span>`;
   if (q.weapon) { const w = WEAPONS[q.weapon as WeaponId]; h += `<span class="rw"><span class="pn-it">${art(w.id)}</span>${w.name}${g.state.ownsWeapon(w.id) ? ' · Already owned' : ''}</span>`; }
+  if (q.id === 'q_titan' && unclaimedBox(g.state))
+    h += '<span class="ri">+ Strongbox · ' + TITAN_BOX.scrip.toLocaleString('en-US') + ' scrip &amp; parts</span>';
   return h + '</div>';
 }
 export function objectivesHtml(g: Game, q: QuestDef): string {

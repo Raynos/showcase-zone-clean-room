@@ -6,7 +6,7 @@ import { BOARD_JOB_KINDS } from '../data/quests-field';
 import { TOWN } from '../world/layout';
 import { CONTRACTS, QUESTS, QUEST_BY_ID, chapterOf, type ContractDef, type Objective, type QuestDef } from '../data/quests';
 import { advanceCrack, checkRoad, finishChapter, setClockHeart } from './shift-progress';
-import { deliver } from './drops/cargo';
+import { claimTitanBox, deliver, unclaimedBox } from './drops/cargo';
 import { WEAPONS } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game } from '../game';
@@ -246,6 +246,11 @@ export class Quests {
       const cargo = Object.fromEntries(q.items ?? []);
       if (id === 'q_titan' && st.flag('shift_legacy_core')) cargo.heartcrate = 1;
       paid = deliver(st, q.scrip, cargo);
+      if (id === 'q_titan' && unclaimedBox(st)) {
+        const box = claimTitanBox(st);
+        paid += box;
+        g.hud.log('Crew delivered the Titan’s strongbox · +' + box + ' scrip and parts', 'loot');
+      }
       if (q.weapon) {
         const alreadyOwned = st.ownsWeapon(q.weapon as WeaponId);
         st.giveWeapon(q.weapon as WeaponId);

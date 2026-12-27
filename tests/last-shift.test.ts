@@ -5,6 +5,7 @@ import { MAIN_QUESTS, QUEST_BY_ID, QUESTS, RELIEF } from '../src/data/quests';
 import { ITEMS } from '../src/data/items';
 import { State, SAVE_VERSION, BASE_KEY, V2_KEY, freshSave, parseSave } from '../src/systems/state';
 import { Quests } from '../src/systems/quests';
+import { claimTitanBox, unclaimedBox, TITAN_BOX } from '../src/systems/drops/cargo';
 import { restoreKeepsakes } from '../src/data/economy';
 import { afterHours, advanceCrack } from '../src/systems/shift-progress';
 
@@ -336,4 +337,39 @@ test('the interrupted v3 level-up snapshot recovers the town and film without an
   assert.equal(back.flag('shift_party'), 0);
   assert.equal(back.flag('film_return'), 1);
   assert.equal(back.d.scrip, 5025);
+});
+
+test('Brask brings the first strongbox back once, with the same sale of surplus as the hall', () => {
+  const original = freshSave();
+  original.level = 20;
+  original.flags.titan_dead = 1;
+  original.flags.film_release = 1;
+  original.quests.q_titan = {state:'ready',prog:[1]};
+  for (const full of [false,true]) {
+    const routes = [];
+    for (const pickup of ['hall','desk','legacy']) {
+      const d = structuredClone(original);
+      if (pickup !== 'legacy') d.flags.titan_manifest = 1;
+      if (full) for (const id of Object.keys(TITAN_BOX.parts)) d.inv[id] = ITEMS[id].stack;
+      const { st } = harness(d);
+      assert.equal(unclaimedBox(st),pickup!=='legacy');
+      if (pickup==='hall') st.commitReward(()=>{ claimTitanBox(st); });
+      // Reload after the movie or after opening the chest and leave it
+      // to the job receipt to perform only what remains.
+      const { st: next, q } = harness(State.load());
+      const before = next.d.scrip;
+      const receipts:string[]=[];
+      assert.ok(q.turnIn('q_titan', line=>receipts.push(line)));
+      assert.equal(q.turnIn('q_titan'),false);
+      assert.equal(receipts.length,1);
+      assert.ok(receipts[0].includes('+'+(next.d.scrip-before)+' scrip'));
+      const final = new State();
+      assert.equal(unclaimedBox(final),false);
+      assert.equal(final.flag('titan_chest'),pickup==='legacy'?0:1);
+      if (pickup!=='legacy') assert.equal(claimTitanBox(final),0);
+      routes.push({cash:final.d.scrip,parts:final.d.inv});
+    }
+    assert.deepEqual(routes[0],routes[1]);
+    assert.ok(routes[0].cash >= routes[2].cash+TITAN_BOX.scrip);
+  }
 });

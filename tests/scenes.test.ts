@@ -450,6 +450,10 @@ test('an interrupted Titan release resumes the cleared hall without another kill
     assert.equal(a.exitGate.visible,true);
     const completed=new g.state.constructor();
     assert.equal(completed.flag('film_release'),1);
+    assert.equal(completed.flag('titan_manifest'),1);
+    const route=g.systems.find((s:any)=>typeof s.vaultSteps==='function');
+    const crate = prompt('arena_chest'), lift = prompt('arena_exit');
+    assert.deepEqual(route.pick(),{x:crate.pos.x,y:crate.pos.y+1.2,z:crate.pos.z,label:'Strongbox',plate:crate.id});
     assert.equal(completed.d.scrip,paid);
     assert.equal(completed.d.kills.titan,kills);
     assert.equal(completed.d.xp,earned);
@@ -457,6 +461,11 @@ test('an interrupted Titan release resumes the cleared hall without another kill
     const claimed=new g.state.constructor();
     assert.equal(claimed.d.scrip,paid+2500);
     assert.equal(claimed.flag('titan_chest'),1);
+    assert.equal(claimed.flag('titan_manifest'),0);
+    for (let i=0;i<20;i++) a.update(.05,.05);
+    assert.equal(route.pick(),null,'the lift is still below the floor');
+    for (let i=0;i<21;i++) a.update(.05,.05);
+    assert.deepEqual(route.pick(),{x:lift.pos.x,y:lift.pos.y+1.2,z:lift.pos.z,label:'Way out',plate:lift.id});
   } finally {
     g.travel=travel;
     a.shutdown(); g.mobs.clear(); g.interior=null;

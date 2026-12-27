@@ -86,7 +86,7 @@ export class Guide implements System {
     navigation(game).refresh = () => { this.refreshT = 0; };
     game.state.events.on('questUpdate', () => { this.refreshT = 0; });
     game.state.events.on('respawn', () => { this.refreshT = 0; });
-    game.state.events.on('interact', ({ id }) => { if (id === 'vault_retry') this.refreshT = 0; });
+    game.state.events.on('interact', ({ id }) => { if (id === 'vault_retry' || id === 'arena_chest') this.refreshT = 0; });
     game.addSystem(this);
   }
 
@@ -278,12 +278,14 @@ export class Guide implements System {
   private pick(): Target | null {
     this.post = undefined;
     const g = this.game, qs = g.quests;
-    if (g.interior === 'arena' && g.state.flag('titan_dead') && qs.status('q_titan') === 'ready') {
-      // the Titan is down and Brask is waiting: the way out of the arena
-      const ex = g.interact.list.find((i) => i.id === 'arena_exit' && (!i.enabled || i.enabled()));
-      // The interaction sits 1 m above the arena floor. Without an
-      // explicit height the HUD projects the exit onto the surface.
-      return ex ? { x: ex.pos.x, y: ex.pos.y + 1.2, z: ex.pos.z, label: 'Way out' } : null;
+    if (g.interior === 'arena' && g.state.flag('titan_dead')) {
+      // The box lands where the Titan fell. The player may go straight
+      // to the lift instead. Use the real underground interaction heights.
+      for (const id of ['arena_chest','arena_exit']) {
+        const a = g.interact.list.find(i => i.id === id && (!i.enabled || i.enabled()));
+        if (a) return { x:a.pos.x, y:a.pos.y+1.2, z:a.pos.z, label:id === 'arena_chest' ? 'Strongbox' : 'Way out', plate:id };
+      }
+      return null;
     }
     const n = navigation(g);
     if (g.interior) {

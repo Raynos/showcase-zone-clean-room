@@ -1,6 +1,6 @@
 import { HallExhaust, exhaustCase } from './titan-exhaust';
 import { Relief } from '../systems/relief';
-import { deliver } from '../systems/drops/cargo';
+import { claimTitanBox, deliver, TITAN_BOX } from '../systems/drops/cargo';
 import { BELL, VENT, HallSupport, galleryBraces } from './titan-relief';
 import { hallGlazing, windowWall } from './titan-windows';
 import { BOSS_TAKEN } from '../data/bosses';
@@ -1133,6 +1133,7 @@ export class Arena implements System {
     if (!replay) st.commitReward(() => {
       st.setFlag('titan_dead');
       if (this.firstKill) {
+        if (!st.flag('titan_chest')) st.setFlag('titan_manifest');
         g.hooks.queueArenaRelease?.();
         st.addXp(12000);
       }
@@ -1237,12 +1238,11 @@ export class Arena implements System {
     const pos = this.chest.localToWorld(new THREE.Vector3(0, 1.10, .99));
     this.looted = true; g.sfx('chest_open'); g.haptic(40);
     const first = !g.state.flag('titan_chest');
-    g.state.setFlag('titan_chest');
-    const manifest: Record<string, number> = first
-      ? { core: 4, cell: 5, lens: 5, kit: 4, cog: 1 }
-      : { core: 1, cell: 2, lens: 2, kit: 2 };
-    deliver(g.state, first ? 2500 : 500, manifest);
-    g.state.save();
+    const manifest = first ? TITAN_BOX.parts : { core:1, cell:2, lens:2, kit:2 };
+    g.state.commitReward(() => {
+      if (first) claimTitanBox(g.state);
+      else deliver(g.state,500,manifest);
+    });
     g.loot.showDelivery(pos, Object.keys(manifest), .75);
     g.fx.smoke(pos,3,.38,0x9c8e76,.25);
   }
