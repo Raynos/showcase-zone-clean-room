@@ -1,0 +1,16 @@
+/* The same thumb seat points along the next walking leg between fights. */
+#ui .hud[data-touch] .m-focus.route-look:not(.counter-ready) {
+  border-radius: 50%; background: radial-gradient(circle, #493723, #1c201c); color: #ffdb83;
+  box-shadow: inset 0 0 0 1px #ffdf938c, 0 1px 4px #0008;
+}
+#ui .m-focus.route-look:not(.counter-ready) svg { visibility: hidden; }
+#ui .m-focus.route-look:not(.counter-ready)::after {
+  content: ""; position: absolute; width: 19px; height: 21px; left: 50%; top: calc(50% - 4px);
+  translate: -50% -50%; rotate: var(--bearing); pointer-events: none;
+  clip-path: polygon(50% 1%,96% 97%,50% 73%,4% 97%);
+  background: linear-gradient(90deg, #fff1bd 50%, #ffc45d 50%);
+}
+#ui .hud[data-touch] .m-focus.route-look.turn-back:not(.counter-ready) {
+  box-shadow: inset 0 0 0 2px #ffcf58, 0 0 11px #ffbe456b;
+}
+#ui .hud[data-touch] .m-focus.turn-back .act-word { background: #ffda80; color: #211906; }

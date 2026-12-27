@@ -5,6 +5,7 @@ import { clamp, clamp01 } from '../core/util';
 import { GU } from '../gfx/material';
 import { TRAIL_EYE } from '../gfx/vfx/ribbons';
 import { grassU } from '../world/grass';
+import { routeLook } from './navigation';
 import { FpMotion } from './fpmotion';
 import { RIFLE_STEADY } from '../data/moves';
 import { DOWN, type FpDraw, type HumanoidRig } from '../entities/humanoid/types';
@@ -139,7 +140,12 @@ export class ViewSystem {
         origin.z += p.vel.z * lead;
       }
     }
-    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,still ? undefined : acquire);
+    const next = !at && routeLook(g);
+    if (next) {
+      // Take one bearing only. Subsequent stick or mouse input is manual.
+      const y = next.y === undefined ? g.terrain.h(next.x, next.z) + 1.25 : next.y - .95;
+      rig.recenter(origin, p.yaw, new THREE.Vector3(next.x, y, next.z), still);
+    } else rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,still ? undefined : acquire);
   }
 
   /**

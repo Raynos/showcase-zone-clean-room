@@ -4,13 +4,14 @@ import { FIELD_QUESTS } from '../data/quests-field';
 import type { QuestDef } from '../data/quests';
 import type { Game, System } from '../game';
 import { el } from '../ui/hud';
+import { recenterKey } from '../ui/bindings';
 import { currentPin } from '../ui/atlasDrop';
 import { BEACONS, TITAN_YARD } from '../world/east';
 import { rockWalk } from '../world/west/rock';
 import { RING as RANGE_RING } from '../world/west/range';
 import { BANDS, GAUNTLET, PADS, TOWN, VAULT_PORTAL } from '../world/layout';
 import { Router, WalkingRoute, type RoutePoint } from './route';
-import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';
+import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, routeLook, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';
 import { fieldSave } from './objectives/save';
 
 /** A waypoint; `r` marks an area rather than a point (the map can ring it); `via` is walked to first (a door's mouth). */
@@ -53,6 +54,8 @@ export class Guide implements System {
     .gmark { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .3s; pointer-events: none; }
     .gmark.on { opacity: 1; }
     .gmark.speaker, .gmark.dock, .gmark:not(.on) { transition: none; }
+    .gmark.reverse.dock { background: linear-gradient(90deg,#402b12,#1d1d17eb 70%,transparent); }
+    .gmark.reverse.dock b { color: #ffdf8e; }
     .gmark i { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; transform: rotate(45deg); background: #ffcf3a; border: 2px solid #15171a; box-shadow: 0 0 10px #ffcf3a99, inset 0 0 0 2px #fff6; border-radius: 3px; }
     .gmark u { position: absolute; left: -7px; top: -30px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 11px solid #ffcf3a; transform-origin: 7px 30px; filter: drop-shadow(0 1px 1px #000); display: none; }
     .gmark.edge u { display: block; }
@@ -377,7 +380,11 @@ export class Guide implements System {
     const vertical = dungeon && Math.abs(height) > 2 ? (height > 0 ? '↑ ' : '↓ ') : '';
     const name = g.interior ? t.label : goal.label.split(' · ')[0];
     const via = !g.interior && this.viaGate && !dock && this.viaGate !== name ? '\n' + (this.viaGate.endsWith('Gate') ? 'via ' : '') + this.viaGate : '';
-    const txt = goal.aim ? 'Scope nest' : plate === 'courier' ? 'Follow crate 412 east' :
+    const reverse = edge && Math.abs(angle) > 112 * Math.PI / 180 && !!routeLook(g);
+    this.mark.classList.toggle('reverse', reverse);
+    const back = g.hud.touchUi ? 'Tap Route' : recenterKey;
+    const txt = reverse && plate === 'courier' ? 'Turn back · ' + back :
+      goal.aim ? 'Scope nest' : plate === 'courier' ? 'Follow crate 412 east' :
       (name && name !== 'Path' ? name + ' · ' : '') + vertical + range + via;
     if (this.dist.textContent !== txt || this.docked !== dock) {
       this.dist.textContent = txt; this.docked = dock;

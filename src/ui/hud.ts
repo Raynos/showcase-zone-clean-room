@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bountiesOpen } from '../systems/intro';
-import { navigation } from '../systems/navigation';
+import { bearing, navigation, routeLook } from '../systems/navigation';
 import { TargetHold } from './target-hold';
 import { reservePlate } from './nameplates';
 import { reserveFloat } from './floats';
@@ -8,6 +8,7 @@ import { levelStamp, threat } from './threat';
 import type { Btn } from '../core/input';
 import { keyFor, viewKey } from './bindings';
 import './scope-hint.css';
+import './route-look.css';
 import { clamp, clamp01, fmtNum } from '../core/util';
 import type { Game } from '../game';
 import { OVERDRIVE_LEVEL, SLOT3_LEVEL, WEAPONS } from '../data/weapons';
@@ -143,6 +144,7 @@ export class Hud {
   private pinned: Mob | null = null;
   private readonly targetHold: TargetHold;
   private centerButton!: HTMLElement;
+  private routeAngle: number | null = null;
   private lostTarget: object | null = null;
   private lostTime = 0;
   get needsCenter() { return this.lostTime >= .8; }
@@ -277,7 +279,7 @@ export class Hud {
     this.touchWas = touch;
     const form: Form = formFor(this.w, this.h, touch);
     const L = pickLayout(form, this.stance, rangedFor(form, g.state.d.settings.rangedLayout));
-    const sig = L.id + '|' + this.w + 'x' + this.h + (this.mirror ? 'L' : 'R') + (touch ? 't' : 'm');
+    const sig = L.id + '|' + this.w + 'x' + this.h + (this.mirror ? 'L' : 'R') + (touch ? 't' : 'm') + g.input.travel;
     if (!force && sig === this.layoutSig) return;
     this.layoutSig = sig;
     this.keepAt = -Infinity;
@@ -312,18 +314,25 @@ export class Hud {
     const st = L.stick;
     if (st) {
       // Leave the widest arc (188 + 26) clear in every portrait stance.
-      // Only the idle ring contracts. A drag retains its full travel.
+      // The ring can contract independently of full travel.
       const lane = form === 'portrait' ? this.w - this.safe.l - this.safe.r - 214*this.kActs : Infinity;
       const flank = this.w * .3 - (this.mirror ? this.safe.r : this.safe.l);
       this.stickRest.scale = form === 'portrait' ? clamp((lane-6)/124,.8,1)
         : clamp((flank - st.x*this.kActs)/62, .8, 1);
+      if (g.input.travel === 'short') this.stickRest.scale = Math.min(this.stickRest.scale, .84);
       const radius = 62*this.stickRest.scale;
       const x = clamp(st.x*this.kActs, radius, Math.max(radius, lane-radius-3));
       this.stickRest.x = this.mirror ? this.w - this.safe.r - x : this.safe.l + x;
       const compact = form === 'landscape' && this.h - this.safe.b - this.safe.t < 316;
       this.stickRest.y = this.h - this.safe.b - (compact ? 74 : st.y) * this.kActs;
     }
-    g.input.stickZone = st ? { x: st.zx, y: st.zy } : null;
+    g.input.stickZone = st ? { x: st.zx, y: st.zy, nearAction: (x, y) => {
+      // A near miss by Classic Aim on a narrow phone, or by the second
+      // trigger, can turn the view. It mustn't steal the movement thumb.
+      const rest = this.stickRest;
+      if (Math.hypot(x - rest.x, y - rest.y) <= 62 * rest.scale) return false;
+      return this.thumbGuards.some(p => p.button.state !== 'hidden' && Math.hypot(x - p.x, y - p.y) < p.r);
+    } } : null;
     this.lastLayoutMs = performance.now() - t0;
   }
   /** Place one slot's wrapper: anchor on the safe rect, inward offsets, width, scale, mirror. */
@@ -391,8 +400,11 @@ export class Hud {
       a.ptr = -1; a.root.classList.remove('down', 'steer');
       if (a.hold) { clearTimeout(a.hold); a.hold = 0; }
       a.wheel = false;
-      try { a.root.releasePointerCapture(pid); } catch { /* ignore */ }
-      inp.release(a.btn);
+      try { a.root.releasePointerCapture(pid | 0); } catch { /* ignore */ }
+      // A touch on a desktop shortcut can itself switch layouts.
+      // Keep its command edge, but never fire a charge on teardown.
+      if (STEERS.has(a.id)) inp.cancel(a.btn);
+      else inp.release(a.btn);
     }
     this.cancelPrompt();
     this.targetHold.cancel();
@@ -487,6 +499,7 @@ export class Hud {
 
     // action cluster (touch) and hotbar (desktop): the same buttons, seated by the layout
     this.actsEl = el('div', 'acts'); h.appendChild(this.actsEl);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
     this.barEl = el('div', 'hbar'); S.bar.appendChild(this.barEl);
     for (const id of ACT_IDS) this.makeAct(id);
 
@@ -617,9 +630,16 @@ export class Hud {
    */
   private downEl: HTMLElement | null = null;
   private recoveryBar: HTMLElement | null = null;
+  private downRoad: HTMLElement | null = null;
   downed(title: string, sub: string) {
-    if (!this.downEl) { this.downEl = el('div', 'death'); this.root.appendChild(this.downEl); }
+    if (!this.downEl) {
+      this.downEl = el('div', 'death');
+      this.downEl.setAttribute('role', 'status');
+      this.root.appendChild(this.downEl);
+    }
     const split = sub.lastIndexOf(' · ');
+    const report = this.game.gateRecovery.report;
+    this.downEl.classList.toggle('at-gate', !!report);
     this.downEl.innerHTML = `<div class="d-k">${icon('skull', 15, 2.2)}<span></span></div><div class="d-t"></div><div class="d-s"></div><div class="d-bar"><i></i></div><div class="d-n">You keep your gear and scrip. Returning at full health.</div>`;
     const loss = this.game.combat.lastHurt.amount;
     const showLoss = this.game.state.d.settings.dmgNumbers && loss > 0;
@@ -627,6 +647,24 @@ export class Hud {
     this.downEl.querySelector('.d-k span')!.textContent = showLoss ? `${cause} · −${loss} HP` : cause;
     this.downEl.querySelector('.d-t')!.textContent = title;
     this.downEl.querySelector('.d-s')!.textContent = split < 0 ? sub : sub.slice(split + 3);
+    this.downRoad = null;
+    if (report) {
+      const road = this.downRoad = el('div', 'd-road');
+      const where = el('div', 'd-where', icon('shield', 15));
+      where.append(`Returning to ${report.road} · ${report.name} ${report.distance} m ahead`);
+      const next = el('div', 'd-next');
+      next.textContent = report.opening;
+      const stock = el('div', 'd-stock', icon('kit', 15));
+      stock.append(`${report.count} · ${report.price}`);
+      const retry = el('b');
+      retry.textContent = 'Free rematch';
+      stock.appendChild(retry);
+      road.append(where, next, stock);
+      this.downEl.querySelector('.d-bar')!.before(road);
+      this.downEl.querySelector('.d-n')!.textContent = 'Full health · Gear and scrip kept';
+      const advice = this.downEl.querySelector<HTMLElement>('.d-s')!;
+      advice.hidden = advice.textContent === 'Dodge the warning' || report.opening.startsWith(advice.textContent || '');
+    }
     this.recoveryBar = this.downEl.querySelector('.d-bar i');
     void this.downEl.offsetWidth;
     this.downEl.classList.add('on'); this.root.classList.add('is-down');
@@ -918,8 +956,10 @@ export class Hud {
     let held: 'wheel' | 'fan' | null = null;
     const down = (e: PointerEvent) => {
       e.stopPropagation(); e.preventDefault();
-      if (a.ptr !== -1) return;
-      a.ptr = e.pointerId; b.classList.remove('ready-flash'); b.classList.add('down');
+      if (a.ptr !== -1 || g.input.uiCapture) return;
+      // Store the unsigned bits of the browser's signed long. Even a
+      // WebKit pointer of -1 then differs from our idle sentinel.
+      a.ptr = e.pointerId >>> 0; b.classList.remove('ready-flash'); b.classList.add('down');
       try { b.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       g.haptic(8);
       held = holds();
@@ -937,15 +977,22 @@ export class Hud {
       if (STEERS.has(id) || id === 'aim') { a.sx = e.clientX; a.sy = e.clientY; a.aim = false; }
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerId !== a.ptr) return;
+      if ((e.pointerId >>> 0) !== a.ptr || g.input.uiCapture) return;
       if (held) { if (a.wheel) this.wheel.move(e.clientX, e.clientY); return; }
-      if (!STEERS.has(id) && !(id === 'aim' && e.pointerType === 'touch')) return;
+      const touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+      if (!STEERS.has(id) && !(id === 'aim' && touch)) return;
+      // A resting Aim finger mustn't double the turn from Fire. Keep
+      // rebasing it so the handoff cannot replay a suppressed swipe.
+      if (g.input.steeringButton !== null && g.input.steeringButton !== sp.btn) {
+        a.sx = e.clientX; a.sy = e.clientY;
+        return;
+      }
       const was = a.aim;
-      steerTouch(a, e.clientX, e.clientY, g.input);
-      if (!was && a.aim) b.classList.add('steer');
+      steerTouch(a, e.clientX, e.clientY, g.input, touch ? g.input.buttonGuard : 8);
+      if (!was && a.aim) { g.input.steeringButton = sp.btn; b.classList.add('steer'); }
     };
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== a.ptr) return;
+      if ((e.pointerId >>> 0) !== a.ptr) return;
       e.stopPropagation();
       if (!held && e.type === 'pointerup') move(e);
       a.ptr = -1; b.classList.remove('down', 'steer');
@@ -961,7 +1008,8 @@ export class Hud {
         } else if (a.wheel) { a.wheel = false; this.wheel.endHold(e); }
         return;
       }
-      g.input.release(sp.btn);
+      if (e.type === 'pointerup') g.input.release(sp.btn);
+      else g.input.cancel(sp.btn);
     };
     b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     b.addEventListener('lostpointercapture', up);
@@ -1060,6 +1108,7 @@ export class Hud {
   private actsHigh = 0;
   /** How far the upper arc of buttons projects into the waypoint band. */
   private markerInset = 0;
+  private thumbGuards: { button: ActBtn; x: number; y: number; r: number }[] = [];
   private layoutActs() {
     const A = this.layout?.acts;
     if (!A) return;
@@ -1082,6 +1131,7 @@ export class Hud {
     const across = this.w - this.safe.l - this.safe.r;
     const flank = this.w * .3 - (this.mirror ? this.safe.l : this.safe.r);
     this.actsHigh = this.markerInset = 0;
+    this.thumbGuards.length = 0;
     for (const [list, far] of [[A.seats, false], [A.far, true]] as const) for (const seat of list ?? []) {
       const [id, x, y, d] = this.layout.form === 'landscape' && !far ? landscapeSeat(seat, flank / k) : seat;
       const size = Math.max(44, d*k);
@@ -1091,6 +1141,10 @@ export class Hud {
       const a = this.acts[id];
       const xx = far ? across - x*k : x*k;
       const yy = far && this.layout.form === 'landscape' && tall < 316 ? 96 : y;
+      // Use actual seated centres, including the short landscape arc
+      // and both safe insets. Never measure the DOM on pointerdown.
+      this.thumbGuards.push({ button: a, x: this.mirror ? this.safe.l + xx : this.w - this.safe.r - xx,
+        y: this.h - this.safe.b - yy*k, r: size/2 + 16 });
       this.actsHigh = Math.max(this.actsHigh, yy*k + size/2);
       // With no tracked job the arrow is free to slide along this edge.
       // The second orbit skill reaches into the band on short wide phones.
@@ -1686,6 +1740,19 @@ export class Hud {
       g.mobs.inCombat && !this.away && !g.paused && !g.input.uiCapture && g.player.controllable &&
       !g.player.dead && !g.player.mode && !g.cameraRig.cine && !g.engage.disengaged &&
       !g.engage.travelling && !g.engage.flee && !this.showsAim(t.center(_v)) ? t : null;
+    const turn = routeLook(g);
+    const angle = turn ? Math.round(bearing(g.player.pos, turn, g.cameraRig.yaw) * 180 / Math.PI) : null;
+    if (angle !== this.routeAngle) {
+      const button = this.centerButton;
+      if ((angle === null) !== (this.routeAngle === null)) {
+        button.classList.toggle('route-look', !!turn);
+        button.setAttribute('aria-label', turn ? 'Face the route' : 'Recenter camera');
+        button.querySelector('.act-word')!.textContent = turn ? 'Route' : 'Center';
+      }
+      if (angle !== null) button.style.setProperty('--bearing', angle + 'deg');
+      button.classList.toggle('turn-back', angle !== null && Math.abs(angle) > 112);
+      this.routeAngle = angle;
+    }
     const previous = this.needsCenter;
     this.lostTime = lost && lost === this.lostTarget ? this.lostTime + dt : 0;
     this.lostTarget = lost;
@@ -1911,8 +1978,12 @@ export class Hud {
     if (this.recoveryBar) {
       this.recoveryBar.style.transform = `scaleX(${g.combat.respawnRemaining})`;
       if (!g.player.dead) {
-        this.recoveryBar = null;
+        this.recoveryBar = this.downRoad = null;
         this.downEl!.classList.remove('on'); this.root.classList.remove('is-down');
+      } else if (this.downRoad && !g.gateRecovery.returning) {
+        // An arrow or a burn can still win the fight during the fall.
+        this.downRoad.remove();
+        this.downRoad = null;
       }
     }
     // bars
@@ -1955,8 +2026,12 @@ export class Hud {
     this.stick.classList.toggle('rest', g.input.isTouch && !sk.active);
     if (g.input.isTouch) {
       if (sk.active) {
-        this.stick.style.transform = `translate(${sk.ox}px,${sk.oy}px)`;
+        this.stick.style.transform = `translate(${sk.ox}px,${sk.oy}px) scale(${this.stickRest.scale})`;
         this.stickNub.style.transform = `translate(${sk.x * 40}px,${sk.y * 40}px)`;
+        const strength = g.input.stickPower;
+        this.stick.classList.toggle('moving', strength > 0);
+        this.stick.classList.toggle('full', strength >= .999);
+        if (strength > 0) this.stick.style.setProperty('--bearing', Math.atan2(sk.x, -sk.y).toFixed(3) + 'rad');
       } else {
         this.stick.style.transform = `translate(${this.stickRest.x.toFixed(1)}px,${this.stickRest.y.toFixed(1)}px) scale(${this.stickRest.scale})`;
         this.stickNub.style.transform = '';
