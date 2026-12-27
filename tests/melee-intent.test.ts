@@ -52,6 +52,22 @@ test('melee intent in the yard', async t => {
 
     for (frames of [[1/30], [1/60], [1/120], [.011,.039,.016,.008,.045,.021,.023]]) {
       const rate = frames.length === 1 ? 1/frames[0]+' Hz' : 'variable';
+      await t.test(rate + ' · a roll keeps the direction at press if the stick lifts before the frame', () => {
+        for (const side of [-1,1]) {
+          reset();
+          Object.assign(input.stick, { active:true,x:side,y:0 });
+          tap('dodge');
+          Object.assign(input.stick, { active:false,x:0 });
+          tick();
+          assert.ok(p.rolling && -side*Math.sin(p.yaw)>.99,'roll followed the released thumb');
+          assert.equal(input.moveX,0,'no phantom walking sample');
+          assert.equal(input.holdingMove,false);
+          reset();
+          tap('dodge'); tick();
+          assert.ok(Math.cos(p.yaw)>.99,'the next neutral roll forgot the old direction');
+        }
+      });
+
       await t.test(rate + ' · a brief turn queues one cut, a fresh tap after release survives the heavy', () => {
         reset();
         c.target = machine(0,3);

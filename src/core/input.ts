@@ -136,9 +136,13 @@ export class Input {
   private stickId: number | null = null;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
   private heldStick: { id: number; mirror: boolean; portrait: boolean } | null = null;
+  // A roll can be pressed and the movement thumb lifted between two
+  // ticks. Keep its direction for that press only, without another step.
+  private rollAtPress: { x: number; y: number } | null = null;
+  get rollStick() { return this.pressed('dodge') ? this.rollAtPress : null; }
   private lookIds = new Map<number, Drag>();
   // Desktop has no stick zone until HUD.beginFrame installs the touch layout.
-  private pending = new Map<number, { down: PointerEvent; move?: PointerEvent; multi?: boolean }>();
+  private pending = new Map<number, { down: PointerEvent; move?: PointerEvent; up?: PointerEvent; multi?: boolean }>();
   private mouseId: number | null = null;
   private mouseDrag: Drag | null = null;
   pointerLocked = false;
@@ -212,7 +216,11 @@ export class Input {
     this.first();
     this.bindings.set(source, b);
     const s = this.st(b);
-    if (!s.down) { s.down = true; s.pressed = true; s.heldFor = 0; s.order = ++this.edge; }
+    if (!s.down) {
+      s.down = true; s.pressed = true; s.heldFor = 0; s.order = ++this.edge;
+      if (b === 'dodge') this.rollAtPress = this.stick.active && this.stickPower >= .1
+        ? { x: this.stick.x, y: -this.stick.y } : null;
+    }
   }
   private unbind(source: string, cancel = false) {
     if (this.steeringButton === source) this.steeringButton = null;
@@ -411,10 +419,24 @@ export class Input {
     if (id === this.heldStick?.id) this.heldStick = null;
     if (id === this.stickId) { this.endStick(); return; }
     const pending = this.pending.get(id);
+    // A normal release can be followed by lostpointercapture before
+    // the HUD installs its first layout. Keep that completed swipe.
+    if (pending?.up) return;
     // A partner lifted before we could distinguish a pinch from stick + look.
     // Suppress targeting for that ambiguous gesture, including the survivor.
     if (pending && this.pending.size > 1) for (const q of this.pending.values()) q.multi = true;
     const p = mouse ? this.mouseDrag : pending ? contact(pending.down) : this.lookIds.get(id);
+    // Under load the lift may carry the only movement in a swipe.
+    // Apply its remaining delta once. An inspection owns a prevented up.
+    if (p && !cancel && !e.defaultPrevented && !this.uiCapture) {
+      if (pending) {
+        if (!pending.multi && (pending.move || Math.hypot(e.clientX-p.x,e.clientY-p.y)>=TOUCH_DRAG)) {
+          pending.up = e;
+          return;
+        }
+      } else if (!mouse && this.lookIds.size > 1) this.onMove(e);
+      else this.drag(p,e);
+    }
     if (p && !p.active && !pending?.multi && !pending?.move && !cancel && !e.defaultPrevented && !this.uiCapture &&
         e.timeStamp - p.t < 320 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < (mouse ? MOUSE_DRAG : TOUCH_DRAG)) {
       this.taps.push({ x: e.clientX, y: e.clientY });
@@ -466,9 +488,10 @@ export class Input {
   update(dt: number) {
     if (this.pending.size) {
       for (const { down, multi } of this.pending.values()) this.touchDown(down, multi);
-      for (const [id, { move }] of this.pending) {
+      for (const [id, { move, up }] of this.pending) {
         this.pending.delete(id);
         if (move) this.onMove(move);
+        if (up) this.onUp(up);
       }
     }
     // A direction pressed and released between frames gets one sample.

@@ -1121,7 +1121,11 @@ export class Combat {
         this.buf = a; this.bufT = BUFFER;
       }
     }
-    if (newest) this.bufYaw = pressHeading(g.cameraRig.forward(_v), inp.moveX, inp.moveY);
+    if (newest) {
+      this.bufYaw = pressHeading(g.cameraRig.forward(_v), inp.moveX, inp.moveY);
+      const released = this.buf === 'dodge' && inp.rollStick;
+      if (this.bufYaw === null && released) this.bufYaw = pressHeading(_v, released.x, released.y);
+    }
 
     // ---- dodge (a released heavy cannot be rolled out of until it has landed) ----
     const expired = this.bufT < -1e-6;

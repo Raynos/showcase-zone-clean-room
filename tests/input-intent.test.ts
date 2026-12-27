@@ -95,6 +95,76 @@ test('a resting finger cannot steer by jitter, a small committed turn cannot tap
   assert.deepEqual(i.taps, [{ x: 300, y: 400 }]);
 });
 
+test('the roll remembers only a deliberate direction and never keeps the thumb held', () => {
+  for (const side of [-1,1]) {
+    const { i,point } = surface();
+    i.mirror = side>0;
+    const x = i.mirror ? 304 : 98;
+    point(-5,'down',x,725);
+    point(-5,'move',x+side*55,725);
+    i.press('dodge'); i.release('dodge');
+    point(-5,'up',x+side*55,725);
+    i.update(.05);
+    assert.ok(i.rollStick && side*i.rollStick.x>.9);
+    assert.deepEqual([i.moveX,i.moveY,i.holdingMove],[0,0,false]);
+    i.endFrame();
+    assert.equal(i.rollStick,null);
+    point(-6,'down',x,711);
+    point(-6,'move',x+side*7,711);
+    i.press('dodge');
+    assert.equal(i.rollStick,null);
+    i.release('dodge');
+    point(-6,'move',x+side*60,711);
+    i.press('dodge'); i.cancel('dodge');
+    assert.equal(i.rollStick,null);
+    i.press('dodge'); i.uiCapture = true;
+    assert.equal(i.rollStick,null);
+  }
+});
+
+test('coalesced view swipes include the last lift exactly once, even opposite a held stick', () => {
+  for (const mirror of [false,true]) for (const split of [false,true]) {
+    const { i,point } = surface();
+    i.mirror = mirror;
+    const x = mirror ? 322 : 80, start = mirror ? 70 : 310;
+    point(-2,'down',x,720);
+    point(-2,'move',x,652);
+    point(0,'down',start,420);
+    if (split) point(0,'move',start+10,412);
+    point(0,'up',start+54,399);
+    point(0,'lost',start+54,399);
+    i.update(1/30);
+    assert.ok(Math.abs(i.lookX + 54*.0052)<1e-9 && Math.abs(i.lookY - 21*.0052)<1e-9);
+    assert.deepEqual([i.moveY,i.holdingLook,i.taps.length],[1,false,0]);
+    i.endFrame(); i.update(1/30);
+    assert.deepEqual([i.lookX,i.lookY],[0,0]);
+  }
+});
+
+test('a released look waits for the first touch layout, while a cancelled drag never turns', () => {
+  const { i,point,mouse } = surface();
+  i.stickZone = null;
+  point(5,'down',310,240);
+  point(5,'move',295,240);
+  point(5,'up',230,240);
+  point(5,'lost',0,0);
+  i.cancelTouches();
+  i.stickZone = { x:.5, y:.42 };
+  i.update(.035);
+  assert.ok(Math.abs(i.lookX-80*.0052)<1e-9);
+  assert.equal(i.holdingLook,false);
+  i.endFrame();
+  point(6,'down',310,240);
+  point(6,'cancel',0,0);
+  point(7,'down',310,240);
+  point(7,'lost',0,0);
+  assert.equal(i.lookX,0);
+  mouse('down',440,1,0);
+  mouse('up',473,0,0);
+  assert.equal(i.lookX,-33*.0042);
+  assert.equal(i.taps.length,0);
+});
+
 test('pinch cannot target with either finger and hands off from the latest position', () => {
   const { i, point } = surface();
   point(-1, 'down', 60, 750);
