@@ -79,7 +79,8 @@ interface Nav {
   trail: Trail | null;
   pin: Destination | null;
   refresh?: () => void;
-  showTurn?: (still: boolean) => void;
+  /** Reveal the walking line. True only for a clear stride on the requested bearing. */
+  showTurn?: (still: boolean) => boolean;
 }
 // A session pin belongs to one world. Re-entering a save restores the saved
 // quest instead. HUD, minimap, the atlas and the route use one coordinate set.

@@ -96,3 +96,21 @@ test('reduced motion shows the whole trail immediately, and losing the route ret
   turns.update(1/60);
   assert.equal(mesh.visible,false);
 });
+
+test('only a clear first stamp on the requested bearing can steer an ongoing run', () => {
+  const {turns,walk,g,path}=field();
+  assert.equal(turns.show(false),true);
+  assert.equal(turns.show(true),true);
+  const original = path.next;
+  path.next = path.goal;
+  assert.equal(turns.show(false),false,'a different map leg is not clearance');
+  path.next = original;
+  path.points.splice(1,0,{x:0,y:0,z:.15},{x:5,y:0,z:.15});
+  assert.equal(turns.show(false),false,'a parallel leg past a small bend is not the requested stride');
+  path.points.splice(1,2);
+  Reflect.set(g.hud,'away',true);
+  assert.equal(turns.show(false),false);
+  Reflect.set(g.hud,'away',false);
+  walk.clear = () => false;
+  assert.equal(turns.show(true),false,'keep the player heading if the initial step is blocked');
+});

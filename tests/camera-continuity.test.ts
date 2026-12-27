@@ -330,3 +330,29 @@ test('Route aligns a fresh push with the next leg even before the lens has settl
     assert.ok(r.forward(heading).x<-.999,'release and push adopts west');
   }
 });
+
+test('an explicit Route press can point a held forward run down a clear leg exactly once', () => {
+  for (const hz of [30,60,120]) for (const reduced of [false,true]) {
+    const r=rig(), dt=1/hz, east=new Vector3(10,1,0);
+    const cases = [
+      [0,1,true], [.14,.85,true], [0,.56,true],
+      [0,-1,false], [1,0,false], [-.4,.8,false], [0,.15,false],
+    ] as const;
+    for (const [x,y,aligned] of cases) {
+      r.snap(Math.PI/2);
+      r.setStick(x,y);
+      r.faceRoute(focus,east,reduced,true);
+      const direction = aligned ? -1 : 1;
+      for(let i=0;i<hz;i++) {
+        // Sliding a strafe around to forward after the press is still one
+        // continuous gesture. The camera cannot turn it partway through.
+        r.setStick(i ? 0 : x,i ? 1 : y);
+        assert.ok(Math.sin(r.moveYaw)*direction > .999,'on input '+[hz,reduced,x,y,i]);
+        r.update(dt,focus,still);
+        assert.ok(Math.sin(r.moveYaw)*direction > .999,'after moving the lens');
+      }
+      r.setStick(0,0);
+      assert.ok(Math.sin(r.moveYaw)<-.999);
+    }
+  }
+});

@@ -3,7 +3,7 @@ import type { Game } from '../game';
 import type { WalkingRoute } from './route';
 import { navigation, routeLook, type Trail } from './navigation';
 
-const COUNT = 6, SPACING = 3.1;
+const COUNT = 6, FIRST = 2.8, SPACING = 3.1;
 // Profile of a stamped brass arrow, from the tail toward the point.
 const bands = [
   [-.22,-.17,0x332314], [-.17,-.12,0xffc34b], [-.12,-.04,0x392b18],
@@ -15,7 +15,7 @@ const VERTS = bands.length * 6;
  * closed gate or an out-of-reach ledge. Never draw a shortcut across either. */
 export function strides(g: Game, walk: Pick<WalkingRoute,'clear'>, path: Trail) {
   const result: { x:number; y:number; z:number; dx:number; dz:number }[] = [];
-  let from: Trail['points'][number] = g.player.pos, gap = 2.8;
+  let from: Trail['points'][number] = g.player.pos, gap = FIRST;
   for (let i = 1; i < path.points.length && result.length < COUNT; i++) {
     const end = path.points[i];
     const span = Math.hypot(end.x-from.x,end.z-from.z);
@@ -80,7 +80,7 @@ export class RouteMarks {
     this.n=steps.length;
     this.mesh.visible=!!this.n;
     this.mesh.geometry.setDrawRange(0,this.n * bands.length * 12);
-    if (!path || !this.n) return;
+    if (!path || !this.n) return false;
     this.goal=path.goal.label;
     this.source=nav.pin ?? g.quests.tracked;
     this.time=0;
@@ -100,6 +100,11 @@ export class RouteMarks {
     }
     this.xyz.needsUpdate=true;
     this.update(0);
+    // The surveyed path can bend before the first stamp. In that case
+    // reveal it, but do not direct the runner through the inside corner.
+    const {pos} = g.player, x = path.next.x - pos.x, z = path.next.z - pos.z;
+    const span = Math.hypot(x,z), first = steps[0];
+    return span >= FIRST && Math.hypot(first.x-pos.x-FIRST*x/span, first.z-pos.z-FIRST*z/span) < .02;
   }
 
   update(dt: number) {

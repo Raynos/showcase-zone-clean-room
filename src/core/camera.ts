@@ -142,7 +142,7 @@ export class CameraRig {
   private moveOff = 0;
   private held = false;
   private turnLeft = 0;
-  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number; route?: boolean; acquire?: () => THREE.Vector3 | null } | null = null;
+  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number; route?: 'look' | 'walk'; acquire?: () => THREE.Vector3 | null } | null = null;
   /** yaw the move stick is read against */
   get moveYaw() { return this.yaw + this.moveOff; }
   /** true while coming round to a target from far off-screen */
@@ -282,10 +282,10 @@ export class CameraRig {
   }
   /** An explicit Route press is an intent to look down one walkable leg.
    * The marker may move on, but the chosen turn has a fixed endpoint. */
-  faceRoute(origin: THREE.Vector3, target: THREE.Vector3, still: boolean) {
+  faceRoute(origin: THREE.Vector3, target: THREE.Vector3, still: boolean, steerForward = false) {
     if (this.cine) return;
     this.recenter(origin, this.yaw + Math.PI, target, still);
-    if (this.recovery) this.recovery.route = true;
+    if (this.recovery) this.recovery.route = steerForward ? 'walk' : 'look';
   }
 
   /** A deliberate, one-shot look. When exploring, try the hero's heading
@@ -362,11 +362,13 @@ export class CameraRig {
   setStick(x: number, y: number) {
     const held = Math.hypot(x,y) >= .1;
     if (!held) this.moveOff = 0;
-    else if (!this.held && this.recovery?.route) {
-      // Already moving when Route was pressed? Keep that heading until
-      // release. A fresh push during the turn starts down the chosen road
-      // instead of latching the old direction for the entire run.
-      this.moveOff = this.recovery.yaw + this.recovery.turn - this.yaw;
+    else if (this.recovery?.route) {
+      // A new push takes the final bearing immediately. Only a deliberate
+      // Route command on a clear road can also turn a held forward run.
+      // Sample at the press, never as a strafe drifts back toward centre.
+      const m = this.recovery;
+      const steer = m.route === 'walk' && m.t === 0 && y >= .55 && Math.abs(x) <= y * .3;
+      if (!this.held || steer) this.moveOff = m.yaw + m.turn - this.yaw;
     }
     this.held = held;
   }

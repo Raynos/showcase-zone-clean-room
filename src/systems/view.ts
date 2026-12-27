@@ -144,8 +144,9 @@ export class ViewSystem {
     if (next) {
       // Take one bearing only. Subsequent stick or mouse input is manual.
       const y = next.y === undefined ? g.terrain.h(next.x, next.z) + 1.25 : next.y - .95;
-      rig.faceRoute(origin, new THREE.Vector3(next.x, y, next.z), still);
-      navigation(g).showTurn?.(still);
+      const clear = navigation(g).showTurn?.(still);
+      const steer = clear && p.grounded && !p.sliding && !c.busy && !g.input.holdingLook;
+      rig.faceRoute(origin, new THREE.Vector3(next.x, y, next.z), still, steer);
     } else rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,still ? undefined : acquire);
   }
 
