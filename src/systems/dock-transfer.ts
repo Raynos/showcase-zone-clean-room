@@ -5,7 +5,10 @@ import type { HumanoidRig } from '../entities/humanoid/types';
 import { CREW_ROLL } from '../data/shift';
 import type { Game } from '../game';
 import { spareWedge } from '../world/shift-fixtures';
+import { rigSpan } from '../world/span-haul';
 import { Rope } from '../world/west/kitB';
+import { playing } from './playclock';
+import { SpanHaul } from './span-haul';
 
 type Transfer = 'shift_hob' | 'shift_wedge';
 const hand = new Vector3(), end = new Vector3(), point = new Vector3(), last = new Vector3();
@@ -29,6 +32,7 @@ export class DockTransfer {
   private cleat = new Vector3();
   private done?: () => void;
   private base: number;
+  private haul?: () => void;
 
   constructor(private game: Game) {
     this.base = game.terrain.h(SPAN.x, SPAN.z);
@@ -208,6 +212,12 @@ export class DockTransfer {
     const g = this.game, p = g.player.pos;
     this.elapsed += dt;
     if (this.action) this.advance(dt);
+    // The working deck stays clear for the rescue and both hammer blows.
+    // A crew returning after hand-in can still finish the same load.
+    if (!this.haul && Math.abs(p.x-SPAN.x) < 32 && Math.abs(p.z-SPAN.z) < 32 && this.seated()) {
+      this.haul = mountCrewLine(g, this.pitch, () => this.seated());
+    }
+    this.haul?.();
     const crew = g.state.d.quests.q_gauntlet?.state === 'active' && !!g.state.flag('gauntlet_clear') && !g.combat.checkpoint;
     const dock = g.state.d.quests.q_bigpallet?.state === 'active' || !!this.action;
     const visible = !g.interior && !g.cameraRig.cine && (crew
@@ -246,4 +256,102 @@ export class DockTransfer {
     });
     this.tools();
   }
+
+  private seated() {
+    const s = this.game.state;
+    return !this.action && !!s.flag('shift_span') && !!s.flag('shift_hob') && !!s.flag('shift_wedge');
+  }
+}
+
+/** Use the ordinary move stick and context button. Neither taking the
+ * line nor dropping it borrows input, tracking or the conversation camera. */
+function mountCrewLine(g: Game, pitch: number, seated: () => boolean) {
+  const haul = new SpanHaul(g.state), rig = rigSpan(g,pitch), p = g.player;
+  const badge = new Vector3();
+  const visible = () => !g.interior && !g.cameraRig.cine && !g.travelling &&
+    Math.abs(p.pos.x-SPAN.x) < 38 && Math.abs(p.pos.z-SPAN.z) < 38 && seated();
+  const safe = () => playing(g) && !p.mode && !p.rolling &&
+    p.stunT <= 0 && p.downT < 0 && !g.activeCourse && !g.combat.inCombat && !g.combat.busy &&
+    !g.combat.aiming && !g.panels?.isOpen && !g.input.uiCapture;
+  const apron = () => Math.abs(p.pos.x-SPAN.x) < 7 && Math.abs(p.pos.z-CLEAT.z) < 2.5 &&
+    Math.abs(p.pos.y-g.terrain.h(p.pos.x,p.pos.z)) < .95;
+  const available = () => !haul.done && visible() && safe() && apron() && p.grounded &&
+    (haul.held || haul.inReach(p.pos));
+  const release = () => {
+    if (p.action === 'carry') {
+      p.action = null;
+      p.faceYaw = null;
+      p.actionSlow = 1;
+    }
+  };
+  const prompt = g.interact.add({
+    id:'span_haul', pos:rig.points[1].clone().add(new Vector3(0,.7,0)), radius:9,
+    priority:1, icon:'gear', enabled:available,
+    label:() => {
+      if (!haul.held) return haul.secured ? 'Resume haul · 1/2' : 'Haul crew tools';
+      if (!haul.inReach(p.pos)) {
+        const dx = p.pos.x-haul.goal.x, dz = p.pos.z-haul.goal.z;
+        const dir = Math.abs(dz) > 2.1 ? (dz > 0 ? 'north' : 'south') : dx > 0 ? 'west' : 'east';
+        return 'Tie off · ' + Math.ceil(haul.distance(p.pos)) + ' m ' + dir;
+      }
+      return haul.secured ? 'Tie off · Deliver tools' : 'Pin the line · 1/2';
+    },
+    onUse() {
+      if (!available()) return;
+      if (!haul.inReach(p.pos)) {
+        g.hud.caption('Walk to the marked cleat first', 'warn');
+        return;
+      }
+      const result = haul.use(p.pos);
+      if (!result) return;
+      if (result === 'take') {
+        g.sfx('rope_creak', {vol:.74});
+        g.hud.toast('Walk the line west', 'info', 'Tie off at the chalk marks. A roll lets go.', 'gear');
+      } else {
+        g.sfx('hit_wood', {vol:.74,pitch:.81});
+        g.haptic(22);
+        if (result === 'pinned') {
+          g.hud.toast('1/2 · The wedge held', 'good', 'Keep walking west to the last cleat.', 'check');
+        } else {
+          release();
+          g.sfx('quest_progress', {vol:.72});
+          g.hud.toast('2/2 · Tools delivered', 'good', 'The crew can work the high end again.', 'check');
+          g.hud.log('The first load up the wedged span was a chest of tools for the dock crew.', 'quest');
+        }
+      }
+      rig.show(haul,!haul.done);
+    },
+  });
+  g.plateFns.push(() => {
+    if (haul.done || !rig.root.visible || !safe() || haul.distance(p.pos) > 19) return;
+    if (g.interact.current === prompt && (!haul.held || haul.inReach(p.pos))) return;
+    const goal = haul.goal;
+    badge.set(goal.x,g.terrain.h(goal.x,goal.z)+1.65,goal.z);
+    const name = haul.held ? 'Cleat ' + (haul.secured+1) + '/2 · ' + Math.floor(haul.progress*20)*5 + '%' :
+      haul.secured ? 'Crew tools · 1/2' : 'Crew tools · Optional';
+    g.hud.plate(prompt.id,badge,{ name, cls:'npc', scale:.95 });
+  });
+  return () => {
+    rig.root.visible = visible();
+    if (haul.held) {
+      if (!rig.root.visible || !safe() || !apron() || p.airTime > .15 || (p.action && p.action !== 'carry')) {
+        haul.release();
+        release();
+      } else {
+        const before = haul.progress;
+        haul.walk(p.pos);
+        if (Math.floor(before*8) !== Math.floor(haul.progress*8)) {
+          g.sfx('lever',{vol:.45,pitch:haul.ready ? 1.35 : .82+haul.progress*.28});
+          if (haul.ready) g.haptic(12);
+        }
+        // Back up with the bar in both hands. Keep the normal walking
+        // cycle and leave the player's camera and dodge free.
+        p.action = 'carry';
+        p.actionSlow = .55;
+        p.faceYaw = aim(p.pos.x,p.pos.z,rig.post);
+        p.pose.drawn = false;
+      }
+    }
+    if (rig.root.visible) rig.show(haul,!haul.done && safe() && haul.distance(p.pos) < 19);
+  };
 }

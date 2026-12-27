@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { CineShot } from '../../core/camera';
 import { inputCode } from '../../core/input';
 import { LoadTest, type Bench } from '../../systems/load-test';
+import { SPAN_HAUL } from '../../systems/span-haul';
 import { icon } from '../icons';
 import { calm, type Host, type View } from './common';
 
@@ -14,6 +15,7 @@ export function workshop(host: Host, bench: Bench): View {
   const eye = new Vector3(), aim = new Vector3();
   const shot: CineShot = { pos: () => eye, look: () => aim, letterbox: false };
   const test = new LoadTest();
+  const haul = g.state.flag(SPAN_HAUL);
   let award = 0, warning = '', warnT = 0, paid = false, cue = '';
   let root: HTMLElement, stage: HTMLElement, words: HTMLElement, pay: HTMLElement;
   let forks: HTMLElement, fill: HTMLElement[], scales: HTMLElement[];
@@ -38,11 +40,14 @@ export function workshop(host: Host, bench: Bench): View {
   }
 
   function say() {
+    if (test.phase === 'held' && haul === 2) return 'A tonne on one wedge. That’s what held when you hauled our tools up the span.';
+    if (test.phase === 'held' && haul === 1) return 'The wedge holds. Your tools are safe on the first cleat. One more pull for the crew.';
     if (test.phase === 'held') return 'The wedge holds the whole tonne. That’s how you relieve a machine. Take the weight first.';
     if (test.phase === 'pull') return 'Watch the deck as the forks come out.';
     if (warning) return warning;
     if (test.winch < 1) return test.observed
       ? 'The chain’s helping. Lower the crate all the way.'
+      : haul === 2 ? 'The crew got their tools. Lower the crate and watch what the forks were carrying.'
       : 'Lower the crate onto the span. Watch the needle on the left.';
     if (test.wedge === 1) return 'Zero on the forks. Pull them clear and see if the deck holds.';
     if (test.wedge > 0) return 'Push the wedge home. You want that needle right down to zero.';
