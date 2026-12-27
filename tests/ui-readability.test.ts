@@ -8,9 +8,14 @@ import { reservePlate } from '../src/ui/nameplates';
 import { dialCentre, dialReach } from '../src/ui/dial';
 import { burstIndex, reserveFloat } from '../src/ui/floats';
 import { drawBoardwalk } from '../src/ui/survey';
-import { levelStamp, threat } from '../src/ui/threat';
+import { healthPercent, levelStamp, threat } from '../src/ui/threat';
 import { wheelLayout } from '../src/ui/quick-layout';
 import { CTX_SEAT, pickLayout } from '../src/ui/layout';
+
+test('the first blocked hit moves the Gatecrasher percentage and the last point stays alive', () => {
+  const totals = [1421, 1420, 1414, 713, 1, 0];
+  assert.deepEqual(totals.map(n => healthPercent(n / 1421)), [100, 99, 99, 50, 1, 0]);
+});
 
 test('one XP total per sweep without merging blows across robots, criticals or camp clears', () => {
   const a = {}, b = {}, p = {x:32, y:2, z:8};

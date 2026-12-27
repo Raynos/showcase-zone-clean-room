@@ -5,7 +5,7 @@ import { TargetHold } from './target-hold';
 import { meleeScale, meleeSight } from './target-sight';
 import { reservePlate } from './nameplates';
 import { burstIndex, reserveFloat } from './floats';
-import { levelStamp, threat } from './threat';
+import { healthPercent, levelStamp, threat } from './threat';
 import type { Btn } from '../core/input';
 import { keyFor, viewKey } from './bindings';
 import './scope-hint.css';
@@ -1620,11 +1620,11 @@ export class Hud {
       ? drop.guardsLeft() === 1 ? 'Last guard' : 'Supply guard'
       : info.sub;
     if (this.tSub.textContent !== sub) { this.tSub.textContent = sub; this.laneKick(); }
-    const q = Math.round(info.frac * 200);
+    const q = clamp01(info.frac);
     if (q !== this.tLast) {
       this.tLast = q;
-      const s = `scaleX(${clamp01(info.frac)})`; this.tFill.style.transform = s; this.tLag.style.transform = s;
-      this.tName.dataset.hp = Math.max(1, Math.ceil(info.frac*100)) + '%';
+      const s = `scaleX(${q})`; this.tFill.style.transform = s; this.tLag.style.transform = s;
+      this.tName.dataset.hp = healthPercent(q) + '%';
     }
   }
   private get drop() { return (this.game as Game & { living?: Living }).living?.events; }
