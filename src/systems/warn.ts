@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../game';
 import { TELL, aimLine, diveLine, openHalo, reticle, column } from '../gfx/vfx/tells';
 import type { Mob } from './mobs';
+import { WindupLayout } from './windup-layout';
 
 const _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
@@ -100,6 +101,7 @@ const ARROW = '<svg viewBox="0 0 40 40" width="100%" height="100%"><path d="M6 5
  * Plain DOM over the canvas; it takes no input.
  */
 export class WindupArrows {
+  private layout = new WindupLayout();
   private root: HTMLDivElement | null = null;
   private els: HTMLDivElement[] = [];
   constructor(private game: Game) {}
@@ -116,14 +118,22 @@ export class WindupArrows {
       r.appendChild(e);
       this.els.push(e);
     }
-    document.body.appendChild(r);
+    // Paused sheets stop mob updates. Follow the visible sheet, including
+    // standalone choices, even when there is no simulation tick to hide us.
+    const style = document.createElement('style');
+    style.textContent = `
+      #ui:has(> .pn.show.on, > .pn > .pn-modal.on, > .lz-chat.on) .threat-arrows,
+      #ui.wheel-on .threat-arrows, .hud:has(.tray.on) .threat-arrows,
+      .hud:is(.hidden,.veiled) .threat-arrows { display: none }
+    `;
+    r.appendChild(style);
+    this.game.hud.hud.appendChild(r);
   }
   update() {
     const g = this.game, pl = g.player, cam = g.camera;
     bodyTells(g);
     let n = 0;
     if (!pl.dead && !g.cameraRig.cine) {
-      const w = g.hud.viewWidth, h = g.hud.viewHeight, rx = w / 2 - 30, ry = h / 2 - 70;
       for (const m of g.mobs.list) {
         if (n >= MAX) break;
         if (!m.alive || !m.aggro || m.state !== 'windup' || !m.atk) continue;
@@ -136,14 +146,18 @@ export class WindupArrows {
           _v.applyMatrix4(cam.projectionMatrix);
           if (Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.9) continue;   // on screen: the robot itself is the warning
         }
-        this.ensure();
+        if (!n) {
+          this.ensure();
+          this.layout.begin(g.hud, g.input, g.hud.slots.chat.firstElementChild?.classList.contains('on'));
+        }
         // direction in the view plane; a robot behind the camera shows at the bottom edge on its side
         let ax = vx, ay = behind ? Math.min(vy, -Math.abs(vx) * 0.3 - 0.5) : vy;
         const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
-        const k = Math.min(rx / Math.max(1e-3, Math.abs(ax)), ry / Math.max(1e-3, Math.abs(ay)));
-        const x = w / 2 + ax * k, y = h / 2 - ay * k;
+        const elite = m.isBoss || m.cls === 'elite';
+        this.layout.place(ax, -ay, elite);
+        const { x, y } = this.layout;
         const t = Math.min(1, m.stT / Math.max(0.05, m.windupOf(m.atk)));
-        const s = 0.85 + 0.5 * t + (m.isBoss || m.cls === 'elite' ? 0.25 : 0);
+        const s = 0.85 + 0.5 * t + (elite ? 0.25 : 0);
         const e = this.els[n++];
         e.style.display = 'block';
         e.style.opacity = String(0.65 + 0.35 * Math.abs(Math.sin(g.time * (8 + t * 10))));
