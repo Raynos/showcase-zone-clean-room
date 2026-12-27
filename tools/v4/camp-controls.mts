@@ -4,9 +4,17 @@
 // Read counts centres inside 96% of the frame. Clear also excludes world
 // collisions and opaque camera walls. Check labels, particles, actors and
 // smaller scenery against the HUD in a rendered run.
+// Compare Forge I with --forge=0 --sample=11-mash then --forge=1 --sample=11-mash.
+// Both start a fresh world at level two with the same Shop Blade. A wider
+// sweep reuses its world, so hit rolls may differ after the first fight.
 import { buildGame, close, load } from '../../tests/built-world';
 const hz=Number(process.argv.find(a=>a.startsWith('--hz='))?.slice(5) ?? 30);
 if (![30,60,120].includes(hz)) throw Error('Use 30, 60 or 120 Hz');
+const fitting = process.argv.find(a => a.startsWith('--forge='));
+if (fitting && !/^--forge=[01]$/.test(fitting)) throw Error('Use --forge=0 or --forge=1');
+const forge = fitting ? Number(fitting.slice(8)) : undefined;
+const sample = process.argv.find(a => a.startsWith('--sample='))?.slice(9);
+if (sample !== undefined && !/^\d+-(idle|mash|roll|counter)$/.test(sample)) throw Error('Expected --sample=11-mash');
 const ratio=hz/30, real=1/hz, random=Math.random;
 const reverse=process.argv.includes('--reverse'),night=process.argv.includes('--night');
 function seed(n:number){ Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296); }
@@ -46,7 +54,10 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
   eng.fleeT=eng.awayT=eng.hold=eng.travelT=eng.fightT=eng.calmT=eng.openSide=eng.sideTime=eng.flee=0;
   i.discardActions();i.moveX=i.moveY=0;i.endFrame();
   p.dead=p.rolling=false;p.stunT=p.rollCd=p.invuln=0;p.downT=-1;p.controllable=true;
-  st.god=false;st.d.level=1;st.d.hp=st.maxHp;st.d.energy=st.maxEnergy;st.d.xp=0;
+  st.god=false;st.d.level=forge === undefined ? 1 : 2;
+  if (forge !== undefined) st.d.upgrades.forge=forge;
+  st.d.hp=st.maxHp;st.d.energy=st.maxEnergy;st.d.xp=0;
+  const kit = forge === undefined ? undefined : { forge, weapon:st.weapon.id, power:st.attackPower, first:0, firstFrame:-1 };
   g.env.hour=night?23:11;g.stopT=g.slowT=0;r.autoFollow=true;r.shakeScale=0;r.setAspect(width/height);
   const pos=(d:number)=>{
     const px=x-Math.sin(angle)*d,pz=z-Math.cos(angle)*d;
@@ -67,6 +78,7 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
   const strike=c.strikeTarget;
   c.strikeTarget=function(m:any,mult:number,o:any){
     const struck=strike.call(this,m,mult,o);
+    if(kit && !kit.first && struck>0){kit.first=struck;kit.firstFrame=f;}
     if(struck>0){hits++;if(o.move==='counter')counterHits++;}
     return struck;
   };
@@ -147,7 +159,7 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
   }
   c.strikeTarget=strike;
   if(spawns!==camp.slots.length)throw Error('Incomplete spawn at station '+index);
-  console.log(JSON.stringify({stamp,index,style,n,width,t:+(f*real).toFixed(2),spawns,kills:spawns-ai.list.filter((m:any)=>m.alive).length,
+  console.log(JSON.stringify({stamp,index,style,n,width,kit,t:+(f*real).toFixed(2),spawns,kills:spawns-ai.list.filter((m:any)=>m.alive).length,
     lost:c.damageLog.reduce((s:number,d:any)=>s+d.amount,0),hp:st.d.hp,rolls,perfect,counterHits,hits,wind,read,clear,hero,heroClear,total,bites,leaps,
     warnings:warnings.length,neverInFrame:warnings.filter(w=>!w.read).length,
     neverClear:warnings.filter(w=>!w.clear).length,firstOutside,firstBlocked,outsideVulnerable,
@@ -155,8 +167,14 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
 }
 try {
   const directions=reverse ? [Math.PI,Math.PI+.5,Math.PI-.5,2,-2] : [0,.45,-.45,1.3,-1.3];
-  const starts=process.argv.includes('--wide') ? directions : directions.slice(0,2);
-  const styles=process.argv.includes('--idle') ? ['idle'] : ['mash','roll','counter'];
-  for(const [k,offset] of starts.entries())for(let ix=0;ix<camps.length;ix++)for(const style of styles)
-    trial(ix,style,Math.PI/2+offset,(reverse?211:11)+ix+31*k,!!(k%2)!==reverse?393:852);
+  const starts=sample || process.argv.includes('--wide') ? directions : directions.slice(0,2);
+  const styles=sample ? [sample.split('-')[1]] : process.argv.includes('--idle') ? ['idle'] : ['mash','roll','counter'];
+  let runs = 0;
+  for(const [k,offset] of starts.entries())for(let ix=0;ix<camps.length;ix++)for(const style of styles) {
+    const n = (reverse?211:11) + ix + 31*k;
+    if (sample && sample !== n+'-'+style) continue;
+    trial(ix,style,Math.PI/2+offset,n,!!(k%2)!==reverse?393:852);
+    runs++;
+  }
+  if (!runs) throw Error('No such sample for this approach. Check the seed and --reverse.');
 }finally{Math.random=random;await close();}
