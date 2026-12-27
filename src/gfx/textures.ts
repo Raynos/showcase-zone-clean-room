@@ -689,18 +689,27 @@ async function loadTile(file: string, S: number): Promise<Uint8ClampedArray | nu
  * albedo's size. Returns null when the files or a usable format are missing, and the caller
  * falls back to building the arrays from the painted tiles in the page.
  */
-async function loadCompressedArrays(base: TexArrays, size: number, progress?: (k: number) => void): Promise<TexArrays | null> {
+interface PackedArrays extends TexArrays { support: KTX2Loader['workerConfig'] }
+
+async function loadCompressedArrays(base: TexArrays, size: number, progress?: (k: number) => void,
+  support?: PackedArrays['support']): Promise<PackedArrays | null> {
   let loader: KTX2Loader | null = null;
   try {
-    // which formats the GPU takes: asked of a throwaway context, so this module needs no renderer
-    const cv = document.createElement('canvas');
-    const gl = cv.getContext('webgl2');
-    if (!gl) return null;
-    const ext = { has: (n: string) => !!gl.getExtension(n), get: (n: string) => gl.getExtension(n) };
     loader = new KTX2Loader().setTranscoderPath('basis/');
-    loader.detectSupport({ isWebGPURenderer: false, extensions: ext } as unknown as THREE.WebGLRenderer);
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    const cfg = (loader as unknown as { workerConfig: Record<string, boolean> }).workerConfig;
+    // Keep only the format flags between tiers. Creating and losing another
+    // WebGL context during play can synchronously wait behind world draws.
+    if (support) loader.workerConfig = support;
+    else {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      if (!gl) return null;
+      try {
+        const ext = { has: (n: string) => !!gl.getExtension(n), get: (n: string) => gl.getExtension(n) };
+        loader.detectSupport({ isWebGPURenderer: false, extensions: ext } as unknown as THREE.WebGLRenderer);
+      } finally {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    }
+    const cfg = loader.workerConfig;
     if (!cfg.astcSupported && !cfg.bptcSupported && !cfg.etc2Supported && !cfg.dxtSupported) return null;
     let got = 0;
     const get = async (name: string, like: THREE.DataArrayTexture) => {
@@ -717,7 +726,7 @@ async function loadCompressedArrays(base: TexArrays, size: number, progress?: (k
       return t as unknown as THREE.DataArrayTexture;
     };
     const [albedo, normal] = await Promise.all([get('albedo', base.albedo), get('normal', base.normal)]);
-    return { albedo, normal, size };
+    return { albedo, normal, size, support: cfg };
   } catch (e) {
     console.warn('surfaces: compressed arrays unavailable, painting them in the page', e);
     return null;
@@ -783,7 +792,7 @@ const GPU_FORMAT: Record<number, string> = {
   [THREE.RGBA_S3TC_DXT5_Format]: 'bc3', [THREE.RGB_S3TC_DXT1_Format]: 'bc1', [THREE.RGBAFormat]: 'rgba8 (uncompressed transcode)',
 };
 export function loadStagedArrays(base: TexArrays, first: number, final: number, swap: (t: TexArrays) => void, progress?: (k: number) => void) {
-  let cur: TexArrays | null = null;
+  let cur: PackedArrays | null = null;
   // Only hold onto the temporary textures while the first transcode is pending.
   let pending: TexArrays | null = base;
   const ready = (async (initial: TexArrays) => {
@@ -803,7 +812,7 @@ export function loadStagedArrays(base: TexArrays, first: number, final: number, 
     await ready;
     const old = cur;
     if (!old || final <= old.size) return;
-    const packed = await loadCompressedArrays(old, final);
+    const packed = await loadCompressedArrays(old, final, undefined, old.support);
     if (!packed) return;
     cur = packed; swap(packed);
     old.albedo.dispose(); old.normal.dispose();

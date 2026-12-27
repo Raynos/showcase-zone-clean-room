@@ -3,6 +3,8 @@ import type { Renderer } from './renderer';
 import { WorldMaterial } from './material';
 import { ModelMaterial } from './models';
 import { batchRigidCasters } from './rigid-casters';
+import { fieldstoneFor } from './farcull';
+import { prepareSharedMaps } from './shared-maps';
 import { foundryFinish } from '../entities/robots/finish';
 import { hallGlassMaterial } from '../world/titan-windows';
 
@@ -11,7 +13,7 @@ import { hallGlassMaterial } from '../world/titan-windows';
  * its light rig is current for materials shared with the equipment preview. */
 export function prepareShaders(renderer: Renderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hero: THREE.Object3D) {
   const gl = renderer.gl;
-  renderer.prepareWorld(scene, camera, () => {
+  const materials = renderer.prepareWorld(scene, camera, () => {
     gl.compile(renderer.frame.water, camera);
     const studio = new THREE.Scene();
     studio.environment = scene.environment;
@@ -19,6 +21,7 @@ export function prepareShaders(renderer: Renderer, scene: THREE.Scene, camera: T
     gl.compile(hero, camera, studio);
     compileVariants(gl, scene, studio, camera);
   });
+  prepareSharedMaps(gl, materials);
 }
 
 // CamFade temporarily changes opaque actors to blended draws when they
@@ -60,6 +63,12 @@ function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: TH
   const seen = new Set<THREE.Material>();
   const fades = new Set<string>();
   scene.traverse(o => {
+    // FarCull attaches these colour draws only during a frame. Compile the
+    // actual batch materials without attaching the batches to the live beds.
+    const beds = o.parent === scene && fieldstoneFor(o);
+    if (beds) for (const { geometry, material } of beds.meshes) {
+      extras.add(new THREE.InstancedMesh(geometry, material, 0));
+    }
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
     const src = mesh.material as THREE.MeshStandardMaterial;

@@ -11,6 +11,7 @@ export function fieldstoneBatch(group: THREE.Object3D, cascades: () => readonly 
   };
   const levels = [near, far];
   return {
+    meshes: [near.batch, far.batch],
     begin(view: THREE.Camera) {
       for (const level of levels) {
         level.camera = view;

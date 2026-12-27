@@ -34,6 +34,15 @@ export const CAST = {
   farFrustum: null as unknown, split: 20, slope: 1,
 };
 
+// The beds are immutable. Preflight and culling must use the same two
+// batches, including the bedWorld/bedView shader on their cloned materials.
+const stones = new WeakMap<THREE.Object3D, ReturnType<typeof fieldstoneBatch>>();
+export function fieldstoneFor(group: THREE.Object3D) {
+  if (group.name !== 'Highland fieldstone') return;
+  if (!stones.has(group)) stones.set(group, fieldstoneBatch(group, () => CASTER.frusta));
+  return stones.get(group);
+}
+
 export class FarCull {
   /** rendered pixels across, under which a thing is not drawn */
   px = 9;
@@ -49,7 +58,6 @@ export class FarCull {
   private readonly horizons = new WeakSet<THREE.Object3D>();
   private readonly casters = new WeakMap<THREE.Scene, ReturnType<typeof looseCasters>>();
   private activeCasters?: ReturnType<typeof looseCasters>;
-  private readonly stones = new WeakMap<THREE.Object3D, ReturnType<typeof fieldstoneBatch>>();
   private activeStones?: ReturnType<typeof fieldstoneBatch>;
   private hidden: THREE.Object3D[] = [];
   private uncast: THREE.Object3D[] = [];
@@ -117,10 +125,10 @@ export class FarCull {
           else if (crowd && e.children.length) this.restRig(e);
         }
       } else { this.test(c, eye, k, CAST.reach + this.castPad); this.nearOnly(c, eye); }
-      if (c.name === 'Highland fieldstone' && camera.layers.isEnabled(0)) {
-        if (!this.stones.has(c)) this.stones.set(c, fieldstoneBatch(c, () => CASTER.frusta));
-        this.activeStones = this.stones.get(c);
-        this.activeStones?.begin(camera);
+      const beds = fieldstoneFor(c);
+      if (beds && camera.layers.isEnabled(0)) {
+        this.activeStones = beds;
+        beds.begin(camera);
       }
     }
     this.activeCasters = this.casters.get(scene);

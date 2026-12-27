@@ -400,8 +400,9 @@ export class Renderer {
     try {
       gl.setRenderTarget(this.rtMain);
       variants?.();
-      gl.compile(scene, camera);
+      const materials = gl.compile(scene, camera);
       this.pendingPrograms = true;
+      return materials;
     } finally {
       gl.setRenderTarget(previous);
     }
