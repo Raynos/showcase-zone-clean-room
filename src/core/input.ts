@@ -134,6 +134,7 @@ export class Input {
   private touches = new Set<number>();
   // WebKit can issue negative pointer IDs. Only null means nobody owns the stick.
   private stickId: number | null = null;
+  private stickTapAt = -Infinity;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
   private heldStick: { id: number; mirror: boolean; portrait: boolean } | null = null;
   // A roll can be pressed and the movement thumb lifted between two
@@ -167,6 +168,7 @@ export class Input {
     document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
     window.addEventListener('pointerdown', e => {
       if (e.pointerType==='touch' || e.pointerType==='pen') {
+        if (this.stickId !== null) this.stickTapAt = -Infinity;
         this.touches.add(e.pointerId);
         this.isTouch=true; // includes a first touch on a HUD action
       }
@@ -322,6 +324,7 @@ export class Input {
         !z.nearAction?.(e.clientX, e.clientY)) {
       this.heldStick = null;
       this.stickId = e.pointerId;
+      this.stickTapAt = !multi && this.touches.size === 1 ? e.timeStamp : -Infinity;
       this.stick.active = true;
       this.stick.ox = e.clientX; this.stick.oy = e.clientY;
       this.stick.x = this.stick.y = 0;
@@ -379,7 +382,9 @@ export class Input {
       // Clamp the knob, keeping the touchdown origin. Returning home always
       // stops, regardless of how far the thumb travelled outside the ring.
       const dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
-      const d = Math.max(this.stickTravel, Math.hypot(dx, dy));
+      const length = Math.hypot(dx,dy);
+      if (length > DEAD) this.stickTapAt = -Infinity;
+      const d = Math.max(this.stickTravel, length);
       this.stick.x = dx / d; this.stick.y = dy / d;
       return;
     }
@@ -417,7 +422,16 @@ export class Input {
     const mouse = e.pointerType === 'mouse';
     if (mouse && id !== this.mouseId) return;
     if (id === this.heldStick?.id) this.heldStick = null;
-    if (id === this.stickId) { this.endStick(); return; }
+    if (id === this.stickId) {
+      // A robot can be standing in the floating stick's half of the
+      // view. A short, single-finger tap still picks it. Movement owns
+      // the entire gesture once it has left the quiet disc.
+      if (!cancel && !e.defaultPrevented && !this.uiCapture && e.timeStamp-this.stickTapAt < 320 &&
+          Math.hypot(e.clientX-this.stick.ox,e.clientY-this.stick.oy) <= DEAD)
+        this.taps.push({ x:e.clientX, y:e.clientY });
+      this.endStick();
+      return;
+    }
     const pending = this.pending.get(id);
     // A normal release can be followed by lostpointercapture before
     // the HUD installs its first layout. Keep that completed swipe.
@@ -474,7 +488,7 @@ export class Input {
     this.endStick();
     this.lookIds.clear();
   }
-  private endStick() { this.stickId = null; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
+  private endStick() { this.stickTapAt = -Infinity; this.stickId = null; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
 
   private axis(positive: string, plusArrow: string, negative: string, minusArrow: string) {
     const pos = this.keys.has(positive) || this.keys.has(plusArrow);

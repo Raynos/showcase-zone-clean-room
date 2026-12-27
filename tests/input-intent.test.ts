@@ -76,6 +76,39 @@ test('both hands keep a slight diagonal after overshoot and stop at touchdown', 
   }
 });
 
+test('a quiet world tap can pick on the stick side but a movement, chord or inspection cannot', () => {
+  for (const mirror of [false,true]) {
+    const { i,point,page }=surface();
+    i.mirror=mirror;
+    const x=mirror?260:142;
+    point(-1,'down',x,580);
+    point(-1,'move',x+2,581);
+    point(-1,'up',x+1,580);
+    assert.deepEqual(i.taps,[{x:x+1,y:580}]);
+    i.endFrame();
+    point(3,'down',x,640);
+    point(3,'move',x+9,640);
+    point(3,'move',x,640);
+    point(3,'up',x,640);
+    point(4,'down',x,640);
+    point(4,'up',x+29,640);
+    point(5,'down',x,640);
+    point(5,'lost',x,640);
+    point(6,'down',x,640);
+    point(7,'down',302,141);
+    point(7,'move',282,141);
+    point(7,'up',282,141);
+    point(6,'up',x,640);
+    point(8,'down',x,640);
+    const up = Object.assign(new Event('pointerup',{cancelable:true}),{
+      pointerType:'touch',pointerId:8,clientX:x,clientY:640,
+    });
+    up.preventDefault();
+    page.dispatchEvent(up);
+    assert.equal(i.taps.length,0);
+  }
+});
+
 test('a resting finger cannot steer by jitter, a small committed turn cannot tap', () => {
   const { i, point } = surface();
   point(0, 'down', 300, 400);
