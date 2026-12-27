@@ -8,6 +8,7 @@ import { deliver } from './drops/cargo';
 import { WEAPONS } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game } from '../game';
+import type { Interactable } from './interact';
 import type { FieldSave } from './objectives/save';
 
 export type QuestStatus = 'locked' | 'low' | 'available' | 'active' | 'ready' | 'done';
@@ -60,27 +61,43 @@ export class Quests {
     checkRoad(game.state);
     // saves made before accept() credited flags and one-off kills may hold a quest that can no longer progress
     for (const id in game.state.d.quests) { const q = QUEST_BY_ID[id], s = game.state.d.quests[id]; if (q && s.state !== 'done' && this.credit(q, s.prog)) game.state.touch(); }
-    this.duskBench();
+    const a = 122 * Math.PI / 180;
+    const x = TOWN.plazaX + Math.cos(a) * 14.3, z = TOWN.plazaZ + Math.sin(a) * 14.3;
+    this.duskBench('dusk_bench', new THREE.Vector3(x, game.terrain.h(x, z) + .6, z), 2.4);
   }
 
-  /**
-   * The plaza bench Night Shift points the player at: sit on it by day and the clock runs on to dusk,
-   * so a phone player is never left waiting out a twenty-four-minute day for the night-shift robots.
-   */
-  private duskBench() {
-    const g = this.game, a = (122 * Math.PI) / 180, DUSK = 20.6;
-    const x = TOWN.plazaX + Math.cos(a) * 14.3, z = TOWN.plazaZ + Math.sin(a) * 14.3;
-    let waiting = false;
+  /** The night shift uses the same bench action in Brasswick and at every post.
+   * A few seats share their prompt area with a worker. Never spend the day on
+   * the strength of a prompt the player saw before taking the last step. */
+  duskBench(id: string, pos: THREE.Vector3, radius = 2.2) {
+    const g = this.game;
+    const available = () => !g.env.isNight() && g.env.forcedHour === null && !g.interior && !g.combat.inCombat;
+    const atSeat = () => available() && !g.player.dead && g.player.controllable && !g.travelling &&
+      Math.abs(pos.y - g.player.pos.y) <= 3.2 && Math.hypot(pos.x - g.player.pos.x, pos.z - g.player.pos.z) <= radius;
+    const canTalk = (i: Interactable) => i.id.startsWith('npc_') && Math.abs(i.pos.y - g.player.pos.y) <= 3.2 &&
+      Math.hypot(i.pos.x - g.player.pos.x, i.pos.z - g.player.pos.z) <= i.radius && (!i.enabled || i.enabled());
     g.interact.add({
-      id: 'dusk_bench', pos: new THREE.Vector3(x, g.terrain.h(x, z) + 0.6, z), radius: 2.4, icon: 'sun', priority: 1,
-      label: 'Sit and wait for dusk',
-      enabled: () => !waiting && !g.env.isNight() && g.env.forcedHour === null && !g.interior && !g.combat.inCombat,
-      onUse: () => { waiting = true; g.env.forcedHour = DUSK; g.hud.toast('Waiting for dusk', 'info', 'The night shift clocks on at 20:00'); },
-    });
-    g.addSystem({
-      update: () => {
-        // the clock glides to dusk, then runs on by itself (a held forced hour would stop the day for good)
-        if (waiting && (Math.abs(g.env.hour - DUSK) < 0.05 || g.env.forcedHour !== DUSK)) { waiting = false; if (g.env.forcedHour === DUSK) g.env.forcedHour = null; }
+      id, pos, radius, icon: 'sun', priority: 1, label: id === 'dusk_bench' ? 'Sit and wait for dusk' : 'Rest until dusk',
+      enabled: available,
+      onUse: async () => {
+        const ui = g.panels;
+        if (!ui || ui.isOpen || ui.modalOpen || g.input.uiCapture || !atSeat()) return;
+        const speaker = g.interact.list.filter(canTalk).sort((a,b) =>
+          a.pos.distanceToSquared(g.player.pos) - b.pos.distanceToSquared(g.player.pos))[0];
+        const choices = [{ id: 'dusk', title: 'Rest until dusk', sub: 'Wake at 20:36 for the night shift', pri: !speaker }];
+        if (speaker) {
+          const name = typeof speaker.label === 'function' ? speaker.label() : speaker.label;
+          choices.unshift({ id: 'talk', title: name.startsWith('Talk to ') ? name : 'Talk to ' + name, sub: '', pri: true });
+        }
+        const picked = await ui.choose('Take a break?', 'Local time ' + g.env.clockText(), choices, 'Keep going');
+        if (!atSeat() || ui.isOpen || ui.modalOpen || g.panels !== ui) return;
+        if (picked === 'talk' && speaker && g.interact.list.includes(speaker) && canTalk(speaker)) {
+          g.state.events.emit('interact', { id: speaker.id });
+          speaker.onUse();
+        } else if (picked === 'dusk') {
+          g.env.waitForDusk();
+          g.hud.toast('Resting until dusk', 'info', 'The night shift clocks on at 20:00');
+        }
       },
     });
   }

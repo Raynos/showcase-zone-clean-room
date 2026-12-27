@@ -32,8 +32,9 @@ export const berthPanel: PanelSpec = {
     function frame() {
       const at=rig.origin;
       const k=follow*follow*(3-2*follow);
-      eye.set(at.x-3.8*k,at.y+3.36-1.18*k,at.z-16.2+6.36*k);
-      aim.set(at.x-4.77*k,at.y+3.72+rise-(2.42+.62*rise)*k,at.z-3.58-.81*k);
+      const up=rig.ruleRise * .62 * (1-k);
+      eye.set(at.x-3.8*k,at.y+up+3.36-1.18*k,at.z-16.2+6.36*k);
+      aim.set(at.x-4.77*k,at.y+up+3.72+rise-(2.42+.62*rise)*k,at.z-3.58-.81*k);
       shot.fov=baseFov*(1-.32*k);
     }
     function draw() {

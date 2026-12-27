@@ -3,6 +3,7 @@
 // exit driven to its end, and teleports that never leave the hero in a solid.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { Box3, PerspectiveCamera, Ray, Vector3 } from 'three';
 import { buildGame, close, load, type Built } from './built-world';
 
 let W: Built;
@@ -10,6 +11,44 @@ before(async () => { W = await buildGame(); });
 after(close);
 
 const g = () => W.game as any;
+
+test('the suspended road load leaves the freight lane open and both combatants in view', () => {
+  const { scene, terrain, chunks, physics, cameraRig } = W.game;
+  const crane = scene.getObjectByName('Pallet Docks road crane')!;
+  const { x, y, z } = crane.position;
+  const parked = crane.getObjectByName('Parked freight')!;
+  parked.updateWorldMatrix(true,false);
+  const bottom = new Box3().setFromObject(parked).min.y;
+  assert.ok(bottom > y+4.9, 'freight stays clear of a rider over the crest');
+  const load = new Box3().setFromCenterAndSize(new Vector3(x,bottom+1.3,z), new Vector3(2.4,2.6,6));
+  const foot = new Vector3(x,terrain.h(x,z)+1,z), up = new Vector3(0,1,0);
+  assert.equal(chunks.camOcc.sweep(foot,up,1.5,.3), null);
+  const lid = chunks.camOcc.sweep(foot,up,6,0);
+  assert.ok(lid !== null && Math.abs(lid + foot.y - load.min.y) < .02);
+  const Rig = cameraRig.constructor as typeof import('../src/core/camera').CameraRig;
+  for (const aspect of [402/874,874/402]) {
+    for (const [px,pz,turn,dist] of [[58.12,114,11,3],[59.2,114,11,3],[53.3,120.9,4,4.7],[53.3,122,3,3],[60.8,114,10,4.7]]) {
+      const camera = new PerspectiveCamera(), rig = new Rig(camera,physics);
+      const yaw = turn * Math.PI / 6;
+      rig.occ = chunks.camOcc; rig.setAspect(aspect); rig.snap(yaw,.17);
+      const focus = new Vector3(px,terrain.h(px,pz)+1.02,pz);
+      const enemy = new Vector3(px-Math.sin(yaw)*dist,0,pz-Math.cos(yaw)*dist);
+      enemy.y = terrain.h(enemy.x,enemy.z)+.02;
+      for (let i=0; i<36; i++) {
+        rig.update(1/30,focus,{ lookX:0,lookY:0,zoom:0,moveHeading:null,speed:0,
+          aimTarget:enemy,aimHeight:1.8,meleeDuel:true,danger:true });
+        if (i<12) continue;
+        for (const pt of [focus,enemy.clone().addScaledVector(up,1.8*.56)]) {
+          const ray = new Ray(camera.position, pt.clone().sub(camera.position).normalize());
+          const hit = ray.intersectBox(load,new Vector3());
+          assert.ok(!hit || hit.distanceTo(ray.origin)>pt.distanceTo(ray.origin), 'line through parked container');
+          const projected = pt.clone().project(camera);
+          assert.ok(Math.abs(projected.x)<1 && Math.abs(projected.y)<1 && Math.abs(projected.z)<1);
+        }
+      }
+    }
+  }
+});
 
 test('antenna stays meet their pads on sloping ground in Plumb Heights', async () => {
   const { Geo } = await load<typeof import('../src/gfx/geo')>('/src/gfx/geo.ts');

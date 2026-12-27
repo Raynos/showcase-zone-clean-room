@@ -112,4 +112,6 @@ Three handed in First Day within five minutes. All four beat Gatecrasher. Two di
 | The shell outlasted apparent hits on the brood. Forks caught players after a visible warning. | The third larva interrupts brood power once. The ram cue now uses the moving forks, with time to roll and counter. A relief machine waits for an intentional attack. | Read the cues in real time with sword, pike and bow. Walk through the gate again after relief. Count deaths and resets separately. |
 | A missed attack or bad camera angle could cost the rest of a trip. | A defeat shows the actual last blow and a response. The Vault and Gauntlet remember earned landings and courts. | Die under a gantry, leave for supplies and return. Check the same route with an old save. |
 
+The [R8 dock check](BUILD.md#fighting-under-the-crane) addresses Beech’s lost view under the crane. A second R8 change offers Talk or wait at the bench so a visit to Bram cannot consume the day by accident. Try both from the road with no advance instructions.
+
 The private archive keeps the first-hour record, play log, verdict, dissent and linked frames for each agent. No result in this section rates a change made after `4a901dfe7abd`. The next qualifying round still needs five new runs on one frozen build.

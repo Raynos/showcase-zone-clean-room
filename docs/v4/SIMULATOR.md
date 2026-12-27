@@ -255,6 +255,33 @@ and excludes separate GPU and networking processes. Page-only footprint
 remains null. Check the three return readings in `summary.json` and treat
 growth as a follow-up signal. These numbers cannot certify the 0.72 GB gate.
 
+### Three return trips on R7 · 27 December 2026
+
+Build `b27e04ee13e3` completed the three-lap check on `cratefall-17-pro`
+in Medium. The release inventory passed verification before the diagnostic
+install. The observer had its own inventory, `d7e7d6ab8b26`. The installation
+reported the previously isolated Share error at +453 ms. The short circuit
+and the full measurement subsequently completed. The full run reported zero
+faults or missing samples, all 24 ten-second checkpoints and one stable
+WebContent process per mode.
+
+| Mode | Return 1, 2, 3 in decimal MB | Highest Titan sample in MB | Process peak including startup in MB | Frame p50 / p95 / p99 in ms | Intervals over 100 ms | Worst in ms |
+| --- | --- | ---: | ---: | --- | ---: | ---: |
+| Safari | 505.75, 526.03, 507.42 | 551.69 | 1142.49 | 17 / 17 / 22 | 6 of 9,268 | 430 |
+| Installed | 703.88, 659.46, 659.46 | 712.63 | 1108.30 | 17 / 17 / 21 | 5 of 9,369 | 221 |
+
+The three returns show no steady rise. The page-only readings remain null.
+Both modes briefly reduced scale to 0.90, then returned to 1.00 by the first
+settled checkpoint. Every interval over 100 ms occurred within the first
+47 seconds of observation. The first lap includes loading the destination
+scenes. These gaps still count. The sample cannot establish a 0.72 GB page
+or heap limit, a leak-free long session, or performance on a physical phone.
+
+Local records are `/tmp/cf4hardware-YaXU1u` for installation,
+`/tmp/cf4hardware-QPOGRa` for the short check and
+`/tmp/cf4hardware-qj3U62` for the full run. Retain the full summary,
+`events.jsonl` and `laps.jsonl` together when investigating stalls.
+
 **Interrupted rehearsal** · In `/tmp/cf4hardware-iV0FXu`, Safari visited all
 four checkpoints with one WebContent PID. The Titan checkpoint settled for
 8.796 s with a 6.812 s frame interval, despite a 2 s requested wait. The

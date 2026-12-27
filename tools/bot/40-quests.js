@@ -309,6 +309,9 @@
   B.waitForDusk = async () => {
     const g = G();
     if (!(await B.goUse('dusk_bench', { fight: true }))) { B.note('could not use the plaza bench to wait for dusk'); await B.sleep(3); return; }
+    const rest = await B.rawUntil(() => document.querySelector('.pn-modal.on [data-m="dusk"]'), 2);
+    if (!rest) { B.note('no offer to wait for dusk'); return; }
+    B.tapEl(rest);
     B.tool('dusk bench');
     await B.until(() => g.env.isNight(), 20);
     if (!g.env.isNight()) B.note('sat on the plaza bench but night did not come');

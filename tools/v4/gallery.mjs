@@ -55,6 +55,18 @@ async function take(P,item) {
   for (const pass of ['play','clear']) {
     if (pass==='clear') {
       if (/^(01|24b?)-/.test(name)) continue;
+      // A lookout is already HUD-free. Present the same render target
+      // without the cinematic matte for the scenery view. Keep the lens,
+      // exposure, world clock and the normal gameplay capture unchanged.
+      await P.eval(`(() => {
+        const r=game.renderer, pass=r.mFinal, bars=pass.uniforms.uLetter;
+        if (bars.value > 0) {
+          const old=bars.value;
+          try { bars.value=0; r.pass(pass,null); }
+          finally { bars.value=old; }
+        }
+        return true;
+      })()`);
       await P.eval(`(()=>{const s=document.createElement('style');s.textContent='body > :not(#c){visibility:hidden!important;opacity:0!important}';document.head.append(s);return true})()`);
       await pause(100);
     }

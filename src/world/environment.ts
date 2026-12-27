@@ -307,6 +307,32 @@ export class Environment {
     };
   }
 
+  private resting = false;
+  waitForDusk() {
+    this.forcedHour = 20.6;
+    this.resting = true;
+  }
+  private tickClock(dt: number) {
+    if (this.forcedHour !== 20.6) this.resting = false;
+    if (this.resting) {
+      // Waiting from early morning can span more than twelve hours.
+      // Always go forwards, and give the clock back at the promised time.
+      this.hour += (20.6 - this.hour) * Math.min(1, dt * .8);
+      if (this.hour >= 20.55) {
+        this.hour = 20.6;
+        this.resting = false;
+        this.forcedHour = null;
+      }
+      return;
+    }
+    if (this.forcedHour !== null) {
+      // glide the clock toward the forced hour (shortest way round)
+      let d = this.forcedHour - this.hour;
+      if (d > 12) d -= 24; if (d < -12) d += 24;
+      this.hour = (this.hour + d * Math.min(1, dt * 0.8) + 24) % 24;
+    } else if (this.clockRunning) this.hour = (this.hour + dt / this.secPerHour) % 24;
+  }
+
   isNight() { return this.hour >= 20.2 || this.hour < 5.2; }
   clockText() {
     const h = Math.floor(this.hour), m = Math.floor((this.hour - h) * 60);
@@ -339,12 +365,7 @@ export class Environment {
     }
     const reach = Math.round(renderer.quality.shadowDist * (camera.aspect > 1.2 ? this.shadowWide : 1));
     if (reach !== CASTER.dist) this.setShadowQuality(renderer.quality.shadowSize, reach);
-    if (this.forcedHour !== null) {
-      // glide the clock toward the forced hour (shortest way round)
-      let d = this.forcedHour - this.hour;
-      if (d > 12) d -= 24; if (d < -12) d += 24;
-      this.hour = (this.hour + d * Math.min(1, dt * 0.8) + 24) % 24;
-    } else if (this.clockRunning) this.hour = (this.hour + dt / this.secPerHour) % 24;
+    this.tickClock(dt);
 
     // weather state machine
     if (this.forcedWeather) this.weather = this.forcedWeather;

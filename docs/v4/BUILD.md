@@ -1,6 +1,6 @@
 # Cratefall V4 · Last Shift
 
-**Local candidate, 26 December 2026.** The playable build includes the whole route through the end card. The evidence does not yet support a 9.0, a polish score of 9 or first place among the nine games. The [comparison](COMPARISON.md) identifies exactly which changes came after the first round. See [open faults](FAULTS.md) for the remaining release risks.
+**Local candidate, 27 December 2026.** The playable build includes the whole route through the end card. The evidence does not yet support a 9.0, a polish score of 9 or first place among the nine games. The [comparison](COMPARISON.md) identifies exactly which changes came after the first round. See [open faults](FAULTS.md) for the remaining release risks.
 
 ## Play and reproduce
 
@@ -23,6 +23,66 @@ Follow the freight past the bell, walk up to Odell, and carry the first job out 
 | Interface | Live objective handoffs, reserved space for faces, touch sizing, local and world maps, illustrated interiors, equipment preview | Rotate, use two controls, inspect a map with the marker off, and try an indoor exit |
 | Sound | Six speaking roles, 89 captioned lines, 11 scored loops, 3 additional parts and 13 selected effects | [Cast and mix](CAST.md), [foley](FOLEY.md), skips, focus loss and offline playback |
 | Runtime | Projection-aware far rendering, terrain and wall visibility, batching, shadow work, shader warm-up for the actual render target, pinned service-worker versions | Profile a cold start, enter a busy wave, repeat under load, then try two upgrades with an old tab still open |
+
+## R8 · 27 December
+
+Worker `96a8bbef292c` serves `index-YX7iTuW_.js`. The world stamp remains `d1bef3c3b9e9eb67`. R8 follows the four [unaided R6 hours](PLAYTESTS.md#four-fresh-hours--r6). No fresh player has scored these changes.
+
+- **Checks.** TypeScript, 608 automated tests and all 29 production checks passed. The build weighed 59,517,266 bytes. The Medium test transferred 8.71 MiB in 155 requests by the ready mark plus 500 ms. All 248 install entries were present. The Vault, arena, all nine painted robot families and a launch through the installed worker passed.
+- **Travel and combat.** All 81 guided routes including wrong turns and all 74 camera cases passed. The four held directions had zero drift. The combat projection and 36 encounter records matched R7 byte for byte. The live dock check below caught a fault those projections missed.
+- **Benches and shops.** Sitting at the square or an outpost now offers the local time, a way to leave, and the nearby speaker when available. Time advances only after choosing to wait. Tests cover an interrupted gesture, a different finger, a dismissed panel, a vanished speaker and a second reward claim. On a desktop and three emulated touch sizes the development check kept the day when choosing Talk, advanced from 07:30 to 20:36 on request and paid the board’s 15 scrip once.
+
+### Fighting under the crane
+
+In the R6 hour Beech lost a fighter behind the gantry. In a staged portrait fight at (58.12, 114) facing 11π/6, the earlier follow camera entered the suspended load in 167 of 234 frames. Both fighters still projected onto the screen. R8 raises the road hoist and brake rule by 1.24 m, shortens the falls, keeps the sheaves inside the truss and gives the lens a volume for the parked container. The minigame takes over the view when the trolley moves. Normal travel, shots and the other crane retain their existing collision rules.
+
+In the R8 repeat the lens entered the container in **0 of 232 frames**. The Pallet Jack, the blade hits and the incoming forks were visible. Both runs started in the same place. Their damage and timing varied. A separate sweep of 1,344 poses, two layouts combined, tested 24 frames per pose. The number of frames with a lens inside the container fell from 245 to zero, blocked lines to Rook from 566 to zero and to the opponent from 668 to one. Six samples crossed a conservative screen margin. The sweep includes synthetic target positions. It cannot certify a full route.
+
+For the interactive check, work the brake at (61.55, 113.3). The desktop run left the crane while it was moving. At 402 × 874 an early tap split the parcel and framed the offcuts. A fresh attempt at 874 × 402 hit the jaws and paid once. The reset between the two outcomes was staged. Test a continuous salvage run separately. See `tests/built-world.test.ts` and `tests/crane-order.test.ts`.
+
+### Work removed from a frame
+
+The HUD now samples viewport dimensions once at frame start. Hidden actor groups skip skeletal matrix updates in both the reflection and main cameras. A development replay checked 30 paired images across town, the Vault and the Titan. All matched. The median active-world matrix update fell from 0.45 ms to 0.13 ms in that sample. The rigid-only physics path runs Rapier’s pipeline directly and falls back to the normal world step when soft bodies exist. Its 240-step comparison included contacts, a moving platform, queries and reused handles. Keep `tests/rigid-step.test.ts` in the upgrade checks for Rapier.
+
+### The 4K scene book
+
+The [progress gallery](https://cratefall-v4-last-shift.raynos.chatgpt.site) uses the 25 desktop compositions in the V3 scene book. Each run loads a fresh document on a disposable loopback preview. The Ultra target is 3840 × 2400, with adaptive resolution off. A seeded clock and staged encounters fix the moment. The normal captures keep game overlays and cinematic framing. The 22 scenery views hide overlays and remove the cinematic bars on the final pass. The title, Pack and controls only have a normal view. The site serves full-size WebP copies. The original PNGs and camera records stay local.
+
+```sh
+MEDIA_SESSION=cf4gallery node tools/v4/gallery.mjs \
+  http://127.0.0.1:5883/showcase-zone-clean-room/ "$OUTPUT"
+```
+
+The V3 desktop archive used Medium at 1440 × 900. Compare the presentation and framing, with the difference in quality and resolution in mind. For rankings use the [blind comparisons](COMPARISON.md). For timing use the [performance protocol](../../tools/v4/performance.md).
+
+## R7 · 27 December
+
+The production snapshot has worker `b27e04ee13e3`, entry `index-DoXUbwf1.js` and world stamp `d1bef3c3b9e9eb67`. The sources match commit `17c531f`. This snapshot follows the four [R6 hours](PLAYTESTS.md#four-fresh-hours--r6). Their scores apply to R6.
+
+- **Production.** All 600 tests passed, including the first-person bow and Piercer counter checks. The 29 release checks passed across Low, Medium, High and Ultra, including nine painted robot families, the Vault, the arena and a return through the service worker. The release occupies 59,514,735 bytes. The Medium ready test transferred 8.71 MiB in 155 requests. The install inventory contains 248 files, with optional music and voices outside it.
+- **Travel.** All 81 marker legs including wrong turns and all 74 camera cases passed. In four combat trials the selected target centre stayed on screen in 788 of 789 samples. Four movement-only trials held zero stick drift. Projection does not test foreground occlusion or both bodies at once.
+- **Fights.** At base seeds 11, 42 and 73, all 15 stationary characters survived 30 seconds among the first five isolated packs. The narrowest margin was 1 HP. All 15 attack-only starts cleared. Ten took the requested 18–36 damage before healing. The three level 3 answers opened Gatecrasher three or four times and won in 41.93, 50.60 and 48.03 seconds. The three attack-only attempts died within 25 seconds. The probe positions a character for each fight.
+- **Readability.** Five staged ranged responses to Big Pallet landed a plate break using a bow, Bolt Driver or rifle. Seven layouts checked the bow at rest and drawn. The centre 12% of width by 20% of height stayed clear of bow vertices in all 14 projections. On foot, a new character holds a steady direction. Follow movement and melee framing are separate preferences. Test the fork timing, the optional turn after a roll, and walking out of a crowd on both steering settings.
+
+### Fixed-resolution performance
+
+Chrome 157 ran on an M5 Pro with ANGLE Metal, Medium, in separate fresh profiles. Render targets stayed at 603 × 1311 and 1311 × 603. Each cell ran 36 checkpoints with 18 warm-up frames and 36 sampled frames. The pooled play column excludes the opening and has 1,260 samples per cell. Whole-route peaks include the transitions. All four injected controls were detected and excluded from play.
+
+| Orientation | CPU | Play p50 / p95 / p99, ms | Worst play, ms | Gaps over 100 ms, play / whole route | Peak draws / triangles |
+|---|---:|---:|---:|---:|---:|
+| Portrait | 1× | 16.6 / 20.5 / 22.7 | 204.6 | 3 / 7 | 164 / 824,855 |
+| Landscape | 1× | 16.7 / 18.4 / 18.5 | 32.7 | 0 / 4 | 203 / 825,687 |
+| Portrait | 4× slowdown | 25.7 / 46.3 / 69.0 | 144.1 | 3 / 20 | 165 / 824,609 |
+| Landscape | 4× slowdown | 31.0 / 58.9 / 78.4 | 141.1 | 3 / 31 | 204 / 825,557 |
+
+**The geometry counts passed. The 16.7 ms timing target failed.** With the detailed profiler removed, the 4× play p95 was 41.7 ms portrait and 52.0 ms landscape. The five sampled play gaps over 100 ms on this repeat occurred in the opening square. Among Titan phases at 4×, p95 ranged from 29.6 to 42.2 ms. The largest reported Titan JavaScript heap was 387.96 MB on the repeat. It excludes graphics, network and other process memory. Sample lengths are short and input comes from the harness.
+
+Local matrix runs `run-TVGpQD` and `run-NFE9C2` share production inventory SHA-256 `af6664b71fa7b9d2537e57ef3ceb1406fa50725c5dc9431c464bb56f29252f2c`. See the [runner notes](../../tools/v4/performance.md) for timing semantics. Use the same build on both runs.
+
+```sh
+node tools/v4/performance.mjs --build "$BUILD" --frames 36 --warm 18 --control
+node tools/v4/performance.mjs --build "$BUILD" --frames 36 --warm 18 --bare --cells l4,p4
+```
 
 ## Evidence from development builds
 
@@ -47,7 +107,7 @@ node tools/release/check.mjs
 ROUTE_TURNS=1 node --import tsx tools/v4/route.mts
 node --import tsx tools/v4/route-camera.mts
 node --import tsx tools/v4/camera-combat.mts
-node --import tsx tools/v4/combat.mts
+node --import tsx tools/v4/combat.mts --seeds=11,42,73 --json
 node --import tsx tools/v4/economy.mjs --strict
 ```
 

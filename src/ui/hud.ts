@@ -229,7 +229,19 @@ export class Hud {
     // a rotation re-lays the HUD at once (the resize event can trail it on some browsers)
     matchMedia('(orientation: portrait)').addEventListener?.('change', () => this.resize());
   }
+  get viewWidth() { return this.w; }
+  get viewHeight() { return this.h; }
   resize() { this.w = window.innerWidth; this.h = window.innerHeight; this.applyLayout(); }
+
+  /** Read before any labels or controls move. A late read forces the browser
+   * to lay out those changes while the current frame is still being built.
+   * Some phones report the new viewport a frame before the resize event. */
+  beginFrame() {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (w === this.w && h === this.h && this.game.input.isTouch === this.touchWas) return;
+    this.w = w; this.h = h;
+    this.applyLayout();
+  }
   /** The stance picks the action layout. */
   setStance(s: Stance) { if (s !== this.stance) { this.stance = s; this.keycaps(); this.applyLayout(true); } }
   /** In the shooter stance R reloads (core/input.ts), so skill 2 shows its other key. */
@@ -691,7 +703,13 @@ export class Hud {
     // the timer's lines as they stand: wherever the lane ends up, it is not across them
     let r0 = 1e9, r1 = 0;
     if (tm) for (let i = 0; i < kids.length; i++) if (kids[i].classList.contains('on')) { const r = kids[i].getBoundingClientRect(); if (r.height > 0) { r0 = Math.min(r0, r.top); r1 = Math.max(r1, r.bottom); } }
-    const laneH = Math.max(34, this.notices.el.offsetHeight), laneTop = s.offsetTop;
+    // A message spends another 300 ms fading out. Keep it clear of the
+    // quest after a stance change and the feed while its copy reappears.
+    this.laneVisible = this.notices.lit || (this.laneVisible && !this.notices.el.hidden && +getComputedStyle(this.notices.el).opacity > .01);
+    const besideTracker = !arrival && this.layout.form === 'portrait' && this.laneVisible;
+    // Only a displayed timer or a portrait overlap needs the message height.
+    const laneH = r1 || besideTracker ? Math.max(34, this.notices.el.offsetHeight) : 0;
+    const laneTop = bottom || laneH ? s.offsetTop : 0;
     const pastTimer = (v: number) => (r1 > 0 && laneTop + v < r1 + 2 && laneTop + v + laneH > r0 - 2 ? Math.max(0, Math.round(r1 + 4 - laneTop)) : v);
     if (up) {
       y = bottom > 0 ? Math.max(0, Math.round(bottom + 4 - laneTop)) : 0;
@@ -700,11 +718,8 @@ export class Hud {
     // An upright phone: the lane shares the top of the screen with the left column. The quest line keeps its
     // place and the lane hangs under it; the feed (chat and loot lines, which pass) gives way while a notice is lit.
     let give = false;
-    // A message spends another 300 ms fading out. Keep it clear of the
-    // quest after a stance change and the feed while its copy reappears.
-    this.laneVisible = this.notices.lit || (this.laneVisible && !this.notices.el.hidden && +getComputedStyle(this.notices.el).opacity > .01);
-    if (!arrival && this.layout.form === 'portrait' && this.laneVisible) {
-      const top = s.offsetTop, col = this.slots.tracker, log = this.slots.log;
+    if (besideTracker) {
+      const top = laneTop, col = this.slots.tracker, log = this.slots.log;
       let cb = 0;
       for (let i = 0; i < col.children.length; i++) {
         const c = col.children[i] as HTMLElement;
@@ -1826,8 +1841,6 @@ export class Hud {
 
   update(dt: number) {
     const g = this.game, st = g.state, d = st.d;
-    // the viewport or the input changed under us (a rotation whose resize event has not come yet, a first touch on a laptop)
-    if (innerWidth !== this.w || innerHeight !== this.h || g.input.isTouch !== this.touchWas) this.resize();
     if (this.recoveryBar) {
       this.recoveryBar.style.transform = `scaleX(${g.combat.respawnRemaining})`;
       if (!g.player.dead) {
@@ -1870,17 +1883,18 @@ export class Hud {
     if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0) this.capEl.classList.remove('on'); }
     // stick
     const sk = g.input.stick;
+    // Keep a lesson's highlight while the thumb moves.
+    this.stick.classList.toggle('on', g.input.isTouch && sk.active);
+    this.stick.classList.toggle('rest', g.input.isTouch && !sk.active);
     if (g.input.isTouch) {
       if (sk.active) {
-        this.stick.className = 'stick on';
         this.stick.style.transform = `translate(${sk.ox}px,${sk.oy}px)`;
         this.stickNub.style.transform = `translate(${sk.x * 40}px,${sk.y * 40}px)`;
       } else {
-        this.stick.className = 'stick rest';
         this.stick.style.transform = `translate(${this.stickRest.x.toFixed(1)}px,${this.stickRest.y.toFixed(1)}px) scale(${this.stickRest.scale})`;
         this.stickNub.style.transform = '';
       }
-    } else this.stick.className = 'stick';
+    }
     // clock + zone
     const ck = g.env.clockText();
     if (ck !== this.lastClock) { this.lastClock = ck; this.clockEl.innerHTML = icon(g.env.isNight() ? 'moon' : g.env.weather === 'storm' ? 'storm' : g.env.weather === 'rain' ? 'rain' : 'sun', 10, 2.2) + ck; }

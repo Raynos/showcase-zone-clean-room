@@ -210,7 +210,7 @@ export const talkPanel: PanelSpec = {
       }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (g.panels?.modalOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const code = inputCode(e);
       const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code);
       const row = digit ? host.body.querySelectorAll('.sc-ch .pn-ch:not(.off)')[+digit[1] - 1] as HTMLElement | undefined : undefined;

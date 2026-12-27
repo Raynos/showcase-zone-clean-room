@@ -54,6 +54,21 @@ export class FarCull {
   private hidden: THREE.Object3D[] = [];
   private uncast: THREE.Object3D[] = [];
   private readonly inactive: THREE.Object3D[] = [];
+  readonly actorGroups: THREE.Group[] = [];
+
+  /** Run before either camera. The character rosters stream in after their
+   * stands and far meshes, so the initial geometry scan may see no skeletons.
+   * Skip matrix walks only for explicitly registered, already hidden actors.
+   * Their visible proxies are separate children and still update normally. */
+  restActors() {
+    for (const group of this.actorGroups) {
+      if (!group.visible) this.restRig(group);
+      else for (const actor of group.children) {
+        if (!actor.visible && actor.children.length) this.restRig(actor);
+      }
+    }
+  }
+
   private size = new WeakMap<THREE.Object3D, { r: number; n: number }>();
 
   hide(scene: THREE.Scene, camera: THREE.PerspectiveCamera, viewportPx: number) {

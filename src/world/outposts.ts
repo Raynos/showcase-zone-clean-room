@@ -607,7 +607,7 @@ export function start(game: Game) {
     g.interact.add({ id: `board_${o.id}`, pos: v(5.2, 2.4), radius: 2.6, icon: 'board', priority: 2, label: () => (boards.ready(o.band) ? 'Job Board · reward ready' : 'Job Board'), enabled: ok, onUse: () => void boards.open(o.band) });
     const [bx, bz] = wp(o, -4.0, 2.7);
     benches.push({ x: bx, z: bz });
-    duskBench(g, `bench_${o.id}`, v(-4.0, 3.0, 0.6));
+    g.quests.duskBench(`bench_${o.id}`, v(-4.0, 3.0, 0.6));
     g.pois.push({ id: `post_${o.id}`, x: o.x, z: o.z, icon: 'bolt', label: o.name, color: o.css, show: () => !g.interior });
   }
   g.pois.push({ id: 'post_town', x: TOWN_POST.x, z: TOWN_POST.z, icon: 'bolt', label: 'Signal Post', color: TOWN_POST.css });
@@ -642,16 +642,6 @@ export function start(game: Game) {
     return best;
   };
   g.addSystem(new Camps(g, travel, boards));
-}
-
-/** Sit and the clock runs on to dusk (the same as Old Bram's bench in the plaza). */
-function duskBench(g: Game, id: string, pos: THREE.Vector3) {
-  const DUSK = 20.6;
-  let waiting = false;
-  g.interact.add({ id, pos, radius: 2.2, icon: 'sun', priority: 1, label: 'Rest until dusk',
-    enabled: () => !waiting && !g.env.isNight() && g.env.forcedHour === null && !g.interior && !g.combat.inCombat,
-    onUse: () => { waiting = true; g.env.forcedHour = DUSK; g.hud.toast('Resting until dusk', 'info', 'The night shift clocks on at 20:00'); } });
-  g.addSystem({ update: () => { if (waiting && (Math.abs(g.env.hour - DUSK) < 0.05 || g.env.forcedHour !== DUSK)) { waiting = false; if (g.env.forcedHour === DUSK) g.env.forcedHour = null; } } });
 }
 
 /**

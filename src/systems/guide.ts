@@ -343,7 +343,7 @@ export class Guide implements System {
     const y = t.y ?? g.terrain.h(t.x, t.z) + 2.2;
     _v.set(t.x, y, t.z).applyMatrix4(g.camera.matrixWorldInverse);
     const behind = _v.z > -0.3;
-    const w = g.hud.root.clientWidth, h = g.hud.root.clientHeight;
+    const w = g.hud.viewWidth, h = g.hud.viewHeight;
     let sx: number, sy: number;
     if (!behind) {
       _v.applyMatrix4(g.camera.projectionMatrix);

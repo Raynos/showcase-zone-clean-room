@@ -137,8 +137,11 @@ test('the last board saves one receipt including the all-board award even if a l
 
 test('each outpost leaves Close in the modal footer, with only finished, unpaid jobs claimable', async () => {
   const g = game(), b = g.boards, jobs = b.s();
-  let card;
-  g.panels = { confirm: async (...args) => { card = args; return true; } };
+  const { Panels } = await load('/src/ui/panels.ts');
+  let html;
+  g.panels = Object.assign(Object.create(Panels.prototype), {
+    ask: async body => { html = body; return '1'; },
+  });
   const before = g.state.d.scrip;
   for (let band=1; band<=6; band++) {
     const list = b.jobs(band);
@@ -147,12 +150,12 @@ test('each outpost leaves Close in the modal footer, with only finished, unpaid 
     jobs.prog[paid.key] = paid.n;
     jobs.paid[paid.key] = 1;
     await b.open(band);
-    const [html, ...actions] = card;
-    assert.deepEqual(actions, ['Close','','quiet']);
+    assert.match(html,/class="pn-mcard quiet"/);
+    assert.match(html,/class="pn-mrow"><div class="pn-btn ghost" data-m="1">Close<\/div><\/div>/);
     assert.match(html,/class="outpost-jobs"/);
     assert.equal(html.match(/class="job-entry/g).length,list.length);
     assert.equal(html.match(/data-claim=/g).length,1);
-    assert.ok(html.includes('data-claim="' + ready.key + '"'));
+    assert.ok(html.includes('data-m="' + ready.key + '" data-claim="' + ready.key + '"'));
     assert.match(html,/>Paid</);
     assert.ok(!jobs.paid[ready.key]);
   }

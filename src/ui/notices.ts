@@ -290,7 +290,7 @@ export class Notices {
   /** Keep one line when it fits. Use the existing stacked treatment when a control
    * or the end of an instruction would disappear. Measure on change, never per frame. */
   private fit(n: Note) {
-    this.fittedWidth = globalThis.innerWidth;
+    this.fittedWidth = this.hud.viewWidth;
     this.hud.laneKick();
     if (n.kind === 'tip' || n.cls.includes('moment')) return;
     this.el.classList.add('brief');
@@ -340,7 +340,7 @@ export class Notices {
       return;
     }
     if (this.cur) {
-      if (resume || this.fittedWidth !== globalThis.innerWidth) this.fit(this.cur);
+      if (resume || this.fittedWidth !== this.hud.viewWidth) this.fit(this.cur);
       this.t -= dt; this.shown += dt;
       // news that was up when a fight began steps out for it
       if (fight && !this.cur.fight && this.shown > 0.4) {

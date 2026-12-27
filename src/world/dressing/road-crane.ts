@@ -11,6 +11,10 @@ import { playing } from '../../systems/playclock';
 import { Rope } from '../west/kitB';
 import { movingTrolley, parkedTrolley } from './berth-crane';
 
+// Shorten the falls on the road crane. The cargo, rule, arrow and
+// receiver move up together, leaving the lane open for mounted jumps
+// and a clear view of a fight under the hook.
+const ROAD_LIFT = 1.24;
 type Point = [number, number, number];
 const black = 0x263239, brass = 0xc38a42, ivory = 0xfff6de, red = 0xa93522;
 function iron(g: Geo, at: Point, w: number, h: number, d: number, color: number, emit = 0) {
@@ -20,12 +24,14 @@ function iron(g: Geo, at: Point, w: number, h: number, d: number, color: number,
 /** Bolted to the faces of the existing posts. The rule and the receiver
  * sit ahead of the passing load. Nothing new crosses the road at head height. */
 export function roadBrake(g: Geo) {
+  g.push().translate(0,ROAD_LIFT,0);
   iron(g, [0,3.42,-3.55], 9.98,.29,.22,black);
   iron(g, [0,3.57,-3.55], 10,.05,.24,brass);
   for (let k=-12;k<=12;k++) {
     const major = k%4===0;
     iron(g,[k*.32,3.458,-3.673],major?.052:.028,major?.18:.09,.03,ivory,.32);
   }
+  g.pop();
   for (const side of [-1,1]) {
     const x = side*5.025;
     iron(g,[x,1.35,-4.064],.82,.95,.26,black);
@@ -123,11 +129,18 @@ function brakeman(game: Game, root: Group) {
 
 export function startRoadCrane(game:Game,x:number,y:number,z:number,h:number,color:number) {
   const {state:s}=game, root=new Group(), idle=new Geo();
-  parkedTrolley(idle,h,color);
-  arrow(idle);
+  // The trolley moves only while the paused crane panel owns the camera.
+  // In play the suspended load is parked above the road. Keep the follow
+  // lens underneath or beside it without blocking riders, shots or the winch.
+  const bottom=parkedTrolley(idle,h,color,ROAD_LIFT);
+  // Include the door hardware and the arrow projecting off the front.
+  game.chunks.camOcc.addBox(x,y+bottom+1.3,z-.075,1.2,1.3,3.155);
+  idle.push().translate(0,ROAD_LIFT,0); arrow(idle); idle.pop();
   const parked=idle.mesh(worldMat()), jaw=receiver(), scraps=offcuts();
+  parked.name='Parked freight';
   root.name='Pallet Docks road crane';
   root.position.set(x,y,z);
+  jaw.mesh.position.y=ROAD_LIFT;
   root.add(parked,jaw.mesh,scraps);
   game.scene.add(root);
   scraps.position.set(-5.02,.95,-4.39);
@@ -145,10 +158,10 @@ export function startRoadCrane(game:Game,x:number,y:number,z:number,h:number,col
   idlePose();
 
   const rig: RoadCrane = {
-    origin: root.position,
+    origin: root.position, ruleRise: ROAD_LIFT,
     pose(run: CraneRun, dt: number) {
       if (!trolley) {
-        trolley=movingTrolley(h,color,arrow);
+        trolley=movingTrolley(h,color,arrow,ROAD_LIFT);
         root.add(trolley.root);
       }
       working=true;
@@ -203,6 +216,7 @@ export function startRoadCrane(game:Game,x:number,y:number,z:number,h:number,col
   });
 }
 export type RoadCrane = {
+  readonly ruleRise: number;
   origin: Vector3;
   pose(run: CraneRun, dt:number): void;
   close(): void;

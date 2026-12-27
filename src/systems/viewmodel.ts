@@ -279,7 +279,7 @@ export class ViewModel {
    * `--sy` (ui/crosshair.css) in whole half-pixels, and only when they change.
    */
   private ring(x: number, y: number, tv: number) {
-    const f = innerHeight / 2 / Math.max(0.01, tv), sx = Math.round(x * f * 2) / 2, sy = Math.round(-y * f * 2) / 2;
+    const f = this.game.hud.viewHeight / 2 / Math.max(0.01, tv), sx = Math.round(x * f * 2) / 2, sy = Math.round(-y * f * 2) / 2;
     if (sx === this.ringX && sy === this.ringY) return;
     this.ringX = sx; this.ringY = sy;
     const el = (this.ringEl ??= document.querySelector<HTMLElement>('.xh-scope'));

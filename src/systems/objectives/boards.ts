@@ -85,19 +85,15 @@ export class JobBoards {
       const ok = !j.paid && j.prog >= j.n;
       const xp = j.paid ? 0 : this.game.state.rewardXp(j.xp);
       const right = j.paid ? 'Paid' : ok ? 'Collect' : `${j.prog}/${j.n}`;
-      return `<div class="job-entry${j.paid ? ' paid' : ''}" ${ok ? `data-m="1" data-claim="${j.key}"` : ''}>
+      return `<div class="job-entry${j.paid ? ' paid' : ''}" ${ok ? `data-m="${j.key}" data-claim="${j.key}"` : ''}>
         <span>${j.text}<small>${xp ? `+${xp} XP · ` : ''}${j.scrip} Scrip</small></span><b>${right}</b></div>`;
     }).join('');
     const all = this.s().all, n = this.boardsDone();
     const foot = `<small class="job-finale">${all ? 'Every job on all six boards done and paid.' : `<b>${n} of 6 boards complete.</b> Finish all six for ${Tally.words(BOARDS_ALL)}.`}</small>`;
-    let pick: string | null = null;
-    const grab = (e: Event) => { const el = (e.target as HTMLElement).closest?.('[data-claim]') as HTMLElement | null; if (el) pick = el.dataset.claim ?? null; };
-    window.addEventListener('pointerup', grab, true);
     g.sfx('ui_open');
     const sub = done ? `Every job in ${BANDS[band - 1].name} is done. This board is finished.` : `Side jobs in ${BANDS[band - 1].name}. Each is paid once.`;
-    const ok = await panels.confirm(`<div class="job-heading">${o.name} Job Board<small>${sub}</small></div>
-      <div class="outpost-jobs" style="--post:${o.css}">${rows}</div>${foot}`, 'Close', '', 'quiet');
-    window.removeEventListener('pointerup', grab, true);
-    if (ok && pick) { this.claim(pick); void this.open(band); }
+    const pick = await panels.pickRow(`<div class="job-heading">${o.name} Job Board<small>${sub}</small></div>
+      <div class="outpost-jobs" style="--post:${o.css}">${rows}</div>${foot}`);
+    if (pick && list.some(j => j.key === pick)) { this.claim(pick); void this.open(band); }
   }
 }

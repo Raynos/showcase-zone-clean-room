@@ -67,7 +67,7 @@ test('guide handoffs for named machines and the Vault', async t => {
   function display() {
     const screen = Object.create(guide);
     screen.game = Object.assign(Object.create(g), { hud: {
-      inFight: true, root: { clientWidth:852, clientHeight:393 }, dockGuide: () => true,
+      inFight: true, viewWidth:852, viewHeight:393, dockGuide: () => true,
       freeBand: () => ({ x0:220, x1:670, y0:64, y1:210 }),
     } });
     const classes = new Set<string>();

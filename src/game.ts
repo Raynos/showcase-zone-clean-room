@@ -610,6 +610,7 @@ export class Game {
     if (this.returnCd > 0) this.returnCd -= rdt;
     this.fpsAcc += elapsed; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
+    this.hud.beginFrame();
     this.renderer.tickPerf(elapsed);
     GU.uTime.value = this.time;
     const inp = this.input;
@@ -704,7 +705,7 @@ export class Game {
     this.contact.gather(this);
     const fog = this.scene.fog as THREE.FogExp2 | null;
     this.fx.wet = this.interior ? 0 : this.env.wetness;
-    this.fx.update(rdt, this.camera, fog?.color ?? BLACK, fog?.density ?? 0.002, dt);
+    this.fx.update(rdt, this.camera, fog?.color ?? BLACK, fog?.density ?? 0.002, dt, this.hud.viewHeight);
 
     // post feedback decay
     post.hurt = damp(post.hurt, 0, 3.2, rdt);

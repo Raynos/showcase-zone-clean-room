@@ -42,6 +42,7 @@ export class FloorMirror {
     const auto = scene.matrixWorldAutoUpdate;
     const height = renderer.height * renderer.pixelRatio;
     try {
+      cull.restActors();
       const reflected = this.render(renderer.gl, scene, camera, Math.floor(renderer.width * renderer.pixelRatio), Math.floor(height));
       if (reflected) scene.matrixWorldAutoUpdate = false;
       cull.hide(scene, camera, height);

@@ -123,7 +123,7 @@ export class WindupArrows {
     bodyTells(g);
     let n = 0;
     if (!pl.dead && !g.cameraRig.cine) {
-      const w = innerWidth, h = innerHeight, rx = w / 2 - 30, ry = h / 2 - 70;
+      const w = g.hud.viewWidth, h = g.hud.viewHeight, rx = w / 2 - 30, ry = h / 2 - 70;
       for (const m of g.mobs.list) {
         if (n >= MAX) break;
         if (!m.alive || !m.aggro || m.state !== 'windup' || !m.atk) continue;

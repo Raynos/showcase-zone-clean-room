@@ -102,7 +102,8 @@ export async function startSystems(game: Game) {
   game.stampWorld();
   // the living zone: cratefall events, other adventurers, zone chat
   const living = await required('./systems/living.ts');
-  living.start(game);
+  const zone = living.start(game);
+  game.farCull.actorGroups.push(game.npcs.group, zone.advs.group);
   // the Tally Book, then after hours (it pays through the book)
   for (const p of ['./systems/tally.ts', './systems/overtime/index.ts']) { const m = await required(p, 'start'); try { m.start(game); } catch (e) { throw new Error('Unable to start ' + p, { cause: e }); } }
   // the zone-complete card when Cratefall is handed in (it reads the book's counts)

@@ -213,7 +213,7 @@ export class Panels implements System, Host {
   /** Polled from the game loop (not while paused; see the keydown fallback). */
   update(_dt: number) {
     const inp = this.game.input;
-    if (this.titleOpen) return;
+    if (this.titleOpen || this.modalOpen) return;
     if (inp.consume('menu') && !this.game.hooks.dismissInspect?.()) {
       if (this.current) this.close();
       else if (!this.game.hud.chatApi?.dismiss()) this.open('menu');
@@ -361,6 +361,12 @@ export class Panels implements System, Host {
     const cls = tone === 'quiet' ? 'ghost' : tone ? 'danger' : 'pri';
     return this.ask(`<div class="pn-mcard${tone === 'quiet' ? ' quiet' : ''}"><div class="pn-mtext">${text}</div><div class="pn-mrow">${no ? `<div class="pn-btn ghost" data-m="0">${no}</div>` : ''}<div class="pn-btn ${cls}" data-m="1">${yes}</div></div></div>`).then((v) => v === '1');
   }
+  /** Ready rows own their action. A stray release or the Close button
+   * cannot pay the last row the player happened to touch. */
+  pickRow(body: string) {
+    return this.ask(`<div class="pn-mcard quiet"><div class="pn-mtext">${body}</div><div class="pn-mrow"><div class="pn-btn ghost" data-m="1">Close</div></div></div>`)
+      .then(v => v && v !== '1' ? v : null);
+  }
   /**
    * A short choice: a heading, one line, and a button for each answer, stacked. One answer may be the accent (`pri`);
    * what it means sits above the buttons (the day's rule as a named chip with its one line, par times as a medal row,
@@ -385,28 +391,56 @@ export class Panels implements System, Host {
     if (this.game.player?.dead || this.finishChoice) return Promise.resolve('');
     this.game.hooks.dismissInspect?.();
     return new Promise((res) => {
-      const m = this.modal;
+      const m = this.modal, input = this.game.input;
+      const capture = !input.uiCapture;
+      if (capture) {
+        input.uiCapture = true;
+        input.exitPointerLock();
+      }
       m.innerHTML = html;
       m.classList.add('on');
       this.root.classList.add('show');
       const done = (v: string) => {
         this.finishChoice = undefined;
-        m.classList.remove('on'); m.onpointerup = null; window.removeEventListener('keydown', key, true);
-        if (!this.current && !this.titleOpen) this.root.classList.remove('show');
+        m.classList.remove('on');
+        m.onpointerdown = m.onpointermove = m.onpointercancel = m.onpointerup = null;
+        window.removeEventListener('keydown', key, true);
+        if (!this.isOpen) {
+          this.root.classList.remove('show');
+          if (capture) input.uiCapture = false;
+        }
         this.game.sfx(v && v !== '0' ? 'ui_click' : 'ui_close');
         res(v === '0' ? '' : v);
       };
       const key = (e: KeyboardEvent) => {
         const code = inputCode(e);
-        if (e.isComposing || !['Escape','Enter','NumpadEnter'].includes(code)) return;
+        if (e.isComposing || e.altKey || e.metaKey || e.ctrlKey) return;
+        const action = code === 'Escape' || code === 'Enter' || code === 'NumpadEnter';
+        if (!action && !KEYMAP[code]) return;
         e.preventDefault(); e.stopImmediatePropagation();
-        if (!e.repeat) done(code === 'Escape' ? '' : enter);
+        if (action && !e.repeat) done(code === 'Escape' ? '' : enter);
       };
       this.finishChoice = done;
       window.addEventListener('keydown', key, true);
-      m.onpointerup = (e) => {
-        const b = (e.target as HTMLElement).closest('[data-m]') as HTMLElement | null;
-        if (b) done(b.dataset.m ?? '');
+      // As on a sheet, a choice needs a press and release on the same
+      // control. Touch may retain the original target even during a scroll.
+      let press: { row: HTMLElement; id: number; x: number; y: number } | undefined;
+      const row = (e: PointerEvent) => (e.target as Element).closest<HTMLElement>('[data-m]');
+      const moved = (e: PointerEvent) => press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 12;
+      m.onpointerdown = e => {
+        // A mouse released outside the sheet may start a fresh press here.
+        if (press?.id === e.pointerId) press = undefined;
+        if (e.button > 0) return;
+        const button = row(e);
+        if (button && !press) press = { row: button, id: e.pointerId, x: e.clientX, y: e.clientY };
+      };
+      m.onpointermove = e => { if (press?.id === e.pointerId && moved(e)) press = undefined; };
+      m.onpointercancel = e => { if (press?.id === e.pointerId) press = undefined; };
+      m.onpointerup = e => {
+        if (!press || press.id !== e.pointerId) return;
+        const button = press.row, accept = !moved(e) && button === row(e);
+        press = undefined;
+        if (accept) done(button.dataset.m ?? '');
       };
     });
   }
