@@ -262,6 +262,7 @@ export class Hud {
     // prompt accurate without putting a hotbar over the smaller viewport.
     this.ibtn.querySelector('small')!.style.display = touch ? 'none' : 'block';
     document.body.classList.toggle('desktop', form === 'desktop');
+    this.hud.toggleAttribute('data-touch', touch);
     for (const e of [this.hud, this.root]) { e.dataset.layout = L.id; e.dataset.form = form; e.dataset.stance = this.stance; }
     // The HUD may still have its previous height for one resize event on
     // iOS. Read the resolved insets directly so that delta is never counted
@@ -322,7 +323,9 @@ export class Hud {
     s.dataset.h = h; s.dataset.v = v;
     st.left = st.right = st.top = st.bottom = st.width = '';
     const SW = '(100% - var(--sal) - var(--sar))', SH = '(100% - var(--sat) - var(--sab))';
-    const x = (p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1);
+    const closeFocus = id === 'focus' && this.layout.form === 'landscape' &&
+      this.w * .3 - (this.mirror ? this.safe.l : this.safe.r) < 188*this.kActs;
+    const x = (closeFocus ? 19 : p.x ?? 0) * k * (h0 === 'c' && this.mirror ? -1 : 1);
     // In a short browser viewport keep Talk below the character's head
     // and crosshair, leaving the line above health clear for feedback.
     const cap = this.layout.form === 'landscape' && (id === 'caption' || id === 'prompt')
@@ -1005,19 +1008,30 @@ export class Hud {
       this.barEl.appendChild(ge);
     }
     const across = this.w - this.safe.l - this.safe.r;
+    const flank = this.w * .3 - (this.mirror ? this.safe.l : this.safe.r);
+    const narrow = this.layout.form === 'landscape' && flank < 188*k;
     this.actsHigh = this.markerInset = 0;
     for (const [list, far] of [[A.seats, false], [A.far, true]] as const) for (const [id, x, y, d] of list ?? []) {
       // On short phones the innermost button follows a slightly lower arc,
       // leaving room for both the attack and the centre of the scene.
       const size = Math.max(44, d*k);
-      const edge = this.w * .3 - (this.mirror ? this.safe.l : this.safe.r) - size/2 - .5;
+      const edge = flank - size/2 - .5;
       const inner = this.layout.form === 'landscape' && x >= 188 && x*k > edge;
       // With Safari's two toolbars visible the off-hand fire button would
       // otherwise land across both the minimap and the objective.
       const tall = this.h - this.safe.t - this.safe.b;
       const beside = far && this.layout.form === 'landscape' && tall < 398;
-      const a = this.acts[id], xx = far ? across - (beside ? 119 : x)*k : inner ? Math.max(173*k, edge) : x*k;
-      const yy = beside ? tall/k-43 : inner ? 45 : y;
+      const a = this.acts[id];
+      let xx = far ? across - (beside ? 119 : x)*k : inner ? Math.max(173*k, edge) : x*k;
+      let yy = beside ? tall/k-43 : inner ? 45 : y;
+      // At 568×320 a second skill level with Attack would sit over the
+      // first larva. Curve the two upper seats around the primary instead.
+      if (this.layout.form === 'landscape' && !far && !inner && x >= 172) {
+        xx = Math.min(xx,edge);
+        if (narrow) yy = y > 150 ? 169 : 153;
+        else if (xx < x*k && y === 120) yy = 128;
+      }
+      if (narrow && !far && x === 116) { xx = 112*k; yy = 218; }
       this.actsHigh = Math.max(this.actsHigh, yy*k + size/2);
       // With no tracked job the arrow is free to slide along this edge.
       // The second orbit skill reaches into the band on short wide phones.
@@ -1361,6 +1375,7 @@ export class Hud {
     });
   }
   private mechSig = '';
+  private mechAct?: HTMLElement;
   /**
    * The signature mechanic of what the target frame or the boss bar shows (ui/mechRead.ts), as one row under the bar:
    * a chip for its state (a glyph and a word; a clock or pips when it counts), then the answer in a few words.
@@ -1369,6 +1384,16 @@ export class Hud {
     const g = this.game, t = this.pinned ?? g.combat.target, boss = this.bossOn ? g.bossMob : null;
     const m = boss ?? (t && t.alive && t.cls !== 'boss' && this.tframe.classList.contains('on') ? t : null);
     const r = m && 'mech' in m ? readMech(g, m as Mob) : null;
+    if (r && m && g.interact.current?.id === 'finisher' && g.mobs.finishers?.offer === m) {
+      r.answer = this.touchUi ? 'Tap ' + (this.ibtnLabel.firstChild?.textContent ?? 'Finish') : 'Press ' + keyFor('interact');
+      r.action = undefined;
+    }
+    const cue = r?.action ? this.acts[r.action as ActionId]?.root : undefined;
+    if (cue !== this.mechAct) {
+      this.mechAct?.classList.remove('counter-ready');
+      cue?.classList.add('counter-ready');
+      this.mechAct = cue;
+    }
     this.drawPoint(r?.at ?? null);
     // (the bar and the seconds change in place: a rebuilt chip would start its pulse again several times a second)
     const sig = r ? (boss ? 'B' : 'T') + r.kind + '|' + r.word + '|' + (r.frac === undefined ? '' : 'f') + (r.secs === undefined ? '' : 's') + '|' + (r.pips ?? '') + '|' + (r.shake ? '!' : '') + r.answer : '';
@@ -1441,7 +1466,11 @@ export class Hud {
       this.tName.innerHTML = levelStamp(info.level, this.game.state.d.level) + info.name;
       this.tframe.className = 'tframe on ' + info.cls + (this.tStateSig ? ' has-stg' : '') + (this.tBroken ? ' broken' : '');
     }
-    if (this.tSub.textContent !== info.sub) this.tSub.textContent = info.sub;
+    const drop = this.drop;
+    const sub = drop?.focusGuard && drop.focusGuard === (this.pinned ?? this.game.combat.target)
+      ? drop.guardsLeft() === 1 ? 'Last guard' : 'Supply guard'
+      : info.sub;
+    if (this.tSub.textContent !== sub) this.tSub.textContent = sub;
     const q = Math.round(info.frac * 200);
     if (q !== this.tLast) {
       this.tLast = q;
@@ -1466,7 +1495,7 @@ export class Hud {
       this.result.textContent = message;
       this.result.classList.toggle('expired', outcome?.kind === 'expired');
     }
-    const drop = this.drop?.focusGuard;
+    const drop = this.drop?.localObjective;
     const fighting = !!brood?.aggro && (brood.pos.distanceToSquared(g.player.pos)<8**2 || this.showsAim(brood.center(_v)));
     this.localThreat = !!(fighting || opening || drop);
     this.hud.classList.toggle('in-brood', fighting);
@@ -1480,13 +1509,23 @@ export class Hud {
     const focus = this.game.combat.target === m, zone = this.drop;
     const larva = this.brood && m.summoner === this.brood;
     const guard = zone?.focusGuard && zone.ev?.guards.includes(m);
-    if (!larva && !guard && !(this.pinned && focus)) return false;
+    // The actor already carries a luminous socket while powering the
+    // shell. A second shield over every socket would obscure the pack.
+    if (larva && !focus) {
+      if (m.hp < m.maxHp) this.plate('m'+m.id, pos, {name:'', hp:m.hpFrac, focus:false});
+      return true;
+    }
+    if (!larva && !guard && !(this.pinned && focus)) {
+      if (!this.localThreat || focus || m.cls !== 'night') return false;
+      if (m.aggro || m.hp < m.maxHp) this.plate('m'+m.id, pos, {name:'', hp:m.hpFrac, focus:false});
+      return true;
+    }
     const last = guard && zone.guardsLeft() === 1;
-    const title = larva ? (focus ? 'Larva' : '') : guard ? (last ? 'Last guard' : 'Guard') : m.name;
-    const glyph = larva ? 'shield' : guard ? 'star' : 'target';
+    const title = larva ? 'Larva' : guard ? (last ? 'Last guard' : focus || m === zone.focusGuard ? 'Guard' : '') : m.name;
+    const glyph = guard ? 'star' : 'target';
     this.plate('m'+m.id, pos, {
       name: icon(glyph, 12, 2.4) + title,
-      cls: 'detail ' + (larva ? 'larva' : guard ? 'guard' : 'picked') + (last ? ' last' : ''),
+      cls: 'detail ' + (larva ? 'larva' : guard ? 'guard' : 'picked') + (last ? ' last' : '') + (!title ? ' minor' : ''),
       hp: focus || m.hp < m.maxHp ? m.hpFrac : undefined, body: true, focus,
     });
     return true;
@@ -1566,6 +1605,7 @@ export class Hud {
   plate(key: string, pos: { x: number; y: number; z: number }, info: PlateInfo) {
     const s = this.scr;
     if (this.safeGround && (info.focus !== undefined || key.startsWith('advf'))) return;
+    if (this.localThreat && key.startsWith('n') && info.cls === 'npc') return;
     if (!this.project(pos, s)) return;
     const lead = key === this.nearNpc, actor = key.startsWith('adv'), pos0 = this.game.player.pos;
     const dist = actor || lead ? Math.hypot(pos.x-pos0.x,pos.z-pos0.z) : 0;
@@ -1581,7 +1621,7 @@ export class Hud {
       info = { ...info, title: undefined, mark: info.mark || 'y', name: caption };
     }
     // one place per fact: the target's name, level, health and stagger are in the target frame while that is up
-    if (info.focus && this.tfShown && !info.body) return;
+    if (info.focus && !info.body && (this.tfShown || !this.bossOn && this.tframe.classList.contains('on'))) return;
     // a robot that is neither the target nor an elite: a bar when it is hurt or hunting, else nothing
     const thin = info.focus === false && (info.cls ?? 'normal') === 'normal';
     if (thin && info.hp === undefined) return;

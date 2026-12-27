@@ -80,7 +80,7 @@ class Mounts implements System, MountApi {
     const g = game;
     try { this.horse = makeHorse(); } catch (e) { console.warn('horse rig unavailable', e); }
     try { this.board = makeHoverboard(); } catch (e) { console.warn('hoverboard rig unavailable', e); }
-    this.hPos.set(HORSE_HOME.x, g.terrain.h(HORSE_HOME.x, HORSE_HOME.z), HORSE_HOME.z); this.hYaw = HORSE_HOME.yaw + Math.PI / 2;
+    this.sendHome();
     if (this.horse) { g.scene.add(this.horse.root); this.placeHorse(); }
 
     this.rideMode = { name: 'ride', enter: (p) => this.rideEnter(p), update: (p, dt) => this.rideUpdate(p, dt), exit: (p) => this.rideExit(p) };
@@ -233,8 +233,11 @@ class Mounts implements System, MountApi {
     h.root.position.copy(this.hPos); h.root.rotation.set(0, this.hYaw, 0);
   }
   private sendHome() {
-    const g = this.game;
-    this.hPos.set(HORSE_HOME.x, g.terrain.h(HORSE_HOME.x, HORSE_HOME.z), HORSE_HOME.z); this.hYaw = HORSE_HOME.yaw + Math.PI / 2;
+    // HORSE_HOME also anchors the shed. Stand out on the apron so Biscuit
+    // can turn to greet a visitor without sweeping through the fence.
+    const x = HORSE_HOME.x + 2.1, z = HORSE_HOME.z + 1.85;
+    this.hPos.set(x, this.game.terrain.h(x, z), z);
+    this.hYaw = HORSE_HOME.yaw + Math.PI / 2;
     this.hState = 'home';
   }
   callHorse(fromX?: number, fromZ?: number): boolean {

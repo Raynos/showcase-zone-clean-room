@@ -252,3 +252,19 @@ test('combat tips wait for usable controls and expired conditions cancel them', 
   c.update(.1,.1);
   assert.equal(g.hud.notices.state.on,'','stop recommending light combos during the shell');
 });
+
+test('the ram owns its roll cue and a ready kit can interrupt a non-urgent lesson', () => {
+  const {g,c,shown} = coach();
+  g.mobs.inCombat = 1;
+  Object.assign(g.combat, {target:{mech:{kind:'ram'}}});
+  c.update(4,4);
+  assert.deepEqual(shown,[]);
+  Object.assign(g.combat, {target:null});
+  c.update(.1,.1);
+  assert.deepEqual(shown,['Read the floor']);
+  g.state.d.hp = 24;
+  c.update(.1,.1);
+  assert.deepEqual(shown,['Read the floor','Repair kits']);
+  c.update(.1,.1);
+  assert.equal(g.hud.notices.state.on,'Repair kits');
+});

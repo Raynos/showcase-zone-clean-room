@@ -260,6 +260,27 @@ test('a rotated supply drop allows a natural path around either side without hid
   }
 });
 
+test('a wide chassis reaches a player backed against either side of a shored wall', () => {
+  // The third survey post, where the last mite oscillated at the near corner.
+  const b={x:71.942,z:22.592,y:-.68,yaw:-2.897,halfX:.66,halfZ:1.42,col:true};
+  const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw),wall=[b];
+  const point=(x:number,z:number)=>new Vector3(b.x+x*cs+z*sn,-.45,b.z-x*sn+z*cs);
+  for(const side of [-1,1]) for(const end of [-1,1]) for(const radius of [.47,.7,.84]) {
+    const p=point(side*(b.halfX+radius+.1),end*(b.halfZ+radius+.19));
+    const goal=point(-side*(b.halfX+.33),end*.89);
+    const vel=new Vector3(),dir=new Vector3();
+    assert.ok(dropBetween(wall,goal,p,.58));
+    for(let i=0;i<68 && p.distanceTo(goal)>1.3;i++) {
+      if(!skirtDrop(wall,p,goal,radius,dir)) dir.copy(goal).sub(p).normalize();
+      p.addScaledVector(vel.lerp(dir,.28),.11);
+      clearDrops(wall,p,radius);
+      assert.equal(clearDrops(wall,p.clone(),radius),false);
+    }
+    assert.ok(p.distanceTo(goal)<=1.3,'round the corner instead of seeking the same one');
+    assert.equal(dropBetween(wall,goal,p,.58),false);
+  }
+});
+
 test('a cutting edge holds still through hit-stop and spinning wakes leave the first-person sightline clear', () => {
   const origin = new Vector3(), tip = new Vector3(1.2,1,-1);
   const trail = new Trail();
@@ -1345,6 +1366,27 @@ test('combat in the built world', async t => {
         p.teleport(home.x,home.y,home.z,yaw);g.physics.step(dt);
       }
     });
+    await t.test('the shoulder markers leave room for a full roll either way on Big Pallet’s approach', () => {
+      const {player:p,combat:c,input:i,cameraRig:r,physics:w}=g;
+      ai.clear();
+      try {
+        for(const x of [95.8,96.4,97,97.6,98.2]) for(const side of [-1,1]) {
+          c.resetForTest(); i.discardActions(); i.endFrame();
+          p.teleport(x,g.terrain.h(x,165)+.05,165,Math.PI/2);
+          p.controllable=true; p.rolling=p.dead=false; p.stunT=p.invuln=p.rollCd=0; p.downT=-1;
+          r.snap(-Math.PI/2,.2); w.step(dt);
+          // Settle on the road, then tap the stick and roll together.
+          for(let f=-3;f<18;f++) {
+            i.moveX=f===0?side:0; i.moveY=0; r.setStick(i.moveX,0);
+            if(f===0) i.press('dodge');
+            p.update(dt); c.update(dt,dt); w.step(dt);
+            i.endFrame(); if(f===0) i.release('dodge');
+          }
+          assert.ok(side*(p.pos.z-165)>6.4,'short roll from x='+x+' side '+side);
+          assert.ok(Math.abs(p.pos.x-x)<.1,'deflected by scenery from x='+x+' side '+side);
+        }
+      } finally { c.resetForTest(); i.moveX=0; i.discardActions(); i.endFrame(); }
+    });
     await t.test('both of Big Pallet’s lanes reward a late sidestep and a real sword counter at road speed', async () => {
       const {readMech}=await load('/src/ui/mechRead.ts');
       const {player:p,combat:c,state:s,input:i,camera:cam,cameraRig:r}=g;
@@ -1461,9 +1503,16 @@ test('combat in the built world', async t => {
         i.release('attack');i.release('interact');
         assert.equal(f.target?.id,gate.id);
         assert.ok(gate.invuln && !p.controllable);
+        let checkedPose=false;
         for(let n=0;n<54;n++){
           p.update(dt);c.update(dt,dt);ai.update(dt);g.physics.step(dt);interact.update();i.endFrame();
+          if(!checkedPose && landed.length){
+            checkedPose=true;
+            assert.equal(p.pose.action,SWORD.breaker.anim);
+            assert.equal(p.pose.actionT,SWORD.breaker.hitAt,'pose, sound and first flash share a frame');
+          }
         }
+        assert.ok(checkedPose);
         assert.deepEqual(landed,[gate.id]);
         assert.equal(f.outcome?.kind,'finished');
         assert.equal(f.outcome?.mob.id,gate.id);
@@ -1496,6 +1545,8 @@ test('combat in the built world', async t => {
         assert.ok(m.alive && m.hp<m.maxHp);
         assert.equal(f.outcome?.kind,'punished');
         for(let n=0;n<30;n++)f.update(dt);
+        assert.equal(f.outcome?.kind,'punished','cinematic time does not spend the message');
+        for(let n=0;n<15;n++)f.update(dt);
         assert.equal(f.outcome,null);
       } finally {ai.clear(); c.resetForTest();i.discardActions();i.endFrame();}
     });

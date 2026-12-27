@@ -18,7 +18,7 @@ export const STREAK = {
 export const streakMul = (heat: number) => 1 + STREAK.per * Math.min(heat, STREAK.cap);
 
 /** A camp of at least `min` robots cleared within `window` seconds pays `xp` of each robot's kill again. */
-export const CAMP_CLEAR = { min: 3, window: 90, xp: 0.4 };
+export const CAMP_CLEAR = { min: 3, window: 90, xp: 0.4, heat: 2 };
 
 /** Field Training: every `step` kills earns a bonus perk point, up to `max` (enough to take every rank). */
 export const FIELD = { step: 350, max: 3 };
@@ -66,9 +66,41 @@ export const KIND_NAME: Record<string, [string, string]> = {
   welder: ['Welder Unit', 'Welder Units'], riveter: ['Riveter', 'Riveters'], sentry: ['Arc Sentry', 'Arc Sentries'],
 };
 
+/** Two patrol routes on opposite sides of a visible landmark. Orders name
+ * machines actually posted there by day, including mixed-camp specialists. */
+export interface BountyDistrict {
+  prey: [RobotKind, RobotKind]; // north/south in the Fields, west/east elsewhere
+  hunt: string; rematch: string;
+  post?: { name: string; x: number };
+}
+export const BOUNTY_DISTRICTS: Record<number, BountyDistrict> = {
+  1: { prey: ['mite', 'mite'],
+    hunt: 'Tally found teeth marks on the missing freight report.',
+    rematch: 'South gate. The workshop keeps sending bigger boxes.' },
+  2: { post: { name: "Berth Nine", x: 76 }, prey: ['mite', 'pallet'],
+    hunt: 'Marlo wants the forks back. Lunch is getting cold.',
+    rematch: 'East gate. Still wants right of way on both sides.' },
+  3: { post: { name: "Benchmark Camp", x: 172 }, prey: ['pallet', 'drone'],
+    hunt: 'The survey crew would like its pencils back. All forty.',
+    rematch: 'North gate. It marked the mountain crooked.' },
+  4: { post: { name: "Cinder Gate", x: 198 }, prey: ['drone', 'welder'],
+    hunt: 'Someone welded the suggestion box shut. Again.',
+    rematch: 'North gate. He wants time and a half for cooling down.' },
+  5: { post: { name: "Lineman's Rest", x: 186 }, prey: ['welder', 'riveter'],
+    hunt: 'Pell put up a quiet hours sign. They riveted over it.',
+    rematch: 'West gate. Never missed a shift. Or a kneecap.' },
+  6: { prey: ['riveter', 'sentry'],
+    hunt: 'Last Light gets a bill every time one misses.',
+    rematch: 'East of Last Light. Bring a spare timecard.' },
+};
+
 /** Bounties: three at a time, made for the band that fits the player's level, paid the moment they are met. */
 export const BOUNTY = {
   slots: 3,
+  // Keep board copy local. Each new runtime import advances the seeded
+  // world loader's random stream. Tests cross-check these and the posts.
+  salvage: { scrap: 'Scrap Plating', wire: 'Copper Wire', servo: 'Servo Motor', lens: 'Focus Lens', cell: 'Power Cell' } as Record<string, string>,
+  stack: 99,
   /** seconds before a paid bounty's slot gets a new one */
   refresh: 40,
   /**

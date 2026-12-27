@@ -123,6 +123,8 @@ export class ZoneEvents implements System {
   ev: CrateEvent | null = null;
   /** The actor named by the drop card while Rook is in the clearing. */
   focusGuard: Mob | null = null;
+  /** Keep the claim window as local as the fight that unlocked it. */
+  localObjective = false;
   on = new Emitter<Events>();
   private cf: Cratefall | null;
   private beam: THREE.Mesh; private core: THREE.Mesh; private beamM: THREE.ShaderMaterial; private coreM: THREE.ShaderMaterial;
@@ -769,6 +771,7 @@ export class ZoneEvents implements System {
 
   private drawCard(e: CrateEvent | null) {
     this.focusGuard = null;
+    this.localObjective = false;
     // the card is overworld news: not before the drop is announced, and not in the vault, the gauntlet or the arena
     const g = this.game, show = !!e && this.announced && !this.busy() && e.phase !== 'revealing' && e.phase !== 'opened' && e.phase !== 'expired';
     if (!show) { if (this.cardSig) { this.cardSig = ''; this.card.classList.remove('on'); } return; }
@@ -783,7 +786,8 @@ export class ZoneEvents implements System {
       this.nextRouteAt = g.time + .5;
       this.routeHop = this.cardRoute.next(e.x, e.z);
     }
-    const guard = this.focusGuard = e.phase === 'guarded' && direct < 18 && !this.trapTele
+    this.localObjective = direct < 18 && (e.phase === 'guarded' || e.phase === 'clear' || e.phase === 'opening');
+    const guard = this.focusGuard = this.localObjective && e.phase === 'guarded' && !this.trapTele
       ? supplyGuard(e.guards, p, g.combat.target) : null;
     const hop = guard?.pos ?? this.routeHop, dx = hop.x - p.x, dz = hop.z - p.z;
     const d = Math.round(guard ? Math.hypot(dx, dz) : this.routeHop.left);
@@ -795,7 +799,8 @@ export class ZoneEvents implements System {
     const what = guard ? (left === 1 ? 'Last guard' : `${left} guards left`) :
       this.trapTele ? 'Roll clear!' : e!.phase === 'inbound' ? 'Landing' : e!.phase === 'guarded' ? (e!.spawned ? `Guarded · ${left} left` : 'Guarded') : e!.phase === 'opening' ? 'Opening' : this.claimHint(e!, direct);
     const tag = e!.variant === 'gold' ? 'Gold drop' : e!.variant === 'trapped' ? 'Supply drop' : e!.variant === 'storm' ? 'Storm drop' : 'Supply drop';
-    const sig = `${tag}|${what}|${mm}:${ss}|${d}|${Math.round(rel * 8)}`;
+    const storm = guard && e.variant === 'storm';
+    const sig = `${tag}|${what}|${mm}:${ss}|${d}|${Math.round(rel * 8)}|${!!storm}`;
     if (sig === this.cardSig) return;
     const fresh = !this.cardSig;
     this.cardSig = sig;
@@ -803,7 +808,7 @@ export class ZoneEvents implements System {
     this.card.className = 'lz-evcard on' + (e!.variant === 'gold' ? ' gold' : '') + (e!.phase === 'clear' ? ' ready' : '') + (fresh ? ' pop' : '') + (d < 45 ? ' near' : '');
     this.card.innerHTML = `<div class="lz-ev-h">${icon('star', 13, 2.4)}<b>${e!.variant === 'storm' || e!.variant === 'gold' ? tag : 'CRATEFALL'}</b><span>${mm}:${ss}</span></div>`
       + `<div class="lz-ev-r"><i style="transform:rotate(${(rel * 180 / Math.PI).toFixed(0)}deg)">${icon('dash', 12, 2.6)}</i>${d} m · ${what}</div>`
-      + `<div class="lz-ev-s">${tag} · ${e!.band.name}</div>`;
+      + (storm ? '<div class="lz-ev-lure">Lure guards into blue rings</div>' : `<div class="lz-ev-s">${tag} · ${e!.band.name}</div>`);
   }
   private drawChannel(e: CrateEvent | null) {
     const on = !!e && e.phase === 'opening';

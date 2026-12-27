@@ -817,8 +817,17 @@ function elites(c: Ctx) {
     const tint = b === 4 ? 0xff7a1a : b === 6 || b === 3 ? PAL.cyan : PAL.amber;
     c.paint(e.x, e.z, 11, { grass: 0, color: GROUND[b], k: 0.6, dirt: 0.6 });
     for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU + 0.31, x = e.x + Math.cos(a) * 12.2, z = e.z + Math.sin(a) * 12.2;
+      const a = (i / 10) * TAU + 0.31;
+      let x = e.x + Math.cos(a) * 12.2, z = e.z + Math.sin(a) * 12.2;
       if (!c.free(x, z, 1.3, false) || ridgeAt(x, z) > 0.5) continue;
+      // A straight approach to Big Pallet teaches a sideways roll.
+      // Keep the whole landing open, including the low pallet stacked
+      // beside the lamp. Mark the shoulder farther back instead.
+      if (e.id === 'big_pallet' && (i===4 || i===5)) {
+        c.reserve(x,z,1.6);
+        x = e.x - 13.6; z = e.z + (i===4 ? 7.4 : -7.4);
+        if (!c.free(x,z,1.3,false) || ridgeAt(x,z)>.5) continue;
+      }
       const yaw = face(x, z, e.x, e.z);
       c.reserve(x, z, 1.6);
       if (i % 5 === 0) c.put(x, z, yaw, (g) => floodlight(g, 6.5, b === 6 ? 0xc8f4ff : 0xfff0c8));

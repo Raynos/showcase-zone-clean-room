@@ -3,20 +3,34 @@
 .hud .tframe[data-brood] {
   padding: 2px 0 4px; isolation: isolate;
 }
+.tframe[data-brood]::before, .tframe[data-brood]::after {
+  content: ''; position: absolute; clip-path: polygon(
+    0 9px,9px 0,calc(100% - 9px) 0,100% 9px,
+    100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px)
+  );
+}
 .tframe[data-brood]::before {
-  content: ''; position: absolute; inset: -2px -9px 0; z-index: -1;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #1019145c, #17211ea8 25% 75%, #1019145c);
-  box-shadow: inset 0 -1px #e5c58866;
+  inset: -3px -10px -1px; z-index: -2;
+  background: linear-gradient(120deg,#94754f,#f3d69c 8%,#5b4529 25%,#a9946566 51%,#6f5a35 76%,#e6bf73 92%,#7f5b33);
+}
+.tframe[data-brood]::after {
+  inset: -2px -9px 0; z-index: -1;
+  background: linear-gradient(170deg,#344640fa,#181e1af2 52%,#152823fc);
+  box-shadow: inset 0 0 0 2px #1c201c, inset 0 0 0 3px #bca7764f;
 }
 .hud .tframe[data-brood] .tname {
-  color: #ffedc1; font-size: 13px; letter-spacing: .075em;
+  color: #ffedc1; font: 700 14px/1.1 var(--font-display);
+  text-transform: none; letter-spacing: .015em;
 }
 .tframe[data-brood] .tname::after {
-  content: attr(data-hp); color: #fff2d8; font: 700 12px/1 var(--font);
+  content: attr(data-hp); color: #ffcf90; font: 700 12.5px/1 var(--font);
   font-variant-numeric: tabular-nums; letter-spacing: .02em;
 }
 .hud .tframe[data-brood] .bar { height: 8px; margin-top: 3px; border-radius: 2px; }
+.tframe[data-brood] .bar::after {
+  content:''; position:absolute; top:0; bottom:0; left:25%; width:1px;
+  background:#ffe1a5ba; box-shadow:1px 0 #251514a8;
+}
 .hud .tframe[data-brood] .trow { margin-top: 4px; gap: 4px; }
 .hud .tframe[data-brood] .tm { gap: 6px; justify-content: center; }
 .tframe[data-brood] .mc[data-kind=shield] {
@@ -26,10 +40,19 @@
 }
 .tframe[data-brood] .ma { font-size: 12px; line-height: 1.15; }
 .tframe[data-brood] .ma svg { color: #c3fcfa; vertical-align: -.11em; }
+.hud:not([data-form=desktop]):not(:has(.teach)) .abtn.counter-ready.s-ready .face {
+  box-shadow: inset 0 0 0 2px #bceafb, inset 0 0 0 4px #1c3e3c, inset 0 0 16px #6bdcee78,0 0 10px #8ee8f477;
+}
 .tframe[data-brood] .tfx:empty { display: none; }
 .hud[data-form=portrait] .s-target:has(.tframe[data-brood]) {
   width: min(264px, calc(100vw - var(--sal) - var(--sar) - 50px)) !important;
 }
+.hud[data-form=landscape] .s-target:has(.tframe[data-brood]) {
+  min-width: min(254px, calc(100vw - var(--sal) - var(--sar) - 180px));
+}
+.hud.short-wide .tframe[data-brood] { padding-block: 1px; }
+.hud.short-wide .tframe[data-brood] .trow { margin-top: 2px; }
+.hud.at-drop .tframe .tsub { color: #ffe5ae; font-size: 11px; }
 
 /* Short body plates keep an add's name and health on the same target.
    The shield and star are distinct even without colour. */
@@ -45,14 +68,14 @@
   font-size: 12px; line-height: 1.05; font-weight: 800; letter-spacing: .025em;
   color: var(--accent); vertical-align: top;
 }
-.plate.detail.larva:not(.focus) .pn {
+.plate.detail.minor .pn {
   width: 18px; height: 18px; justify-content: center; padding: 0; border-radius: 50%;
 }
 .plate.detail:is(.focus,.last) .pn { background: var(--accent); color: var(--ink); text-shadow: none; border-color: var(--ink); }
 .plate.detail .pb { width: 38px; height: 4px; margin-top: 2px; border-radius: 2px; box-shadow: 0 0 0 1px #111d1d; }
 .plate.detail.focus .pb { width: 60px; height: 6px; background: #1c2022; box-shadow: 0 0 0 1px #08100e,0 0 0 2px var(--accent); }
 .plate.detail .pb i { background: var(--accent); }
-.plate.detail.focus::after {
+.plate.detail:is(.focus,.last)::after {
   content: ''; display: block; width: 0; margin: 2px auto 0;
   border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0;
 }
@@ -103,17 +126,20 @@
 }
 .hud.at-drop .lz-evcard::before, .hud.at-drop .lz-ev-s { display: none; }
 .hud.at-drop .lz-ev-h, .hud.at-drop .lz-ev-r { font-size: 13px; font-weight: 800; }
+.hud.at-drop .lz-ev-h svg { display: block; align-self: center; }
+.hud.at-drop .lz-ev-lure { font-size: 12px; color: #98eaff; margin-top: 1px; }
 .hud.at-drop .lz-ev-r { color: #fff2ce; }
 .hud.at-drop .lz-ev-r i { color: #fdd379; }
 
 /* The button's own label is present only during its first-use lesson. */
 .abtn .lesson { display: none; }
-.hud:not([data-form=desktop]) .abtn.teach .lesson {
+.hud[data-touch] .abtn.teach .lesson,
+.hud[data-touch]:not(:has(.teach)) .abtn.counter-ready:is([data-act=dodge],[data-act=attack]) .lesson {
   display: block;
   position: absolute; bottom: 0; left: 50%; translate: -50% 0; z-index: 1;
   padding: 2px 5px; background: #10231ff7; color: #e6fff3;
   border-radius: 4px; box-shadow: inset 0 0 0 1px #abf7dd9e,0 1px 2px #020605;
-  font: 800 11px/1 var(--font); letter-spacing: .045em; pointer-events: none;
+  font: 800 12px/1 var(--font); letter-spacing: .045em; pointer-events: none;
 }
-.abtn.teach:is([data-act=dodge],[data-act=kit]) .ico { translate: 0 -4px; }
+.hud[data-touch] .abtn:is(.teach,.counter-ready):is([data-act=dodge],[data-act=kit]) .ico { translate: 0 -4px; }
 .abtn.teach[data-act=kit] .cnt:not(:empty) { top: -4px; bottom: auto; }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Renderer } from './renderer';
+import { WorldMaterial } from './material';
 import { ModelMaterial } from './models';
 import { batchRigidCasters } from './rigid-casters';
 import { foundryFinish } from '../entities/robots/finish';
@@ -16,14 +17,19 @@ export function prepareShaders(renderer: Renderer, scene: THREE.Scene, camera: T
     studio.environment = scene.environment;
     studio.add(new THREE.HemisphereLight(), new THREE.DirectionalLight(), new THREE.DirectionalLight());
     gl.compile(hero, camera, studio);
-    compileVariants(gl, scene, camera);
+    compileVariants(gl, scene, studio, camera);
   });
 }
 
-function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: THREE.Scene, camera: THREE.Camera) {
   // Compile-only meshes pin one program per variant in the renderer cache.
   // In particular the courier is disposed before we meet the first live mite.
   const extras = new THREE.Group(), geometry = new THREE.PlaneGeometry();
+  // A new save has no fittings to warm. Pim's first keepsake adds a
+  // rigid, rim-lit surface both to the studio and to Rook in the world.
+  const fitting = new THREE.Mesh(geometry, new WorldMaterial({ rim: true }));
+  gl.compile(fitting, camera, studio);
+  extras.add(fitting);
   const iron = new ModelMaterial(new THREE.Texture());
   foundryFinish(iron, 1, { value: new THREE.Vector4() });
   extras.add(new THREE.SkinnedMesh(geometry, iron), new THREE.InstancedMesh(geometry, hallGlassMaterial(), 0));

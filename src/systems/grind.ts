@@ -1,22 +1,72 @@
 import * as THREE from 'three';
 import { TAU, clamp, rand } from '../core/util';
-import { killScrip, killXp, questXp } from '../data/balance';
+import { MAX_LEVEL, killScrip, killXp, questXp, xpToNext } from '../data/balance';
 import { PERKS } from '../data/perks';
 const PERK_RANKS = PERKS.reduce((n, p) => n + p.ranks, 0);
-import { CAMPS, ENEMIES } from '../data/enemies';
-import { BAND_KIND, BONUS, BOUNTY, CAMP_CLEAR, CHAMPION, FIELD, KIND_NAME, NAMED_RARES, RARE, STREAK, streakMul, type RareDef } from '../data/grind';
+import { CAMPS, ELITES, ENEMIES, type CampDef } from '../data/enemies';
+import { BAND_KIND, BONUS, BOUNTY, BOUNTY_DISTRICTS, CAMP_CLEAR, CHAMPION, FIELD, KIND_NAME, NAMED_RARES, RARE, STREAK, streakMul, type RareDef } from '../data/grind';
 import { RARE_TUNE_CHANCE, ROLLED, TRAITS, UNIQUE, type TraitId } from '../data/traits';
 import { WEAPONS } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game } from '../game';
 import { SP } from '../gfx/fx';
 import { icon } from '../ui/icons';
-import { BANDS, BAND_GATES, bandAt, type Band } from '../world/layout';
+import { BANDS, BAND_GATES, GATE, GAUNTLET, bandAt, type Band } from '../world/layout';
 import type { Camp, Mob } from './mobs';
 import { bountiesOpen, enclosed, eventsOpen, screenBusy } from './intro';
 import { routeLen } from './route';
 import type { Bounty, GrindSave } from './state';
 import '../ui/grind.css';
+
+type Route = NonNullable<Bounty['route']>;
+
+// The first kind on a mixed roster needn't be the quarry. Count the slots
+// that actually spawn, including any repeats, in the same order as Mobs.
+function crewCount(c: CampDef, target: string) {
+  if (!c.mix) return c.kind === target ? c.n : 0;
+  let count = 0;
+  for (let i = 0; i < c.n; i++) if (c.mix[i % c.mix.length] === target) count++;
+  return count;
+}
+
+// A robot keeps its posting when it chases Rook. Never split a mixed crew
+// by species, patrol position or the direction the last blow knocked it.
+const postings = BANDS.map(band => {
+  const local = BOUNTY_DISTRICTS[band.id];
+  const line = band.id === 1 ? { name: 'East Gate', z: GATE.east.z }
+    : band.id === 6 ? { name: 'the Gauntlet pin', x: GAUNTLET.x } : local.post!;
+  const sides = band.id === 1 ? ['north', 'south'] as const : ['west', 'east'] as const;
+  const elite = ELITES.find(e => e.gate && bandAt(e.x, e.z)?.id === band.id)!;
+  const rare = NAMED_RARES.find(r => r.band === band.id)!;
+  const side = (c: CampDef) => sides[('x' in line ? c.x < line.x : c.z < line.z) ? 0 : 1];
+  const day = CAMPS.filter(c => c.band === band.id && !c.night);
+  return {
+    band, line, sides, local, elite, rare, side, day,
+    prey: (route: Route) => route === 'district' ? BAND_KIND[band.id] : local.prey[route === sides[0] ? 0 : 1],
+  };
+});
+const posting = (id: number) => postings.find(p => p.band.id === id)!;
+
+function postBounty(b: Bounty, route: Route) {
+  const { band, line, prey, elite, rare } = posting(b.band);
+  const district = route === 'district';
+  const kind = b.kind === 'hunt' || b.kind === 'rare' ? BAND_KIND[b.band] : prey(route);
+  const [one, many] = KIND_NAME[kind];
+  const place = district ? band.name : `${b.kind === 'camp' ? '' : 'camps '}${route} of ${line.name}`;
+  b.route = route;
+  b.target = b.kind === 'elite' ? elite.id : kind;
+  const n = b.n;
+  switch (b.kind) {
+    case 'hunt': case 'band': b.text = `Scrap ${n} ${many} · ${place}`; break;
+    case 'break': b.text = `Stagger ${many} ${n}× · ${place}`; break;
+    case 'ranged': b.text = `Ranged kills · ${n} ${many} · ${place}`; break;
+    case 'camp': b.text = `Clear ${n} camps with ${many} · ${place}`; break;
+    case 'rare': b.text = district ? `Scrap ${rare.name} or a rare ${one} · ${place}` : `Scrap 1 rare ${one} · ${place}`; break;
+    case 'streak': b.text = `×1.30+ · Scrap ${n} ${n === 1 ? one : many} · ${place}`; break;
+    case 'elite': b.text = `Relieve ${elite.name} · ${place}`; break;
+  }
+  return b;
+}
 
 const _v = new THREE.Vector3();
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -125,12 +175,14 @@ export class Grind {
     // what the band has seen of us
     const b = bandAt(m.pos.x, m.pos.z);
     if (b) this.s.bandKills[b.id] = (this.s.bandKills[b.id] ?? 0) + 1;
-    // bounties
-    this.progress('kill', m);
+    // Credit the last kill and the crew together, before either award can
+    // level the player into another district and change the board.
+    const cleared = !!m.camp && this.campCleared(m);
+    this.progress('kill', m, cleared);
     // small things, often; the odd big thing
     if (!m.noLoot) this.extras(m);
     // a camp wiped out
-    if (m.camp) this.campCheck(m, base);
+    if (cleared) this.campCheck(m, base);
     if (m === this.rare) this.rareDown(m);
     if (m === this.champ) this.champDown(m);
     st.touch();
@@ -148,7 +200,6 @@ export class Grind {
       if (t >= 2) g.cameraRig.shake(0.06 * t);
       g.haptic(12 * t);
       if (t >= 3) { this.say(`${name}! ${this.streakN} kills without a break: XP ×${streakMul(this.heat).toFixed(2)}.`, 'combat'); if (Math.random() < 0.5) this.chatter(pick(['someone is having a day out east', 'that was a lot of robots very fast', 'save some for the rest of us']) + '.'); }
-      this.progress('streak', null, t);
     }
     this.tier = Math.max(this.tier, t);
   }
@@ -220,14 +271,18 @@ export class Grind {
     }
     void st;
   }
-  private campCheck(m: Mob, base: number) {
+  private campCleared(m: Mob) {
     const g = this.game, c = m.camp!;
-    if (c.def.n < CAMP_CLEAR.min) return;
+    if (c.def.n < CAMP_CLEAR.min) return false;
     const now = g.time, list = (this.campKills.get(c) ?? []).filter((t) => now - t < CAMP_CLEAR.window);
     list.push(now); this.campKills.set(c, list);
     const live = c.slots.some((s) => s.mob && s.mob !== m && s.mob.alive);
-    if (live || list.length < c.def.n) return;
+    if (live || list.length < c.def.n) return false;
     this.campKills.set(c, []);
+    return true;
+  }
+  private campCheck(m: Mob, base: number) {
+    const g = this.game, c = m.camp!;
     const xp = Math.round(base * c.def.n * CAMP_CLEAR.xp);
     m.center(_v);
     if (xp > 0) { g.state.addXp(xp, 'kill'); g.hud.damage({ x: _v.x, y: _v.y + 2.2, z: _v.z }, `CAMP CLEARED +${Math.round(xp * g.state.xpBoost)} XP`, 'xp'); }
@@ -235,9 +290,8 @@ export class Grind {
     g.loot.item(_v, pick(ENEMIES[m.kind].salvage)[0], 1, 1.3);
     g.fx.ring(_v.set(c.def.x, g.terrain.h(c.def.x, c.def.z) + 0.2, c.def.z), c.def.r + 3, 0xffc46a, 0.7, 2.5);
     g.sfx('wave_clear', { vol: 0.6 });
-    this.heat = Math.min(STREAK.cap + 5, this.heat + 2); this.since = 0; this.tierCheck();
+    this.heat = Math.min(STREAK.cap + 5, this.heat + CAMP_CLEAR.heat); this.since = 0; this.tierCheck();
     this.s.camps++;
-    this.progress('camp', m);
   }
 
   // ------------------------------------------------------------------ tuning offers (the trait choice)
@@ -316,20 +370,27 @@ export class Grind {
   }
 
   // ------------------------------------------------------------------ bounties
-  /** Keep three bounties for the band that fits the player; swap out any made for a band left behind. */
+  /** One district order can overlap either of two disjoint patrol routes.
+   * Refill only the vacant route. The other two never move to make room. */
   ensureBounties() {
-    // none before the first job is handed in (systems/intro.ts)
     if (!bountiesOpen(this.game)) return;
-    const s = this.s, band = this.bandFor();
-    // an untouched bounty the player cannot work on yet (a ranged one, no ranged weapon) goes back in the pile
-    const ranged = this.hasRanged();
-    s.bounties = s.bounties.filter((b) => b.prog > 0 || b.kind !== 'ranged' || ranged);
-    if (s.bountyBand !== band.id) {
-      s.bounties = s.bounties.filter((b) => b.band >= band.id);
-      s.bountyBand = band.id;
+    const s = this.s, band = this.bandFor(), ranged = this.hasRanged();
+    s.bountyBand = band.id;
+    s.bounties = s.bounties.filter(b => b.band === band.id && b.prog < b.n && (b.kind !== 'ranged' || ranged || b.prog > 0));
+    // Give pre-route saves directions once, keeping IDs, tallies and quoted pay.
+    // Rematches must stay district-wide, as the gate guard belongs to no camp.
+    const legacy = s.bounties.filter(b => !b.route);
+    if (legacy.length) {
+      const priority = ['elite', 'hunt', 'rare', 'streak', 'band', 'break', 'ranged', 'camp'];
+      legacy.sort((a, b) => priority.indexOf(a.kind) - priority.indexOf(b.kind));
+      for (const b of legacy) postBounty(b, this.freeRoute(band, s.bounties));
     }
     while (s.bounties.length + this.refillT.length < BOUNTY.slots) s.bounties.push(this.makeBounty(band, s.bounties));
     this.game.state.touch();
+  }
+  private freeRoute(band: Band, have: Bounty[]): Route {
+    const { sides } = posting(band.id);
+    return (['district', ...sides] as Route[]).find(route => !have.some(b => b.route === route))!;
   }
   /** The player owns a bow, crossbow or rifle. */
   private hasRanged(): boolean {
@@ -337,70 +398,145 @@ export class Grind {
     return st.d.weapons.some((id) => { const k = WEAPONS[id as WeaponId]?.kind; return k === 'bow' || k === 'crossbow' || k === 'rifle'; });
   }
   private makeBounty(band: Band, have: Bounty[]): Bounty {
-    const g = this.game, s = this.s, lvl = Math.max(g.state.d.level, band.lo), kind = BAND_KIND[band.id], [one, many] = KIND_NAME[kind];
-    const used = new Set(have.map((b) => b.kind));
-    const opts: Array<() => Omit<Bounty, 'id' | 'band' | 'prog' | 'xp' | 'scrip' | 'item'> & { w: number }> = [
-      () => { const n = 8 + Math.floor(Math.random() * 5); return { kind: 'hunt', target: kind, n, text: `Scrap ${n} ${many}`, w: 1 }; },
-      () => { const n = 14 + Math.floor(Math.random() * 6); return { kind: 'band', n, text: `Break up ${n} robots in ${band.name}`, w: 1.4 }; },
-      () => { const n = 4 + Math.floor(Math.random() * 3); return { kind: 'break', n, text: `Break ${n} robots' guard (fill the stagger meter)`, w: 1.2 }; },
-      () => { const n = 6 + Math.floor(Math.random() * 4); return { kind: 'ranged', n, text: `Drop ${n} robots with a bow, crossbow or rifle`, w: 0.9 }; },
-      () => ({ kind: 'camp', n: 2, text: `Clear 2 camps in ${band.name} inside a minute and a half each`, w: 1 }),
-      () => ({ kind: 'rare', n: 1, text: `Take down a rare ${one} or any rare robot`, w: 0.6 }),
-      () => ({ kind: 'streak', n: 1, text: 'Reach a streak of On a Roll (×1.30)', w: 0.8 }),
-    ];
-    const gate = { 1: 'gatecrasher', 2: 'big_pallet', 3: 'plumb_prime', 4: 'slag_boss', 5: 'old_reliable', 6: 'foreman' }[band.id];
-    const gateName = { 1: 'the Gatecrasher', 2: 'Big Pallet', 3: 'Plumb Line Prime', 4: 'Shift Boss Slag', 5: 'Old Reliable', 6: 'Foreman Unit 7' }[band.id];
-    if (gate && (g.state.d.kills[gate] ?? 0) > 0) opts.push(() => ({ kind: 'elite', target: gate, n: 1, text: `Put ${gateName} down again`, w: 0.5 }));
-    // never one that needs a weapon the player does not own yet
-    const ranged = this.hasRanged();
-    const cand = opts.map((f) => f()).filter((o) => !used.has(o.kind) && (o.kind !== 'ranged' || ranged));
-    let r = Math.random() * cand.reduce((a, o) => a + o.w, 0), o = cand[0];
-    for (const c of cand) { r -= c.w; if (r <= 0) { o = c; break; } }
-    const big = o.kind === 'elite' || o.kind === 'rare' ? 1.5 : 1;
-    const salv = ENEMIES[kind].salvage;
-    return {
-      id: s.bountyId++, kind: o.kind, target: o.target, n: o.n, text: o.text, band: band.id, prog: 0,
-      // the lesser of a share of the level and a fixed number of kills: a share alone grows with each
-      // level's length, so bounties paid 18% of band 6 against 1% of band 1 (QA, 2026-11-26)
-      xp: Math.round(Math.min(questXp(lvl, BOUNTY.xp * big), killXp(lvl) * BOUNTY.kills * big) / 5) * 5, scrip: Math.round(killScrip(lvl) * BOUNTY.scrip * big), item: [salv[Math.floor(Math.random() * salv.length)][0], 2 + (big > 1 ? 1 : 0)],
+    const st = this.game.state, s = this.s, lvl = Math.max(st.d.level, band.lo);
+    const route = this.freeRoute(band, have), district = route === 'district';
+    const { elite, prey, day, side } = posting(band.id), target = prey(route);
+    // Same four quantity rolls, weighted choice and salvage roll as before.
+    // A directed hunt covers a fraction of a band, so ask for fewer machines.
+    const quotas = {
+      hunt: 8 + Math.floor(Math.random() * 5),
+      band: 4 + Math.floor(Math.random() * 3),
+      break: (district ? 4 : 2) + Math.floor(Math.random() * 3),
+      ranged: (district ? 6 : 3) + Math.floor(Math.random() * 4),
+      camp: 2, rare: 1, streak: district ? 4 : 2, elite: 1,
     };
+    // One ordinary scrap quota per species. Occasional visitors get the
+    // district slip, never a side of the map they might not spawn on.
+    const options: [Bounty['kind'], number][] = [
+      district ? ['hunt', 1] : ['band', 1.4], ['break', 1.2], ['ranged', .9],
+    ];
+    if (!district || lvl === 1) options.push(['camp', 1]);
+    if (district && lvl > 1) options.push(['rare', .6]);
+    if (lvl > 1) options.push(['streak', .8]);
+    if (district && st.d.kills[elite.id] > 0) options.push(['elite', .5]);
+    const quota = (kind: Bounty['kind']) => kind === 'hunt' || kind === 'band';
+    const cand = options.filter(([kind]) => (kind !== 'ranged' || this.hasRanged())
+      && !have.some(b => b.kind === kind || quota(kind) && quota(b.kind) && target === b.target));
+    let r = Math.random() * cand.reduce((a, [, w]) => a + w, 0), kind = cand[0][0];
+    for (const [k, w] of cand) { r -= w; if (r <= 0) { kind = k; break; } }
+    // A single daytime circuit should suffice, even for the three
+    // Riveters split between the two western Arc crews.
+    const available = day.reduce((n, c) => n + (district || side(c) === route ? crewCount(c, target) : 0), 0);
+    const n = kind === 'camp' ? quotas.camp : Math.min(quotas[kind], available);
+    const big = kind === 'elite' || kind === 'rare' ? 1.5 : 1;
+    const salv = ENEMIES[BAND_KIND[band.id]].salvage;
+    return postBounty({
+      id: s.bountyId++, kind, n, text: '', band: band.id, prog: 0,
+      xp: Math.round(Math.min(questXp(lvl, BOUNTY.xp * big), killXp(lvl) * BOUNTY.kills * big) / 5) * 5,
+      scrip: Math.round(killScrip(lvl) * BOUNTY.scrip * big),
+      item: [salv[Math.floor(Math.random() * salv.length)][0], 2 + (big > 1 ? 1 : 0)],
+    }, route);
   }
-  /** Count something toward the bounties it fits. */
-  private progress(what: 'kill' | 'break' | 'camp' | 'streak' | 'rare', m: Mob | null, tier = 0) {
+  /** A site on the day roster, not a promise of a live spawn. A bearing
+   * across a locked ridge is misleading, so outside the district only
+   * give the walking estimate through the gates. */
+  bountyLead(b: Bounty): string {
+    if (!b.target || b.kind === 'elite' || b.kind === 'rare' || this.game.interior) return '';
+    const g = this.game, p = g.player.pos, { day, side } = posting(b.band);
+    let site: CampDef | undefined, distance = Infinity, count = 0;
+    for (const c of day) {
+      if (b.route !== 'district' && side(c) !== b.route) continue;
+      if ((b.kind === 'camp' && c.n < CAMP_CLEAR.min) || !crewCount(c, b.target)) continue;
+      count++;
+      const d = routeLen(g, c.x, c.z);
+      if (d < distance) { distance = d; site = c; }
+    }
+    if (!site) return '';
+    const sites = count === 1 ? '1 day camp' : `${count} day camps`;
+    if (distance < site.r) return `${sites} · at a camp`;
+    const angle = Math.atan2(site.x - p.x, p.z - site.z);
+    const bearing = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][(Math.round(angle * 8 / TAU) + 8) % 8];
+    return `${sites} · nearest ~${Math.round(distance)} m${bandAt(p.x, p.z)?.id === b.band ? ' ' + bearing : ''}`;
+  }
+  bountyNote(b: Bounty): string {
+    const { local, rare, band } = posting(b.band);
+    switch (b.kind) {
+      case 'hunt': return local.hunt;
+      case 'band': return 'Day or night. Overtime is their problem.';
+      case 'break': return 'Fill the stagger meter with heavy blows or counters.';
+      case 'ranged': return 'Finish with a bow, crossbow or rifle in hand.';
+      case 'camp': return `Whole crew, ${CAMP_CLEAR.min}+ per camp, under ${CAMP_CLEAR.window}s each. Mixed crews count.`;
+      case 'rare': return b.route === 'district' ? `Look for the Rare tag or the map star for ${rare.name}.` : `${rare.name} anywhere in ${band.name} also counts.`;
+      case 'streak': return 'Reach On a Roll or higher. The kill that gets you there counts.';
+      case 'elite': return local.rematch + ' Stand-ins count.';
+    }
+  }
+  private fitsBounty(b: Bounty, what: 'kill' | 'break', m: Mob, cleared: boolean) {
+    if (!b.target) return false;
+    if (b.kind === 'elite') return what === 'kill' && m.elite?.id === b.target;
+    if (b.kind === 'rare' && !m.camp && m === this.rare && this.rareDef?.band === b.band) return what === 'kill';
+    const c = m.camp?.def, home = m.home ?? m.pos;
+    if ((c?.band ?? bandAt(home.x, home.z)?.id) !== b.band) return false;
+    if (b.route !== 'district' && (!c || posting(b.band).side(c) !== b.route)) return false;
+    if (b.kind === 'camp') {
+      // A pallet jack can be the last one standing in a drone camp.
+      return cleared && !!c && crewCount(c, b.target) > 0;
+    }
+    if (m.kind !== b.target) return false;
+    if (b.kind === 'break') return what === 'break';
+    if (what !== 'kill') return false;
+    if (b.kind === 'ranged') return this.game.combat.stance === 'shooter';
+    if (b.kind === 'rare') return m.variant === 'rare';
+    if (b.kind === 'streak') return this.heat + (cleared ? CAMP_CLEAR.heat : 0) >= STREAK.tiers[1][0];
+    return b.kind === 'hunt' || b.kind === 'band';
+  }
+  /** Count every match before the first award can level the player or trigger a save. */
+  private progress(what: 'kill' | 'break', m: Mob, cleared = false) {
     const g = this.game, s = this.s;
-    if (!s.bounties.length) return;
-    const band = BANDS.find((b) => b.id === s.bountyBand) ?? BANDS[0];
-    const fits = !!m && m.level >= band.lo - 1;
+    if (!s.bounties.length || m.summoner || g.interior) return;
+    const paid: Bounty[] = [];
     let changed = false;
     for (const b of s.bounties) {
-      if (b.prog >= b.n) continue;
-      let add = 0;
-      if (what === 'kill' && m) {
-        if (b.kind === 'hunt' && m.kind === b.target && fits) add = 1;
-        else if (b.kind === 'band' && bandAt(m.pos.x, m.pos.z)?.id === b.band) add = 1;
-        else if (b.kind === 'ranged' && fits && g.combat.stance === 'shooter') add = 1;
-        else if (b.kind === 'rare' && fits && m.variant === 'rare') add = 1;
-        else if (b.kind === 'elite' && m.elite?.id === b.target) add = 1;
-      } else if (what === 'break' && b.kind === 'break' && fits) add = 1;
-      else if (what === 'camp' && b.kind === 'camp' && m && bandAt(m.pos.x, m.pos.z)?.id === b.band) add = 1;
-      else if (what === 'streak' && b.kind === 'streak' && tier >= 2) add = 1;
-      if (!add) continue;
-      b.prog = Math.min(b.n, b.prog + add); changed = true;
-      if (b.prog >= b.n) this.payBounty(b);
+      if (b.prog >= b.n || !this.fitsBounty(b, what, m, cleared)) continue;
+      changed = true;
+      if (++b.prog === b.n) paid.push(b);
     }
-    if (changed) { s.bounties = s.bounties.filter((b) => b.prog < b.n); g.state.touch(); g.state.events.emit('questUpdate', { id: 'bounty' }); }
+    if (!changed) return;
+    if (paid.length) g.state.commitReward(() => {
+      s.bounties = s.bounties.filter(b => b.prog < b.n);
+      this.refillT.push(...paid.map(() => BOUNTY.refresh));
+      for (const b of paid) this.payBounty(b);
+    });
+    g.state.touch();
+    g.state.events.emit('questUpdate', { id: 'bounty' });
   }
   private payBounty(b: Bounty) {
     const g = this.game, st = g.state, p = g.player.pos;
+    const xp = this.bountyXp(b);
     st.addXp(b.xp, 'bounty'); st.addScrip(b.scrip);
-    if (b.item) st.addItem(b.item[0], b.item[1]);
+    const added = b.item ? st.addItem(b.item[0], b.item[1]) : 0;
     this.field(BOUNTY.field);
     this.s.bountiesDone++;
-    g.hud.toast('Bounty paid', 'quest', `${b.text} · +${Math.round(b.xp * st.xpBoost)} XP, ${b.scrip} scrip`, 'check');
-    this.say(`Bounty paid: ${b.text} (+${Math.round(b.xp * st.xpBoost)} XP, +${b.scrip} scrip).`, 'quest');
+    const reward = [xp ? `+${xp} XP` : '', `+${b.scrip} scrip`, b.item && added ? `+${added} ${BOUNTY.salvage[b.item[0]] ?? b.item[0]}` : ''].filter(Boolean).join(', ');
+    const title = `Bounty paid: ${b.text}`;
+    g.hud.toast(title, 'quest', reward, 'check');
+    this.say(`${title} (${reward}).`, 'quest');
     g.sfx('contract_done', { vol: 0.8 });
     g.fx.ring(_v.set(p.x, p.y + 0.15, p.z), 3, 0x7dffb0, 0.45, 2);
-    this.refillT.push(BOUNTY.refresh);
+  }
+  bountyItem(b: Bounty) {
+    if (!b.item) return;
+    const [id, n] = b.item, st = this.game.state, have = st.count(id);
+    const room = have || st.packUsed < st.packSize ? Math.max(0, BOUNTY.stack - have) : 0;
+    return { name: BOUNTY.salvage[id] ?? id, n, room };
+  }
+  bountyXp(b: Bounty) {
+    const st = this.game.state;
+    if (st.d.level >= MAX_LEVEL) return 0;
+    const xp = Math.round(b.xp * st.xpBoost);
+    let room = -st.d.xp;
+    for (let level = st.d.level; level < MAX_LEVEL && room < xp; level++) room += xpToNext(level);
+    return Math.max(0, Math.min(xp, room));
   }
   /** the bounty the tracker shows, and since when (performance.now ms): held, so the line does not hop between them */
   private shownId = -1; private shownAt = 0;
@@ -417,7 +553,7 @@ export class Grind {
     const held = bs.find((x) => x.id === this.shownId);
     const b = held && (now - this.shownAt < 90000 || held.prog / held.n >= lead.prog / lead.n) ? held : lead;
     if (b.id !== this.shownId) { this.shownId = b.id; this.shownAt = now; }
-    return `<div class="q gr-bq"><div class="qt">${icon('skull', 12, 2.4)} Bounty${bs.length > 1 ? ` <i>+${bs.length - 1}</i>` : ''}</div><div class="qo">${esc(b.text)}${b.n > 1 ? ` <b>${b.prog}/${b.n}</b>` : ''}</div></div>`;
+    return `<div class="q gr-bq"><div class="qt">${icon('skull', 12, 2.4)} Bounty${b.n > 1 ? ` ${b.prog}/${b.n}` : ''}${bs.length > 1 ? ` <i>+${bs.length - 1}</i>` : ''}</div><div class="qo">${esc(b.text)}</div></div>`;
   }
   /** Everything the board's Bounties tab shows. */
   summary() {
@@ -439,7 +575,7 @@ export class Grind {
     const m = g.mobs.spawn(def.kind, { level: band.hi, variant: 'rare', x, z, name: def.name, hpMul: RARE.hpMul, scale: RARE.scale, xpMul: RARE.xpMul, leash: 46 });
     this.rare = m; this.rareDef = def; this.rareLife = RARE.life;
     this.rarePoi.label = def.name;
-    const dx = x - p.x, dz = z - p.z, dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'north' : 'south';
+    const dx = x - p.x, dz = z - p.z, dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz < 0 ? 'north' : 'south';
     g.hud.toast(`Rare spotted: ${def.name}`, 'secret', `${band.name}, ${Math.round(routeLen(g, x, z))} m ${dir} · marked on the map`, 'star');
     this.say(`Rare spotted: ${def.name}, ${def.line}, ${dir} of you in ${band.name}. It will not wait long.`, 'quest');
     g.sfx('secret', { vol: 0.8 });

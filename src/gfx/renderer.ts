@@ -348,6 +348,7 @@ export class Renderer {
     const w = Math.max(1, this.canvas.clientWidth || window.innerWidth), h = Math.max(1, this.canvas.clientHeight || window.innerHeight);
     const pr = Math.min(window.devicePixelRatio || 1, this.quality.maxPixelRatio) * this.resScale;
     if (!force && w === this.width && h === this.height && Math.abs(pr - this.pixelRatio) < 0.01) return;
+    if (w !== this.width || h !== this.height) this.pacing.reset();
     this.width = w; this.height = h; this.pixelRatio = pr;
     this.gl.setPixelRatio(pr);
     this.gl.setSize(w, h, false);
@@ -503,13 +504,17 @@ export class Renderer {
     u.uFlash.value.copy(p.flash); u.uLift.value.copy(p.lift); u.uVib.value = p.vibrance; u.uTint.value.copy(p.tint); u.uShadowTint.value.copy(p.shadowTint); u.uHighTint.value.copy(p.highTint);
     u.uSunCol.value.copy(p.sunColor);
     this.pass(this.mFinal, null);
+    if (this.autoRes) this.submission = (performance.now() - this.submissionStart) / 1000;
     gl.shadowMap.autoUpdate = saveShadow;
   }
 
   /** Feed frame time (s) for dynamic resolution. */
+  private submissionStart = 0;
+  private submission = Infinity;
   tickPerf(frameSec: number) {
     if (!this.autoRes) return;
-    const next = this.pacing.sample(frameSec, performance.now(), this.resScale);
+    this.submissionStart = performance.now();
+    const next = this.pacing.sample(frameSec, this.submissionStart, this.resScale, this.submission);
     if (next !== this.resScale) { this.resScale = next; this.resize(); }
   }
 }

@@ -157,7 +157,6 @@ export class Mech {
     else if (this.kind === 'ram' && h.forced && (h.poise ?? 1) >= 3 && this.sinceRam < 2.2 && !m.broken && m.breakImmune <= 0) {
       // countered out of its skid: the plating gives way at once
       g.state.events.emit('mechCue', { id: 'mt_ram_counter', mob: m });
-      g.hud.damage(m.center(_v), 'COUNTERED', 'crit');
       m.forceBreak();
     }
   }

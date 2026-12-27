@@ -314,15 +314,16 @@ pulse never restarts.
 
 **One place per fact.**
 
-- *Name, level, health, stagger*: the target frame. The current target
-  has no plate over it while the frame is up (`hud.plate` leaves it
-  out); other robots keep theirs.
+- The target frame carries name, level, health and stagger. A robot on
+  the frame yields its world plate. During a brood fight the mother stays
+  on the frame with her own health, shell and larva count. A selected
+  larva keeps its name and health beside its body. The reticle still tracks
+  the selected robot, including any roaming robot caught in the fight.
 - *What it is doing now*: the chip.
 - *What to do*: the few words after the chip.
-- *The introduction* ("Turns to glass: dodge the dive and it lands
-  dazed"): the lane's call-out, once, when the fight starts. Afterwards
-  a hold on the frame shows it again; keep holding and the frame lets
-  the target go, as it does for any robot.
+- The introduction appears once when a fight starts, unless the active
+  counter already teaches the mechanic. A hold on the frame shows the
+  longer explanation. Keep holding to let the current target go.
 - *A state word over the robot* (GROUNDED, VENTING, PLATED): a short
   floater on its own dark plate with a hairline, gold when it is good
   for the player. It rises straight, lasts 1.3 s, and reads over a
@@ -440,7 +441,15 @@ interface's rising cue (`ui_open`), not a quest's.
 (`hud.touchUi`), not for the pointer last seen: touch wording with the
 control's own glyph on a phone layout, key caps on a desktop. A tip that
 teaches a control names it in `at`; the HUD pulses that control while the
-tip is up (`.teach`). A tap on a tip puts it away.
+tip is up (`.teach`). First-use lessons put HOLD, ROLL or KIT on the
+touch button itself, including in a left-handed layout. A low-health kit
+lesson takes priority. The ram gives its own directional roll cue during
+the charge. A tap on a tip puts it away.
+
+**Finish and Punish** show the recipient and the remaining window on the
+interaction prompt. A touch commits on press so the last visible opening
+is usable. A short result names the defeated robot, the partial hit or the
+closed opening. Other interaction prompts keep the hold for the wheel.
 
 **The streak** is a flame, the count and the XP multiplier at the far end
 of the health bar, with a hairline that runs down as it cools; the tier's
@@ -461,6 +470,15 @@ name is never cut and nothing re-wraps. A target in view keeps its
 marker in the world. The distance is one line centred under the marker;
 near the band's edge it hangs inward from the marker instead, so it
 never runs over the quest column nor off the screen.
+
+A nearby interaction moves the direction into the quest column. During
+the courier chase the player sees the current step and the moving crate's
+identity. The directional arrow returns when the crate leaves view. An
+active brood fight in view or a nearby supply drop takes priority over
+distant errands. Within 18 m of a landed drop, gold stars identify its
+guards. The drop card gives a live count and points to the selected guard
+or the nearest survivor. After the last guard falls, it points back to the
+crate through the claim window.
 
 **Key caps follow the layout.** A key is printed (`Esc`, `Space`, `E`,
 the hotbar's keys, Settings' Keys page) only on the desktop layout

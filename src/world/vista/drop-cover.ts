@@ -87,8 +87,15 @@ export function skirtDrop(drops: Drops, p: Point, goal: Point, radius: number, o
     if (!b.col || d2 >= nearest || p.y > b.y+DROP_RISE+DROP_HALF) continue;
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
     const x = c*px-s*pz, z = s*px+c*pz;
-    const gx = c*(goal.x-b.x)-s*(goal.z-b.z), gz = s*(goal.x-b.x)+c*(goal.z-b.z);
+    let gx = c*(goal.x-b.x)-s*(goal.z-b.z), gz = s*(goal.x-b.x)+c*(goal.z-b.z);
     const hx = (b.halfX ?? DROP_HALF)+radius, hz = (b.halfZ ?? DROP_HALF)+radius;
+    // The hero can stand closer to a wall than a wide chassis. Score
+    // corners against the reachable face. An interior goal would charge
+    // every corner for a second turn and send the robot back to its own.
+    if (Math.abs(gx)<hx && Math.abs(gz)<hz) {
+      if (hx-Math.abs(gx)<hz-Math.abs(gz)) gx=gx<0 ? -hx : hx;
+      else gz=gz<0 ? -hz : hz;
+    }
     if (!crosses(x,z,gx-x,gz-z,hx,hz)) continue;
     const cornerX = hx+.19, cornerZ = hz+.19;
     let best = Infinity;

@@ -70,3 +70,49 @@ test('faster refresh restores the 60 fps goal and a quality change clears incomp
   assert.equal(r.play(...trace(45, 60)), 1);
   assert.equal(r.changes.length, 0);
 });
+
+function windows(hz = 60) {
+  const control = new SceneResolution();
+  control.rate = hz;
+  let now = 0, scale = 1;
+  return {
+    control,
+    step(ms: number, cpu = 8, count = 45) {
+      for (let i = 0; i < count; i++) scale = control.sample(ms / 1000, now += ms, scale, cpu / 1000);
+      return scale;
+    }
+  };
+}
+
+test('recover detail when cutting shaded pixels buys no time, without lowering the goal', () => {
+  for (const hz of [30, 60]) {
+    const trial = windows(hz);
+    const small = trial.step(44, 8, 180);
+    assert.ok(small < .66 && small > .6);
+    assert.equal(trial.step(44), 1);
+    assert.equal(trial.step(43, 8, 900), 1);
+    assert.equal(trial.control.rate, hz);
+    assert.equal(trial.step(51), .9, 'a busier scene resumes normal scaling');
+  }
+});
+
+test('a slower full-resolution trial backs out immediately and cannot repeat during cooldown', () => {
+  const trial = windows();
+  const measured = trial.step(45, 8, 180);
+  assert.equal(trial.step(45), 1);
+  assert.equal(trial.step(55), measured);
+  assert.equal(trial.step(45, 8, 900), .55);
+  assert.equal(trial.control.rate, 60);
+});
+
+test('busy submissions, long stalls, or speed gains at smaller sizes do not trigger a trial', () => {
+  assert.equal(windows().step(45, 18, 540), .55);
+  assert.equal(windows().step(75, 8, 540), .55);
+  const fast = windows();
+  fast.step(46, 7, 135);
+  assert.equal(fast.step(35, 7, 360), .55);
+  const reset = windows();
+  reset.step(44, 8, 180);
+  reset.control.reset();
+  assert.equal(reset.step(44, 8, 180), .55);
+});

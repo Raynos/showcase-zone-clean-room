@@ -9,7 +9,7 @@
  * goes exactly there); the pads hang below, so hover the root ~0.35 m above ground.
  */
 import * as THREE from 'three';
-import { clamp, clamp01, damp, lerp, smooth } from '../../core/util';
+import { angleDiff, clamp, clamp01, damp, lerp, Rng, smooth } from '../../core/util';
 import { Geo } from '../../gfx/geo';
 import { instantiate } from '../../gfx/models';
 import { rigidSkin, type RigidPart } from './rigid';
@@ -22,6 +22,8 @@ import { solve2 } from './ik';
 import type { HorsePose, HorseRig, HoverboardRig } from './types';
 
 const PI = Math.PI, TAU = PI * 2;
+// Just aft of vertical through the tilted poll. The tip drops as the cup turns out.
+const earAxis = new THREE.Vector3(0,Math.cos(.98),-Math.sin(.98));
 
 const _a = new THREE.Vector3(), _t = new THREE.Vector3(), _pole = new THREE.Vector3(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
 const _bq = new THREE.Quaternion(), _e = new THREE.Euler();
@@ -43,7 +45,8 @@ const horseBounds = new THREE.Sphere(new THREE.Vector3(0,1.1,0),2.6);
  * matrices and material uniforms; equipping a second horse needn't rebuild its surfaces. */
 function horseMesh(bones: HorseBones, legs: Leg[], mat: THREE.Material) {
   const {body,neck,mane,head,tail1,tail2} = bones;
-  const joints = [body,neck,mane,head,tail1,tail2,...legs.flatMap(leg => [leg.upper,leg.lower,leg.hoof])];
+  const joints = [body,neck,mane,head,tail1,tail2,bones.ribs,...bones.ears,
+    ...legs.flatMap(leg => [leg.upper,leg.lower,leg.hoof])];
   if (horseShape) {
     const mesh = new THREE.SkinnedMesh(horseShape.geometry,mat);
     const skeleton = new THREE.Skeleton(horseShape.order.map(i => joints[i]), horseShape.inverses.map(m => m.clone()));
@@ -66,7 +69,8 @@ function horseMesh(bones: HorseBones, legs: Leg[], mat: THREE.Material) {
   add(bg, body);
   const mg = G(), maneRows = addHorseMane(mg,offset);
   add(mg,neck);
-  const hg = G(); addHorseHead(hg); add(hg,head);
+  const hg = G(), ears = addHorseHead(hg,offset);
+  add(hg,head);
   const tg = G();
   const tailRows = addHorseTail(tg,offset);
   add(tg,tail1);
@@ -77,7 +81,7 @@ function horseMesh(bones: HorseBones, legs: Leg[], mat: THREE.Material) {
     add(lg,leg.lower);
   }
   const mesh = rigidSkin(parts,mat,horseBounds.clone());
-  bindHorseSkin(mesh,bones,legs,{...legSkin,tailRows,maneRows,feet,reins});
+  bindHorseSkin(mesh,bones,legs,{...legSkin,tailRows,maneRows,feet,reins,ears});
   horseShape = {geometry:mesh.geometry, order:mesh.skeleton.bones.map(b => joints.indexOf(b)),
     inverses:mesh.skeleton.boneInverses};
   return mesh;
@@ -92,6 +96,8 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
   };
   const body = joint(root,0,BY,0), neck = joint(body,0,.17,.56);
   const mane = joint(neck,0,.36,-.2), head = joint(neck,0,.74,.03);
+  const ears = [-1,1].map(side => joint(head,side*.074,.11,-.031));
+  const ribs = joint(body,0,0,0);
   const tail1 = joint(body,0,.2,-.8), tail2 = joint(tail1,0,-.4,0);
   const saddle = new THREE.Object3D(); saddle.position.set(0,.425,-.03); body.add(saddle);
 
@@ -103,9 +109,14 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
     legs.push({upper,lower,hoof,front,side,l1,l2:FETLOCK,z0:front?.445:-.565,
       joint:front ? new THREE.Vector3(side*.2,-.2,.47) : new THREE.Vector3(side*.215,-.16,-.5)});
   }
-  const mesh = horseMesh({body,neck,mane,head,tail1,tail2},legs,mat);
+  const mesh = horseMesh({body,neck,mane,head,tail1,tail2,ears,ribs},legs,mat);
   root.add(mesh);
   const gait = new HorseGait();
+  const rest = new Rng(gait.phase*0xffffffff);
+  let lastParent: THREE.Object3D | null = null;
+  let lastYaw = 0, glance = 0, hold = 0, look = 0, shift = 0;
+  let left = .12, right = .82, effort = 0, breath = gait.phase*TAU;
+  let carriage = 0, wGal = 0, wWalk = 1;
   let time = 0;
   let prevSpeed = 0, impulse = 0, landing = 0, descent = 0, gather = 0, rear = 0;
   let neckLag = 0, neckVel = 0, tailA = 0.4, tailV = 0, tail2A = 0, tail2V = 0, maneA = 0, maneV = 0, maneS = 0, maneSV = 0;
@@ -117,7 +128,12 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
       time += dt;
       const v = Math.max(0, pose.speed);
       gait.update(dt,v,root.rotation.x);
-      const { phase, walk:wWalk, trot:wTrot, gallop:wGal, motion:moveK } = gait;
+      const { phase, motion:moveK } = gait;
+      // A fence can cut travel to zero in one frame. Finish the current
+      // weight transfer as motion fades instead of snapping to a walking pose.
+      wGal = clamp(gait.gallop,wGal-8*dt,wGal+8*dt);
+      wWalk = clamp(gait.walk,wWalk-8*dt,wWalk+8*dt);
+      const wTrot = 1-wGal-wWalk;
       saddle.userData.gaitPhase = phase;
       // The controller drops grounded for the gather while vy is still zero.
       const loading = !pose.grounded && pose.vy === 0 && airK < .1;
@@ -140,7 +156,39 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
         - .033*wTrot*Math.cos(2*step-1.96) + .069*wGal*Math.cos(step+.77));
       const pitchGait = ground * (.016*wWalk*Math.sin(2*step) + .012*wTrot*Math.sin(2*step)
         - .105*wGal*Math.cos(step-1.08));
-      const breathe = Math.sin(time*1.4)*.005*(1-moveK);
+
+      // In the paddock the controller turns the horse toward an approaching
+      // visitor. Ignore the jump in local yaw when changing parents.
+      const rate = dt > 0 && root.parent === lastParent ? angleDiff(lastYaw,root.rotation.y)/dt : 0;
+      lastParent = root.parent;
+      lastYaw = root.rotation.y;
+      if (v > .1 || !pose.grounded || rear > .05) {
+        glance = 0; hold = 0;
+      } else if (Math.abs(rate) > .04 && Math.abs(rate) < 2) {
+        glance = clamp(rate*3,-1,1); hold = .6;
+      } else if (!hold) {
+        hold = rest.range(2,5);
+      } else if ((hold -= dt) <= 0) {
+        glance = glance ? 0 : rest.sign()*rest.range(.68,1);
+        hold = glance ? rest.range(1,2.4) : rest.range(3,7);
+      }
+      // Lead with the near ear, then the poll, then settle over that side.
+      // Keep the other ear on the road. On pulling up, listen back to the rider.
+      effort = damp(effort,smooth(2,11,v),v > 6 ? 1.6 : .48,dt);
+      const quiet = (1-moveK)*(1-rear)*(1-airK);
+      const alert = clamp01(Math.max(loading ? 1 : gather+airK,landing,smooth(0,.32,rear)));
+      const aim = clamp(glance-pose.turn,-1,1);
+      const ease = quiet*(1-Math.abs(aim));
+      left = damp(left,lerp(.12*ease+1.24*Math.max(0,aim),-.12,alert),15,dt);
+      right = damp(right,lerp((.82+1.12*effort)*ease+1.24*Math.max(0,-aim),-.06,alert),11,dt);
+      ears[0].quaternion.setFromAxisAngle(earAxis,-right);
+      ears[1].quaternion.setFromAxisAngle(earAxis,left);
+      look = damp(look,glance,4,dt);
+      shift = damp(shift,look*.029,2.6,dt);
+      breath += dt*(1.4+1.9*effort);
+      const breathe = Math.sin(breath)*(.005+.005*effort)*quiet;
+      ribs.scale.set(1+4*breathe,1+7*breathe,1);
+
       const pitch = pitchGait - impulse*.004 + airK*(-up*.27-.04) - rear*.95 + landing*.105;
       const roll = pose.turn*.125*smooth(1,8,v) + .027*wWalk*ground*Math.sin(step);
       yaw = damp(yaw, -pose.turn * .08, 6, dt);
@@ -152,7 +200,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
       body.quaternion.copy(_bq);
       saddle.userData.pitch = pitch;
       const compression = ground*(.044+.034*wGal)+rear*.075+gather*.105+landing*.11;
-      body.position.set(pv.x-_t.x, BY+bob+breathe+pv.y-_t.y-compression, pv.z-_t.z);
+      body.position.set(pv.x-_t.x+shift*quiet, BY+bob+breathe+pv.y-_t.y-compression, pv.z-_t.z);
       // secondary motion from vertical acceleration
       const bobV = dt > 1e-5 ? (bob - lastBob) / dt : 0, bobA = dt > 1e-5 ? clamp((bobV - lastBobV) / dt, -40, 40) : 0;
       // Bound spring integration even after a long frame or a distant NPC tick.
@@ -170,10 +218,16 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
       }
       lastBob = bob; lastBobV = bobV;
       const nod = (Math.sin(2*step+.6)*.05*wWalk + Math.sin(2*step)*.02*wTrot
-        + Math.sin(step-TAU*.3)*.1*wGal)*moveK;
-      const idleLook = (1 - moveK) * Math.sin(time * 0.43) * 0.12;
-      neck.rotation.set(0.72 + wGal * moveK * 0.32 + nod - pitchGait * 0.7 + clamp(neckLag, -0.2, 0.2) - rear * 0.35 + airK * 0.15 + (1 - moveK) * Math.sin(time * 0.7) * 0.03, -pose.turn * 0.32 + idleLook, 0, 'YXZ');
-      head.rotation.set(0.08 - nod * 0.8 - wGal * moveK * 0.18 + rear * 0.5 + (1 - moveK) * Math.sin(time * 0.9 + 1) * 0.04, -pose.turn * 0.2 + idleLook * 0.8, 0, 'YXZ');
+        + Math.sin(step-TAU*.3)*.1*wGal)*ground;
+      // Carry the neck through sudden changes of speed and chest pitch.
+      // Keep the walking nod and gallop beats in phase with the planted feet.
+      const load = (pitch-pitchGait)*.95+gather*.07;
+      carriage = damp(carriage,.32*wGal*moveK-.35*rear+.15*airK+load,13,dt);
+      const relax = quiet*(.06+.08*effort-.09*Math.abs(look))-breathe*3;
+      neck.rotation.set(.72+carriage-load+nod-.7*pitchGait+clamp(neckLag,-.2,.2)+relax,
+        -.32*pose.turn+.16*look,0,'YXZ');
+      head.rotation.set(.08-.8*nod-.18*wGal*moveK+.5*rear+quiet*Math.sin(time*.9+1)*.04,
+        -.2*pose.turn+.13*look,0,'YXZ');
       const wind = smooth(2,12,v);
       mane.rotation.set(clamp(maneA,-.15,.15)-wind*.14,0,
         clamp(maneS,-.19,.19)+Math.sin(time*9+1)*.058*wind);

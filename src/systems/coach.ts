@@ -17,6 +17,11 @@ function teachCombo(g: Game) {
   const t = g.combat.target as Mob | null;
   return !t?.mech?.shielded && !t?.summoner?.mech?.shielded;
 }
+function teachDodge(g: Game) {
+  // The ram teaches the exact direction and moment to roll in its strip.
+  const t = (g.bossMob ?? g.combat.target) as Mob | null;
+  return g.mobs.inCombat > 0 && t?.mech?.kind !== 'ram' && !g.mobs.finishers?.offer;
+}
 
 /**
  * `at` is the control the tip teaches: the HUD pulses it while the tip is up (hud.tip). `when`, if
@@ -38,8 +43,8 @@ const TIPS: Record<string, Tip> = {
   move: { id: 'move', title: 'Getting around', at: 'stick', when: g => g.mobs.inCombat === 0, touch: 'Drag here to walk. Drag elsewhere to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K(keyFor('sprint'))} sprints.` },
   quest: { id: 'quest', title: 'Find work', when: (g) => Object.keys(g.state.d.quests).length === 0, touch: 'A yellow ! means a job. Walk up and tap the prompt.', desk: `A yellow ! means a job. Walk up and press ${K(keyFor('interact'))}.` },
   gate: { id: 'gate', title: 'The live yard', when: yard, touch: 'East of the Blast Wall the robots are hostile.', desk: 'East of the Blast Wall the robots are hostile.' },
-  fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to strike. Hold and release for a heavy hit.', desk: `Left-click to strike. Hold and release for a heavy hit. ${K(keyFor('target'))} cycles targets.` },
-  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', when: g => g.mobs.inCombat > 0, touch: 'Tap Roll to get out of the red zone.', desk: `Red on the ground? Roll out with ${K(keyFor('dodge'))}.` },
+  fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to strike. Hold and release for a heavy hit.', desk: `Left-click to strike. Hold for a heavy hit. ${K(keyFor('target'))} cycles targets. ${K(keyFor('menu'))} frees the mouse.` },
+  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', when: teachDodge, touch: 'Tap Roll to get out of the red zone.', desk: `Red on the ground? Roll out with ${K(keyFor('dodge'))}.` },
   kit: { id: 'kit', title: 'Repair kits', at: 'kit', when: (g) => !g.player.dead && g.state.count('kit') > 0 && g.state.d.hp < g.state.maxHp * 0.6, touch: 'Low health. Tap Kit to heal.', desk: `Low on health? ${K(keyFor('potion'))} uses a repair kit.` },
   skills: { id: 'skills', title: 'Skills', at: 'skill1', when: g => g.combat.enabled && !g.player.mode && !g.combat.holstered, touch: g => g.hud.layout?.acts.fan ? 'Tap the cyan skill. Hold it for more skills.' : 'Cyan skills cost energy. Tap one to use it.',
     desk: g => `${skillKeys(g.combat.stance === 'shooter').slice(0, 2).map(K).join(' ')} use skills. Watch your energy.` },

@@ -62,8 +62,19 @@ function signalMast(g: Geo, H: number, color: number, band = 0): number {
     signalRoom(g);
     g.pop();
   }
-  else for (const [y, height, base, crown] of [[0,0.38,1.13,1.13],[0.38,2.28,1,0.78],[2.66,0.15,0.84,0.90],[2.81,0.29,0.90,0.9]]) {
-    g.cylUp(crown,base,height,8,{at:[0,y,0],color:ASHLAR,layer:T.BRICK,uvScale:0.66,col:'none'});
+  else for (const [y, height, base, crown, color] of [
+    [0,.38,1.13,1.13,0x8e887a],[.38,.76,1,.93,ASHLAR],[1.14,.76,.94,.86,0xa59b86],
+    [1.90,.76,.87,.78,ASHLAR],[2.66,.15,.84,.90,0x847866],[2.81,.29,.90,.9,0xc1b495],
+  ]) {
+    // Wrap each ashlar course continuously. World projection would switch
+    // axes halfway across a facet and smear the stone above the instrument.
+    const start = g.uv.length/2;
+    g.cylUp(crown,base,height,8,{at:[0,y,0],color,layer:T.FREESTONE,uv:'fit',grad:.89,col:'none'});
+    for(let v=start;v<g.uv.length/2;v++) {
+      if (Math.abs(g.nor[v*3+1])>.8) continue;
+      g.uv[v*2] *= 4;
+      g.uv[v*2+1] = (y+height*g.uv[v*2+1])*.72;
+    }
   }
   for(let i=0;i<4;i++){
     const a=i*Math.PI/2+Math.PI/4, point=(r:number,y:number):P3=>[r*Math.cos(a),y,r*Math.sin(a)];
@@ -114,17 +125,27 @@ function signalMast(g: Geo, H: number, color: number, band = 0): number {
   g.colCyl(1.1,3,{at:[0,1.5,0]});
   return H+0.91;
 }
-/** Dispatch telegraph. The brass selector and inset lens face the arriving player. */
+/** Dispatch telegraph. Use matte enamel behind the dial. Brushed metal
+ * at this angle caught the sun in every rivet and obscured the needle. */
 function terminal(g: Geo, color: number) {
-  g.box(0.78,1.02,0.55,{at:[0,0.51,0],color:OAK,layer:T.TIMBER,col:'none'});
-  for(const y of [0.16,0.9])g.box(0.82,0.075,0.59,{at:[0,y,0],color:IRON,layer:T.METAL,col:'none'});
-  g.push().translate(0,1.18,0).rotateX(-0.5);
-  g.box(0.83,0.55,0.17,{color:VERDIGRIS,layer:T.METAL,col:'none'});
-  g.cyl(0.18,0.18,0.06,16,{at:[-0.17,0,0.095],rot:[Math.PI/2,0,0],color:BRASS,layer:T.BRASS,col:'none'});
-  g.cyl(0.145,0.145,0.065,16,{at:[-0.17,0,0.108],rot:[Math.PI/2,0,0],color:CHALK,layer:T.PLASTER,col:'none'});
-  g.box(0.015,0.13,0.03,{at:[-0.15,0.035,0.149],rot:[0,0,-0.50],color:IRON,col:'none'});
-  g.cyl(0.071,0.071,0.05,10,{at:[0.17,0.085,0.109],rot:[Math.PI/2,0,0],color,layer:T.TILE,emit:0.62,col:'none'});
-  g.box(0.19,0.06,0.1,{at:[0.18,-0.1,0.16],rot:[0,-0.22,0.2],color:BRASS,layer:T.METAL,col:'none'});
+  const flat={layer:T.FLAT,col:'none' as const};
+  g.box(.78,1.02,.55,{at:[0,.51,0],color:OAK,layer:T.TIMBER,col:'none'});
+  for(const y of [.16,.9])g.box(.82,.075,.59,{...flat,at:[0,y,0],color:IRON});
+  g.push().translate(0,1.18,0).rotateX(-.5);
+  g.box(.94,.62,.17,{...flat,color:0x252e2c,bevel:.026});
+  g.box(.88,.56,.04,{...flat,at:[0,0,.09],color:BRASS});
+  g.box(.83,.51,.03,{...flat,at:[0,0,.117],color:0x27413f});
+  const dial=(x:number,y:number,z:number,r:number,tint:number,emit=0) =>
+    g.cyl(r,r,.04,r>.1?16:10,{...flat,at:[x,y,z],rot:[Math.PI/2,0,0],color:tint,emit});
+  dial(-.17,0,.146,.205,BRASS);
+  dial(-.17,0,.16,.171,CHALK);
+  for(const a of [-1,0,1])g.box(.019,.043,.012,{...flat,at:[-.17+.132*Math.sin(a),.132*Math.cos(a),.182],rot:[0,0,-a],color:DARK});
+  g.box(.022,.14,.016,{...flat,at:[-.149,.04,.193],rot:[0,0,-.5],color:0x632a23});
+  dial(-.17,0,.192,.029,IRON);
+  dial(.196,.09,.146,.106,BRASS);
+  dial(.196,.09,.164,.074,color,.58);
+  g.box(.24,.058,.045,{...flat,at:[.2,-.107,.145],color:DARK});
+  g.box(.13,.062,.09,{...flat,at:[.245,-.107,.203],rot:[0,-.22,.2],color:BRASS});
   g.pop();
   g.colBox(0.8,1.2,0.55,{at:[0,0.6,0]});
 }
@@ -338,7 +359,7 @@ export function build(game: Game) {
     const [mx, mz] = wp(o, -4.2, -2.8);
     let lampY = 0;
     const H = 13;
-    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color, o.band); }, { lift: 0.05 });
+    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, H, o.color, o.band); }, { lift: 0.05, color: 0x978b78, layer: T.FREESTONE });
     const top = deck + lampY;
     // three guy lines off the back and the side, clear of the yard, each to a concrete deadman
     for (const a of [2.36, 3.93, 5.5]) {
@@ -419,7 +440,7 @@ export function build(game: Game) {
   {
     const o = TOWN_POST, [mx, mz] = wp(o, 0, -1.2);
     let lampY = 0;
-    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, 11, o.color); }, { lift: 0.05 });
+    const deck = ctx.plinth(mx, mz, o.yaw, 2.4, 2.4, (g) => { lampY = signalMast(g, 11, o.color); }, { lift: 0.05, color: 0x978b78, layer: T.FREESTONE });
     addGlow(mx, deck + lampY, mz, 0xefc082, { power: 1.1, size: 0.92, rays: 0, reach: 19 });
     ctx.putY(mx, deck + 11 + 4.3, mz, o.yaw + 0.5, (g) => cloth(g, 2.2, 0.9, o.color, 'flag', 0.55, PAL.cream), true);
     const [tx, tz] = wp(o, 0, 0.3);

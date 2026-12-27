@@ -3,8 +3,7 @@ import { clamp01, lerp } from '../core/util';
 import { SWORD, SPEAR } from '../data/moves';
 import type { HumanAction } from '../entities/humanoid/types';
 import type { Game } from '../game';
-import { SP } from '../gfx/fx';
-import { RAY_WORLD } from '../core/physics';
+import { stroke, strokePitch } from './strike-pose';
 import type { Interactable } from './interact';
 import type { Mob } from './mobs';
 
@@ -48,7 +47,7 @@ export class Finishers {
   }
   private eligible(m: Mob) {
     const g = this.game, p = g.player.pos;
-    if (!m.alive || !m.targetable || m.invuln || !m.broken) return false;
+    if (!m.alive || !m.targetable || m.invuln || !m.broken || m.damageFloor?.()) return false;
     if (m.freeFinish <= 0 && (m.hpFrac > .25 || m.cls !== 'elite' && m.kind !== 'foreman')) return false;
     if (Math.abs(m.pos.y-p.y) > 3.2 || Math.hypot(m.pos.x-p.x,m.pos.z-p.z) > REACH+m.radius) return false;
     // No closing through solid cover or cutting through a gallery wall.
@@ -100,11 +99,13 @@ export class Finishers {
     _w.set(p.x, p.y + 1.45, p.z); _v.copy(cam).sub(_w);
     const L = _v.length(); if (L < 1e-3) return 0;
     _v.divideScalar(L);
-    const hit = this.game.physics.raycast(_w, _v, L + 0.35, RAY_WORLD);
-    if (!hit) return cap;
-    const d = Math.max(0.6, hit.dist - 0.35);
+    const hit = this.game.physics.raycast(_w, _v, L + 0.35);
+    const trim = this.game.cameraRig.occ?.sweep(_w,_v,L,.15);
+    const room = Math.min(hit ? hit.dist - .35 : Infinity, trim ?? Infinity);
+    if (!Number.isFinite(room)) return cap;
+    const d = Math.max(0.6, room);
     if (d < L) cam.copy(_w).addScaledVector(_v, d);
-    return Math.min(cap, hit.dist);
+    return Math.min(cap, room);
   }
   private start() {
     const g = this.game, pl = g.player, m = this.offer;
@@ -119,7 +120,7 @@ export class Finishers {
     pl.controllable = false; pl.invuln = Math.max(pl.invuln, DUR + 0.6);
     // close in to striking distance, square on
     const dx = pl.pos.x - m.pos.x, dz = pl.pos.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
-    const want = m.radius + (melee ? 1.3 : 3.2), step = d - want;
+    const want = m.radius + (k==='sword' ? stroke(SWORD.breaker)!.gap : melee ? 1.3 : 3.2), step = d - want;
     pl.yaw = Math.atan2(-dx, -dz);
     if (Math.abs(step) > 0.1) pl.startLunge(-dx / d * Math.sign(step), -dz / d * Math.sign(step), Math.abs(step), 0.28);
     const anim: HumanAction = k === 'sword' ? SWORD.breaker.anim : k === 'spear' ? SPEAR.breaker.anim : k === 'bow' ? 'bowRelease' : k === 'crossbow' ? 'xbowFire' : 'rifleFire';
@@ -142,19 +143,29 @@ export class Finishers {
     g.hud.setInteract(null);
   }
   update(dt: number) {
-    if (this.outcome && (this.resultTime -= dt) <= 0) this.outcome = null;
     const c = this.cur;
-    if (!c) { this.refresh(); return; }
+    if (!c) {
+      // The cinematic hides the HUD. Start the acknowledgement clock
+      // only when the player's view and controls have come back.
+      if (this.outcome && (this.resultTime -= dt) <= 0) this.outcome = null;
+      this.refresh(); return;
+    }
     const g = this.game, pl = g.player, m = c.m;
     c.t += dt;
     if (pl.dead || (!c.hit && !m.alive)) { this.end(); return; }
     pl.yaw = Math.atan2(m.pos.x - pl.pos.x, m.pos.z - pl.pos.z);
     // drive the blow's clip: wind up to the coil, hold a beat, then through
-    const hold = c.melee ? 0.3 : 0.05, land = c.melee ? 0.44 : 0.1;
-    const k = c.t < IMPACT ? lerp(0, hold, clamp01(c.t / (IMPACT * 0.6))) + (land - hold) * clamp01((c.t - IMPACT * 0.75) / (IMPACT * 0.25)) : lerp(land, 1, clamp01((c.t - IMPACT) / (DUR - IMPACT)));
+    const move = c.anim===SWORD.breaker.anim ? SWORD.breaker : SPEAR.breaker;
+    const hold = c.melee ? move.holdAt! : .05, land = c.melee ? move.hitAt : .1;
+    if (c.melee) pl.pose.strikePitch=strokePitch(move,m.center(_v).y-pl.pos.y,pl.pos.distanceTo(m.pos));
+    const k = c.t < IMPACT ? lerp(0, hold, clamp01(c.t / (IMPACT * 0.6))) + (land - hold) * clamp01((c.t - IMPACT * 0.75) / (IMPACT * 0.25))
+      : !c.hit || g.holdingImpact ? land : lerp(land, 1, clamp01((c.t - IMPACT) / (DUR - IMPACT)));
     pl.action = c.anim; pl.actionT = k; pl.sinceCombat = 0;
     if (!c.hit && c.t >= IMPACT) {
       c.hit = true;
+      // Pose the same contact frame that carries the flash and sound.
+      pl.pose.action = c.anim; pl.pose.actionT = land;
+      pl.rig?.update(0,pl.pose);
       m.center(_v);
       const fx = g.fx;
       if (!c.melee) { _w.set(pl.pos.x, pl.pos.y + 1.35, pl.pos.z); fx.beam(_w, _v, g.state.weapon.color, 0.5, 0.25, 0, 6); fx.beam(_w, _v, 0xffffff, 0.18, 0.2, 0, 7); }
@@ -183,6 +194,7 @@ export class Finishers {
     if (c.m.alive) c.m.invuln = false;
     g.cameraRig.endCine(); g.cameraRig.snap(c.yaw, c.pitch);
     g.player.controllable = true; g.player.action = null;
+    g.player.pose.strikePitch = 0;
   }
   dispose() { this.game.interact.remove(this.prompt); }
 }

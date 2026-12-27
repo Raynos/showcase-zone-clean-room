@@ -6,6 +6,7 @@ import { Deadline } from '../systems/mechanics/tricks';
 import type { Cling, Encore, Fuse, Glass, Grudge, Guard, Link, Overheat, PlayDead, RivetRing } from '../systems/mechanics/tricks';
 import type { WardenExam } from '../systems/mechanics/exam';
 import { icon } from './icons';
+import { broodFrame } from './encounter';
 
 /**
  * What an elite's or a boss's signature mechanic is doing right now, in the HUD's words (docs/HUD.md, "Elites and
@@ -32,6 +33,8 @@ export interface MechRead {
   /** a point in the world the answer is at: marked at the screen's edge while it is out of view */
   at?: { x: number; y: number; z: number };
   answer: string;
+  /** A currently usable touch control for this counter. */
+  action?: string;
 }
 
 /** how long each open robot's stun was when it began, so the chip's edge drains from full */
@@ -56,15 +59,20 @@ const broodPoint = new Vector3();
 
 /** The shell is powered by the little mites. Offer one usable move from
  * the player's current bar. A held attack still works while it recharges. */
-function broodAnswer(g: Game) {
+function broodAnswer(g: Game, r: MechRead) {
   const c = g.combat;
   if (c.kind !== 'sword' && c.kind !== 'spear') return 'Shoot the larvae';
   for (const [i, skill] of c.skillSlots.entries()) {
     if (skill && (skill.id === 'whirlwind' || skill.id === 'sweep') &&
         c.skillCd(skill.id) <= 0 && g.state.d.energy >= skill.energy) {
-      return g.hud.touchUi ? icon(skill.icon, 11, 2.4) + ' ' + skill.name : skillKeys(c.stance === 'shooter')[i] + ' · Sweep larvae';
+      if (g.hud.touchUi) {
+        r.action = 'skill' + (i + 1);
+        return icon(skill.icon, 12, 2.4) + ' Use ' + skill.name;
+      }
+      return skillKeys(c.stance === 'shooter')[i] + ' · Sweep larvae';
     }
   }
+  if (g.hud.touchUi) r.action = 'attack';
   return g.hud.touchUi ? 'Hold Attack' : 'Hold left mouse';
 }
 
@@ -87,6 +95,7 @@ function hiddenBrood(g: Game, mother: Mob) {
 export function hasInlineCounter(g: Game, m: Mob) {
   if (g.hideHud || g.cameraRig.cine || !m.elite) return false;
   if (g.bossMob && g.bossMob !== m) return false;
+  if (m.mech?.kind === 'brood' && broodFrame(g,m) === m) return true;
   return (m.isBoss || g.combat.target === m) && !!readMech(g, m)?.answer;
 }
 
@@ -117,9 +126,14 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     // Sir Nibbles can crash a joust while the brood still powers its shield.
     if (op && !mech.shielded) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
     if (mech.kind === 'ram') {
+      if (m.broken) return say('weak', 'Plate broken', 'target', NOW);
       if (m.atk?.type === 'charge') {
         if (g.combat.canAnswer(m)) return now('Skidding',m.breakImmune>0?'Counter now':'Attack to break the plate');
-        if (m.state === 'windup' || m.state === 'active') return say('rage','Ram','target','Roll sideways at the forks');
+        if (m.state === 'windup' || m.state === 'active') {
+          const r = say('rage','Ram','target','Roll sideways at the forks');
+          if (g.hud.touchUi) r.action = 'dodge';
+          return r;
+        }
       } else if (m.atk?.type === 'melee' && m.state === 'windup')
         return say('rage','Forks','target','Step out of the arc');
     }
@@ -131,7 +145,8 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (gr && gr.stacks > 0) return say('rage', 'Grudge', 'skull', ANSWER.grudge, undefined, Math.min(3, gr.stacks));
     // then what is turning hits
     if (mech.shielded) {
-      const r = say('shield', `Shell up · ${m.mobs.countSummons(m)} larvae`, 'shield', broodAnswer(g));
+      const r = say('shield', `Shell up · ${m.mobs.countSummons(m)} larvae`, 'shield');
+      r.answer = broodAnswer(g, r);
       r.at = hiddenBrood(g, m);
       return r;
     }

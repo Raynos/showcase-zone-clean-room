@@ -43,6 +43,8 @@ export interface QuestSave { state: 'active' | 'ready' | 'done'; prog: number[] 
 /** A bounty: a short contract from the board that follows the player's band and pays as soon as it is met. */
 export interface Bounty {
   id: number; kind: 'hunt' | 'band' | 'break' | 'ranged' | 'camp' | 'rare' | 'elite' | 'streak';
+  /** Older saves acquire a route without losing the terms or the tally. */
+  route?: 'district' | 'north' | 'south' | 'west' | 'east';
   band: number; target?: string; n: number; prog: number; xp: number; scrip: number; item?: [string, number]; text: string;
 }
 export interface GrindSave {

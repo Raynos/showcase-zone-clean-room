@@ -22,7 +22,9 @@ export const perksSig = (g: Game) => JSON.stringify(g.state.d.perks ?? {}) + g.s
 
 export function perksHtml(g: Game): string {
   const st = g.state, free = st.perksFree, total = perkPoints(st.d.level);
-  let h = `<div class="pn-note">${total === 0 ? 'Your first perk point comes at level 2, then one every level.' : `${free} of ${total} perk ${total === 1 ? 'point' : 'points'} to spend.`} Each tree opens further after 2 and 4 points in it.</div>`;
+  const points = total === 0 ? 'Earn one perk point per level from level 2.' :
+    free ? `${free} perk ${free === 1 ? 'point' : 'points'} to spend.` : 'All perk points spent.';
+  let h = `<div class="pn-note">${points} Spend 2 and 4 points in a tree to unlock its rows.</div>`;
   for (const t of TREES) {
     const spent = st.treeSpent(t.id);
     h += `<div class="pn-sec">${t.name}<em>${t.blurb} · ${spent} spent</em></div><div class="pn-slot"><div class="sk">`;
@@ -49,7 +51,8 @@ function row(g: Game, p: PerkDef): string {
   const meta = !open ? `Needs ${gate} points in this tree` : r >= p.ranks ? (p.ranks > 1 ? `Rank ${r} of ${p.ranks}` : 'Learned') :
     (p.ranks > 1 ? `Next rank ${r + 1} of ${p.ranks} · ` : '') + (can ? '1 point' : 'Needs a perk point');
   const b = r < p.ranks && open ? btn(r > 0 ? 'Rank up' : 'Learn', 'perk', p.id, can ? '' : 'no') : '';
-  return `<div class="ld perk${can ? ' available' : ''}${open ? '' : ' locked'}"><span>${icon(open ? p.icon : 'lock', 16)}</span><div class="grow"><b>${p.name}</b><small>${p.desc}</small><i>${meta}</i></div>${b ? `<div class="ld-b">${b}</div>` : ''}</div>`;
+  const cost = `<i>${meta}</i>`;
+  return `<div class="ld perk${can ? ' available' : ''}${open ? '' : ' locked'}"><span>${icon(open ? p.icon : 'lock', 16)}</span><div class="grow"><b>${p.name}</b><small>${p.desc}</small>${b ? '' : cost}</div>${b ? `<div class="ld-b">${cost}${b}</div>` : ''}</div>`;
 }
 
 export function perksAct(g: Game, a: string, v: string): boolean {

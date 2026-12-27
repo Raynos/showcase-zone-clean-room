@@ -20,7 +20,7 @@ const P: Record<string, string> = {
   eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   recenter: '<path d="M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4M3 12q9-11 18 0-9 11-18 0Z"/><circle cx="12" cy="12" r="2.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  spin: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/><path d="M12 8v8M8 12h8"/>',
+  spin: '<path d="M4 15c-2-7 5-14 13-11-5 .3-8 3-8 7M20 9c2 7-5 14-13 11 5-.3 8-3 8-7"/><path d="m4 20 15-15 1-2-3 1-13 16Z" fill="currentColor"/>',
   dash: '<path d="M3 12h12m-4-5l5 5-5 5M17 6l4 6-4 6"/>',
   leap: '<path d="M3 19c3-11 9-13 14-8m0 0l1-5m-1 5l-5-1M17 19l2-4"/>',
   sweep: '<path d="M4 18A12 12 0 0 1 20 8M20 8l-5-.5M20 8l-1.5 5M6 20l2-3"/>',

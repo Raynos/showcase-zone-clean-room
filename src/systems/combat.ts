@@ -562,6 +562,12 @@ export class Combat {
     return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT<.46 && this.perfectT<=0 ? this.rollFrom : null;
   }
   canAnswer(m: Mob) { return this.counterSource === m && this.counterT > 0; }
+  /** The selected forklift already shows Skidding, the counter button
+   * and the plate break. Keep the space over the rolling hero clear. */
+  private get ramReply() {
+    const m=this.counterSource;
+    return m && m===this.target && m.mech?.kind==='ram' && m.atk?.type==='charge';
+  }
   evaded(source?: Mob | null) {
     const g = this.game;
     if (this.perfectT > 0) return;
@@ -570,7 +576,7 @@ export class Combat {
     // an attack press in the next COUNTER_WINDOW (real time, so the slow-motion does not stretch it) is a counter
     this.counterT = COUNTER_WINDOW * (g.state.perk('quickdraw') ? 1.5 : 1);
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
-    g.hud.damage(g.player.center, 'DODGED', 'miss');
+    if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss');
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 12);
     this.addOverdrive(OD_DODGE * (g.state.perk('overclock') ? 2 : 1));
     g.sfx('dodge_perfect');
@@ -1186,7 +1192,7 @@ export class Combat {
     const g = this.game, pl = g.player, c = pl.center;
     this.counterT = 0; pl.rolling = false; pl.invuln = Math.max(pl.invuln, 0.4);
     this.clearAttack();
-    g.hud.damage({ x: c.x, y: c.y + 1.1, z: c.z }, 'COUNTER', 'crit');
+    if (!this.ramReply) g.hud.damage({ x: c.x, y: c.y + 1.1, z: c.z }, 'COUNTER', 'crit');
     g.sfx('dodge_perfect', { pitch: 1.5 }); g.fx.ring(pl.pos, 3, 0xffffff, 0.25, 3); g.cameraRig.punch(4); g.haptic(20);
     this.quickAttack(true);
   }

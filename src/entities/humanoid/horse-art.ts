@@ -74,6 +74,7 @@ interface WeightBand { first: number; count: number; weight: number }
 interface LimbSkin { front: boolean; side: number; rows: WeightBand[] }
 export interface HorseBones {
   body: THREE.Bone; neck: THREE.Bone; mane: THREE.Bone; head: THREE.Bone;
+  ears: THREE.Bone[]; ribs: THREE.Bone;
   tail1: THREE.Bone; tail2: THREE.Bone;
 }
 interface LegJoint { upper: THREE.Bone; lower: THREE.Bone; hoof: THREE.Bone; joint: THREE.Vector3; front: boolean; side: number }
@@ -88,9 +89,15 @@ function coat(x: number, y: number, z: number) {
  * is shared by both surfaces, with common normals and progressively more influence from the IK. */
 export function addHorseBody(g: Geo) {
   const surface = new Surface(), sides = 32, base = g.vertexCount;
-  const rings = barrel.map(([z, w, bottom, top]) => Array.from({ length: sides }, (_, i) => {
+  const ribs: WeightBand[] = [];
+  const rings = barrel.map(([z, w, bottom, top], k) => Array.from({ length: sides }, (_, i) => {
     const a = i * TAU / sides, x = w * Math.cos(a);
     const y = (top + bottom) * .5 + (top - bottom) * .5 * Math.sin(a);
+    // Only the two free rings between the hind sockets and the girth
+    // expand on the in-breath. Fade out under the edge of the pad.
+    if ((k === 7 || k === 8) && y < 0) {
+      ribs.push({first:base+surface.pos.length/3,count:1,weight:clamp(-y*5)*(k===7 ? 1 : .32)});
+    }
     return surface.point(x,y,z,coat(x,y,z));
   }));
   const sockets = [];
@@ -184,7 +191,7 @@ export function addHorseBody(g: Geo) {
   }
   surface.cap(previous,false);
   surface.addTo(g, BODY);
-  return { legs: skin, neck: neckRows };
+  return { legs: skin, neck: neckRows, ribs };
 }
 
 const neckRest = new THREE.Matrix4().makeRotationX(.72).setPosition(0,.17,.56);
@@ -204,6 +211,7 @@ function bindRows(mesh: THREE.SkinnedMesh, parent: THREE.Object3D, bone: THREE.B
 }
 
 type HorseSkin = ReturnType<typeof addHorseBody> & {
+  ears: WeightBand[];
   tailRows: WeightBand[];
   maneRows: WeightBand[];
   feet: WeightBand[][];
@@ -227,6 +235,9 @@ export function bindHorseSkin(mesh: THREE.SkinnedMesh, bones: HorseBones, legs: 
   // Head geometry already has its own local space. Reins start in body space,
   // so the bit uses a second inverse bind for the same animated head.
   bindRows(mesh,body,head,headRest,reins);
+  bones.ears.forEach((ear,i) => bindRows(mesh,head,ear,
+    new THREE.Matrix4().makeTranslation(ear.position),[skin.ears[i]]));
+  bindRows(mesh,body,bones.ribs,new THREE.Matrix4(),skin.ribs);
   mesh.skeleton.init();
 }
 
@@ -526,9 +537,10 @@ function sectionAt(profile: number[][], z: number) {
   return [mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t)];
 }
 
-function addEars(g: Geo) {
-  const surface = new Surface();
+function addEars(g: Geo, base: number) {
+  const surface = new Surface(), rows: WeightBand[] = [];
   for (const side of [-1,1]) {
+    const start = surface.pos.length/3;
     const shape = [[0,0],[.021,.012],[.032,.038],[.037,.069],[.031,.101],[.017,.133],
       [.001,.158],[-.012,.139],[-.027,.111],[-.034,.081],[-.032,.049],[-.022,.019]];
     const vertex = (x: number, y: number, z: number, tone: number) =>
@@ -541,11 +553,13 @@ function addEars(g: Geo) {
       surface.index.push(rim[i],rim[j],inner[i],rim[j],inner[j],inner[i]);
       surface.index.push(inner[i],inner[j],cup,rim[j],rim[i],back);
     }
+    rows.push({first:base+g.vertexCount+start,count:surface.pos.length/3-start,weight:1});
   }
   surface.addTo(g,FACE);
+  return rows;
 }
 
-export function addHorseHead(g: Geo) {
+export function addHorseHead(g: Geo, base: number) {
   const surface = new Surface(), sides = 36;
   const velvet = new THREE.Color(0x514139), star = new THREE.Color(0xc4ad8a);
   const lip = new THREE.Color(0x392f2a), nostril = new THREE.Color(0x201e1c);
@@ -572,7 +586,7 @@ export function addHorseHead(g: Geo) {
   }
   surface.cap(previous,false);
   surface.addTo(g,FACE);
-  addEars(g);
+  const ears = addEars(g,base);
 
   const leather = new Surface(), strap = 0x44281e;
   // Poll strap and caveçon follow the changing section of the head.
@@ -607,6 +621,7 @@ export function addHorseHead(g: Geo) {
   }
   leather.addTo(g,LEATHER);
   addHorseForelock(g);
+  return ears;
 }
 
 /** Fitted wool and the leather girth use the same section measurements as the horse.

@@ -1,7 +1,7 @@
 import { ELITES } from '../../data/enemies';
 import { CONTRACTS, type ContractDef } from '../../data/quests';
 import { icon } from '../icons';
-import { art, btn, glyph, pips, scripHtml, type PanelSpec } from './common';
+import { art, btn, esc, glyph, pips, scripHtml, type PanelSpec } from './common';
 
 const isWanted = (c: ContractDef) => c.tiers.length === 1;
 /** the robot kinds that have an outline drawn (public/ui/robot-<kind>.webp) */
@@ -13,7 +13,8 @@ export const boardPanel: PanelSpec = {
   make(host, arg) {
     const g = host.game, st = g.state, qs = g.quests;
     let tab: string = arg?.tab ?? 'bounties', sig = '';
-    const signature = () => tab + JSON.stringify(st.d.kills) + JSON.stringify(st.d.contracts) + JSON.stringify(st.d.grind?.bounties) + (g.grind?.summary().refill.length ?? 0);
+    const signature = () => tab + JSON.stringify(st.d.kills) + JSON.stringify(st.d.contracts) + (tab === 'bounties'
+      ? JSON.stringify([st.d.level, st.d.xp, st.d.inv, st.d.grind?.bounties, g.grind?.summary().refill.map(Math.ceil)]) : '');
     const render = () => {
       sig = signature();
       const hunts = CONTRACTS.filter((c) => !isWanted(c)), wanted = CONTRACTS.filter(isWanted);
@@ -22,12 +23,18 @@ export const boardPanel: PanelSpec = {
       if (tab === 'bounties') {
         // short contracts for the band that fits you, paid the moment they are met (src/systems/grind.ts)
         const s = g.grind.summary();
-        h += `<div class="pn-note top">Three at a time, made for <b>${s.band.name}</b> and paid the moment you meet them. A paid one is replaced shortly.</div>`;
+        h += s.bounties.length || s.refill.length
+          ? `<div class="pn-note top"><b>${s.band.name}</b> · Paid on the spot. Directions go by the camp, even if the crew gives chase.</div>`
+          : '<div class="pn-note top">Hand in <b>First Day</b> to open bounties.</div>';
         for (const b of s.bounties) {
-          const f = Math.min(1, b.prog / b.n);
-          h += `<div class="pn-row con"><div class="grow"><b>${b.text}</b>
+          const f = Math.min(1, b.prog / b.n), xp = g.grind.bountyXp(b);
+          const item = g.grind.bountyItem(b), lead = g.grind.bountyLead(b);
+          const kind = b.kind === 'elite' ? ELITES.find(e => e.id === b.target)?.kind : b.target;
+          const silhouette = kind && SIL.has(kind) ? `<img src="ui/robot-${kind}.webp" width="32" height="32" style="float:right;object-fit:contain;margin-left:8px" alt="">` : '';
+          h += `<div class="pn-row con"><div class="grow">${silhouette}<b>${esc(b.text)}</b><small>${esc(g.grind.bountyNote(b))}</small>${lead ? `<small>${esc(lead)}</small>` : ''}
             <div class="pn-bar kill"><i style="transform:scaleX(${f})"></i><span>${b.prog} / ${b.n}</span></div>
-            <div class="cr"><span class="rxp">${icon('star', 13)}${Math.round(b.xp * st.xpBoost).toLocaleString('en-US')} XP</span>${scripHtml(b.scrip, 13)}</div></div></div>`;
+            <div class="cr">${xp ? `<span class="rxp">${icon('star', 13)}${xp.toLocaleString('en-US')} XP</span>` : ''}${scripHtml(b.scrip, 13)}
+            ${item ? `<span>${esc(item.name)} ×${item.n}${item.room < item.n ? ` · room for ${item.room}` : ''}</span>` : ''}</div></div></div>`;
         }
         for (const t of s.refill) h += `<div class="pn-row con done"><div class="grow"><b>New bounty posting</b><small>In ${Math.ceil(t)} s</small></div></div>`;
         h += `<div class="pn-sec">Field record</div><div class="pn-kv">
