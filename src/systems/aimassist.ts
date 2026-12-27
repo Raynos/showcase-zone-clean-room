@@ -35,7 +35,12 @@ export class AimAssist {
     let reticle: RayHit | undefined;
     let pullD = Infinity, px = 0, py = 0;
     const ads = this.sh.adsK;
-    const active = Math.abs(inp.lookX) + Math.abs(inp.lookY) > 1e-4 || inp.stick.active || Math.hypot(inp.moveX, inp.moveY) > 0.1 || this.sh.firing;
+    const look = Math.hypot(inp.lookX, inp.lookY);
+    // Precision corrections keep the configured friction. Let a deliberate
+    // fast swipe leave the old target at full speed, even while firing.
+    const precision = 1 - clamp01((look / Math.max(.001, dt) - 2.5) / 3.5);
+    if (!precision) { this.slow = 1; this.on = ''; return { slow: 1, x: 0, y: 0 }; }
+    const active = look > 1e-4 || Math.hypot(inp.moveX, inp.moveY) > 0.1 || (this.sh.firing && !this.sh.reloading);
     const pulling = ads > .6 && kPull > 0 && active;
     if(!pulling && kSlow<=0) { this.slow=1; this.on=''; return {slow:1,x:0,y:0}; }
     const wp = g.combat.weak;
@@ -55,11 +60,14 @@ export class AimAssist {
         // camera-to-body line even with pull disabled or at the hip.
         if (k > bestSlow) {
           const len=_v.length();
-          const blocked=g.physics.raycast(cam.position,_v.divideScalar(len),len-.02);
+          // The centre can be empty space between legs or under a drone.
+          // Only an actual intervening surface cancels the margin.
+          const centre = cast(g, cam.position, _v.divideScalar(len), len)[0];
+          const blocked = !centre.miss && (centre.h !== m || this.sh.obstruction(centre));
           // Looking uphill, the bank can cover the chassis centre while
           // the reticle is actually on the cab. Confirm that exact shot
           // once this frame. No steering toward a point behind cover.
-          if (!blocked || (d<body && (reticle ??= cast(g,cam.position,_f,90)[0]).h===m)) {
+          if (!blocked || (d<body && (reticle ??= cast(g,cam.position,_f,90)[0]).h===m && !this.sh.obstruction(reticle))) {
             bestSlow = k; onName = m.name;
           }
         }
@@ -79,19 +87,22 @@ export class AimAssist {
           // cone, against the same cover and surfaces as a real shot.
           const len=_v.length();
           const first=cast(g,cam.position,_v.divideScalar(len),len+1)[0];
-          if (first?.zone !== zn) continue;
+          if (first?.zone !== zn || this.sh.obstruction(first)) continue;
           pullD=wd; px=wx; py=wy;
         }
       }
     }
-    this.slow = 1 - 0.55 * kSlow * bestSlow;
+    this.slow = 1 - 0.55 * kSlow * bestSlow * precision;
     this.on = onName;
     let x = 0, y = 0;
     if (Number.isFinite(pullD) && pullD > 0.15 * DEG) {
       const rate = kPull * 0.55 * ads * (1 - pullD / (3.2 * DEG + 0.05)) * dt;
-      const step = Math.min(Math.max(0, rate), pullD * 0.35);
+      const step = Math.min(Math.max(0, rate), pullD * 0.35) * precision;
       // lookX turns the view left as it grows; lookY looks up
       x = -px / pullD * step; y = py / pullD * step;
+      // A small drag away (for example drum to eye) can be weaker than
+      // one step of pull. Never reverse that deliberate correction.
+      if (look > 1e-4 && x * inp.lookX + y * inp.lookY < 0) x = y = 0;
     }
     return { slow: this.slow, x, y };
   }

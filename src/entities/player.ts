@@ -9,7 +9,7 @@ import type { HumanAction, HumanPose, HumanoidRig, Locomotion, WeaponModel } fro
 /** the hero's capsule: one source with the open-ground tests (systems/saveguard.ts) */
 const RADIUS = HERO_RADIUS, HALF_H = HERO_HALF_H;
 const CENTER_Y = RADIUS + HALF_H;
-const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3();
+const _retry = new THREE.Vector3(), _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3();
 
 /** Alternate traversal states (riding, hoverboard, zipline, ladders...) plug in here. */
 const _probe = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0);
@@ -65,7 +65,8 @@ export class Player {
   /** speed multiplier imposed by actions (attacking, aiming) */
   actionSlow = 1;
   /** when set, movement input is ignored and this velocity is used (attack lunges) */
-  lunge = new THREE.Vector3(); lungeT = 0;
+  private readonly lunge = new THREE.Vector3();
+  lungeT = 0;
   /** length of the eased lunge in progress (0 for a plain constant-velocity one) */
   private lungeDur = 0;
   /** 0..1 while sliding into a strike: the body holds a planted stance instead of running */
@@ -157,6 +158,7 @@ export class Player {
     this.sliding = false; this.faceT = 9;
     this.coyote = this.jumpBuf = 0; this.jumpsLeft = 1;
     this.groundRef = null; this.groundVel.set(0, 0, 0); this.groundTag = '';
+    this.stopLunge();
   }
 
   /** a mode's exit is running: its teleport settles (teleport) */
@@ -180,7 +182,7 @@ export class Player {
       this.airTime = 0;
     }
     m?.enter?.(this);
-    this.rolling = false; this.lungeT = 0;
+    this.rolling = false;
   }
 
   knockback(dx: number, dz: number, power: number, up = 0) {
@@ -196,13 +198,21 @@ export class Player {
     this.flinchT = 0; this.flinchPow = power;
   }
   /** Take control away for a moment (a staggering hit). */
-  stagger(sec: number) { this.stunT = Math.max(this.stunT, sec); this.rolling = false; this.lungeT = 0; }
+  stagger(sec: number) { this.stunT = Math.max(this.stunT, sec); this.rolling = false; this.stopLunge(); }
   /** Knock flat. Control returns KNOCKDOWN.end seconds later, or sooner through a roll. */
-  knockDown() { this.downT = 0; this.stunT = 0; this.rolling = false; this.lungeT = 0; this.sprinting = false; }
+  knockDown() { this.downT = 0; this.stunT = 0; this.rolling = false; this.stopLunge(); this.sprinting = false; }
   get down() { return this.downT >= 0; }
   /** Launch upward/outward (kickers, bounce pads, skills). */
   launch(vx: number, vy: number, vz: number) {
     this.vel.set(vx, vy, vz); this.grounded = false; this.coyote = 0; this.jumpsLeft = 1; this.fallStart = this.pos.y;
+  }
+
+  private onlyFixedFloor(n: number) {
+    for (let j = 0; j < n; j++) {
+      const hit = this.kcc.computedCollision(j);
+      if (!hit?.collider || hit.normal1.y < .99 || hit.collider.parent()) return false;
+    }
+    return true;
   }
 
   /** Collide-and-slide the capsule by a displacement. Returns true when standing on something. */
@@ -218,7 +228,22 @@ export class Player {
       k.setMaxSlopeClimbAngle(52 * Math.PI / 180);
       k.setMinSlopeSlideAngle(58 * Math.PI / 180);
     }
-    const m = k.computedMovement();
+    let m = k.computedMovement();
+    const wanted = d.x * d.x + d.z * d.z;
+    if (!this.mode && !ridingPass && wanted > .005 ** 2 && m.x * d.x + m.z * d.z < .98 * wanted) {
+      const n = k.numComputedCollisions();
+      // A downward preload can eat an entire horizontal stride on a
+      // level deck. Retry without it, with the full collision mask.
+      if (this.grounded && d.y < 0 && n > 0 && n < 8 && this.onlyFixedFloor(n)) {
+        k.computeColliderMovement(this.collider, _retry.set(d.x, 0, d.z), RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER);
+        m = k.computedMovement();
+      } else if (n >= 16 && !k.computedGrounded() && d.y < -.02 && m.y > -.001 && m.x * m.x + m.z * m.z < 1e-6) {
+        // Opposed walls can consume every slide iteration without
+        // resolving gravity. Let the capsule come down between them.
+        k.computeColliderMovement(this.collider, _retry.set(0, d.y, 0), RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, G_PLAYER);
+        m = k.computedMovement();
+      }
+    }
     this.pos.x += m.x; this.pos.y += m.y; this.pos.z += m.z;
     // world bounds
     this.pos.x = clamp(this.pos.x, -248.5, 248.5); this.pos.z = clamp(this.pos.z, -248.5, 248.5);
@@ -258,11 +283,49 @@ export class Player {
    * strike. The speed profile runs from 1.2 to 0.8 of the average, so the distance is exact.
    */
   startLunge(dx: number, dz: number, dist: number, dur: number, soft = false) {
-    const l = Math.hypot(dx, dz) || 1, v = dist / Math.max(dur, 1e-3);
-    this.lunge.set((dx / l) * v, 0, (dz / l) * v); this.lungeT = dur; this.lungeDur = dur; this.lungeSoft = soft;
+    this.startDash(dx, dz, dist, dur);
+    this.lungeDur = dur;
+    this.lungeSoft = soft;
   }
   /** first person: the slide eases in and out (same distance, same time), so the eyes are carried to the target, not thrown at it */
   private lungeSoft = false;
+
+  /** Constant speed for attacks that cut straight through the target. */
+  startDash(dx: number, dz: number, dist: number, dur: number) {
+    const speed = dist / Math.max(dur, 1e-3) / (Math.hypot(dx, dz) || 1);
+    this.lunge.set(dx * speed, 0, dz * speed);
+    this.lungeT = dur;
+    this.lungeDur = 0;
+  }
+
+  /** A hit, a menu interrupt or a completed strike releases the planted slide.
+   * Never feed dash speed into the next walking or falling step. */
+  stopLunge() {
+    if (this.lungeT <= 0) return;
+    this.vel.x = this.vel.z = 0;
+    this.lungeT = this.lungeDur = 0;
+  }
+
+  private lungeProgress(t: number) {
+    return this.lungeSoft ? t * t * (3 - 2 * t) : t * (1.2 - .2 * t);
+  }
+
+  /** Integrate just the part of this frame inside the strike. The controller
+   * still clips it against scenery and the same steep faces as a normal step. */
+  private advanceLunge(dt: number) {
+    const left = Math.max(0, this.lungeT - dt);
+    let travel = this.lungeT - left;
+    if (this.lungeDur > 0) {
+      const start = 1 - this.lungeT / this.lungeDur;
+      const end = 1 - left / this.lungeDur;
+      travel = (this.lungeProgress(end) - this.lungeProgress(start)) * this.lungeDur;
+    }
+    const k = dt > 0 ? travel / dt : 0;
+    this.vel.x = this.lunge.x * k; this.vel.z = this.lunge.z * k;
+    if (left <= 1e-9) return true;
+    this.lungeT = left;
+    return false;
+  }
 
   /**
    * Can the ground under the hero be stood on (no steeper than WALK)? Leaves its normal in _gn. The
@@ -340,7 +403,7 @@ export class Player {
     this.rolling = true; this.rollT = 0; this.rollCd = 0.75;
     this.invuln = Math.max(this.invuln, 0.42);
     this.yaw = Math.atan2(this.rollDir.x, this.rollDir.z);
-    this.lungeT = 0;
+    this.stopLunge();
     return true;
   }
 
@@ -433,12 +496,16 @@ export class Player {
       mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY));
     }
     // sprint: key on desktop, sustained full tilt on touch
-    if (mag > 0.93) this.sprintHold += dt; else this.sprintHold = 0;
+    // Resting a thumb near the rim can move it by a few pixels. Once
+    // running, ease off a little further to avoid pulsing the speed and FOV.
+    if (mag > (this.sprinting ? .85 : .93)) this.sprintHold += dt; else this.sprintHold = 0;
     const wantSprint = can && mag > 0.5 && (inp.down('sprint') || (inp.isTouch && this.sprintHold > 0.8)) && this.sinceCombat > 2.5 && this.actionSlow > 0.9;
     if (wantSprint && !this.sprinting && this.grounded) g.onSprintStart?.();
     this.sprinting = wantSprint;
     const maxSp = (this.sprinting ? this.sprintSpeed : this.runSpeed) * g.state.moveMult * this.actionSlow;
 
+    const slideTime = Math.min(this.lungeT, dt);
+    let finishLunge = false;
     if (this.rolling) {
       this.rollT += dt / 0.52;
       const k = this.rollT < 0.75 ? 1 : 1 - (this.rollT - 0.75) / 0.25 * 0.5;
@@ -446,11 +513,7 @@ export class Player {
       this.vel.x = this.rollDir.x * sp; this.vel.z = this.rollDir.z * sp;
       if (this.rollT >= 1) { this.rolling = false; this.vel.x = this.rollDir.x * this.runSpeed; this.vel.z = this.rollDir.z * this.runSpeed; }
     } else if (this.lungeT > 0) {
-      const lu = this.lungeDur > 0 ? clamp(1 - this.lungeT / this.lungeDur, 0, 1) : 0, lm = clamp(lu + 0.5 * dt / Math.max(this.lungeDur, 1e-3), 0, 1);
-      const k = this.lungeDur <= 0 ? 1 : this.lungeSoft ? 6 * lm * (1 - lm) : 1.2 - 0.4 * lu;
-      this.lungeT -= dt;
-      this.vel.x = this.lunge.x * k; this.vel.z = this.lunge.z * k;
-      if (this.lungeT <= 0) { this.vel.x *= 0.3; this.vel.z *= 0.3; this.lungeDur = 0; }
+      finishLunge = this.advanceLunge(dt);
     } else {
       // weight cues for the animation: a hard reversal plants and pivots, letting go at a run settles
       const sp0 = Math.hypot(this.vel.x, this.vel.z);
@@ -461,8 +524,12 @@ export class Player {
       if (this.grounded && mag <= 0.01 && this.prevMag > 0.5 && sp0 > 4.5) { this.settleT = 0; g.fx.dust(this.pos, 2, 0.6); }
       this.prevMag = mag;
       const tx = mag > 0.01 ? (wx / Math.hypot(wx, wz)) * maxSp * mag : 0, tz = mag > 0.01 ? (wz / Math.hypot(wx, wz)) * maxSp * mag : 0;
-      const acc = this.grounded ? (mag > 0.01 ? 58 : 46) : 16;
+      // Keep the run-up and air control. Brake harder when the player
+      // lets go, pulls back or cuts across the current direction.
       const dx = tx - this.vel.x, dz = tz - this.vel.z, dl = Math.hypot(dx, dz);
+      const across = mag > .01 ? Math.abs(this.vel.x * tz - this.vel.z * tx) / Math.max(.1, maxSp * mag) : 0;
+      const braking = sp0 > .1 ? clamp(1 - (this.vel.x * tx + this.vel.z * tz) / (sp0 * sp0), 0, 1) : 0;
+      const acc = this.grounded ? 58 + 50 * braking + 65 * clamp(across / 4, 0, 1) : 16;
       const step = acc * dt;
       if (dl <= step) { this.vel.x = tx; this.vel.z = tz; } else { this.vel.x += (dx / dl) * step; this.vel.z += (dz / dl) * step; }
     }
@@ -505,13 +572,16 @@ export class Player {
     const wasGrounded = this.grounded;
     const vyBefore = this.vel.y;
     _v.set((this.vel.x + this.knock.x) * dt, this.vel.y * dt, (this.vel.z + this.knock.z) * dt);
+    if (finishLunge) this.stopLunge();
     // Ride whatever we stand on. Movers are teleported fixed bodies, so the controller's query sees
     // us and the platform at last step's positions (a consistent pair); we add the platform's
     // displacement for this frame ourselves, then resolve our own movement on top of it.
     if (this.grounded) {
       const gv = this.groundRef ?? this.groundVel;
       if (gv.x !== 0 || gv.y !== 0 || gv.z !== 0) { this.pos.x += gv.x * dt; this.pos.y += gv.y * dt; this.pos.z += gv.z * dt; }
-      _v.y -= 0.02;
+      // A fixed downward push every frame slows an uphill lunge much
+      // more on high-refresh screens. Scale it with the strike's duration.
+      _v.y -= slideTime > 0 ? 1.2 * slideTime : .02;
     }
     const yBefore = this.pos.y;
     _pre.copy(this.pos);

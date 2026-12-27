@@ -28,6 +28,7 @@ import { Shooter } from './shooter';
 import { WeakPoints, type WeakZone } from './weakpoints';
 import { bladeContact, cast } from './ballistics';
 import { stroke, strokePitch, strokeTime } from './strike-pose';
+import { availableForSwing, inMeleeHeight, pressHeading, slideLimit, swingReach, withinStep, type QueuedCut } from './melee-intent';
 import { setStance, stanceFor, type Stance } from './stance';
 
 export interface HitInfo {
@@ -117,7 +118,7 @@ const FLIP_ARC = { row: RB.WAVE, width: 1.1, life: 0.34, glow: 1.8, core: 0.9, t
 /** Real seconds a command waits for its first legal frame, even during slow motion. */
 const BUFFER = 0.2;
 /** A melee swing slides at most this far toward its target, at no more than this average speed (peak is 1.2x). */
-const LUNGE_MAX = 3, LUNGE_SPEED = 15;
+const LUNGE_SPEED = 15;
 /**
  * How a hit on the player lands. Under STAGGER_FRAC of maximum health it is a flinch (visual only).
  * From there up it staggers: the current action is cut and control is lost for STAGGER_TIME. A hit of
@@ -148,7 +149,9 @@ export class Combat {
   /** the plain box is tinted crate-brown; the authored crate carries its own colours */
   private crateTint = 0xc9955a;
   // melee
-  private swing: Swing | null = null; private swingT = 0; private swingHit = false; private combo = 0; private comboT = 0; private queued = false;
+  private swing: Swing | null = null; private swingT = 0; private swingHit = false; private combo = 0; private comboT = 0;
+  private swingAim: Hittable | null = null;
+  private queued: QueuedCut | null = null;
   /** charge level (0..2) the swing in flight was released at */
   private swingLv = 0;
   /** The return stroke only primes the targets it actually caught. */
@@ -165,6 +168,7 @@ export class Combat {
   private trail: Trail | null = null;
   /** the one shared input buffer: the latest press of a buffered action and how long it has left */
   private buf: BufAct | null = null; private bufT = 0;
+  private bufYaw: number | null = null;
   // ranged
   drawing = false; draw = 0; private fullT = 0; private fireCd = 0; private mag = XBOW.mag; private reloadT = 0;
   aiming = false;
@@ -246,11 +250,11 @@ export class Combat {
       // An open menu or a lost window cannot release a charge, queue
       // another swing or launch the arrow the player was holding.
       this.buf = null;
-      this.queued = false;
+      this.queued = null;
       if (this.charging || (this.ownPress && this.pressLive && this.swing && !this.swingHit && !this.committed)) {
         this.clearAttack();
         game.player.action = null;
-        game.player.lungeT = 0;
+        game.player.stopLunge();
       }
       this.pressLive = false;
       if (this.shooter.drawing) this.shooter.interrupt();
@@ -294,7 +298,11 @@ export class Combat {
    * A released heavy is a commitment: from letting go until 0.2 s after it lands there is no dodge
    * and no skill, and a staggering hit only flinches.
    */
-  private get committed() { const s = this.swing; return !!s && s.holdAt !== undefined && s.from === undefined && this.swingT < s.hitAt + 0.2 / s.dur; }
+  private get commitmentLeft() {
+    const s = this.swing;
+    return s && s.holdAt !== undefined && s.from === undefined ? (s.hitAt - this.swingT) * s.dur + .2 : 0;
+  }
+  private get committed() { return this.commitmentLeft > 0; }
 
   *candidates(): Generator<Hittable> {
     for (const m of this.game.mobs.list) if (m.alive && m.targetable && m.rig.root.visible) yield m;
@@ -312,13 +320,14 @@ export class Combat {
    * A practice prop is picked only when nothing else is in reach. With `cone`, only what lies within
    * that many radians of `preferYaw` is considered.
    */
-  private acquire(range: number, preferYaw: number, cone = Infinity, engagedOnly = false): Hittable | null {
+  private acquire(range: number, preferYaw: number, cone = Infinity, group?: 'engaged' | 'swing'): Hittable | null {
     const p = this.game.player.pos;
     let best: Hittable | null = null, bs = 1e9;
     for (const h of this.candidates()) {
-      if (engagedOnly && !(h as Partial<Mob>).aggro) continue;
+      if (group === 'engaged' && !(h as Partial<Mob>).aggro) continue;
       const dx = h.pos.x - p.x, dz = h.pos.z - p.z, d = Math.hypot(dx, dz) - h.radius;
       if (d > range || Math.abs(h.pos.y - p.y) > 14) continue;
+      if (group === 'swing' && (!availableForSwing(h) || !inMeleeHeight(p, h) || !this.game.cameraRig.inView(h.pos))) continue;
       const a = Math.abs(angleDiff(preferYaw, Math.atan2(dx, dz)));
       if (a > cone || this.covered(h)) continue;
       const s = d + a * (d < 4 ? 2.5 : 9) + (h.practice ? 1e5 : 0);
@@ -330,11 +339,11 @@ export class Combat {
    * sweeping skill closes a gap. Never ask for a six-second cooldown
    * while every generator is still across the road or behind a crate. */
   inBroodRange(owner: Mob, skill?: 'whirlwind' | 'sweep') {
-    const p = this.game.player.pos;
-    const heavy = this.melee.heavy;
-    const reach = skill === 'whirlwind' ? WHIRL_RANGE : skill === 'sweep' ? SWEEP_RANGE : heavy.range + heavy.step;
+    const pl = this.game.player, p = pl.pos;
+    const reach = skill === 'whirlwind' ? WHIRL_RANGE : skill === 'sweep' ? SWEEP_RANGE :
+      swingReach(this.melee.heavy, 0, pl.grounded && !pl.rolling);
     for (const m of owner.mobs.list) {
-      if (m.summoner !== owner || !m.alive || !m.targetable || m.state === 'spawn') continue;
+      if (m.summoner !== owner || !availableForSwing(m)) continue;
       const dy = Math.abs(m.pos.y - p.y);
       if (dy > (skill === 'whirlwind' ? 6 + m.height : (skill ? 3 : 2.6) + m.height * .5)) continue;
       if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) - m.radius < reach && !this.covered(m)) return true;
@@ -343,19 +352,22 @@ export class Combat {
   }
   /** During a shell the best melee target is a reachable power source.
    * Re-evaluate between swings, never redirect steel in flight. */
-  private broodCounter(t:Hittable, range:number, yaw:number): Mob | null {
+  private broodCounter(t:Hittable, range:number, yaw:number, swing = false): Mob | null {
     const m=t as Mob, owner=m.summoner ?? m, g=this.game, p=g.player.pos;
     if (t===this.chosen || owner.mech?.kind!=='brood' || !owner.alive || !owner.aggro ||
         this.stance!=='melee' || g.cameraRig.fp || this.covered(owner)) return null;
     if (!owner.mech.shielded) {
       // The last hatchling no longer powers the shell.
-      return m!==owner && owner.targetable && owner.pos.distanceTo(p)-owner.radius<range ? owner : null;
+      if (m === owner || !owner.targetable) return null;
+      const close = swing ? withinStep(p, owner, range) : owner.pos.distanceTo(p)-owner.radius < range;
+      return close ? owner : null;
     }
     let best:Mob|null=null, cost=Infinity;
     for (const o of owner.mobs.list) {
       if (o.summoner!==owner || !o.alive || !o.targetable || !o.rig.root.visible || this.covered(o)) continue;
+      if (swing && !availableForSwing(o)) continue;
       const x=o.pos.x-p.x, z=o.pos.z-p.z, d=Math.hypot(x,z)-o.radius;
-      if (d>Math.min(range,6) || Math.abs(o.pos.y-p.y)>2.6) continue;
+      if (swing ? d > range || !inMeleeHeight(p, o) : d > Math.min(range,6) || Math.abs(o.pos.y-p.y)>2.6) continue;
       const angle=Math.abs(angleDiff(yaw,Math.atan2(x,z)));
       const screen=o.center(_v).project(g.camera);
       const visible=Math.abs(screen.x)<.96 && Math.abs(screen.y)<.9 && Math.abs(screen.z)<=1;
@@ -387,14 +399,44 @@ export class Combat {
     this.game.engage.chooseTarget();
     this.game.sfx('ui_target');
   }
-  private ensureTarget(range: number): Hittable | null {
+  /** A sharp turn with an opponent straight ahead is a request to switch.
+   * Resolve it also at queue time: the first lunge can carry us past them. */
+  private turnTarget(heading: number | null, reach: number) {
+    const t = this.target, p = this.game.player.pos;
+    if (heading === null || this.game.cameraRig.fp || this.chosen) return null;
+    if (t && Math.abs(angleDiff(heading, Math.atan2(t.pos.x-p.x, t.pos.z-p.z))) <= 1.2) return null;
+    const n = this.acquire(reach, heading, .55, 'swing');
+    return n && !n.practice ? n : null;
+  }
+  private aimSwing(s: Swing, lv: number, heading: number | null, preferred?: Hittable | null) {
+    const g = this.game, p = g.player.pos, t = this.target;
+    const reach = swingReach(s, lv, g.player.grounded && !g.player.rolling);
+    if (t && t === this.chosen && !t.practice && !t.drill) return t;
+    // A visible, reachable attacker gets the reply over an automatic lock.
+    const reply = s === this.melee.counter && !g.cameraRig.fp ? this.counterSource : null;
+    if (reply && withinStep(p, reply, reach) && !this.covered(reply)) {
+      const screen = reply.center(_v).project(g.camera);
+      if (Math.abs(screen.x)<.98 && Math.abs(screen.y)<.96 && screen.z>0 && screen.z<1) return this.target = reply;
+    }
+    if (preferred && !g.cameraRig.fp && withinStep(p, preferred, reach) && !this.covered(preferred)) return this.target = preferred;
+    const turn = this.turnTarget(heading, reach);
+    if (turn) return this.target = turn;
+    // A soft lock may be several steps away. Prefer a real contact before
+    // falling back to the existing longer approach.
+    const yaw = g.cameraRig.fp ? g.cameraRig.yaw + Math.PI : heading ?? g.cameraRig.yaw + Math.PI;
+    const keep = t && !t.practice && withinStep(p, t, reach) && g.cameraRig.inView(t.pos) && !this.covered(t);
+    const near = keep ? t : this.acquire(reach, yaw, Infinity, 'swing');
+    if (near && !near.practice) return this.target = this.broodCounter(near, reach, yaw, true) ?? near;
+    return this.ensureTarget(s.range + 6, heading);
+  }
+  private ensureTarget(range: number, heading = this.game.player.moveHeading): Hittable | null {
     const g = this.game, pl = g.player, p = pl.pos;
     // the shooter stance has no target to turn to: the crosshair is the aim
     if (this.stance === 'shooter') return null;
     const t = this.target;
     // prefer where the stick points, else where the camera looks
     // first person: where the view looks, not where the stick strafes
-    const yaw = g.cameraRig.fp ? g.cameraRig.yaw + Math.PI : pl.moveHeading ?? g.cameraRig.yaw + Math.PI;
+    const yaw = g.cameraRig.fp ? g.cameraRig.yaw + Math.PI : heading ?? g.cameraRig.yaw + Math.PI;
     if (t && t.alive && Math.hypot(t.pos.x - p.x, t.pos.z - p.z) - t.radius < range + 2 && !this.covered(t)) {
       if (t===this.chosen && !t.practice && !t.drill) return t;
       const counter=this.broodCounter(t,range,yaw);
@@ -403,8 +445,8 @@ export class Combat {
       if (t.practice) { const n = this.acquire(range, yaw); if (n && !n.practice) { this.target = n; return n; } return t; }
       // the stick points well away from the target and straight at something else: the attack goes
       // where the player turned (a strafe round the target keeps it)
-      if (pl.moveHeading !== null && !g.cameraRig.fp && Math.abs(angleDiff(pl.moveHeading, Math.atan2(t.pos.x - p.x, t.pos.z - p.z))) > 1.2) {
-        const n = this.acquire(range, pl.moveHeading, 0.55);
+      if (heading !== null && !g.cameraRig.fp && Math.abs(angleDiff(heading, Math.atan2(t.pos.x - p.x, t.pos.z - p.z))) > 1.2) {
+        const n = this.acquire(range, heading, 0.55);
         if (n && n !== t && !n.practice) { this.target = n; return n; }
       }
       return t;
@@ -655,11 +697,11 @@ export class Combat {
   /** Cut whatever the player is doing (a staggering hit, a knockdown). The input buffer survives it. */
   private interrupt() {
     const pl = this.game.player;
-    this.swing = null; this.charging = null; this.queued = false; this.skill = null; this.trail?.stop(); this.burstN = 0;
+    this.swing = null; this.swingAim = null; this.charging = null; this.queued = null; this.skill = null; this.trail?.stop(); this.burstN = 0;
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
     this.drawing = false; this.aiming = false; this.draw = 0;
     this.shooter.interrupt();
-    pl.action = null; pl.lungeT = 0; this.actDur = 0; pl.pose.charge = 0; pl.pose.strikePitch = 0;
+    pl.action = null; pl.stopLunge(); this.actDur = 0; pl.pose.charge = 0; pl.pose.strikePitch = 0;
   }
   /**
    * Damage the player. Returns true when it landed.
@@ -778,6 +820,7 @@ export class Combat {
       : null;
     this.retrySpot=null;
     pl.dead = true; pl.controllable = false; this.deadT = 0; this.hurtArc.clear();
+    this.counterT = 0; this.counterSource = null;
     g.input.discardActions();
     this.clearAttack(); this.skill = null; this.zones.length = 0;
     pl.action = null;
@@ -888,8 +931,7 @@ export class Combat {
       if(pl.dead || this.hookT<=0 || this.holstered || st.weapon.id!=='rebar_pike') this.pulled.clear();
       else for(const h of this.pulled) if(!h.alive || !h.targetable) this.pulled.delete(h);
     }
-    this.sinceHurt += dt; this.perfectT -= dt; this.sinceHit += dt; this.counterT = Math.max(0,this.counterT-rdt);
-    if (this.counterT <= 0) this.counterSource = null;
+    this.sinceHurt += dt; this.perfectT -= dt; this.sinceHit += dt;
     if (!pl.rolling) this.trackedRoll = false;
     const cdK = st.perk('jury_rig') > 0 && g.mobs.brokenNear(pl.pos, 12) ? 1.4 : 1;
     for (const id in this.cds) if (this.cds[id] > 0) this.cds[id] = Math.max(0, this.cds[id] - dt * cdK);
@@ -901,8 +943,7 @@ export class Combat {
     // the stance follows the weapon in hand (systems/stance.ts); empty hands are the melee stance
     const want = this.holstered ? 'melee' : stanceFor(this.kind);
     if (want !== this.stance) setStance(g, want);
-    const shoot = this.stance === 'shooter';
-    this.weak.update();
+    let shoot = this.stance === 'shooter';
     // target upkeep
     const t = this.target;
     // (a range dummy or target lets go sooner: walked away from it, it is not what the player is on any more;
@@ -919,7 +960,7 @@ export class Combat {
       if (this.autoT <= 0) {
         this.autoT = .4;
         const range=this.kind==='sword' || this.kind==='spear' ? 9 : 30, yaw=g.cameraRig.yaw+Math.PI;
-        const near=this.acquire(range,yaw,Infinity,true);
+        const near=this.acquire(range,yaw,Infinity,'engaged');
         if (near) this.target=this.broodCounter(near,range,yaw) ?? near;
       }
     }
@@ -956,7 +997,6 @@ export class Combat {
     this.hurtArc.update(rdt);
     // staggered or on the ground: nothing but a roll out of the knockdown is possible
     const can = pl.controllable && this.enabled && (!pl.mode || !!pl.mode.canAttack) && pl.stunT <= 0;
-    const melee = this.kind === 'sword' || this.kind === 'spear';
     // one-shot action clips (hit flinch, fire recoil)
     if (this.actDur > 0 && !this.swing && !this.charging && !this.skill && !this.drawing) {
       pl.actionT += dt / this.actDur;
@@ -965,7 +1005,12 @@ export class Combat {
 
     // Both thumbs can change their mind between ticks. Use the actual
     // event order, even when the browser clock rounds to milliseconds.
-    if (this.buf && (this.bufT -= rdt) < -1e-6) this.buf = null;
+    // A single long frame can cross both the end of a heavy's recovery
+    // and the buffer deadline. Only count recovery inside the live part
+    // of that frame. Hit-stop freezes the blade, never the real-time buffer.
+    const rollOpens = this.buf === 'dodge' && this.swingHit && this.committed && !g.holdingImpact &&
+      this.commitmentLeft <= dt * Math.min(1, this.bufT / rdt) + 1e-9;
+    if (this.buf) this.bufT -= rdt;
     let newest = 0;
     for (const a of BUFFERED) {
       let order = inp.pressOrder(a);
@@ -975,22 +1020,27 @@ export class Combat {
         this.buf = a; this.bufT = BUFFER;
       }
     }
+    if (newest) this.bufYaw = pressHeading(g.cameraRig.forward(_v), inp.moveX, inp.moveY);
 
     // ---- dodge (a released heavy cannot be rolled out of until it has landed) ----
-    if (this.buf === 'dodge' && can && !pl.mode && !this.skill && !this.committed) {
+    const expired = this.bufT < -1e-6;
+    if (this.buf === 'dodge' && can && !pl.mode && !this.skill && (rollOpens || !expired && !this.committed)) {
       const wasDown = pl.down;
       g.cameraRig.forward(_v); _v2.set(-_v.z, 0, _v.x);
-      const mx = _v2.x * inp.moveX + _v.x * inp.moveY, mz = _v2.z * inp.moveX + _v.z * inp.moveY;
-      const side = !mx && !mz && !wasDown && pl.grounded && !pl.rolling && pl.rollCd <= 0
+      const yaw = pressHeading(_v, inp.moveX, inp.moveY) ?? this.bufYaw;
+      const side = yaw === null && !wasDown && pl.grounded && !pl.rolling && pl.rollCd <= 0
         ? this.forkExit(_v2) : null;
-      if (pl.startRoll(side?.x ?? mx, side?.z ?? mz)) {
+      const dx = yaw === null ? side?.x ?? 0 : Math.sin(yaw);
+      const dz = yaw === null ? side?.z ?? 0 : Math.cos(yaw);
+      if (pl.startRoll(dx, dz)) {
         this.rollFrom.copy(pl.pos);
         this.trackedRoll = true;
         this.buf = null;
-        this.clearAttack(); pl.action = null; pl.lungeT = 0;
+        this.clearAttack(); pl.action = null;
         g.sfx('dodge'); g.fx.dust(pl.pos, wasDown ? 7 : 4, wasDown ? 1.1 : 0.8);
       }
     }
+    if (expired) this.buf = null;
     // on the ground nothing else happens: swaps, skills and attacks wait for the feet
     const up = can && !pl.down;
     // ---- holster: the action toggles; an attack, a skill or Overdrive with empty hands draws first ----
@@ -1001,8 +1051,12 @@ export class Combat {
       // a blade swings on the same press; a bow, crossbow or rifle only comes up to the eyes (the view changes first)
       if (ranged) this.buf = null;
     }
-    // ---- counter: an attack press just after a perfect dodge ----
+    const priorSwing = this.swing;
+    // As with Finish, resolve the player's press against the cue they saw,
+    // before spending this frame's real time. A held attack has no edge.
     if (this.counterT > 0 && this.buf === 'attack' && up && !this.skill) { this.buf = null; this.counter(); }
+    this.counterT -= rdt;
+    if (this.counterT <= 1e-6) { this.counterT = 0; this.counterSource = null; }
     // ---- swap: in a swing's recovery or just after a hit lands, the incoming weapon enters with a strike ----
     const canSurvey = this.enabledByMode && pl.controllable && !pl.down && !pl.mode && pl.stunT <= 0 && this.safeGround;
     if (this.buf === 'swap' && (up || canSurvey)) {
@@ -1012,6 +1066,10 @@ export class Combat {
         if (st.swapWeapon()) {
           g.sfx('swap'); this.clearAttack(); pl.action = null; this.lastKind = this.kind; this.holstered = false;
           this.combo = 0; this.mag = XBOW.mag; this.reloadT = 0;
+          // Enter on the incoming weapon's controls. In particular a free
+          // crossbow burst must belong to Shooter from the very first bolt.
+          setStance(g, stanceFor(this.kind));
+          shoot = this.stance === 'shooter';
           if (strike) this.swapStrike();
         } else g.hud.toast('No second weapon equipped', 'warn');
       }
@@ -1033,16 +1091,21 @@ export class Combat {
     // ---- basic attacks ----
     pl.faceYaw = null; pl.actionSlow = 1;
     if (this.holstered) { /* empty hands: nothing to swing or shoot until a press draws */ }
-    else if (melee) this.updateMelee(dt, up);
+    else if (this.kind === 'sword' || this.kind === 'spear') {
+      // Player already moved. A counter or entry started above can pose
+      // now, but its first slice of travel and wind-up belong together.
+      this.updateMelee(this.swing === priorSwing ? dt : 0, up);
+    }
     else if (shoot) this.shooter.update(dt, rdt, up && !pl.rolling && !this.skill);
     else this.updateRanged(dt, up);
     if (this.skill === 'whirlwind') pl.actionSlow = 0.75;
     else if (this.skill?.startsWith('ult_')) pl.actionSlow = 0.1;
 
     // face the target while fighting (the shooter stance faces its aim, set by the shooter)
+    const face = this.swing && !this.swingHit ? this.swingAim : this.target;
     if (shoot) { if (this.skill && !pl.rolling) pl.faceYaw = g.cameraRig.yaw + Math.PI; }
-    else if ((this.swing || this.charging || this.drawing || this.aiming || this.skill || this.burstN > 0) && this.target && this.target.alive && !pl.rolling) {
-      pl.faceYaw = Math.atan2(this.target.pos.x - pl.pos.x, this.target.pos.z - pl.pos.z);
+    else if ((this.swing || this.charging || this.drawing || this.aiming || this.skill || this.burstN > 0) && face?.alive && !pl.rolling) {
+      pl.faceYaw = Math.atan2(face.pos.x - pl.pos.x, face.pos.z - pl.pos.z);
     } else if ((this.drawing || this.aiming) && !pl.rolling) pl.faceYaw = g.cameraRig.yaw + Math.PI;
 
     // pose
@@ -1080,7 +1143,7 @@ export class Combat {
   /** Drop any basic attack in progress: swing, held charge, draw, aim, burst. */
   private clearAttack() {
     const pl = this.game.player;
-    this.swing = null; this.charging = null; this.queued = false; this.trail?.stop(); this.trailOn = false;
+    this.swing = null; this.swingAim = null; this.charging = null; this.queued = null; this.trail?.stop(); this.trailOn = false;
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
     this.drawing = false; this.aiming = false; this.draw = 0; this.burstN = 0; pl.pose.charge = 0; pl.pose.strikePitch = 0;
   }
@@ -1098,7 +1161,8 @@ export class Combat {
       // coiled: the pose is held at the top of the wind-up while the charge builds, and let go on release
       const c = this.charging;
       if (!ok) { this.charging = null; if (!this.skill) pl.action = null; return; }
-      if (press) this.buf = null;
+      // A fresh press after release belongs to the follow-up. Keep it
+      // buffered while this heavy finishes its minimum anticipation.
       this.chargeT += dt;
       const lv = this.chargeT >= CHARGE_LV[1] ? 2 : this.chargeT >= CHARGE_LV[0] ? 1 : 0;
       if (lv > this.chargeLv) { this.chargeLv = lv; this.chargeFx(lv); }
@@ -1121,8 +1185,8 @@ export class Combat {
       const contact = !this.swingHit && this.swingT >= s.hitAt;
       pl.action = s.anim;
       pl.actionT = strokeTime(s, this.swingT, contact || (this.swingHit && this.game.holdingImpact));
-      if (!this.swingHit && this.target?.alive) {
-        const aim = this.target.center(_c);
+      if (!this.swingHit && this.swingAim?.alive) {
+        const aim = this.swingAim.center(_c);
         pl.pose.strikePitch = strokePitch(s, aim.y - pl.pos.y, Math.hypot(aim.x - pl.pos.x, aim.z - pl.pos.z));
       }
       // A light cut plants the lead foot until contact. Let the feet turn
@@ -1133,7 +1197,12 @@ export class Combat {
       if (!this.trailOn && this.swingT >= s.hitAt - 0.16 && this.swingT < s.hitAt + 0.1) { this.trailOn = true; this.startTrail(this.kind === 'spear' ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword', true); }
       else if (this.trailOn && this.swingT > s.hitAt + 0.2) { this.trailOn = false; this.trail?.stop(); }
       // a press at any point of a swing chains the next one
-      if (press) { this.queued = true; this.buf = null; this.pressLive = held; this.ownPress = false; }
+      if (press) {
+        const yaw = pl.moveHeading ?? this.bufYaw;
+        const next = set.light[light ? this.combo % 3 : 0];
+        this.queued = { yaw, target: this.turnTarget(yaw, swingReach(next, 0, pl.grounded)) };
+        this.buf = null; this.pressLive = held; this.ownPress = false;
+      }
       if (contact) {
         // Locomotion posed the previous frame of the swing. At 30 Hz the point
         // travels over a metre in this frame. Sample both sides of that sweep
@@ -1144,17 +1213,18 @@ export class Combat {
           pl.rig.update(0, pl.pose);
         }
         this.swingHit = true; this.meleeHit(s);
+        this.swingAim = null;
       }
       // cancel window into the next swing
       if (this.swingT >= (this.queued ? s.cancel ?? 0.78 : 1)) {
         this.swing = null; this.trail?.stop(); this.trailOn = false; pl.action = null; pl.pose.strikePitch = 0;
         this.comboT = 0.55;
         if (!light) this.combo = 0;
-        if (this.queued) { this.queued = false; this.startSwing(set.light[this.combo % 3]); }
+        if (this.queued) this.startSwing(set.light[this.combo % 3], 0, this.queued.yaw, this.queued.target);
       }
-    } else if (press) { this.buf = null; this.pressLive = held; this.startSwing(set.light[this.combo % 3]); }
+    } else if (press) { this.buf = null; this.pressLive = held; this.startSwing(set.light[this.combo % 3], 0, this.bufYaw); }
   }
-  private startSwing(s: Swing, lv = 0) {
+  private startSwing(s: Swing, lv = 0, pressedYaw: number | null = null, preferred?: Hittable | null) {
     const g = this.game, pl = g.player;
     const light = s.holdAt === undefined && s.from === undefined;
     if (light) {
@@ -1164,29 +1234,30 @@ export class Combat {
       if (this.ownPress && g.input.heldFor('attack') >= HEAVY_HOLD) { this.beginCharge(); return; }
     } else this.ownPress = false;
     const t0 = s.from ?? s.holdAt ?? 0;
-    this.swing = s; this.swingT = t0; this.swingHit = false; this.queued = false; this.swingLv = lv; this.trailOn = false;
+    this.swing = s; this.swingT = t0; this.swingHit = false; this.queued = null; this.swingLv = lv; this.trailOn = false;
     pl.action = s.anim; pl.actionT = t0; pl.sinceCombat = 0;
-    // Answer the machine that just missed. No turn away from an explicit
-    // selection, and no off-screen lunge when the player is looking elsewhere.
-    const reply = s===this.melee.counter && !this.chosen && !g.cameraRig.fp ? this.counterSource : null;
-    const t = reply?.alive && reply.targetable && reply.pos.distanceTo(pl.pos) < s.range + 2 &&
-      !this.covered(reply) && Math.abs(reply.center(_v).project(g.camera).x)<.98 && Math.abs(_v.y)<.96 && _v.z>0 && _v.z<1
-      ? (this.target=reply) : this.ensureTarget(s.range + 6);
+    // A new selection takes effect on the next cut. Do not swivel a blade
+    // already in flight away from the slide that is carrying it.
+    const heading = pl.moveHeading ?? pressedYaw;
+    const redirected = pl.moveHeading !== null && pressedYaw !== null && Math.abs(angleDiff(pl.moveHeading, pressedYaw)) > .55;
+    const t = this.swingAim = this.aimSwing(s, lv, heading, redirected ? null : preferred);
     // close the gap: a short slide that arrives before the blade does. With nothing to hit it is only a
     // weight shift, so a string swung at the air stays roughly where it started.
-    let yaw = pl.moveHeading ?? pl.yaw, step = s.step * 0.4;
+    let yaw = heading ?? pl.yaw, step = s.step * 0.4;
     // first person slides only at a target in front of the view (camera.ts inView; always true in third person)
     if (t && g.cameraRig.inView(t.pos)) {
       const dx = t.pos.x - pl.pos.x, dz = t.pos.z - pl.pos.z, d = Math.hypot(dx, dz) - t.radius;
       yaw = Math.atan2(dx, dz);
       const gap = stroke(s)?.gap ?? (s.burst ? s.range - 0.4 : s.range - 1.3);
-      step = clamp(d - gap, 0, Math.max(LUNGE_MAX, s.step));
+      step = clamp(d - gap, 0, slideLimit(s));
       pl.yaw = yaw;
-    } else if (pl.moveHeading !== null) pl.yaw = yaw;
+    } else if (heading !== null) pl.yaw = yaw;
     // the slide normally takes 85% of the wind-up; a longer one stretches the wind-up so the hit waits for arrival
     const lt = s.dur * (s.hitAt - t0) * 0.85, ld = Math.max(lt, step / (s.crit ? 26 : LUNGE_SPEED));
     this.windK = lt / ld;
-    if (step > 0.05 && pl.grounded) {
+    // Swapping can still earn an entry during a roll. Movement belongs
+    // to the roll: a slide scheduled now would fire after the cut ended.
+    if (step > 0.05 && pl.grounded && !pl.rolling) {
       // (through the eyes the slide eases in and out: the same step in the same time)
       pl.startLunge(Math.sin(yaw), Math.cos(yaw), step, ld, !!g.cameraRig.fp);
       if (step > 1.2) g.fx.dust(pl.pos, 3, 0.7);
@@ -1198,10 +1269,10 @@ export class Combat {
     const g = this.game, pl = g.player, set = this.melee;
     const n = (this.combo + 2) % 3;
     const c = n === 1 ? set.sweep : n === 2 ? set.breaker : set.heavy;
-    this.swing = null; this.trail?.stop(); this.trailOn = false; this.queued = false; pl.lungeT = 0; pl.pose.strikePitch = 0;
+    this.swing = null; this.swingAim = null; this.trail?.stop(); this.trailOn = false; this.queued = null; pl.stopLunge(); pl.pose.strikePitch = 0;
     this.charging = c; this.chargeT = 0; this.chargeLv = 0; this.chargeRel = false; this.ownPress = false;
     pl.action = c.anim; pl.actionT = 0; pl.sinceCombat = 0;
-    this.ensureTarget(c.range + 6);
+    this.aimSwing(c, 0, pl.moveHeading);
     g.sfx('bow_draw', { vol: 0.5, pitch: 0.7 });
   }
   private chargeFx(lv: number) {
@@ -1231,10 +1302,10 @@ export class Combat {
     const hook=s===this.melee.sweep && g.state.weaponTraits().includes('hooked');
     if (hook) this.pulled.clear();
     let n = 0;
-    const contact:Contact = {selected:this.target,hit:null,crit:false};
+    const contact:Contact = {selected:this.swingAim ?? this.target,hit:null,crit:false};
     for (const h of [...this.candidates()]) {
       const dx = h.pos.x - px, dz = h.pos.z - pz, d = Math.hypot(dx, dz);
-      if (Math.abs(h.pos.y - py) > 2.6 + h.height * 0.5 || this.covered(h)) continue;
+      if (!inMeleeHeight(pl.pos,h) || this.covered(h)) continue;
       if (s.burst) { if (Math.hypot(h.pos.x - bx, h.pos.z - bz) > s.burst + h.radius) continue; }
       else if (s.line) { const along = dx * sy + dz * cy; if (along < -0.6 || along - h.radius > range || Math.abs(dx * cy - dz * sy) > s.line + h.radius) continue; }
       else {
@@ -1287,7 +1358,7 @@ export class Combat {
   /** The weapon in hand attacks at once with no wind-up: a counter (critical, heavy stagger) or a swap strike. */
   private quickAttack(counter: boolean) {
     const g = this.game, pl = g.player, k = this.kind;
-    if (k === 'sword' || k === 'spear') { this.startSwing(counter ? this.melee.counter : this.melee.entry); return; }
+    if (k === 'sword' || k === 'spear') { this.startSwing(counter ? this.melee.counter : this.melee.entry, 0, this.bufYaw); return; }
     // the shooter stance: a counter or a swap strike fires where the crosshair is, at once
     if (this.stance === 'shooter') {
       const sh = this.shooter;
@@ -1496,7 +1567,7 @@ export class Combat {
       case 'dash_strike': {
         this.skillDur = 0.34; pl.action = 'sword3';
         const dist = t ? clamp(td + 3, 5, 11) : 9;
-        pl.lunge.set(sf * dist / 0.16, 0, cf * dist / 0.16); pl.lungeT = 0.16;
+        pl.startDash(sf, cf, dist, 0.16);
         pl.invuln = Math.max(pl.invuln, 0.3);
         this.dashFrom.copy(pl.pos); this.dashYaw = face;
         this.startTrail('skill');
@@ -1523,7 +1594,7 @@ export class Combat {
       case 'impale': {
         this.skillDur = 0.42; pl.action = 'spearHeavy';
         const dist = t ? clamp(td + 2.5, 5, 10) : 8;
-        pl.lunge.set(sf * dist / 0.2, 0, cf * dist / 0.2); pl.lungeT = 0.2;
+        pl.startDash(sf, cf, dist, 0.2);
         pl.invuln = Math.max(pl.invuln, 0.3);
         this.dashFrom.copy(pl.pos); this.dashYaw = face;
         this.startTrail('spearHeavy');
@@ -1818,7 +1889,7 @@ export class Combat {
           const go = Math.max(0, d - h.radius - 1.4);
           _v.copy(pl.pos); _v.y += 1; _v2.set(pl.pos.x + dx / d * go, pl.pos.y + 1, pl.pos.z + dz / d * go);
           g.fx.beam(_v, _v2, col, 0.5, 0.28, 0, 4.5, RB.WAVE);
-          pl.yaw = Math.atan2(dx, dz); pl.lunge.set(dx / d * go / 0.06, 0, dz / d * go / 0.06); pl.lungeT = 0.06;
+          pl.yaw = Math.atan2(dx, dz); pl.startDash(dx, dz, go, .06);
           this.target = h; this.skillHits = i + 1;
           this.strikeTarget(h, 1.3, { heavy: true, knock: 1, source: 'skill', poise: 1.5, quiet: i % 2 === 1 });
           g.sfx('swing_sword', { pitch: 1.1 + i * 0.07 });
@@ -2089,7 +2160,7 @@ export class Combat {
     this.clearAttack(); this.skill = null;
     this.buf = null; this.counterT = 0; this.counterSource = null; this.trackedRoll = false;
     this.shooter.reset();
-    pl.action = null; pl.lungeT = 0; this.actDur = 0;
+    pl.action = null; pl.stopLunge(); this.actDur = 0;
   }
   clearShots() {
     for (const strike of this.strikes) this.game.fx.endTelegraph(strike.tele);

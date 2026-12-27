@@ -161,7 +161,7 @@ function boardwalk(game: Game) {
       }
     }
     const lo = edge(s,-1), hi = edge(stations[first+1],-1);
-    const lip = .76;
+    const lip = .60;
     const b: Point = [lo[0], lo[1]+lip, lo[2]], a: Point = [hi[0], hi[1]+lip, hi[2]];
     bay(b,a,outside(b),outside(a),lip+.1);
     guard(b,outside(b),true,1.35);

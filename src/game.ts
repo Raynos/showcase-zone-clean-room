@@ -695,6 +695,7 @@ export class Game {
     this.env.update(rdt, this.camera, pl.pos, this.renderer);
     // first person: a ranged weapon is placed on the final view (systems/viewmodel.ts)
     this.combat.shooter.vm.update(rdt);
+    this.combat.shooter.updateSight(rdt);
     this.grass.begin(this.camera.position, pl.pos);
     // robots near the player press the grass down so they stay readable
     let np = 0;

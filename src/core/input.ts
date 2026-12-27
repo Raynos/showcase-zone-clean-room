@@ -2,14 +2,14 @@ import { clamp } from './util';
 
 export type Btn =
   | 'attack' | 'skill1' | 'skill2' | 'dodge' | 'jump' | 'interact' | 'swap' | 'sprint' | 'mount' | 'board'
-  | 'potion' | 'target' | 'menu' | 'map' | 'bag' | 'quests' | 'char' | 'tally'
+  | 'potion' | 'target' | 'releaseTarget' | 'menu' | 'map' | 'bag' | 'quests' | 'char' | 'tally'
   | 'skill3' | 'overdrive' | 'fire2' | 'aim' | 'reload' | 'holster' | 'grapple';
 
 interface BtnState { down: boolean; pressed: boolean; released: boolean; heldFor: number; order: number }
 
 export const KEYMAP: Readonly<Record<string, Btn>> = {
   Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'interact', KeyQ: 'skill1', KeyR: 'skill2',
-  KeyF: 'swap', Tab: 'target', KeyX: 'mount', KeyZ: 'board', KeyH: 'potion', ControlLeft: 'dodge', KeyC: 'dodge',
+  KeyF: 'swap', Tab: 'target', Backquote: 'releaseTarget', KeyX: 'mount', KeyZ: 'board', KeyH: 'potion', ControlLeft: 'dodge', KeyC: 'dodge',
   KeyM: 'map', KeyI: 'bag', KeyB: 'bag', KeyL: 'quests', KeyJ: 'quests', KeyP: 'char', KeyK: 'tally', Escape: 'menu',
   Digit1: 'skill1', Digit2: 'skill2', Digit3: 'potion', Digit4: 'swap',
   KeyT: 'skill3', KeyG: 'overdrive', KeyU: 'holster', KeyY: 'grapple',
@@ -27,14 +27,23 @@ export function inputCode(e: Pick<KeyboardEvent,'code'|'key'>) {
   if (/^[a-z]$/i.test(e.key)) return 'Key'+e.key.toUpperCase();
   if (/^\d$/.test(e.key)) return 'Digit'+e.key;
   if (e.key===' ') return 'Space';
+  if (e.key==='`' || e.key==='~') return 'Backquote';
   if (e.key==='Shift' || e.key==='Control') return e.key+'Left';
   return e.key;
+}
+
+// CSS pixels. Quiet stick taps also inspect friendlies (living.ts).
+const RADIUS = 58, DEAD = 8;
+const TOUCH_DRAG = 3, MOUSE_DRAG = 1;
+interface Drag { x: number; y: number; t: number; active: boolean }
+function contact(e: PointerEvent): Drag {
+  return { x: e.clientX, y: e.clientY, t: e.timeStamp, active: false };
 }
 
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 // Menus still need their own navigation, interaction and close bindings.
 const FIELD_ACTIONS = new Set<Btn>(['attack','fire2','aim','reload','skill1','skill2','skill3','overdrive','holster',
-  'swap','potion','dodge','target','grapple','jump','sprint','mount','board']);
+  'swap','potion','dodge','target','releaseTarget','grapple','jump','sprint','mount','board']);
 
 /**
  * One input surface for touch and desktop. Gameplay reads: move (camera-relative stick), look
@@ -53,8 +62,13 @@ export class Input {
   private captured = false;
   get uiCapture() { return this.captured; }
   set uiCapture(v: boolean) {
-    if (v && !this.captured) this.discardActions();
+    if (v === this.captured) return;
     this.captured = v;
+    if (v) {
+      this.discardActions();
+      this.cancelTouches();
+      this.lookX = this.lookY = this.zoom = this.moveX = this.moveY = 0;
+    }
   }
   onDiscardActions?: () => void;
   /** screen-space taps on the 3D view this frame (for target selection) */
@@ -75,6 +89,7 @@ export class Input {
   private btn = new Map<Btn, BtnState>();
   private edge = 0;
   private keys = new Set<string>();
+  private unsampled = new Set<string>();
   // Key-up belongs to the action pressed, even across a weapon swap.
   private bindings = new Map<string,Btn>();
   /** Include fingers on the HUD. Changing layout in the middle of an
@@ -84,9 +99,11 @@ export class Input {
   private stickId: number | null = null;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
   private heldStick: number | null = null;
-  private lookIds = new Map<number, { x: number; y: number; sx: number; sy: number; t: number; moved: number }>();
-  private pinchDist = 0;
-  private mouseLook = false;
+  private lookIds = new Map<number, Drag>();
+  // Desktop has no stick zone until HUD.beginFrame installs the touch layout.
+  private pending = new Map<number, { down: PointerEvent; move?: PointerEvent; multi?: boolean }>();
+  private mouseId: number | null = null;
+  private mouseDrag: Drag | null = null;
   pointerLocked = false;
   private el: HTMLElement;
   /** fires on the very first user gesture (audio unlock etc.) */
@@ -98,12 +115,15 @@ export class Input {
     this.isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
-    window.addEventListener('blur', () => {
+    const reset = () => {
       this.keys.clear(); this.bindings.clear(); this.touches.clear();
       this.discardActions();
-      for (const b of this.btn.values()) if (b.down) { b.down = false; b.released = true; }
+      for (const b of this.btn.values()) b.down = b.pressed = b.released = false;
       this.cancelTouches(); this.heldStick = null;
-    });
+      this.lookX = this.lookY = this.zoom = this.moveX = this.moveY = 0;
+    };
+    window.addEventListener('blur', reset);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
     window.addEventListener('pointerdown', e => {
       if (e.pointerType==='touch' || e.pointerType==='pen') {
         this.touches.add(e.pointerId);
@@ -117,9 +137,20 @@ export class Input {
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
     window.addEventListener('pointercancel', (e) => this.onUp(e));
-    el.addEventListener('wheel', (e) => { this.zoom += e.deltaY * 0.002; e.preventDefault(); }, { passive: false });
+    el.addEventListener('lostpointercapture', e => {
+      // Pointer lock supersedes capture on a successful grant.
+      if (e.pointerType === 'mouse' && document.pointerLockElement === el) return;
+      lift(e);
+      this.onUp(e);
+    });
+    el.addEventListener('wheel', (e) => { if (!this.uiCapture) this.zoom += e.deltaY * 0.002; e.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
-    document.addEventListener('pointerlockchange', () => { this.pointerLocked = document.pointerLockElement === this.el; });
+    document.addEventListener('pointerlockchange', () => {
+      this.pointerLocked = document.pointerLockElement === this.el;
+      this.mouseDrag = null;
+      if (!this.pointerLocked) this.endMouse(true);
+      else if (this.uiCapture) this.exitPointerLock();
+    });
     document.addEventListener('gesturestart', (e) => e.preventDefault());
   }
 
@@ -131,16 +162,37 @@ export class Input {
     return s;
   }
   /** Programmatic press (HUD buttons). */
-  press(b: Btn) {
+  press(b: Btn) { this.bind(b, b); }
+  release(b: Btn) { this.unbind(b); }
+
+  // Releasing one source must not drop another (both Shifts, or HUD + mouse).
+  private bind(source: string, b: Btn) {
     if (this.captured && FIELD_ACTIONS.has(b)) return;
     this.first();
+    this.bindings.set(source, b);
     const s = this.st(b);
     if (!s.down) { s.down = true; s.pressed = true; s.heldFor = 0; s.order = ++this.edge; }
+  }
+  private unbind(source: string, cancel = false) {
+    const b = this.bindings.get(source);
+    if (!b) return;
+    this.bindings.delete(source);
+    for (const held of this.bindings.values()) if (held === b) return;
+    const s = this.st(b);
+    s.down = false;
+    if (cancel) {
+      s.pressed = s.released = false;
+      if (b === 'attack') this.onDiscardActions?.(); // don't loose a drawn arrow
+    } else s.released = true;
   }
   /** Monotonic even when several events share a browser timestamp. */
   pressOrder(b: Btn) { const s = this.st(b); return s.pressed ? s.order : 0; }
   /** Drop field commands without manufacturing a release shot or losing a held direction. */
   discardActions() {
+    this.unsampled.clear();
+    this.pending.clear();
+    this.mouseId = this.mouseDrag = null;
+    for (const [source, b] of this.bindings) if (FIELD_ACTIONS.has(b)) this.bindings.delete(source);
     for (const [b,s] of this.btn) if (FIELD_ACTIONS.has(b)) {
       s.down = s.pressed = s.released = false;
       s.heldFor = 0;
@@ -148,7 +200,6 @@ export class Input {
     this.taps.length = 0;
     this.onDiscardActions?.();
   }
-  release(b: Btn) { const s = this.st(b); if (s.down) { s.down = false; s.released = true; } }
   down(b: Btn) { return this.st(b).down; }
   pressed(b: Btn) { return this.st(b).pressed; }
   released(b: Btn) { return this.st(b).released; }
@@ -160,130 +211,173 @@ export class Input {
     const code=inputCode(e);
     if (!down) {
       this.keys.delete(code);
-      const action=this.bindings.get(code);
-      if (action) {
-        this.bindings.delete(code);
-        // Several keys can hold the same action (e.g. both shifts).
-        if (![...this.bindings.values()].includes(action)) this.release(action);
+      if (this.bindings.has(code)) {
+        this.unbind(code);
         e.preventDefault();
       }
       return;
     }
     const tag = (e.target as HTMLElement)?.tagName;
+    if (code === 'Backquote' && (this.uiCapture || e.metaKey || e.ctrlKey || e.altKey)) return;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement)?.isContentEditable || e.isComposing) return;
     // Movement has no Btn entry. Claim its first edge and repeats in the
     // world, but leave panel scrolling and browser shortcuts to their owners.
-    if (MOVE_KEYS.includes(code)) {
-      if (e.metaKey || e.altKey) return;
-      if (!this.uiCapture && !e.ctrlKey) e.preventDefault();
+    const move = MOVE_KEYS.includes(code);
+    if (move) {
+      if (e.metaKey || e.altKey || this.uiCapture) return;
+      if (!e.ctrlKey) e.preventDefault();
     }
     if (e.repeat) { if (KEYMAP[code]) e.preventDefault(); return; }
     if (this.isTouch && e.isTrusted && !e.metaKey && !e.altKey && !this.touches.size &&
-        (MOVE_KEYS.includes(code) || KEYMAP[code] || code==='KeyN' || code==='KeyV')) this.isTouch=false;
+        (move || KEYMAP[code] || code==='KeyN' || code==='KeyV')) this.isTouch=false;
     this.first();
+    if (move && !this.keys.has(code)) this.unsampled.add(code);
     this.keys.add(code);
     const b = keyAction(code, this.shooter);
-    if (b) { this.bindings.set(code,b); this.press(b); e.preventDefault(); }
+    if (b) { this.bind(code, b); e.preventDefault(); }
   }
 
   private onDown(e: PointerEvent) {
     this.first();
     if (this.uiCapture) return;
     if (e.pointerType === 'mouse') {
-      this.isTouch = false;
-      if (e.button === 0 || e.button === 2) {
-        // A click on the game view takes the mouse and does what the button does: nobody clicks once for nothing.
-        // Left attacks (fires, or starts the draw); right aims with a ranged weapon, and rolls once the mouse is held.
-        const had = this.pointerLocked;
-        if (!had) this.takeMouse();
-        if (e.button === 0) {
-          this.press('attack');
-          // until the browser grants the mouse (or where it will not), a drag still turns the view
-          if (!had) { this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 }); this.mouseLook = true; }
-        } else if (this.shooter) this.press('aim');
-        else if (had) this.press('dodge');
+      // Drop a melee lock without giving up mouse look or generating
+      // a tap on the same robot under the crosshair.
+      if (e.button === 1 && !this.shooter) {
+        e.preventDefault();
+        if (!this.touches.size) this.isTouch = false;
+        this.press('releaseTarget'); this.release('releaseTarget');
+        return;
       }
-      return;
+      if (e.button !== 0 && e.button !== 2) return;
+      if (!this.touches.size) this.isTouch = false;
+      this.mouseId = e.pointerId;
+      this.mousePress(e);
+      if (this.pointerLocked) return;
+      if (!this.touches.size) this.takeMouse();
+    } else {
+      this.isTouch = true;
+      if (!this.stickZone) this.pending.set(e.pointerId, { down: e });
+      else this.touchDown(e);
     }
-    this.isTouch = true;
-    const w = window.innerWidth, h = window.innerHeight;
+    try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic or already released */ }
+  }
+
+  private touchDown(e: PointerEvent, multi = false) {
     const z = this.stickZone;
-    const inStickZone = !!z && (this.mirror ? e.clientX > w * (1 - z.x) : e.clientX < w * z.x) && e.clientY > h * z.y;
-    if (inStickZone && this.stickId === null) {
+    const x = this.mirror ? window.innerWidth - e.clientX : e.clientX;
+    if (z && x < window.innerWidth * z.x && e.clientY > window.innerHeight * z.y && this.stickId === null) {
       this.heldStick = null;
       this.stickId = e.pointerId;
-      this.stick.active = true; this.stick.ox = e.clientX; this.stick.oy = e.clientY; this.stick.x = 0; this.stick.y = 0;
+      this.stick.active = true;
+      this.stick.ox = e.clientX; this.stick.oy = e.clientY;
+      this.stick.x = this.stick.y = 0;
     } else {
-      this.lookIds.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 });
-      if (this.lookIds.size === 2) { const p = [...this.lookIds.values()]; this.pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+      this.lookIds.set(e.pointerId, contact(e));
+      // A pinch commits every participant. Even the stationary anchor
+      // must never become a tap, and can steer as soon as its partner lifts.
+      if (multi || this.lookIds.size > 1) for (const p of this.lookIds.values()) p.active = true;
     }
-    try { this.el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  }
+
+  private mousePress(e: PointerEvent) {
+    if (e.button === 0) {
+      this.bind('MouseLeft', 'attack');
+      if (!this.pointerLocked) this.mouseDrag = contact(e);
+    } else if (this.shooter) this.bind('MouseRight', 'aim');
+    else if (this.pointerLocked) this.bind('MouseRight', 'dodge');
+  }
+
+  private endMouse(cancel: boolean) {
+    this.mouseId = this.mouseDrag = null;
+    this.unbind('MouseLeft', cancel);
+    this.unbind('MouseRight', cancel);
+  }
+
+  private mouseMove(e: PointerEvent) {
+    if (this.mouseId === e.pointerId) {
+      // A change to the second button is a pointermove, even without lock.
+      if (!e.buttons) this.endMouse(true);
+      else {
+        if (!(e.buttons & 1)) { this.mouseDrag = null; this.unbind('MouseLeft'); }
+        else if (this.shooter && e.button === 0 && !this.bindings.has('MouseLeft')) this.mousePress(e);
+        if (!(e.buttons & 2)) this.unbind('MouseRight');
+        else if (this.shooter && e.button === 2 && !this.bindings.has('MouseRight')) this.mousePress(e);
+      }
+      if (this.mouseDrag) this.drag(this.mouseDrag, e);
+    }
+    if (this.pointerLocked) this.turn(e.movementX, e.movementY, .0024);
   }
 
   private onMove(e: PointerEvent) {
-    if (this.pointerLocked && e.pointerType === 'mouse') {
-      // a second button pressed or let go while one is held arrives as a move (chorded buttons): fire while aiming
-      if (this.shooter && (e.button === 0 || e.button === 2)) {
-        const b = e.button === 0 ? 'attack' : 'aim';
-        if (e.buttons & (e.button === 0 ? 1 : 2)) this.press(b); else this.release(b);
-      }
-      this.lookX -= e.movementX * 0.0024 * this.lookSensitivity;
-      this.lookY -= e.movementY * 0.0024 * this.lookSensitivity * (this.invertY ? -1 : 1);
-      return;
+    if (this.uiCapture) return;
+    if (e.pointerType === 'mouse') { this.mouseMove(e); return; }
+    const queued = this.pending.get(e.pointerId);
+    if (queued) { queued.move = e; return; }
+    if (e.pointerId === this.heldStick && this.stickId === null) {
+      this.stickId = e.pointerId; this.heldStick = null; this.stick.active = true;
     }
-    if (e.pointerId === this.heldStick && this.stickId === null && !this.uiCapture) { this.stickId = e.pointerId; this.heldStick = null; this.stick.active = true; }
     if (e.pointerId === this.stickId) {
-      const R = 58;
-      let dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
-      const d = Math.hypot(dx, dy);
-      if (d > R) {
-        // drag the base along so the thumb never runs off the stick
-        this.stick.ox += (dx / d) * (d - R); this.stick.oy += (dy / d) * (d - R);
-        dx = (dx / d) * R; dy = (dy / d) * R;
-      }
-      this.stick.x = dx / R; this.stick.y = dy / R;
+      // Clamp the knob, keeping the touchdown origin. Returning home always
+      // stops, regardless of how far the thumb travelled outside the ring.
+      const dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
+      const d = Math.max(RADIUS, Math.hypot(dx, dy));
+      this.stick.x = dx / d; this.stick.y = dy / d;
       return;
     }
-    const l = this.lookIds.get(e.pointerId);
-    if (!l) return;
-    const dx = e.clientX - l.x, dy = e.clientY - l.y;
-    l.x = e.clientX; l.y = e.clientY; l.moved += Math.abs(dx) + Math.abs(dy);
-    if (this.lookIds.size >= 2 && e.pointerType !== 'mouse') {
-      const p = [...this.lookIds.values()];
-      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-      if (this.pinchDist > 0) this.zoom -= (d - this.pinchDist) * 0.006;
-      this.pinchDist = d;
-      return;
-    }
-    const k = (e.pointerType === 'mouse' ? 0.0042 : 0.0052) * this.lookSensitivity;
+    const p = this.lookIds.get(e.pointerId);
+    if (!p) return;
+    if (this.lookIds.size === 1) { this.drag(p, e); return; }
+    // Measure from the current pair, so adding/removing a third finger
+    // never resets the scale or jumps to an obsolete distance.
+    const [a, b] = this.lookIds.values();
+    const before = Math.hypot(a.x - b.x, a.y - b.y);
+    p.x = e.clientX; p.y = e.clientY;
+    this.zoom -= (Math.hypot(a.x - b.x, a.y - b.y) - before) * .006;
+  }
+
+  private drag(p: Drag, e: PointerEvent) {
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    // Ignore jitter around touchdown, then apply the full displacement
+    // once. There is no dead zone for fine corrections during a drag.
+    const mouse = e.pointerType === 'mouse';
+    if (!p.active && Math.hypot(dx, dy) < (mouse ? MOUSE_DRAG : TOUCH_DRAG)) return;
+    p.active = true;
+    p.x = e.clientX; p.y = e.clientY;
+    this.turn(dx, dy, mouse ? .0042 : .0052);
+  }
+
+  private turn(dx: number, dy: number, scale: number) {
+    const k = scale * this.lookSensitivity;
     this.lookX -= dx * k;
     this.lookY -= dy * k * (this.invertY ? -1 : 1);
   }
 
   private onUp(e: PointerEvent) {
-    if (e.pointerType === 'mouse') {
-      // (not only while the mouse is held: the click that took it pressed too, and the grant may not have come)
-      if (e.button === 0) this.release('attack');
-      if (e.button === 2) { this.release('dodge'); this.release('aim'); }
+    const cancel = e.type !== 'pointerup';
+    const id = e.pointerId;
+    const mouse = e.pointerType === 'mouse';
+    if (mouse && id !== this.mouseId) return;
+    if (id === this.heldStick) this.heldStick = null;
+    if (id === this.stickId) { this.endStick(); return; }
+    const pending = this.pending.get(id);
+    // A partner lifted before we could distinguish a pinch from stick + look.
+    // Suppress targeting for that ambiguous gesture, including the survivor.
+    if (pending && this.pending.size > 1) for (const q of this.pending.values()) q.multi = true;
+    const p = mouse ? this.mouseDrag : pending ? contact(pending.down) : this.lookIds.get(id);
+    if (p && !p.active && !pending?.multi && !pending?.move && !cancel && !e.defaultPrevented && !this.uiCapture &&
+        e.timeStamp - p.t < 320 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < (mouse ? MOUSE_DRAG : TOUCH_DRAG)) {
+      this.taps.push({ x: e.clientX, y: e.clientY });
     }
-    if (e.pointerId === this.heldStick) this.heldStick = null;
-    if (e.pointerId === this.stickId) { this.endStick(); return; }
-    const l = this.lookIds.get(e.pointerId);
-    if (l) {
-      if (e.type !== 'pointercancel' && !e.defaultPrevented && l.moved < 9 && performance.now() - l.t < 320 && !this.uiCapture) this.taps.push({ x: e.clientX, y: e.clientY });
-      this.lookIds.delete(e.pointerId);
-      this.pinchDist = 0;
-      if (e.pointerType === 'mouse') this.mouseLook = false;
-    }
+    if (mouse) this.endMouse(cancel);
+    else { this.pending.delete(id); this.lookIds.delete(id); }
   }
   /**
    * Look by a drag that began on a HUD button (steering the aim with the finger that holds the
    * attack button). Same scale as a look-drag on the view.
    */
   dragLook(dx: number, dy: number) {
-    const k = 0.0052 * this.lookSensitivity;
-    this.lookX -= dx * k;
-    this.lookY -= dy * k * (this.invertY ? -1 : 1);
+    if (!this.uiCapture) this.turn(dx, dy, .0052);
   }
   /** true while a finger rests on the stick or a movement key is down (a scripted `stick` does not count) */
   get holdingMove() {
@@ -294,28 +388,52 @@ export class Input {
   /** Pausing a look drag to inspect a threat is still manual control.
    * Captured mouse clicks and stationary taps are attacks, not a drag. */
   get holdingLook() {
-    if (this.pointerLocked) return false;
-    for (const p of this.lookIds.values()) if (p.moved >= 9) return true;
+    if (this.mouseDrag?.active) return true;
+    for (const p of this.lookIds.values()) if (p.active) return true;
     return false;
   }
-  /** Forget every finger on the stick and the view (a layout change moved the controls; nothing may stay held). */
-  cancelTouches() { if (this.stickId !== null) this.heldStick = this.stickId; this.endStick(); this.lookIds.clear(); this.pinchDist = 0; this.mouseLook = false; }
+  /** Only a panel can suspend the current stick. A layout change or film
+   * ends it. The mouse and touches awaiting their first layout are separate. */
+  cancelTouches() {
+    if (!this.uiCapture) this.heldStick = null;
+    else if (this.stickId !== null) this.heldStick = this.stickId;
+    this.endStick();
+    this.lookIds.clear();
+  }
   private endStick() { this.stickId = null; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
+
+  private axis(positive: string, plusArrow: string, negative: string, minusArrow: string) {
+    const pos = this.keys.has(positive) || this.keys.has(plusArrow);
+    const neg = this.keys.has(negative) || this.keys.has(minusArrow);
+    if (pos || neg) return Number(pos) - Number(neg);
+    return Number(this.unsampled.has(positive) || this.unsampled.has(plusArrow))
+      - Number(this.unsampled.has(negative) || this.unsampled.has(minusArrow));
+  }
 
   /** Call at the start of each frame, after reading the previous frame's edges is done. */
   update(dt: number) {
-    // keyboard move
-    let kx = 0, ky = 0;
-    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) ky += 1;
-    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) ky -= 1;
-    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) kx += 1;
-    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) kx -= 1;
+    if (this.pending.size) {
+      for (const { down, multi } of this.pending.values()) this.touchDown(down, multi);
+      for (const [id, { move }] of this.pending) {
+        this.pending.delete(id);
+        if (move) this.onMove(move);
+      }
+    }
+    // A direction pressed and released between frames gets one sample.
+    // An actual hold on the same axis always has priority.
+    const kx = this.axis('KeyD', 'ArrowRight', 'KeyA', 'ArrowLeft');
+    const ky = this.axis('KeyW', 'ArrowUp', 'KeyS', 'ArrowDown');
+    this.unsampled.clear();
     if (kx || ky) { const l = Math.hypot(kx, ky); this.moveX = kx / l; this.moveY = ky / l; }
     else if (this.stick.active) {
-      let x = this.stick.x, y = -this.stick.y;
-      const m = Math.hypot(x, y), dead = 0.14;
-      if (m < dead) { x = 0; y = 0; } else { const k = clamp((m - dead) / (1 - dead), 0, 1) / m; x *= k; y *= k; }
-      this.moveX = x; this.moveY = y;
+      const { x, y } = this.stick;
+      const m = Math.hypot(x, y);
+      const t = clamp((m * RADIUS - DEAD) / (RADIUS - DEAD), 0, 1);
+      // Ease into a walk by 11 px while preserving the full-throw sprint
+      // threshold. Apply gain radially so small diagonals keep their angle.
+      const gain = t ? t * (1 + (1 - t) ** 2) / m : 0;
+      this.moveX = gain ? x * gain : 0;
+      this.moveY = gain ? -y * gain : 0;
     } else { this.moveX = 0; this.moveY = 0; }
     if (this.uiCapture) { this.moveX = 0; this.moveY = 0; this.lookX = 0; this.lookY = 0; }
     for (const s of this.btn.values()) if (s.down) s.heldFor += dt;

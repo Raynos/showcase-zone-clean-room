@@ -7,6 +7,8 @@ export interface CrosshairState {
   spread: number;
   /** what the crosshair is on */
   on: 'none' | 'body' | 'weak';
+  /** The exposed part under the dot, or a barrel obstruction. */
+  zone?: string; blocked: boolean;
   /** bow: draw 0..1 while drawing (null otherwise), and at full */
   draw: number | null; full: boolean;
   /** reload progress 0..1, or null */
@@ -29,11 +31,11 @@ const NS = 'http://www.w3.org/2000/svg';
  */
 export class Crosshair {
   private root: HTMLElement; private c: HTMLElement; private scope: HTMLElement;
-  private ticks: HTMLElement[] = [];
+  private part: HTMLElement;
   private ring: SVGCircleElement; private ringEl: SVGSVGElement;
   private hm: HTMLElement; private amm: HTMLElement; private ammN: HTMLElement; private ammM: HTMLElement;
   private on = false; private hmT = 0; private hmKind = '';
-  private sig = { gap: -1, on: '', ring: -2, ammo: '', scope: -1, cls: '' };
+  private sig = { gap: -1, part: '', ring: -2, ammo: '', scope: -1, cls: '' };
 
   constructor(private game: Game) {
     const ui = document.getElementById('ui') ?? document.body;
@@ -42,9 +44,11 @@ export class Crosshair {
     r.innerHTML = '<div class="xh-scope"><i class="h"></i><i class="v"></i></div><div class="xh-c"><i class="t u"></i><i class="t d"></i><i class="t l"></i><i class="t r"></i><b class="dot"></b><div class="hm"><i></i><i></i><i></i><i></i></div><div class="amm"><b></b><small></small></div></div>';
     this.scope = r.querySelector('.xh-scope')!;
     this.c = r.querySelector('.xh-c')!;
-    this.ticks = [...r.querySelectorAll<HTMLElement>('.t')];
     this.hm = r.querySelector('.hm')!;
     this.amm = r.querySelector('.amm')!; this.ammN = this.amm.querySelector('b')!; this.ammM = this.amm.querySelector('small')!;
+    this.part = document.createElement('span');
+    this.part.className = 'xh-part';
+    this.c.appendChild(this.part);
     const svg = this.ringEl = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 64 64'); svg.classList.add('ring');
     const bg = document.createElementNS(NS, 'circle'), v = this.ring = document.createElementNS(NS, 'circle');
@@ -69,7 +73,7 @@ export class Crosshair {
 
   update(dt: number, s: CrosshairState) {
     // (not in a saddle, on a board or on a wire: nothing can be fired from there, so there is nothing to aim)
-    const g = this.game, md = g.player.mode, show = this.on && g.hud.visible && !g.player.dead && !g.cameraRig.cine && (!md || !!md.canAttack);
+    const g = this.game, md = g.player.mode, show = this.on && !g.hideHud && !g.player.dead && !g.cameraRig.cine && (!md || !!md.canAttack);
     this.root.classList.toggle('show', show);
     if (!show) return;
     if (this.hmT > 0 && (this.hmT -= dt) <= 0) this.hm.className = 'hm';
@@ -81,7 +85,9 @@ export class Crosshair {
       this.sig.gap = gap;
       this.c.style.setProperty('--gap', gap + 'px');
     }
-    const cls = [s.on, s.steady ? 'steady' : '', s.full ? 'full' : '', scoped ? 'scoped' : '', s.ads > 0.5 ? 'ads' : '', s.ammo !== null && s.ammo <= Math.max(1, Math.floor(s.mag * 0.25)) ? 'low' : ''].join(' ');
+    const part = s.blocked ? 'BLOCKED' : s.zone ?? '';
+    if (this.sig.part !== part) { this.sig.part = part; this.part.textContent = part; }
+    const cls = [s.on, s.blocked ? 'blocked' : '', s.steady ? 'steady' : '', s.full ? 'full' : '', scoped ? 'scoped' : '', s.ads > 0.5 ? 'ads' : '', s.ammo !== null && s.ammo <= Math.max(1, Math.floor(s.mag * 0.25)) ? 'low' : ''].join(' ');
     if (cls !== this.sig.cls) { this.sig.cls = cls; this.c.className = 'xh-c ' + cls; }
     // the ring: the bow's draw, else the reload
     const ring = s.draw !== null ? s.draw : s.reload !== null ? s.reload : -1;
@@ -100,6 +106,5 @@ export class Crosshair {
     }
     const sc = Math.round(s.scope * 20) / 20;
     if (sc !== this.sig.scope) { this.sig.scope = sc; this.scope.style.opacity = String(sc); this.scope.classList.toggle('vis', sc > 0); }
-    void this.ticks;
   }
 }

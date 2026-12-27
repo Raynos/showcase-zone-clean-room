@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { clamp, clamp01, damp, lerp, rand } from '../core/util';
+import { clamp, clamp01, lerp, rand } from '../core/util';
 import { BOW_DRAW, BOW_PERFECT, GUNS, RIFLE_STEADY, RIFLE_STEADY_MULT, XBOW_SPECIAL_EVERY, type GunDef } from '../data/moves';
 import { AMMO } from '../data/weapons';
 import type { Game } from '../game';
 import { RB, SP, TELE_VIEW } from '../gfx/fx';
 import { Crosshair, type HitKind } from '../ui/crosshair';
 import { AimAssist } from './aimassist';
+import { muzzleCover, projectileBlock, rifleBlock } from './shot-path';
 import { cast, launchDir, type RayHit } from './ballistics';
 import type { ActionSlot, Combat, Hittable } from './combat';
 import type { Stance } from './stance';
@@ -87,7 +88,8 @@ export class Shooter {
     const pl = this.game.player;
     pl.pose.shoot = null;
     if (this.drawing) pl.weaponModel?.setDraw?.(0);
-    this.ads = false; this.game.cameraRig.adsEye = false; this.adsT = 0; this.drawing = false; this.draw = 0; this.fullT = 0;
+    this.aim = null; this.hoverT = 0; this.firing = false; this.cockT = 0;
+    this.ads = false; this.game.cameraRig.adsEye = false; this.adsT = this.adsK = 0; this.drawing = false; this.draw = 0; this.fullT = 0;
     this.reloadT = 0; this.bloom = 0; this.kickPend = 0; this.kickYaw = 0; this.climb = 0; this.shotAnim = null;
     this.combat.drawing = false; this.combat.draw = 0;
   }
@@ -131,17 +133,24 @@ export class Shooter {
   solve(out: THREE.Vector3, spread = 0, pierce = 1, precise: boolean | 'mesh' = this.bodyTest): RayHit[] {
     const cam = this.game.camera;
     this.basis();
-    const skip = this.skip();
     this.coneDir(spread, _d);
+    // Ignore the stretch behind the hero for targets, never for solids.
+    const skip = this.skip();
+    const wall = skip && this.game.physics.raycast(cam.position, _d, skip);
+    if (wall) {
+      out.copy(wall.point);
+      return [{ h: null, zone: null, t: wall.dist, point: out.clone(), normal: wall.normal.clone(), miss: false }];
+    }
     const hits = cast(this.game, cam.position, _d, RANGE, { skip, pierce, precise });
     const last = hits[hits.length - 1];
     out.copy(hits[0].h ? hits[0].point : last.point);
     return hits;
   }
-  /** Direction from `from` that lands on the crosshair (a projectile's arc when `grav`), with `spread`. */
+  /** Aim a skill at the crosshair. Retract its muzzle in place if it clipped a wall. */
   dirFrom(from: THREE.Vector3, out: THREE.Vector3, speed: number, grav: number, spread = 0, zero = 40): THREE.Vector3 {
     this.solve(_p, spread);
-    return launchDir(from, _p, speed, grav, zero, out);
+    const cover = muzzleCover(this.game, from);
+    return launchDir(from, cover?.point ?? _p, speed, grav, zero, out);
   }
   /** The spread right now, radians, for the weapon in hand. */
   spreadNow(): number {
@@ -188,7 +197,10 @@ export class Shooter {
     cr.ads = this.adsK * this.adsK * (3 - 2 * this.adsK);
     cr.adsFov = G.adsFov; cr.adsZoom = G.adsZoom;
     // aimed from third person, the lens goes to the eyes and the sights; a reload stays there, lowered
-    cr.adsEye = this.ads && keepAim && !pl.dead && !pl.down;
+    const eyes = this.ads && keepAim && !pl.dead && !pl.down;
+    // ADS anchors the camera ray, even if the barrel is blocked below it.
+    if (!this.aim || eyes !== cr.adsEye) this.solve(this.aimPt);
+    cr.adsEye = eyes;
     cr.aimDist = g.camera.position.distanceTo(this.aimPt);
     cr.side = s.lefty ? -1 : 1;
     // ground warnings thin out near the low shoulder lens so they do not wash the frame (gfx/fx.ts)
@@ -200,6 +212,7 @@ export class Shooter {
     let lk = lerp(1, s.adsSens ?? 0.8, this.adsK) * clamp(fovNow / Math.max(1, hipFov), 0.3, 1);
     const gy = this.gyro.take(s.gyro === true, rdt);
     inp.lookX += gy.x * (s.gyroSens ?? 1); inp.lookY += gy.y * (s.gyroSens ?? 1);
+    this.firing = ok && (inp.down('attack') || inp.down('fire2'));
     const as = this.assist.update(rdt, inp.isTouch && s.aimAssist !== false);
     lk *= as.slow;
     inp.lookX *= lk; inp.lookY *= lk;
@@ -207,36 +220,31 @@ export class Shooter {
     if (inp.lookY < 0) this.climb = Math.max(0, this.climb + inp.lookY);
     inp.lookX += as.x; inp.lookY += as.y;
     if (this.kickPend > 0) {
-      const a = this.kickPend * Math.min(1, rdt * 28), b = this.kickYaw * Math.min(1, rdt * 28);
+      // A geometric tail never reaches zero at normal frame rates. Spend
+      // the last fraction before recovery, keeping the entire kick.
+      const k = this.sinceShot >= .14 ? 1 : Math.min(1, rdt * 28);
+      const a = this.kickPend * k, b = this.kickYaw * k;
       this.kickPend -= a; this.kickYaw -= b; inp.lookY += a; inp.lookX += b; this.climb += a;
     } else if (this.sinceShot > 0.14 && !this.firing && this.climb > 0) {
       const r = this.climb * (1 - Math.exp(-G.recover * rdt));
       this.climb -= r; inp.lookY -= r;
     }
 
-    // ---- what the crosshair is on (no spread): the overlay, assist and the target frame read it
-    this.hoverT -= rdt;
-    // every frame, against the per-bone body pieces (systems/ballistics.ts `bodyCast`): the same test a shot makes
-    const hits = this.solve(this.aimPt, 0, 1);
-    this.aim = hits[0];
-    if (this.aim.h) { c.target = this.aim.h; this.hoverT = 2.5; }
-    else if (this.hoverT <= 0 || (c.target && !c.target.alive)) c.target = null;
-
-    // ---- reload: the button, an empty magazine, or the trigger on an empty one
-    // The off-hand button is available while aiming. Keep the two
-    // captures independent so passing a draw between thumbs never fires it.
-    const firePressed = c.takePress('attack');
-    this.firing = ok && (inp.down('attack') || inp.down('fire2'));
+    // Leave early taps in Combat's normal 200 ms buffer until the first
+    // legal frame. An empty trigger starts reload and consumes that tap.
+    if (!ok) c.takePress('attack');
+    const emptyPress = G.mag > 0 && !this.reloading && this.mag <= 0 && c.takePress('attack');
     if (G.mag > 0) {
       if (this.reloadT > 0) {
         this.reloadT -= dt;
         if (this.reloadT <= 0) { this.reloadT = 0; this.mag = G.mag; g.sfx(k === 'rifle' ? 'rifle_cock' : 'xbow_ready'); g.fx.play('gun.ready', c.muzzlePos(_m), undefined, st.weapon.color); }
-      } else if (ok && this.mag < G.mag && (inp.pressed('reload') || (this.mag <= 0 && (firePressed || this.sinceShot > 0.3)))) this.startReload();
+      } else if (ok && this.mag < G.mag && (inp.pressed('reload') || (this.mag <= 0 && (emptyPress || this.sinceShot > 0.3)))) this.startReload();
     }
 
-    // A counter has already used this tap. Let a held trigger resume
-    // after the three free bolts. A new press still works immediately.
-    const repeat = G.auto && this.firing && !(this.burstCrit && this.burstN > 0);
+    const firePressed = ok && !this.reloading && this.fireCd <= 0 && c.takePress('attack');
+    // Both swaps and counters own their free burst. A fresh press still
+    // works, and a held trigger resumes after the last free bolt.
+    const repeat = G.auto && this.firing && this.burstN === 0;
     if (k === 'bow') this.bow(dt, ok, firePressed);
     else if (ok && this.reloadT <= 0 && this.mag > 0 && this.fireCd <= 0 && (firePressed || repeat)) {
       if (k === 'crossbow') this.fireBolt(); else this.fireRifle();
@@ -259,8 +267,39 @@ export class Shooter {
     pl.actionSlow = Math.min(pl.actionSlow, slow);
     if (this.firing || this.drawing || this.adsK > 0 || this.reloading) pl.sinceCombat = Math.min(pl.sinceCombat, 1);
     this.pose(dt);
+  }
+
+  /** Also used by touch assist, so a corner cannot pull a blocked shot. */
+  obstruction(sight: RayHit): RayHit | null {
+    const G = this.gun;
+    if (!G || !sight.h) return null;
+    const g = this.game;
+    this.combat.muzzlePos(_m);
+    const cover = muzzleCover(g, _m);
+    if (cover) return cover;
+    if (!G.speed) return rifleBlock(g, _m, sight, this.bodyTest);
+    const speed = this.kind === 'bow' ? lerp(40, G.speed, Math.max(.25, this.draw)) : G.speed;
+    return projectileBlock(g, _m, sight, G, speed);
+  }
+
+  /** After the camera and weapon move, before effects and the HUD. This
+   * is the image the next trigger sees, including a single-frame flick. */
+  updateSight(rdt: number) {
+    const g = this.game, c = this.combat, cr = g.cameraRig, k = this.kind, G = this.gun;
+    if (c.stance !== 'shooter' || !G || !k) return;
+    c.weak.update();
+    const sight = this.solve(this.aimPt)[0];
+    cr.aimDist = sight.t;
+    const block = this.obstruction(sight);
+    this.aim = block ?? sight;
+    if (!g.paused && !g.player.dead) {
+      this.hoverT -= rdt;
+      if (this.aim.h) { c.target = this.aim.h; this.hoverT = 2.5; }
+      else if (this.hoverT <= 0 || !c.target?.alive) c.target = null;
+    }
 
     this.overlay.update(rdt, {
+      zone: this.aim.zone?.def.name, blocked: !!block && !block.h,
       spread: this.spreadNow(), on: this.aim.h ? (this.aim.zone ? 'weak' : 'body') : 'none',
       draw: k === 'bow' && this.drawing ? this.draw : null, full: k === 'bow' && this.draw >= 1,
       reload: this.reloading ? 1 - this.reloadT / this.reloadDur : null,
@@ -358,7 +397,8 @@ export class Shooter {
     const speed = lerp(40, G.speed, dr);
     const hit = this.solve(_p, this.spreadNow())[0];
     this.combat.muzzlePos(_m);
-    launchDir(_m, _p, speed, G.grav, G.zero, _d);
+    const cover = muzzleCover(g, _m);
+    launchDir(_m, cover?.point ?? _p, speed, G.grav, G.zero, _d);
     const mult = (o.mult ?? G.dmg * (0.3 + 0.7 * dr * dr));
     this.combat.spawnShot('arrow', _m, _d, speed, mult, {
       grav: G.grav, crit: perfect, knock: 2 + 4 * dr, heavy: full, poise: o.poise ?? (full ? 2.2 : G.poise),
@@ -381,7 +421,8 @@ export class Shooter {
     if (a !== 'bolt') st.removeItem(a, 1);
     const hit = this.solve(_p, o.spread ?? this.spreadNow())[0];
     c.muzzlePos(_m);
-    launchDir(_m, _p, G.speed, G.grav, G.zero, _d);
+    const cover = muzzleCover(g, _m);
+    launchDir(_m, cover?.point ?? _p, G.speed, G.grav, G.zero, _d);
     const mult = (o.mult ?? G.dmg) * (a === 'bolt' ? 1 : Math.max(1, A.mult));
     // Only the lead bolt in a counter burst is a guaranteed critical.
     // Give it the same plate-breaking impulse as a bow or rifle counter.
@@ -414,15 +455,9 @@ export class Shooter {
     const spread = o.spread ?? (o.rail ? 0 : this.spreadNow());
     const hits = this.solve(_p, spread, pierce, true);
     c.muzzlePos(_m);
-    // the barrel is not the eye: anything between the muzzle and the aim point takes the round instead
-    _d.copy(_p).sub(_m);
-    const len = _d.length(); _d.multiplyScalar(1 / Math.max(1e-3, len));
-    let list = hits;
-    if (len > 1.2) {
-      const block = cast(g, _m, _d, len - 0.4, { pierce: 1, precise: this.bodyTest });
-      const b = block[0];
-      if ((b.h && b.h !== hits[0].h) || (!b.h && !b.miss && b.t > 0.4)) list = [b];
-    }
+    const block = muzzleCover(g, _m) ?? rifleBlock(g, _m, hits[0], this.bodyTest);
+    const list = block ? [block] : hits;
+    _d.subVectors(list[0].point, _m).normalize();
     const end = list[list.length - 1].point;
     const big = oc || !!o.rail, col = big ? 0xffffff : st.weapon.color;
     g.fx.beam(_m, end, col, o.rail ? 0.6 : oc ? 0.5 : steady ? 0.3 : 0.2, o.rail ? 0.4 : 0.2, 0, o.rail ? 5 : oc ? 7 : 5, o.rail ? RB.BEAM : RB.TRACER);
@@ -482,7 +517,12 @@ export class Shooter {
       fire.count = this.mag; fire.mag = G.mag;
       if (this.reloading) { fire.state = 'cooldown'; fire.cd = clamp01(this.reloadT / this.reloadDur); fire.cdSec = this.reloadT; fire.label = 'Reload'; }
     }
-    if (k === 'rifle' && this.steady) fire.label = 'Steady';
+    if (k === 'rifle' && !this.reloading) {
+      // Both thumbs see the actual bolt cycle even while the scope stays steady.
+      if (this.fireCd > 0) {
+        fire.state = 'cooldown'; fire.cd = clamp01(this.fireCd / G.rof); fire.cdSec = this.fireCd;
+      } else if (this.steady) fire.label = 'Steady';
+    }
     out.push(fire, { ...fire, id: 'fire2' }, { ...fire, id: 'attack' });
     const aim: ActionSlot = { id: 'aim', icon: 'target', label: 'Aim', state: this.ads ? 'active' : 'ready', charge: this.adsK };
     out.push(aim, { ...aim, id: 'target' });

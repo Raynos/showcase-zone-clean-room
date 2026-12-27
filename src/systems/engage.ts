@@ -23,7 +23,10 @@ export class Engagement {
   private fightT = 0;
   private travelT = 0;
   /** A tap or cycle is a request to turn even if the player is moving. */
-  chooseTarget() { this.fightT = 1.7; this.travelT = 0; }
+  chooseTarget() {
+    this.manual = this.disengaged = this.game.combat.autoTargetOff = false;
+    this.fightT = 1.7; this.travelT = 0;
+  }
   private lastThreat: Hittable | null = null;
   private hold = 0;
   /** The walking line stays with the selected machine. Keep room for the
@@ -67,12 +70,36 @@ export class Engagement {
    * The player let go of the target on purpose (held the target button): drop it, and leave
    * auto-targeting off until they attack, pick a target or the fight ends.
    */
-  clearTarget() { this.game.combat.target = null; this.disengaged = true; this.manual = true; this.calmT = 0; }
+  clearTarget() {
+    const c = this.game.combat;
+    if (c.stance === 'shooter') return;
+    // A bar hold finishes between frames. Combat checks this flag before
+    // the next update of the camera and could otherwise reselect the mob.
+    c.autoTargetOff = this.disengaged = this.manual = true;
+    c.target = this.framed = this.lastThreat = null;
+    this.calmT = this.hold = this.fightT = 0;
+    this.danger = false;
+  }
 
   update(dt: number) {
     const g = this.game, c = g.combat, pl = g.player;
-    const t = c.target && c.target.alive ? c.target : null;
     const inFight = g.mobs.inCombat > 0;
+    if (c.stance === 'melee' && (c.target || inFight) && !g.paused && !pl.dead &&
+        !g.input?.uiCapture && g.input?.pressed?.('releaseTarget')) {
+      this.clearTarget();
+      g.sfx('ui_click', { vol:.7, pitch:.75 });
+    }
+    // Finish an already committed swing without turning its recovery or
+    // subsequent hits into a new request to frame the enemy.
+    if (this.manual) {
+      const input = g.input;
+      if (!inFight || c.stance === 'shooter' || input?.pressed?.('attack') ||
+          input?.pressed?.('skill1') || input?.pressed?.('skill2') || input?.pressed?.('skill3') ||
+          input?.pressed?.('overdrive')) {
+        this.manual = this.disengaged = false;
+      } else c.target = null;
+    }
+    const t = c.target && c.target.alive ? c.target : null;
     // what the player would be running from: the target, else the nearest robot that is after them
     let threat: Hittable | null = t;
     if (!threat && inFight) {
@@ -83,7 +110,7 @@ export class Engagement {
         if (d < bd) { bd = d; threat = m; }
       }
     }
-    const attacking = c.busy || c.aiming;
+    const attacking = !this.manual && (c.busy || c.aiming);
     this.fightT = attacking ? 1.2 : Math.max(0,this.fightT-dt);
     const pack = !!(threat as Partial<Mob> | null)?.camp;
     const held = g.input?.holdingMove || pl.moveHeading != null;

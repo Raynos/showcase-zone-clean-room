@@ -276,7 +276,7 @@ test('Rock bends hold off-centre walkers and jumping approaches on both edges',(
 
 test('walk up from both Rock shelves in under 20 seconds without jumping',()=>{
   const s=waRock.stations;
-  for(const [start,via,i] of [
+  for (const dt of [1/30,1/60,1/120]) for(const [start,via,i] of [
     [[-165.3,-211.5],[-165.52,-209.6],34],
     [[-168.3,-197],[-168.32,-198.5],47],
   ]){
@@ -284,9 +284,9 @@ test('walk up from both Rock shelves in under 20 seconds without jumping',()=>{
     put(...start);
     const centre=(a.x+b.x)/2, z=(a.z+b.z)/2;
     const x=centre+Math.sign(a.tz)*2.25;
-    assert.ok(go(...via,4,.4)<.5);
-    assert.ok(go(x,z,10,.45)<.5);
-    assert.ok(go(centre,z,5,.4)<.5);
+    assert.ok(go(...via,4,.4,dt)<.5);
+    assert.ok(go(x,z,10,.45,dt)<.5);
+    assert.ok(go(centre,z,5,.4,dt)<.5);
     assert.ok(Math.abs(p.pos.y-(a.h+b.h)/2)<.55);
   }
 });

@@ -4,7 +4,7 @@
 .xh.on.show { display: block; }
 
 .xh-c { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --gap: 6px; --tk: 9px; --col: #fff; --edge: rgba(8, 12, 18, .8); }
-.xh-c .t { position: absolute; background: var(--col); box-shadow: 0 0 0 1px var(--edge); border-radius: 1px; transition: background .08s, transform .06s linear; }
+.xh-c .t { position: absolute; background: var(--col); box-shadow: 0 0 0 1px var(--edge); border-radius: 1px; }
 .xh-c .t.u, .xh-c .t.d { width: 2px; height: var(--tk); left: -1px; }
 .xh-c .t.l, .xh-c .t.r { height: 2px; width: var(--tk); top: -1px; }
 .xh-c .t.u { top: 0; transform: translateY(calc(-1 * var(--gap) - var(--tk))); }
@@ -12,13 +12,18 @@
 .xh-c .t.l { left: 0; transform: translateX(calc(-1 * var(--gap) - var(--tk))); }
 .xh-c .t.r { left: 0; transform: translateX(var(--gap)); }
 .xh-c .dot { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--col); box-shadow: 0 0 0 1px var(--edge); }
-/* on a robot the crosshair warms; on a weak point it goes gold and the dot grows */
+/* Keep the centre clear enough to pick out two neighbouring parts. */
 .xh-c.body { --col: #ffb4a0; }
-.xh-c.weak { --col: var(--gold, #ffd23a); }
-.xh-c.weak .dot { transform: scale(1.5); }
+.xh-c.weak { --col: #ffe095; }
+.xh-c.weak .dot { transform: rotate(45deg) scale(1.16); border-radius: 1px; }
+.xh-c.blocked { --col: #ffa28a; }
+.xh-c.blocked .dot { transform: rotate(45deg); height: 14px; top: -7px; width: 3px; left: -1.5px; border-radius: 1px; }
+/* Clear the rising damage numbers and the next part directly below. */
+.xh-part { position: absolute; left: 32px; top: 27px; padding: 2px 6px; background: rgba(16,20,19,.84); color: var(--col); border-radius: 3px; font: 800 11px/1.15 var(--font); letter-spacing: .09em; }
+.xh-part:empty { display: none; }
 .xh-c.ads { --tk: 7px; }
 .xh-c.steady .dot { box-shadow: 0 0 0 1px var(--edge), 0 0 8px 2px rgba(255, 255, 255, .7); }
-.xh-c.full .t { background: #fff; box-shadow: 0 0 0 1px var(--edge), 0 0 6px rgba(255, 220, 140, .9); }
+.xh-c.full .t { box-shadow: 0 0 0 1px var(--edge), 0 0 6px rgba(255, 220, 140, .9); }
 
 /* bow draw and reload: a ring round the crosshair */
 .xh-c .ring { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; opacity: 0; transform: rotate(-90deg); transition: opacity .1s; }
@@ -30,11 +35,11 @@
 .xh-c .ring.rl .val { stroke: var(--cyan, #7ff0ff); }
 
 /* the magazine, under the crosshair */
-.xh-c .amm { position: absolute; left: 0; top: 34px; transform: translateX(-50%); white-space: nowrap; opacity: 0; font-weight: 800; font-size: 13px; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 0 #000, 0 0 4px #000; transition: opacity .15s; }
-.xh-c .amm.vis { opacity: .82; }
+.xh-c .amm { position: absolute; left: 0; top: max(32px, calc(var(--gap) + 14px)); transform: translateX(-50%); white-space: nowrap; opacity: 0; font-weight: 800; font-size: 13px; letter-spacing: .04em; color: #fff; text-shadow: 0 1px 0 #000, 0 0 4px #000; transition: opacity .15s; }
+.xh-c .amm.vis { opacity: .9; }
 .xh-c .amm small { font-size: 10px; opacity: .65; margin-left: 1px; }
 .xh-c.low .amm b { color: #ff6a4a; }
-.xh-c.scoped .amm { top: 46px; }
+.xh-c.scoped .amm { top: max(46px, calc(var(--gap) + 10px)); }
 
 /* hit markers: an X round the crosshair */
 .xh-c .hm { position: absolute; left: 0; top: 0; opacity: 0; --hc: #fff; --hs: 1; }
@@ -61,7 +66,8 @@
 .xh-scope i { position: absolute; background: rgba(10, 14, 20, .85); }
 .xh-scope .h { left: 50%; top: 50%; width: min(84vw, 84vh); height: 1.5px; transform: translate(-50%, -50%); background: linear-gradient(90deg, rgba(10,14,20,.9) 0 40%, transparent 40% 60%, rgba(10,14,20,.9) 60% 100%); }
 .xh-scope .v { left: 50%; top: 50%; height: min(84vw, 84vh); width: 1.5px; transform: translate(-50%, -50%); background: linear-gradient(180deg, rgba(10,14,20,.9) 0 40%, transparent 40% 60%, rgba(10,14,20,.9) 60% 100%); }
-.xh-c.scoped .t { opacity: 0; }
+.xh-c.scoped { --tk: 4px; }
+.xh-c.scoped .t { opacity: .9; }
 
 /* damage numbers in the shooter stance: weak points gold and larger, kills red */
 .dmg.weak { font-size: 26px; color: var(--gold, #ffd23a); text-shadow: 0 2px 0 #6a3a00, 0 0 10px #ff9a1a; }
