@@ -36,6 +36,21 @@ The controller reads the live world and supplies movement, action and menu input
 
 Use `PLAYTHROUGH_CDP` to point the runner at its own test browser. For an interrupted unfinished run, keep the same browser session, game address, output directory and route options, replacing `--from fresh` with `--from resume --rejoin`. A conflicting run ID or changed production module stops the rejoin. The archive retains current and legacy game slots separately and can recover missing slots from the last matching copy.
 
+## Interrupt a fresh Safari route
+
+Use an unused local port and archive name with the dedicated `cratefall-17-pro` Simulator booted. This is the scripted main-quest route with normal XP in Safari at Medium. It can run for several hours. Keep the simulated browser active. The runner checks the production inventory before it opens the game, refuses a pre-existing character and never restores progress from an archive.
+
+```sh
+caffeinate -i node tools/v4/ios-journey.mjs "$build/site" 6556 safari-main
+node --import tsx tools/bot/verify-route.mts shots/playthrough/safari-main
+```
+
+The document includes the normal playthrough controller at one exact address. The game module and assets stay unchanged. The diagnostic worker has an inventory for that instrumented document. The controller reads game state, uses game actions, and may navigate menus more efficiently than a new player.
+
+Check `progress.ndjson` alongside the route verifier. After paid hand-ins 1, 4 and 8, the runner waits for a saved matching chapter and a return to play before reloading. For each, inspect `states/interruption-NN.json`. It compares the sampled progress, the character read from storage before startup, and the character at the next title. A save on leaving the page can be newer than the sample. Lost jobs, a lower level or a changed wallet at startup need investigation. A title tagged `unplanned`, a missing receipt or a nonempty `issues` list cannot support an uninterrupted save history. The verifier checks the final route separately.
+
+The [native input and endurance runs](SIMULATOR.md) exercise a different question. A scripted journey does not establish gesture quality, independent discovery or P7's five screen-only finishes.
+
 ## Read the evidence
 
 - `build.json` records the production module, profile URL, viewport and quality. `bot-source.js` records the injected controller.

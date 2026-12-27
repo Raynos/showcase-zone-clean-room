@@ -44,6 +44,25 @@ For the interactive check, work the brake at (61.55, 113.3). The desktop run lef
 
 The HUD now samples viewport dimensions once at frame start. Hidden actor groups skip skeletal matrix updates in both the reflection and main cameras. A development replay checked 30 paired images across town, the Vault and the Titan. All matched. The median active-world matrix update fell from 0.45 ms to 0.13 ms in that sample. The rigid-only physics path runs Rapier’s pipeline directly and falls back to the normal world step when soft bodies exist. Its 240-step comparison included contacts, a moving platform, queries and reused handles. Keep `tests/rigid-step.test.ts` in the upgrade checks for Rapier.
 
+### R8 frame pacing
+
+Commit `9e8e4e0` used the [same four cells and method as R7](#fixed-resolution-performance). Each cell had 36 checkpoints and 1,260 sampled play frames outside the opening check. Every instrumented control passed. Medium stayed at 603 × 1311 portrait and 1311 × 603 landscape through all 144 checks. Every measured frame fit 280 calls and 900,000 triangles.
+
+| View | CPU | Play p50 / p95 / p99, ms | Worst play gap, ms | Gaps over 100 ms, play / whole route | Peak draws / triangles |
+|---|---:|---:|---:|---:|---:|
+| Portrait | 1× | 16.7 / 19.0 / 23.7 | 118.8 | 1 / 5 | 164 / 824,725 |
+| Landscape | 1× | 16.4 / 23.8 / 24.5 | 34.9 | 0 / 3 | 203 / 825,673 |
+| Portrait | 4× slowdown | 22.2 / 43.3 / 62.9 | 144.9 | 2 / 17 | 162 / 825,259 |
+| Landscape | 4× slowdown | 24.7 / 46.2 / 55.5 | 139.8 | 1 / 22 | 204 / 825,411 |
+
+**The 16.7 ms target is still open.** Against R7, the instrumented 4× p95 dropped by 3.0 ms portrait and 12.7 ms landscape. At 1× landscape it rose by 5.4 ms. With detailed profiling disabled the 4× repeat measured 39.9 ms portrait and 44.5 ms landscape, down from 41.7 and 52.0. That repeat's three long play gaps were in the square. The instrumented 4× square samples included three callbacks over 100 ms, each spending 88–95 ms in texture uploads. These were single runs on a shared Mac.
+
+On the repeat, Titan phase p95 ranged from 22.2 to 34.5 ms. The highest reported JavaScript heap for sampled Titan play was 399.98 MB. This excludes other process and graphics memory. Local runs `run-OuBrxE` and `run-KcW0DA` have identical build inventories with SHA-256 `4d10d3003ac0913026a65b33a33ac965ac9ca1599525b3fdeeb1a32fa8954533`.
+
+### Input and interruptions
+
+Both [30-minute Simulator runs](SIMULATOR.md#r8-endurance-and-recovery--27-december-2026) finished on one document per mode. All 120 two-finger attacks released correctly. Both recovered from Home. Both also had long frames and a scale drop. The slowest installed frame interval lasted 1.428 seconds. A separate, intentional loss of the graphics context restored the same character after one reload.
+
 ### The 4K scene book
 
 The [progress gallery](https://cratefall-v4-last-shift.raynos.chatgpt.site) uses the 25 desktop compositions in the V3 scene book. Each run loads a fresh document on a disposable loopback preview. The Ultra target is 3840 × 2400, with adaptive resolution off. A seeded clock and staged encounters fix the moment. The normal captures keep game overlays and cinematic framing. The 22 scenery views hide overlays and remove the cinematic bars on the final pass. The title, Pack and controls only have a normal view. The site serves full-size WebP copies. The original PNGs and camera records stay local.

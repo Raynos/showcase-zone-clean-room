@@ -1165,10 +1165,22 @@ test('combat in the built world', async t => {
           c.resetForTest();s.giveWeapon(weapon);s.equip(weapon,s.d.active);c.setHolster(false);
           tick();c.perfectT=0;
           c.evaded(m);assert.equal(c.skiddingRam,m);
+          const triggers=()=>c.actionBar().filter((a:any)=>['fire','attack','fire2'].includes(a.id));
+          const crosshair=c.shooter.aim;
+          assert.equal(c.counterFraction,1);
+          c.shooter.aim=null;
+          assert.ok(!triggers().some((a:any)=>a.label==='Counter'),'face the ram first');
+          c.shooter.aim={h:m};
+          assert.equal(triggers().length,3);
+          assert.ok(triggers().every((a:any)=>a.label==='Counter' && a.state==='active' && a.charge===1));
+          c.shooter.aim=crosshair;
           for(let j=0;j<36;j++)tick();
           assert.ok(c.canAnswer(m),'a turn and a fresh sight picture fit inside the counter');
+          assert.ok(c.counterFraction>0 && c.counterFraction<1,'ranged cue drains through the turn');
           shots.length=0;
-          i.press('attack');i.release('attack');tick();
+          const trigger=weapon==='trainer_bow'?'fire2':'attack';
+          i.press(trigger);i.release(trigger);tick();
+          assert.ok(!triggers().some((a:any)=>a.label==='Counter'),'one press spends both cues');
           for(let j=0;j<9;j++)tick();
           assert.equal(c.skiddingRam,null);
           const first=shots.find(o=>o.crit);
@@ -1532,6 +1544,72 @@ test('combat in the built world', async t => {
         p.teleport(home.x,home.y,home.z,yaw);g.physics.step(dt);
       }
     });
+    await t.test('a neutral roll stays manual unless there is room to dodge the imminent forks', () => {
+      const {player:p,combat:c,input:i,cameraRig:r,ground}=g;
+      const def=new Mobs(g).elites.find(e=>e.def.id==='big_pallet')!.def;
+      ai.clear();
+      const truck=ai.spawn('pallet',{...def,elite:def,aggro:true,noLoot:true});
+      truck.atk=truck.attacks.find((a:any)=>a.id==='ram');
+      truck.locked=true;truck.lockYaw=-Math.PI/2;truck.state='windup';
+      const floor=ground.ground;
+      const baseline=(z=165)=>{
+        c.resetForTest();i.discardActions();i.endFrame();i.moveX=i.moveY=0;
+        p.teleport(97,g.terrain.h(97,z)+.05,z,Math.PI/2);
+        p.controllable=p.grounded=true;p.rolling=p.dead=false;p.downT=-1;p.rollCd=p.stunT=0;
+        r.snap(-Math.PI/2,.2);r.setStick(0,0);
+      };
+      try {
+        baseline();
+        assert.ok(truck.forkArrival>.4);
+        assert.equal(c.forkExit(new Vector3(0,0,1)),null,'no turn at the first warning');
+        truck.state='active';truck.startPos.copy(truck.pos);truck.pos.x=101;
+        const right=new Vector3(0,0,1);
+        assert.ok(truck.forkArrival<=.4 && truck.forkArrival!==null);
+        assert.ok(c.forkExit(right)?.z>.99);
+        baseline(164.5);
+        assert.ok(c.forkExit(right)?.z<-.99,'take the nearer edge');
+        baseline();
+        ground.ground=function(x:number,y:number,z:number){return z>166?null:floor.call(this,x,y,z);};
+        assert.ok(c.forkExit(right)?.z<-.99,'a missing floor on the right selects the left');
+        ground.ground=()=>null;
+        assert.equal(c.forkExit(right),null,'no automatic side into a drop');
+        ground.ground=floor;
+        baseline(160);
+        assert.equal(c.forkExit(right),null,'outside the lane');
+        baseline();
+        i.moveY=-1;i.press('dodge');c.update(dt,dt);
+        assert.ok(p.rolling && p.rollDir.x<-.99,'a held back direction wins over the side exit');
+      } finally {
+        ground.ground=floor;ai.clear();p.rolling=false;p.invuln=p.rollCd=0;
+        c.resetForTest();i.moveY=0;i.release('dodge');i.endFrame();
+      }
+    });
+    await t.test('an explicit ranged turn meets the moving target once, retaining movement and yielding to look', () => {
+      const r=g.cameraRig, origin=new Vector3(97,1,165), to=new Vector3(100,1.25,165);
+      const opts={lookX:0,lookY:0,zoom:0,speed:6,moveHeading:Math.PI/2,latch:true};
+      const reset=()=>{r.snap(-Math.PI/2,.15);r.setStick(0,1);};
+      r.setStance('shooter');
+      try {
+        for (const hz of [30,60,120]){
+          reset();origin.z=165;to.x=100;
+          r.recenter(origin,0,to,false,()=>to);
+          for(let n=1;n<=hz;n++){
+            origin.z=Math.min(169,165+26*n/hz);to.x=Math.max(99,100-7*n/hz);
+            r.update(1/hz,origin,opts);
+          }
+          assert.ok(Math.abs(r.yaw-Math.atan2(-2,4))<.01,'both Rook and the forklift have moved');
+          assert.ok(Math.abs(r.moveYaw+Math.PI/2)<.001);
+          assert.equal(r.recovery,null);
+          const end=r.yaw;to.z=171;r.update(dt,origin,opts);
+          assert.equal(r.yaw,end,'no tracking after the turn');to.z=165;
+        }
+        reset();r.recenter(origin,0,to,false,()=>to);r.update(dt,origin,{...opts,lookX:.4});
+        assert.equal(r.recovery,null);
+        assert.ok(Math.abs(r.yaw+Math.PI/2-.4)<.001,'manual look wins on the first frame');
+        reset();r.recenter(origin,0,to,false,()=>null);r.update(dt,origin,opts);
+        assert.equal(r.recovery,null,'losing the counter releases the target');
+      } finally {r.setStance('melee');r.setStick(0,0);r.snap(0);}
+    });
     await t.test('the shoulder markers leave room for a full roll either way on Big Pallet’s approach', () => {
       const {player:p,combat:c,input:i,cameraRig:r,physics:w}=g;
       ai.clear();
@@ -1561,7 +1639,7 @@ test('combat in the built world', async t => {
       s.god=false;s.d.level=5;s.d.active=0;s.giveWeapon('shop_blade');s.equip('shop_blade',0);
       s.d.settings.view='third';c.setHolster(false);
       try {
-        for(const id of ['charge','ram'])for(const response of ['still','late','prompt','deliberate']){
+        for(const id of ['charge','ram'])for(const response of ['still','late','prompt','deliberate','tap','left']){
           const sidestep=response!=='still';
           ai.clear();c.resetForTest();c.target=c.chosen=null;c.graceT=g.slowT=g.stopT=0;
           i.discardActions();i.moveX=i.moveY=0;i.endFrame();
@@ -1584,11 +1662,20 @@ test('combat in the built world', async t => {
               m.pos.x-p.pos.x < m.radius+1.2+(response==='late' ? .195 : .36)*lane.length/lane.active;
             if(twist) {
               assert.equal(readMech(g,m).answer,'Roll sideways now');
-              i.moveX=1;i.press('dodge');rolled=true;
+              i.moveX=response==='tap'?0:response==='left'?-1:1;i.press('dodge');rolled=true;
             }
             const reply=c.canAnswer(m);
             if(reply){
-              assert.equal(readMech(g,m).word,'Skidding');
+              const cue=readMech(g,m);
+              assert.equal(cue.word,'Skidding');
+              const strike=c.actionBar().find((a:any)=>a.id==='attack');
+              assert.equal(strike.label,'Counter');
+              assert.equal(strike.charge,cue.frac,'one clock at the target and the button');
+              assert.ok(cue.frac>0 && cue.frac<=1);
+              if (!ready && (response==='tap' || response==='left')){
+                const side=response==='tap'?1:-1;
+                assert.ok((p.pos.z-165)*side>3,'tap takes the open side and left always rolls left');
+              }
               if (!ready && response==='late') assert.ok(m.pos.distanceTo(p.pos)<5.4,'forks stop within the return stroke');
               ready+=dt;
               if(response!=='deliberate' || ready>=.77){i.press('attack');answered=true;}

@@ -80,9 +80,13 @@ context seat in a fight with a pop and a gold pulse; out of a fight a
 full meter waits on the arc. On a desktop it is a hotbar slot once it is
 unlocked, with the meter as its fill.
 
-**Heavy attack, counter, draw.** On the primary, as before: tap, hold,
-drag to steer. A counter window lights the primary and writes "Counter"
-over it; that is the only word a button ever shows.
+**Heavy attack, counter, draw.** Tap or hold the primary and drag to
+steer. A perfect dodge lights the primary and puts a steady Counter
+caption inside the touch button. The mint ring drains with the real
+counter window. The second trigger shows the same ring while aiming.
+Desktop shows Counter · LMB above the hotbar. If Big Pallet has left the
+reticle, the Turn or Aim instruction takes precedence until the shot
+lines up.
 
 **Target lock.** No button. Combat already targets automatically in a
 fight and a tap on a robot picks it. The frame at the top is the control:

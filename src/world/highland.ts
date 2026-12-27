@@ -10,7 +10,7 @@ import { roadDist, TOWN } from './layout';
 import { Rng, smooth, vnoise } from '../core/util';
 
 /** Crossed botanical cards at the fountain's damp edge and in islands of field grass. */
-function meadow(game:Game, load:THREE.TextureLoader) {
+function meadow(game:Game, load:PaintLoader) {
   const atlas=load.load('tex/highland-herbs.webp');
   atlas.colorSpace=THREE.SRGBColorSpace;
   atlas.anisotropy=4;

@@ -2,20 +2,88 @@ import * as THREE from 'three';
 
 const waiting: Array<() => Promise<void>> = [];
 let started = false;
+type Paint = HTMLImageElement | ImageBitmap;
 
-function replaceImage(texture: THREE.Texture, image: HTMLImageElement) {
+// WebKit changed RGB under partial alpha on 18/19 cast and model maps,
+// even with premultiplyAlpha: none. That channel stores exposed metal.
+// Only take the fast path on the engine verified against all 33 maps.
+function bitmapPaintAvailable() {
+  return typeof window !== 'undefined' && typeof fetch === 'function' && 'chrome' in window &&
+    navigator.vendor === 'Google Inc.' && typeof createImageBitmap === 'function';
+}
+
+function replaceImage(texture: THREE.Texture, image: Paint) {
   if (texture.image) texture.dispose();
   texture.image = image;
   texture.needsUpdate = true;
 }
 
-function queueDetail(texture: THREE.Texture, images: THREE.ImageLoader, url: string) {
-  const refine = async () => {
-    try { replaceImage(texture, await images.loadAsync(url)); }
-    catch { /* Keep the first paint when the connection is interrupted. */ }
+// Keep the element for clones, a second renderer or a context restoration.
+// The bitmap is large. Release it on first upload, or on disposal if unused.
+function firstUpload(texture: THREE.Texture, bitmap: ImageBitmap, original: HTMLImageElement) {
+  const next = texture.onUpdate;
+  const release = () => {
+    clearTimeout(expire);
+    texture.removeEventListener('dispose', release);
+    if (texture.onUpdate === uploaded) texture.onUpdate = next;
+    if (texture.image === bitmap) texture.image = original;
+    bitmap.close();
   };
-  if (started) void refine();
-  else waiting.push(refine);
+  const uploaded = (t: THREE.Texture) => { release(); next?.call(texture, t); };
+  // A player may never draw the other weapons or enter a boss room. Let
+  // the browser manage those images again after the first trip into town.
+  const expire = setTimeout(release, 12000);
+  replaceImage(texture, bitmap);
+  texture.onUpdate = uploaded;
+  texture.addEventListener('dispose', release);
+}
+
+async function loadDetail(images: THREE.ImageLoader, url: string, flipY: boolean, fast: boolean) {
+  const plain = async () => ({ original: await images.loadAsync(url), bitmap: null });
+  if (!fast || !bitmapPaintAvailable() || images.path) return plain();
+
+  const response = await fetch(images.manager.resolveURL(url)).catch(() => null);
+  if (!response) return plain(); // Some hosts permit images but block fetch.
+  if (!response.ok) throw new Error('Could not load ' + url + ' (' + response.status + ')');
+  const data = await response.blob();
+  const local = URL.createObjectURL(data);
+  try {
+    const original = await images.loadAsync(local).catch(() => null);
+    if (!original) return plain();
+    // Decode the response itself. Passing the loaded element to
+    // createImageBitmap still decodes the WebP on the main thread.
+    let bitmap: ImageBitmap | null = null;
+    try {
+      bitmap = await createImageBitmap(data, {
+        colorSpaceConversion: 'none', premultiplyAlpha: 'none', imageOrientation: flipY ? 'flipY' : 'none'
+      });
+    } catch { /* The element can still supply full detail. */ }
+    return { original, bitmap };
+  } finally { URL.revokeObjectURL(local); }
+}
+
+function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: string) {
+  const preview = texture.image;
+  let retired = false;
+  const stop = () => { retired = true; };
+  texture.addEventListener('dispose', stop);
+  return async () => {
+    const flipY = texture.flipY;
+    try {
+      if (retired || texture.image !== preview) return;
+      const { original, bitmap } = await loadDetail(images, url, flipY, !texture.premultiplyAlpha);
+      if (retired || texture.image !== preview) { bitmap?.close(); return; }
+      if (bitmap && texture.flipY === flipY && !texture.premultiplyAlpha) firstUpload(texture, bitmap, original);
+      else { bitmap?.close(); replaceImage(texture, original); }
+    } finally { texture.removeEventListener('dispose', stop); }
+  };
+}
+
+function queueDetail(texture: THREE.Texture, images: THREE.ImageLoader, url: string) {
+  const job = detailJob(texture, images, url);
+  const run = () => job().catch(() => { /* Leave the preview on an interrupted download. */ });
+  if (started) void run();
+  else waiting.push(run);
 }
 
 /** Scans carry the first mip in the GLB so their UVs, stone colour and footing
@@ -31,21 +99,34 @@ export function refineScan(material: THREE.MeshStandardMaterial, modelUrl: strin
 }
 
 /** Share the texture object so every skin, material and instance sees its full paint arrive. */
-export class PaintLoader extends THREE.TextureLoader {
-  override load(url: string, onLoad?: (texture: THREE.Texture<HTMLImageElement>) => void, onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): THREE.Texture<HTMLImageElement> {
-    if (started) return super.load(url, onLoad, onProgress, onError);
-    const preview = url.replace(/\/([^/]+)$/, '/preview/$1');
-    const texture = new THREE.Texture<HTMLImageElement>();
-    const images = new THREE.ImageLoader(this.manager);
-    images.load(preview, image => {
+export class PaintLoader extends THREE.Loader<THREE.Texture<Paint>> {
+  override load(url: string, onLoad?: (texture: THREE.Texture<Paint>) => void, onProgress?: (event: ProgressEvent) => void, onError?: (error: unknown) => void): THREE.Texture<Paint> {
+    const texture = new THREE.Texture<Paint>();
+    const images = new THREE.ImageLoader(this.manager).setPath(this.path).setCrossOrigin(this.crossOrigin);
+    const full = () => images.load(url, image => {
       replaceImage(texture, image);
-      queueDetail(texture, images, url);
       onLoad?.(texture);
-    }, onProgress, () => {
-      images.load(url, image => { replaceImage(texture, image); onLoad?.(texture); }, onProgress, onError);
-    });
+    }, onProgress, onError);
+    if (started) full();
+    else {
+      const preview = url.replace(/\/([^/]+)$/, '/preview/$1');
+      images.load(preview, image => {
+        replaceImage(texture, image);
+        queueDetail(texture, images, url);
+        onLoad?.(texture);
+      }, onProgress, full);
+    }
     return texture;
   }
+}
+
+/** Models requested after the first frame skip the preview. */
+export async function loadModelPaint(url: string, late: boolean): Promise<THREE.Texture> {
+  if (!late && !started) return new PaintLoader().loadAsync(url);
+  const texture = new THREE.Texture();
+  texture.flipY = false;
+  await detailJob(texture, new THREE.ImageLoader(), url)();
+  return texture;
 }
 
 /** Three simultaneous decodes leave bandwidth and frame time for play and interior travel. */

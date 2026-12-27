@@ -42,8 +42,16 @@ Touch is the primary input; every action also has a key.
 - **Weapon identity.** Sword: balanced arcs, best sweep. Spear: fast pokes,
   long reach, slow recovery, best breaker. Bow: charged shots, weak points.
   Crossbow: bursts and status bolts. Rifle: slow, piercing, charged.
-- **Counter.** A perfect dodge already slows time. An attack press within
-  0.6 s of it is a counter: guaranteed critical, large stagger damage.
+- **Counter.** A perfect dodge slows time. Tap the primary attack or either
+  available trigger within 0.6 real seconds for a critical counter with
+  heavy stagger. Quickdraw extends the base window by half.
+- **Big Pallet.** During the final 0.4 s of a marked charge, a Roll with
+  no steering tries the nearer clear side. A direction always overrides it.
+  The roll checks for ground and obstructions on both sides before choosing.
+  A perfect dodge adds 0.42 s to counter in melee or 1 s at range. With a
+  ranged weapon, press N or tap Turn to face the skidding machine. That
+  single turn accounts for both fighters moving. Dragging stops the turn,
+  and shooting still uses the actual crosshair.
 - **Swap strike.** Swap during an attack's recovery, or within 0.4 s of a
   hit landing, and the incoming weapon enters with its own fast attack.
   Six-second cooldown on the strike, none on plain swapping.
@@ -130,7 +138,8 @@ Overdrive slot is `ready` with `charge` as the meter (it fires at 1) and
 `active` while the ultimate runs; the swap slot is `active` while a swap
 would strike; the attack slot carries `charge` while a heavy, draw or aim
 is held (label "Charge", then "Full"), and is `active` with label "Counter"
-during the counter window. A skill in use is `active` and sends its
+with `charge` counting down from 1 while the counter is available.
+The fire slots use the same clock. A skill in use is `active` and sends its
 cooldown only once it is over. The mount slot is left to `hud.setAct`.
 
 The same feed calls `hud.setTargetState` when the target or its values

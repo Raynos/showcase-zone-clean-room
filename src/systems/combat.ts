@@ -79,7 +79,7 @@ export interface ActionSlot {
     | 'fire' | 'fire2' | 'aim' | 'reload' | 'holster' | 'grapple';
   icon: string; label: string;
   state: 'ready' | 'cooldown' | 'noenergy' | 'locked' | 'hidden' | 'active';
-  /** cd: 0..1 of the cooldown left. charge: 0..1 of a held attack or the Overdrive meter. count: kits, rounds in the magazine. */
+  /** cd: 0..1 of the cooldown left. charge: held attack, Overdrive or fraction of the counter window left. count: kits, rounds in the magazine. */
   cd?: number; charge?: number; count?: number;
   /** shooter stance: the magazine's size, beside `count` on `fire` and `reload` */
   mag?: number;
@@ -181,7 +181,7 @@ export class Combat {
   private autoT = 0;
   sinceHurt = 99; private regenT = 0;
   /** seconds since the player last landed a hit; the swap-strike cooldown; the counter window left (real time) */
-  private sinceHit = 9; private swapCd = 0; private counterT = 0;
+  private sinceHit = 9; private swapCd = 0; private counterT = 0; private counterSpan = COUNTER_WINDOW;
   /** Overdrive, 0..100: shared across weapons, spent whole on the weapon's ultimate */
   od = 0;
   /** Fraction left on the recovery bar, using the same steps as respawn. */
@@ -574,6 +574,36 @@ export class Combat {
       g.hud.toast('Overdrive ready', 'good', ULTIMATES[this.kind as SkillKind]?.name);
     }
   }
+  /** A directionless Roll during the forklift cue means step out of
+   * the marked lane. Never override steering or choose a blind drop.
+   * Try the nearer side first, breaking a tie toward screen right. */
+  private forkExit(right: THREE.Vector3): THREE.Vector3 | null {
+    const g = this.game, p = g.player.pos;
+    let truck: Mob | null = null, eta = .4;
+    for (const m of g.mobs.list) {
+      if (!m.alive || !m.aggro || m.mech?.kind !== 'ram' || Math.abs(p.y - m.pos.y) >= 2.2) continue;
+      const t = m.forkArrival;
+      if (t !== null && t <= eta) { truck = m; eta = t; }
+    }
+    if (!truck) return null;
+    const dx = Math.cos(truck.forkYaw), dz = -Math.sin(truck.forkYaw);
+    const side = (p.x - truck.pos.x) * dx + (p.z - truck.pos.z) * dz;
+    const first = Math.abs(side) > .15 ? Math.sign(side) : (right.x * dx + right.z * dz < 0 ? -1 : 1);
+    // A full roll travels about 6.5 m. Include its first step out.
+    for (const sign of [first, -first]) {
+      let y = p.y;
+      for (let step = 1; step <= 14; step++) {
+        const x = p.x + sign * dx * step * .5, z = p.z + sign * dz * step * .5;
+        const hit = g.ground.ground(x, y, z);
+        if (!hit || hit.ny < .75 || Math.abs(hit.drop) > .32) break;
+        y -= hit.drop;
+        if (g.ground.overlaps(x, y, z)) break;
+        if (step === 14) return _d.set(dx * sign, 0, dz * sign);
+      }
+    }
+    return null;
+  }
+
   /** The first 240 ms of a roll can carry the player right out of a
    * marked hit. Test the take-off point against that same hit volume. */
   get dodgeFrom() {
@@ -586,6 +616,9 @@ export class Combat {
     const p=this.game.player;
     return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT*.52 < .42 && this.perfectT<=0 ? this.rollFrom : null;
   }
+  /** Remaining fraction of the actual real-time window, including any
+   * Quickdraw or forklift extension. The HUD must not start its own clock. */
+  get counterFraction() { return this.counterT / this.counterSpan; }
   canAnswer(m: Mob) { return this.counterSource === m && this.counterT > 0; }
   /** Only a successful roll against the moving forks earns this turn.
    * Keep the original machine even if the reticle drifted onto a bystander. */
@@ -598,7 +631,7 @@ export class Combat {
    * and the plate break. Keep the space over the rolling hero clear. */
   private get ramReply() {
     const m=this.counterSource;
-    return m && m===this.target && m.mech?.kind==='ram' && m.atk?.type==='charge';
+    return m && (m===this.target || m===this.game.bossMob) && m.mech?.kind==='ram' && m.atk?.type==='charge';
   }
   evaded(source?: Mob | null) {
     const g = this.game;
@@ -611,6 +644,7 @@ export class Combat {
     // is time to recognise the brake and switch from Roll to Attack.
     // A ranged player also needs a turn and a fresh sight picture.
     if (source?.mech?.kind === 'ram' && source.atk?.type === 'charge') this.counterT += this.stance === 'shooter' ? 1 : .42;
+    this.counterSpan = this.counterT;
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
     if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss');
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 12);
@@ -947,7 +981,9 @@ export class Combat {
       const wasDown = pl.down;
       g.cameraRig.forward(_v); _v2.set(-_v.z, 0, _v.x);
       const mx = _v2.x * inp.moveX + _v.x * inp.moveY, mz = _v2.z * inp.moveX + _v.z * inp.moveY;
-      if (pl.startRoll(mx, mz)) {
+      const side = !mx && !mz && !wasDown && pl.grounded && !pl.rolling && pl.rollCd <= 0
+        ? this.forkExit(_v2) : null;
+      if (pl.startRoll(side?.x ?? mx, side?.z ?? mz)) {
         this.rollFrom.copy(pl.pos);
         this.trackedRoll = true;
         this.buf = null;
@@ -2092,9 +2128,25 @@ export class Combat {
     if (this.charging) { atk.charge = clamp01(this.chargeT / CHARGE_LV[1]); atk.label = this.charging===SPEAR.sweep && st.weapon.id==='rebar_pike' ? 'Hook' : this.chargeLv === 2 ? 'Full' : 'Charge'; }
     else if (this.drawing) atk.charge = this.draw;
     else if (this.aiming) atk.charge = clamp01(this.draw * RIFLE.steady / RIFLE.full);
-    else if (this.counterT > 0) { atk.state = 'active'; atk.label = 'Counter'; }
     if (k === 'crossbow') { atk.count = this.mag; if (this.reloadT > 0) { atk.state = 'cooldown'; atk.cd = clamp01(this.reloadT / XBOW.reload); } }
     out.push(atk);
+    }
+    // A counter fires immediately on either trigger. It spends no ammo
+    // even when the magazine is empty. Retain
+    // the separate reload slot. If a ram passed the reticle, teach the
+    // turn first so the button never asks for a shot into empty space.
+    if (this.counterT > 0 && !this.skill && this.enabled && pl.controllable && !pl.dead &&
+        !pl.down && pl.stunT <= 0 && (!pl.mode || pl.mode.canAttack) && !(this.holstered && k !== 'sword' && k !== 'spear')) {
+      const ram = this.skiddingRam;
+      if (!shoot || !ram || this.shooter.aim?.h === ram) {
+        for (const slot of out) {
+          if (slot.id !== 'attack' && slot.id !== 'fire' && slot.id !== 'fire2') continue;
+          slot.state = 'active';
+          slot.label = 'Counter';
+          slot.charge = this.counterFraction;
+          slot.cd = slot.cdSec = undefined;
+        }
+      }
     }
     const dodge: ActionSlot = { id: 'dodge', icon: 'dodge', label: 'Dodge', state: pl.rollCd > 0 ? 'cooldown' : 'ready' };
     if (pl.rollCd > 0) dodge.cd = clamp01(pl.rollCd / 0.75);

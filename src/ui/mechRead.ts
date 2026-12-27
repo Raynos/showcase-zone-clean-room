@@ -132,14 +132,17 @@ export function readMech(g: Game, m: Mob): MechRead | null {
       if (m.broken) return say('weak', 'Plate broken', 'target', NOW);
       if (m.atk?.type === 'charge') {
         if (g.combat.canAnswer(m)) {
+          const reply = (answer: string): MechRead => ({
+            kind: 'weak', word: 'Skidding', ic: 'target', answer, frac: g.combat.counterFraction
+          });
           const gun = g.combat.stance === 'shooter';
           if (gun && g.combat.shooter.aim?.h !== m) {
-            if (g.combat.shooter.ads) return now('Skidding','Aim at Big Pallet');
-            const r = now('Skidding',g.hud.touchUi ? 'Turn to Big Pallet' : recenterKey + ' · Face Big Pallet');
+            if (g.combat.shooter.ads) return reply('Aim at Big Pallet');
+            const r = reply(g.hud.touchUi ? 'Turn to Big Pallet' : recenterKey + ' · Face Big Pallet');
             if (g.hud.touchUi) r.action = 'focus';
             return r;
           }
-          const r = now('Skidding',m.breakImmune>0?'Counter now':gun?'Fire to break the plate':'Attack to break the plate');
+          const r = reply(m.breakImmune>0?'Counter now':gun?'Fire to break the plate':'Attack to break the plate');
           if (g.hud.touchUi) r.action = gun ? 'fire' : 'attack';
           return r;
         }

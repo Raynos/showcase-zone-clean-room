@@ -125,7 +125,9 @@ export class ViewSystem {
     const at=t?.alive && t.targetable ? t.center(new THREE.Vector3()) : null;
     const origin=p.pos.clone(); origin.y+=rig.fp ? 1.52 : 1;
     const still=g.state.d.settings.reduceMotion || (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still);
+    const acquire = c.stance === 'shooter' && t && at ? () =>
+      c.skiddingRam === t && !c.shooter.ads && !c.aiming ? t.center(at) : null : undefined;
+    rig.recenter(origin,p.moveHeading ?? p.yaw,at,still,acquire);
   }
 
   /**

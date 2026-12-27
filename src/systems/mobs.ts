@@ -892,6 +892,9 @@ export class Mob implements Hittable {
     if (this.state==='windup' && a===this.atk && this.announced>0) return this.announced;
     return a.windup * this.status.attackMul * (this.variant==='night' || this.variant==='nightElite' ? .9 : 1);
   }
+  /** Side exits must follow the same bearing as the locked hit volume. */
+  get forkYaw() { return this.lockYaw; }
+
   /** Seconds until the front of the forks crosses the hero. The first
    * part of the tell still steers. A lane already passed is harmless. */
   get forkArrival(): number | null {

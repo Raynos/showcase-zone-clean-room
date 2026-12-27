@@ -197,10 +197,7 @@ The colour markers in that disposable check were added only after Continue.
 
 ### Scheduled endurance run
 
-**Prepared only.** The long test was not run. `node tools/v4/ios.mjs compile-soak`
-compiles the long branch without booting or driving a device. After the short
-rehearsal and when scheduled, the long command is
-`node tools/v4/ios.mjs soak "$build/site" 6551`.
+Run `node tools/v4/ios.mjs compile-soak` to compile the long branch without booting or driving a device. After install, the short drive and a rehearsal on one isolated origin, use `node tools/v4/ios.mjs soak "$build/site" "$port"` on that same origin.
 
 Reserve 75–85 minutes of exclusive simulator time, a quiet host with Xcode
 and Node 24, a free loopback port, and about 3 GB of free temporary disk
@@ -225,6 +222,19 @@ any recorded foreground gap over 100 ms or quality drop. The route stays
 near the initial spawn. Equal town–west–Titan–town laps, page footprint,
 audible sound and independent movement plus combat still need separate
 coverage. This run alone cannot close the phone gate.
+
+### R8 endurance and recovery · 27 December 2026
+
+**Both drives completed. Timing and quality failed in both modes.** XCUITest passed its input checks. The evidence checker returned exit code 1 for a foreground gap over 100 ms and a scale reduction in each mode. It reported no other gaps or faults. These were sequential runs on `cratefall-17-pro` running iOS 27.2 at Medium. Build `96a8bbef292c`, entry `index-YX7iTuW_.js`, and instrumented worker `dc2630ff5dea` matched. No other browser tests, builds or simulator work ran alongside the long drive.
+
+| Mode | Foreground seconds | Frame intervals | p50 / p95 / p99 in ms | Over 100 ms | Worst in ms | Two-finger presses and releases |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| Safari | 1,824.816 | 109,109 | 17 / 17 / 18 | 9 | 836 | 60 / 60 |
+| Installed | 1,825.331 | 109,221 | 17 / 17 / 19 | 6 | 1,428 | 60 / 60 |
+
+Each mode held one document through six alternating blocks, 30 two-finger actions per orientation and a return from Home. Frames advanced again, audio reported ready and neither mode lost its WebGL context. Both recorded a startup reduction from 1.00 to 0.90. Long gaps also occurred away from launch and rotation. Both streams recorded one at about 692 seconds after document start. Their save clocks differed, and the observer cannot identify the blocking operation. The drive stays near the starting square. It does not measure full-route stability, audio quality or physical phone speed. The raw local archive is `/tmp/cf4hardware-CwSvzn`.
+
+A separate disposable install used worker `bd213755a8ed`. Native Share produced the known opaque message after 428 ms during setup. In the recovery test the observer deliberately requested WebGL loss once in installed play. Exactly one reload returned to the same entry and worker. The title retained all 11.908 seconds at the loss and the resumed character advanced to 19.088 seconds. The recovery checker passed in `/tmp/cf4hardware-teHLg4`. The cause of the earlier spontaneous loss is still open.
 
 ### Memory checkpoints
 

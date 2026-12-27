@@ -26,6 +26,19 @@ Keep the identity a returning player would recognise. The mountain, the old frei
 
 ### Integration review · 27 December
 
+**Estimated completion at R8 is 89%.** This is a work estimate. The six weights below total 100. The [build report](v4/BUILD.md#r8--27-december) records what ran and the [evidence register](v4/EVIDENCE.md) records what remains to be proved. Treat a new score as earned only when a new review covers the change.
+
+| Part of the plan | Work credited | What keeps it open |
+|---|---:|---|
+| Baseline and audit | 4 / 5 | Complete a matched device comparison on an ordinary phone. |
+| Core systems | 19 / 20 | Remove the remaining long frames while keeping the same image and input quality. |
+| Opening quarter hour | 14 / 15 | Confirm that a newcomer can find the first hand-in, anticipate a charge and land the counter. |
+| Rest of the zone | 24 / 25 | Replay the full route after the dock, Vault, contract and checkpoint changes. |
+| Testing and polish | 22 / 25 | Record both long phone sessions, repeat interruptions and review the weakest views in motion. |
+| Independent review and fixes | 6 / 10 | Repeat the ordinary-play comparison and collect complete, unguided playthroughs on one build. |
+
+All four [R6 hour reports](v4/PLAYTESTS.md#four-fresh-hours--r6) scored visuals 9 and overall 8. They averaged **7.5 for polish, 5.5 for controls and 6.75 for combat**. They played from still frames with no audio. Their lowest marks make camera recovery, control clarity and the time to recognise a counter more urgent than adding another set piece.
+
 The first complete route is playable. Prioritise getting someone through it unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
 
 | What changed the plan | Action | Repeat on the final candidate |

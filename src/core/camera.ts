@@ -130,7 +130,7 @@ export class CameraRig {
   private moveOff = 0;
   private held = false;
   private turnLeft = 0;
-  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number } | null = null;
+  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number; acquire?: () => THREE.Vector3 | null } | null = null;
   /** yaw the move stick is read against */
   get moveYaw() { return this.yaw + this.moveOff; }
   /** true while coming round to a target from far off-screen */
@@ -269,7 +269,8 @@ export class CameraRig {
   /** A deliberate, one-shot look. When exploring, try the hero's heading
    * first, then nearby headings that have both a clear view and room for
    * the camera. In a duel the selected robot gives the bearing instead. */
-  recenter(focus: THREE.Vector3, heading: number, target: THREE.Vector3 | null, still = false) {
+  recenter(focus: THREE.Vector3, heading: number, target: THREE.Vector3 | null, still = false,
+    acquire?: () => THREE.Vector3 | null) {
     if (this.cine) return;
     const eyes = this.fp || this.stance === 'shooter';
     let yaw = heading + Math.PI, pitch = eyes ? .035 : .22;
@@ -294,7 +295,7 @@ export class CameraRig {
     }
     const turn = angleDiff(this.yaw,yaw);
     this.recovery = { yaw:this.yaw, turn, pitch:this.pitch, tilt:pitch-this.pitch, t:0,
-      duration:still ? 0 : .18 + .09*Math.abs(turn) };
+      duration:still ? 0 : .18 + .09*Math.abs(turn), acquire };
     this.crampHold = this.crampT = this.coverHold = this.frameTurn = this.shPitchT = 0;
   }
   /**
@@ -896,6 +897,22 @@ export class CameraRig {
     this.steering = !!opts.lookHeld || Math.abs(opts.lookX) + Math.abs(opts.lookY) > 0.0005;
     if (this.steering) this.idleLook = 0; else this.idleLook += dt;
     if (this.steering || this.cine) this.recovery = null;
+    // A requested turn can start mid-roll. Rook and the target can each
+    // travel several metres before it ends. Refresh that one bearing only
+    // during the turn. A look, shot, aim or change of stance releases it.
+    const recovering = this.recovery;
+    if (recovering?.acquire) {
+      const to = shooter ? recovering.acquire() : null;
+      if (!to) this.recovery = null;
+      else {
+        const x = focus.x - to.x, z = focus.z - to.z;
+        if (x*x + z*z > .09) {
+          const m = recovering;
+          m.turn += angleDiff(m.yaw + m.turn, Math.atan2(x,z));
+          m.tilt = clamp(Math.atan2(focus.y + (first ? .52 : 0) - to.y, Math.max(1, Math.hypot(x,z))), -.8, .85) - m.pitch;
+        }
+      }
+    }
     if (this.recovery) {
       const m = this.recovery;
       m.t += dt;

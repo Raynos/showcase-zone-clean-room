@@ -53,7 +53,7 @@ export interface ActionSlot {
   state: 'ready' | 'cooldown' | 'noenergy' | 'locked' | 'hidden' | 'active';
   /** 0..1 of the cooldown remaining, for the sweep */
   cd?: number;
-  /** 0..1: attack hold, or the Overdrive meter */
+  /** 0..1 of an attack hold, Overdrive, or time left to counter */
   charge?: number;
   /** kits left, ammo */
   count?: number;
@@ -1249,10 +1249,10 @@ export class Hud {
       a.uses = this.game.state.flag(a.useKey);
       b.querySelector('.tipn')!.textContent = s.label;
     }
-    // the one word a button ever shows: the counter window, on the primary
-    const cap = (a.id === 'attack' || a.id === 'fire') && s.state === 'active' && s.label === 'Counter' ? 'Counter' : '';
+    // One caption on the primary. The other thumb still gets the timer ring.
+    const cap = STEERS.has(a.id) && s.state === 'active' && s.label === 'Counter' ? 'Counter' : '';
     if (cap !== a.capTxt) {
-      a.capTxt = cap; a.cap.textContent = cap; b.classList.toggle('counter', !!cap);
+      a.capTxt = cap; a.cap.textContent = a.id === 'fire2' ? '' : cap; b.classList.toggle('counter', !!cap);
       // Counters fire on the press. Restore the heavy attack lesson afterwards.
       if (a.id === 'attack') b.querySelector('.lesson')!.textContent = cap ? 'TAP' : 'HOLD';
     }
@@ -1291,10 +1291,12 @@ export class Hud {
       if (p.state === 'cooldown' && p.cd) { v = 1 - clamp01(p.cd); label = 'Reload'; }
       else if (p.charge !== undefined && p.charge > 0.02) { v = clamp01(p.charge); label = p.label; }
     }
+    if (label === 'Counter') label += ' · ' + ACT.attack.key;
     const sig = v < 0 ? '' : label + Math.round(v * 100);
     if (sig === this.castSig) return;
     this.castSig = sig;
     this.castEl.classList.toggle('on', v >= 0);
+    this.castEl.classList.toggle('counter', p?.label === 'Counter');
     if (v < 0) return;
     this.castEl.classList.toggle('full', v >= 0.995);
     this.castFill.style.transform = `scaleX(${v.toFixed(3)})`;

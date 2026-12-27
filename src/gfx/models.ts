@@ -1,4 +1,4 @@
-import { PaintLoader } from './paint-stream';
+import { loadModelPaint, PaintLoader } from './paint-stream';
 import { wallParts } from './wall-cull';
 import { cullSentry } from './sentry-cull';
 /**
@@ -323,7 +323,7 @@ async function loadOne(name: string, maxAniso: number): Promise<Asset> {
   const tg = loadstats.begin(url, 'models', `${name} model`), tt = loadstats.begin(`${ROOT}models/${name}.webp`, 'models', `${name} paint`);
   const [gltf, texture] = await Promise.all([
     loadGeometry(url, (e) => tg.progress(e.loaded, e.total)).then((r) => { tg.end(); return r; }, (e) => { tg.end(false); throw e; }),
-    (LATE_MODELS.includes(name as ModelName) ? new THREE.TextureLoader() : new PaintLoader()).loadAsync(`${ROOT}models/${name}.webp`).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
+    loadModelPaint(`${ROOT}models/${name}.webp`, LATE_MODELS.includes(name as ModelName)).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
   ]);
   texture.flipY = false;
   texture.colorSpace = THREE.SRGBColorSpace;
