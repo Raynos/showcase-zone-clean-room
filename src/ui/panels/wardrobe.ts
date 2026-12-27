@@ -9,15 +9,8 @@ import { icon } from '../icons';
 import { btn, pips, scripHtml, type Host, type View } from './common';
 import { bindTurnSurface } from './inspection';
 import { keepsakeArt, keepsakeColor, keepsakePaints, keepsakePlates } from './keepsakes';
-
-interface Preview {
-  weapon?: WeaponId;
-  armor?: number;
-  boots?: number;
-  forge?: number;
-  hat?: Keepsake;
-  close?: boolean;
-}
+import { paintRevision } from '../../gfx/paint-stream';
+import { FittingFrames, poseKey, type Preview } from './fitting-frames';
 
 const STEPS = 24;
 export function turnState() { return { step: 0, back: false }; }
@@ -35,7 +28,7 @@ class Studio {
   private models = new Map<WeaponId, WeaponModel>();
   private target = new THREE.WebGLRenderTarget(W,H,{colorSpace:THREE.SRGBColorSpace});
   private pixels = new Uint8Array(W*H*4);
-  private image?: ImageData;
+  private frames = new FittingFrames();
   constructor(private game: Game) {
     this.rig = game.human.makeHumanoid(game.human.HERO_LOOK);
     this.wardrobe = new Wardrobe(this.rig);
@@ -49,16 +42,20 @@ class Studio {
   draw(canvas: HTMLCanvasElement, o: Preview, view: ViewAngle) {
     const game = this.game, st = game.state, gl = game.renderer.gl;
     const id = o.weapon ?? st.weaponId;
+    const gear = { weapon:id, forge:o.forge ?? st.up('forge'), armor:o.armor ?? st.up('armor'),
+      boots:o.boots ?? st.up('boots'), hat:o.hat ?? wearing(st) };
+    // The neckcloth loads separately from model atlases. Even a surface
+    // swap at the same resolution can replace the procedural fallback.
+    const cloth = this.rig.materials.reduce((n, mat) => n + (mat.map?.version ?? 0),0);
+    const key = poseKey(gear,o,view,paintRevision,GU.uTexA.value?.id ?? -1,cloth);
+    if (this.frames.take(canvas,key)) return;
     let w = this.models.get(id);
     if (!w) {
       w = game.human.makeWeaponModel(id) as WeaponModel;
       this.models.set(id,w);
     }
     this.rig.setWeapon(o.close ? null : w);
-    this.wardrobe.dress(o.close ? null : w, {
-      forge:o.forge ?? st.up('forge'), armor:o.armor ?? st.up('armor'),
-      boots:o.boots ?? st.up('boots'), hat:o.hat ?? wearing(st),
-    });
+    this.wardrobe.dress(o.close ? null : w, gear);
     const back = view.back;
     const pose = {
       time:.2, locomotion:'ground' as const, speed:0, moveX:0, moveZ:0, vy:0, landT:9,
@@ -100,7 +97,7 @@ class Studio {
       x = pivot.x;
       half = .51;
     } else {
-      const height = wearing(st) ? 2.06 : 1.82;
+      const height = gear.hat ? 2.06 : 1.82;
       const box = new THREE.Box3(new THREE.Vector3(-.46,-.02,0),new THREE.Vector3(.46,height,0));
       for (const point of [w.tip.position,w.base.position,new THREE.Vector3(0,w.kind === 'spear' ? -1 : -.2,0)]) {
         box.expandByPoint(w.object.localToWorld(point.clone()));
@@ -130,10 +127,7 @@ class Studio {
       gl.setRenderTarget(target);
       gl.setClearColor(clear,alpha);
     }
-    const ctx = canvas.getContext('2d')!;
-    const frame = this.image ??= ctx.createImageData(W,H);
-    frame.data.set(this.pixels);
-    ctx.putImageData(frame,0,0);
+    this.frames.paint(canvas,key,this.pixels);
   }
 }
 

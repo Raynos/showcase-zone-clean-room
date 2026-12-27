@@ -3,6 +3,8 @@ import { stagePaint } from './paint-upload';
 
 const waiting: Array<() => Promise<void>> = [];
 let started = false;
+// The same texture can acquire a higher-resolution source in place.
+export let paintRevision = 0;
 type Paint = HTMLImageElement | ImageBitmap;
 
 // WebKit changed RGB under partial alpha on 18/19 cast and model maps,
@@ -87,7 +89,7 @@ function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: strin
 
 function queueDetail(texture: THREE.Texture, images: THREE.ImageLoader, url: string) {
   const job = detailJob(texture, images, url);
-  const run = () => job().catch(() => { /* Leave the preview on an interrupted download. */ });
+  const run = () => job().then(() => { paintRevision++; }).catch(() => { /* Leave the preview on an interrupted download. */ });
   if (started) void run();
   else waiting.push(run);
 }
