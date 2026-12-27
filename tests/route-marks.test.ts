@@ -10,7 +10,7 @@ function field() {
     player: { pos: new THREE.Vector3(), controllable: true },
     quests: { tracked: 'q_welcome' }, hud: { away: false },
     terrain: { h: () => 0 }, ground: { ground: () => ({ny:1, drop:0}) },
-    scene: new THREE.Scene(), cameraRig: {}, combat: { shooter: {} },
+    scene: new THREE.Scene(), cameraRig: {}, combat: { shooter: {} }, mobs:{},
   } as unknown as Game;
   const goal = { x:5, z:25, label:'Tally' }, turn = { x:5, z:0, label:'Path' };
   const path = trail(g,goal,turn,[turn,goal]);
@@ -75,7 +75,7 @@ test('reduced motion shows the whole trail immediately, and losing the route ret
   assert.ok(color.getW(color.count-1)>.9);
   turns.update(3.8);
   assert.ok(mesh.visible && color.getW(0)>.9);
-  for (const [obj,key] of [[g.combat,'inCombat'],[g.combat.shooter,'ads'],[g.hud,'away'],[g.hud,'drillAction'],
+  for (const [obj,key] of [[g.mobs,'inCombat'],[g.combat.shooter,'ads'],[g.hud,'away'],[g.hud,'drillAction'],
         [g.player,'rolling'],[path.goal,'mapOnly'],[g,'travelling'],[g.cameraRig,'cine']] as const) {
     turns.show(true);
     assert.equal(mesh.visible,true,key);

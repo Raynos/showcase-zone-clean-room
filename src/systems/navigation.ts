@@ -89,14 +89,16 @@ export function navigation(game: Game): Nav {
   if (!n) { n = { trail: null, pin: null }; registry.set(game, n); }
   return n;
 }
-/** A deliberate look down the next walkable leg. A nearby, untracked
- * job, a distant POI beyond a wall or a passing combatant is not a turn. */
+/** A deliberate look down the next walkable leg. Hand it back as soon
+ * as the last threat is gone. Combat.inCombat also covers four seconds
+ * after taking damage, when Center would turn back toward a dead foe. */
 export function routeLook(g: Game) {
   const { trail: route, pin } = navigation(g);
   if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly || g.hud?.drillAction ||
       g.interior || g.travelling || g.activeCourse || g.cameraRig.cine ||
       g.player.mode || g.player.dead || g.player.rolling || !g.player.controllable ||
-      g.combat.inCombat || g.combat.aiming || g.combat.shooter.ads || g.combat.skiddingRam) return null;
+      g.mobs.inCombat || g.bossMob?.alive || g.mobs.finishers?.offer || g.mobs.finishers?.target ||
+      g.combat.aiming || g.combat.shooter.ads || g.combat.skiddingRam) return null;
   const p = g.player.pos, t = route.next;
   return Math.hypot(t.x - p.x, t.z - p.z) > 2.2 ? t : null;
 }

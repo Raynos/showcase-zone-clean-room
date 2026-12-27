@@ -7,7 +7,7 @@ import { navigation, routeLook } from '../src/systems/navigation';
 const game = () => ({
   state: { flag: () => 0, d: { quests: { q_welcome: { state: 'active' } } } },
   player: { pos: { x: -33, z: 4 }, controllable: true },
-  cameraRig: {}, combat: { shooter: {} }, quests: { tracked: 'q_welcome' },
+  cameraRig: {}, mobs:{finishers:{}}, combat: { shooter: {} }, quests: { tracked: 'q_welcome' },
 }) as unknown as Game;
 
 test('theft lands on the same carrier, clear of the fountain from every approach to Odell', () => {
@@ -53,12 +53,18 @@ test('Route faces the walking turn and yields to encounters, aiming, activities 
   nav.trail={goal,next,distance:55,points:[],rise:0,blocked:''};
   assert.equal(routeLook(g),next);
   for(const [obj,prop] of [[g,'activeCourse'],[g,'travelling'],[g,'interior'],[g.cameraRig,'cine'],
-      [g.combat,'inCombat'],[g.combat,'skiddingRam'],[g.combat,'aiming'],[g.combat.shooter,'ads'],
-      [g.player,'dead'],[g.player,'rolling'],[g.player,'mode'],[goal,'aim']] as const){
+      [g.mobs,'inCombat'],[g.mobs.finishers!,'offer'],[g.mobs.finishers!,'target'],
+      [g.combat,'skiddingRam'],[g.combat,'aiming'],[g.combat.shooter,'ads'],
+      [g.player,'dead'],[g.player,'rolling'],[g.player,'mode'],[goal,'aim'],[goal,'mapOnly']] as const){
     Reflect.set(obj,prop,true);
     assert.equal(routeLook(g),null,prop);
     Reflect.deleteProperty(obj,prop);
   }
+  Object.assign(g.combat, {inCombat:true,sinceHurt:.1});
+  assert.equal(routeLook(g),next,'recent HP loss by itself must not take over Route');
+  Reflect.set(g,'bossMob',{alive:true});
+  assert.equal(routeLook(g),null);
+  Reflect.deleteProperty(g,'bossMob');
   Reflect.set(g.quests,'tracked',null);
   assert.equal(routeLook(g),null);
   nav.pin=goal;

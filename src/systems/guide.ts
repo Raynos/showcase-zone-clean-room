@@ -374,7 +374,10 @@ export class Guide implements System {
     const action = g.interact.current?.id;
     const prompt = (g.interior === 'vault' && action === 'vault_retry') ||
       (!!action && (this.npc ? action === 'npc_' + this.npc : action === plate));
-    const fight = g.hud.inFight && !dungeon;
+    // The health and skill displays linger briefly after a fight. A
+    // tracked road can use its full world marker again during that time.
+    const road = routeLook(g);
+    const fight = g.hud.inFight && !dungeon && !road;
     this.mark.classList.toggle('speaker', speaker);
     if (!goal || !t || t.mapOnly || this.mark.hidden || prompt || (!plate && !goal.aim && this.liveId === undefined && d < 1.7) ||
         !g.started || g.cameraRig.cine || g.panels?.isOpen || g.player.dead || (speaker && g.hud.hasPlate(plate))) {
@@ -417,12 +420,14 @@ export class Guide implements System {
     const vertical = dungeon && Math.abs(height) > 2 ? (height > 0 ? '↑ ' : '↓ ') : '';
     const name = g.interior ? t.label : goal.label.split(' · ')[0];
     const via = !g.interior && this.viaGate && !dock && this.viaGate !== name ? '\n' + (this.viaGate.endsWith('Gate') ? 'via ' : '') + this.viaGate : '';
-    const reverse = edge && Math.abs(angle) > 112 * Math.PI / 180 && !!routeLook(g);
+    const reverse = edge && Math.abs(angle) > 112 * Math.PI / 180 && !!road;
     this.mark.classList.toggle('reverse', reverse);
     const back = g.hud.touchUi ? 'Tap Route' : recenterKey;
+    const remind = reverse && !dock && (g.hud.inFight || g.player.sinceCombat < 6);
+    const hint = remind ? '\n' + (g.hud.touchUi ? back : back + ' · Face route') : '';
     const txt = reverse && plate === 'courier' ? 'Turn back · ' + back :
       goal.aim ? 'Scope nest' : plate === 'courier' ? 'Follow crate 412 east' :
-      (name && name !== 'Path' ? name + ' · ' : '') + vertical + range + via;
+      (name && name !== 'Path' ? name + ' · ' : '') + vertical + range + via + hint;
     if (this.dist.textContent !== txt || this.docked !== dock) {
       this.dist.textContent = txt; this.docked = dock;
       if (!dock) { this.distW = this.dist.offsetWidth; this.distH = this.dist.offsetHeight; }
