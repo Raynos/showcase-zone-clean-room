@@ -4,11 +4,54 @@
 contact delivery, rotation and background recovery. See [the phone gate](TESTS.md#4-tests-that-cover-the-whole-zone),
 [U4 and P6](TESTS.md#5-the-56-rows) and [the machine plan](../V4-MASTER-PLAN.md#45-what-it-is-tested-on).
 
+## Safari story route · 27 December 2026
+
+The [R12 route](STORY-RUN.md#safari-at-medium--r12) reached the card in Safari
+on an **iPhone 17 Pro Simulator running iOS 27.0** on a MacBook with an M5 Max.
+The page reported 402 × 714 CSS pixels at 3×. The controller used Medium
+quality, normal XP and the complete production game. It read state to choose
+actions. The test covers browser play, storage and loading a character after
+three interruptions. The two-finger and frame-time checks below have separate
+requirements.
+
+The separate R12.1 run used module `index-DrZYESPn.js` from
+`d690df5f2cc7`. Its private archive `shots/playthrough/safari-r12-1-20261227`
+contains four titles and 735 progress reports across the same three
+deliberate reloads. The samples contain no page faults. All three
+`interruption-*.json` comparisons returned no issues and matched stored
+and loaded summaries. This run stopped during wave three at level 16
+before the end card. One three-minute gameplay stall was recorded.
+
+Keep the two failed starts below with the R12 result.
+
+1. The regular iOS 27.2 Simulator on the Mac mini could no longer open an
+   ordinary page. The server received no game request. The system log showed
+   the WebContent, Networking and GPU processes exiting while loading
+   `WebKit.framework/WebKit` with “no dyld cache”. A second new 27.2
+   Simulator behaved the same way. No production JavaScript ran there.
+2. On the MacBook, the first R12 title on port 6558 logged **WebGL context
+   lost** about 21 seconds after launch. The automatic reload found the
+   existing slot. The fresh-start guard rejected it before the first job.
+   This remains a graphics reliability issue with an unknown cause.
+
+The retry used a fresh origin on port 6559 and kept its own evidence.
+The MacBook used a private Simulator device set. Only a temporary copy of
+the driver selected that set and its unique device ID and name. The checked-in
+driver still selects the original device. The instrumented page on 6559 used
+worker `c20e5c44ab6b` for the document containing the controller. Its game
+module and all other game assets matched production `70ed0e6a6f1e`.
+
+On the same Simulator, the [Gauntlet check](BUILD.md#the-gauntlet-warning)
+reproduced the warning overlap in the R12 module and checked the repair in
+R12.1. Each test loaded its own build and waited for the fonts. Of 18 changes
+to the target display, 12 left too little room in R12 and none did in R12.1.
+
 ## WebKit opening route · 27 December 2026
 
 A MacBook with an M5 Max and a logged-in Aqua session ran headless Playwright
-WebKit 27.2 (revision 2388, playwright-core 1.65.0). On R9 `d2e88add3b53`
-and R10 `57ad52cb9ea4`, both Medium layouts reached Brasswick, moved over
+WebKit 27.2 (revision 2388, playwright-core 1.65.0). On R9 `d2e88add3b53`,
+R10 `57ad52cb9ea4`, R11 `0d5c8bd78e99` and R12 `70ed0e6a6f1e`, both
+Medium layouts reached Brasswick, moved over
 three metres to Odell, opened and closed the Atlas and entered his dialogue.
 Each used a new profile and the production HTML. Both runs retained the
 entry module, audio and WebGL context. WebKit warned about the timing of

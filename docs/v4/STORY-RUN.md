@@ -19,7 +19,9 @@ node --import tsx tools/bot/verify-route.mts shots/playthrough/story-main
 node --import tsx tools/bot/verify-route.mts shots/playthrough/story-mixed --level20
 ```
 
-To keep a separate reading at the card and still reach level 20, continue the first character in its own browser session. The runner saves the previous report and the opening sheet before starting the extra segment. The second audit links these to the fresh character, checks the build, quest and kill records, and reports the additional time. It never treats a resumed character as a fresh start.
+For a single main-only run to level 20, add `--through-level 20` to the first command and `--level20` to its verifier. The report preserves the first reading at the card. That is how the R12 Chrome runs work.
+
+If the first character has already stopped at the card, continue it in its own browser session. The runner saves the previous report and the opening sheet before starting the extra segment. The second audit links these to the fresh character, checks the build, quest and kill records, and reports the additional time. It never treats a resumed character as a fresh start.
 
 ```sh
 PLAYTHROUGH_SESSION=story-main tools/playthrough.sh \
@@ -54,6 +56,34 @@ Review the affected record if either check fails. After paid hand-ins 1, 4 and 8
 
 The [native input and endurance runs](SIMULATOR.md) exercise a different question. A scripted journey does not establish gesture quality, independent discovery or P7's five screen-only finishes.
 
+### Safari at Medium · R12
+
+On the [iOS 27.0 Simulator](SIMULATOR.md#safari-story-route--27-december-2026) a new character reached the card at level 18 after **2h 14m 07s** of game time and 2h 14m 17s on the controller clock. The run used R12 `70ed0e6a6f1e` at 1× XP. It paid all 13 main jobs, recorded 1,442 robot defeats and stopped at the ending. The interruption audit and route verifier both returned zero issues.
+
+| Saved after | Level | XP in level | Scrip | Changed fields at the next title |
+|---|---:|---:|---:|---:|
+| First Day | 2 | 42 | 93 | 0 of 36 |
+| Big Pallet | 6 | 1,815 | 4,448 | 0 of 37 |
+| Training Vault | 11 | 4,547 | 20,757 | 0 of 37 |
+
+There were four title records and 810 progress samples, no unplanned page loads, no recovery from archives, no faults, no deaths and no three-minute stops. The separate [failed starts](SIMULATOR.md#safari-story-route--27-december-2026) are outside these counts. Local evidence is in `shots/playthrough/safari-r12-mac-retry-20261227`. The failed first MacBook launch is in `shots/playthrough/safari-r12-mac-20261227`.
+
+During the third wave, Cinder’s vent warning overlapped the count. The controller kept fighting successfully. That frame led to the [R12.1 layout fix](BUILD.md#the-gauntlet-warning). In the Titan fight the queue of pending tunings was empty. Seeing the pylon prompt there does not establish how the HUD handles a pending offer.
+
+### Safari at Medium · R9
+
+On 27 December the controller ran a fresh main-job route on the iOS 27.2 Simulator in Safari. The viewport was 402 × 714 at 3×. It loaded the R9 game module `index-Blj8Wx-b.js` from release `d2e88add3b53` with the instrumented document described above. The local evidence folder is `shots/playthrough/safari-r9-20261227`. Both audits returned an empty issue list.
+
+| Saved after | Level | XP in level | Scrip | Changed fields at the next title |
+|---|---:|---:|---:|---:|
+| First Day | 1 | 294 | 76 | 0 of 35 |
+| Big Pallet | 6 | 1,383 | 2,983 | 0 of 37 |
+| Training Vault | 11 | 4,249 | 18,509 | 0 of 37 |
+
+Four page loads included the initial start and three deliberate reloads. Across 862 progress samples, the controller recorded no restores, unplanned launches, page faults, deaths or stalls. The character defeated the Titan, returned to Brask and saw the card at level 18 with 1,595 kills after **2h 22m 54s** in the game and 2h 23m 03s on the controller clock. The game awarded normal XP. This route stopped at the ending.
+
+The trip also exposed a HUD failure. During phase two, the pending Executioner tuning covered the last words of the pylon instruction. The controller could still read the game state, so this defect never appeared as a stall.
+
 ## Read the evidence
 
 - `build.json` records the production module, profile URL, viewport and quality. `bot-source.js` records the injected controller.
@@ -62,7 +92,61 @@ The [native input and endurance runs](SIMULATOR.md) exercise a different questio
 - `report.json` and `summary.txt` record the fights, deaths, purchases, hand-ins, XP sources, first card and final outcome. The offline verifier compares those records with the saved character. It rejects a boosted or seeded run, a mismatched character, missing story or scene receipts, multiple hearts, incomplete levels and out-of-order hand-ins.
 - The [save conversion table](STORY-SAVES.md) covers inherited characters. The fresh-run verifier deliberately expects a normal new character.
 
-## Two fresh routes to the card
+## Two Chrome routes at normal XP · R12
+
+The fresh characters in `shots/playthrough/v4-r12-20261227/` used R12
+`70ed0e6a6f1e` at Low. They reached the ending and continued on the same
+save to level 20. The [Safari route](#safari-at-medium--r12) used Medium
+and stopped at the card. Timings below are game time. The controller can
+inspect the world and plan its actions, which limits comparisons with human play.
+
+| Measure | Main | Mixed |
+| --- | ---: | ---: |
+| Local folder | `plain` | `mixed` |
+| Run ID | `20261227-105142-fresh` | `20261227-115455-fresh` |
+| First card | 2h 12m 04s | 2h 56m 58s |
+| Hand-ins at the card, main and optional | 13 and 0 | 13 and 17 |
+| Level at the card | 18 | 18 |
+| Kills at the card | 1,307 | 1,513 |
+| XP from kills at the card | 68.3% | 65.0% |
+| Reached level 20 | 2h 52m 37s | 3h 19m 25s |
+| Kills by shutdown | 1,835 | 1,781 |
+| Deaths, page reloads, restores | 0 | 0 |
+
+Both `verify-route.mts` runs returned empty issue lists. The mixed
+character collected one further optional reward after the ending. The
+first win times in the [interactive journal](https://cratefall-v4-last-shift.raynos.chatgpt.site/#tests)
+come from the fight records. A machine can fall before the matching job
+is accepted, and the card follows the last hand-in. The mixed route
+includes 128 attempts at Calibration, so its duration overstates the time
+needed to complete that job with the correct sequence.
+
+### Two interrupted follow-ups
+
+Both follow-ups stopped during play when the test window shortened. Count
+neither as a finish. The last complete samples establish the following.
+
+- The R12 Chrome controller in `mixed2` used the corrected Riveter sequence
+  and paid Calibration at 5,644 seconds. It reached level 14, nine story
+  hand-ins, 594 kills and zero deaths in about 1h 42m. Five stops exceeded
+  the three-minute threshold. Three involved Level Ground, one the approach
+  to level 10 and one Old Reliable. Later changes covered the Prime waiting
+  spot, the rock beside Benchmark and returning Jacks. A continuous replay
+  across those three changes remains open.
+- On R12.1, Safari reached wave three of the Gauntlet with ten main jobs
+  paid, 1,273 kills, level 16 and zero deaths. The sample at 7,268 seconds
+  recorded one stall. All three reload comparisons passed. See the
+  [Simulator notes](SIMULATOR.md#safari-story-route--27-december-2026).
+
+## Calibration in the mixed route
+
+The playthrough controller first loaded the field jobs in `42-field.js`. Its startup code would observe a hit to a Riveter’s drum, then aim for the eye of that same machine. The main loop in `60-main.js` replaced that startup function. The controller could kill dozens of machines while repeatedly asking for the drum. Kills count as progress in the stall detector, so the report could show zero stalls even during this failure.
+
+[The corrected controller](../../tools/bot/42-field.js) listens only while attempting the job and removes the listener even on interruption. A second drum in the wrong order starts the sequence over. The controller still has to line up the crosshair, fire and hit both parts in order. The [regression tests](../../tools/bot/tests/calibration.test.mjs) also check that Plumb Line Prime uses its own quest progress. There were no changes to hit detection, rewards, enemy stats or the saved character.
+
+A diagnostic replay on R12 started both controllers in separate Chrome profiles with the **same** level 14 save from `mixed/states/level-14.json`, at 411 XP and one of two Riveters calibrated. The original controller never asked for the eye and still had one credit after 300 game seconds. The correction first selected the eye at 126 seconds, got the second credit at 170 seconds and collected payment. The encounters differed. This paired test demonstrates that the controller can follow the sequence. It does not measure the time a player should take. Neither replay counts as a fresh run.
+
+## Earlier routes to the card
 
 Local evidence is in `shots/playthrough/v4-autonomous-20261226/`. Both characters started at level 1 on the original 1× XP production release `index-BZMhV88q.js` with service worker `ce285e47675d`. Each used a dedicated Chrome profile at 402 × 874, scale 1, low quality. The release and source snapshot stayed fixed. This snapshot predates the new district rewards, level gates, Under Load, crane job, revised dock action and later art. Use the times below for diagnosing the original progression.
 
