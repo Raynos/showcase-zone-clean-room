@@ -1,5 +1,6 @@
 import type { RobotKind } from '../../entities/robots/types';
 import type { Mob } from '../mobs';
+import { GateLesson } from './gateLesson';
 import { Cling, Deadline, Encore, Forks, Fuse, Glass, Grudge, Guard, Joust, Link, Overheat, PlayDead, RivetRing, type Trick, type TrickId } from './tricks';
 
 /**
@@ -13,8 +14,8 @@ const NAMED: Record<string, TrickId> = { 'Shift Lead Cinder': 'overheat', 'Overs
 
 /** the line that introduces the trick when the fight starts: what it does and how to answer it */
 export const HINT: Record<string, string> = {
-  brood: 'Two or more larvae power the shield. Sweep or shoot them.',
-  ram: 'Plated against stagger: dodge the ram, then counter',
+  brood: 'Larvae resist taps. Sweep, hold and release, or shoot until only one remains. Then hit the open shell.',
+  ram: 'Plating resists stagger. Roll sideways as the forks reach you. Tap attack during the skid to break the plate.',
   plumb: 'Its laser holds on you: cut it with a heavy blow or a full shot, or break line of sight',
   plate: 'Slag plate: crack it with a breaker or a charged rifle round',
   bulwark: 'Riveted front: get round to its back',
@@ -40,10 +41,12 @@ export function makeTricks(m: Mob, o: { twist?: TrickId; name?: string; elite?: 
   else if (m.variant === 'rare') add(RARE_BY_KIND[m.kind]);
   else if (o.name && NAMED[o.name]) add(NAMED[o.name]);
   else if (o.champion) add('grudge');
+  if (m.elite?.id === 'gatecrasher' || m.elite?.id === 'big_pallet') add('gateLesson');
   return out;
 }
 function make(m: Mob, id: TrickId): Trick | null {
   switch (id) {
+    case 'gateLesson': return new GateLesson(m);
     case 'joust': return new Joust(m);
     case 'overheat': return new Overheat(m);
     case 'rivetring': return new RivetRing(m, 'rivetring');

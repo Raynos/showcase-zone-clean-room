@@ -1,7 +1,10 @@
 import { recenterKey, skillKeys } from './bindings';
 import { Vector3 } from 'three';
+import { CHARGE_LV, CHARGE_MIN, SPEAR, SWORD } from '../data/moves';
 import type { Game } from '../game';
 import type { Mob } from '../systems/mobs';
+import { swingReach, withinStep } from '../systems/melee-intent';
+import { broodTarget, type GateLesson } from '../systems/mechanics/gateLesson';
 import { Deadline } from '../systems/mechanics/tricks';
 import type { Cling, Encore, Fuse, Glass, Grudge, Guard, Link, Overheat, PlayDead, RivetRing } from '../systems/mechanics/tricks';
 import type { WardenExam } from '../systems/mechanics/exam';
@@ -49,47 +52,130 @@ function opening(m: Mob): { left: number; frac: number } | null {
 
 /** The answer in a few words, by mechanic or trick (the long form is the robot's introduction, mechanics/roster.ts). */
 const ANSWER: Record<string, string> = {
-  ram: 'Dodge the ram, then counter', plumb: 'Take cover, or cut the beam', plate: 'Crack it: a breaker or a full shot', bulwark: 'Get behind it',
+  plumb: 'Take cover, or cut the beam', plate: 'Crack it: a breaker or a full shot', bulwark: 'Get behind it',
   deadline: 'Break it before the whistle', joust: 'Dodge the lance into a wall', overheat: 'Back off the vent, then strike', rivetring: 'Stay inside the ring', playdead: 'Hit it while it lies there',
   forks: 'Roll through the forks late', glass: 'Dodge the dive', fuse: 'Snuff the fuse at its tank', encore: 'Hit the drum, or close in', cling: 'Snap the line: a heavy blow',
   grudge: 'Break it to settle the grudge', guard: 'Wait out the guard', link: 'Roll through the lines',
 };
 const NOW = 'Strike now';
-const broodPoint = new Vector3();
+const projected = new Vector3();
+
+function offscreen(g: Game, m: Mob) {
+  if (!g.camera) return;
+  const p = m.center(projected).project(g.camera);
+  if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || Math.abs(p.z) > 1) return m.center(new Vector3());
+}
+
+function canAct(g: Game) {
+  const p = g.player;
+  return g.combat.enabled !== false && !g.combat.skillRunning &&
+    (!p || (p.controllable !== false && !p.dead && !p.down && !(p.stunT > 0) && (!p.mode || p.mode.canAttack)));
+}
 
 /** The shell is powered by the little mites. Offer one usable move from
  * the player's current bar. A held attack still works while it recharges. */
 function broodAnswer(g: Game, m: Mob, r: MechRead) {
   const c = g.combat;
-  if (c.kind !== 'sword' && c.kind !== 'spear') return 'Shoot the larvae';
+  const target = broodTarget(g, m);
+  if (target.behind) r.at = target.behind.center(new Vector3());
+  else if (!target.visible) return 'Wait for the hatch';
+  if (c.kind !== 'sword' && c.kind !== 'spear') {
+    if (c.holstered) return 'Draw your weapon';
+    if (!target.visible || c.shooter.aim?.h !== target.visible) return 'Aim at a larva';
+    if (c.shooter.reloading) return 'Keep aim on larva';
+    if (c.shooter.drawing) return 'Release to shoot';
+    if (g.hud.touchUi && canAct(g) && g.hud.canTeach?.('fire')) r.action = 'fire';
+    return 'Shoot the larva';
+  }
+  // Once the blade is coiled, finish teaching this press even if a
+  // different skill lights up. A release is never another tap.
+  if ((g.player.pose?.charge ?? 0) >= CHARGE_MIN / CHARGE_LV[1] && g.input.down('attack')) {
+    return c.inBroodRange(m) ? 'Release to hit' : 'Move closer';
+  }
+  if (c.skillRunning) return 'Focus on larvae';
   for (const [i, skill] of c.skillSlots.entries()) {
     if (skill && (skill.id === 'whirlwind' || skill.id === 'sweep') &&
         c.skillCd(skill.id) <= 0 && g.state.d.energy >= skill.energy) {
-      if (!c.inBroodRange(m, skill.id)) return 'Close on a larva';
+      if (!c.inBroodRange(m, skill.id)) continue;
       if (g.hud.touchUi) {
-        r.action = 'skill' + (i + 1);
-        return icon(skill.icon, 12, 2.4) + ' Use ' + skill.name;
+        if (canAct(g) && !g.player.rolling) r.action = 'skill' + (i + 1);
+        return icon(skill.icon, 12, 2.4) + ' ' + skill.name;
       }
       return skillKeys(c.stance === 'shooter')[i] + ' · Sweep larvae';
     }
   }
   if (!c.inBroodRange(m)) return 'Close on a larva';
-  if (g.hud.touchUi) r.action = 'attack';
+  if (g.hud.touchUi && canAct(g) && !g.player.rolling) r.action = 'attack';
   return g.hud.touchUi ? 'Hold Attack' : 'Hold left mouse';
 }
 
-/** Keep the existing edge arrow quiet when any larva is in view. With
- * the entire brood behind the camera it points to the nearest one. */
-function hiddenBrood(g: Game, mother: Mob) {
-  let nearest: Mob | undefined, best = Infinity;
-  for (const larva of mother.mobs.list) {
-    if (larva.summoner !== mother || !larva.alive || !larva.targetable) continue;
-    const p = larva.center(broodPoint).project(g.camera);
-    if (Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && Math.abs(p.z) <= 1) return;
-    const d = larva.pos.distanceToSquared(g.player.pos);
-    if (d < best) { best = d; nearest = larva; }
+function brokenRead(g: Game, m: Mob, word: string, answer: string): MechRead {
+  const left = m.breakLeft;
+  return {
+    kind: 'weak', ic: 'broken', word, answer, at: offscreen(g, m),
+    frac: left > 0 ? left / (left + m.stT) : undefined,
+    secs: left > 0 ? Math.ceil(left) : undefined,
+  };
+}
+
+function ramRead(g: Game, m: Mob, lesson: GateLesson | null): MechRead {
+  const c = g.combat, p = g.player, touch = g.hud.touchUi;
+  if (m.broken) {
+    const r = brokenRead(g, m, 'Plate broken', NOW);
+    if (lesson?.clean) { r.ic = 'check'; r.answer = 'Counter landed'; }
+    return r;
   }
-  return nearest?.center(new Vector3());
+  if (m.atk?.type === 'charge') {
+    if (c.canAnswer(m)) {
+      lesson?.showSkid();
+      const gun = c.stance === 'shooter', at = offscreen(g, m);
+      const r: MechRead = { kind: 'weak', word: 'Skidding', ic: 'target', at,
+        answer: 'Counter now', frac: c.counterFraction };
+      if (!canAct(g)) return { ...r, answer: 'Recover first' };
+      if (gun ? c.shooter.aim?.h !== m : at) {
+        if (gun ? c.shooter.ads || c.aiming : c.target !== m) return { ...r, answer: 'Aim at Big Pallet' };
+        r.answer = touch ? 'Turn to Big Pallet' : recenterKey + ' · Face Big Pallet';
+        if (touch) r.action = 'focus';
+        return r;
+      }
+      if (!gun && p && !withinStep(p.pos, m, swingReach((c.kind === 'spear' ? SPEAR : SWORD).counter, 0, p.grounded)))
+        return { ...r, answer: 'Close the gap' };
+      if (g.input?.down('attack') || gun && g.input?.down('fire2')) r.answer = touch ? 'Lift, then tap' : 'Release, then click';
+      else if (m.breakImmune > 0) r.answer = 'Counter for damage';
+      else r.answer = gun ? 'Fire to break the plate' : touch ? 'Tap to break plate' : 'Click to break plate';
+      if (touch) r.action = gun ? 'fire' : 'attack';
+      return r;
+    }
+    if (m.state === 'windup' || m.state === 'active') {
+      const eta = m.forkArrival;
+      if (eta === null || p && Math.abs(p.pos.y - m.pos.y) >= 2.2)
+        return { kind: 'note', word: 'Ram', ic: 'dash', answer: 'Stay clear of lane' };
+      // The machine still steers at Infinity. Once locked, the last
+      // second drains to contact, with a distinct glyph at the roll cue.
+      const frac = Math.min(1, eta);
+      if (eta > .4) return { kind: 'timer', word: 'Ram', ic: 'dash', answer: 'Wait for the forks', frac };
+      if (p?.rolling) return { kind: 'timer', word: 'Ram', ic: 'dodge', answer: 'Watch for skid', frac };
+      if (!canAct(g) || p && (p.mode || p.rollCd > 0 || !p.grounded && p.airTime > .15))
+        return { kind: 'rage', word: 'Ram', ic: 'dash', answer: 'Leave the lane', frac };
+      return { kind: 'rage', word: 'Ram', ic: 'dodge', answer: 'Roll sideways now', frac, action: touch ? 'dodge' : undefined };
+    }
+  } else if (m.atk?.type === 'melee' && m.state === 'windup')
+    return { kind: 'rage', word: 'Forks', ic: 'dash', answer: 'Step out of the arc' };
+
+  if (lesson?.clean && m.breakImmune > 0)
+    return { kind: 'note', word: 'Counter hit', ic: 'check', answer: 'Break on cooldown' };
+  if (lesson?.reply && lesson.skidAge < 1.5) {
+    // A fresh press spends the window before the blade or shot arrives.
+    if (lesson.reply === 'expired')
+      return { kind: 'shield', word: 'Skid ended', ic: 'shield', answer: touch ? 'Tap during skid' : 'Click during skid' };
+    if (lesson.skidAge < .42) return { kind: 'note', word: 'Counter', ic: 'dash', answer: '' };
+    return { kind: 'shield', word: 'Missed', ic: 'close', answer: lesson.reply === 'shot' ? 'Aim before firing' : 'Face Big Pallet' };
+  }
+  if (m.atk?.type === 'charge' && m.state === 'recover' && lesson?.skidAge === Infinity)
+    return { kind: 'shield', word: lesson.caught ? 'Caught' : 'No skid', ic: 'shield', answer: 'Roll as forks reach you' };
+  if (m.breakImmune > 0)
+    return { kind: 'shield', word: 'Break locked', ic: 'lock', secs: Math.ceil(m.breakImmune), answer: 'Keep dealing damage' };
+  return { kind: 'shield', word: m.hurtT < 1 ? '¼ stagger' : 'Plated', ic: 'shield', answer: 'Roll late, then counter' };
 }
 
 /** A held nameplate can still reveal the long form. Do not put the same
@@ -125,38 +211,22 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (dead?.down) return say('weak', 'Playing dead', 'target', ANSWER.playdead);
     if (enc?.reloading) return now('Reloading');
     if (grd?.open) return now('Open');
-    if (op && m.elite?.id === 'gatecrasher' && !mech.shielded) return now('Shell down', 'Hit Gatecrasher');
+    const lesson = mech.kind === 'ram' || mech.kind === 'brood' ? T<GateLesson>('gateLesson') : null;
+    if (mech.kind === 'ram') return ramRead(g, m, lesson);
+    if (m.elite?.id === 'gatecrasher' && !mech.shielded) {
+      if (m.broken) return brokenRead(g, m, 'Broken', 'Hit Gatecrasher');
+      if (op) {
+        const r = now('Shell down', 'Hit Gatecrasher');
+        r.at = offscreen(g, m);
+        if (lesson?.clean) { r.ic = 'check'; r.word = 'Clean hit'; r.answer = '+25% damage'; }
+        return r;
+      }
+      // Losing the third socket does not cancel an airborne pounce.
+      if (m.state === 'active' && m.atk?.type === 'leap')
+        return say('rage', 'Pounce', 'leap', 'Leave the ring');
+    }
     // Sir Nibbles can crash a joust while the brood still powers its shield.
     if (op && !mech.shielded) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
-    if (mech.kind === 'ram') {
-      if (m.broken) return say('weak', 'Plate broken', 'target', NOW);
-      if (m.atk?.type === 'charge') {
-        if (g.combat.canAnswer(m)) {
-          const reply = (answer: string): MechRead => ({
-            kind: 'weak', word: 'Skidding', ic: 'target', answer, frac: g.combat.counterFraction
-          });
-          const gun = g.combat.stance === 'shooter';
-          if (gun && g.combat.shooter.aim?.h !== m) {
-            if (g.combat.shooter.ads) return reply('Aim at Big Pallet');
-            const r = reply(g.hud.touchUi ? 'Turn to Big Pallet' : recenterKey + ' · Face Big Pallet');
-            if (g.hud.touchUi) r.action = 'focus';
-            return r;
-          }
-          const r = reply(m.breakImmune>0?'Counter now':gun?'Fire to break the plate':'Attack to break the plate');
-          if (g.hud.touchUi) r.action = gun ? 'fire' : 'attack';
-          return r;
-        }
-        if (m.state === 'windup' || m.state === 'active') {
-          const eta = m.forkArrival;
-          if (eta === null) return say('note','Ram','target','Stay clear of the lane');
-          if (eta > .4) return say('rage','Ram','target','Wait for the forks');
-          const r = say('rage','Ram','target','Roll sideways now');
-          if (g.hud.touchUi) r.action = 'dodge';
-          return r;
-        }
-      } else if (m.atk?.type === 'melee' && m.state === 'windup')
-        return say('rage','Forks','target','Step out of the arc');
-    }
     if (m.atk?.id === 'joust' && (m.state === 'windup' || m.state === 'active')) return say('rage', 'Joust', 'target', 'Dodge beside a wall');
     if (mech.kind === 'plate' && !mech.plated && !heat) return say('weak', 'Plate cracked', 'target', NOW);
     // then what it has turned up
@@ -165,19 +235,23 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (gr && gr.stacks > 0) return say('rage', 'Grudge', 'skull', ANSWER.grudge, undefined, Math.min(3, gr.stacks));
     // then what is turning hits
     if (mech.shielded) {
-      const r = say('shield', `Shell up · ${m.mobs.countSummons(m)} larvae`, 'shield');
+      const live = m.mobs.countSummons(m);
+      // The three sockets are the kills still needed, not the size of
+      // the brood. A single surviving larva cannot power the shell.
+      const word = lesson?.resistedTap ? 'Taps resisted' : lesson?.shieldHit ? '80% blocked' : live + ' larvae';
+      const r = say('shield', word, 'shield', '', undefined, m.pose.broodPacked ? undefined : live - 1);
       r.answer = broodAnswer(g, m, r);
-      r.at = hiddenBrood(g, m);
       return r;
     }
     if (mech.kind === 'brood') {
       if (m.atk?.id === 'unpack' && m.pose.broodPacked)
-        return say('timer', 'Hatching', 'target', 'Watch for larvae');
+        return say('timer', 'Hatching', 'target', 'Clear 3 larvae');
       if (m.pose.broodPacked === 0) {
-        const word = m.mobs.countSummons(m) ? 'Shell down · 1 larva' : 'Shell down';
-        return now(word, m.elite ? 'Hit ' + m.elite.name : NOW);
+        const r = say('note', 'Shell down', 'target', m.elite ? 'Hit ' + m.elite.name : NOW);
+        r.at = offscreen(g, m);
+        return r;
       }
-      return say('note', '', '', 'Larvae power its shield');
+      return say('note', 'Shell', 'shield', '2 larvae power it');
     }
     if (mech.plated) return say('shield', 'Plated', 'shield', ANSWER.plate);
     if (grd?.guarding) return say('shield', 'Guarding', 'shield', ANSWER.guard);

@@ -1,57 +1,96 @@
-/* An encounter owns the target strip, so a shell and the health it
-   protects stay together as the reticle changes. */
-.hud .tframe[data-brood] {
-  padding: 2px 0 4px; isolation: isolate;
+/* Both gate keepers share a single, stationary strip. The target signature
+   includes the canonical name even on the stand-in shift. Leave ::after
+   free for the existing long-press progress indicator. */
+.s-target:has(.tframe[data-brood], .tname[data-sig*="Big Pallet"]) {
+  & .tframe { padding: 2px 0 4px; isolation: isolate; }
+  & .tframe::before, & .trow::before {
+    content: ''; position: absolute; pointer-events: none; clip-path: polygon(
+      0 9px,9px 0,calc(100% - 9px) 0,100% 9px,
+      100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px)
+    );
+  }
+  & .tframe::before {
+    inset: -3px -10px -1px; z-index: -2;
+    background: linear-gradient(120deg,#94754f,#f3d69c 8%,#5b4529 25%,#a9946566 51%,#6f5a35 76%,#e6bf73 92%,#7f5b33);
+  }
+  & .trow::before {
+    inset: -2px -9px 0; z-index: -1;
+    background: linear-gradient(170deg,#344640fa,#181e1af2 52%,#152823fc);
+    box-shadow: inset 0 0 0 2px #1c201c, inset 0 0 0 3px #bca7764f;
+  }
+  & .tframe .tname {
+    color: #ffedc1; font: 700 14px/1.1 var(--font-display);
+    text-transform: none; letter-spacing: .015em;
+  }
+  & .tname::after {
+    content: attr(data-hp); color: #ffcf90; font: 700 12.5px/1 var(--font);
+    font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  }
+  & .tframe .bar { height: 8px; margin-top: 3px; border-radius: 2px; }
+  & .bar::after {
+    content:''; position:absolute; top:0; bottom:0; left:25%; width:1px;
+    background:#ffe1a5ba; box-shadow:1px 0 #251514a8;
+  }
+  & .trow { margin-top: 3px; gap: 4px; }
+  & .tfx:empty { display: none; }
+  & .tfx { gap: 2px; }
+  & .tfx .fx { width: 16px; height: 16px; padding: 0; }
+  & .tm { position: relative; min-height: 23px; padding-bottom: 4px; gap: 6px; justify-content: center; }
+  & .ma { font-size: 12.5px; font-weight: 800; line-height: 1.1; }
+  & .ma svg { color: #c3fcfa; vertical-align: -.11em; }
+  & .mc {
+    height: 19px; gap: 3px; padding-inline: 5px 6px; border-radius: 4px;
+    font-size: 11px; line-height: 1; letter-spacing: .035em;
+  }
+  & .mc[data-kind=shield] {
+    background: linear-gradient(#316070,#15303c); color: #d8fcff;
+    box-shadow: inset 0 0 0 1px #8edeee, 0 1px 2px #070f0c;
+  }
+  & .mc[data-kind=timer] { background: #352612; color: #ffd693; }
+  & .mc[data-kind=rage] {
+    color: #2b0904; background: linear-gradient(#ffd9bc,#ff8868);
+    box-shadow: inset 0 0 0 1px #ffcca5;
+  }
+  & .mc[data-kind=weak] {
+    background: linear-gradient(#dafff1,#89f6ca); color: #0f3027;
+    box-shadow: inset 0 0 0 1px #effff9; animation: none;
+  }
+  & .mc:has(em) { gap: 4px; }
+  & .mc em { margin-inline: 2px; gap: 4px; }
+  & .mc em s { width: 6px; height: 6px; transform: rotate(45deg); color: #8deaff; }
+  & .mc em s.on { box-shadow: 0 0 4px #83e6ffb0; }
+  /* Position the clock against the whole answer row. It must drain on
+     the exact frame the button does, including the last 200 ms. */
+  & .mc i {
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 3px;
+    border-radius: 1px; background: #030d0c; color: #abffda;
+  }
+  & .mc[data-kind=timer] i { color: #ffd693; }
+  & .mc[data-kind=rage] i { color: #ff947a; }
+  & .mc i u { transition: none; }
+  & .mc i u::after {
+    content: ''; display: block; height: 100%;
+    background: linear-gradient(90deg, transparent 70%, #fff9);
+  }
 }
-.tframe[data-brood]::before, .tframe[data-brood]::after {
-  content: ''; position: absolute; clip-path: polygon(
-    0 9px,9px 0,calc(100% - 9px) 0,100% 9px,
-    100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px)
-  );
-}
-.tframe[data-brood]::before {
-  inset: -3px -10px -1px; z-index: -2;
-  background: linear-gradient(120deg,#94754f,#f3d69c 8%,#5b4529 25%,#a9946566 51%,#6f5a35 76%,#e6bf73 92%,#7f5b33);
-}
-.tframe[data-brood]::after {
-  inset: -2px -9px 0; z-index: -1;
-  background: linear-gradient(170deg,#344640fa,#181e1af2 52%,#152823fc);
-  box-shadow: inset 0 0 0 2px #1c201c, inset 0 0 0 3px #bca7764f;
-}
-.hud .tframe[data-brood] .tname {
-  color: #ffedc1; font: 700 14px/1.1 var(--font-display);
-  text-transform: none; letter-spacing: .015em;
-}
-.tframe[data-brood] .tname::after {
-  content: attr(data-hp); color: #ffcf90; font: 700 12.5px/1 var(--font);
-  font-variant-numeric: tabular-nums; letter-spacing: .02em;
-}
-.hud .tframe[data-brood] .bar { height: 8px; margin-top: 3px; border-radius: 2px; }
-.tframe[data-brood] .bar::after {
-  content:''; position:absolute; top:0; bottom:0; left:25%; width:1px;
-  background:#ffe1a5ba; box-shadow:1px 0 #251514a8;
-}
-.hud .tframe[data-brood] .trow { margin-top: 4px; gap: 4px; }
-.hud .tframe[data-brood] .tm { gap: 6px; justify-content: center; }
-.tframe[data-brood] .mc[data-kind=shield] {
-  background: linear-gradient(#316070,#15303c); color: #d8fcff;
-  box-shadow: inset 0 0 0 1px #8edeee, 0 1px 2px #070f0c;
-  font-size: 10.5px; height: 19px; letter-spacing: .05em;
-}
-.tframe[data-brood] .ma { font-size: 12px; line-height: 1.15; }
-.tframe[data-brood] .ma svg { color: #c3fcfa; vertical-align: -.11em; }
-.hud:not([data-form=desktop]):not(:has(.teach)) .abtn.counter-ready.s-ready .face {
-  box-shadow: inset 0 0 0 2px #bceafb, inset 0 0 0 4px #1c3e3c, inset 0 0 16px #6bdcee78,0 0 10px #8ee8f477;
-}
-.tframe[data-brood] .tfx:empty { display: none; }
-.hud[data-form=portrait] .s-target:has(.tframe[data-brood]) {
+.hud[data-form=portrait] .s-target:has(.tframe[data-brood], .tname[data-sig*="Big Pallet"]) {
   width: min(264px, calc(100vw - var(--sal) - var(--sar) - 50px)) !important;
 }
-.hud[data-form=landscape] .s-target:has(.tframe[data-brood]) {
-  min-width: min(254px, calc(100vw - var(--sal) - var(--sar) - 180px));
+.hud[data-form=landscape] .s-target:has(.tframe[data-brood], .tname[data-sig*="Big Pallet"]) {
+  min-width: min(260px, calc(100vw - var(--sal) - var(--sar) - 180px));
 }
-.hud.short-wide .tframe[data-brood] { padding-block: 1px; }
-.hud.short-wide .tframe[data-brood] .trow { margin-top: 2px; }
+.hud.short-wide .s-target:has(.tframe[data-brood], .tname[data-sig*="Big Pallet"]) {
+  & .tframe { padding-block: 1px 3px; }
+  & .trow { margin-top: 2px; }
+  & .tframe .bar { height: 6px; margin-top: 2px; }
+  & .ma { font-size: 13px; }
+}
+.hud:not([data-form=desktop]):not(:has(.teach)) .abtn.counter-ready:is(.s-ready,.counter) .face {
+  box-shadow: inset 0 0 0 2px #bceafb, inset 0 0 0 4px #1c3e3c, inset 0 0 16px #6bdcee78,0 0 10px #8ee8f477;
+}
+.hud[data-touch] .abtn.counter-ready[data-act=dodge].s-ready .lesson {
+  color: #281006; background: #ffb392; box-shadow: inset 0 0 0 1px #ffdfb7,0 1px 2px #000;
+}
 .hud.at-drop .tframe .tsub { color: #ffe5ae; font-size: 11px; }
 
 /* Short body plates keep an add's name and health on the same target.
