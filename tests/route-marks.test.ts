@@ -114,3 +114,37 @@ test('only a clear first stamp on the requested bearing can steer an ongoing run
   walk.clear = () => false;
   assert.equal(turns.show(true),false,'keep the player heading if the initial step is blocked');
 });
+
+test('First Day waits for player control and a visible road, shows it once, and leaves Route available', () => {
+  const {g,nav,turns,mesh,queries} = field();
+  g.started = true;
+  g.cameraRig.yaw = Math.PI / 2;
+  turns.introduce('chase');
+  assert.equal(queries(),0);
+  g.cameraRig.yaw = -Math.PI / 2;
+  g.paused = true;
+  turns.introduce('chase');
+  g.paused = false;
+  nav.pin = {x:12,z:8,label:'My marker'};
+  turns.introduce('chase');
+  nav.pin = null;
+  Object.assign(g.mobs,{inCombat:true});
+  turns.introduce('chase');
+  Object.assign(g.mobs,{inCombat:false});
+  assert.equal(queries(),0);
+  turns.introduce('chase');
+  turns.update(.4);
+  assert.equal(mesh.visible,true);
+  assert.equal(g.cameraRig.yaw,-Math.PI/2);
+  const cost = queries();
+  assert.ok(cost>0);
+  turns.update(4);
+  for (let i=0; i<20; i++) turns.introduce('chase');
+  assert.equal(queries(),cost);
+  assert.equal(mesh.visible,false);
+  turns.show(true);
+  assert.equal(mesh.visible,true);
+  turns.update(4);
+  turns.introduce('report');
+  assert.equal(mesh.visible,true);
+});

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game';
 import type { WalkingRoute } from './route';
-import { navigation, routeLook, type Trail } from './navigation';
+import { bearing, navigation, routeLook, type Trail } from './navigation';
 
 const COUNT = 6, FIRST = 2.8, SPACING = 3.1;
 // Profile of a stamped brass arrow, from the tail toward the point.
@@ -72,6 +72,20 @@ export class RouteMarks {
     this.mesh.name = 'Route stamps';
     this.mesh.visible = this.mesh.frustumCulled = false;
     g.scene.add(this.mesh);
+  }
+
+  // Show the next few strides at the first changes of direction. Wait
+  // for the street to be in view. Only a Route press can turn the camera.
+  private shown = new Set<string>();
+  introduce(leg: 'chase' | 'report' | 'gallery' | 'seals' | 'home') {
+    if (this.shown.has(leg)) return;
+    const g = this.g;
+    if (!g.started || g.paused || g.hud.away || g.panels?.isOpen || g.mobs.inCombat ||
+        g.hooks?.storyScene?.() || navigation(g).pin) return;
+    const next = routeLook(g);
+    if (!next || Math.abs(bearing(g.player.pos, next, g.cameraRig.yaw)) > .75) return;
+    this.shown.add(leg);
+    if (!this.n) this.show(!!g.view?.still);
   }
 
   show(still: boolean) {

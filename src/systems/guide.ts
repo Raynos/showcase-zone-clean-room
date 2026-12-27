@@ -353,6 +353,15 @@ export class Guide implements System {
       this.npc = '';
       if (!goal) return;
       if (!g.interior && !this.post) this.npc = g.town?.npcs?.find((n: { x: number; z: number; id: string }) => Math.hypot(n.x-goal.x,n.z-goal.z) < 1.25)?.id ?? '';
+      if (!this.post && !g.interior && !navigation(g).pin) {
+        const q = g.quests.tracked;
+        if (q === 'q_welcome') {
+          if (goal.plate === 'courier') this.turns.introduce('chase');
+          else if (this.npc === 'quest_b1') this.turns.introduce('report');
+        } else if (q === 'q_411') this.turns.introduce(this.npc === 'quest_b1' ? 'seals' : 'gallery');
+        else if (goal.handoff && this.npc === 'quest1' && g.quests.status('q_411') === 'done')
+          this.turns.introduce('home');
+      }
       // A small shift usually means an escort. Live machines already
       // move each frame and must not ease from an old position on the map.
       const moved = Math.hypot(goal.x - this.poi.x, goal.z - this.poi.z);
