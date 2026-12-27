@@ -3,7 +3,7 @@ import { TAU } from '../core/util';
 import { Geo } from '../gfx/geo';
 import { worldMat } from '../gfx/material';
 import { T } from '../gfx/textures';
-import { GALLERY_LIFT, LIFT_STEP } from './vault-ascent';
+import { GALLERY_LIFT, LIFT_STEP, SHUTTLES } from './vault-ascent';
 
 const IRON = 0x514e48, GUNMETAL = 0x676960, BRASS = 0xad8b56;
 
@@ -139,6 +139,24 @@ export function boardingArrows() {
   }
   const light = arrows.mesh(new THREE.MeshBasicMaterial({color:0x7effe2}),false);
   light.visible = false;
+  return light;
+}
+
+// One travelling green light over three permanent, inset brass takeoffs.
+export function shuttleAprons(g: Geo) {
+  for (const s of SHUTTLES) g.at(s.x,s.y,s.z,s.yaw,()=>{
+    for (const side of [-1,1]) {
+      g.box(.09,.035,1.72,{at:[side*.84,.023,.97],color:0xe8bd68,emit:.42,layer:T.METAL});
+      for (const z of [.65,1.27]) g.box(.67,.035,.18,{at:[side*.29,.024,z],rot:[0,-side*.61,0],color:BRASS,layer:T.METAL});
+    }
+  });
+}
+export function shuttleSignal() {
+  const arrows = new Geo();
+  for (const side of [-1,1]) for (const z of [.65,1.27])
+    arrows.box(.59,.02,.116,{at:[side*.29,.065,z],rot:[0,-side*.61,0]});
+  const light = arrows.mesh(new THREE.MeshBasicMaterial({color:0x7effe2}),false);
+  light.visible=false;
   return light;
 }
 

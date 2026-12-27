@@ -704,7 +704,9 @@ export class Hud {
     // bottom: above the hero; on a phone also above the thumb cluster's highest seat (a short upright phone: the weapon chip),
     // with room for the marker and the distance under it
     const y1 = f === 'landscape' ? Math.min(h * 0.6, h - s.b - 178 * this.kActs) : f === 'portrait' ? Math.min(h * 0.6, h - s.b - this.actsHigh - 36) : h * 0.6;
-    return { x0: l, x1: w - r, y0: s.t + (f === 'portrait' ? Math.max(h * 0.3, 240) : h * 0.16), y1 };
+    const room = this.timerT > 0 && this.timerEl.dataset.boarding ? 98 * this.kUi : 0;
+    const top = f === 'portrait' ? Math.max(h*.3,240) : Math.max(h*.16,room);
+    return { x0: l, x1: w - r, y0: s.t + top, y1 };
   }
   /** During combat keep the one gold heading in the quest column, away
    * from Rook and enemy telegraphs. A short screen uses it for turns too. */
@@ -1458,14 +1460,20 @@ export class Hud {
    * The timer slot's line: a label, the figure, a line under it. `ward` (0 to 1) adds the health of what the player
    * is keeping alive (an escort, a stack under attack) as an ally's bar: green, red under a third.
    */
-  setTimer(label: string, time: string, sub = '', ward?: number, owner?: object) {
+  setTimer(label: string, time: string, sub = '', ward?: number, owner?: object, boarding?: boolean) {
     this.timerOwner = owner;
+    const stop = boarding === undefined ? '' : boarding ? 'go' : 'wait';
+    if ((this.timerEl.dataset.boarding ?? '') !== stop) {
+      if (stop) this.timerEl.dataset.boarding = stop;
+      else delete this.timerEl.dataset.boarding;
+      this.keepAt = -Infinity;
+    }
     const step = this.drillAction ?? '';
     if ((this.timerEl.dataset.drill ?? '') !== step) {
       if (step) this.timerEl.dataset.drill = step;
       else delete this.timerEl.dataset.drill;
     }
-    this.timerT = 0.3;
+    this.timerT = stop ? .12 : .3;
     this.timerEl.classList.add('on');
     const w = ward === undefined ? -1 : Math.round(clamp(ward, 0, 1) * 100);
     if (w !== this.timerWard) {

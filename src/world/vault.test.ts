@@ -239,6 +239,67 @@ test('tap and held jumps on the signal reach the gallery at 30 and 60 Hz', () =>
   }
 });
 
+test('the brass signal holds for a full press and release on all three shuttle runs', async () => {
+  const { SHUTTLES } = await load('/src/world/vault-ascent.ts');
+  const g = world.game, pl = g.player, v = g.vault;
+  const signals = v.ascent.shuttles, f=pl.pos.clone();
+  const msg: string[] = [];
+  g.interior = 'vault';
+  v.reset();
+  v.stage = 'ascent';
+  for (const hz of [30,60]) for (let i=0;i<3;i++) for (const style of ['tap','hold','retry']) {
+    const hold = style==='hold';
+    const dt = 1/hz, s = SHUTTLES[i], car = signals.cars[i];
+    const dx = i===0?1:0, dz = i===1?1:i===2?-1:0;
+    function frame(go=false,jump=false) {
+      g.cameraRig.forward(f);
+      g.input.moveX = go ? dx * -f.z + dz * f.x : 0;
+      g.input.moveY = go ? dx * f.x + dz * f.z : 0;
+      if (jump) g.input.press('jump');
+      g.movers.update(dt);
+      pl.update(dt);
+      g.physics.step(dt);
+      v.ascent.update();
+      g.input.endFrame();
+      if (jump && !hold) g.input.release('jump');
+    }
+    function leap(seconds=.4) {
+      for (let j=0; j<hz*seconds; j++) frame(true,j===0);
+      g.input.release('jump');
+      for (let j=0; j<hz*.53; j++) frame();
+    }
+    const from = 1.02;
+    pl.placeUnchecked(200+s.x-from*dx,-70+s.y+.04,s.z-from*dz,Math.PI);
+    car.t = s.period*.91 - s.phase - .25;
+    for (let j=0; j<hz*1.21; j++) frame();
+    const id = [hz,i,style].join('/');
+    assert.ok(signals.arrow.visible && pl.grounded, id+' board signal');
+    leap();
+    const on = pl.grounded && Math.abs(pl.pos.y-car.obj.position.y)<.15 &&
+      Math.hypot(pl.pos.x-car.obj.position.x,pl.pos.z-car.obj.position.z)<1.85;
+    if (!on) { msg.push(id+' board '+pl.pos.toArray().join(',')); continue; }
+    assert.equal(car.speed,1);
+    for (let j=0; j<hz*5 && !signals.arrow.visible; j++) frame();
+    if (!signals.arrow.visible) {msg.push(id+' ride '+pl.pos.toArray().join(','));continue;}
+    for (let j=0; j<hz*.92; j++) frame();
+    assert.ok(signals.arrow.visible,id+' exit signal');
+    // The cue says to hold forward. Also try stopping early on the car
+    // and then stepping off on the same green light.
+    if (style === 'retry') {
+      for (let j=0; j<hz*.33; j++) frame(true,j===0);
+      g.input.release('jump');
+      for (let j=0; j<hz*.22; j++) frame();
+      if (pl.grounded && signals.arrow.visible) leap(.46);
+      else msg.push(id+' second chance '+pl.pos.toArray().join(','));
+    } else leap(.67);
+    const dest = [2.9,12.6,16][i];
+    if (!pl.grounded || Math.abs(pl.pos.y+70-dest)>.15 || (i===0 ? pl.pos.x<=205 : i===1 ? pl.pos.z < -16 : pl.pos.z > -38.5))
+      msg.push(id+' leave '+pl.pos.toArray().join(','));
+  }
+  assert.deepEqual(msg,[]);
+  v.ascent.reset();
+});
+
 test('Express requires a gallery landing, outranks the lower retry and acknowledges a return visit once', () => {
   const g = world.game, v = g.vault, pl = g.player, hud = g.hud;
   const prompt = g.interact.list.find((i: { id: string }) => i.id === 'vault_retry');
