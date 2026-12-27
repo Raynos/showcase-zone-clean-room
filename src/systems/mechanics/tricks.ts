@@ -15,7 +15,7 @@ import type { Mob } from '../mobs';
  * shared effects. A trick only adds a rule: when the attack comes, what it costs to ignore, and what
  * opens the robot up.
  */
-export type TrickId = 'joust' | 'overheat' | 'rivetring' | 'playdead' | 'forks' | 'glass' | 'fuse' | 'encore' | 'cling' | 'grudge' | 'guard' | 'link' | 'deadline';
+export type TrickId = 'joust' | 'overheat' | 'rivetring' | 'playdead' | 'forks' | 'glass' | 'fuse' | 'encore' | 'cling' | 'grudge' | 'guard' | 'link' | 'deadline' | 'gateLesson';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const A = (a: Partial<AttackDef> & Pick<AttackDef, 'id' | 'type' | 'range' | 'windup' | 'cd' | 'dmg'>): AttackDef => ({ active: 0.25, recover: 0.5, ...a });
@@ -449,7 +449,7 @@ export class Guard extends Trick {
     this.parries++;
     const g = this.g, m = this.m;
     m.center(_v); _v.x -= h.dirX * m.radius; _v.z -= h.dirZ * m.radius;
-    g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), 0xdfe8ff, 1.4);
+    if (h.source !== 'melee') g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), 0xdfe8ff, 1.4);
     if (g.time - this.hintT > 0.3) { this.hintT = g.time; this.word('PARRIED', 'miss', 'mt_guard_parry'); g.sfx('hit_guard', { pos: m.pos }); }
     if (this.parries >= 2) this.riposte();
   }

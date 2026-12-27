@@ -20,8 +20,8 @@ const TP = new Float32Array(((TN - 1) * SUB + 2) * 7);
 /** `edge` is the width in metres of the bright line the point itself draws, which faces the camera so a level swing seen from behind is still an arc. */
 export interface TrailLook { row: number; life: number; glow: number; core: number; reach: number; taper: number; tile: number; edge: number }
 export const TRAIL_LOOKS: Record<string, TrailLook> = {
-  sword: { row: RB.WAVE, life: .15, glow: .95, core: .5, reach: .61, taper: .94, tile: .95, edge: .16 },
-  swordHeavy: { row: RB.HEAVY, life: .19, glow: .94, core: .6, reach: .48, taper: .86, tile: 1.3, edge: .23 },
+  sword: { row: RB.WAVE, life: .105, glow: .95, core: .5, reach: .69, taper: .97, tile: .95, edge: .13 },
+  swordHeavy: { row: RB.HEAVY, life: .135, glow: .94, core: .6, reach: .59, taper: .93, tile: 1.3, edge: .17 },
   spear: { row: RB.SPEAR, life: .14, glow: 1.04, core: .52, reach: .84, taper: .92, tile: .7, edge: .13 },
   spearHeavy: { row: RB.SPEAR, life: .18, glow: 1.22, core: .62, reach: .75, taper: .82, tile: .8, edge: .21 },
   skill: { row: RB.WAVE, life: .25, glow: 1.36, core: .7, reach: .32, taper: .7, tile: 1.1, edge: .34 },

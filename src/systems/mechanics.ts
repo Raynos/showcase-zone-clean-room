@@ -188,7 +188,8 @@ export class Mech {
     const m = this.m, g = this.g;
     m.center(_v);
     _v.x -= h.dirX * m.radius * 0.8; _v.z -= h.dirZ * m.radius * 0.8;
-    g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), this.kind === 'brood' ? 0x7ff0ff : 0xffc46a, 1.2);
+    // Combat places the melee ricochet where the blade actually met the shell.
+    if (h.source !== 'melee') g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), this.kind === 'brood' ? 0x7ff0ff : 0xffc46a, 1.2);
     if (g.time - this.hintT > 0.5) {
       this.hintT = g.time;
       g.state.events.emit('mechCue', { id, mob: m });

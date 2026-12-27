@@ -78,23 +78,30 @@ export function whirlwind(fx: FX, base: THREE.Vector3, tip: THREE.Vector3, t: nu
 function sparks(fx: FX, p: { x: number; y: number; z: number }, d: THREE.Vector3 | undefined, tint: number, n: number, speed: number, spread = 0.9) {
   fx.emit(p, { count: Math.round(n), dir: d, spread, speed: [speed * 0.35, speed], life: [0.16, 0.42], size: [0.045, 0.09], color: tint, color2: WHITE, glow: 4, gravity: 22, drag: 1.5, sprite: SP.STREAK, stretch: 0.07, core: 0.9 });
 }
-/** A hot notch left in the shell for the duration of hit-stop. Place it a
- * finger's width off the armour so the depth buffer can see the contact. */
+/** Place the cut a finger's width off the shell so the depth buffer can see it. */
+function onShell(fx: FX, p: THREE.Vector3) {
+  return _a.copy(p).addScaledVector(_n.subVectors(fx.cam, p).normalize(), .075);
+}
+
+/** The edge leaves a single hot notch. A light sheds a narrow stream of
+ * filings. A chop holds its mark through the longer contact and fans out. */
 function strike(fx: FX, c: Ctx, thrust: boolean) {
   const { p, d, s } = c;
-  _n.subVectors(fx.cam, p).normalize();
-  _a.copy(p).addScaledVector(_n, .075);
-  const w = Math.min(1.5, s), length = (thrust ? .74 : 1.07) * w;
-  fx.emit(_a, { count: 1, speed: [0, 0], life: [.105,.125], size: [.44*w,.55*w], grow: .38,
-    color: 0xffae53, glow: 2.1, sprite: SP.FLASH, core: .88 });
-  fx.emit(_a, { count: 1, dir: d, align: true, speed: [0,0], life: [.13,.15], size: [length,length],
-    aspect: thrust ? .67 : .35, grow: .28, color: c.tint, glow: 2.55, sprite: SP.SPARKLE, core: .94 });
-  fx.emit(_a, { count: Math.round(7*w), dir: d, spread: thrust ? .6 : .82, speed: [4,11.5], up: 1.2,
-    life: [.16,.32], size: [.12,.21], aspect: 2.25, grow: .28, color: 0xffdf99, color2: EMBER,
-    glow: 3.65, gravity: 12, drag: 2.3, sprite: SP.STREAK, stretch: .32, core: .76 });
-  fx.emit(_a, { count: 3, speed: [1.4,4.8], up: 2.2, life: [.24,.46], size: [.045,.086], grow: .25,
-    color: EMBER, glow: 2, gravity: 13, sprite: SP.EMBER });
-  fx.flash(_a, 0xffad63, 6*s, 2.35*w, .145);
+  const at = onShell(fx, p), heavy = s > 1.3;
+  const w = Math.min(1.4, s), length = (thrust ? .72 : 1.02) * w;
+  const flash = fx.calm ? 0 : fx.strobe;
+  if (flash > 0) {
+    fx.emit(at, { count: 1, speed: [0,0], life: [.075,.095], size: [.38*w,.48*w], grow: .35,
+      color: 0xffae53, glow: 1.9 * flash, sprite: SP.FLASH, core: .88 });
+    fx.flash(at, 0xffad63, 5*s*flash, 2*w, heavy ? .12 : .085);
+  }
+  fx.emit(at, { count: 1, dir: d, align: true, speed: [0,0], life: heavy ? [.145,.16] : [.12,.13], size: [length,length],
+    aspect: thrust ? .62 : .35, grow: .48, color: c.tint, glow: 1.25 + flash, sprite: SP.SPARKLE, core: .9 });
+  fx.emit(at, { count: heavy ? 8 : 5, dir: d, spread: thrust ? .4 : heavy ? .69 : .46, speed: [4,10.5], up: 1.35,
+    life: heavy ? [.16,.27] : [.12,.21], size: [.12,.2], aspect: 2.1, grow: .25, color: 0xffdf99, color2: EMBER,
+    glow: 1.9 + 1.25*flash, gravity: 12, drag: 2.4, sprite: SP.STREAK, stretch: .23, core: .76 });
+  if (heavy) fx.emit(at, { count: 3, speed: [1.4,4.2], up: 2.2, life: [.21,.34], size: [.045,.08], grow: .25,
+    color: EMBER, glow: 1.55, gravity: 13, sprite: SP.EMBER });
 }
 /** dust thrown outward along the ground, soft where it meets it; spray when the ground is wet */
 function dustRing(fx: FX, p: { x: number; y: number; z: number }, gy: number, radius: number, n: number, scale: number, speed = 2.4) {
@@ -293,7 +300,7 @@ export const RECIPES: Record<string, Recipe> = {
     if (power > 1.3) {
       fx.chunks(p, 1, c.paint ?? STEEL, 3.2, 0.055, T.FLAT, 'plate');
     }
-    if (p.y - c.k < 0.65) dustRing(fx, p, c.k, 0.12, 2, 0.32, 0.8);
+    if (power > 1.3 && p.y - c.k < 0.45) dustRing(fx, p, c.k, .09, 2, .24, .7);
   },
   /** The spear point bites and throws filings back out of the entry. */
   'hit.thrust': (fx, c) => {
@@ -302,6 +309,33 @@ export const RECIPES: Record<string, Recipe> = {
     fx.emit(p, { additive: false, count: Math.round(2 * power), dir: d, spread: 0.72,
       speed: [1.8, 4.6], up: 0.8, life: [0.28, 0.54], size: [0.022, 0.065],
       colors: c.paint ?? STEEL, gravity: 14, spin: 13, sprite: SP.CHIP });
+  },
+  /** Cold, closed face and two skips returning towards the attacker. The
+   * armour stays intact, so there are no hot gouges or chips of paint. */
+  'hit.deflect': (fx, c) => {
+    const at = onShell(fx, c.p), steel = 0xa8d6ef;
+    fx.emit(at, { count: 1, speed: [0,0], life: [.15,.15], size: [.56,.56], grow: fx.calm ? 1 : 1.28,
+      rot: 0, color: steel, glow: 1.28, alpha: .87, sprite: SP.HEX, core: .32, erode: .85 });
+    if (fx.calm) return;
+    right(c.d);
+    for (let side = -1; side <= 1; side += 2) {
+      _b.copy(c.d).addScaledVector(_r, side * 1.55).addScaledVector(UP, .66).normalize();
+      fx.emit(at, { count: 2, dir: _b, spread: .22, speed: [5,8.5], life: [.115,.19], size: [.13,.19],
+        aspect: 1.9, grow: .2, color: steel, glow: 2, sprite: SP.STREAK, stretch: .26, gravity: 9 });
+    }
+  },
+  /** One pair of opposed edges at the answering blow, even through a pack.
+   * They cross while both fighters are planted and clear before recovery. */
+  'hit.counter': (fx, c) => {
+    const at = onShell(fx, c.p);
+    fx.emit(at, { count: 1, speed: [0,0], life: [.16,.16], size: [1.52,1.52], aspect: .45, grow: .8,
+      rot: .87, color: 0xffba54, glow: 1.65, sprite: SP.SLASH, core: .63, erode: .68 });
+    if (fx.calm || !fx.strobe) fx.play('hit.counter.cross', at);
+    else fx.after(.055, 'hit.counter.cross', at);
+  },
+  'hit.counter.cross': (fx, c) => {
+    fx.emit(c.p, { count: 1, speed: [0,0], life: [.14,.14], size: [1.24,1.24], aspect: .48, grow: .74,
+      rot: 2.3, color: 0xffdc94, glow: 1.65, sprite: SP.SLASH, core: .58, erode: .72 });
   },
 
   // ================================================================== shots landing

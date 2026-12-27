@@ -66,12 +66,22 @@ export interface Hittable {
   /** returns damage actually dealt */
   takeHit(h: HitInfo): number;
 }
+// Keep the counter's brightest sound and longest vibration for a clean answer.
+const BLADE_PULSE = {
+  cut:     { cue:'hit_metal', pitch:1.04, shake:.14,  punch:0,    buzz:8 },
+  heavy:   { cue:'hit_heavy', pitch:.94,  shake:.29,  punch:-2,   buzz:18 },
+  crit:    { cue:'hit_crit',  pitch:1.01, shake:.24,  punch:-2,   buzz:18 },
+  counter: { cue:'hit_crit',  pitch:1.12, shake:.34,  punch:-2.5, buzz:25 },
+  deflect: { cue:'hit_metal', pitch:1.28, shake:.065, punch:0,    buzz:5 },
+} as const;
+type BladeImpact = keyof typeof BLADE_PULSE;
 /** One pulse per swing even if several shells are struck. Resolve damage
  * in its original order, then favour the selected opponent if it took a hit. */
 interface Contact {
   selected: Hittable | null;
   hit: Hittable | null;
   crit: boolean;
+  impact?: BladeImpact;
 }
 /** One button of the action bar, as the combat-to-HUD contract in docs/COMBAT.md defines it. */
 export interface ActionSlot {
@@ -166,6 +176,11 @@ export class Combat {
   /** wind-up rate of the current swing: below 1 when a long lunge has to arrive before the blade does */
   private windK = 1;
   private trail: Trail | null = null;
+  /** Presentation only. Keep the frame we actually connected on, including any overshoot. */
+  private bladeImpact?: BladeImpact;
+  private struckAt = 0;
+  private struckTime = 0;
+  private counterSpot = new THREE.Vector3();
   /** the one shared input buffer: the latest press of a buffered action and how long it has left */
   private buf: BufAct | null = null; private bufT = 0;
   private bufYaw: number | null = null;
@@ -493,9 +508,19 @@ export class Combat {
     const color = st.weapon.color;
     const mob = h as Partial<Mob>, was = mob.state;
     const pull = move==='sweep' && tr.knock<0;
-    const dealt = h.takeHit({ dmg, crit, dirX: dx, dirZ: dz, knock: (o.knock ?? 2) * tr.knock, heavy: !!o.heavy, stun: o.stun, poise, source: o.source, color, status, forced: o.crit === true, breaker: o.breaker || move === 'breaker', hookClear:o.hookClear, move, weak: o.weak });
+    const hit: HitInfo = { dmg, crit, dirX: dx, dirZ: dz, knock: (o.knock ?? 2) * tr.knock, heavy: !!o.heavy, stun: o.stun, poise, source: o.source, color, status, forced: o.crit === true, breaker: o.breaker || move === 'breaker', hookClear:o.hookClear, move, weak: o.weak };
+    // Read the armour before the hit can drop the guard or destroy a generator.
+    // A low damage roll or a scripted health floor alone is never a ricochet.
+    const resisted = o.source === 'melee' && (mob.guarded || (mob.mech?.takenMul(hit) ?? 1) < 1 ||
+      (mob.summoner?.mech?.larvaMul(hit) ?? 1) < 1);
+    const dealt = h.takeHit(hit);
     if (dealt > 0) this.afterHit(h, dealt, o.source, move, broken);
     if (dealt <= 0) { h.center(_c); g.hud.damage({ x: _c.x, y: _c.y + 0.6, z: _c.z }, 'IMMUNE', 'miss'); return 0; }
+    // Cracking a plate, breaking a chassis or killing it wins over the armour it had.
+    const glance = resisted && h.alive && !(mob.state === 'broken' && !broken) &&
+      !(hit.breaker && mob.mech?.kind === 'plate' && !mob.mech.plated);
+    const impact = o.source !== 'melee' ? undefined : glance ? 'deflect' :
+      move === 'counter' && crit ? 'counter' : o.heavy ? 'heavy' : crit ? 'crit' : 'cut';
     h.center(_c);
     if (pull && h.alive) {
       this.pulled.add(h);
@@ -524,21 +549,23 @@ export class Combat {
       if (this.kind === 'spear') _v2.lerp(_cut, -2.55);
       bladeContact(h as Mob, _v2, _cut, _v);
       // Filings leave the shell in the direction of the cut, even on a backhand.
-      if (this.kind === 'sword' && this.trail?.count) {
+      if (!glance && this.kind === 'sword' && this.trail?.count) {
         _cut.sub(_v2.fromArray(this.trail.tx));
         if (_cut.lengthSq() > .001) _d.addScaledVector(_cut.normalize(), 1.8).normalize();
       }
     }
-    if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
+    if (glance) g.fx.play('hit.deflect', _v, _d);
+    else if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
     if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), crit ? 'crit' : '', undefined, h);
     }
     if (!o.quiet && !o.shot) {
       const b = o.contact;
-      if (!b) this.contactPulse(h,crit,o.source,o.heavy);
-      else if (!b.hit || h === b.selected || (b.hit !== b.selected &&
+      if (!b || !b.hit || h === b.selected || (b.hit !== b.selected &&
           h.pos.distanceToSquared(pl.pos) < b.hit.pos.distanceToSquared(pl.pos))) {
-        b.hit = h; b.crit = crit;
+        if (impact === 'counter') this.counterSpot.copy(_v);
+        if (b) { b.hit = h; b.crit = crit; b.impact = impact; }
+        else this.contactPulse(h,crit,o.source,o.heavy,impact);
       }
     }
     pl.sinceCombat = 0; this.sinceHit = 0;
@@ -547,18 +574,24 @@ export class Combat {
     if (!h.alive) { if (this.target === h) { this.target = this.chosen = null; this.autoT=0; } if (!o.shot) { g.hitStop(0.09); g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.08); } }
     return dealt;
   }
-  private contactPulse(h:Hittable, crit:boolean, source:HitInfo['source'], heavy=false) {
+  private contactPulse(h:Hittable, crit:boolean, source:HitInfo['source'], heavy=false, impact?:BladeImpact) {
     const g=this.game, melee=source==='melee' || source==='skill';
+    const pulse = impact && BLADE_PULSE[impact];
+    // The hold also gates recovery. Keep its existing duration on every result.
     const hold=heavy ? .105 : crit ? .08 : melee ? .055 : .03;
     g.hitStop(hold);
-    (h as Partial<Mob>).holdPose?.(hold);
-    g.cameraRig.shake(heavy ? .34 : crit ? .28 : melee ? .16 : .1);
-    if (heavy || crit) g.cameraRig.punch(-2.5);
+    (h as Partial<Mob>).holdPose?.(impact === 'deflect' ? .024 : hold);
+    if (impact === 'counter') g.fx.play('hit.counter', this.counterSpot);
+    g.cameraRig.shake(pulse?.shake ?? (heavy ? .34 : crit ? .28 : melee ? .16 : .1));
+    const punch = pulse ? (g.fx.calm ? 0 : pulse.punch) : heavy || crit ? -2.5 : 0;
+    if (punch) g.cameraRig.punch(punch);
     if (g.time - this.lastHitSfx > .03) {
       this.lastHitSfx = g.time;
-      g.sfx(heavy ? 'hit_heavy' : crit ? 'hit_crit' : 'hit_metal', { pos:h.pos, pitch:rand(.94,1.08) });
+      const cue = pulse?.cue ?? (heavy ? 'hit_heavy' : crit ? 'hit_crit' : 'hit_metal');
+      const pitch = pulse ? pulse.pitch * rand(.97,1.03) : rand(.94,1.08);
+      g.sfx(cue, { pos:h.pos, pitch });
     }
-    g.haptic(heavy || crit ? 18 : 8);
+    g.haptic(pulse?.buzz ?? (heavy || crit ? 18 : 8));
   }
   private tOut: TraitOut = { poise: 1, dmg: 1, knock: 1 };
   private hooked = false;
@@ -1149,6 +1182,25 @@ export class Combat {
   }
 
   // ------------------------------------------------------------------ melee
+  /** Move the weapon against the resistance it met. Only the displayed clip
+   * moves here. The hit, cancel window and buffered commands use swingT. */
+  private bladeRecovery(s: Swing, pose: number) {
+    if (!this.bladeImpact || this.game.fx.calm) return pose;
+    const peak = strokeTime(s, s.hitAt, true);
+    if (this.bladeImpact === 'deflect') {
+      // The point springs backwards while a clean edge would stay planted.
+      // A thrust has a long flat stretch at full extension to clear first.
+      const age = this.game.time - this.struckTime;
+      const u = clamp01(age / .095);
+      const thrust = s.anim === 'spear1' || s.anim === 'spear2' || s.anim === 'spearHeavy';
+      return lerp(peak, pose, smooth01((age - .044) / .075)) - (thrust ? .066 : .02) * 4*u*(1-u);
+    }
+    const u = clamp01((this.swingT - this.struckAt) * s.dur / .09);
+    // A counter snaps out of contact. A weighted chop drives through more slowly.
+    if (this.bladeImpact === 'counter') return pose + .021 * 4*u*(1-u);
+    return s.heavy ? lerp(peak, pose, .52 + .48 * smooth01(u)) : pose;
+  }
+
   private updateMelee(dt: number, can: boolean) {
     const g = this.game, pl = g.player, inp = g.input, set = this.melee;
     this.comboT -= dt;
@@ -1185,6 +1237,7 @@ export class Combat {
       const contact = !this.swingHit && this.swingT >= s.hitAt;
       pl.action = s.anim;
       pl.actionT = strokeTime(s, this.swingT, contact || (this.swingHit && this.game.holdingImpact));
+      if (this.swingHit) pl.actionT = this.bladeRecovery(s, pl.actionT);
       if (!this.swingHit && this.swingAim?.alive) {
         const aim = this.swingAim.center(_c);
         pl.pose.strikePitch = strokePitch(s, aim.y - pl.pos.y, Math.hypot(aim.x - pl.pos.x, aim.z - pl.pos.z));
@@ -1193,9 +1246,16 @@ export class Combat {
       // back out under the recovery, including on a missed cut into a wall.
       // The blade keeps its full recovery time and heavy blows stay committed.
       pl.actionSlow = light ? .25 + .75 * smooth01((this.swingT - s.hitAt) * s.dur / .14) : .1;
-      // the trail marks the cut itself, not the wind-up or the recovery
-      if (!this.trailOn && this.swingT >= s.hitAt - 0.16 && this.swingT < s.hitAt + 0.1) { this.trailOn = true; this.startTrail(this.kind === 'spear' ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword', true); }
-      else if (this.trailOn && this.swingT > s.hitAt + 0.2) { this.trailOn = false; this.trail?.stop(); }
+      // Always capture both sides of a long contact frame. A sword leaves
+      // its last sample at the shell, so the wake dies during the hold.
+      const pike = this.kind === 'spear';
+      if (!this.trailOn && !this.swingHit && this.swingT >= s.hitAt - .16) {
+        this.trailOn = true;
+        this.startTrail(pike ? (s.heavy ? 'spearHeavy' : 'spear') : s.heavy ? 'swordHeavy' : 'sword', true);
+      } else if (this.trailOn && this.swingHit && (pike ? this.swingT > s.hitAt + .2 :
+          this.bladeImpact || (this.swingT - s.hitAt) * s.dur > .064)) {
+        this.trailOn = false; this.trail?.stop();
+      }
       // a press at any point of a swing chains the next one
       if (press) {
         const yaw = pl.moveHeading ?? this.bufYaw;
@@ -1235,6 +1295,7 @@ export class Combat {
     } else this.ownPress = false;
     const t0 = s.from ?? s.holdAt ?? 0;
     this.swing = s; this.swingT = t0; this.swingHit = false; this.queued = null; this.swingLv = lv; this.trailOn = false;
+    this.bladeImpact = undefined;
     pl.action = s.anim; pl.actionT = t0; pl.sinceCombat = 0;
     // A new selection takes effect on the next cut. Do not swivel a blade
     // already in flight away from the slide that is carrying it.
@@ -1314,7 +1375,12 @@ export class Combat {
       }
       if (this.strikeTarget(h, mult, { heavy: s.heavy, knock: s.knock, source: 'melee', contact, poise, crit: s.crit || undefined, stun: s.stun, breaker: s === this.melee.breaker || undefined, move: this.moveOf(s) }) > 0) n++;
     }
-    if (contact.hit) this.contactPulse(contact.hit,contact.crit,'melee',s.heavy);
+    if (contact.hit) {
+      this.bladeImpact = contact.impact;
+      this.struckAt = this.swingT;
+      this.struckTime = g.time;
+      this.contactPulse(contact.hit,contact.crit,'melee',s.heavy,contact.impact);
+    }
     if (n > 0) g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 5 + n);
     if (s.burst) {
       _v.set(bx, py + 0.1, bz);
@@ -1324,11 +1390,20 @@ export class Combat {
       _v.set(px + sy * 0.6, py + 1.15, pz + cy * 0.6); _v2.set(px + sy * range, py + 1.15, pz + cy * range);
       g.fx.beam(_v, _v2, col, 0.34 + 0.14 * lv, 0.24, 0, 4.5, RB.SPEAR); g.fx.play('sk.airring', _v2, undefined, col, 0.7 + 0.25 * lv);
     } else if (s.arc > 2) g.fx.play(hook ? 'sk.hook' : this.kind === 'spear' ? 'sk.sweep' : 'sk.whirl', pl.pos, pl.forward(_v), col, 0.8, range);
-    if (s.heavy) { pl.forward(_v).multiplyScalar(1.6).add(pl.pos); _v.y += 0.1; g.fx.dust(_v, 5, 1.1); if (n === 0) g.cameraRig.shake(0.08); }
+    if (s.heavy) {
+      if (!contact.hit || contact.impact === 'heavy') {
+        pl.forward(_v).multiplyScalar(1.6).add(pl.pos); _v.y += 0.1;
+        g.fx.dust(_v, 2, .62);
+      }
+      if (n === 0) g.cameraRig.shake(0.08);
+    }
     if (s.holdAt !== undefined && s.from === undefined) {
-      // a released charge is felt whether or not it connects; a full one whites out for a frame when it does
-      g.cameraRig.shake(0.2 + 0.12 * lv);
-      if (lv === 2 && n > 0) { g.cameraRig.punch(-4); g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, 0.07); }
+      // Keep the release on a miss. Reserve the extra accent for a full, clean hit.
+      if (contact.impact !== 'deflect') g.cameraRig.shake(0.2 + 0.12 * lv);
+      if (lv === 2 && contact.impact === 'heavy' && !g.fx.calm) {
+        g.cameraRig.punch(-4);
+        g.renderer.post.flash.w = Math.max(g.renderer.post.flash.w, .07 * g.fx.strobe);
+      }
     }
     if (s.crit && n > 0) g.slowMo(0.3, 0.14);
   }
@@ -1345,7 +1420,13 @@ export class Combat {
     this.counterT = 0; pl.rolling = false; pl.invuln = Math.max(pl.invuln, 0.4);
     this.clearAttack();
     if (!this.ramReply) g.hud.damage({ x: c.x, y: c.y + 1.1, z: c.z }, 'COUNTER', 'crit');
-    g.sfx('dodge_perfect', { pitch: 1.5 }); g.fx.ring(pl.pos, 3, 0xffffff, 0.25, 3); g.cameraRig.punch(4); g.haptic(20);
+    // The small lift at the feet acknowledges the press. Leave the lane
+    // visible and save the stronger pulse for the blade reaching a shell.
+    const blade = this.kind === 'sword' || this.kind === 'spear';
+    g.sfx('dodge_perfect', { pitch: 1.5 });
+    if (!blade) { g.fx.ring(pl.pos, 3, 0xffffff, .25, 3); g.cameraRig.punch(4); }
+    else if (!g.fx.calm) { g.fx.ring(pl.pos, 1.1, 0xffdc94, .12, 1.15); g.cameraRig.punch(1.5); }
+    g.haptic(blade ? 8 : 20);
     this.quickAttack(true);
   }
   private swapStrike() {
