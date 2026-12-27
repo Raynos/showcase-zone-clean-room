@@ -46,6 +46,7 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
   body?: boolean }
 interface Dmg {
   target?: object; kind: string; amount: number; hits: number;
+  pendingBreak: boolean; badge: boolean;
   el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean; relevant?: () => boolean }
 export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
@@ -842,10 +843,32 @@ export class Hud {
   damage(pos: { x: number; y: number; z: number }, text: string, cls = '', relevant?: () => boolean, target?: object) {
     // Pool plain hits only. A weak spot, finishing shot, critical or status gets
     // its own immediate mark, even in a fast chain.
+    // A broken chassis announces itself during takeHit, just before
+    // strikeTarget knows the amount. Reuse that mark on the same machine
+    // before the first paint. Indirect breaks and numbers-off keep the word.
+    let reused: HTMLElement | undefined;
+    if (target && (/^\d+!?$/.test(text) || cls === 'blocked')) {
+      for (let j = this.dmgs.length - 1; j >= 0; j--) {
+        const m = this.dmgs[j];
+        if (m.t > 0) break;
+        if (m.target !== target || !m.word) continue;
+        if (m.kind === 'blocked' && (cls === 'guarded' || cls === 'blocked')) {
+          // Keep the specific instruction instead of also printing GUARDED.
+          if (cls === 'blocked') return;
+          text = m.el.textContent + ' · ' + text;
+          relevant = m.relevant;
+          cls = 'blocked';
+        } else if (m.pendingBreak && cls !== 'blocked') {
+          cls = cls ? cls + ' fracture' : 'fracture';
+        } else continue;
+        reused = m.el;
+        this.dmgs.splice(j, 1);
+        break;
+      }
+    }
     const ordinary = target && (cls === '' || cls === 'shot') && /^\d+$/.test(text);
     const earned = cls === 'xp' && /^\+\d+ XP$/.test(text);
     let amount = ordinary ? Number(text) : earned ? parseInt(text, 10) : 0, hits = ordinary ? 1 : 0;
-    let reused: HTMLElement | undefined;
     const i = amount ? burstIndex(this.dmgs, pos, cls, target) : -1;
     if (i >= 0) {
       const old = this.dmgs[i];
@@ -869,7 +892,16 @@ export class Hud {
     } else e.removeAttribute('data-hits');
     this.floatEl.appendChild(e);
     const crit = cls.includes('crit');
-    this.dmgs.push({ el: e, target, kind: cls, hits, amount, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(cls === 'crit riposte' ? 49 : 16, text.length * (crit ? 12 : 7.5) + 3) });
+    const badge = !word && /riposte|fracture|heavy|guarded/.test(cls);
+    const wide = badge && cls.includes('fracture') && /riposte|heavy/.test(cls);
+    const halfWidth = word ? 11 + text.length * 5.4 :
+      Math.max(wide ? 71 : badge ? 45 : 16, text.length * (crit ? 12 : 7.5) + 3);
+    this.dmgs.push({
+      el: e, target, kind: cls, hits, amount, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z,
+      vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50),
+      life: word ? 1.3 : crit || badge ? 1 : .8, crit: crit && !word, word,
+      pendingBreak: !!target && text === 'BROKEN', badge, hw: halfWidth,
+    });
   }
   setInteract(label: string | null, ic = 'interact') {
     const g = this.game, f = g.mobs.finishers;
@@ -2106,8 +2138,11 @@ export class Hud {
         boxes.push(s.x, s.y, size * .34, size * .30);
       }
     }
-    for (let i = this.dmgs.length - 1; i >= 0; i--) {
+    // Let action feedback claim space before ordinary numbers and loot,
+    // even when another machine dies a frame later.
+    for (let pass = 0; pass < 2; pass++) for (let i = this.dmgs.length - 1; i >= 0; i--) {
       const m = this.dmgs[i];
+      if ((m.badge || !!m.word) !== (pass === 0)) continue;
       m.t += dt;
       const k = m.t / m.life;
       if (k >= 1 || (m.relevant && !m.relevant())) { m.el.remove(); this.dmgPool.push(m.el); this.dmgs.splice(i, 1); continue; }
@@ -2116,9 +2151,10 @@ export class Hud {
       const x = s.x + m.vx*m.t;
       const y = s.y + (m.hits ? Math.min(-28, m.vy*m.t*.5 - 34) : m.vy*m.t*.5 - 20);
       const total = m.hits > 1;
-      m.slot = reserveFloat(x, y, total ? Math.max(23,m.hw) : m.hw, m.kind === 'crit riposte' ? 36 : m.crit ? 26 : total ? 21 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
+      m.slot = reserveFloat(x, y, total ? Math.max(23,m.hw) : m.hw, m.badge ? 32 : m.crit ? 26 : total ? 21 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
       if (m.slot < 0) { m.el.style.opacity = '0'; continue; }
-      const pop = m.t < 0.12 ? 0.6 + (m.t / 0.12) * (m.crit ? 0.9 : 0.6) : (m.crit ? 1.5 : 1.2) - Math.min(1, (m.t - 0.12) / 0.2) * (m.crit ? 0.5 : 0.2);
+      const pop = m.badge || m.word ? (g.view?.still ? 1 : 1 + .1 * Math.sin(Math.min(1, m.t/.22)*Math.PI)) :
+        m.t < 0.12 ? 0.6 + (m.t / 0.12) * (m.crit ? 0.9 : 0.6) : (m.crit ? 1.5 : 1.2) - Math.min(1, (m.t - 0.12) / 0.2) * (m.crit ? 0.5 : 0.2);
       m.el.style.transform = `translate(${boxes[boxes.length-4].toFixed(1)}px,${boxes[boxes.length-3].toFixed(1)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`;
       m.el.style.opacity = k > 0.7 ? String(1 - (k - 0.7) / 0.3) : '1';
     }

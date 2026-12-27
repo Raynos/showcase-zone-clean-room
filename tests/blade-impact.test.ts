@@ -57,6 +57,9 @@ test('melee contact in the yard', async t => {
     play(name, pos, ...rest);
   };
   g.haptic = ms => haptics.push(ms);
+  const labels: { text: string; kind: string; target?: object }[] = [];
+  const collect: typeof g.hud.damage = (_, text, kind = '', _when, target) => { labels.push({ text, kind, target }); };
+  g.hud = Object.create(g.hud, { damage: { value: collect } });
   st.d.settings.dmgNumbers = false;
   Object.defineProperty(st, 'critChance', {value:0});
   st.equip('shop_blade', 0);
@@ -66,7 +69,7 @@ test('melee contact in the yard', async t => {
     mobs.clear(); c.resetForTest(); c.target = null; c.extras = [];
     p.yaw = 0; p.controllable = p.grounded = true; p.stopLunge();
     (g as any).stopT = 0; g.time += 1; fx.calm = false;
-    haptics.length = effects.length = 0;
+    labels.length = haptics.length = effects.length = 0;
   }
   function robot(id: string, side = 0) {
     const elite = mobs.elites.find(e => e.def.id === id)?.def;
@@ -83,6 +86,8 @@ test('melee contact in the yard', async t => {
     const before = slag.hp;
     c.meleeHit(c.melee.counter);
     assert.ok(slag.mech?.plated && slag.hp < before);
+    assert.ok(labels.some(l => l.kind === 'blocked' && l.text === 'GUARDED'));
+    assert.ok(!labels.some(l => l.text === 'COUNTER'));
     assert.equal(which('hit.deflect').length, 1);
     assert.equal(which('hit.metal').length, 0, 'the guard does not add a second hot flash');
     assert.equal(which('hit.counter').length, 0);
@@ -93,6 +98,22 @@ test('melee contact in the yard', async t => {
     assert.equal(which('hit.deflect').length, 1, 'the successful breaker does not bounce');
     assert.equal(which('hit.blade').length, 1);
     assert.ok(haptics[0] < haptics[1]);
+  });
+  await t.test('damage text distinguishes a turned counter and a clean heavy', () => {
+    st.d.settings.dmgNumbers = true;
+    try {
+      reset();
+      const plate = c.target = robot('slag_boss');
+      c.meleeHit(c.melee.counter);
+      assert.ok(labels.some(l => l.target === plate && l.kind === 'guarded'));
+      assert.ok(!labels.some(l => l.kind.includes('riposte')));
+      reset();
+      const clean = c.target = robot('pallet');
+      c.meleeHit(c.melee.heavy);
+      assert.ok(labels.some(l => l.target === clean && l.kind.includes('heavy')));
+    } finally {
+      st.d.settings.dmgNumbers = false;
+    }
   });
   await t.test('flanking the same armour changes the answer, a swap never earns the counter accent', () => {
     reset();

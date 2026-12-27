@@ -201,9 +201,28 @@
   text-shadow: none;
 }
 
-.dmg.crit.riposte { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.dmg.crit.riposte::before {
-  content: 'COUNTER'; padding: 3px 5px 2px; border-radius: 3px;
-  color: #b9ffe2; background: #092822; box-shadow: 0 0 0 1px #73eac9;
-  font: 900 10px/1 var(--font, system-ui); text-shadow: none; letter-spacing: .06em;
+.dmg:is(.riposte,.heavy,.guarded,.fracture) {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1;
 }
+.dmg:is(.riposte,.heavy,.guarded,.fracture)::before {
+  padding: 3px 6px 2px;
+  border-radius: 3px;
+  font: 900 11px/1 var(--font, system-ui);
+  text-shadow: none;
+  letter-spacing: .055em;
+}
+.dmg.heavy::before { content: 'HEAVY'; color: #fff2d0; background: #482618; box-shadow: 0 0 0 1px #ffbb78; }
+.dmg.fracture::before { content: 'BROKEN'; color: #311a08; background: #ffda7c; box-shadow: 0 0 0 1px #6b421d; }
+.dmg.heavy.fracture::before { content: 'HEAVY · BREAK'; }
+.dmg.riposte::before, .dmg.word.evade {
+  color: #bdffea; background: #082b28; box-shadow: 0 0 0 1px #73eac9;
+}
+.dmg.riposte::before { content: 'COUNTER'; }
+.dmg.riposte.fracture::before { content: 'COUNTER · BREAK'; box-shadow: 0 0 0 1px #ffda7c; }
+.dmg.word.evade { border-left: 3px double currentColor; }
+.dmg.guarded { font-size: 16px; color: #deecff; }
+.dmg.guarded::before, .dmg.word.blocked {
+  background: #1b263a; color: #daeaff; box-shadow: 0 0 0 1px #98acce;
+  border-radius: 3px 3px 8px 8px;
+}
+.dmg.guarded::before { content: 'GUARDED'; }

@@ -195,8 +195,8 @@ export class Mech {
       g.state.events.emit('mechCue', { id, mob: m });
       // A single swing can hit the shield before hitting the larvae
       // powering it. Retire the instruction before showing the opening.
-      g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'miss',
-        () => m.alive && (this.kind === 'brood' ? this.shielded : this.kind !== 'plate' || this.plated));
+      g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'blocked',
+        () => m.alive && (this.kind === 'brood' ? this.shielded : this.kind !== 'plate' || this.plated), m);
       g.sfx('hit_metal', { pos: m.pos, pitch: 0.7 });
     }
   }

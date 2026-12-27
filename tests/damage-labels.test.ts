@@ -71,3 +71,50 @@ test('critical, blocked, weak and finishing shots retain their own marks', async
   assert.deepEqual(dmgs.map(m => m.el.textContent), ['15', '24!', '16', '9', '19', '8', '18', '18']);
   assert.ok(dmgs.every(m => !m.el.dataset.hits));
 });
+
+test('a counter breaking a machine makes a single mark on the right enemy', async () => {
+  const { hit, dmgs, dmgPool } = await fixture(), a = {}, b = {};
+  hit(a, 'BROKEN', 'crit');
+  const popup = dmgs[0].el;
+  hit(b, '13');
+  hit(a, '44!', 'crit riposte');
+  assert.deepEqual(dmgs.map(d => d.el.textContent), ['13', '44!']);
+  assert.equal(dmgs[1].el, popup);
+  assert.match(popup.className, /\briposte\b/);
+  assert.match(popup.className, /\bfracture\b/);
+  assert.equal(dmgs[1].target, a);
+  assert.equal(dmgPool.length, 40);
+  dmgPool.push(dmgs.pop()!.el);
+  hit({}, '13');
+  assert.equal(dmgs.at(-1)?.el, popup);
+  assert.doesNotMatch(popup.className, /riposte|fracture/);
+});
+
+test('a break remains distinct from numbers before or after the breaking hit', async () => {
+  const { hit, dmgs } = await fixture(), a = {};
+  hit(a, '20');
+  hit(a, 'BROKEN', 'crit');
+  hit(a, '28', 'heavy');
+  hit(a, '19');
+  hit(a, '21');
+  assert.deepEqual(dmgs.map(d => d.el.textContent), ['20', '28', '40']);
+  assert.match(dmgs[1].el.className, /\bheavy\b/);
+  assert.match(dmgs[1].el.className, /\bfracture\b/);
+  hit(a, 'BROKEN', 'crit');
+  dmgs.at(-1)!.t = .05;
+  hit(a, '8');
+  assert.deepEqual(dmgs.slice(-2).map(d => d.el.textContent), ['BROKEN', '8']);
+});
+
+test('a shield hint and its reduced damage share one place and expire together', async () => {
+  const { hit, dmgs } = await fixture(), a = {}, b = {};
+  hit(a, 'HIT LARVAE', 'blocked');
+  hit(b, '5', 'guarded');
+  hit(a, '3', 'guarded');
+  assert.deepEqual(dmgs.map(d => d.el.textContent), ['5', 'HIT LARVAE · 3']);
+  assert.match(dmgs[1].el.className, /blocked word/);
+  hit(b, 'PLATED', 'blocked');
+  hit(b, 'GUARDED', 'blocked');
+  assert.equal(dmgs.length, 3);
+  assert.equal(dmgs[2].el.textContent, 'PLATED');
+});

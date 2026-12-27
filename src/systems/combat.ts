@@ -82,6 +82,7 @@ interface Contact {
   hit: Hittable | null;
   crit: boolean;
   impact?: BladeImpact;
+  called?: boolean;
 }
 /** One button of the action bar, as the combat-to-HUD contract in docs/COMBAT.md defines it. */
 export interface ActionSlot {
@@ -604,7 +605,7 @@ export class Combat {
       (mob.summoner?.mech?.larvaMul(hit) ?? 1) < 1);
     const dealt = h.takeHit(hit);
     if (dealt > 0) this.afterHit(h, dealt, o.source, move, broken);
-    if (dealt <= 0) { h.center(_c); g.hud.damage({ x: _c.x, y: _c.y + 0.6, z: _c.z }, 'IMMUNE', 'miss'); return 0; }
+    if (dealt <= 0) { h.center(_c); g.hud.damage({ x: _c.x, y: _c.y + 0.6, z: _c.z }, 'IMMUNE', 'blocked'); return 0; }
     // Cracking a plate, breaking a chassis or killing it wins over the armour it had.
     const glance = resisted && h.alive && !(mob.state === 'broken' && !broken) &&
       !(hit.breaker && mob.mech?.kind === 'plate' && !mob.mech.plated);
@@ -649,8 +650,15 @@ export class Combat {
     // A counter belongs to the hit. A miss or a turned blade shouldn't
     // call one out over the player's old position.
     const reply = impact === 'counter' && mob.mech?.kind !== 'ram';
-    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), reply ? 'crit riposte' : crit ? 'crit' : '', undefined, h);
-    else if (reply) g.hud.damage(_c, 'COUNTER', 'crit');
+    // A charged sweep may catch several machines. Name the move on
+    // its first clean connection, and distinguish each turned blow.
+    const cue = glance ? 'guarded' : o.contact?.called ? '' :
+      reply ? 'riposte' : move === 'heavy' && impact ? 'heavy' : '';
+    if (o.contact && (cue === 'riposte' || cue === 'heavy')) o.contact.called = true;
+    const style = crit && !glance ? (cue ? 'crit ' + cue : 'crit') : cue;
+    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), style, undefined, h);
+    else if (cue === 'riposte') g.hud.damage(_c, 'COUNTER', 'crit');
+    else if (glance) g.hud.damage(_c, 'GUARDED', 'blocked', undefined, h);
     }
     if (!o.quiet && !o.shot) {
       const b = o.contact;
@@ -816,7 +824,7 @@ export class Combat {
     if (source?.mech?.kind === 'ram' && source.atk?.type === 'charge') this.counterT += this.stance === 'shooter' ? 1 : .42;
     this.counterSpan = this.counterT;
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
-    if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss', () => this.counterT > 0);
+    if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'evade', () => this.counterT > 0);
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 12);
     this.addOverdrive(OD_DODGE * (g.state.perk('overclock') ? 2 : 1));
     g.sfx('dodge_perfect');

@@ -296,7 +296,7 @@ export class Mob implements Hittable {
     fx.play('robot.break', _v, undefined, 0xffd27a, this.radius, this.height, this.def.colors);
     if (g.time - BROKEN_SAID.t > 0.4 || g.time < BROKEN_SAID.t || Math.hypot(_v.x - BROKEN_SAID.x, _v.z - BROKEN_SAID.z) > 5) {
       BROKEN_SAID.t = g.time; BROKEN_SAID.x = _v.x; BROKEN_SAID.z = _v.z;
-      g.hud.damage({ x: _v.x, y: _v.y + this.height * 0.45 + 0.6, z: _v.z }, 'BROKEN', 'crit');
+      g.hud.damage({ x: _v.x, y: _v.y + this.height * 0.45 + 0.6, z: _v.z }, 'BROKEN', 'crit', undefined, this);
     }
     g.sfx(this.isBoss ? 'boss_slam' : 'enemy_crash', { pos: this.pos, vol: 1 });
     g.cameraRig.shake(this.isBoss ? 0.5 : this.cls === 'elite' ? 0.35 : 0.15);
