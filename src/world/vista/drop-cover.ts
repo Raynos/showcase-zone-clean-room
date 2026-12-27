@@ -7,22 +7,24 @@ export interface DropCover {
   readonly yaw: number;
   /** Drops too close to the player at touchdown are decorative. */
   readonly col: unknown;
+  /** Half extents for timber retaining walls. Loose freight is square. */
+  readonly halfX?: number; readonly halfZ?: number;
 }
 type Drops = readonly DropCover[] | undefined;
 type Point = {x:number; y:number; z:number};
 
 /** Segment against an axis-aligned box, after rotating into crate space.
  * Axes parallel to a face contribute no interval unless outside its slab. */
-function crosses(x: number, z: number, dx: number, dz: number, h: number, y = 0, dy = 0) {
+function crosses(x: number, z: number, dx: number, dz: number, h: number, hz: number, y = 0, dy = 0) {
   let lo = 0, hi = 1;
   if (Math.abs(dx) < 1e-7) { if (Math.abs(x) >= h) return false; }
   else {
     const a = (-h-x)/dx, b = (h-x)/dx;
     lo = Math.max(lo, Math.min(a,b)); hi = Math.min(hi, Math.max(a,b));
   }
-  if (Math.abs(dz) < 1e-7) { if (Math.abs(z) >= h) return false; }
+  if (Math.abs(dz) < 1e-7) { if (Math.abs(z) >= hz) return false; }
   else {
-    const a = (-h-z)/dz, b = (h-z)/dz;
+    const a = (-hz-z)/dz, b = (hz-z)/dz;
     lo = Math.max(lo, Math.min(a,b)); hi = Math.min(hi, Math.max(a,b));
   }
   if (Math.abs(dy) < 1e-7) { if (Math.abs(y) >= DROP_HALF) return false; }
@@ -41,7 +43,7 @@ export function dropBetween(drops: Drops, eye: Point, target: Point, height: num
     const x = eye.x-b.x, z = eye.z-b.z;
     if (!b.col || Math.abs(x) > Math.abs(dx)+1.64 || Math.abs(z) > Math.abs(dz)+1.64) continue;
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
-    if (crosses(c*x-s*z,s*x+c*z,c*dx-s*dz,s*dx+c*dz,DROP_HALF,eye.y+1.2-b.y-DROP_RISE,dy)) return true;
+    if (crosses(c*x-s*z,s*x+c*z,c*dx-s*dz,s*dx+c*dz,b.halfX ?? DROP_HALF,b.halfZ ?? DROP_HALF,eye.y+1.2-b.y-DROP_RISE,dy)) return true;
   }
   return false;
 }
@@ -57,15 +59,16 @@ export function clearDrops(drops: Drops, p: Point, radius: number, lift = 0) {
       p.y+lift >= b.y+DROP_RISE+DROP_HALF) continue;
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
     let x = c*dx-s*dz, z = s*dx+c*dz;
-    const nx = x-Math.max(-DROP_HALF,Math.min(DROP_HALF,x));
-    const nz = z-Math.max(-DROP_HALF,Math.min(DROP_HALF,z));
+    const hx=b.halfX ?? DROP_HALF, hz=b.halfZ ?? DROP_HALF;
+    const nx = x-Math.max(-hx,Math.min(hx,x));
+    const nz = z-Math.max(-hz,Math.min(hz,z));
     const ds = nx*nx+nz*nz;
     if (ds >= radius*radius) continue;
     if (ds > 1e-8) {
       const k = (radius+.001)/Math.sqrt(ds)-1;
       x += nx*k; z += nz*k;
-    } else if (Math.abs(x)>Math.abs(z)) x = (x<0 ? -1 : 1)*(DROP_HALF+radius+.001);
-    else z = (z<0 ? -1 : 1)*(DROP_HALF+radius+.001);
+    } else if (hx-Math.abs(x)<hz-Math.abs(z)) x = (x<0 ? -1 : 1)*(hx+radius+.001);
+    else z = (z<0 ? -1 : 1)*(hz+radius+.001);
     p.x = b.x+c*x+s*z; p.z = b.z-s*x+c*z;
     moved = true;
   }
@@ -77,8 +80,7 @@ export function clearDrops(drops: Drops, p: Point, radius: number, lift = 0) {
  * toward its goal. Returning a direction preserves acceleration and gait. */
 export function skirtDrop(drops: Drops, p: Point, goal: Point, radius: number, out: Vector3) {
   if (!drops?.length) return false;
-  const h = DROP_HALF+radius, corner = h+.19;
-  let nearest = (6+h)**2;
+  let nearest = (6+DROP_HALF+radius)**2;
   let found = false;
   for (const b of drops) {
     const px = p.x-b.x, pz = p.z-b.z, d2 = px*px+pz*pz;
@@ -86,20 +88,22 @@ export function skirtDrop(drops: Drops, p: Point, goal: Point, radius: number, o
     const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
     const x = c*px-s*pz, z = s*px+c*pz;
     const gx = c*(goal.x-b.x)-s*(goal.z-b.z), gz = s*(goal.x-b.x)+c*(goal.z-b.z);
-    if (!crosses(x,z,gx-x,gz-z,h)) continue;
+    const hx = (b.halfX ?? DROP_HALF)+radius, hz = (b.halfZ ?? DROP_HALF)+radius;
+    if (!crosses(x,z,gx-x,gz-z,hx,hz)) continue;
+    const cornerX = hx+.19, cornerZ = hz+.19;
     let best = Infinity;
     for (let i=0; i<4; i++) {
       const sx = i&1 ? 1 : -1, sz = i&2 ? 1 : -1;
       // Eligible corners share the nearest face with this robot.
-      if (x*sx < h-.02 && z*sz < h-.02 && (x*sx < 0 || z*sz < 0)) continue;
-      const wx = sx*corner, wz = sz*corner;
+      if (x*sx < hx-.02 && z*sz < hz-.02 && (x*sx < 0 || z*sz < 0)) continue;
+      const wx = sx*cornerX, wz = sz*cornerZ;
       const ax = wx-x, az = wz-z, step = Math.hypot(ax,az);
       if (step < .05) continue;
       // Opposite faces require a second corner. Include that edge in the
       // score so steering keeps its side even on a symmetric approach.
       let cost = step + Math.hypot(gx-wx,gz-wz);
-      if (gx*sx < h && gz*sz < h) cost = step + 2*corner +
-        Math.min(Math.hypot(gx+wx,gz-wz),Math.hypot(gx-wx,gz+wz));
+      if (gx*sx < hx && gz*sz < hz) cost = step +
+        Math.min(2*cornerX+Math.hypot(gx+wx,gz-wz),2*cornerZ+Math.hypot(gx-wx,gz+wz));
       if (cost >= best) continue;
       best = cost; nearest = d2; found = true;
       out.set((c*ax+s*az)/step,0,(-s*ax+c*az)/step);

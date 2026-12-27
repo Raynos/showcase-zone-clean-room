@@ -171,6 +171,7 @@ export const tallyPanel: PanelSpec = {
     };
     return {
       render,
+      resumeArgs() { return { tab, cat }; },
       update() { if (signature() !== sig) render(); },
       act(a, v) {
         if (a === 'tab') { tab = v; host.body.scrollTop = 0; render(); }

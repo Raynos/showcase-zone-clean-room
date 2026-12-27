@@ -3,8 +3,9 @@ import test from 'node:test';
 import { Mob, Mobs } from '../src/systems/mobs';
 import { Relief } from '../src/systems/relief';
 import { ENEMIES } from '../src/data/enemies';
+import { SKILL_BY_ID } from '../src/data/weapons';
 import { Loot } from '../src/systems/loot';
-import { Color, Vector3 } from 'three';
+import { Color, Raycaster, Vector2, Vector3 } from 'three';
 import { buildGame, close, load } from './built-world';
 import { clearDrops, dropBetween, skirtDrop } from '../src/world/vista/drop-cover';
 import { Statuses, applyStatus } from '../src/systems/status';
@@ -412,6 +413,136 @@ test('combat in the built world', async t => {
         r.update(dt,focus,{...opts,lookX:.31});
         assert.ok(Math.abs(r.yaw-yaw-.31)<.001,'no rate limit for player look');
       } finally {r.setStick(0,0);r.setAspect(aspect);r.snap(0);}
+    });
+    await t.test('the west gatehouse and the back of the stable keep the held direction and clear the timber', () => {
+      const {input:i,camera:cam,player:p,cameraRig:rig}=g;
+      const prev=cam.quaternion.clone(),saved=cam.clone(),focus=new Vector3(),at=new Vector3();
+      const start=p.pos.clone(),yaw=p.yaw;
+      try {
+        p.controllable=true;
+        const cases=[
+          [-102.31,8.49,1.86,-40],[-96.64,10.49,1.57,0],
+          // The western timber wall narrows at z26 and z32. Crossing
+          // its trim used to cut a 4m sightline to almost zero for a frame.
+          [-101.64,22.2,2.7,76],[-101.64,29,2.45,66],
+          [-101.64,29,1.83,60],[-101.64,38.1,0,76],
+        ];
+        for(const aspect of [852/393,393/852])for(const [x,z,bearing,walk] of cases) {
+          const r=g.cameraRig=new rig.constructor(cam,g.physics);
+          r.occ=g.chunks.camOcc;r.setAspect(aspect);r.snap(bearing);
+          p.teleport(x,.05,z);g.physics.step(dt);
+          for(let f=0;f<90;f++){
+            const moving=f<Math.abs(walk);
+            i.moveX=0;i.moveY=moving?Math.sign(walk):0;
+            r.setStick(0,i.moveY);prev.copy(cam.quaternion);
+            p.update(dt);g.physics.step(dt);i.endFrame();
+            focus.copy(p.pos);focus.y++;
+            r.update(dt,focus,{lookX:0,lookY:0,zoom:0,moveHeading:p.moveHeading,speed:p.speed2d,latch:moving});
+            if(moving) assert.ok(Math.abs(r.moveYaw-bearing)<.001,'a held direction never turns with the wall');
+            assert.ok(cam.position.distanceTo(focus)>1.65);
+            assert.ok(cam.getWorldDirection(at).y>-.82,'the clear side of the stable leaves room for a shallow shot');
+            if(f)assert.ok(prev.angleTo(cam.quaternion)<3.16*dt,'stable turn at '+aspect+' frame '+f);
+          }
+          if(walk<0)assert.ok(p.pos.x>-97,'backing out clears the gatehouse wall');
+          if(walk>0)assert.ok(Math.abs(p.pos.z-z)>3,'advance through the gap');
+        }
+      } finally {
+        i.moveX=i.moveY=0;i.endFrame();g.cameraRig=rig;cam.copy(saved);
+        p.teleport(start.x,start.y,start.z,yaw);g.physics.step(dt);
+      }
+    });
+    await t.test('a counter beside the Tallyline road derrick holds both fighters without a cut to overhead', () => {
+      const camera=g.camera, saved=camera.clone(), rig=g.cameraRig;
+      const focus=new Vector3(), target=new Vector3(), ray=new Vector3(), up=new Vector3(0,1,0);
+      const prev=camera.quaternion.clone();
+      const visible=(point:Vector3)=>{
+        ray.subVectors(point,camera.position);
+        const length=ray.length(), ndc=point.clone().project(camera);
+        ray.normalize();
+        return length>1.8 && Math.max(Math.abs(ndc.x),Math.abs(ndc.y),Math.abs(ndc.z))<1 &&
+          !g.physics.raycast(camera.position,ray,length-.1) && g.chunks.camOcc.wall(camera.position,ray,length-.1)===null;
+      };
+      try {
+        g.physics.step(dt);
+        for(const aspect of [852/393,393/852]){
+          const r=new rig.constructor(camera,g.physics);
+          r.occ=g.chunks.camOcc;r.setAspect(aspect);r.snap(-Math.PI/2,.19);
+          for(let i=0;i<94;i++) {
+            // Enter from the road, roll along the drum's actual stone
+            // footing, settle for the bite and then lunge out to answer.
+            const u=Math.min(1,i/31),v=Math.min(1,Math.max(0,(i-40)/9));
+            const dx=.4+1.7*u+1.5*v, dz=-2.72+.97*u+.5*v;
+            const clearance=Math.max(1,2.74/Math.hypot(dx,dz));
+            const x=15.6+dx*clearance,z=15.6+dz*clearance;
+            focus.set(x,g.terrain.h(x,z)+1,z);
+            target.set(20.2,g.terrain.h(20.2,13.15),13.15);
+            prev.copy(camera.quaternion);
+            r.update(dt,focus,{lookX:0,lookY:0,zoom:0,speed:0,moveHeading:null,
+              aimTarget:target,aimHeight:.84,meleeDuel:true,danger:i>18&&i<70,campFight:true,distMul:1.12});
+            const label='aspect '+aspect+' frame '+i;
+            assert.ok(visible(focus) && visible(target.addScaledVector(up,.47)),label+' occluded');
+            assert.ok(camera.getWorldDirection(ray).y>-.82,label+' overhead');
+            if(i) assert.ok(prev.angleTo(camera.quaternion)<=2.6*dt,label+' automatic turn');
+          }
+        }
+      } finally {camera.copy(saved);}
+    });
+    await t.test('the three survey cribs have two walkable ends and no mite can hide in a shored bank', async () => {
+      const { FIELD_QUESTS } = await load('/src/data/quests-field.ts');
+      const scan=FIELD_QUESTS.find((q:any)=>q.id==='b1_holes').steps[0];
+      const {player:p,input:i,combat:c,cameraRig:r}=g;
+      const start=p.pos.clone(), savedYaw=p.yaw, savedSeed=seed;
+      assert.equal(ai.cribs.length,scan.pts.length*2);
+      const walk=(x:number,z:number,heading:number,frames:number)=>{
+        p.teleport(x,g.terrain.h(x,z)+.05,z,heading);
+        r.snap(heading-Math.PI,.13);
+        for(let f=0;f<frames;f++){
+          i.moveX=0;i.moveY=1;r.setStick(0,1);
+          p.update(dt);g.physics.step(dt);i.endFrame();
+        }
+      };
+      try {
+        ai.clear();c.resetForTest();p.controllable=true;
+        for(const [j,[x,z]] of scan.pts.entries()) {
+          const [sx,sz]=scan.lookouts[j];
+          const yaw=Math.atan2(sx-x,sz-z),cs=Math.cos(yaw),sn=Math.sin(yaw);
+          for (const side of [-1,1]) {
+            walk(x-side*sn*3,z-side*cs*3,yaw+(side<0?Math.PI:0),35);
+            assert.ok(side*((p.pos.x-x)*sn+(p.pos.z-z)*cs)>2.5,'walk the full bore at '+j+' from '+side);
+          }
+          i.moveX=i.moveY=0;r.setStick(0,0);
+          // A retreating mite behind the retaining timbers should come
+          // round an end before either combatant can land another hit.
+          for (const side of [-1,1]) {
+            ai.clear();c.resetForTest();
+            p.teleport(x,g.terrain.h(x,z)+.04,z,yaw+side*Math.PI/2);
+            r.snap(p.yaw-Math.PI,.1);g.physics.step(dt);
+            const m=ai.spawn('mite',{level:2,x:x+side*cs*4,z:z-side*sn*4,aggro:true});
+            m.state='chase';m.gcd=0;c.target=m;
+            assert.equal(c.strikeTarget(m,1,{source:'melee'}),0);
+            let close=false;
+            for (let f=0;f<120;f++) {
+              g.time+=dt;g.simTime+=dt;c.update(dt,dt);ai.update(dt);g.physics.step(dt);
+              if (!f) assert.equal(c.target,null,'no lock through a retaining wall');
+              for (const b of ai.cribs) {
+                const dx=m.pos.x-b.x,dz=m.pos.z-b.z;
+                const u=Math.abs(dx*Math.cos(b.yaw)-dz*Math.sin(b.yaw))-b.halfX;
+                const v=Math.abs(dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw))-b.halfZ;
+                assert.ok(Math.hypot(Math.max(0,u),Math.max(0,v))>=m.radius-.001,'clear of shoring');
+              }
+              if (m.pos.distanceTo(p.pos)<3 && !ai.covered(p.pos,m.pos,m.height*.55) && m.sees()) {close=true;break;}
+            }
+            assert.ok(close,'reach the open end of crib '+j+' from side '+side);
+          }
+        }
+        // The exact uphill seam in the third opening stalled a pursuit.
+        walk(75.14,23.22,Math.PI,20);
+        assert.ok(p.pos.z<20.5,'walk north through the uphill seam');
+      } finally {
+        ai.clear();c.resetForTest();seed=savedSeed;
+        i.moveX=i.moveY=0;r.setStick(0,0);i.endFrame();
+        p.teleport(start.x,start.y,start.z,savedYaw);g.physics.step(dt);
+      }
     });
     await t.test('Count the Holes swaps from a sword at all three safe lookouts and returns to the giver', async () => {
       const { FieldRunner } = await load('/src/systems/objectives/runner.ts');
@@ -879,6 +1010,47 @@ test('combat in the built world', async t => {
         s.equip('shop_blade',s.d.active);c.resetForTest();tick(1);
       }
     });
+    await t.test('Piercer keeps the drawn bow and its limbs out of the reticle through release', () => {
+      const {state:s,input:i,player:p,combat:c,camera:cam,cameraRig:r}=g;
+      const saved=cam.clone(),view=r.view,vm=c.shooter.vm,cast=new Raycaster(),ndc=new Vector2();
+      ai.clear();p.teleport(65,g.terrain.h(65,53),53,0);p.controllable=p.grounded=true;
+      s.giveWeapon('trainer_bow');s.equip('trainer_bow',s.d.active);c.setHolster(false);
+      const tick=()=>{
+        g.time+=dt;c.update(dt,dt);i.endFrame();
+        p.pose.locomotion='ground';p.pose.drawn=true;
+        p.pose.action=p.action;p.pose.actionT=p.actionT;p.rig.update(dt,p.pose);
+        vm.update(dt);
+      };
+      try {
+        for(const [w,h] of [[852,393],[393,852]])for(const sighted of [false,true]) {
+          if (sighted) i.press('aim'); else i.release('aim');
+          c.resetForTest();s.d.energy=s.maxEnergy;
+          r.setView('first',true);r.setAspect(w/h);
+          cam.fov=r.fpFovNow;cam.near=.035;cam.updateProjectionMatrix();
+          cam.position.copy(p.pos);cam.position.y+=1.58;
+          cam.lookAt(cam.position.x,cam.position.y,cam.position.z+1);cam.updateMatrixWorld();
+          for(let j=0;j<30;j++)tick();
+          cam.fov=r.fpFovNow*(sighted?r.adsZoom:1);cam.updateProjectionMatrix();
+          assert.ok(c.cast(SKILL_BY_ID.piercer));
+          let drawn=0;
+          for(let j=0;j<24;j++) {
+            tick();
+            assert.equal(r.adsEye,sighted);
+            if (sighted) assert.equal(c.shooter.adsK,1);
+            assert.ok(vm.active && p.pose.fpHold,'the first-person bow stays in hand');
+            if(p.pose.fpHold.phase==='draw')drawn=Math.max(drawn,p.pose.fpHold.t);
+            for(const [x,y] of [[0,0],[9,0],[-9,0],[0,9],[0,-9]]) {
+              cast.setFromCamera(ndc.set(2*x/w,2*y/h),cam);
+              assert.equal(cast.intersectObject(p.weaponModel.object,true).length,0,w+' frame '+j+' pixel '+x+','+y);
+            }
+          }
+          assert.ok(drawn>.9,'the string follows the charged shot');
+        }
+      } finally {
+        i.release('aim');vm.release();r.setView(view,true);r.setAspect(saved.aspect);cam.copy(saved);
+        s.equip('shop_blade',s.d.active);c.resetForTest();c.update(dt,dt);i.endFrame();
+      }
+    });
     await t.test('touch aim drops both pull and friction on the exact frame cover enters the sight line', () => {
       const sh=g.combat.shooter, a=sh.assist, cam=g.camera, i=g.input, prefs=g.state.d.settings;
       const eye=cam.position.clone(), q=cam.quaternion.clone(), slow=prefs.assistSlow, pull=prefs.assistPull;
@@ -908,6 +1080,149 @@ test('combat in the built world', async t => {
         if(cover) g.physics.remove(cover);
         cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();
         prefs.assistSlow=slow;prefs.assistPull=pull;sh.adsK=0;i.lookX=0;ai.clear();
+      }
+    });
+    await t.test('uphill touch aim follows the visible body of Gatecrasher and ignores the bank over its feet', () => {
+      const sh=g.combat.shooter, a=sh.assist, cam=g.camera, prefs=g.state.d.settings;
+      const eye=cam.position.clone(), q=cam.quaternion.clone(), slow=prefs.assistSlow, pull=prefs.assistPull;
+      const gate=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      ai.clear();
+      const m=ai.spawn('mite',{...gate,elite:gate,noLoot:true});
+      // Let the chassis lift from its compact arrival before aiming.
+      m.yaw=Math.PI;
+      for(let f=0;f<26;f++)m.update(dt);
+      m.rig.root.updateMatrixWorld(true);
+      const start=g.player.pos.clone(),heading=g.player.yaw;
+      const centre=m.center(new Vector3());
+      prefs.assistSlow=.7;prefs.assistPull=0;
+      try {
+        g.player.teleport(66.0216,g.terrain.h(66.0216,61.4248),61.4248,0);
+        cam.position.set(66.0216,1.8085,61.4248);
+        const sample=(lift:number)=>{
+          cam.lookAt(centre.clone().add(new Vector3(0,lift,0)));cam.updateMatrixWorld();
+          const shot=sh.solve(new Vector3())[0], result=a.update(dt,true);
+          assert.equal(result.x,0);assert.equal(result.y,0);
+          return {h:shot.h,slow:result.slow,d:shot.t};
+        };
+        const bank=sample(0),cab=sample(.67);
+        assert.ok(!bank.h && bank.slow===1,'no slowdown over the hill');
+        assert.ok(cab.h===m,'a shot can reach the exposed body, got '+cab.h?.name+' at '+cab.d);
+        assert.ok(cab.slow<1,'the actual visible metal holds the thumb');
+      } finally {
+        g.player.teleport(start.x,start.y,start.z,heading);
+        cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();
+        prefs.assistSlow=slow;prefs.assistPull=pull;ai.clear();
+      }
+    });
+    await t.test('rolling clear of the actual bite or landing late earns the same counter as rolling through it', () => {
+      const p=g.player,i=g.input,c=g.combat,cam=g.camera;
+      const eye=cam.position.clone(),q=cam.quaternion.clone(),stop=g.stopT;
+      const start=(range:number,age:number)=>{
+        ai.clear(); c.resetForTest(); c.chosen=c.target=null;
+        p.teleport(65,g.terrain.h(65,53),53,0);p.grounded=p.controllable=true;
+        p.rolling=false;p.invuln=p.rollCd=p.stunT=0;p.downT=-1;
+        const m=ai.spawn('mite',{level:1,x:65,z:53+range,aggro:true,noLoot:true});
+        m.state='active'; m.yaw=Math.PI;
+        cam.position.set(65,p.pos.y+2,46);cam.lookAt(m.pos);cam.updateMatrixWorld();
+        i.moveX=1;i.moveY=0;i.press('dodge');c.update(dt,dt);
+        i.release('dodge');i.endFrame();i.moveX=0;
+        assert.ok(p.rolling && p.invuln>0,'each trial begins a fresh dodge');p.rollT=age/.52;
+        p.pos.x+=age*13.2;
+        return m;
+      };
+      const [bite,leap]=ENEMIES.mite.attacks;
+      try {
+        const m=start(1.8,.18);
+        m.onActiveStart(bite);
+        assert.ok(c.counterT>0 && c.counterSource===m);
+        const other=ai.spawn('mite',{level:1,x:68,z:54,aggro:true,noLoot:true});
+        other.state='chase'; c.target=other;
+        i.press('attack');i.release('attack');c.update(dt,dt);i.endFrame();
+        assert.ok(c.target===m && c.swing===c.melee.counter,'the counter answers the machine that missed');
+        start(3.9,.18).onActiveStart(bite);
+        assert.equal(c.counterT,0,'there was no danger at the old position');
+        start(1.8,.30).onActiveStart(bite);
+        assert.equal(c.counterT,0,'an early escape leaves time to walk away');
+        const jumper=start(4,.18);
+        jumper.startPos.copy(jumper.pos);jumper.aimPt.copy(c.rollFrom);
+        jumper.updateActive(leap,dt,1,4,Math.PI);
+        assert.ok(c.counterT>0 && c.counterSource===jumper);
+      } finally {
+        ai.clear();c.resetForTest();p.rolling=false;p.invuln=p.rollCd=0;
+        c.target=null;cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();
+        g.stopT=stop;g.slowT=0;i.endFrame();
+      }
+    });
+    await t.test('a field mite tries to enter frame but looking at the sky cannot stall it forever', () => {
+      const p=g.player,cam=g.camera,rig=g.cameraRig;
+      const eye=cam.position.clone(),q=cam.quaternion.clone(),yaw=rig.yaw,hostile=ai.playerHostile;
+      const camp=new Mobs(g).camps[0];
+      const {x,z}=camp.def;
+      const near=ai.nearCamp,named=ai.namedFight;
+      ai.clear();ai.attackers.clear();ai.openingBeat=0;ai.playerHostile=true;
+      ai.nearCamp=camp;ai.namedFight=false;
+      try {
+        p.teleport(x,g.terrain.h(x,z),z,0);
+        cam.position.copy(p.pos).add(new Vector3(0,3,0));
+        cam.lookAt(x,p.pos.y+8,z+1);cam.updateMatrixWorld();rig.yaw=Math.PI;
+        const m=ai.spawn('mite',{level:1,x,z:z+4,camp,slot:0,aggro:true,noLoot:true});
+        m.state='chase';m.gcd=0;m.yaw=Math.PI;
+        for(let i=0;i<30;i++)m.update(dt);
+        assert.equal(m.state,'chase','an unseen flank gets a chance to walk into view');
+        for(let i=0;i<90 && m.state==='chase';i++)m.update(dt);
+        assert.equal(m.state,'windup','the normal visible warning still precedes the attack');
+      } finally {
+        ai.clear();ai.attackers.clear();ai.openingBeat=0;ai.playerHostile=hostile;
+        ai.nearCamp=near;ai.namedFight=named;
+        cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();rig.yaw=yaw;
+      }
+    });
+    await t.test('a pounce reads the end of a lunge without projecting the attack speed through the whole leap', () => {
+      ai.clear();
+      const p=g.player;
+      p.teleport(65,g.terrain.h(65,53),53,0);
+      const m=ai.spawn('mite',{level:1,x:65,z:57,aggro:true,noLoot:true});
+      const jump=m.attacks.find((a:any)=>a.id==='pounce');
+      try {
+        p.vel.set(0,0,15);p.lungeT=.075;p.action='sword1';
+        m.updateTelegraphAim(jump,4,false);
+        assert.ok(Math.abs(m.aimPt.z-p.pos.z-1.125)<.001);
+        p.lungeT=0;p.action=null;p.vel.z=6;
+        m.updateTelegraphAim(jump,4,false);
+        assert.ok(m.aimPt.z-p.pos.z>2.5,'continued running still leads the landing');
+      } finally {
+        p.vel.set(0,0,0);p.lungeT=0;p.action=null;ai.clear();
+      }
+    });
+    await t.test('a night mite keeps its announced launch clock and red landing through a jam wearing off', () => {
+      ai.clear();
+      const p=g.player;
+      p.teleport(65,g.terrain.h(65,53),53,0);
+      const m=ai.spawn('mite',{level:1,x:65,z:57,aggro:true,noLoot:true,variant:'night'});
+      m.state='chase';m.yaw=Math.PI;m.status.t.jam=.15;
+      const jump=m.attacks.find((a:any)=>a.id==='pounce');
+      assert.ok(m.forceAttack(jump));
+      const span=jump.windup*1.6*.9, tele=m.tele;
+      assert.ok(Math.abs(tele.dur-span-jump.active)<1e-6);
+      for(let f=0;f<Math.floor(span/dt);f++)m.update(dt);
+      assert.equal(m.state,'windup');assert.ok(tele.hold && tele.mesh.visible);
+      assert.equal(m.windupOf(jump),span);m.update(dt);
+      assert.equal(m.state,'active');assert.ok(tele.hold);
+      for(let f=0;f<Math.ceil(jump.active/dt);f++)m.update(dt);
+      assert.equal(m.state,'recover');assert.equal(tele.hold,false);
+      ai.clear();
+    });
+    await t.test('pack use repairs once under UI capture, then respects field cooldown and defeat', () => {
+      const {state:s,combat:c,input:i,player:p}=g;
+      const capture=i.uiCapture,hp=s.d.hp,kits=s.d.inv.kit;
+      try {
+        i.uiCapture=true;s.d.inv.kit=3;s.d.hp=1;c.potionCd=0;
+        c.usePotion();assert.ok(s.d.hp>1 && c.potionCd>0);
+        c.usePotion();assert.equal(s.count('kit'),2);
+        c.potionCd=0;p.dead=true;s.d.hp=0;c.usePotion();
+        assert.equal(s.d.hp,0);assert.equal(s.count('kit'),2);
+      } finally {
+        p.dead=false;i.uiCapture=capture;s.d.hp=hp;s.d.inv.kit=kits;c.resetForTest();
       }
     });
     await t.test('a failed gate attempt clears the old brood and gives a safe road retry without credit', () => {
@@ -963,6 +1278,7 @@ test('combat in the built world', async t => {
       assert.equal(readMech(g,barnacle).word,'Stranded');
       ai.clear();
       assert.equal(g.selectBoss(),null,'a stale encounter cannot hold the bar');
+      g.interior=null;
     });
     await t.test('danger marks keep attack time during a pause or slow motion', () => {
       const mark = g.fx.telegraph({shape:0,x:98,y:-210,z:180,radius:3,dur:1.5});
@@ -974,6 +1290,249 @@ test('combat in the built world', async t => {
       assert.ok(Math.abs(mark.u.uT.value-.5)<.001);
       for(let i=0;i<20;i++) tick(.05);
       assert.equal(mark.active,false);
+    });
+    await t.test('Hob gets a clear working deck, the dock patrols retaliate, and the retry leads into Big Pallet alone', () => {
+      const {player:p,combat:c,state:s,env}=g;
+      const hour=env.hour,force=env.forcedHour,job=s.d.quests.q_bigpallet;
+      const oldFlags=s.d.flags,home=p.pos.clone(),yaw=p.yaw;
+      const dock=g.mobs=new Mobs(g) as any;
+      dock.camps=dock.camps.filter((q:any)=>q.def.band===2 && Math.hypot(q.def.x-71,q.def.z-144)<48);
+      dock.elites=dock.elites.filter((e:any)=>e.def.id==='big_pallet');
+      const step=(x:number,z:number)=>{
+        p.teleport(x,g.terrain.h(x,z)+.04,z,Math.atan2(21,4.5));
+        g.time+=dt;g.simTime+=dt;c.update(dt,dt);dock.update(dt);g.physics.step(dt);
+      };
+      const active=()=>dock.list.filter((m:any)=>m.camp && m.aggro);
+      try {
+        seed=327;env.forcedHour=env.hour=2;
+        s.d.quests.q_bigpallet={state:'active',prog:[0,0,0]};
+        s.d.flags={...oldFlags,shift_span:1,shift_hob:0,shift_wedge:0};
+        c.resetForTest();p.controllable=true;p.dead=false;s.god=true;s.d.level=5;
+        for (let f=0;f<90;f++) step(72,183);
+        let followed=false;
+        for (let f=0;f<260;f++){
+          step(72,Math.max(143,183-f*.2));
+          if (f<150 && active().length) followed=true;
+          if (f>=200) assert.equal(active().length,0,'no passive chase through the working deck');
+        }
+        assert.ok(followed,'the boat ramp crew still defends its post');
+        assert.ok(dock.rescuing);
+        const guard=dock.list.find((m:any)=>m.camp?.def.x===80);
+        assert.ok(guard);
+        guard.takeHit({dmg:1,source:'melee',knock:0,poise:0});
+        step(72,143);
+        assert.ok(guard.aggro,'engaging a guard intentionally still earns a reply');
+        s.d.flags.shift_hob=s.d.flags.shift_wedge=1;
+        for (const h of [2,11]){
+          dock.clear();dock.spawnQueue=[];dock.scanT=0;dock.attackers.clear();
+          for (const camp of dock.camps) for(const slot of camp.slots) slot.respawn=0;
+          env.forcedHour=env.hour=h;c.resetForTest();
+          for(let f=0;f<90;f++) step(53,140);
+          assert.ok(dock.elites[0].mob?.alive);
+          assert.ok(dock.list.some((m:any)=>m.camp?.def.x===100));
+          assert.equal(dock.list.some((m:any)=>m.camp?.def.night),h===2);
+          c.graceT=4;
+          for(let f=0;f<320;f++){
+            const t=Math.min(1,Math.max(0,f-210)/96);
+            step(87+t*19,160.5+t*4.1);
+            assert.equal(active().length,0,'no patrol ambush at hour '+h+' frame '+f);
+          }
+          assert.ok(!dock.rescuing && dock.elites[0].mob.aggro,'only Big Pallet takes the road');
+        }
+      } finally {
+        dock.clear();g.mobs=ai;env.hour=hour;env.forcedHour=force;s.d.flags=oldFlags;
+        if(job) s.d.quests.q_bigpallet=job;else delete s.d.quests.q_bigpallet;
+        p.teleport(home.x,home.y,home.z,yaw);g.physics.step(dt);
+      }
+    });
+    await t.test('both of Big Pallet’s lanes reward a late sidestep and a real sword counter at road speed', async () => {
+      const {readMech}=await load('/src/ui/mechRead.ts');
+      const {player:p,combat:c,state:s,input:i,camera:cam,cameraRig:r}=g;
+      const gate=new Mobs(g).elites.find(e=>e.def.id==='big_pallet')!.def;
+      ai.camps=[];ai.elites=[];ai.playerHostile=true;
+      s.god=false;s.d.level=5;s.d.active=0;s.giveWeapon('shop_blade');s.equip('shop_blade',0);
+      s.d.settings.view='third';c.setHolster(false);
+      try {
+        for(const id of ['charge','ram'])for(const sidestep of [false,true]){
+          ai.clear();c.resetForTest();c.target=c.chosen=null;c.graceT=g.slowT=g.stopT=0;
+          i.discardActions();i.moveX=i.moveY=0;i.endFrame();
+          p.teleport(97,g.terrain.h(97,165)+.05,165,Math.PI/2);
+          p.controllable=p.grounded=true;p.dead=p.rolling=false;p.invuln=p.rollCd=p.stunT=0;p.downT=-1;
+          s.d.hp=s.maxHp;s.d.energy=s.maxEnergy;
+          const hp=s.d.hp;
+          const m=ai.spawn('pallet',{...gate,elite:gate,aggro:true,noLoot:true});
+          m.yaw=-Math.PI/2;m.state='chase';
+          const lane=m.attacks.find((a:any)=>a.id===id);
+          r.snap(-Math.PI/2,.2);r.setAspect(852/393);
+          cam.position.copy(p.pos);cam.position.x-=5;cam.position.y+=3;
+          cam.lookAt(m.pos);cam.updateMatrixWorld();
+          assert.ok(m.forceAttack(lane));
+          assert.equal(readMech(g,m).word,'Ram');
+          let rolled=false,answered=false;
+          for(let t=0;t<84 && !m.broken;t++) {
+            const twist=sidestep && !rolled && m.state==='active' &&
+              m.pos.x-p.pos.x < m.radius+1.2+.195*lane.length/lane.active;
+            if(twist) { i.moveX=1;i.press('dodge');rolled=true; }
+            const reply=c.canAnswer(m);
+            if(reply){
+              assert.equal(readMech(g,m).word,'Skidding');
+              assert.ok(m.pos.distanceTo(p.pos)<5.4,'forks stop within the return stroke');
+              i.press('attack');answered=true;
+            }
+            const step=g.slowT>0 ? dt*g.slowK : dt;
+            g.time+=dt;g.simTime+=step;g.slowT-=dt;
+            p.update(step);c.update(step,dt);ai.update(step);g.physics.step(step);
+            i.endFrame();i.moveX=0;
+            if(twist)i.release('dodge');
+            if(reply)i.release('attack');
+          }
+          if(sidestep){
+            assert.ok(rolled && answered,id+' earns a reply');
+            assert.equal(hp,s.d.hp);
+            assert.ok(m.broken,id+' breaks the plate');
+          }else{
+            assert.ok(s.d.hp<hp,id+' hits a stationary player');
+            assert.ok(!answered && !m.broken);
+          }
+        }
+      } finally { ai.clear();c.resetForTest();i.moveX=0;i.endFrame(); }
+    });
+    await t.test('a defeated gate cuts power to its remaining larva without a free kill or another bite', () => {
+      ai.clear(); ai.camps=[]; ai.elites=[]; ai.spawnQueue=[];
+      const gate=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      const owner=ai.spawn(gate.kind,{...gate,elite:gate,aggro:true,noLoot:true});
+      const next=ai.spawn('mite',{x:77,z:74,level:1});
+      const spare=ai.spawn('mite',{x:76,z:74,level:1});
+      spare.summoner=next;
+      const larva=ai.spawn('mite',{x:65,z:73,level:1,aggro:true,noLoot:true});
+      larva.summoner=owner;
+      g.player.teleport(65,g.terrain.h(65,72),72,0);
+      owner.state=larva.state='chase';
+      assert.equal(owner.mech.shielded,false);
+      assert.ok(larva.forceAttack(larva.attacks.find((a:any)=>a.type==='melee')));
+      assert.ok(larva.tele && ai.attackers.has(larva));
+      const kills:string[]=[];
+      const off=g.state.events.on('kill',(k:any)=>kills.push(k.id));
+      try {
+        owner.takeHit({dmg:1e6,source:'melee',dirX:0,dirZ:1,knock:0});
+        assert.equal(owner.alive,false);
+        assert.equal(larva.state,'dead');
+        assert.ok(!larva.targetable && !larva.alive && !larva.aggro && !larva.tele);
+        assert.equal(ai.attackers.has(larva),false);
+        for(let n=0;n<20;n++)ai.update(dt);
+        assert.deepEqual(kills,['gatecrasher']);
+        assert.ok(!ai.list.includes(larva) && next.alive && spare.alive);
+      } finally {off();ai.clear();}
+    });
+    await t.test('Finish stays bound to the displayed gate through a paired attack on the last visible frame', () => {
+      const {combat:c,input:i,interact,player:p,state:s}=g, f=ai.finishers;
+      ai.clear(); ai.camps=[]; ai.elites=[]; ai.attackers.clear();
+      c.resetForTest(); c.target=c.chosen=null; c.setHolster(false);
+      i.discardActions(); i.moveX=i.moveY=0; i.endFrame();
+      s.d.active=0;s.d.level=3;s.giveWeapon('shop_blade');s.equip('shop_blade',0);
+      s.d.hp=s.maxHp; s.d.energy=s.maxEnergy;
+      p.controllable=true; p.dead=p.rolling=false; p.stunT=0; p.downT=-1;
+      p.teleport(69.24,g.terrain.h(69.24,78.24),78.24,Math.PI);
+      g.physics.step(dt);interact.blocked=false;
+      const def=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!.def;
+      const gate=ai.spawn(def.kind,{...def,elite:def,aggro:true,noLoot:true});
+      const other=ai.spawn('pallet',{level:3,x:67,z:78,variant:'elite',aggro:true,noLoot:true});
+      const larva=ai.spawn('mite',{level:1,x:64,z:76,aggro:true,noLoot:true});
+      larva.summoner=gate;
+      for(const m of [gate,other]) {
+        m.state='chase';m.hp=m.maxHp*.18; m.forceBreak();
+      }
+      gate.stT=gate.brokenDur-.04;
+      const landed:number[]=[];
+      const off=s.events.on('finisher',(e:any)=>landed.push(e.id));
+      try {
+        c.target=larva;
+        f.update(dt);interact.update();
+        assert.ok(p.pos.distanceTo(gate.pos)>5.5 && f.eligible(other),'a nearer eligible target competes at the edge of reach');
+        assert.equal(f.offer?.id,gate.id,'selected larva resolves to its owner, ahead of a nearer broken elite');
+        assert.equal(interact.current?.id,'finisher','use the distance to the shell, not the centre');
+        assert.ok(f.remaining>=1.59 && f.remaining===f.window,'a late threshold crossing is readable');
+        gate.stT=gate.brokenDur-.01;
+        f.update(dt);interact.update();
+        assert.ok(f.remaining<dt && f.window>=1.59,'one extension per break');
+        c.target=other;
+        i.press('attack');i.press('interact');
+        c.update(dt,dt);ai.update(dt);interact.update();i.endFrame();
+        i.release('attack');i.release('interact');
+        assert.equal(f.target?.id,gate.id);
+        assert.ok(gate.invuln && !p.controllable);
+        for(let n=0;n<54;n++){
+          p.update(dt);c.update(dt,dt);ai.update(dt);g.physics.step(dt);interact.update();i.endFrame();
+        }
+        assert.deepEqual(landed,[gate.id]);
+        assert.equal(f.outcome?.kind,'finished');
+        assert.equal(f.outcome?.mob.id,gate.id);
+        assert.ok(!gate.alive && !larva.alive && other.alive);
+        assert.ok(!f.active && p.controllable);
+        assert.equal(other.hp,other.maxHp*.18);
+      } finally {off(); ai.clear(); c.resetForTest();i.discardActions(); i.endFrame();}
+    });
+    await t.test('walking out of a displayed Finish expires it once, and a free Punish reports its actual hit', () => {
+      const {combat:c,input:i,interact,player:p}=g,f=ai.finishers;
+      p.teleport(65,g.terrain.h(65,78),78,Math.PI);
+      const m=ai.spawn('pallet',{level:3,x:65,z:74,variant:'elite',aggro:true,noLoot:true});
+      m.state='chase';m.forceBreak();m.stT=m.brokenDur-.1;m.hp=m.maxHp*.15;
+      try {
+        f.update(dt);interact.update();
+        assert.equal(interact.current?.id,'finisher');
+        p.teleport(65,g.terrain.h(65,85),85,Math.PI);
+        f.update(dt);interact.update();
+        assert.equal(f.offer,null);assert.equal(f.outcome?.kind,'expired');
+        const dur=m.brokenDur;
+        p.teleport(65,g.terrain.h(65,78),78,Math.PI);
+        f.update(dt);interact.update();
+        assert.equal(m.brokenDur,dur);
+        m.hp=m.maxHp;m.freeFinish=1.2;
+        f.update(dt);interact.update();
+        assert.equal(interact.current.label(),'Punish');
+        assert.equal(f.remaining,1.2);
+        i.press('interact');c.update(dt,dt);i.endFrame();i.release('interact');
+        for(let n=0;n<54;n++)f.update(dt);
+        assert.ok(m.alive && m.hp<m.maxHp);
+        assert.equal(f.outcome?.kind,'punished');
+        for(let n=0;n<30;n++)f.update(dt);
+        assert.equal(f.outcome,null);
+      } finally {ai.clear(); c.resetForTest();i.discardActions();i.endFrame();}
+    });
+    await t.test('resting on a lift or beside a low roof leaves the way ahead visible after steering stops', () => {
+      const {input:i,camera:cam,player:p,cameraRig:rig}=g;
+      const saved=cam.clone(),focus=p.pos.clone(),view=focus.clone(),start=p.pos.clone(),yaw=p.yaw;
+      const interior=g.interior;
+      const check=(x:number,y:number,z:number,a:number,pitch:number,aspect:number) => {
+        const r=g.cameraRig=new rig.constructor(cam,g.physics);
+        r.occ=g.chunks.camOcc;r.setAspect(aspect);r.snap(a,pitch);
+        if (g.interior) p.placeUnchecked(x,y,z,a+Math.PI);
+        else p.teleport(x,y,z,a+Math.PI);
+        g.physics.step(dt);
+        for(let n=0;n<110;n++){
+          r.setStick(0,0);
+          g.movers.update(dt); p.update(dt);g.physics.step(dt);i.endFrame();
+          focus.copy(p.pos);focus.y++;
+          r.update(dt,focus,{lookX:0,lookY:0,zoom:0,moveHeading:p.moveHeading,speed:p.speed2d});
+          assert.ok(Math.abs(r.yaw-a)<.025,'resting yaw at '+[x,z,aspect,n]);
+          assert.ok(cam.position.distanceTo(focus)>3.2 && cam.getWorldDirection(view).y>-.55,'no overhead cut');
+        }
+      };
+      try {
+        p.controllable=true;i.moveX=i.moveY=0;
+        check(-11.805,.05,-13.971,Math.PI,.24,393/852);
+        check(60,g.terrain.h(60,-11)+.05,-11,0,.24,393/852);
+        g.interior='vault';g.vault.reset();g.vault.stage='ascent';
+        const lift=g.vault.ascent.lift, speed=lift.speed;
+        try {
+          lift.t=6.85;lift.speed=0;g.movers.update(dt);
+          for(const aspect of [1280/800,852/393,393/852])
+            for(const pitch of [.29,.45])check(207.2,-65.77,-36.2,0,pitch,aspect);
+        } finally {lift.speed=speed;}
+      } finally {
+        g.interior=interior;g.cameraRig=rig;cam.copy(saved);
+        p.teleport(start.x,start.y,start.z,yaw);g.physics.step(dt);
+      }
     });
   } finally {
     Math.random = random;

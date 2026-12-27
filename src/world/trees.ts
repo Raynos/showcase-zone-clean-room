@@ -389,3 +389,125 @@ export function bush(g: Geo, r: Rng, s = 1, color?: number) {
   }
   g.sway(0);
 }
+
+/** A wall-trained rowan in a reclaimed cask. The forks clear the footway
+ * before reaching for the sun. Foliage uses the wind and cutouts of the hills. */
+export function caskRowan(g: Geo) {
+  const q = new Rng(3412), wood = rgb(0x715246), twig = rgb(0x704539);
+  // Local X points out from the shop, negative Z around its corner.
+  stem(g, [[0,-.09,0,.245],[.034,.32,-.026,.201],[-.13,.87,.035,.166],[-.102,1.46,-.05,.179],
+    [.21,1.91,-.31,.141],[.24,2.63,-.45,.136],[.64,3.04,-.52,.095],[.84,3.43,-.78,.082],
+    [1.08,4.29,-.76,.057],[.96,4.84,-.66,.018]],8,wood,1.88);
+  stem(g, [[.23,2.28,-.41,.112],[.34,2.68,-.73,.098],[.85,2.82,-1.39,.091],
+    [1.42,3.05,-1.61,.062],[1.87,3.46,-2.19,.054],[2.68,3.53,-2.47,.016]],6,wood,2.3);
+  stem(g, [[-.08,1.29,0,.11],[.27,1.54,.41,.097],[.44,2.13,.53,.076],
+    [.39,2.64,1.03,.059],[.81,2.97,1.46,.015]],6,wood,.4);
+
+  const crown: V3 = [1.4,3.56,-.82];
+  const branch = (root: V3, p: V3, size: number, shade: number, tip: number) => {
+    const [x,y,z] = p;
+    const elbow: Ring = [(x+root[0])*.5+q.range(-.1,.1), root[1]*.61+y*.39-.1,
+      (z+root[2])*.5+q.range(-.14,.14), .039*size, .01];
+    stem(g, [[...root,.041*size],elbow,[x,y,z,.008*size,.027]],5,twig,1,false,.39);
+    const col = rgb(shade), hi = rgb(tip);
+    for (let i=0;i<5;i++) {
+      const a = i*2.4+x;
+      const c: V3 = [x+size*.57*Math.cos(a),y+size*q.range(-.29,.28),z+size*.7*Math.sin(a)];
+      const R = q.range(.49,.80)*size;
+      clump(g,q,c,{ R,tall:.8,col,hi,cells:[CELL.leafB,CELL.leafA],cards:8,sway:.14,crown });
+    }
+    clump(g,q,[x,y+size*.35,z],{ R:size*.88,tall:.73,col:mix3(col,hi,.65),hi,
+      cells:[CELL.leafB,CELL.leafA],cards:9,sway:.19,crown });
+  };
+  branch([.41,2.29,.74],[.80,2.63,1.54],.88,0x917735,0xe89535);
+  branch([.60,3.05,-.52],[1.36,3.12,.87],1.03,0xb33c1b,0xef9424);
+  branch([.44,2.69,-.86],[1.56,2.18,-.84],.68,0x96812e,0xf7a52d);
+  branch([.82,2.81,-1.38],[.65,3.26,-2.25],.79,0xa73222,0xd9491b);
+  branch([1.42,3.05,-1.61],[2.73,2.93,-1.81],1.07,0xc03524,0xf06b23);
+  branch([1.88,3.43,-2.14],[3.15,3.56,-2.93],.80,0xb52917,0xf98635);
+  branch([1.88,3.43,-2.14],[2.05,4.18,-2.29],1.21,0xc34e29,0xf88424);
+  branch([.88,3.64,-.77],[2.23,4.42,-.88],.97,0xbc2920,0xff8032);
+  branch([1.04,4.18,-.76],[1.17,5.03,-.75],1.13,0xf06818,0xffcd4c);
+  branch([.64,3.04,-.52],[.68,4.07,.72],.91,0xc34610,0xe99420);
+}
+
+/** Apricot trumpet vine tucked under the stone return above the stacked cases. */
+export function apronVine(g: Geo) {
+  const q = new Rng(2611), wood=rgb(0x846031);
+  for (const s of [-1,1]) {
+    stem(g, [[0,-.14,.17,.078],[.11,.4,s*.26,.055],[.22,.65,s*1.08,.041],
+      [.43,1.24,s*1.18,.032],[.54,1.53,s*1.44,.014]],5,wood,.79);
+    const crown: V3=[.46,.7,s*.99];
+    for(let k=0;k<7;k++) {
+      const a = k*1.8;
+      const c: V3 = [.45+.26*Math.cos(a),.72+.39*Math.sin(a)+.14*k,s*(.2*k+.32)];
+      const top = k>3;
+      clump(g,q,c,{R:top?.75:.66,tall:.95,col:rgb(top?0xcc6522:0x53661f),hi:rgb(top?0xf6c742:0xc2b43d),
+        cells:[CELL.leafA,CELL.leafB,CELL.shrub],cards:10,sway:.123,crown});
+    }
+    for(let i=0;i<3;i++){
+      const z=s*(i*.53+.14);
+      for(let k=0;k<3;k++)clump(g,q,[.35,-k*.27,z+.09*Math.sin(i+k)],{
+        R:.53-k*.119,tall:1.5,col:rgb(0x5b821f),hi:rgb(0xb5bb31),
+        cells:[CELL.leafB,CELL.shrub],cards:6,sway:.08,crown});
+    }
+  }
+}
+
+/** Two shelf pines. A bent pine carries short, sunlit parasols while a
+ * spruce keeps a drooping skirt. Tapered trunks, individual sprays
+ * and the hill wind replace the three intersecting full-tree cutouts. */
+export function ledgePine(g: Geo, h: number, spruce: boolean, seed: number) {
+  const q = new Rng(seed);
+  const bark = rgb(q.pick([0x64503f,0x5a483a,0x735443]));
+  const low = rgb(spruce ? 0x1d423d : 0x293c27);
+  const high = rgb(spruce ? q.pick([0x707c48,0x558461,0x539487]) : 0x91a148);
+  const lean = h * q.range(.03,.09), phase = q.range(0,TAU);
+  const tr = h * (spruce ? .022 : .032);
+  function axis(t:number): V3 {
+    const x = spruce ? lean * t*t : h*.068*Math.sin(t*9)*Math.min(1,t*2) - t*lean;
+    return [x,t*h,.5*lean*t];
+  }
+  const wood: Ring[] = [[0,-.18,0,tr*1.33]];
+  for (const t of [.09,.31,.55,.74,.92,.986])
+    wood.push([...axis(t), tr*(1-t*.96),t*t*.018]);
+  stem(g,wood,6,bark,phase,true);
+  const spray = (start: V3, a:number, length:number, drop:number, width:number, tone:number, t:number) => {
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const p: V3 = [start[0]+ca*length*.5,start[1]-drop*.5,start[2]+sa*length*.5];
+    const up: V3 = [-ca*length*.54,drop*.54,-sa*length*.54];
+    const right: V3 = [-sa*width,width*q.range(-.74,.74),ca*width];
+    const n: V3 = [start[0],start[1]-length*.71,start[2]];
+    const colour = mix3(low,high,tone);
+    card(g,p,right,up,CELL.bough,q.chance(.5),colour,.65+.32*t,1.12,n,.45,.013*t,.095+t*.10);
+  };
+  const levels = spruce ? 26 : 11;
+  for (let i = 0; i < levels; i++) {
+    const d = (i+.3)/levels, t = (spruce ? .29+.68*d : .36+.58*d) + q.range(-.022,.022);
+    const a = phase + i*2.39996 + q.range(-.23,.23);
+    const len = h * q.range(.84,1.16) * (spruce ? .04+.22*(1-d)**.7 : .138+.18*(1-d));
+    const drop = len * (spruce ? q.range(.21,.69) : q.range(-.21,.19));
+    const p = axis(t);
+    const joint = (r:number, rY:number): V3 => [p[0]+Math.cos(a)*len*r,p[1]-drop*rY,p[2]+Math.sin(a)*len*r];
+    if (!spruce || (i%5===0 && d<.69))
+      stem(g,[[...p,tr*.22],[...joint(.51,.8),tr*.13,.022],[...joint(.87,1),tr*.035,.045]],3,bark,a,false,spruce ? .1 : .38);
+    const tone = q.range(.04,.20)+d*.44;
+    g.group(() => {
+      if (spruce) {
+        spray(p,a,len,drop,len*.50,tone,t);
+        for (const s of [-1,1]) spray(joint(.15,.23),a+s*q.range(.38,.58),len*.81,drop*1.46,len*.45,tone,t);
+      } else {
+        for (const s of [-1,1]) {
+          spray(joint(.27,.45),a+s*.27,len*.81,len*.11,len*.36,tone,t);
+          spray(joint(.48,.78),a+s*.85,len*.48,len*.18,len*.34,tone+.1,t);
+          spray(joint(.53,.73),a+s*.19,len*.42,-len*.32,len*.32,tone+.19,t);
+        }
+      }
+    });
+  }
+  g.group(() => {
+    for (let i=0;i<3;i++)
+      spray(axis(.99),phase+i*TAU/3,h*.058,h*.1,h*.048,.8,1);
+  });
+  g.sway(0);
+}

@@ -17,7 +17,7 @@ const ONE_OFF = new Set<string>([...ELITES.map((e) => e.id), ...Object.values(EN
 
 /** An outpost receipt is evidence for its own district only. The board and
  * the quest can describe the same fight, so the two counts never add up. */
-function patrolCount(d: Game['state']['d'], band: number): number {
+export function patrolCount(d: Game['state']['d'], band: number): number {
   type Boards = Partial<FieldSave['jobs']>;
   const field = (d as { field?: { jobs?: Boards; daily?: Boards } }).field;
   const board = field?.jobs ?? field?.daily;

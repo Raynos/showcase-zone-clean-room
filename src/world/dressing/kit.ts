@@ -85,12 +85,12 @@ export class Ctx {
   free(x: number, z: number, r = 2, camps = true): boolean {
     if (!freeGround(x, z, r)) return false;
     for (const f of FLATS) if (x > f.x0 - r - 3 && x < f.x1 + r + 3 && z > f.z0 - r - 3 && z < f.z1 + r + 3) return false;
-    for (const b of BEACONS) if (Math.hypot(x - b.x, z - b.z) < r + 6) return false;
+    for (const b of BEACONS) if (inside(x - b.x, z - b.z, r + 6)) return false;
     if (camps) {
-      for (const c of CAMPS) if (Math.hypot(x - c.x, z - c.z) < c.r * 0.85 + r) return false;
-      for (const e of ELITES) if (Math.hypot(x - e.x, z - e.z) < 9 + r) return false;
+      for (const c of CAMPS) if (inside(x - c.x, z - c.z, c.r * 0.85 + r)) return false;
+      for (const e of ELITES) if (inside(x - e.x, z - e.z, 9 + r)) return false;
     }
-    for (const q of this.reserved) if (Math.hypot(x - q[0], z - q[1]) < q[2] + r) return false;
+    for (const q of this.reserved) if (inside(x - q[0], z - q[1], q[2] + r)) return false;
     if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4 + r && this.h(x, z) < LAKE.level + 0.2) return false;
     if (Math.hypot(x - ROCK.x, z - ROCK.z) < ROCK.r + r) return false;
     return true;
@@ -1026,4 +1026,10 @@ export function drum(g: Geo, color = 0x9a6a3c, o: { x?: number; z?: number; y?: 
     for (const sy of [0.28, 0.74]) g.cyl(0.42, 0.42, 0.07, 8, { at: [x, y + sy, z], color: DARK, col: 'none' });
     g.colCyl(0.42, 1, { at: [x, y + 0.5, z] });
   }
+}
+
+/** Most reserved lots are far from the proposed footprint. Keep the exact
+ * distance comparison near the edge so shared placements remain identical. */
+function inside(dx: number, dz: number, radius: number) {
+  return Math.abs(dx) < radius && Math.abs(dz) < radius && Math.hypot(dx, dz) < radius;
 }

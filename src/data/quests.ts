@@ -71,7 +71,7 @@ export const QUESTS: QuestDef[] = [
     intro: ['A span just came down in the docks. Hob was on it.', 'Haul him off. Drive a wedge under the span before you take on Big Pallet at the east gate.'],
     mid: 'South of Berth Nine. Throw Hob a line, wedge the span, then sidestep Big Pallet at the east gate.',
     outro: ['Hob slept with that spare wedge. Said the machine had been holding the bridge.', 'Ask Ines. She built them.'],
-    objectives: [{ on: 'flag:shift_hob', n: 1, text: 'Pull Hob to safety' }, { on: 'flag:shift_wedge', n: 1, text: 'Wedge the span' }, { on: 'kill:big_pallet', n: 1, text: 'Stop Big Pallet' }] }),
+    objectives: [{ on: 'flag:shift_hob', n: 1, text: 'Throw Hob the line' }, { on: 'flag:shift_wedge', n: 1, text: 'Drive the yellow wedge' }, { on: 'kill:big_pallet', n: 1, text: 'Stop Big Pallet' }] }),
   Q({ id: 'q_tour', tier: 1, name: 'The Grand Tour', giver: 'quest1', level: 1, xp: questXp(1, 0.15), scrip: 80,
     intro: ['You should know the quiet half of the yard too. We built every test course a body could want out west.', 'Go and find them. All of them. You will thank me when you need to climb, ride or jump your way out of trouble.'],
     mid: 'Follow the trails off the west roads. Climb the boardwalk on the Rock and take a seat at the top.', outro: ['The full tour! Most new hires get lost at the Physics Yard.'],

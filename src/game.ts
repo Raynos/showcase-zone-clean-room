@@ -7,7 +7,7 @@ import { Haptics } from './core/haptics';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { Physics } from './core/physics';
 import { clamp, damp } from './core/util';
-import { placeholderHumanoid, placeholderRobot } from './entities/placeholder';
+import { placeholderHumanoid } from './entities/placeholder';
 import { Player } from './entities/player';
 import type { RobotKind, RobotLook, RobotRig } from './entities/robots/types';
 import { FX, SP } from './gfx/fx';
@@ -16,8 +16,9 @@ import { GU, installFog } from './gfx/material';
 import { FarCull } from './gfx/farcull';
 import { FloorMirror } from './gfx/mirror';
 import { QUALITY, Renderer } from './gfx/renderer';
-import { buildNoiseTexture, buildTextureArrays, loadStagedArrays } from './gfx/textures';
-import { BOOT_MODELS, LATE_MODELS, loadModels } from './gfx/models';
+import { buildNoiseTexture, surfaceTargets, loadStagedArrays } from './gfx/textures';
+import { prepareShaders } from './gfx/preflight';
+import { BOOT_MODELS, LATE_MODELS, loadModels, hasModel } from './gfx/models';
 import { Combat } from './systems/combat';
 import { Engagement } from './systems/engage';
 import { ViewSystem, setView } from './systems/view';
@@ -36,10 +37,10 @@ import { Hud } from './ui/hud';
 import { Chunks } from './world/chunks';
 import { comfort } from './ui/panels/common';
 import { Environment } from './world/environment';
-import { FLORA_KEEPOUT, scatterFlora } from './world/flora';
+import { scatterYard } from './world/flora';
 import { Rain } from './gfx/rain';
 import { Grass } from './world/grass';
-import { ARRIVAL, BANDS, LAKE, PADS, ROCK, SPAWN, TOWN, bandAt, inTown } from './world/layout';
+import { ARRIVAL, BANDS, LAKE, PADS, ROCK, SPAWN, TOWN, arrivalPitch, bandAt, inTown } from './world/layout';
 import { Terrain } from './world/terrain';
 
 export interface System { update(dt: number, rdt: number): void }
@@ -117,9 +118,10 @@ export class Game {
     const saved = this.state.d.settings.quality;
     const qn = params.get('q') ?? (saved !== 'auto' ? saved : autoTier());
     this.renderer = new Renderer(canvas, QUALITY[qn] ?? QUALITY.high);
+    this.renderer.autoRes = this.state.d.settings.adaptive !== false;
     progress(0.1, 'MIXING PAINT');
     await tick();
-    const tex = buildTextureArrays(this.renderer.gl.capabilities.getMaxAnisotropy());
+    const tex = surfaceTargets(this.renderer.gl.capabilities.getMaxAnisotropy());
     GU.uTexA.value = tex.albedo; GU.uTexN.value = tex.normal; GU.uNoise.value = buildNoiseTexture();
     // painted surfaces download while the world is built; whatever is late swaps in during play
     // staged: the 256 arrays before play; high and ultra fetch the 512 arrays once the world is up.
@@ -178,8 +180,7 @@ export class Game {
     const content = await import('./content');
     await content.buildWorld(this, progress);
     // flora goes in last so trees keep clear of everything the world modules placed
-    for (const k of [[92, -11, 13], [46, 152, 11], [206, 174, 13], [166, 14, 24], [205, -126, 24], [56, -160, 17], [-148, 25, 10], [-104, -156, 7], [22, -38, 5]] as Array<[number, number, number]>) FLORA_KEEPOUT.push(k);
-    scatterFlora(this.chunks, this.terrain);
+    scatterYard(this.chunks, this.terrain);
     progress(0.86, 'SOWING GRASS');
     await tick();
     const st = this.chunks.build(this.physics);
@@ -191,9 +192,12 @@ export class Game {
     this.scene.add(this.contact.mesh);
     if (modelsDone < BOOT_MODELS.length) progress(0.9, `UNCRATING THE CAST ${modelsDone}/${modelsTotal || BOOT_MODELS.length}`);
     await models;
+    const missing = BOOT_MODELS.filter(name => !hasModel(name));
+    if (missing.length) throw new Error('Could not unpack ' + missing.join(', ') + '. Check your connection and retry.');
     await content.startSystems(this);
     progress(0.95, 'PAINTING SURFACES');
     await Promise.race([surfaces.ready, new Promise<void>((r) => setTimeout(r, 6000))]);
+    surfaces.ensureVisible();
     this.wire();
     // place the player: the saved spot only in the world it was saved in, and only on open ground (docs/SAVES.md)
     this.stampWorld();
@@ -226,7 +230,7 @@ export class Game {
     // warm the shaders before the first visible frame
     this.cameraRig.update(0.016, this.player.pos, { lookX: 0, lookY: 0, zoom: 0, moveHeading: null, speed: 0 });
     this.env.update(0.016, this.camera, this.player.pos, this.renderer);
-    this.renderer.prepareWorld(this.scene, this.camera);
+    prepareShaders(this.renderer, this.scene, this.camera, this.player.root);
     progress(1, 'READY');
     this.last = performance.now();
     performance.mark('cratefall-ready');
@@ -321,9 +325,9 @@ export class Game {
   get holdingImpact() { return this.stopT > 0; }
   slowMo(scale: number, sec: number) { this.slowK = scale; this.slowT = Math.max(this.slowT, sec); }
   makeRobot(kind: RobotKind, look: RobotLook): RobotRig {
-    if (this.robotFactory) { try { return this.robotFactory(kind, look); } catch { /* fall through to stand-in */ } }
-    const s = { mite: 0.7, pallet: 1.3, drone: 1, welder: 1.8, riveter: 1.8, sentry: 2.6, warden: 3.2, foreman: 3, titan: 12 }[kind] ?? 1;
-    return placeholderRobot(s * (look.scale ?? 1));
+    if (!this.robotFactory) throw new Error('Robot factory unavailable for ' + kind);
+    try { return this.robotFactory(kind, look); }
+    catch (cause) { throw new Error('Could not build ' + look.variant + ' ' + kind, { cause }); }
   }
   /** Height of the walkable surface under a point (terrain outdoors, registered floors inside). */
   groundY(x: number, z: number, y: number): number {
@@ -555,10 +559,10 @@ export class Game {
 
   private updateHudButtons() {
     const c = this.combat, hud = this.hud;
-    const t = c.target;
+    const selected = c.target, t = hud.pinEncounter() ?? selected;
     hud.setTarget(t && t.alive && t.cls !== 'boss' ? { name: t.name, level: t.level, frac: t.hpFrac, cls: t.cls, sub: t.cls === 'elite' ? 'Elite' : t.cls === 'rare' ? 'Rare' : t.cls === 'practice' ? 'Practice · cannot fall' : t.cls === 'night' ? 'Night shift' : '' } : null);
     // the shooter stance's crosshair is the reticle (systems/shooter.ts)
-    if (t && t.alive && c.stance !== 'shooter') { t.center(_v); hud.setReticle(_v, clamp(t.radius * 1.4, 0.7, 4)); } else hud.setReticle(null);
+    if (selected && selected.alive && c.stance !== 'shooter') { selected.center(_v); hud.setReticle(_v, clamp(selected.radius * 1.4, 0.7, 4)); } else hud.setReticle(null);
   }
 
   private plates() {
@@ -573,6 +577,7 @@ export class Game {
       if (d > 40 || (!m.aggro && d > 24 && m.hp >= m.maxHp && m.cls === 'normal')) continue;
       if (!hud.showsAim(m.center(_v))) continue;
       _v.set(m.pos.x, m.pos.y + m.lift + m.fly + m.height + 0.35, m.pos.z);
+      if (hud.encounterPlate(m, _v)) continue;
       if ((shooter || m.cls === 'normal') && !m.aggro && m.hp >= m.maxHp && m !== this.combat.target) {
         hud.scout(m, _v); continue;
       }
@@ -598,13 +603,14 @@ export class Game {
   frame(now: number) {
     requestAnimationFrame((t) => this.frame(t));
     if (this.glLost) { this.last = now; return; }
-    const rdt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000));
+    const elapsed = Math.max(0.001, (now - this.last) / 1000);
+    const rdt = Math.min(0.05, elapsed);
     this.last = now;
     this.time += rdt;
     if (this.returnCd > 0) this.returnCd -= rdt;
-    this.fpsAcc += rdt; this.fpsN++;
+    this.fpsAcc += elapsed; this.fpsN++;
     if (this.fpsAcc > 0.5) { this.fps = this.fpsN / this.fpsAcc; this.fpsAcc = 0; this.fpsN = 0; }
-    this.renderer.tickPerf(rdt);
+    this.renderer.tickPerf(elapsed);
     GU.uTime.value = this.time;
     const inp = this.input;
     inp.lookSensitivity = this.state.d.settings.sens; inp.invertY = this.state.d.settings.invertY;
@@ -751,7 +757,7 @@ export class Game {
   private snapToPlayer() {
     // Leave the bell and clock in view on a fresh arrival. Ordinary
     // resumes favour the footing ahead of the saved character.
-    const pitch = this.placed.how === 'new' ? (this.camera.aspect < 1 ? .054 : -.062) : .16;
+    const pitch = this.placed.how === 'new' ? arrivalPitch(this.camera.aspect < 1) : .16;
     this.cameraRig.snap(this.player.yaw + Math.PI, pitch);
   }
   /** Title screen looking down Brasswick's high street; resolves when the player starts. */
@@ -802,9 +808,19 @@ export class Game {
   async travel(o: { x: number; y: number; z: number; yaw: number; interior: string | null; look?: import('./world/environment').InteriorLook | null; onArrive?: () => void; sound?: string }) {
     if (this.travelling) return;
     this.travelling = true;
+    // Keep the player on this side of the door if its boss failed to download.
+    // A later attempt retries missing files without refetching healthy models.
+    const boss = o.interior === 'arena' ? 'titan' : o.interior === 'vault' ? 'warden' : null;
+    if (boss && !hasModel(boss)) {
+      try { await this.lateAssets(); }
+      catch (err) { console.error('Unable to download ' + boss, err); }
+      if (!hasModel(boss)) {
+        this.travelling = false;
+        this.hud.toast(boss === 'titan' ? 'Arena unavailable' : 'Vault unavailable', 'info', 'Check your connection and try the entrance again.');
+        return;
+      }
+    }
     this.activeCourse?.cancel(true);
-    // the vault and arena bosses are part of the late download: never enter without them
-    if (o.interior) await this.lateAssets();
     const pl = this.player;
     pl.controllable = false; this.combat.cancel(); this.fadeHold = true;
     this.sfx(o.sound ?? 'portal_enter');
@@ -826,9 +842,8 @@ export class Game {
   travelling = false;
   /** surface arrays (staged download, gfx/textures.ts) */
   surfaces: { ready: Promise<void>; upgrade(): Promise<void>; readonly size: number } | null = null;
-  private lateP: Promise<void> | null = null;
-  /** models left out of the boot download (gfx/models.ts LATE_MODELS); resolves once they are in */
-  lateAssets(): Promise<void> { return this.lateP ??= loadModels(LATE_MODELS, this.renderer.gl.capabilities.getMaxAnisotropy()); }
+  /** loadModels already shares pending requests and caches completed models. */
+  lateAssets(): Promise<void> { return loadModels(LATE_MODELS, this.renderer.gl.capabilities.getMaxAnisotropy()); }
   private zoneKeyReset() { this.zoneKey = '~'; this.zoneT = 0; }
   east: any = null;
   rain = new Rain();

@@ -5,7 +5,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Game } from '../game';
 import { startCrawlerTracks } from './crawler-tracks';
 import { placeFieldstone } from './fieldstone';
-import { plantQuarry } from './quarry';
 import { startWorkshop } from './workshop';
 import { roadDist, TOWN } from './layout';
 import { Rng, smooth, vnoise } from '../core/util';
@@ -99,7 +98,6 @@ function meadow(game:Game, load:THREE.TextureLoader) {
 export function startHighland(game:Game){
   const load=new PaintLoader();
   meadow(game,load);
-  plantQuarry(game,load);
   placeFieldstone(game);
   startCrawlerTracks(game);
   startWorkshop(game,load);

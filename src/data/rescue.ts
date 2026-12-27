@@ -3,7 +3,17 @@
 export const SPAN = { x: 71, z: 144, hinge: -3.15, height: 2.32, shoe: 72.35, track: -1.36 };
 export const HOB = { x: 71.55, z: 143.4 };
 export const LANDING = { x: 71.85, z: 141.67 };
-export const CLEAR = { x: 75.13, z: 142.14 };
+export const CLEAR = { x: 75.88, z: 141.86 };
+
+// The inclined deck sits behind the steel track. Put the work mark against
+// its exposed lip so both the yellow key itself and the apron are usable.
+export const WEDGE_HOME = 1.05;
+export const WEDGE_FACE = { x: SPAN.shoe + WEDGE_HOME, z: SPAN.z + SPAN.track };
+export const DRIVE_MARK = { x: WEDGE_FACE.x, z: WEDGE_FACE.z - .43, radius: 2.32 };
+// A rope can reach farther than a tool. An arrival at the yellow end
+// still gets to pull Hob out first. The coil leaves the landing lane clear.
+export const CAST_MARK = { x: SPAN.x + .15, z: SPAN.z - 3.28, radius: 3.68 };
+export const CLEAT = { x: CAST_MARK.x - .74, z: CAST_MARK.z + .17, height: .23 };
 export const SAVE_HOB = {
   cast: .34, catch: .73, leave: .98, land: 1.65, release: 1.99, clear: 2.96,
 };

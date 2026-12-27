@@ -46,6 +46,13 @@ export function galleryBraces(g: Geo) {
       for (let j=0;j<6;j++) g.box(2.74,.34,2.72,{at:[0,.82+j*1.55,0],color:j%2?copper:iron,layer:T.METAL});
       g.cyl(1.21,1.21,3.2,16,{at:[0,9.3,0],color:copper,layer:T.METAL});
       g.cyl(1.45,1.45,.48,16,{at:[0,10.98,0],color:iron,layer:T.METAL});
+      // A pressure gauge behind a pair of brass lips. Its recessed ceramic
+      // markers remain visible from the bell at the far end of the hall.
+      g.box(1.18,10.08,.221,{at:[0,5.86,1.39],color:iron,layer:T.METAL});
+      for (const side of [-1,1]) {
+        g.box(.11,10.27,.216,{at:[side*.538,5.86,1.46],color:brass,layer:T.METAL});
+        for (let j=0;j<5;j++) g.cyl(.107,.107,.13,6,{at:[side*.538,1.08+j*2.38,1.592],rot:[Math.PI/2,0,0],color:rod,layer:T.METAL});
+      }
       g.box(4,1.12,3.4,{at:[0,head+.56,0],color:iron,layer:T.METAL});
       g.box(3.6,.24,3.5,{at:[0,head+1.15,0],color:brass,layer:T.METAL});
     });

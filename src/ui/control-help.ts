@@ -32,7 +32,8 @@ export function controlHelp(g: Game, orbit: boolean) {
   const jump = touch ? jumpHint(g) : key('jump');
   const skills = skillKeys(shooter).map(cap);
 
-  const count = st.d.track === 'b1_holes' && st.d.quests?.b1_holes?.state === 'active';
+  // The saved state stays 'active' until hand-in, even with all three nests counted.
+  const count = st.d.track === 'b1_holes' && g.quests.status('b1_holes') === 'active';
   const photo = st.d.track === 'b6_slip' && st.d.quests?.b6_slip?.state === 'active' && !st.d.quests.b6_slip.prog[0];
   if (!mode && (count || photo)) {
     const view = g.cameraRig.view === 'first' ? '' : (touch ? 'Wheel → First person. ' : cap(viewKey) + ' for first person. ');
@@ -75,7 +76,6 @@ export function controlHelp(g: Game, orbit: boolean) {
     }
   }
   row('Repair kit', touch ? (mounted ? 'Wheel → Heal Kit while mounted.' : `${glyph('potion')} Tap the flask below ${!shooter ? 'Attack' : weapon === 'bow' ? 'Draw' : 'Fire'}. The number shows kits left.`) : key('potion') + ' use a kit');
-  if (!touch) row('Menus', `${cap(aliases('quests'))} quests · ${key('map')} map · ${key('menu')} settings`);
   if (touch) {
     const handle = g.hud.wheelHandle;
     const press = handle === '•••' ? handle : handle === 'prompt' ? 'the prompt' : 'the ' + handle + ' button';
@@ -89,6 +89,7 @@ export function controlHelp(g: Game, orbit: boolean) {
       if (!g.combat.holstered) row('Holster', 'Choose Holster in the wheel outside combat.');
     }
   } else {
+    row('Menus', `${cap(aliases('quests'))} quests · ${key('map')} map · ${key('menu')} settings`);
     row('Camera', `${cap(recenterKey)} recenter · ${cap(viewKey)} change view` + (shooter && !mode ? ' · ranged weapons use first person' : ''));
     row('Move', ['W', 'A', 'S', 'D'].map(cap).join(' ') + ' or arrows' + (mode ? '' : ' · ' + key('sprint') + ' sprint'));
     row('Look', 'Click to capture the mouse · wheel to zoom · ' + key('menu') + ' to release');
@@ -104,8 +105,6 @@ export function controlHelp(g: Game, orbit: boolean) {
   }
   if (!mode) row('Mount', touch ? 'Once earned, tap the horse or board, or find it in the wheel.' : `${key('mount')} mount · ${key('board')} board once earned`);
   if (touch) row('Menus', glyph('menu') + ' Open the corner menu for quests, gear and settings.');
-  else {
-    row('Character', `${key('char')} character · ${cap(aliases('bag'))} pack · ${key('tally')} tally book`);
-  }
+  else row('Character', `${key('char')} character · ${cap(aliases('bag'))} pack · ${key('tally')} tally book`);
   return rows.join('');
 }

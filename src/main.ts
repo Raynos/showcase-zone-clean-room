@@ -14,6 +14,7 @@ const game = new Game();
 void sw.launch().then(() => {
   game.boot(canvas, (p, label) => loadstats.stage(p, label))
     .then(() => {
+      game.renderer.pacing.rate = loading.cadence.rate();
       void loading.done();
       // offline play: the service worker caches the game once it is up, so it never slows the first load
       sw.register(() => game.state.save());

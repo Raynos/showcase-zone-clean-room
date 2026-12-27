@@ -51,6 +51,8 @@ export const CLOCK = [
 ] as const;
 export const CLOCK_FLAG = 'clock_repair';
 export const clockLevel = (st: State) => Math.min(CLOCK.length, Math.max(0, Math.floor(st.flag(CLOCK_FLAG))));
+/** The Titan's heart powers the finished movement, whichever order the player took. */
+export const clockPowered = (st: Pick<State, 'flag'>) => !!st.flag('shift_bell') && st.flag(CLOCK_FLAG) >= CLOCK.length;
 
 /** A quote is for one specific step. A stale button can never buy the following step. */
 export function repairClock(st: State, quoted: number) {

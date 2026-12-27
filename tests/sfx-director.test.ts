@@ -121,6 +121,40 @@ test('special windups use the night attack clock and removed actors release loop
   assert.equal(loops.size, 0);
 });
 
+test('a night warning joins the actual wind-up and only stretches the part in slow motion', () => {
+  const {g,e,mob,played,frame}=rig();
+  const director:any=new AudioDirector(e,g);
+  mob.state='windup'; mob.variant='night';
+  mob.atk={id:'bite',type:'melee',windup:1};
+  mob.stT=.1; g.slowK=.25; g.slowT=.4;
+  director.pollMobs(.016);
+  // .8 left on the clock. The first .1 takes .4 wall seconds.
+  assert.deepEqual(played.map(([sound,o])=>[sound,o.len]),[['tell_melee',1.1]]);
+  played.length=0; director.pollMobs(.016);
+  assert.equal(played.length,0,'one cue even when audio starts mid-attack');
+  mob.state='active';director.pollMobs(.016);
+  mob.state='windup';mob.atk={id:'pounce',type:'leap',windup:.55};
+  mob.stT=0;mob.windupOf=()=>.792; g.slowT=0;
+  director.pollMobs(.016);
+  assert.deepEqual(played.splice(0).map(([sound,o])=>[sound,o.len]),[['tell_leap',.792]],'an announced span already includes jam and night haste');
+  mob.atk={id:'plumbline',type:'channel',windup:1.3};mob.windupOf=()=>1.2;
+  g.slowT=.2;g.slowK=.5;
+  director.pollMobs(.016);const cues=frame();
+  assert.deepEqual(cues.map(([sound,o])=>[sound,o.len]),[['mt_laser_lock',1.3]]);
+});
+
+test('both Big Pallet lane lengths use one horn with the original warning span', () => {
+  const {g,e,mob,frame}=rig();
+  const director:any=new AudioDirector(e,g);
+  mob.kind='pallet';mob.mech.kind='ram';
+  for(const [id,windup] of [['charge',.95],['ram',.9]]) {
+    mob.state='windup';mob.stT=0;mob.atk={id,type:'charge',windup};
+    director.pollMobs(.016);
+    assert.deepEqual(frame().map(([sound,o])=>[sound,o.len]),[['mt_ram_tell',windup]]);
+    mob.state='recover';director.pollMobs(.016);frame();
+  }
+});
+
 test('speech cadence follows reveal progress in any script and skips do not burst', () => {
   try {
     for (const text of ['aaaaaaaaaaaaaaaa', '漢字仮名交じり文漢字仮名交じり文']) {

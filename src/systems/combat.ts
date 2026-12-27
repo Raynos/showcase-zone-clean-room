@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { loadPieces } from '../world/pieces';
 import { crateGeometry } from '../world/props';
-import { dropBetween } from '../world/vista/drop-cover';
 import { RAY_SOLID } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, damp, lerp, rand } from '../core/util';
 import { CRIT_MULT } from '../data/balance';
@@ -22,6 +21,8 @@ import type { StatusKind } from './status';
 import { traitHit, type TraitMove, type TraitOut } from '../data/traits';
 import { applyStatus } from './status';
 import { TELE_RED } from '../data/enemies';
+import { QUEST_BY_ID, RELIEF } from '../data/quests';
+import { retryApproach } from '../world/spots';
 import { OUTPOSTS, POSTS_OFF } from '../data/outposts';
 import { Shooter } from './shooter';
 import { WeakPoints, type WeakZone } from './weakpoints';
@@ -189,6 +190,9 @@ export class Combat {
   /** where the player comes back after dying */
   checkpoint: { x: number; y: number; z: number; yaw: number; onRespawn?: () => void } | null = null;
   perfectT = 0;
+  private rollFrom = new THREE.Vector3();
+  private trackedRoll = false;
+  private counterSource: Mob | null = null;
   private lastHitSfx = 0;
   // Safe ground blocks damage and offensive actions only. A lookout inside
   // Tallyline still needs the bow's sight, and the return swap to a sword.
@@ -250,6 +254,11 @@ export class Combat {
   }
   /** a skill or ultimate is running (the shooter leaves the body's pose to it) */
   get skillRunning() { return !!this.skill; }
+  /** Bow skills that keep the arrow on the player's point of aim. */
+  get bowShot() {
+    const action=this.game.player.action;
+    return !!this.skill && this.kind==='bow' && (action==='bowDraw' || action==='bowRelease');
+  }
   /** Use up a buffered press of `a` (the shooter's trigger reads attack presses through the buffer). */
   takePress(a: BufAct): boolean { if (this.buf !== a) return false; this.buf = null; return true; }
   /** Spend Overcharge on this shot: true when it was up. */
@@ -291,7 +300,7 @@ export class Combat {
   // ------------------------------------------------------------------ targeting
   private covered(h: Hittable) {
     const g = this.game, m = h as Partial<Mob>;
-    return !g.interior && dropBetween(g.cratefall?.cover, g.player.pos, h.pos,
+    return !g.interior && g.mobs.covered(g.player.pos, h.pos,
       h.height*.55 + (m.lift ?? 0) + (m.fly ?? 0));
   }
   /**
@@ -546,10 +555,18 @@ export class Combat {
       g.hud.toast('Overdrive ready', 'good', ULTIMATES[this.kind as SkillKind]?.name);
     }
   }
-  evaded() {
+  /** The first 240 ms of a roll can carry the player right out of a
+   * marked hit. Test the take-off point against that same hit volume. */
+  get dodgeFrom() {
+    const p=this.game.player;
+    return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT<.46 && this.perfectT<=0 ? this.rollFrom : null;
+  }
+  canAnswer(m: Mob) { return this.counterSource === m && this.counterT > 0; }
+  evaded(source?: Mob | null) {
     const g = this.game;
     if (this.perfectT > 0) return;
     this.perfectT = 1.2;
+    this.counterSource = source ?? null;
     // an attack press in the next COUNTER_WINDOW (real time, so the slow-motion does not stretch it) is a counter
     this.counterT = COUNTER_WINDOW * (g.state.perk('quickdraw') ? 1.5 : 1);
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
@@ -599,7 +616,7 @@ export class Combat {
   hurtPlayer(amount: number, from: { x: number; y: number; z: number }, knock = 2, _src?: Mob | null, dot = false, cause?: string, avoid?: string): boolean {
     const g = this.game, pl = g.player, st = g.state;
     if (pl.dead || !this.enabled) return false;
-    if (pl.invuln > 0) { if (pl.rolling) this.evaded(); return false; }
+    if (pl.invuln > 0) { if (pl.rolling) this.evaded(_src); return false; }
     if (st.god) return false;
     const dmg = Math.max(1, Math.round(amount * rand(0.92, 1.08)));
     const by = cause ?? (_src ? `${_src.name} L${_src.level}${_src.atk ? ' (' + _src.atk.id + ')' : ''}` : dot ? 'Scalding ground' : 'Impact');
@@ -661,14 +678,22 @@ export class Combat {
     if (st.d.hp <= 0) { st.d.hp = 0; this.die(); }
     return true;
   }
+  /** Regroup at the fight only once the crew is ready. An early visit,
+   * repeat hunt or a defeat on the way still uses the nearest open post. */
+  private gateAttempt(m: Mob) {
+    const g = this.game, e = m.elite;
+    if (!m.alive || !e?.gate || g.state.flag('gate_' + e.gate)) return false;
+    const id = Object.keys(RELIEF).find(k => RELIEF[k] === e.id);
+    if (!id || g.quests.status(id) !== 'active') return false;
+    const q = QUEST_BY_ID[id], kill = q.objectives.findIndex(o => o.on === 'kill:' + e.id);
+    if (kill < 0 || g.quests.progress(q)[kill]) return false;
+    return q.objectives.slice(0, kill).every(o => o.on.startsWith('flag:') && g.state.flag(o.on.slice(5)) >= o.n);
+  }
   private die() {
     const g = this.game, pl = g.player;
-    // Only a real attempt at the first locked gate earns the short retry.
-    // A different defeat in the Fields still uses its normal signal post.
-    this.retryGate = !g.interior && !this.checkpoint && !g.state.flag('gate_g12') &&
-      g.quests.status('q_gatecrasher') === 'active'
-      ? g.mobs.list.find(m => m.alive && m.aggro && m.elite?.id==='gatecrasher' &&
-          m.home.distanceToSquared(pl.pos)<25*25) ?? null : null;
+    this.retryGate = !g.interior && !this.checkpoint
+      ? g.mobs.list.find(m => m.aggro && m.home.distanceToSquared(pl.pos) < 25*25 && this.gateAttempt(m)) ?? null
+      : null;
     this.retrySpot=null;
     pl.dead = true; pl.controllable = false; this.deadT = 0; this.hurtArc.clear();
     g.input.discardActions();
@@ -683,14 +708,13 @@ export class Combat {
   private respawn() {
     const g = this.game, pl = g.player, st = g.state;
     // Allow a projectile already in flight to finish the job while down.
-    // Otherwise clear the old brood and regroup on the open road beyond
-    // the Gallery crates, facing the gate. The post remains available.
+    // Otherwise clear that attempt and face the gate from the open road.
     const gate = this.retryGate;
     this.retryGate=null;
     let road: typeof this.checkpoint = null;
-    if (gate?.alive && !this.checkpoint && !g.interior && !st.flag('gate_g12')) {
-      const x=gate.home.x+4, z=gate.home.z-24;
-      road={x,z,y:g.terrain.h(x,z),yaw:Math.atan2(gate.home.x-x,gate.home.z-z)};
+    const mark = gate?.elite && retryApproach(gate.elite);
+    if (gate && mark && !this.checkpoint && !g.interior && this.gateAttempt(gate)) {
+      road = { ...mark, y: g.terrain.h(mark.x,mark.z) };
       g.mobs.resetGate(gate);
     }
     const cp = this.checkpoint ?? road ?? g.hooks.respawnPoint?.() ?? { x: -30, y: g.terrain.h(-30, 6), z: 6, yaw: -Math.PI / 2 };
@@ -770,13 +794,18 @@ export class Combat {
   update(dt: number, rdt: number) {
     const g = this.game, pl = g.player, inp = g.input, st = g.state;
     this.hookPerks();
+    // A tap on the last visible Finish frame wins over a paired light
+    // attack, even if the robot would stand up during this update.
+    g.mobs.finishers?.useShown();
     if (this.pulled.size) {
       // A skill admitted before the latch closes earns its full wind-up.
       if(this.skill!=='sweep') this.hookT-=dt;
       if(pl.dead || this.hookT<=0 || this.holstered || st.weapon.id!=='rebar_pike') this.pulled.clear();
       else for(const h of this.pulled) if(!h.alive || !h.targetable) this.pulled.delete(h);
     }
-    this.sinceHurt += dt; this.perfectT -= dt; this.sinceHit += dt; this.counterT -= rdt;
+    this.sinceHurt += dt; this.perfectT -= dt; this.sinceHit += dt; this.counterT = Math.max(0,this.counterT-rdt);
+    if (this.counterT <= 0) this.counterSource = null;
+    if (!pl.rolling) this.trackedRoll = false;
     const cdK = st.perk('jury_rig') > 0 && g.mobs.brokenNear(pl.pos, 12) ? 1.4 : 1;
     for (const id in this.cds) if (this.cds[id] > 0) this.cds[id] = Math.max(0, this.cds[id] - dt * cdK);
     this.potionCd = Math.max(0, this.potionCd - dt); this.swapCd = Math.max(0, this.swapCd - dt);
@@ -868,6 +897,8 @@ export class Combat {
       g.cameraRig.forward(_v); _v2.set(-_v.z, 0, _v.x);
       const mx = _v2.x * inp.moveX + _v.x * inp.moveY, mz = _v2.z * inp.moveX + _v.z * inp.moveY;
       if (pl.startRoll(mx, mz)) {
+        this.rollFrom.copy(pl.pos);
+        this.trackedRoll = true;
         this.buf = null;
         this.clearAttack(); pl.action = null; pl.lungeT = 0;
         g.sfx('dodge'); g.fx.dust(pl.pos, wasDown ? 7 : 4, wasDown ? 1.1 : 0.8);
@@ -1048,7 +1079,12 @@ export class Combat {
     const t0 = s.from ?? s.holdAt ?? 0;
     this.swing = s; this.swingT = t0; this.swingHit = false; this.queued = false; this.swingLv = lv; this.trailOn = false;
     pl.action = s.anim; pl.actionT = t0; pl.sinceCombat = 0;
-    const t = this.ensureTarget(s.range + 6);
+    // Answer the machine that just missed. No turn away from an explicit
+    // selection, and no off-screen lunge when the player is looking elsewhere.
+    const reply = s===this.melee.counter && !this.chosen && !g.cameraRig.fp ? this.counterSource : null;
+    const t = reply?.alive && reply.targetable && reply.pos.distanceTo(pl.pos) < s.range + 2 &&
+      !this.covered(reply) && Math.abs(reply.center(_v).project(g.camera).x)<.98 && Math.abs(_v.y)<.96 && _v.z>0 && _v.z<1
+      ? (this.target=reply) : this.ensureTarget(s.range + 6);
     // close the gap: a short slide that arrives before the blade does. With nothing to hit it is only a
     // weight shift, so a string swung at the air stays roughly where it started.
     let yaw = pl.moveHeading ?? pl.yaw, step = s.step * 0.4;
@@ -1324,9 +1360,10 @@ export class Combat {
     }
   }
 
-  private usePotion() {
+  /** The pack's explicit Use action and the field control spend the same kit. */
+  usePotion() {
     const g = this.game, st = g.state;
-    if (this.potionCd > 0) return;
+    if (this.potionCd > 0 || g.player.dead || !g.player.controllable || st.d.hp <= 0) return;
     if (st.d.hp >= st.maxHp) { g.hud.toast('Already at full health', 'info'); return; }
     if (!st.removeItem('kit', 1)) { g.hud.toast('No repair kits', 'warn'); g.sfx('ui_deny'); return; }
     const tier = st.up('kitcap');
@@ -1963,7 +2000,7 @@ export class Combat {
     const pl = this.game.player;
     this.pulled.clear();
     this.clearAttack(); this.skill = null;
-    this.buf = null; this.counterT = 0;
+    this.buf = null; this.counterT = 0; this.counterSource = null; this.trackedRoll = false;
     this.shooter.reset();
     pl.action = null; pl.lungeT = 0; this.actDur = 0;
   }

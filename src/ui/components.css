@@ -245,11 +245,6 @@ div.maxed { min-width: 64px; text-align: center; font-size: 12px; font-weight: 8
 /* ------------------------------------------------------------------ modal */
 .pn-modal { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: rgba(4, 6, 8, .74); pointer-events: auto; }
 .pn-modal.on { display: grid; }
-/* Claimable jobs sit on the light brass face of the board. */
-#ui .pn-modal .pn-btn[data-claim] small {
-  color: #3c250e; opacity: 1 !important; font-size: 12.5px !important; font-weight: 700 !important;
-  letter-spacing: .015em; text-transform: none; text-shadow: none; margin-top: 3px;
-}
 .pn-mcard { --c: 14px; --rimg: var(--rim); width: min(340px, 88vw); padding: 24px 18px 16px; text-align: center; animation: pn-pop .16s var(--ease); filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .7)); }
 .pn-mcard::after { content: ''; position: absolute; left: 14px; right: 1.5px; top: 1.5px; height: 2px; background: linear-gradient(90deg, var(--orange), var(--amber), transparent); }
 @keyframes pn-pop { from { transform: scale(.93); opacity: 0; } }

@@ -217,7 +217,9 @@ export async function auditPanelKeys() {
   check(document.querySelector('.lz-chat.on'),'chat opened');
   press('Escape','Unidentified'); await frames();
   check(idle() && !document.querySelector('.lz-chat.on'),'Escape dismisses chat alone');
-  for (const [key,code,id] of [['b','','bag'],['J','Unidentified','quests'],['m','','map'],['P','','char'],['k','','tally'],['m','KeyI','bag']]) {
+  const keys=[['b','','bag'],['I','','bag'],['J','Unidentified','quests'],['l','','quests'],
+    ['m','','map'],['P','','char'],['k','','tally'],['m','KeyI','bag']];
+  for (const [key,code,id] of keys) {
     panels.open('menu');
     press(key,code,true);
     check(panels.current==='menu','repeat does not switch to '+id);
@@ -229,12 +231,21 @@ export async function auditPanelKeys() {
   panels.open('menu');
   const cancelled=panels.confirm('Close test sheet?');
   press('Escape');
+  if (document.querySelector('.pn-modal.on')) throw Error('Code-less Escape left a modal open');
   check(!await cancelled && panels.current==='menu','only the modal closes');
   const accepted=panels.confirm('Close test sheet?');
   press('Enter','Unidentified');
+  if (document.querySelector('.pn-modal.on')) throw Error('Code-less Enter left a modal open');
   check(await accepted && panels.current==='menu','code-less Enter accepts modal');
   press('Escape'); press('B'); await frames();
   check(panels.current==='bag','fresh press in the resume frame survives');
+  panels.close(true);
+  panels.talk('quest1');
+  press('e');
+  check(!input.pressed('interact'),'advancing the conversation consumes E');
+  press('1','Unidentified');
+  check(!input.pressed('skill1') && panels.body.querySelector('.sc-ch .pn-ch')?.innerText.includes('CONTINUE'),
+    'choice 1 opens Odell’s first quest without using a skill');
   panels.close(true);
   d.level=3; d.hp=state.maxHp;
   Object.assign(d.flags,{gate_g12:1,haul_fault:0,haul_next:0});

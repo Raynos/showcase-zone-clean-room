@@ -1,17 +1,16 @@
-import { SPAN } from './rescue';
+import { CAST_MARK, DRIVE_MARK, SPAN } from './rescue';
 
 /** Main-road work sites. X and Z are the feet of the furniture. The blueprints
  * face +Z. Walkers target the clear apron in front, never a collider centre. */
-export interface Station {
+export type Station = {
   flag: string;
   quest: string;
   x: number;
   z: number;
   yaw: number;
-  apron: number;
   action: string;
   result: string;
-}
+} & ({ apron: number; mark?: never } | { mark: { x: number; z: number; radius: number }; apron?: never });
 
 /** Contact time for machinery that has to travel before its report is true. */
 export const CONTACT_TIME: Partial<Record<string, number>> = {
@@ -21,9 +20,9 @@ export const CONTACT_TIME: Partial<Record<string, number>> = {
 export const STATIONS: readonly Station[] = [
   { flag: 'shift_stack', quest: 'q_411', x: 64, z: 34, yaw: Math.PI / 2, apron: 2.2,
     action: 'Check the case seals', result: 'Unopened. The top crate takes the weight of the roof.' },
-  { flag: 'shift_hob', quest: 'q_bigpallet', x: SPAN.x, z: SPAN.z, yaw: -2.893, apron: 4.1,
-    action: 'Throw Hob the line', result: 'Hob is clear. Wedge the low end of the span.' },
-  { flag: 'shift_wedge', quest: 'q_bigpallet', x: SPAN.shoe, z: SPAN.z, yaw: 2.71, apron: 4.32,
+  { flag: 'shift_hob', quest: 'q_bigpallet', x: SPAN.x, z: SPAN.z, yaw: 0, mark: CAST_MARK,
+    action: 'Throw Hob the line', result: 'Hob is clear. Drive the yellow wedge.' },
+  { flag: 'shift_wedge', quest: 'q_bigpallet', x: SPAN.shoe, z: SPAN.z, yaw: 0, mark: DRIVE_MARK,
     action: 'Drive in the wedge', result: 'The timbers stop moving. Hob keeps the spare.' },
   { flag: 'shift_lens', quest: 'q_prime', x: 179, z: 133.5, yaw: Math.PI / 2, apron: 1.4,
     action: 'Turn the survey sight', result: 'Bearing NW. A white line runs beyond yesterday’s pencil mark.' },

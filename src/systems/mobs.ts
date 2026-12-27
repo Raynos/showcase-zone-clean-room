@@ -2,12 +2,13 @@ import { drawWelderPlume } from '../gfx/vfx/welder-plume';
 import * as THREE from 'three';
 import { TAU, angleDiff, clamp, clamp01, damp, dampAngle, lerp, rand } from '../core/util';
 import { VARIANT, enemyDamage, enemyHp, killScrip, mobKillXp } from '../data/balance';
+import { SPAN } from '../data/rescue';
 import { CAMPS, ELITES, ENEMIES, type AttackDef, type CampDef, type EliteDef, type EnemyDef } from '../data/enemies';
 import type { RobotKind, RobotPose, RobotRig, RobotVariant } from '../entities/robots/types';
 import type { Game } from '../game';
 import type { Telegraph } from '../gfx/fx';
 import { inTown } from '../world/layout';
-import { clearDrops, dropBetween, skirtDrop } from '../world/vista/drop-cover';
+import { clearDrops, dropBetween, skirtDrop, type DropCover } from '../world/vista/drop-cover';
 import { SP } from '../gfx/fx';
 import { wardenSweep } from '../gfx/vfx/tells';
 import { RAY_WORLD } from '../core/physics';
@@ -29,7 +30,7 @@ const NO_FX: string[] = [];
 export interface RunMods { taken: number; poise: number; trick: number; rule: string }
 export interface MobOpts {
   level: number; variant?: RobotVariant; x: number; z: number; y?: number; elite?: EliteDef; name?: string;
-  camp?: Camp; hpMul?: number; dmgMul?: number; scale?: number; noLoot?: boolean; aggro?: boolean;
+  camp?: Camp; slot?: number; hpMul?: number; dmgMul?: number; scale?: number; noLoot?: boolean; aggro?: boolean;
   /** fixed floor height (interiors); otherwise terrain */
   floor?: number; leash?: number; xpMul?: number;
 }
@@ -50,6 +51,7 @@ const BROKEN_SAID = { t: -9, x: 0, z: 0 };
  */
 const GIVE_UP = 30, ANGRY = 8, LOST = 9, LEASH_HURT = 1.6, LEASH_ADD = 12, GUARD = 0.25, MEND = 0.07;
 const WALK_NORMAL = Math.cos(34 * Math.PI / 180), _face = new THREE.Vector3();
+const _eye = new THREE.Vector3(), _sight = new THREE.Vector3(), _steer = new THREE.Vector3();
 const POST_SLOPE = .085;
 
 /** A camp can straddle the cut edge of the map. Walk downhill to the
@@ -124,10 +126,12 @@ export class Mob implements Hittable {
   private stag = 0; private stagIdle = 0;
   /** after a break, elites and bosses cannot be broken (or stunned) again for this long */
   breakImmune = 0; private brokenDur = 0;
+  private finishShown = false;
   /** line of sight to the player, refreshed a few times a second */
   private seesT = 0; private seesV = false; private blindT = 0;
   /** melee packs come at the player from different sides */
   private flank = 0;
+  private approachT = 0;
   private poseHold = 0;
   private recoilX = 0; private recoilZ = 0; private recoilT = 1;
   /** Hold just this rig at contact. Never hide an incoming tell. */
@@ -203,11 +207,13 @@ export class Mob implements Hittable {
     g.scene.add(this.rig.root);
     this.rig.update(0, this.pose);
     this.flank = (this.id % 2 ? 1 : -1) * rand(0.5, 1.1);
+    const post = this.camp?.def.posts?.[o.slot ?? -1];
+    if (post && this.camp?.def.band===1) this.flank = -Math.sign(post[1]) * Math.abs(this.flank);
     this.mech = makeMech(this, o);
     this.attacks = this.mech?.extra.length ? [...this.def.attacks, ...this.mech.extra] : this.def.attacks;
     // The first mite in a field pack closes to bite. Its flankers can leap
     // over it. A player can sidestep the landing but has to turn for the bite.
-    if (kind === 'mite' && this.camp?.def.band === 1 && !this.camp.slots[0].mob) {
+    if (kind === 'mite' && this.camp?.def.band === 1 && (o.slot===0 || o.slot===undefined && !this.camp.slots[0].mob)) {
       this.attacks = this.attacks.filter(a => a.type === 'melee');
     }
     // Two light cuts can interrupt a charge. One light is enough to hurt
@@ -265,6 +271,7 @@ export class Mob implements Hittable {
     this.endTele(); this.locked = false; this.lift = 0;
     if (this.atk) { this.mobs.release(this); this.atk = null; }
     this.brokenDur = this.brk.dur * (this.kind === 'titan' ? 1.2 : 1) + (g.state.perk('breakpoint') > 1 ? 1 : 0);
+    this.finishShown = false;
     this.stag = this.staggerCap;
     this.setState('broken');
     this.status.t.shock = 0;
@@ -282,6 +289,15 @@ export class Mob implements Hittable {
   }
   /** Keep a broken robot down for at least `sec` more (a finisher is landing on it). */
   holdBroken(sec: number) { if (this.state === 'broken') this.brokenDur = Math.max(this.brokenDur, this.stT + sec); }
+  get breakLeft() { return this.broken ? Math.max(0, this.brokenDur - this.stT) : 0; }
+  /** An elite can cross a quarter health on the very last cut of a break.
+   * Give that first lethal offer time to read. Walking back into range
+   * cannot refresh it, and the next break has its own opportunity. */
+  offerFinish() {
+    if (!this.broken || this.finishShown || this.hpFrac > .25 || this.cls !== 'elite') return;
+    this.finishShown = true;
+    this.holdBroken(1.6);
+  }
   /** Break now whatever the meter says (Big Pallet countered out of its ram). */
   forceBreak() { if (this.alive && this.state !== 'broken' && this.state !== 'spawn' && this.state !== 'dead') this.breakNow(); }
   /** what the plate and target frame show: status icons */
@@ -302,7 +318,8 @@ export class Mob implements Hittable {
     const st = this.mobs.game.state;
     switch (this.elite.id) {
       case 'slag_boss': return !!st.flag('shift_bypass') || st.d.quests.q_slag?.state === 'done';
-      case 'old_reliable': return !!st.flag('shift_props') || st.d.quests.q_reliable?.state === 'done';
+      case 'old_reliable': return !this.mobs.game.hooks?.jackTurning?.() &&
+        (!!st.flag('shift_props') || st.d.quests.q_reliable?.state === 'done');
       case 'foreman': return !!st.d.quests.q_foreman;
       default: return true;
     }
@@ -319,7 +336,10 @@ export class Mob implements Hittable {
   get cls() { return this.def.boss ? 'boss' : this.variant === 'elite' || this.variant === 'nightElite' ? 'elite' : this.variant; }
   get isBoss() { return !!this.def.boss; }
   center(out: THREE.Vector3) { return out.set(this.pos.x, this.pos.y + this.lift + this.fly + this.height * (this.kind === 'titan' ? 0.3 : 0.55), this.pos.z); }
-  private setState(s: MState) { if (s === 'chase' && this.state !== 'chase') { this.bestD = 1e9; this.stuckT = 0; } this.state = s; this.stT = 0; }
+  private setState(s: MState) {
+    if (s === 'chase' && this.state !== 'chase') { this.bestD = 1e9; this.stuckT = this.approachT = 0; }
+    this.state = s; this.stT = 0;
+  }
   private endTele() { if (this.tele) { this.mobs.game.fx.endTelegraph(this.tele); this.tele = null; } }
   private ground() { return this.floor ?? this.mobs.game.terrain.h(this.pos.x, this.pos.z); }
   /** Steering can choose a flank that runs straight up the cliff beside a
@@ -436,11 +456,24 @@ export class Mob implements Hittable {
     }
   }
 
-  private die() {
-    const g = this.mobs.game;
+  private powerDown() {
     this.alive = false; this.targetable = false;
     this.endTele();
     this.setState('dead');
+  }
+
+  private die() {
+    this.powerDown();
+    // The shield falls with one larva still alive. When its generator
+    // dies, finish that fight too. A disconnected larva plays its death
+    // pose but never awards a free kill, loot or XP.
+    if (this.mech?.kind === 'brood') for (const child of this.mobs.list) {
+      if (child.summoner !== this || !child.alive) continue;
+      child.powerDown();
+      child.hp = child.lift = 0;
+      child.aggro = false; child.atk = null;
+      this.mobs.release(child);
+    }
     this.mobs.onKill(this);
   }
 
@@ -472,7 +505,7 @@ export class Mob implements Hittable {
     const hostile = !pl.dead && this.mobs.playerHostile && !(outdoors && (inTown(pl.pos.x, pl.pos.z) || this.mobs.sealed));
     const canSee = hostile && Math.abs(pl.pos.y - this.pos.y) < (this.isBoss ? 40 : 9);
     const opening = this.camp?.def.band === 1;
-    const standDown = !!this.camp && this.mobs.namedFight;
+    const standDown = !!this.camp && (this.mobs.namedFight || this.mobs.rescuing && this.camp.def.band===2);
     const onPost = !standDown && (!opening || this.mobs.nearCamp === this.camp) && this.watchesRoad;
     let wantVx = 0, wantVz = 0, face: number | null = null;
     this.hurtT += dt;
@@ -519,7 +552,7 @@ export class Mob implements Hittable {
         this.wanderT -= dt;
         if (this.wanderT <= 0) {
           this.wanderT = rand(2.5, 7);
-          const r = this.camp ? this.camp.def.r : 5, a = rand(0, TAU), d = rand(0, r);
+          const r = this.camp?.def.posts ? 1.65 : this.camp?.def.r ?? 5, a = rand(0, TAU), d = rand(0, r);
           this.wanderX = this.home.x + Math.cos(a) * d; this.wanderZ = this.home.z + Math.sin(a) * d;
           if (Math.random() < 0.35) { this.wanderX = this.pos.x; this.wanderZ = this.pos.z; }
         }
@@ -536,7 +569,8 @@ export class Mob implements Hittable {
         this.holdT = 0;
         // noticing needs a clear line of sight (a robot alerted by a packmate comes looking regardless)
         if (canSee && (onPost && dist < this.def.aggro * (this.level + 4 < g.state.d.level ? 0.6 : 1) && this.sees() || this.aggro)) {
-          this.aggro = true; this.farT = 0; this.setState('chase'); this.gcd = rand(0.3, 0.9);
+          this.aggro = true; this.farT = 0; this.setState('chase');
+          this.gcd = opening && this.camp?.def.posts ? rand(.3,.55) : rand(.3,.9);
           this.mobs.alertNear(this);
           g.sfx('enemy_alert', { pos: this.pos, vol: 0.6 });
         }
@@ -547,7 +581,7 @@ export class Mob implements Hittable {
         const hd = Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z);
         if (!this.aggro) { this.setState('return'); break; }
         const seen = !outdoors || ((this.isBoss || this.sees()) &&
-          !dropBetween(g.cratefall?.cover,pl.pos,this.pos,this.lift+this.fly+this.height*.55));
+          !this.mobs.covered(pl.pos,this.pos,this.lift+this.fly+this.height*.55));
         // tied to home: past its reach it falls back on guard (a ranged robot first holds the edge and shoots)
         const lim = this.reachLeash, ranged = !!(this.mech?.keep ?? this.role?.keep ?? this.def.keep);
         // and when it cannot close on a player beyond its attacks (a ledge, a wall, a player out past its reach),
@@ -560,6 +594,29 @@ export class Mob implements Hittable {
         // against a ranged weapon some robots fight differently (data/shooter-roles.ts)
         const role = this.role;
         const keep = this.mech?.keep ?? role?.keep ?? this.def.keep, sk = role?.strafe ?? 0.45;
+        // At the first stations the next mite crosses into view before
+        // committing. It moves its own feet, never the player's camera.
+        const field = opening && this.camp?.def.posts && !keep && !g.cameraRig.fp && !g.cameraRig.cine;
+        let lane = g.cameraRig.yaw+Math.PI, reposition = false;
+        if (field && g.camera.position.distanceToSquared(pl.pos)<20*20) {
+          const q = this.center(_v).project(g.camera), away = toPlayer+Math.PI;
+          const focus = g.cameraRig.framesCombat && !g.cameraRig.steering && g.engage.framed;
+          if (focus && focus!==this && focus.alive) {
+            // Anticipate the edge of a turning shot. The waiting machine
+            // approaches from beside the duel instead of passing behind it.
+            const next = Math.atan2(focus.pos.x-pl.pos.x,focus.pos.z-pl.pos.z);
+            lane += clamp(angleDiff(lane,next),-.76,.76)*.7;
+          }
+          // A landing takes longer to announce than a bite, so leave
+          // enough room for the fighter to finish the preceding cut.
+          const jump = dist>=3;
+          reposition = Math.abs(q.x) > (jump ? .55 : .74) || q.y < (jump ? -.40 : -.76) || q.y>.78 || q.z<0 || q.z>1 ||
+            (jump && Math.abs(angleDiff(lane,away))>1.12);
+          // One approach per attack. A view pointed into the sky (or a
+          // player continuously orbiting) must not keep a whole pack idle.
+          if (reposition && seen && this.gcd <= 0 && this.mobs.canAttack(this)) this.approachT += dt;
+          if (this.approachT >= 2) reposition = false;
+        }
         if (role?.turn) turn *= role.turn;
         this.strafeT -= dt;
         if (this.strafeT <= 0) { this.strafeT = role?.strafe ? rand(0.9, 2.2) : rand(1.5, 3.5); this.strafe = Math.random() < 0.5 ? -1 : 1; }
@@ -572,13 +629,15 @@ export class Mob implements Hittable {
           // Circle to either side of the current exchange. Waiting machines
           // leave a clear corridor for the next attacker and a line of sight
           // to the hero. Only the rear ranks in a deep pack wrap behind.
-          const waiting = this.gcd > 0.2 || !this.mobs.canAttack(this);
+          const waiting = reposition || this.gcd > 0.2 || !this.mobs.canAttack(this);
           const stop = reach + (waiting ? 2.4 : 0.7);
-          if (waiting && !this.isBoss && this.mobs.packSize > 1) {
+          if (waiting && !this.isBoss && (this.mobs.packSize > 1 || reposition)) {
             const target = g.combat.target;
             let ang = pl.yaw + (opening ? this.flank * 0.85 : Math.PI + this.flank * 1.2);
             const mother = this.summoner;
-            if (mother?.alive && mother.mech?.kind === 'brood') {
+            if (field) {
+              ang = lane + this.flank*(g.camera.aspect<1 ? .47 : .77);
+            } else if (mother?.alive && mother.mech?.kind === 'brood') {
               // Guard the shell from either side. Do not circle around
               // behind a player who is looking directly at the shield.
               const lane = Math.atan2(mother.pos.x-pl.pos.x,mother.pos.z-pl.pos.z);
@@ -607,7 +666,7 @@ export class Mob implements Hittable {
           else if (waiting) { wantVx = -dz * this.strafe * speed * 0.5; wantVz = dx * this.strafe * speed * 0.5; if (dist < stop - 1) { wantVx -= dx * speed * 0.5; wantVz -= dz * speed * 0.5; } }
         }
         // pick an attack (needs a line of sight; a player who stands still invites the leaps, lobs and charges)
-        if (this.gcd <= 0 && !this.mech?.busy && this.mobs.canAttack(this) && (this.kind === 'titan' || Math.abs(angleDiff(this.yaw, toPlayer)) < 0.9) && seen && (this.isBoss || this.sees())) {
+        if (!reposition && this.gcd <= 0 && !this.mech?.busy && this.mobs.canAttack(this) && (this.kind === 'titan' || Math.abs(angleDiff(this.yaw, toPlayer)) < 0.9) && seen && (this.isBoss || this.sees())) {
           const eff = dist - this.radius * (this.isBoss ? 0.5 : 0.3);
           const still = this.mobs.playerStill > 1.6;
           let total = 0;
@@ -634,8 +693,7 @@ export class Mob implements Hittable {
       case 'windup': {
         const a = this.atk!;
         if (this.tele && this.stT >= .09) this.tele.mesh.visible = true;
-        const hasteMul = this.variant === 'night' || this.variant === 'nightElite' ? 0.9 : 1;
-        const t = clamp01(this.stT / (this.windupOf(a) * hasteMul));
+        const t = clamp01(this.stT / this.windupOf(a));
         this.windupCue(a, t, dt);
         this.pose.action = 'windup'; this.pose.t = t; this.pose.charge = t; this.pose.cue = a.type;
         const lockAt = a.type === 'charge' || a.type === 'beam' ? 0.7 : a.type === 'leap' || a.type === 'lob' ? 0.6 : 0.85;
@@ -735,13 +793,16 @@ export class Mob implements Hittable {
     // steering: simple wall avoidance + separation
     const moving = this.state === 'idle' || this.state === 'chase' || this.state === 'return';
     const cover = outdoors ? g.cratefall?.cover : undefined;
+    const walls = outdoors ? this.mobs.cribs : undefined;
     if (moving) {
       const wl = Math.hypot(wantVx, wantVz);
       const returning=this.state==='return' && outdoors && this.fly<.3;
       if(!returning) this.homeTurnT=this.homeTurn=0;
-      if (cover?.length && (this.state === 'chase' || returning) && this.fly < 1.5 &&
-          (wl > .2 || !this.sees()) && skirtDrop(cover,this.pos,returning ? this.home : pl.pos,this.radius,_d)) {
-        wantVx = _d.x * speed; wantVz = _d.z * speed;
+      const goal = returning ? this.home : pl.pos;
+      if ((this.state === 'chase' || returning) && this.fly < 1.5 &&
+          (skirtDrop(cover,this.pos,goal,this.radius,_steer) || skirtDrop(walls,this.pos,goal,this.radius,_steer)) &&
+          (wl > .2 || !this.sees())) {
+        wantVx = _steer.x * speed; wantVz = _steer.z * speed;
         this.avoid = 0; this.avoidT = 0;
       } else if (wl > 0.2 && !returning) {
         this.avoidT -= dt;
@@ -768,6 +829,7 @@ export class Mob implements Hittable {
       this.stepGround((this.vx + this.knockX) * dt, (this.vz + this.knockZ) * dt);
     }
     clearDrops(cover,this.pos,this.radius,this.lift+this.fly);
+    clearDrops(walls,this.pos,this.radius,this.lift+this.fly);
     // stay in the east half outdoors; stay inside interiors' bounds via leash
     if (this.floor === null) { this.pos.x = clamp(this.pos.x, 12.5, 247); this.pos.z = clamp(this.pos.z, -247, 247); }
     else if (this.mobs.bounds) this.mobs.bounds(this.pos, this.radius);
@@ -801,7 +863,13 @@ export class Mob implements Hittable {
   }
   private wts = new Map<AttackDef, number>();
   private leanX = 0; private squash = 0; private cueT = 0;
-  windupOf(a: AttackDef) { return a.windup * this.status.attackMul; }
+  private announced = 0;
+  /** The pose, mark, offscreen warning and sound share the announced
+   * duration. A jam wearing off cannot bring a committed hit forward. */
+  windupOf(a: AttackDef) {
+    if (this.state==='windup' && a===this.atk && this.announced>0) return this.announced;
+    return a.windup * this.status.attackMul * (this.variant==='night' || this.variant==='nightElite' ? .9 : 1);
+  }
   /**
    * Whole-body pose the AI can give without touching the model: lean into a charge, rear back before a
    * slam, crouch before a leap, slump when broken. Plus the hit-flash and status tint on every material.
@@ -897,8 +965,10 @@ export class Mob implements Hittable {
     this.cds.set(a.id, a.cd * rand(0.9, 1.2));
     this.mobs.claim(this);
     this.setState('windup');
+    this.pose.action='windup'; this.pose.t=this.pose.charge=0; this.pose.cue=a.type;
+    this.announced=0;
     // red on the floor always means "leave"; the attack's own colour is for the cue and the hit
-    const y = this.pos.y, col = TELE_RED, dur = this.windupOf(a) * (this.variant === 'night' || this.variant === 'nightElite' ? 0.9 : 1);
+    const y = this.pos.y, col = TELE_RED, dur = this.announced=this.windupOf(a);
     this.mobs.warn(this);
     const fx = g.fx;
     switch (a.type) {
@@ -906,7 +976,7 @@ export class Mob implements Hittable {
       case 'slam': this.tele = fx.telegraph({ shape: 0, x: this.pos.x, y, z: this.pos.z, radius: a.radius!, dur, color: col }); break;
       case 'cone': this.tele = fx.telegraph({ shape: 1, x: this.pos.x, y, z: this.pos.z, radius: a.radius!, angle: a.angle, yaw: this.yaw, dur: dur + a.active, color: col, hold: true }); break;
       case 'charge': case 'beam': this.tele = fx.telegraph({ shape: 2, x: this.pos.x, y, z: this.pos.z, w: a.width, l: a.length, yaw: this.yaw, dur, color: col }); break;
-      case 'leap': this.tele = fx.telegraph({ shape: 0, x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z, radius: a.radius!, dur: dur + a.active, color: col }); break;
+      case 'leap': this.tele = fx.telegraph({ shape: 0, x: g.player.pos.x, y: g.player.pos.y, z: g.player.pos.z, radius: a.radius!, dur: dur + a.active, color: col, hold: true }); break;
       case 'ring': this.tele = fx.telegraph({ shape: 0, x: this.pos.x, y, z: this.pos.z, radius: Math.min(5, a.radius!), dur, color: col }); break;
       case 'channel': case 'spin': this.tele = fx.telegraph({ shape: 2, x: this.pos.x, y, z: this.pos.z, w: a.width! * 1.6, l: a.length, yaw: this.yaw, dur: dur + a.active, color: col, hold: true }); break;
       case 'shot':
@@ -945,9 +1015,13 @@ export class Mob implements Hittable {
           _d.multiplyScalar(1 / speed);
           // A lock occurs at 60% of the windup. Predict a jog through the
           // remaining windup and flight, capped below a full sprint's travel.
-          const night = this.variant === 'night' || this.variant === 'nightElite';
-          const remaining = this.windupOf(a) * (night ? 0.9 : 1) * 0.4 + a.active;
-          const lead = Math.min(4.25, speed * remaining);
+          const remaining = this.windupOf(a) * 0.4 + a.active;
+          // A cut can move the feet faster than a sprint for a tenth of
+          // a second. Its approach ends at contact. Extrapolating that
+          // speed through the flight put the warning behind the attacker.
+          const planted = g.player.lungeT > 0 || (g.player.action && g.player.moveHeading === null);
+          const travel = planted ? clamp(g.player.lungeT,0,remaining) : remaining;
+          const lead = Math.min(4.25, speed * travel);
           _v.copy(this.aimPt).y += 0.55;
           const wall = g.physics.raycast(_v, _d, lead, RAY_WORLD);
           _v2.copy(this.aimPt).addScaledVector(_d, wall ? Math.max(0, wall.dist - 0.35) : lead);
@@ -986,6 +1060,7 @@ export class Mob implements Hittable {
           this.aimPt.y = g.terrain.h(this.aimPt.x,this.aimPt.z);
         }
         clearDrops(g.cratefall?.cover,this.aimPt,this.radius);
+        clearDrops(this.mobs.cribs,this.aimPt,this.radius);
       }
       m?.position.set(this.aimPt.x, g.groundY(this.aimPt.x, this.aimPt.z, this.aimPt.y + 1) + 0.07, this.aimPt.z);
     } else if (m && (a.type === 'slam' || a.type === 'ring')) { m.position.x = this.pos.x; m.position.z = this.pos.z; }
@@ -1026,11 +1101,17 @@ export class Mob implements Hittable {
       case 'melee': {
         this.endTele();
         const r = a.radius! * (this.scale > 1.3 && !this.isBoss ? 1.25 : 1);
-        const dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z, d = Math.hypot(dx, dz);
-        const hit = d < r + 0.4 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < (a.angle ?? 1) + 0.15 && Math.abs(pl.pos.y - y) < Math.max(2.5, this.height * 0.5);
+        const catches = (p: THREE.Vector3) => {
+          const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
+          return Math.hypot(dx,dz) < r + 0.4 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < (a.angle ?? 1) + 0.15 &&
+            Math.abs(p.y - y) < Math.max(2.5, this.height * 0.5) &&
+            (this.floor !== null || !this.mobs.covered(p,this.pos,this.height*.55));
+        };
         g.sfx(this.isBoss ? 'boss_swing' : 'enemy_swing', { pos: this.pos });
         if (this.isBoss) { g.cameraRig.shake(0.25); this.center(_v).y = y + 0.3; fx.dust(_v.set(this.pos.x + Math.sin(this.yaw) * r * 0.6, y + 0.2, this.pos.z + Math.cos(this.yaw) * r * 0.6), 10, 2.5); }
-        if (hit && (this.floor !== null || !dropBetween(g.cratefall?.cover,pl.pos,this.pos,this.height*.55))) this.hurt(a);
+        const from = g.combat.dodgeFrom;
+        if (catches(pl.pos)) this.hurt(a);
+        else if (from && catches(from)) g.combat.evaded(this);
         break;
       }
       case 'slam': {
@@ -1164,11 +1245,17 @@ export class Mob implements Hittable {
         this.vx = 0; this.vz = 0;
         if (t >= 1 && this.fired === 0) {
           this.fired = 1; this.lift = 0;
-          _v.set(this.pos.x, this.ground() + 0.1, this.pos.z);
+          // The arc has reached its mark. Sample that ground now, so
+          // a downhill landing uses the same height as its warning.
+          this.pos.y = this.ground();
+          _v.set(this.pos.x, this.pos.y + 0.1, this.pos.z);
           if (this.elite || this.isBoss) fx.play('enemy.stamp',_v,undefined,a.color ?? 0xffae51,clamp(this.radius, .9, 1.45),a.radius!);
           else { fx.play('scrape',_v,undefined,0,.8); fx.ring(_v, a.radius!, a.color ?? 0xffa53a, .3, 1.5); }
           g.sfx('enemy_land', { pos: this.pos });
-          if (Math.hypot(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z) < a.radius! + 0.3 && Math.abs(pl.pos.y - this.pos.y) < 2.2) { this.hurt(a); g.cameraRig.shake(0.2); }
+          const caught = (p: THREE.Vector3) => Math.hypot(p.x-this.pos.x,p.z-this.pos.z) < a.radius!+.3 && Math.abs(p.y-this.pos.y)<2.2;
+          const from = g.combat.dodgeFrom;
+          if (caught(pl.pos)) { this.hurt(a); g.cameraRig.shake(0.2); }
+          else if (from && caught(from)) g.combat.evaded(this);
         }
         break;
       }
@@ -1189,9 +1276,13 @@ export class Mob implements Hittable {
           this.tick -= dt;
           if (this.tick <= 0) { this.tick = 0.07; fx.dust(_v.set(this.pos.x - sy * this.radius, this.pos.y + 0.07, this.pos.z - cy * this.radius), 1, this.elite ? 1.1 : .55); }
           if (this.fired === 0) {
-            const dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z;
-            const along = dx * sy + dz * cy, side = Math.abs(dx * cy - dz * sy);
-            if (along > -this.radius && along < this.radius + 1.2 && side < a.width! / 2 + 0.3 && Math.abs(pl.pos.y - this.pos.y) < 2.2) {
+            const caught = (p:THREE.Vector3) => {
+              const dx=p.x-this.pos.x,dz=p.z-this.pos.z;
+              const along=dx*sy+dz*cy, side=Math.abs(dx*cy-dz*sy);
+              return along > -this.radius && along < this.radius + 1.2 && side < a.width! / 2 + 0.3 && Math.abs(p.y-this.pos.y)<2.2;
+            };
+            const ram=this.mech?.kind==='ram', from=ram && g.combat.dodgeFrom;
+            if (caught(pl.pos)) {
               this.fired = 1;
               // A pallet travelling through a successful hit runs over the
               // hero and under the lens. Brake on the forks. A dodge still
@@ -1199,6 +1290,20 @@ export class Mob implements Hittable {
               if (this.hurt(a) && a.id === 'charge' && this.camp && !this.elite) {
                 this.stT = a.active;
                 this.knockX = -sy * 2.5; this.knockZ = -cy * 2.5;
+              }
+            } else if (from && caught(from)) {
+              this.fired=1;g.combat.evaded(this);
+            }
+            if (ram && this.fired===1 && g.combat.canAnswer(this)) {
+              // A timed sidestep trips the brake. Carry the mass forward
+              // into the skid, keeping the forks within counter range.
+              // Evading early still sends the machine down the full lane.
+              this.stT=a.active;
+              this.knockX=sy*7; this.knockZ=cy*7;
+              _d.set(-sy,0,-cy);
+              for (const side of [-1,1]) {
+                const off=side*this.radius*.72;
+                fx.play('scrape',_v.set(this.pos.x+cy*off,this.pos.y,this.pos.z-sy*off),_d,0,1.1);
               }
             }
           }
@@ -1331,6 +1436,18 @@ interface EliteSlot { def: EliteDef; mob: Mob | null; respawn: number }
 /** Owns every robot: spawning by camp, AI ticks, attack tokens, waves, kills and loot. */
 export class Mobs {
   list: Mob[] = [];
+  /** Timber shoring is ground cover. The space between the walls stays open. */
+  readonly cribs: DropCover[] = [];
+  covered(eye: THREE.Vector3, target: THREE.Vector3, height: number) {
+    if (dropBetween(this.game.cratefall?.cover,eye,target,height)) return true;
+    if (!dropBetween(this.cribs,eye,target,height)) return false;
+    // The shoring has a sloped shoulder and a culvert. A player standing
+    // on either can see over it even when the ground route goes around.
+    _eye.set(eye.x,eye.y+1.2,eye.z);
+    _sight.set(target.x,target.y+height,target.z).sub(_eye);
+    const length=_sight.length();
+    return length>.05 && !!this.game.physics.raycast(_eye,_sight.divideScalar(length),length-.05,RAY_WORLD);
+  }
   camps: Camp[] = CAMPS.map((c) => new Camp(c));
   elites: EliteSlot[] = ELITES.map((d) => ({ def: d, mob: null, respawn: 0 }));
   private attackers = new Set<Mob>();
@@ -1338,6 +1455,9 @@ export class Mobs {
   /** Camp patrols leave a named fight to the elite and its own summons.
    * A direct hit still earns a reply for the full retaliation window. */
   namedFight = false;
+  /** Before the wedge is driven, dock traffic skirts the fallen deck.
+   * Machines struck by the player still answer for their usual duration. */
+  rescuing = false;
   private openingBeat = 0;
   private waves: Wave[] = [];
   private pending: Pending[] = [];
@@ -1398,7 +1518,7 @@ export class Mobs {
   claim(m: Mob) {
     this.attackers.add(m);
     // First fields: give a player time to recover and answer an attack.
-    if (m.camp?.def.band === 1) this.openingBeat = m.camp.def.hi <= 2 ? 2.85 : 2.2;
+    if (m.camp?.def.band === 1) this.openingBeat = m.camp.def.posts ? 3.16 : m.camp.def.hi <= 2 ? 2.85 : 2.2;
   }
   answerHit() {
     // The first fields leave a long breath between attacks on a passer-by.
@@ -1416,7 +1536,7 @@ export class Mobs {
   countSummons(owner: Mob) { let n = 0; for (const m of this.list) if (m.summoner === owner && m.alive) n++; return n; }
   alertNear(src: Mob) {
     // Loose robots, summoned broods and event guards are never a camp.
-    if (!src.camp || this.namedFight) return;
+    if (!src.camp || this.namedFight || this.rescuing && src.camp.def.band===2) return;
     let remaining = src.camp.def.band === 1 ? 3 : 4;
     for (const {mob} of src.camp.slots) if (mob?.alive && mob.aggro) remaining--;
     if (remaining <= 0) return;
@@ -1505,10 +1625,10 @@ export class Mobs {
   /** Drop aggro on everything and send it home (player died). */
   resetAggro() { for (const m of this.list) if (m.alive && !m.isBoss) { m.aggro = false; m.mending = true; if (m.state === 'chase') m.state = 'return'; } }
 
-  /** A failed Gatecrasher attempt ends without kill credit. Let the
+  /** A failed gate attempt ends without kill credit. Let the
    * normal nearby spawn pass put the complete machine back at its post. */
   resetGate(owner:Mob) {
-    const post = this.elites.find(e=>e.mob===owner && e.def.id==='gatecrasher');
+    const post = this.elites.find(e=>e.mob===owner && e.def.gate);
     if (!post || !owner.alive) return;
     for (const m of [...this.list]) if (m.summoner===owner) this.remove(m);
     this.remove(owner);
@@ -1530,6 +1650,8 @@ export class Mobs {
     const scan = this.scanT <= 0;
     if (scan) this.scanT = 0.5;
     this.openingBeat = Math.max(0, this.openingBeat - dt);
+    this.rescuing = this.outdoor && Math.hypot(p.x-SPAN.x,p.z-SPAN.z)<10 &&
+      g.state.d.quests.q_bigpallet?.state==='active' && !!g.state.flag('shift_span') && !g.state.flag('shift_wedge');
     // Restrict this to the encounter grounds. Tagging a distant boss cannot
     // turn off ordinary camp encounters along the rest of the route.
     this.namedFight = false;
@@ -1554,15 +1676,17 @@ export class Mobs {
         } else if (want && s.respawn <= 0 && d > 14 && this.spawnQueue.length < 4) {
           s.respawn = 9999; // reserved until the queued spawn runs
           this.spawnQueue.push(() => {
-            const a = rand(0, TAU), r = Math.sqrt(Math.random()) * c.def.r;
-            _v.set(c.def.x + Math.cos(a)*r, 0, c.def.z + Math.sin(a)*r);
+            const si = c.slots.indexOf(s), post = c.def.posts?.[si];
+            const a = rand(0, TAU), r = Math.sqrt(Math.random()) * (post ? .6 : c.def.r);
+            _v.set(c.def.x + (post?.[0]??0) + Math.cos(a)*r, 0, c.def.z + (post?.[1]??0) + Math.sin(a)*r);
             groundPost(g.terrain,_v);
+            if (c.def.band===1) clearDrops(this.cribs,_v,.64);
             const {x,z} = _v;
             const lvl = Math.round(rand(c.def.lo - 0.49, c.def.hi + 0.49));
             const nightNow = g.env.isNight();
             const variant: RobotVariant = c.def.night || (nightNow && Math.random() < 0.4) ? 'night' : Math.random() < 0.06 ? 'rare' : 'normal';
-            const si = c.slots.indexOf(s), kind = c.def.mix ? c.def.mix[si % c.def.mix.length] : c.def.kind;
-            s.mob = this.spawn(kind, { level: clamp(lvl, c.def.lo, c.def.hi), variant, x, z, camp: c,
+            const kind = c.def.mix ? c.def.mix[si % c.def.mix.length] : c.def.kind;
+            s.mob = this.spawn(kind, { level: clamp(lvl, c.def.lo, c.def.hi), variant, x, z, camp: c, slot:si,
               // The early mites survive an opening cut and have time to commit
               // to a tell before a second or third blow breaks their balance.
               hpMul: c.def.band === 1 && c.def.hi <= 2 ? 1.9 : 1 });
@@ -1644,9 +1768,10 @@ export class Mobs {
     // A pack can squeeze an already resolved neighbour back into a drop.
     // Its rendered pose already used the first contact pass above.
     const drops = g.cratefall?.cover;
-    if (drops?.length && !g.interior) for (const m of L) {
+    if ((drops?.length || this.cribs.length) && !g.interior) for (const m of L) {
       if (!m.alive || m.floor !== null || !m.rig.root.visible) continue;
       clearDrops(drops,m.pos,m.radius,m.lift+m.fly);
+      clearDrops(this.cribs,m.pos,m.radius,m.lift+m.fly);
     }
     // shockwave rings: jump or roll through them
     for (let i = this.waves.length - 1; i >= 0; i--) {

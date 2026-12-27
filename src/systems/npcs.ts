@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RAY_WORLD } from '../core/physics';
 import { angleDiff, clamp, damp, dampAngle } from '../core/util';
 import { NPC_NAMES } from '../data/quests';
+import { beginRecital, type RecitalPose } from '../entities/humanoid/recital';
 import type { HumanAction, HumanLook, HumanPose, HumanoidRig } from '../entities/humanoid/types';
 import type { Game, System } from '../game';
 import { Geo } from '../gfx/geo';
@@ -32,7 +33,7 @@ export interface Npc {
   id: string; name: string; title: string; key: boolean; folk: FolkDef | null;
   idle: NpcSpot['idle']; look: HumanLook;
   x: number; y: number; z: number; yaw: number; baseYaw: number; grounded: boolean;
-  rig: HumanoidRig | null; meshes: THREE.Mesh[]; pose: HumanPose;
+  rig: HumanoidRig | null; meshes: THREE.Mesh[]; pose: RecitalPose;
   /** far LOD: the whole figure baked into one mesh, a few frames of it for anyone who moves */
   /** what they hold, drawn beside the far stand-in: its place in root space for the idle pose and each baked frame */
   farProp: THREE.Mesh | null; propIdle: THREE.Matrix4 | null; propFrames: THREE.Matrix4[];
@@ -387,6 +388,7 @@ export class Npcs implements System {
     const g = this.game, panels = g.panels, pl = g.player;
     if (!panels || this.talking) return;
     this.talking = n; this.talkOpen = false;
+    n.pose.recital = beginRecital(n.id);
     n.partner = null; n.mode = 'dialog'; n.modeT = 0; n.waveT = 0;
     if (n.key) panels.open('talk', { npc: n.id, line: n.folk ? n.folk.lines[n.lineN++ % n.folk.lines.length] : undefined });
     else {
@@ -519,11 +521,18 @@ export class Npcs implements System {
    * The speaker's performance, taken from the line being said (ui/speech.ts: the conversation sheet reveals each
    * line at a reading pace and reports it there, so the mouth and the words end together and a tap that finishes
    * the line shuts the mouth). Open on a vowel, half on a consonant, shut on a space, a held breath at a comma or
-   * a full stop. The hands gesture while the line is being said and rest while the hero chooses.
+   * a full stop. Keep the final thought under the choices, even after a tap reveals the line.
    */
   private perform(dt: number) {
+    const recital = this.talking?.pose.recital;
+    if (recital) {
+      const { master, voice } = this.game.state.d.settings;
+      recital.update(dt, speech, master && voice ? this.game.audio?.ctx?.currentTime : undefined);
+    }
     const jaw = speech.jaw?.();
-    const speaking = jaw !== undefined || speech.speaking, ch = speech.text.charAt(Math.floor(speech.shown)).toLowerCase();
+    // A slow caption mustn't start a second, silent reading after the take.
+    const speaking = jaw !== undefined || (!recital?.voiced && speech.speaking);
+    const ch = speech.text.charAt(Math.floor(speech.shown)).toLowerCase();
     const letter = ch >= 'a' && ch <= 'z';
     // (the letters pass at twice a speaking pace, so the jaw follows them eased, not letter by letter)
     this.mouth = damp(this.mouth, jaw ?? (!speaking ? 0 : 'aeiouy'.includes(ch) && letter ? 1 : letter ? 0.4 : 0.03), speaking ? 26 : 40, dt);
@@ -567,6 +576,7 @@ export class Npcs implements System {
   private endTalk() {
     const g = this.game, n = this.talking;
     if (!n) return;
+    n.pose.recital = undefined;
     this.talking = null;
     g.cameraRig.endCine();
     n.mode = n.path ? 'walk' : 'post'; n.modeT = 0; n.chatCd = Math.max(n.chatCd, 12); n.nextPause = Math.max(n.nextPause, 8);
@@ -909,9 +919,8 @@ export class Npcs implements System {
     else if (motion && !talkingToMe) { p.action = action; p.actionT = motion.t; }
     else if (n.waveT > 0) { n.waveT -= dt; p.action = 'wave'; p.actionT = clamp(1 - n.waveT / 1.6, 0, 1); }
     else if (talkingToMe) {
-      // Start the first gesture on the greeting. During a pause, let the wrists
-      // settle without running the next count or pointing beat under the choices.
-      p.actionT = p.action === 'talk' && this.talkK > .04 ? (p.actionT + dt * this.talkK / period) % 1 : 0;
+      // Keep the generic talk cycle still when the line drives the pose.
+      p.actionT = !p.recital && p.action === 'talk' && this.talkK > .04 ? (p.actionT + dt * this.talkK / period) % 1 : 0;
       p.action = 'talk';
     } else if (action) {
       // loops run off the shared clock so the baked far-LOD frames (and shadows) stay in step with the rig
@@ -948,6 +957,18 @@ export class Npcs implements System {
       ly = Math.sin(p.time * 0.37 + n.seed * 9) * 0.35 * (Math.sin(p.time * 0.11 + n.seed * 5) > 0.2 ? 1 : 0.2);
     } else if (n.mode === 'pause') ly = Math.sin(n.modeT * 1.6) * 0.7;
     else if (n.mode === 'chat' && p.action !== 'talk') lp = Math.sin(this.time * 3.1) * 0.06 + 0.04;
+    // Turn the eyes to the new mark first. Let the normal neck and chest
+    // tracking catch up, without changing the actual lens or its look point.
+    const cue = p.recital;
+    if (cue && p.eyeAt && p.focusDistance) {
+      const a = Math.atan2(p.eyeAt.x - n.x, p.eyeAt.z - n.z) + cue.yaw;
+      cue.target.x = n.x + Math.sin(a) * p.focusDistance;
+      cue.target.z = n.z + Math.cos(a) * p.focusDistance;
+      cue.target.y = p.eyeAt.y + cue.pitch * p.focusDistance;
+      p.eyeAt = cue.target;
+      ly += cue.yaw * .72;
+      lp += cue.pitch * .68;
+    }
     p.lookYaw = damp(p.lookYaw, ly, 5, dt); p.lookPitch = damp(p.lookPitch, lp, 5, dt);
     if (Math.abs(p.lookYaw) < 0.002) p.lookYaw = 0.002; // keep the look layer engaged so it never pops
   }

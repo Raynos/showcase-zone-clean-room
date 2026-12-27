@@ -1,4 +1,5 @@
 import { OUTPOSTS } from '../data/outposts';
+import { CAMPS } from '../data/enemies';
 import { MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
 import type { Game } from '../game';
 import type { NpcSpot } from '../world/town';
@@ -6,6 +7,7 @@ import type { Destination } from './navigation';
 import type { JobBoards } from './objectives/boards';
 import { craneStop } from './crane-order';
 import { LOAD_TEST } from './load-test';
+import { patrolCount } from './quests';
 
 /** A greeting can recommend a regular choice or offer directions. Only an
  * explicit tap changes the player's route. No part of this is a quest gate. */
@@ -40,8 +42,8 @@ const waiting: Record<string, { line: string; jobs: string[]; band: number }> = 
     jobs: ['b3_level', 'b3_glass', 'b3_north', 'q_nightshift'], band: 3,
   },
   q_reliable: {
-    line: 'My order kept them there. Before I send a relief crew, I want the road through Rivet Row clear.',
-    jobs: ['q_row', 'b5_calib', 'b4_hot', 'b4_cold', 'b4_shift'], band: 4,
+    line: 'My order kept them there. The relief wagons are at Cinder Gate, just south of Rivet Row.',
+    jobs: ['b4_hot', 'b4_cold', 'b4_shift'], band: 4,
   },
   q_arc: {
     line: 'The props held. Now I need a way to tell the rest of the yard to stand down.',
@@ -60,6 +62,19 @@ const waiting: Record<string, { line: string; jobs: string[]; band: number }> = 
     jobs: ['b6_drop', 'b6_charge', 'b6_slip'], band: 6,
   },
 };
+
+export const RIVET_CAMP_LEVEL = Math.min(...CAMPS
+  .filter(c => c.band === QUEST_BY_ID.q_row.patrolBand && !c.night && c.kind === 'riveter')
+  .map(c => c.lo));
+
+/** Show what Brask can sign off now. The board can vouch for earlier
+ * fighting, but a signed patrol uses its own saved tally. */
+export function rivetTally(g: Game) {
+  const q = QUEST_BY_ID.q_row, target = q.objectives[0].n;
+  const count = g.state.d.quests[q.id] ? g.quests.progress(q)[0]
+    : Math.min(target, patrolCount(g.state.d, q.patrolBand!));
+  return { count, target };
+}
 
 function mark(g: Game, line: string, id: string, detail: string): Handoff | undefined {
   const n = g.town.npcs.find((p: NpcSpot) => p.id === id);
@@ -86,7 +101,30 @@ export function storyHandoff(g: Game, npc: string): Handoff | undefined {
   const line = id === 'q_prime' && g.state.flag(LOAD_TEST)
     ? 'That’s one bridge we can hold ourselves. Now I need a clear view from Plumb Heights.'
     : lead.line;
-  if (status === 'available') return id === 'q_prime' ? { line } : undefined;
+  if (status === 'available') {
+    // Leave the story offer first, even when the patrol is unfinished.
+    if (id === 'q_reliable' && qs.status('q_row') === 'done')
+      return { line: 'The first relief wagon made it through. Old Reliable’s still at the west gate.' };
+    return id === 'q_prime' ? { line } : undefined;
+  }
+
+  const work = districtWork(g, npc, id, line);
+  if (id !== 'q_reliable') return work;
+  // Brask can offer both a local route in the Slagworks and the
+  // patrol a band ahead. Neither choice accepts or replaces other work.
+  const row = qs.status('q_row');
+  if (row === 'low' || row === 'locked') return work;
+  if (row === 'done') return { ...work, line: 'First wagon through. All four wheels, too. You gave the relief crew a road.' };
+  const { count, target } = rivetTally(g);
+  const report = row === 'ready' ? 'No shots on the south bend. I’ll send the first relief wagon through.'
+    : count >= target / 2 ? 'The drivers used to duck at that bend. Today one of them waved.'
+    : count > 0 ? 'Pell sent the tally down from the Row. Every quiet gun helps the wagon crew.'
+    : line;
+  return { ...work, line: report, local: QUEST_BY_ID.q_row };
+}
+
+function districtWork(g: Game, npc: string, id: string, line: string): Handoff {
+  const lead = waiting[id], next = QUEST_BY_ID[id], qs = g.quests;
 
   // Once the dock jobs open, an unfinished low-level scan back at
   // Tallyline should not divert Rook from the road Odell just described.

@@ -90,6 +90,14 @@ job still leaves the player below level 6 after the model, Ines can
 point to the dock crane or its offcuts when work is available. Neither
 the crane nor the model is a story requirement.
 
+The first signed shipment earns 860 base XP for learning the job. A clean
+stop brings 75 scrip and a kit. A missed stop leaves the load at the other
+post, where recovering the offcuts pays 20 scrip. For the observed level 5
+save with 1,820 XP and the bridge already paid, the model and either first
+shipment put the character 20 XP into level 6, in either order. No repeat
+payment of the bridge job is involved. The cart by the north road shows
+which part arrived and whether Dobbin used a splice.
+
 Existing `gauntlet_clear`, a Titan job or a Titan kill keeps the road open.
 In new games, both the Gauntlet and Foreman must be handed in. The lift,
 the door and the rescue boundary all consult `shift_road`.
@@ -110,6 +118,15 @@ having seen the ending. The old client could set it before drawing the card
 and left no record to distinguish that case. The clock takes its single
 quest heart when the fifth repair is paid, in either order.
 
-Run `node --test --import tsx tests/saves*.test.ts tests/last-shift*.test.ts`.
+On the first card **Finish for now** and **Back to the yard** have equal
+weight. Finishing verifies the paid character and card receipt by reading
+back the current slot. Only then does the square pause and say it is safe
+to close. A failed write leaves the card open with **Retry save**. No
+extra slot or quit flag is needed. **Resume** releases the camera and
+clock. Reloading uses the saved position and skips the card. Neither
+choice accepts an overtime job. The Shifts tab of the Tally Book replays
+the card without another reward and returns to that tab.
+
+Run `node --test --import tsx tests/saves*.test.ts tests/last-shift*.test.ts tests/ending-choice.test.ts`.
 The built-world fixture uses real prompts and save data with simulated
 travel and kill events. It tests progression independently of combat pacing.

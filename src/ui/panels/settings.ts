@@ -38,6 +38,11 @@ export const settingsPanel: PanelSpec = {
     let townWhy: string | null = null;
     let gyroNote: string | null = null;
     const pct = (v: number) => Math.round(v * 100) + '%';
+    const frameSummary = () => {
+      const r = g.renderer;
+      const target = r.autoRes ? ' · ' + r.pacing.rate + ' fps goal' : '';
+      return Math.round(g.fps) + ' fps · ' + cap(r.quality.name) + ' · ' + pct(r.resScale) + ' scale' + target;
+    };
     const vol = () => g.audio?.setVolumes?.({ master: (mix.master ?? 1) * 0.9, sfx: s.sfx, music: s.music, ambience: mix.ambience ?? 0.6, voice: mix.voice ?? 1 });
     const sliders: Record<string, { min: number; max: number; get: () => number; set: (v: number) => void; fmt: (v: number) => string }> = {
       master: { min: 0, max: 1, get: () => mix.master ?? 1, set: (v) => { mix.master = v; vol(); }, fmt: pct },
@@ -98,7 +103,8 @@ export const settingsPanel: PanelSpec = {
           + sec('Gyroscope') + group(toggle('gyro', 'Gyro aiming', 'swap', s.gyro === true, gyroNote ?? 'Turn the phone to fine-tune your aim') + (s.gyro ? slider('gyroSens', 'Gyro speed', 'swap') : ''));
       },
       display: () => sec('Quality') + group(seg('quality', 'Quality', s.quality, QN.map((q) => [q, QL[q]] as [string, string]))
-          + `<div class="pn-qd">${QD[s.quality] ?? ''}</div><div class="pn-note fps">Running at <b class="fpsv">${Math.round(g.fps)}</b> fps on <b>${cap(g.renderer.quality.name)}</b>. Resolution adapts on its own to hold 60.</div>`, true)
+          + `<div class="pn-qd">${QD[s.quality] ?? ''}</div><div class="pn-note fps"><b class="fpsv">${frameSummary()}</b></div>`, true)
+          + group(toggle('adaptive', 'Adaptive resolution', 'eye', s.adaptive !== false, 'Ease the graphics load in busy scenes. Turn off to keep the picture sharp at the cost of speed.'))
           + sec('On screen') + group(toggle('fps', 'Frame-rate counter', 'charge', s.fps !== false, 'Select the counter beside the minimap for details') + toggle('dmgNumbers', 'Damage numbers', 'exclaim', s.dmgNumbers, 'Numbers over robots as you hit them')),
       sound: () => sec('Volume') + group(slider('master', 'Everything', 'sound') + slider('music', 'Music', 'star') + slider('sfx', 'Effects', 'bolt', 'Weapons, robots, the menus') + slider('ambience', 'Ambience', 'cloud', 'Wind, rain, the town, machines') + slider('voice', 'Voices', 'chat', 'People talking')),
       comfort: () => {
@@ -154,7 +160,7 @@ export const settingsPanel: PanelSpec = {
         fpsT -= dt;
         if (fpsT > 0) return;
         fpsT = 0.5;
-        if (fpsEl) fpsEl.textContent = String(Math.round(g.fps));
+        if (fpsEl) fpsEl.textContent = frameSummary();
         if (tab === 'game' && g.returnBlocked() !== townWhy) render();   // the cooldown counts down while the sheet is open
       },
       dispose() { st.save(); },
@@ -162,6 +168,11 @@ export const settingsPanel: PanelSpec = {
         if (a === 'tab') { tab = v as Tab; host.body.scrollTop = 0; render(); }
         else if (a === 'view') { setView(g, v === 'first' ? 'first' : 'third'); g.sfx('ui_click'); render(); }
         else if (a === 'quality') { s.quality = v; if (v === 'auto') clearAutoTier(); st.touch(); g.sfx('ui_click'); applyQuality(); render(); }
+        else if (a === 'toggle' && v === 'adaptive') {
+          s.adaptive = s.adaptive === false;
+          g.renderer.setAdaptive(s.adaptive);
+          st.touch(); g.sfx('ui_click'); render();
+        }
         else if (a === 'rangedLayout') { s.rangedLayout = v === 'classic' ? 'classic' : 'orbit'; st.touch(); g.sfx('ui_click'); g.hud.applyLayout(); render(); }
         else if (a === 'adsMode') { s.adsMode = v === 'hold' ? 'hold' : 'tap'; st.touch(); g.sfx('ui_click'); render(); }
         else if (a === 'toggle' && v === 'reduceMotion') {

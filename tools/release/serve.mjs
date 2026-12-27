@@ -45,4 +45,4 @@ createServer((req, res) => {
   if (req.method === 'HEAD') return res.end();
   const s = createReadStream(file);
   (gz ? s.pipe(createGzip({ level: 6 })) : s).pipe(res);
-}).listen(port, () => console.log(`serving ${dir} at http://localhost:${port}${base}`));
+}).listen(port, opt('host', undefined), () => console.log(`serving ${dir} at http://localhost:${port}${base}`));

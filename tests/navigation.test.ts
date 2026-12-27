@@ -123,3 +123,30 @@ test('freight follows current work, reveals released cargo and never moves anoth
   completed = 13;
   assert.equal(shipment(g, 2).job, null);
 });
+
+// A loose crate that hits the shins can sit below a waist-high spherecast.
+test('walking directions clear a low crate, preserve walkable steps and leave space overhead', async () => {
+  const { Physics, RAPIER } = await import('../src/core/physics');
+  const { WalkingRoute } = await import('../src/systems/route');
+  const physics = await Physics.init();
+  try {
+    const pos = {x:65,y:0,z:105};
+    const state = {d:{level:8},flag:()=>1};
+    const game = {player:{pos},state,physics,terrain:{h:()=>0},time:1} as unknown as Game;
+    const toDock = () => new WalkingRoute(game).next(65,119);
+    const block = (bottom:number,top:number) => {
+      const c = physics.world.createCollider(RAPIER.ColliderDesc.cuboid(1.6,(top-bottom)/2,.6)
+        .setTranslation(65,(bottom+top)/2,111));
+      physics.step(.001);
+      const detour = toDock().detour;
+      physics.world.removeCollider(c,false);
+      physics.step(.001);
+      return !!detour;
+    };
+    assert.equal(block(0,.28),false);
+    assert.equal(block(0,.53),true);
+    assert.equal(block(1.5,2.3),true);
+    assert.equal(block(1.85,2.3),false);
+    assert.equal(toDock().z,119);
+  } finally { physics.world.free(); }
+});

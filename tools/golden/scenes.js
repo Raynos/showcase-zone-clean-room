@@ -29,11 +29,20 @@ const GOLDEN_SCENES = [
       b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
       await G.until(() => g.started && !document.querySelector('.pn-title'), 900);
-      // the opening fly-in is its own moment: this frame is the first one of play, so cut it as it starts
-      await G.until(() => g.cine?.playing || g.state.d.playTime > 3, 240);
-      g.cine?.skip();
-      await G.frames(2);
-      G.cam(-PI / 2 + PI, 0.16, 1);
+      // Use the live Arrival exit. Its last shot already matches play.
+      if (g.hooks.storyScene) {
+        await G.until(() => g.hooks.storyScene()==='arrival' || g.state.flag('cine_open') === 1, 240);
+        if (g.hooks.storyScene()==='arrival') {
+          window.dispatchEvent(new KeyboardEvent('keydown', { code:'Space', bubbles:true }));
+          await G.until(() => !g.hooks.storyScene(), 900);
+          window.dispatchEvent(new KeyboardEvent('keyup', { code:'Space', bubbles:true }));
+        }
+      } else {
+        await G.until(() => g.cine?.playing || g.state.d.playTime > 3, 240);
+        g.cine?.skip();
+        await G.frames(2);
+        G.cam(-PI / 2 + PI, 0.16, 1);
+      }
       // long enough for the title camera to blend out and the BRASSWICK banner to be fully up
       await G.secs(1.7);
     },
@@ -309,9 +318,13 @@ const GOLDEN_SCENES = [
       await G.until(() => g.arena.stage === 'fight', 900);
       const t = g.arena.titan;
       g.player.invuln = 120;
+      // In Last Shift HP alone cannot start phase two. Stage a left
+      // jack transfer, then let the fight shed its own armour.
+      g.arena.relief?.release(1, 'fist');
       t.takeHit({ dmg: t.maxHp * 0.42, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: false, source: 'skill', color: 0xffffff });
       // phase 2 roar, armour drops, hanging crates start to fall
       await G.secs(8.5);
+      if (t.phase !== 2) throw Error('Titan has not reached phase two');
       g.player.teleport(80, -180, -110, PI);
       G.camTrack(t, -0.1, 1.2, 0.1);
       await G.secs(0.6); G.quiet();

@@ -15,6 +15,7 @@ import { cullSentry } from './sentry-cull';
  */
 import * as THREE from 'three';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadstats } from '../core/loadstats';
@@ -303,14 +304,25 @@ function loader() {
   gltfLoader.setDRACOLoader(draco);
   return gltfLoader;
 }
-/** The game's one glTF + Draco loader, for other kinds of authored geometry (world/pieces.ts). */
-export function sharedLoader(): GLTFLoader { return loader(); }
+/** Source and development servers use the original files. Production packs each GLB separately. */
+export function modelUrl(url: string) {
+  return import.meta.env.PROD ? url + '.pack' : url;
+}
+
+/** Use the same glTF parser and Draco workers for the cast and the scenery. */
+export async function loadGeometry(url: string, progress: (e: ProgressEvent) => void) {
+  if (!import.meta.env.PROD) return loader().loadAsync(url, progress);
+  const packed = await new THREE.FileLoader<ArrayBuffer>().setResponseType('arraybuffer').loadAsync(url, progress);
+  const data = gunzipSync(new Uint8Array(packed));
+  return loader().parseAsync(data.buffer as ArrayBuffer, THREE.LoaderUtils.extractUrlBase(url));
+}
 
 async function loadOne(name: string, maxAniso: number): Promise<Asset> {
   // the loading screen counts these: the mesh reports bytes as they stream, the texture when it lands
-  const tg = loadstats.begin(`${ROOT}models/${name}.glb`, 'models', `${name} model`), tt = loadstats.begin(`${ROOT}models/${name}.webp`, 'models', `${name} paint`);
+  const url = modelUrl(`${ROOT}models/${name}.glb`);
+  const tg = loadstats.begin(url, 'models', `${name} model`), tt = loadstats.begin(`${ROOT}models/${name}.webp`, 'models', `${name} paint`);
   const [gltf, texture] = await Promise.all([
-    loader().loadAsync(`${ROOT}models/${name}.glb`, (e) => tg.progress(e.loaded, e.total)).then((r) => { tg.end(); return r; }, (e) => { tg.end(false); throw e; }),
+    loadGeometry(url, (e) => tg.progress(e.loaded, e.total)).then((r) => { tg.end(); return r; }, (e) => { tg.end(false); throw e; }),
     (LATE_MODELS.includes(name as ModelName) ? new THREE.TextureLoader() : new PaintLoader()).loadAsync(`${ROOT}models/${name}.webp`).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
   ]);
   texture.flipY = false;
@@ -345,7 +357,7 @@ export async function loadModels(names: readonly string[] = MODEL_NAMES, maxAnis
     // a second request for a model already on its way waits for the first instead of fetching again
     let p = inflight.get(n);
     if (!p) {
-      // a model that is not built yet must not stop the game: whoever needs it checks hasModel
+      // Only cache successful loads. Boot validates its whole list, and a failed boss download can be retried at the door.
       p = loadOne(n, maxAniso).then((a) => { assets.set(n, a); }, (e) => { console.warn(`model ${n} not loaded:`, (e as Error)?.message ?? e); });
       inflight.set(n, p);
       void p.then(() => inflight.delete(n));

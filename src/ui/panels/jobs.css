@@ -1,0 +1,90 @@
+/* A job board always keeps its Close action within the usable glass.
+   Only the ledger can scroll when the keyboard or safe area crowds it. */
+.pn-modal.on:has(.outpost-jobs) {
+  padding: calc(var(--sat) + 9px) calc(var(--sar) + 10px) calc(var(--sab) + 9px) calc(var(--sal) + 10px);
+  grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr);
+}
+.pn-modal .pn-mcard:has(.outpost-jobs) {
+  width: min(430px,100%); max-height: 100%; padding: 18px 14px 14px;
+  display: flex; flex-direction: column;
+  --faceg: linear-gradient(120deg,#30372d,#1c2724 68%,#15211e);
+}
+.pn-modal .pn-mcard:has(.outpost-jobs) .pn-mtext {
+  min-height: 0; overflow-y: auto; scrollbar-width: thin; touch-action: pan-y;
+  overscroll-behavior: contain; padding: 1px;
+}
+.pn-modal .pn-mcard:has(.outpost-jobs) .pn-mrow { flex: none; margin-top: 12px; }
+.pn-modal .job-heading { font: bold 20px/1.18 var(--font-display); color: #fff1cf; letter-spacing: .01em; }
+.pn-modal .job-heading small, .pn-modal .job-finale {
+  margin: 5px 0 0; font: 500 14px/1.32 var(--font); color: #d4d6ca; letter-spacing: 0;
+}
+.pn-modal .job-finale { margin-top: 10px; }
+.pn-modal .job-finale b { color: #eccc92; font-weight: 750; }
+.outpost-jobs { display: grid; gap: 7px; margin-top: 12px; }
+.outpost-jobs .job-entry {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 58px; padding: 8px 11px; text-align: left;
+  color: #fdf3dc; border-left: 3px solid var(--post); border-radius: 4px;
+  background: linear-gradient(135deg,#25312e,#111b19);
+  box-shadow: inset 0 0 0 1px #bfa57355;
+  font-size: 16px; letter-spacing: .01em; line-height: 1.16; font-weight: 750;
+}
+.outpost-jobs .job-entry small { margin-top: 3px; font: 550 13.5px/1.18 var(--font); color: #dbc595; }
+.outpost-jobs .job-entry > b { color: #efe1bf; font-size: 16px; font-variant-numeric: tabular-nums; }
+.outpost-jobs .job-entry.paid > b { color: #a8deba; }
+.outpost-jobs .job-entry[data-claim] {
+  background: linear-gradient(125deg,#efd6a6,#ba985e); color: #2e1e0c;
+  box-shadow: inset 0 0 0 1px #f8e4b3, inset 0 -2px 0 #907044;
+}
+.outpost-jobs .job-entry[data-claim] small { color: #473016; }
+.outpost-jobs .job-entry[data-claim] > b {
+  flex: none; padding: 6px 9px; color: #ffe7ad; background: #3e2f19;
+  font-size: 14px; letter-spacing: .02em; border-radius: 3px;
+}
+.outpost-jobs .job-entry[data-claim]:active { filter: brightness(1.14); }
+
+@media (orientation:landscape), (min-width:700px) {
+  .pn-modal .pn-mcard:has(.outpost-jobs) { width: min(710px,100%); }
+  .outpost-jobs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .outpost-jobs .job-entry:last-child:nth-child(odd) { grid-column: 1/-1; }
+}
+@media (max-height:360px) {
+  .pn-modal .pn-mcard:has(.outpost-jobs) { padding: 8px 12px; }
+  .pn-modal .job-heading {
+    display: flex; justify-content: center; align-items: baseline;
+    gap: 2px 12px; flex-wrap: wrap; font-size: 18px;
+  }
+  .outpost-jobs { gap: 5px; margin-top: 6px; }
+  .outpost-jobs .job-entry { min-height: 46px; padding: 5px 9px; font-size: 15px; }
+  .outpost-jobs .job-entry small { margin-top: 2px; }
+  .pn-modal .job-heading small { margin-top: 0; }
+  .pn-modal .job-finale, .pn-modal .pn-mcard:has(.outpost-jobs) .pn-mrow { margin-top: 6px; }
+}
+
+/* Keep tracking one tap away when a second active card starts below the fold. */
+.quest-log .quest-track {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  padding-bottom: 10px; touch-action: pan-y;
+}
+.quest-log .quest-track > span {
+  color: #eac389; text-transform: uppercase; font-size: 13px;
+  letter-spacing: .07em; margin-right: 3px; font-weight: 750;
+}
+.quest-log .quest-track .pn-btn {
+  min-width: 0; padding: 5px 11px; font-size: 14px;
+  white-space: normal; text-align: center; text-transform: none; letter-spacing: .01em;
+}
+.quest-log .pn-q, .quest-log .pn-q .pn-btn { touch-action: pan-y; }
+.quest-log .pn-q .qh small { color: #d1cfbe; font-size: 13px; }
+.quest-log .pn-q .qt { color: #d7d5c8; font-size: 14px; }
+@media (orientation: portrait) and (max-width: 699.98px) {
+  .pn-sheet.quest-log {
+    height: min(92%,calc(100% - var(--sat) - 12px));
+    max-height: calc(100% - var(--sat) - 12px);
+  }
+}
+@media (max-width:410px) {
+  .quest-log .pn-q .pn-acts { gap: 5px; }
+  .quest-log .pn-q .pn-acts .pn-btn { font-size: 13px; gap: 4px; padding-inline: 7px; letter-spacing: .045em; }
+  .quest-log .quest-track .pn-btn { padding-inline: 8px; }
+}

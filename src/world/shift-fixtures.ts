@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPAN } from '../data/rescue';
+import { CLEAT, HOB, SPAN, WEDGE_FACE } from '../data/rescue';
 import type { DockTransfer } from '../systems/dock-transfer';
 import { smooth } from '../core/util';
 import { CONTACT_TIME, STATIONS, type Station } from '../data/shift';
@@ -129,6 +129,50 @@ function gallery(g: Geo, ticket: Geo) {
   ticket.box(.48, .047, .068, { ...brass, at: [1.59,0,0] });
   ticket.extrude([[-.15,.005],[-.098,.056],[-.04,-.006],[.1,.14],[.156,.085],[-.04,-.113]], .012,
     { at: [1.59,-.216,.024], color: PAL.cream, emit: .6 });
+}
+
+/** Dock paint at the two working positions. A pair of split boot treads
+ * and corner strokes read differently from a circular attack warning. */
+function footing(game: Game, station: Station, root: THREE.Group) {
+  if (!station.mark) return;
+  const { x, z } = station.mark, cast = station.flag === 'shift_hob';
+  const g = new Geo(), to = cast ? HOB : WEDGE_FACE;
+  const paint = { color: 0xffcf67, layer: T.FLAT, emit: .86 };
+  const tread = { color: 0xffedbb, layer: T.FLAT, emit: .65 };
+  if (!cast) g.translate(0,0,-.28); // toes clear the steel runner
+  for (const side of [-1,1]) {
+    g.at(.177*side,0,.06*side,.16*side,() => {
+      g.box(.14,.011,.093,{...tread,at:[0,0,-.137]});
+      g.box(.166,.011,.138,{...tread,at:[0,0,.04]});
+      g.box(.124,.011,.046,{...tread,at:[0,0,.146]});
+    });
+    for (const f of [-1,1]) {
+      g.box(.18,.012,.044,{...paint,at:[.37*side,0,.381*f]});
+      g.box(.044,.012,.128,{...paint,at:[.438*side,0,.296*f]});
+    }
+  }
+  const mark = g.mesh(worldMat());
+  mark.name = cast ? 'Rescue footing' : 'Wedge footing';
+  const yaw = Math.atan2(to.x-x,to.z-z), c = Math.cos(yaw), s = Math.sin(yaw);
+  const ground = (u:number,v:number) => game.terrain.h(x+u*c+v*s,z+v*c-u*s);
+  mark.position.set(x,ground(0,0)+.022,z).sub(root.position);
+  mark.rotation.set(Math.atan(ground(0,-.5)-ground(0,.5)), yaw, Math.atan(ground(.5,0)-ground(-.5,0)), 'YXZ');
+  mark.visible = false;
+  // Hob's root has intact and collapsed versions. The paint belongs to
+  // the yard in front of the damaged span, clear of the moving floor.
+  (cast ? root.children[1] : root).add(mark);
+  return mark;
+}
+
+function mooring(g: Geo, ground: number) {
+  g.at(CLEAT.x-SPAN.x,ground,CLEAT.z-SPAN.z,0,() => {
+    g.cyl(.19,.226,.075,10,{...iron,at:[0,.038,0]});
+    g.cyl(.082,.111,CLEAT.height,10,{...brass,at:[0,.14,0]});
+    g.box(.4,.071,.112,{...iron,at:[0,CLEAT.height+.045,0]});
+    const line = { color: 0xefab4a, layer: T.TIMBER, emit: .33 };
+    for (const r of [.12,.214,.281]) g.torus(r,.029,5,16,{...line,at:[0,r < .2 ? .17 : .039,0],rot:[half,0,0]});
+    g.tube([[0,.038,.28],[-.26,.04,.18],[-.205,.05,-.114],[-.117,.15,-.05],[0,.215,.103]],.027,5,{...line,div:13});
+  });
 }
 
 function span(g: Geo, collapsed: boolean) {
@@ -431,7 +475,7 @@ export function fixture(game: Game, station: Station, active: () => boolean, doc
   root.position.set(x, y, z);
   root.name = flag;
   root.visible = false;
-  const yaw = flag === 'shift_hob' || flag === 'shift_wedge' ? 0 : station.yaw;
+  const yaw = station.yaw;
   const lens = flag === 'shift_lens' ? surveyBearing(game, station) : null;
   const bearing = lens ? Math.atan2(Math.sin(lens.yaw - yaw), Math.cos(lens.yaw - yaw)) : 0;
   g.rotateY(yaw);
@@ -445,6 +489,7 @@ export function fixture(game: Game, station: Station, active: () => boolean, doc
       const decks = [false, true].map(collapsed => {
         const piles = new Geo(), deck = new Geo();
         span(piles, collapsed);
+        if (collapsed) mooring(piles, game.terrain.h(CLEAT.x,CLEAT.z) - y);
         spanDeck(deck, collapsed);
         const mesh = piles.mesh(worldMat()), slab = deck.mesh(worldMat());
         slab.position.set(SPAN.hinge, SPAN.height, 0);
@@ -545,6 +590,7 @@ export function fixture(game: Game, station: Station, active: () => boolean, doc
     pawl.position.set(-.65,.653,.374);
     root.add(wheel,pawl);
   }
+  const mark = footing(game, station, root);
   game.scene.add(root);
   let t = +!!game.state.flag(flag);
   return (dt: number) => {
@@ -553,6 +599,7 @@ export function fixture(game: Game, station: Station, active: () => boolean, doc
       && !(game.cameraRig.cine && (flag === 'shift_hob' || flag === 'shift_wedge'));
     flex?.();
     if (flag === 'shift_wedge') root.visible &&= !!game.state.flag('shift_span');
+    if (mark) mark.visible = root.visible && !game.travelling && Math.hypot(p.x-x,p.z-z) < 23 && active();
     if (!root.visible || !part) return;
     const previous = t, duration = CONTACT_TIME[flag] ?? .74;
     t = flag === 'shift_wedge' ? dock.stroke : game.state.flag(flag) ? Math.min(1, t + dt / duration) : 0;

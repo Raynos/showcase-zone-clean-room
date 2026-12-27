@@ -1,0 +1,119 @@
+/* An encounter owns the target strip, so a shell and the health it
+   protects stay together as the reticle changes. */
+.hud .tframe[data-brood] {
+  padding: 2px 0 4px; isolation: isolate;
+}
+.tframe[data-brood]::before {
+  content: ''; position: absolute; inset: -2px -9px 0; z-index: -1;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #1019145c, #17211ea8 25% 75%, #1019145c);
+  box-shadow: inset 0 -1px #e5c58866;
+}
+.hud .tframe[data-brood] .tname {
+  color: #ffedc1; font-size: 13px; letter-spacing: .075em;
+}
+.tframe[data-brood] .tname::after {
+  content: attr(data-hp); color: #fff2d8; font: 700 12px/1 var(--font);
+  font-variant-numeric: tabular-nums; letter-spacing: .02em;
+}
+.hud .tframe[data-brood] .bar { height: 8px; margin-top: 3px; border-radius: 2px; }
+.hud .tframe[data-brood] .trow { margin-top: 4px; gap: 4px; }
+.hud .tframe[data-brood] .tm { gap: 6px; justify-content: center; }
+.tframe[data-brood] .mc[data-kind=shield] {
+  background: linear-gradient(#316070,#15303c); color: #d8fcff;
+  box-shadow: inset 0 0 0 1px #8edeee, 0 1px 2px #070f0c;
+  font-size: 10.5px; height: 19px; letter-spacing: .05em;
+}
+.tframe[data-brood] .ma { font-size: 12px; line-height: 1.15; }
+.tframe[data-brood] .ma svg { color: #c3fcfa; vertical-align: -.11em; }
+.tframe[data-brood] .tfx:empty { display: none; }
+.hud[data-form=portrait] .s-target:has(.tframe[data-brood]) {
+  width: min(264px, calc(100vw - var(--sal) - var(--sar) - 50px)) !important;
+}
+
+/* Short body plates keep an add's name and health on the same target.
+   The shield and star are distinct even without colour. */
+.plate.detail {
+  --accent: #ffe29a; --ink: #30200f;
+  filter: drop-shadow(0 1px 2px #0c100dc2);
+}
+.plate.detail.larva { --accent: #a2eeff; --ink: #0a2432; }
+.plate.detail.picked { --accent: #fff1ca; }
+.plate.detail .pn {
+  display: inline-flex; gap: 3px; align-items: center; padding: 2px 6px;
+  background: var(--ink); border: 1px solid var(--accent); border-radius: 4px;
+  font-size: 12px; line-height: 1.05; font-weight: 800; letter-spacing: .025em;
+  color: var(--accent); vertical-align: top;
+}
+.plate.detail.larva:not(.focus) .pn {
+  width: 18px; height: 18px; justify-content: center; padding: 0; border-radius: 50%;
+}
+.plate.detail:is(.focus,.last) .pn { background: var(--accent); color: var(--ink); text-shadow: none; border-color: var(--ink); }
+.plate.detail .pb { width: 38px; height: 4px; margin-top: 2px; border-radius: 2px; box-shadow: 0 0 0 1px #111d1d; }
+.plate.detail.focus .pb { width: 60px; height: 6px; background: #1c2022; box-shadow: 0 0 0 1px #08100e,0 0 0 2px var(--accent); }
+.plate.detail .pb i { background: var(--accent); }
+.plate.detail.focus::after {
+  content: ''; display: block; width: 0; margin: 2px auto 0;
+  border: 5px solid transparent; border-top-color: var(--accent); border-bottom: 0;
+}
+
+/* A touch commits immediately. The thin line is the remaining opening. */
+#ui .ibtn.on.finishing {
+  position: relative; gap: 7px; min-height: 46px; padding: 3px 13px 6px 8px;
+  color: #fff2cb;
+  background: linear-gradient(145deg, #51452d 0, #2d2517 67%, #412919 100%);
+  box-shadow: inset 0 0 0 1px #f4d680, inset 0 0 0 3px #392a16, inset 0 0 0 4px #ad803d96, 0 2px 6px #11190e96;
+}
+#ui .ibtn.on.finishing .ii {
+  background: linear-gradient(145deg, #fff5c1,#e1ad5d);
+  box-shadow: 0 0 0 1px #38240f; color: #321d12;
+}
+#ui .ibtn.on.finishing .il { text-align: left; line-height: 1.05; }
+.ibtn .recipient {
+  display: block; margin-top: 1px; font: 700 12.5px/1.1 var(--font);
+  color: #ffe4a5; letter-spacing: .015em; overflow-wrap: anywhere;
+}
+.ibtn.on.finishing::after {
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: 3px;
+  height: 3px; border-radius: 2px; background: #ffdf7b;
+  transform: scaleX(var(--window,1)); transform-origin: left;
+}
+.finish-result {
+  position: absolute; bottom: 6px; right: 0; width: max-content; max-width: min(208px, 56vw);
+  padding: 5px 9px; font-size: 13px; font-weight: 800; line-height: 1.2;
+  color: #ffe4a5; background: #191c14ed; border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #f6d9989e; text-align: center; pointer-events: none;
+}
+.finish-result.expired { color: #f2dbc2; border-color: #cfb695; }
+.finish-result:empty, .ibtn.on + .finish-result { display: none; }
+.s-prompt[data-h=l] .finish-result { left: 0; right: auto; }
+.s-prompt[data-h=c] .finish-result { left: 50%; translate: -50% 0; }
+
+/* A direction in the quest column replaces the repeated action below it.
+   A local skirmish leaves room for its own target, guard count and clock. */
+.hud.chasing .tracker .q:first-child .qo ~ .qo,
+.hud.chasing:has(.gmark.on) .tracker .q:first-child .qo,
+.hud.in-brood .s-tracker > :is(.tracker,.lz-evcard),
+.hud.at-drop .s-tracker > .tracker,
+.hud:not([data-form=desktop]) .s-tracker:has(.gmark.on.dock) > .tracker,
+.hud:not([data-form=desktop]) .s-tracker:has(.gmark.on.dock) > .lz-evcard:not(.near) { display: none; }
+.hud.at-drop .s-tracker > .lz-evcard {
+  padding: 5px 10px; background: linear-gradient(90deg,#191d18e6,#1f251dab);
+  border-radius: 4px; box-shadow: inset 0 0 0 1px #c39e5866;
+}
+.hud.at-drop .lz-evcard::before, .hud.at-drop .lz-ev-s { display: none; }
+.hud.at-drop .lz-ev-h, .hud.at-drop .lz-ev-r { font-size: 13px; font-weight: 800; }
+.hud.at-drop .lz-ev-r { color: #fff2ce; }
+.hud.at-drop .lz-ev-r i { color: #fdd379; }
+
+/* The button's own label is present only during its first-use lesson. */
+.abtn .lesson { display: none; }
+.hud:not([data-form=desktop]) .abtn.teach .lesson {
+  display: block;
+  position: absolute; bottom: 0; left: 50%; translate: -50% 0; z-index: 1;
+  padding: 2px 5px; background: #10231ff7; color: #e6fff3;
+  border-radius: 4px; box-shadow: inset 0 0 0 1px #abf7dd9e,0 1px 2px #020605;
+  font: 800 11px/1 var(--font); letter-spacing: .045em; pointer-events: none;
+}
+.abtn.teach:is([data-act=dodge],[data-act=kit]) .ico { translate: 0 -4px; }
+.abtn.teach[data-act=kit] .cnt:not(:empty) { top: -4px; bottom: auto; }

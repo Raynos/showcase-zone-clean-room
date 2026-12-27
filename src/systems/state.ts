@@ -101,6 +101,8 @@ export interface SaveData {
     fpWideClose?: boolean; fpAssist?: boolean;
     /** Until explicitly set, use the existing camera follow preference. */
     combatFollow?: boolean;
+    /** Keep the scene at the selected tier's full resolution if false. */
+    adaptive?: boolean;
     /** shooter stance (systems/shooter.ts): aim button hold or tap-toggle (unset: toggle, on touch and with a mouse); look speed aimed;
      *  touch aim assist on/off, its slow-down and pull 0..1; gyroscope aiming and its sensitivity */
     adsMode?: 'hold' | 'tap'; adsSens?: number; aimAssist?: boolean; assistSlow?: number; assistPull?: number; gyro?: boolean; gyroSens?: number;
@@ -315,6 +317,15 @@ export class State {
       localStorage.setItem(KEY, JSON.stringify(this.d));
       this.dirty = false;
     } catch { this.dirty = true; }
+  }
+  /** Only promise a safe exit after reading back this exact character,
+   * including any payment and the receipt for the displayed end card. */
+  saveForExit(): boolean {
+    if (this.wiped || State.newer || this.saveDepth) return false;
+    try {
+      this.save();
+      return !this.dirty && localStorage.getItem(KEY) === JSON.stringify(this.d);
+    } catch { return false; }
   }
   reset() {
     try {

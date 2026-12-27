@@ -16,10 +16,13 @@ import { icon } from './icons';
 import { ARRIVAL_NOTICE, CTX_SEAT, formFor, OUTSIDE, pickLayout, rangedFor, SLOT_IDS, type Form, type Layout, type Place, type SlotId, type Stance } from './layout';
 import { Notices, type MomentOpts, type TipOpts } from './notices';
 import { readMech } from './mechRead';
+import { broodFrame, finishResult } from './encounter';
+import type { Living } from '../systems/living';
 import type { Mob } from '../systems/mobs';
 import { QuickWheel, type QuickItem } from './quick';
 import './style.css';
 import './foundry.css';
+import './encounter.css';
 
 const _v = new THREE.Vector3();
 export const el = (tag: string, cls = '', html = ''): HTMLElement => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
@@ -33,7 +36,9 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
   fx?: string[]; stagger?: number; broken?: boolean;
   /** robots only: true on the target, false on the rest. The target and the elites carry a full plate;
    *  the approach shows one level badge and a thin bar takes over when a robot joins in. */
-  focus?: boolean }
+  focus?: boolean;
+  /** Keep this robot's bar at its body while another subject owns the top frame. */
+  body?: boolean }
 interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean }
 export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
@@ -127,6 +132,12 @@ export class Hud {
   private logEl!: HTMLElement; private xpFill!: HTMLElement; private xpText!: HTMLElement;
   private stick!: HTMLElement; private stickNub!: HTMLElement;
   private ibtn!: HTMLElement; private ibtnLabel!: HTMLElement; private ibtnIcon!: HTMLElement;
+  private result!: HTMLElement;
+  private brood: Mob | null = null;
+  private pinned: Mob | null = null;
+  private reticleState: TargetState | null = null;
+  private guideMark: HTMLElement | null = null;
+  private localThreat = false;
   /** every toast, banner and tip: one lane, a queue, and what a fight lets through (notices.ts) */
   readonly notices: Notices;
   private streakEl!: HTMLElement; private streakSig = ''; private streakTier = 0; private pointed: HTMLElement | null = null;
@@ -420,7 +431,7 @@ export class Hud {
         ptr = e.pointerId; told = false; tf.classList.add('down'); g.haptic(8);
         hold = window.setTimeout(() => {
           hold = 0; if (ptr === -1) return;
-          const m = tf === this.boss ? g.bossMob : g.combat.target, hint = m && 'mech' in m ? (m as Mob).mech?.hint : '';
+          const m = tf === this.boss ? g.bossMob : this.pinned ?? g.combat.target, hint = m && 'mech' in m ? (m as Mob).mech?.hint : '';
           if (!m || !hint) { letGo(); return; }
           told = true; this.toast(m.name, 'warn', hint); g.haptic(12);
           hold = window.setTimeout(letGo, 750);
@@ -472,9 +483,13 @@ export class Hud {
       if (iptr !== -1 && this.ibtn.classList.contains('down')) return;
       clearTimeout(ihold); ihold = 0;
       iptr = e.pointerId; this.ibtn.classList.add('down');
-      if (this.layout.form === 'desktop') { g.sfx('ui_click', { vol: 0.5 }); g.input.press('interact'); return; }
       try { this.ibtn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       iwheel = false;
+      // A displayed finisher belongs to this press. The opening may be
+      // gone on release and a hold must never replace it with the wheel.
+      if (this.layout.form === 'desktop' || (g.interact.current?.id === 'finisher' && g.mobs.finishers?.offer)) {
+        g.sfx('ui_click', {vol:.5}); g.input.press('interact'); return;
+      }
       ihold = window.setTimeout(() => { ihold = 0; if (iptr !== -1) { iwheel = true; this.openWheel(this.ibtn); } }, 300);
     });
     this.ibtn.addEventListener('pointermove', (e) => { if (e.pointerId === iptr && iwheel) this.wheel.move(e.clientX, e.clientY); });
@@ -488,7 +503,9 @@ export class Hud {
     this.ibtn.addEventListener('pointerup', iup); this.ibtn.addEventListener('pointercancel', iup);
     // every HUD button answers a press with a tick (the action buttons send their own)
     h.addEventListener('pointerdown', (e) => { const b = (e.target as Element | null)?.closest?.('button, .mini, .tracker'); if (b && !b.classList.contains('abtn')) g.haptic(8); }, true);
-    S.prompt.appendChild(this.ibtn);
+    this.result = el('div', 'finish-result');
+    this.result.setAttribute('role','status');
+    S.prompt.append(this.ibtn, this.result);
 
     this.timerEl = el('div', 'ctimer', '<div class="cl"></div><div class="ct"></div><div class="cs"></div><div class="cw"><i></i></div>'); S.timer.appendChild(this.timerEl);
     // the notice lane: one toast, headline or tip at a time (notices.ts). A tap puts a tip away.
@@ -614,7 +631,8 @@ export class Hud {
    * from Rook and enemy telegraphs. A short screen uses it for turns too. */
   dockGuide(mark: HTMLElement, edge: boolean, fight: boolean, prompt: boolean) {
     this.ibtn.classList.toggle('objective', prompt);
-    const dock = !mark.hidden && mark.classList.contains('on') && (fight || edge && this.layout.form === 'landscape');
+    const dock = !mark.hidden && mark.classList.contains('on') &&
+      (fight || edge && this.layout.form === 'landscape' || this.ibtn.classList.contains('on'));
     const parent = dock ? this.slots.tracker : this.hud;
     if (mark.parentElement !== parent) {
       parent.appendChild(mark);
@@ -750,11 +768,20 @@ export class Hud {
     this.dmgs.push({ el: e, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
   }
   setInteract(label: string | null, ic = 'interact') {
-    const key = label ? label + ic : '';
+    const g = this.game, f = g.mobs.finishers;
+    const recipient = label && g.interact.current?.id === 'finisher' && f?.offer;
+    const key = label ? label + ic + (recipient ? recipient.id : '') : '';
+    if (recipient && f) this.ibtn.style.setProperty('--window', clamp01(f.remaining / Math.max(.001, f.window)).toFixed(2));
     if (key === this.lastInteract) return;
     this.lastInteract = key;
     this.ibtn.classList.toggle('on', !!label);
+    this.ibtn.classList.toggle('finishing', !!recipient);
     if (label) { this.ibtnLabel.textContent = label; this.ibtnIcon.innerHTML = icon(ic, 20); }
+    if (recipient) {
+      const who = el('span','recipient');
+      who.textContent = recipient.name;
+      this.ibtnLabel.appendChild(who);
+    }
   }
   /** A skill's name, shown for a moment over the health bar: the first-use hint that replaces button labels. */
   caption(text: string, kind = '') {
@@ -787,6 +814,8 @@ export class Hud {
       `<svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="47"/><circle class="val" cx="50" cy="50" r="47" pathLength="100"/></svg>` +
       (primary ? `<svg class="oda" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="48" pathLength="100"/><circle class="val" cx="50" cy="50" r="48" pathLength="100"/></svg>` : '') +
       `<b class="cdt"></b><b class="cnt"></b><span class="en">${icon('bolt', 9, 2.8)}</span><span class="cap"></span><em class="key">${sp.key}</em><span class="tipn"></span><span class="fanp"></span>`);
+    const lesson = id === 'attack' ? 'HOLD' : id === 'dodge' ? 'ROLL' : id === 'kit' ? 'KIT' : '';
+    if (lesson) b.appendChild(el('span','lesson',lesson));
     b.dataset.act = id;
     const a: ActBtn = {
       id, root: b, ico: b.querySelector('.ico')!, cd: b.querySelector('.cd')!, cdt: b.querySelector('.cdt')!, cnt: b.querySelector('.cnt')!, ring: b.querySelector('.ring .val')!,
@@ -1234,6 +1263,10 @@ export class Hud {
    * null (or never call it) and none of it shows.
    */
   setTargetState(s: TargetState | null) {
+    this.reticleState = s;
+    if (!this.pinned) this.paintTargetState(s);
+  }
+  private paintTargetState(s: TargetState | null) {
     const sig = s ? Math.round(clamp01(s.stagger) * 100) + (s.broken ? 'B' : '') + s.effects.join(',') : '';
     if (sig === this.tStateSig) return;
     this.tStateSig = sig; this.tBroken = !!s && s.broken;
@@ -1333,7 +1366,7 @@ export class Hud {
    * a chip for its state (a glyph and a word; a clock or pips when it counts), then the answer in a few words.
    */
   private drawMech() {
-    const g = this.game, t = g.combat.target, boss = this.bossOn ? g.bossMob : null;
+    const g = this.game, t = this.pinned ?? g.combat.target, boss = this.bossOn ? g.bossMob : null;
     const m = boss ?? (t && t.alive && t.cls !== 'boss' && this.tframe.classList.contains('on') ? t : null);
     const r = m && 'mech' in m ? readMech(g, m as Mob) : null;
     this.drawPoint(r?.at ?? null);
@@ -1344,7 +1377,8 @@ export class Hud {
       let html = '';
       if (r) {
         if (r.word) {
-          html += `<span class="mc ${r.kind}${r.shake ? ' shake' : ''}">${icon(r.ic, 11, 2.4)}<b>${r.word}</b>`;
+          // A neutral mechanic can still carry a word. Keep its 'note' kind separate from HUD notice classes.
+          html += `<span class="mc${r.shake ? ' shake' : ''}" data-kind="${r.kind}">${icon(r.ic, 11, 2.4)}<b>${r.word}</b>`;
           if (r.secs !== undefined) html += '<q></q>';
           if (r.frac !== undefined) html += '<i><u></u></i>';
           if (r.pips !== undefined) html += `<em>${'<s class="on"></s>'.repeat(r.pips)}${'<s></s>'.repeat(Math.max(0, 3 - r.pips))}</em>`;
@@ -1378,7 +1412,12 @@ export class Hud {
       else { const l = Math.hypot(_v.x, _v.y) || 1; sx = w / 2 + (_v.x / l) * w; sy = h * 0.4 - (_v.y / l) * h; if (Math.abs(_v.x) < 0.5) sx = w / 2 + (_v.x >= 0 ? 1 : -1) * w; }
       on = behind || sx < 8 || sx > w - 8 || sy < this.safe.t + 8 || sy > h - 8;
       if (on) {
-        const { x0, x1, y0, y1 } = this.freeBand(), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        const { x0, x1, y0: top, y1: bottom } = this.freeBand();
+        // Recenter sits above the portrait skills. A radial marker needs its full arrow length above that button.
+        const y1 = this.layout.form === 'portrait'
+          ? Math.min(bottom, h - this.safe.b - (this.layout.slots.focus.y ?? 0) * this.kActs - 44 * Math.max(1, this.kActs) - 28)
+          : bottom;
+        const y0 = Math.min(top, y1 - 1), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         const dx = sx - cx, dy = sy - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1);
         sx = cx + dx * k; sy = cy + dy * k;
         if (sy > y1 - 1) sx = dx >= 0 ? x1 : x0;
@@ -1404,7 +1443,53 @@ export class Hud {
     }
     if (this.tSub.textContent !== info.sub) this.tSub.textContent = info.sub;
     const q = Math.round(info.frac * 200);
-    if (q !== this.tLast) { this.tLast = q; const s = `scaleX(${clamp01(info.frac)})`; this.tFill.style.transform = s; this.tLag.style.transform = s; }
+    if (q !== this.tLast) {
+      this.tLast = q;
+      const s = `scaleX(${clamp01(info.frac)})`; this.tFill.style.transform = s; this.tLag.style.transform = s;
+      this.tName.dataset.hp = Math.max(1, Math.ceil(info.frac*100)) + '%';
+    }
+  }
+  private get drop() { return (this.game as Game & { living?: Living }).living?.events; }
+  /** Hold the encounter's vital signs in one place. The combat system
+   * still owns the reticle and every action, including target cycling. */
+  pinEncounter(): Mob | null {
+    const g = this.game, f = g.mobs.finishers, old = this.pinned;
+    const brood = this.brood = broodFrame(g, this.brood);
+    const opening = f?.offer ?? f?.target;
+    const pin = this.pinned = brood ?? (opening?.alive && !opening.isBoss && !g.bossMob ? opening : null);
+    if (pin) this.paintTargetState({stagger:pin.staggerFrac, broken:pin.broken, effects:pin.effects()});
+    else if (old) this.paintTargetState(this.reticleState);
+    this.tframe.toggleAttribute('data-brood', !!brood);
+    const outcome = f?.outcome;
+    const message = outcome && !f?.offer ? finishResult(outcome.kind, outcome.mob.name) : '';
+    if (this.result.textContent !== message) {
+      this.result.textContent = message;
+      this.result.classList.toggle('expired', outcome?.kind === 'expired');
+    }
+    const drop = this.drop?.focusGuard;
+    const fighting = !!brood?.aggro && (brood.pos.distanceToSquared(g.player.pos)<8**2 || this.showsAim(brood.center(_v)));
+    this.localThreat = !!(fighting || opening || drop);
+    this.hud.classList.toggle('in-brood', fighting);
+    this.hud.classList.toggle('at-drop', !!drop);
+    return pin;
+  }
+  /** A single bar for the selected add, compact marks for its siblings.
+   * Supply guards use the same gold star as the live drop card. */
+  encounterPlate(m: Mob, pos: THREE.Vector3) {
+    if (m === this.pinned) return true;
+    const focus = this.game.combat.target === m, zone = this.drop;
+    const larva = this.brood && m.summoner === this.brood;
+    const guard = zone?.focusGuard && zone.ev?.guards.includes(m);
+    if (!larva && !guard && !(this.pinned && focus)) return false;
+    const last = guard && zone.guardsLeft() === 1;
+    const title = larva ? (focus ? 'Larva' : '') : guard ? (last ? 'Last guard' : 'Guard') : m.name;
+    const glyph = larva ? 'shield' : guard ? 'star' : 'target';
+    this.plate('m'+m.id, pos, {
+      name: icon(glyph, 12, 2.4) + title,
+      cls: 'detail ' + (larva ? 'larva' : guard ? 'guard' : 'picked') + (last ? ' last' : ''),
+      hp: focus || m.hp < m.maxHp ? m.hpFrac : undefined, body: true, focus,
+    });
+    return true;
   }
   private buffT = 0; private buffList: Array<{ icon: string; t?: number; bad?: boolean }> = [];
   /** The buff row: every timed effect and standing condition acting on the player right now. */
@@ -1491,12 +1576,12 @@ export class Hud {
       const d = goal ? Math.hypot(goal.x-pos0.x, goal.z-pos0.z) : dist;
       // Courier range is a moving lead, so a person chasing it gets
       // the action instead of a number that never counts down.
-      const caption = key === 'courier' ? 'Follow crate 412' :
+      const caption = key === 'courier' ? 'Crate 412' :
         info.name + ' <small class="plate-distance">' + Math.round(d) + ' m</small>';
       info = { ...info, title: undefined, mark: info.mark || 'y', name: caption };
     }
     // one place per fact: the target's name, level, health and stagger are in the target frame while that is up
-    if (info.focus && this.tfShown) return;
+    if (info.focus && this.tfShown && !info.body) return;
     // a robot that is neither the target nor an elite: a bar when it is hurt or hunting, else nothing
     const thin = info.focus === false && (info.cls ?? 'normal') === 'normal';
     if (thin && info.hp === undefined) return;
@@ -1514,7 +1599,7 @@ export class Hud {
     if (sig !== p.sig) {
       p.sig = sig; p.thin = thin;
       p.marked = info.cls === 'npc' && (info.mark === 'y' || info.mark === 't');
-      p.canShift = p.marked || badge;
+      p.canShift = p.marked || badge || !!info.body;
       p.root.className = 'plate ' + (info.cls ?? '') + (thin ? ' thin' : '') + (info.focus ? ' focus' : '') + (lead ? ' lead' : '');
       let html = '';
       if (thin) html = `<div class="pb"><i></i></div>`;
@@ -1540,10 +1625,10 @@ export class Hud {
       ? clamp((this.layout.form === 'desktop' ? 16 : 12) / s.d, info.mark ? .88 : .73, this.layout.form === 'desktop' ? 1.15 : 1.04)
       : clamp(9 / s.d, 0.55, 1.1)) * (info.scale ?? 1);
     p.op = actorFade * (s.d > 42 ? clamp01(1 - (s.d - 42) / 12) : 1);
-    if (badge && !thin) p.sc = Math.max(p.sc, this.layout.form === 'desktop' ? 1 : .9);
+    if (badge && !thin || info.body) p.sc = Math.max(p.sc, this.layout.form === 'desktop' ? 1 : .9);
     if (this.nearNpc && !lead && info.cls === 'npc' && s.d>9) p.op *= .6;
     // who keeps its place when two meet: the target, an elite, someone with a job for you, the nearer one
-    p.pri = (info.focus ? 500 : lead ? 480 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : 200) - Math.min(99, s.d);
+    p.pri = (info.focus ? 500 : lead ? 480 : info.body ? 460 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : 200) - Math.min(99, s.d);
     if (lead) {
       // 'pos' is 34 cm above the animated head. Reserve the conversation
       // partner down to their feet, even for a camera high over the square.
@@ -1570,7 +1655,15 @@ export class Hud {
       const body = speaker.speaker;
       if (speaker.shown && body) B.push(body.x,body.y,body.w,body.h);
     }
+    const courier = this.nearNpc === 'courier';
+    this.hud.classList.toggle('chasing', courier);
+    // A tracked journey resumes immediately when a local encounter ends.
+    // Leave any existing course or dungeon suppression untouched.
+    const mark = this.guideMark ??= this.hud.querySelector<HTMLElement>('.gmark');
+    const yieldRoute = mark && !mark.hidden && (this.localThreat || courier && speaker?.shown);
+    if (yieldRoute) mark.hidden = true;
     this.drawWaypoint?.(B);
+    if (yieldRoute) mark.hidden = false;
     for (const p of L) if (p !== speaker) this.placePlate(p);
   }
   private placePlate(p: Plate) {

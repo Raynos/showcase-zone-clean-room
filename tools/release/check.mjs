@@ -78,7 +78,7 @@ try {
 
 // ---- 3. serve like Pages and load every tier ----------------------------------------------------
 // --redirect-index: showcase.wildshard.io answers index.html with a 307, and the returning-visit check below needs it
-server = spawn(process.execPath, [join(ROOT, 'tools', 'release', 'serve.mjs'), '--dir', OUT, '--port', String(PORT), '--base', BASE, '--redirect-index'], { stdio: ['ignore', 'pipe', 'pipe'] });
+server = spawn(process.execPath, [join(ROOT, 'tools', 'release', 'serve.mjs'), '--dir', OUT, '--port', String(PORT), '--base', BASE, '--host', '127.0.0.1', '--redirect-index'], { stdio: ['ignore', 'pipe', 'pipe'] });
 const notFound = [];
 let serverUp = false;
 server.stdout.on('data', (d) => { for (const l of String(d).split('\n')) { if (l.startsWith('serving')) serverUp = true; if (l.startsWith('404 ')) notFound.push(l.slice(4)); } });
@@ -147,6 +147,25 @@ try {
   const q = TIERS.includes('medium') ? 'medium' : TIERS[0];
   const b = await boot(q);
   if (b.up) {
+    // A drawn world does not prove every enemy loaded. Exercise the shipped
+    // factory, including both deferred bosses, without spawning a live fight.
+    const rigs = ev(`(async () => {
+      const failures = [];
+      await game.lateAssets();
+      for (const kind of ['mite','pallet','drone','welder','riveter','sentry','foreman','warden','titan']) {
+        let rig;
+        try {
+          rig = game.makeRobot(kind, {variant:'normal'});
+          let skinned = false;
+          rig.root.traverse(o => { if (o.isSkinnedMesh && o.geometry?.attributes?.position?.count && o.skeleton?.bones?.length) skinned = true; });
+          if (!skinned || !rig.sockets.core || !rig.sockets.head || !(rig.height>0 && rig.radius>0)) failures.push(kind);
+        } catch (e) { failures.push(kind+' '+e.message); }
+        finally { rig?.dispose(); }
+      }
+      return JSON.stringify(failures);
+    })()`);
+    check('all nine robot families have painted rigs and attachment points', Array.isArray(rigs) && rigs.length === 0,
+      !Array.isArray(rigs) ? 'invalid result' : rigs.join(', ') || '9/9');
     for (const [name, hook] of [['vault', 'enterVault'], ['arena', 'enterArena']]) {
       ab(['console', '--clear']); ab(['errors', '--clear']);
       ev(`game.hooks.${hook}(); 1`);

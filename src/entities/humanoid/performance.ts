@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Pose } from './anim';
 import { basisYZ } from './ik';
-import type { HumanPose, Lead } from './types';
+import type { RecitalPose } from './recital';
+import type { Lead } from './types';
 
 // Shoulder line, supporting hip and resting feet. Hands are in chest space,
 // feet are in body space. The same stance carries through a listening pause.
@@ -45,8 +46,14 @@ export function bearing(P: Pose, lead: Lead, time: number) {
   // wrists alive in the pause before an answer.
   const breath = .007*Math.sin(time*1.8);
   switch (lead) {
-    case 'odell': wrist(P,L,1,.215,-.232+breath,.147, .1,.9,.4, -.77,-.45,.2); break;
-    case 'ines': wrist(P,R,1,-.15,-.167,.199, -.42,.84,.1, .89,.38,.13); break;
+    case 'odell':
+      P.chestQ.multiply(q.setFromEuler(euler.set(0,0,-.127)));
+      wrist(P,L,1,.181,-.026+breath,.238, .1,.94,.25, -.84,.24,.39); break;
+    case 'ines':
+      P.hipsPos.z -= .04;
+      P.chestQ.multiply(q.setFromEuler(euler.set(-.063,0,0)));
+      wrist(P,L,1,.31,-.167,.155, .1,.95,.2, -.25,-.38,.82);
+      wrist(P,R,1,-.162,-.096+breath,.224, -.42,.84,.1, .89,.38,.13); break;
     case 'brask':
       wrist(P,L,1,.3,-.217,-.075, .13,.21,1, -.64,-.74,.09);
       wrist(P,R,1,-.3,-.217,-.075, -.13,.21,1, .64,-.74,.09); break;
@@ -56,8 +63,11 @@ export function bearing(P: Pose, lead: Lead, time: number) {
       wrist(P,R,1,-.264,-.214,.19, -.4,.84,.21, .77,-.4,.39); break;
     case 'wren': wrist(P,L,1,.193,-.269,.087, .24,.55,.84, -.44,-.72,.6); break;
     case 'tally':
-      wrist(P,L,1,.113,-.215+breath,.212, 1,.4,.31, -.55,.21,.86);
-      wrist(P,R,1,-.062,-.156+breath,.208, -.25,.85,.05, .9,.2,.36); break;
+      P.spineQ.multiply(q.setFromEuler(euler.set(.068,0,0)));
+      P.headQ.multiply(q.setFromEuler(euler.set(-.135,0,0)));
+      wrist(P,L,1,.113,-.176+breath,.244, 1,.4,.31, -.55,.21,.86);
+      wrist(P,R,1,-.062,-.105+breath,.243, -.25,.85,.05, .9,.2,.36);
+      P.elbow[L].x = .36; P.elbow[R].x = -.54; break;
     case 'marlo': wrist(P,L,1,.264,-.053+breath,.206, .3,1,.06, -.6,.61,.5); break;
     case 'ilse': wrist(P,R,1,-.216,.009+breath,.165, -.12,.87,.36, .62,.65,.4); break;
   }
@@ -71,9 +81,46 @@ function wrist(P: Pose, s: number, k: number, x: number, y: number, z: number,
   P.elbow[s].lerp(p.set(s === L ? .8 : -.8,-.86,-.42),k);
 }
 
+/** In a live conversation the final mark carries into the choice. These
+ * offsets ride the chest, so the same hands work from either approach. */
+function converse(P: Pose, lead: Lead, cue: NonNullable<RecitalPose['recital']>) {
+  const { lift, reach, pressure, turnPalm } = cue;
+  switch (lead) {
+    case 'odell':
+      P.chestQ.multiply(q.setFromEuler(euler.set(.047*reach,-.16*reach,.04*pressure)));
+      P.headQ.multiply(q.setFromEuler(euler.set(-.04*lift,0,-.098*pressure)));
+      // Hold the other elbow down as the weight goes into the order.
+      wrist(P,R,Math.min(1,1.58*lift),-.156-.082*reach,.088+.122*lift-.05*reach,.275+.154*reach,
+        -.35,.89,-.26, .91-.76*reach,.38,.33+.63*reach);
+      // "Wait." Stop the hand edge-on, then turn the palm out.
+      wrist(P,R,turnPalm,-.224,.182,.36, .91,-.3,.07, .18,.96,.14);
+      break;
+    case 'ines':
+      P.chestQ.multiply(q.setFromEuler(euler.set(-.038*reach,-.025*reach,-.04*pressure)));
+      P.headQ.multiply(q.setFromEuler(euler.set(-.035*reach,0,.086*pressure)));
+      wrist(P,R,lift,-.131,.157,.31, .35,.32,-.85, .21,.89,.39);
+      wrist(P,L,lift,.079+.11*reach,.157+.044*reach,.305+.02*reach,
+        -.35,.32,-.85, -.2,.89,.39);
+      break;
+    case 'tally':
+      P.headQ.multiply(q.setFromEuler(euler.set(-.018,0,.11*reach-.07*pressure)));
+      wrist(P,L,lift,.097,.112,.335, .84,.05,.69, -.68,.1,.77);
+      wrist(P,R,lift,-.018+.055*reach,.347-.099*pressure,.313-.01*reach,
+        -.46,.045,.86, .60,-.72,.36);
+      // Raise the counting elbow before the finger descends, so the
+      // wrist can stay in line with the forearm. "Zero" opens both hands.
+      P.elbow[L].x = .36;
+      P.elbow[R].lerp(p.set(-.78,-.18,-.21),lift);
+      wrist(P,L,turnPalm,.157,.122,.342, .88,.07,.52, -.32,.23,.89);
+      wrist(P,R,turnPalm,-.159,.138,.327, -.86,.14,.52, .32,.24,.89);
+      break;
+  }
+}
+
 /** Motions cross the loop boundary continuously. The listener stays in
  * their own stance while the dialogue system eases the hands down. */
-export function delivery(P: Pose, lead: Lead, hp: HumanPose, k: number) {
+export function delivery(P: Pose, lead: Lead, hp: RecitalPose, k: number) {
+  if (hp.recital) return converse(P,lead,hp.recital);
   const c = tau*hp.actionT, a = beat(c), b = beat(c*2-.6);
   const stroke = a*a, lift = k*stroke;
   const style = BEARING[lead];
@@ -109,16 +156,21 @@ export function delivery(P: Pose, lead: Lead, hp: HumanPose, k: number) {
   }
 }
 
-export function fingerCurl(lead: Lead, side: number, t: number) {
+export function fingerCurl(lead: Lead, side: number, t: number, cue?: RecitalPose['recital']) {
   const left = side === L;
   switch (lead) {
-    case 'odell': return left ? .58 : .33-.22*beat(t*tau);
-    case 'ines': return .17;
+    case 'odell':
+      if (left) return .58;
+      return cue ? .25 + .53*cue.pressure - .17*cue.turnPalm : .33-.22*beat(t*tau);
+    case 'ines': return cue ? .26 + .48*cue.pressure : .17;
     case 'brask': return left ? .62 : .76;
     case 'pim': return left ? .51 : .65;
     case 'voss': return left ? .25 : .93;
     case 'wren': return left ? .092 : .36;
-    case 'tally': return left ? .19 : .74;
+    case 'tally': {
+      const curl = left ? .19 : .74;
+      return cue ? curl + (.1-curl)*cue.turnPalm : curl;
+    }
     case 'marlo': return left ? .86 : .44+.46*beat(t*tau);
     case 'ilse': return left ? .33 : .68;
   }

@@ -2,7 +2,7 @@ import { inputCode } from '../../core/input';
 import { MAIN_QUESTS, NPC_NAMES, QUEST_BY_ID, type QuestDef } from '../../data/quests';
 import { icon } from '../icons';
 import { pin } from '../../systems/navigation';
-import { storyHandoff, type Handoff } from '../../systems/shift-handoff';
+import { RIVET_CAMP_LEVEL, rivetTally, storyHandoff, type Handoff } from '../../systems/shift-handoff';
 import { canTest, LOAD_TEST, loadTestXp, workshops } from '../../systems/load-test';
 import { workshop } from './load-test';
 import { speech } from '../speech';
@@ -93,8 +93,17 @@ export const talkPanel: PanelSpec = {
     };
     const last = () => i >= script.length - 1;
     const say = (lines: string[], whole = false) => { script = lines.flatMap((l) => beats(l)); i = 0; shown = whole || still() ? text().length : 0; };
-    const choice = (label: string, act: string, v = '', cls = '', mark = '', sub = '') =>
-      `<div class="pn-ch ${cls}" data-a="${act}" data-v="${v}">${mark ? `<i class="m">${mark}</i>` : ''}<span>${label}${sub ? `<em>${sub}</em>` : ''}</span><kbd></kbd></div>`;
+    const choice = (label: string, act: string, v = '', cls = '', mark = '', sub = '') => {
+      if (mode.k === 'root' && v === 'q_row' && act !== 'low') {
+        const { count, target } = rivetTally(g);
+        sub = `${count}/${target} Riveters · ${count === target ? 'Road clear' : 'Lv ' + RIVET_CAMP_LEVEL + ' camps'}`;
+        // A punched brass strip. The readable count above is also the screen reader label.
+        const studs = Array.from({ length: target }, (_, i) =>
+          `<circle cx="${4 + i * 8}" cy="5" r="2.6" fill="${i < count ? '#ffcf79' : '#111b23'}" stroke="${i < count ? '#ffe7b3' : '#82939b'}"/>`);
+        sub += `<svg aria-hidden="true" style="display:block;margin-top:3px" width="${target * 8}" height="10">${studs.join('')}</svg>`;
+      }
+      return `<div class="pn-ch ${cls}" data-a="${act}" data-v="${v}">${mark ? `<i class="m">${mark}</i>` : ''}<span>${label}${sub ? `<em>${sub}</em>` : ''}</span><kbd></kbd></div>`;
+    };
 
     const render = () => {
       let c = '', card = '';
@@ -106,17 +115,21 @@ export const talkPanel: PanelSpec = {
           c += choice('Test the span', 'workshop', '', 'svc', icon('hammer', 17), 'Ines’s working model' + (xp ? ' · +' + xp + ' XP' : ''));
         }
         const { route, local } = handoff ?? {};
-        if (route) c += choice(route.label, 'route', '', 'svc', icon('map', 16), route.detail);
+        const directions = route ? choice(route.label, 'route', route.to === 'q_row' ? 'q_row' : '', 'svc', icon('map', 16), route.detail) : '';
+        const leadWithRoad = local?.id === 'q_row' && (qs.status(local.id) === 'ready' || g.state.d.level >= RIVET_CAMP_LEVEL - 1);
+        if (!leadWithRoad) c += directions;
         if (local) {
-          const ready = qs.status(local.id) === 'ready';
-          c += choice(local.name, ready ? 'turnin' : 'offer', local.id, ready ? 'ready' : 'offer', ready ? '?' : '!',
+          const state = qs.status(local.id), ready = state === 'ready';
+          if (state === 'active') c += choice('Track ' + local.name, 'track', local.id, 'svc', icon('map', 16));
+          else c += choice(local.name, ready ? 'turnin' : 'offer', local.id, ready ? 'ready' : 'offer', ready ? '?' : '!',
             ready ? 'Ready to hand in' : handoff?.detail ?? local.objectives[0].text + ' · level ' + local.level);
         }
+        if (leadWithRoad) c += directions;
         for (const main of [true, false]) {
           for (const q of f.ready) if (q !== local && MAIN_QUESTS.includes(q.id) === main) c += choice(q.name, 'turnin', q.id, 'ready', '?', main ? 'Last Shift · Hand in' : 'Ready to hand in');
           for (const q of f.offer) if (q !== local && MAIN_QUESTS.includes(q.id) === main) c += choice(q.name, 'offer', q.id, 'offer', '!', `${main ? 'Last Shift' : 'New job'} · level ${q.level}`);
         }
-        for (const q of f.active) if (route?.to !== q.id) c += choice(q.name, 'mid', q.id, 'act', '…', 'In progress');
+        for (const q of f.active) if (q !== local && route?.to !== q.id) c += choice(q.name, 'mid', q.id, 'act', '…', 'In progress');
         if (replay) c += choice('Test the span again', 'workshop', '', 'svc', icon('hammer', 17), 'Replay · no reward');
         for (const q of f.low) c += choice(q.name, 'low', q.id, 'low off', '!', `Needs level ${q.level}`);
         if (npc === 'weapons') c += choice('Browse weapons', 'shop', '', 'svc', icon('sword', 16));
@@ -221,6 +234,11 @@ export const talkPanel: PanelSpec = {
         if (a === 'bye') host.close(true);
         else if (a === 'workshop' && mode.k === 'root' && bench && canTest(g.state)) {
           host.open('talk', { npc, workshop: true }, true);
+        }
+        else if (a === 'track' && mode.k === 'root' && q && handoff?.local === q && qs.status(q.id) === 'active') {
+          qs.track(q.id);
+          pin(g, null);
+          host.close(true);
         }
         else if (a === 'route' && mode.k === 'root' && handoff?.route) {
           const { to } = handoff.route;

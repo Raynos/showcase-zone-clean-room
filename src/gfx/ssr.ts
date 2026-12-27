@@ -185,6 +185,8 @@ export class SceneCopy {
     this.scene.add(mesh);
   }
 
+  prepare(gl: THREE.WebGLRenderer) { gl.compile(this.scene, this.cam); }
+
   private waterInView(): boolean {
     for (const o of this.water.children) {
       const m = o as THREE.Mesh;

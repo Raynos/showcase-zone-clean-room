@@ -33,7 +33,8 @@ import type { Fam, Tell } from './sfx-robots';
 import type { ImpM, ImpW } from './sfx-hero';
 import { BANDS, LAKE, TOWN, bandAt, inTown } from '../../world/layout';
 import { ITEMS } from '../../data/items';
-import { MechSound, WINDUP } from './director-mech';
+import { clockPowered } from '../../data/economy';
+import { attackCue, MechSound, warningSeconds } from './director-mech';
 import { ContentSound } from './director-content';
 
 type V3 = { x: number; y: number; z: number };
@@ -389,7 +390,11 @@ export class AudioDirector {
       if (!m.rig) continue;
       const d = dist(m.pos, L);
       let s = this.mobs.get(m);
-      if (!s) { s = { st: m.state, aggro: m.aggro, hp: m.hp, guard: false, alive: m.alive, idleT: R(1, 6), mendT: 0, hurtT: 0, stepD: 0, px: m.pos.x, pz: m.pos.z }; this.mobs.set(m, s); continue; }
+      if (!s) {
+        s = { st: '', aggro: m.aggro, hp: m.hp, guard: false, alive: m.alive, idleT: R(1, 6), mendT: 0, hurtT: 0, stepD: 0, px: m.pos.x, pz: m.pos.z };
+        this.mobs.set(m, s);
+        if (m.state!=='windup') { s.st=m.state; continue; }
+      }
       if (d > 80 && m.kind !== 'titan') { s.st = m.state; s.aggro = m.aggro; s.hp = m.hp; s.alive = m.alive; s.px = m.pos.x; s.pz = m.pos.z; continue; }
       const fam = FAM_OF[m.kind] ?? 'pallet';
       const elite = m.cls === 'elite';
@@ -403,9 +408,9 @@ export class AudioDirector {
       if (m.state !== s.st) {
         if (m.state === 'windup' && m.atk) {
           const type = String(m.atk.type);
-          const len = typeof m.windupOf === 'function' ? m.windupOf(m.atk) : m.atk.windup ?? 0.8;
+          const len = warningSeconds(g,m);
           // a mechanic's own attack has its own tell (director-mech.ts); elite and boss tells duck the music a little
-          if (TELL_OK.has(type) && !WINDUP[String(m.atk.id)]) e.play(('tell_' + type as `tell_${Tell}`), { pos, len, pitch: m.isBoss ? 0.7 : pitch, vol: m.isBoss || elite ? 1.15 : 1 });
+          if (TELL_OK.has(type) && !attackCue(m)) e.play(('tell_' + type as `tell_${Tell}`), { pos, len, pitch: m.isBoss ? 0.7 : pitch, vol: m.isBoss || elite ? 1.15 : 1 });
           if ((m.isBoss || elite) && d < 60) e.duckHit(0.25, Math.min(2, len + 0.2));
         } else if (m.state === 'broken') { e.play(('rv_' + fam + '_broken') as SfxName, o); }
       }
@@ -594,13 +599,15 @@ export class AudioDirector {
     const P = (x: number, y: number, z: number) => ({ x, y, z });
     e.loopAt('fountain', 'fountain', out ? 1 : 0, P(TOWN.plazaX, 0.8, TOWN.plazaZ), { r: 26 });
     e.loopAt('market', 'market', out && !night ? 1 : out ? 0.35 : 0, P(-39, 1.5, -31), { r: 34 });
-    e.loopAt('clock', 'clock', out ? 0.8 : 0, P(-72.5, 13, 0), { r: 22 });
+    const running = clockPowered(g.state);
+    e.loopAt('clock', 'clock', out && running ? 0.8 : 0, P(-72.5, 13, 0), { r: 22 });
     const ld = Math.hypot(pl.x - LAKE.x, pl.z - LAKE.z);
     const lk = ld > 1e-3 ? Math.min(1, LAKE.r / ld) : 0;
     e.loopAt('lake', 'lake', out ? 1 : 0, P(LAKE.x + (pl.x - LAKE.x) * lk, LAKE.level, LAKE.z + (pl.z - LAKE.z) * lk), { r: 45 });
-    // the clock strikes the hour in town
+    // Resting, a cut or a fast journey must not play a backlog of bells.
     const hr = Math.floor(env?.hour ?? 0);
-    if (this.hour >= 0 && hr !== this.hour && out && Math.hypot(pl.x + 72.5, pl.z) < 140) {
+    if (running && out && env?.forcedHour == null && !g.cameraRig?.cine &&
+        this.hour >= 0 && hr === (this.hour + 1) % 24 && Math.hypot(pl.x + 72.5, pl.z) < 140) {
       e.play('clock_chime', { pos: P(-72.5, 15, 0) });
       const n = ((hr + 11) % 12) + 1;
       for (let i = 0; i < Math.min(4, n); i++) e.play('clock_strike', { pos: P(-72.5, 15, 0), delay: 3.2 + i * 1.6 });

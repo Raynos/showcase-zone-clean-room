@@ -6,7 +6,7 @@ import { OUTPOSTS } from '../src/data/outposts';
 import { BASE_KEY, V2_KEY, freshSave, State } from '../src/systems/state';
 import { Quests } from '../src/systems/quests';
 import { LOAD_TEST, loadTestXp, workshops } from '../src/systems/load-test';
-import { storyHandoff } from '../src/systems/shift-handoff';
+import { rivetTally, storyHandoff } from '../src/systems/shift-handoff';
 import { navigation, pin } from '../src/systems/navigation';
 import { talkPanel } from '../src/ui/panels/dialog';
 import type { Game } from '../src/game';
@@ -158,6 +158,80 @@ test('a dialogue waypoint is opt-in, resolves to the field NPC, then tracks the 
     if (original) Object.defineProperty(globalThis, 'window', original);
     else Reflect.deleteProperty(globalThis, 'window');
   }
+});
+
+test('Brask offers earned pay, unfinished field work or the next Cinder Gate job alongside the patrol', () => {
+  const d = character(8, 11);
+  const first = storyHandoff(game(d), 'quest3')!;
+  assert.equal(first.local?.id, 'q_row');
+  assert.equal(first.route?.detail, 'Hot Delivery · Cinder Gate');
+  d.quests.b4_hot = { state: 'done', prog: [1] };
+  assert.equal(storyHandoff(game(d), 'quest3')?.route?.detail, 'Cold Line · Cinder Gate');
+  d.quests.b4_cold = { state: 'active', prog: [0] };
+  assert.equal(storyHandoff(game(d), 'quest3')?.route?.to, 'b4_cold');
+  const paid = storyHandoff(game(d, [{ text: 'Scrap ten', n: 10, prog: 10, paid: false }]), 'quest3')!;
+  assert.equal(paid.route?.label, 'Mark Cinder Gate board');
+  assert.equal(paid.local?.id, 'q_row');
+  d.level = 12;
+  d.quests.b4_cold = { state: 'done', prog: [1] };
+  assert.equal(storyHandoff(game(d), 'quest3')?.route?.detail, 'End of Shift · Cinder Gate');
+});
+
+test('Rivet Row shows the same tally before acceptance, after reload and at Brask’s hand-in', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { addEventListener: noop, removeEventListener: noop } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const d = character(8, 11);
+  Object.assign(d, { field: { jobs: { prog: { '5:kind': 8 }, paid: {} } } });
+  const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
+  let g = game(d);
+  const visit = () => {
+    const view = talkPanel.make({ game: g, body, close: noop } as any, { npc: 'quest3' });
+    view.render();
+    assert.equal(body.innerHTML.match(/data-v="q_row"/g)?.length, 1);
+    return view;
+  };
+  const old = { x: 45, z: 6, label: 'My pin' };
+  pin(g, old);
+  const first = visit();
+  assert.equal(navigation(g).pin, old);
+  assert.match(body.innerHTML, /Hot Delivery · Cinder Gate.*8\/14 Riveters/);
+  assert.equal(g.quests.status('q_row'), 'available');
+  first.act!('route', '');
+  first.dispose?.();
+  assert.equal(navigation(g).pin?.x, OUTPOSTS[3].x + 1);
+  assert.ok(g.quests.accept('q_row'));
+  assert.equal(rivetTally(g).count, 8);
+  g.state.d.level = 12;
+  g = game(g.state.d);
+  g.quests.track(null);
+  pin(g, old);
+  const active = visit();
+  assert.match(body.innerHTML, /Track Rivet Row.*8\/14 Riveters.*Hot Delivery/);
+  active.act!('track', 'q_row');
+  active.dispose?.();
+  assert.equal(g.quests.tracked, 'q_row');
+  assert.equal(navigation(g).pin, null);
+  for (let i = 0; i < 6; i++) g.state.events.emit('kill', { kind: 'riveter', variant: 'normal', level: 13, name: 'Riveter' });
+  assert.equal(g.quests.status('q_row'), 'ready');
+  const ready = visit();
+  assert.match(body.innerHTML, /data-a="turnin" data-v="q_row".*14\/14 Riveters · Road clear/);
+  ready.dispose?.();
+  assert.ok(g.quests.turnIn('q_row'));
+  assert.match(storyHandoff(g, 'quest3')!.line, /First wagon through/);
+  assert.equal(storyHandoff(g, 'quest3')!.local, undefined);
+  g.state.d.level = 13;
+  assert.match(storyHandoff(g, 'quest3')!.line, /west gate/);
+  assert.equal(g.quests.status('q_reliable'), 'available');
+
+  // An unpaid patrol must never displace the next story beat.
+  g = game(character(8, 13));
+  const skipped = visit();
+  assert.match(body.innerHTML, /data-a="offer" data-v="q_reliable".*data-a="offer" data-v="q_row"/);
+  skipped.dispose?.();
 });
 
 test('Dock Work recognises the board’s ten Jacks and still needs one explicit hand-in', () => {

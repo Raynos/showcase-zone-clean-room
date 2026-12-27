@@ -1,3 +1,4 @@
+import { caskRowan, apronVine } from './trees';
 import type { Chunks } from './chunks';
 import { Rng } from '../core/util';
 import { T } from '../gfx/textures';
@@ -231,6 +232,7 @@ function serviceStrips(chunks: Chunks) {
 
 export function dressGuildStreet(chunks: Chunks) {
   dialArch(chunks);
+  yardCanopy(chunks);
   serviceStrips(chunks);
   for (const [x,z] of [[-54.6,-4.75],[-54.6,4.75],[-67.2,-4.75],[-67.2,4.75],[-87.3,4.75],[-78,-4.75]]) flowerBowl(chunks,x,z);
   for (const side of [-1,1]) {
@@ -249,4 +251,29 @@ export function dressGuildStreet(chunks: Chunks) {
     // Clock arch buttresses, clear of the name and the clock hands.
     hangingGarden(chunks, -68.9, side * 4.98, 7.15, Math.PI / 2, 1.72, 750 + side);
   }
+}
+
+/** Reclaimed freight cask at Pim's and the return wall of the armoury.
+ * Both sit on the square side of the portals, clear of the central route. */
+function yardCanopy(chunks: Chunks) {
+  const x = -41.3, z = 14.6;
+  const pot = chunks.solid(x,z);
+  pot.at(x,1.1,z,0,()=>{
+    pot.cyl(.34,.345,.055,10,{at:[0,-.015,0],layer:T.METAL,color:0x335557,col:false});
+    pot.cyl(.31,.31,.02,10,{at:[0,.017,0],layer:T.DIRT,color:0x695336,col:false});
+    pot.cyl(.36,.364,.025,10,{at:[0,-.088,0],layer:T.BRASS,color:0xe49145,col:false});
+  });
+  const bough = chunks.leaf(x,z);
+  bough.at(x,1.11,z,0,()=>caskRowan(bough));
+  const ax = -42.62, az = -8.92;
+  const brackets = chunks.solid(ax,az);
+  brackets.at(ax,3.42,az,0,()=>{
+    for (const s of [-1,1]) {
+      brackets.box(.83,.08,.08,{at:[-.19,-.137,s*1.22],layer:T.METAL,color:0x493d31,col:'none'});
+      brackets.box(.09,.37,.10,{at:[-.374,-.235,s*1.22],layer:T.METAL,color:0x493d31,col:'none'});
+    }
+  });
+  hangingGarden(chunks, ax,az,3.42,Math.PI/2,3.13,348);
+  const espalier = chunks.leaf(ax,az);
+  espalier.at(ax+.16,3.60,az,0,()=>apronVine(espalier));
 }

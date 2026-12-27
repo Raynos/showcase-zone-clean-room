@@ -110,6 +110,16 @@
         return pen(a.round ? a : b, a.round ? b : a) > 1.5 ? area : 0;
       };
       const issues = [];
+      // A full-width invisible chip can collapse its answer to a single word
+      // per line without moving the outer slot (Titan's Grip and Jack).
+      for (const row of document.querySelectorAll('.bossbar.on .tm, .tframe.on .tm')) {
+        if (!vis(row)) continue;
+        for (const e of row.querySelectorAll('.mc, .ma')) {
+          const r = e.getBoundingClientRect();
+          if (!vis(e) || r.width < 2 || e.scrollWidth > e.clientWidth + 1)
+            issues.push({ kind: 'cut', what: 'Mechanic: ' + e.textContent, at: [r.x, r.y, r.width, r.height].map(Math.round) });
+        }
+      }
       // the stick's rest ring is a faint hint the thumb lands anywhere near; only buttons on it matter
       const soft = new Set(['stick:log', 'log:stick', 'stick:tip', 'tip:stick']);
       for (let i = 0; i < units.length; i++) for (let j = i + 1; j < units.length; j++) {

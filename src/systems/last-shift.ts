@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAIN_QUESTS, QUEST_BY_ID } from '../data/quests';
-import { HOB, SPAN } from '../data/rescue';
+import { HOB } from '../data/rescue';
 import { CONTACT_TIME, STATIONS, type Station } from '../data/shift';
 import { DockTransfer } from './dock-transfer';
 import type { RobotRig } from '../entities/robots/types';
@@ -24,12 +24,14 @@ export class LastShift {
   private mite?: RobotRig;
   private cargo?: THREE.Mesh;
   private dock: DockTransfer;
+  private propsReady = 0;
   private leaving = 0;
   private x = -9;
 
   constructor(private game: Game) {
     const st = game.state;
     this.dock = new DockTransfer(game);
+    game.hooks.jackTurning = () => this.elapsed < this.propsReady;
     for (const station of STATIONS) {
       this.scenery.push(fixture(game, station, () => this.next(station), this.dock));
       this.place(station);
@@ -79,17 +81,28 @@ export class LastShift {
 
   private place(s: Station) {
     const g = this.game, st = g.state;
-    const x = s.x + s.apron * Math.sin(s.yaw), z = s.z + s.apron * Math.cos(s.yaw);
+    const { x, z, radius } = s.mark ?? {
+      x: s.x + s.apron * Math.sin(s.yaw), z: s.z + s.apron * Math.cos(s.yaw), radius: 2.55,
+    };
     const y = g.terrain.h(x, z);
     const plate = s.flag === 'shift_hob' || s.flag === 'shift_wedge' ? s.flag : undefined;
+    const available = () => !g.interior && this.next(s)
+      && (!s.mark || !(g.travelling || g.cameraRig.cine || g.panels?.isOpen || g.player.dead));
     this.stops.set('flag:' + s.flag, { x, z, y: y + 2.2, label: s.action, plate });
     const prompt = g.interact.add({
       id: s.flag, label: s.action, icon: s.flag === 'shift_hob' ? 'chat' : 'interact',
       pos: new THREE.Vector3(x, y + .87, z), priority: 3,
-      radius: s.flag === 'shift_hob' ? 1.5 : s.flag === 'shift_wedge' ? 1.65 : 2.55,
-      enabled: () => !g.interior && this.next(s),
+      // Egan can stop beside the broken rail. A tracked rescue takes
+      // precedence even at the edge of reach while both jobs overlap.
+      boost: s.mark ? () => g.quests.tracked === s.quest ? 1.01 : 0 : undefined,
+      radius, enabled: available,
       onUse: () => {
-        if (g.interior || !this.next(s)) return;
+        // Recheck after a dismount or departure. A stale prompt cannot
+        // pull Hob across the yard, nor can it seat the key during a cast.
+        if (!available() || (s.mark && range(g.player.pos, s.mark) > radius)) return;
+        // The first automatic battery waits for the catch to seat and one
+        // short beat to hear it. A player attack still starts the fight.
+        if (s.flag === 'shift_props') this.propsReady = this.elapsed + CONTACT_TIME.shift_props! + .56;
         st.setFlag(s.flag);
         st.save();
         const receipt = () => {
@@ -136,10 +149,12 @@ export class LastShift {
     }
     for (const s of STATIONS) {
       if (range(p, s) > 22 || !this.next(s)) continue;
-      const y = g.terrain.h(s.x, s.z) + (s.flag === 'shift_stack' ? 3.76 : s.flag === 'shift_props' ? 4.1 : s.flag === 'shift_hob' ? 3.3 : 2.15);
-      const target = s.flag === 'shift_hob' ? HOB : s;
-      const z = target.z + (s.flag === 'shift_wedge' ? SPAN.track : 0);
-      g.hud.plate(s.flag, _v.set(target.x, y, z), { name: s.action, cls: 'npc', mark: 'y', markText: '!' });
+      // The action chip takes over within reach. Leave both hands and the
+      // working end of the timber in view, without a second distance label.
+      if (s.mark && g.interact.current?.id === s.flag) continue;
+      const target = s.flag === 'shift_hob' ? HOB : s.mark ?? s;
+      const y = g.terrain.h(target.x, target.z) + (s.flag === 'shift_stack' ? 3.76 : s.flag === 'shift_props' ? 4.1 : s.flag === 'shift_hob' ? 3.3 : s.flag === 'shift_wedge' ? 1.52 : 2.15);
+      g.hud.plate(s.flag, _v.set(target.x, y, target.z), { name: s.action, cls: 'npc', mark: 'y', markText: '!' });
     }
   }
 

@@ -211,18 +211,38 @@ export const MECH_ATTACKS: Partial<Record<MechDef, AttackDef[]>> = {
 };
 
 /** Camps: packs of commons. Positions are hand-placed inside each band; count scales with radius. */
-export interface CampDef { band: number; kind: RobotKind; x: number; z: number; r: number; n: number; lo: number; hi: number; night?: boolean; mix?: RobotKind[] }
+export interface CampDef {
+  band: number; kind: RobotKind; x: number; z: number; r: number; n: number; lo: number; hi: number; night?: boolean; mix?: RobotKind[];
+  /** Assigned work stations relative to the centre, with a short patrol around each. */
+  posts?: readonly (readonly [east:number,south:number])[];
+}
 const C = (band: number, kind: RobotKind, lo: number, hi: number, x: number, z: number, n: number, r = 9, night = false): CampDef => ({ band, kind, x, z, r, n, lo, hi, night });
+const field = (x:number,z:number,lo:number,hi:number,r:number,posts:NonNullable<CampDef['posts']>):CampDef =>
+  ({...C(1,'mite',lo,hi,x,z,posts.length,r),posts});
 export const CAMPS: CampDef[] = [
   // Band 1: Crate Fields (x 10..120, z -80..80) L1-3
-  C(1, 'mite', 1, 1, 26, 14, 3, 7), C(1, 'mite', 1, 1, 30, -16, 3, 7), C(1, 'mite', 1, 2, 46, 26, 4), C(1, 'mite', 1, 2, 48, -34, 4),
-  C(1, 'mite', 2, 2, 74, 22, 4), C(1, 'mite', 2, 3, 82, -24, 5, 10), C(1, 'mite', 2, 3, 98, 40, 5, 10), C(1, 'mite', 3, 3, 104, -52, 5, 10),
+  // A jaw at the entrance, then the reverse with a jumping sentry out front.
+  field(26,14,1,1,7,[[-3,-2.4],[1.4,4.8],[4,-3.6]]),
+  field(30,-16,1,1,7,[[3,-3],[-3.5,2.5],[3.8,3.7]]),
+  // Two pairs to sweep, a staggered approach, and a wider split to draw together.
+  field(46,26,1,2,9,[[-3.7,1.4],[-2,3.5],[2.4,-4.6],[4.8,-3]]),
+  field(48,-34,1,2,9,[[-4.3,-2.8],[2,5],[4,-4],[-1,1]]),
+  field(74,22,2,2,9,[[-1,3.1],[-4.2,-1],[3.1,-2.8],[5,3]]),
+  C(1, 'mite', 2, 3, 82, -24, 5, 10), C(1, 'mite', 2, 3, 98, 40, 5, 10), C(1, 'mite', 3, 3, 104, -52, 5, 10),
   C(1, 'mite', 2, 3, 40, 58, 4), C(1, 'mite', 3, 3, 84, 62, 5, 10), C(1, 'mite', 1, 2, 28, -56, 4), C(1, 'mite', 3, 3, 104, 4, 4),
   C(1, 'mite', 3, 3, 60, -62, 4, 9, true),
   // Band 2: Pallet Docks (x 10..120, z 80..250) L4-6
   C(2, 'pallet', 4, 4, 58, 100, 3), C(2, 'pallet', 4, 4, 30, 108, 3), C(2, 'pallet', 4, 5, 92, 112, 3), C(2, 'mite', 4, 4, 44, 132, 5, 10),
-  C(2, 'pallet', 5, 5, 28, 160, 4, 10), C(2, 'pallet', 5, 5, 80, 144, 3), C(2, 'pallet', 5, 6, 50, 196, 4, 11), C(2, 'pallet', 6, 6, 92, 204, 4, 11),
-  C(2, 'pallet', 6, 6, 28, 226, 4, 10), C(2, 'mite', 5, 6, 72, 232, 6, 10), C(2, 'pallet', 6, 6, 100, 178, 3), C(2, 'pallet', 5, 6, 64, 170, 3, 9, true),
+  C(2, 'pallet', 5, 5, 28, 160, 4, 10),
+  // The dock crew works the loading bays on the east side of the apron.
+  // Leave the tilted span and the southern haul road open.
+  { ...C(2, 'pallet', 5, 5, 80, 144, 3), posts:[[8.7,-12.1],[10.2,-6.9],[10.6,-1.4]] },
+  C(2, 'pallet', 5, 6, 50, 196, 4, 11), C(2, 'pallet', 6, 6, 92, 204, 4, 11),
+  C(2, 'pallet', 6, 6, 28, 226, 4, 10), C(2, 'mite', 5, 6, 72, 232, 6, 10),
+  // Southbound freight works along the quay below Big Pallet. The night
+  // detail watches the boat ramp from the opposite side of the road.
+  { ...C(2, 'pallet', 6, 6, 100, 178, 3), posts:[[-6,3],[0,7],[3.2,4.2]] },
+  { ...C(2, 'pallet', 5, 6, 64, 170, 3, 9, true), posts:[[-5,-5],[-2,3],[4,-2]] },
   // Band 3: Plumb Heights (x 120..250, z 80..250) L7-9
   C(3, 'drone', 7, 7, 140, 180, 3, 10), C(3, 'drone', 7, 7, 150, 220, 3, 10), C(3, 'drone', 7, 8, 176, 196, 4, 11), C(3, 'pallet', 7, 7, 160, 150, 3),
   C(3, 'drone', 8, 8, 208, 222, 4, 11), C(3, 'drone', 8, 8, 226, 180, 4, 11), C(3, 'drone', 8, 9, 204, 150, 4, 11), C(3, 'drone', 9, 9, 228, 122, 4, 11),

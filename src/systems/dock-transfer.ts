@@ -1,6 +1,6 @@
 import { Vector3, type Mesh } from 'three';
 import { smooth } from '../core/util';
-import { catchPath, CLEAR, DRIVE, HOB, LANDING, SAVE_HOB, SPAN, spanHeight } from '../data/rescue';
+import { catchPath, CLEAR, CLEAT, DRIVE, HOB, LANDING, SAVE_HOB, SPAN, spanHeight, WEDGE_FACE, WEDGE_HOME } from '../data/rescue';
 import type { HumanoidRig } from '../entities/humanoid/types';
 import type { Game } from '../game';
 import { spareWedge } from '../world/shift-fixtures';
@@ -10,6 +10,7 @@ type Transfer = 'shift_hob' | 'shift_wedge';
 const hand = new Vector3(), end = new Vector3(), point = new Vector3(), last = new Vector3();
 const aim = (x: number, z: number, to: { x: number; z: number }) => Math.atan2(to.x - x, to.z - z);
 const phase = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
+const runSpeed = Math.hypot(CLEAR.x-LANDING.x,CLEAR.z-LANDING.z) / (SAVE_HOB.clear-SAVE_HOB.release);
 
 /** The receipt always comes first. Only the physical follow-through is
  * transient. Loading a save puts Hob ashore and the timber on its last stop. */
@@ -22,11 +23,15 @@ export class DockTransfer {
   private certified = -Infinity;
   private action?: Transfer;
   private t = 0;
+  private releasedAt?: number;
+  private grip = new Vector3();
+  private cleat = new Vector3();
   private done?: () => void;
   private base: number;
 
   constructor(private game: Game) {
     this.base = game.terrain.h(SPAN.x, SPAN.z);
+    this.cleat.set(CLEAT.x, game.terrain.h(CLEAT.x,CLEAT.z) + CLEAT.height, CLEAT.z);
     game.state.events.on('flag', ({ key }) => {
       if (key === 'shift_crew') this.certified = this.elapsed;
     });
@@ -55,19 +60,22 @@ export class DockTransfer {
     } else if (!k && this.hob?.root.visible) pitch += .004 * Math.sin(this.elapsed * 3.6);
     return pitch;
   }
-  get wedgeX() { return 1.05 - 1.32 * this.stroke; }
+  get wedgeX() { return WEDGE_HOME - 1.32 * this.stroke; }
 
   start(action: Transfer, done: () => void) {
     this.action = action;
     this.t = 0;
+    this.releasedAt = undefined;
     this.done = done;
     // Re-use the ordinary, interruptible look assist. The lens never locks
     // and a manual drag wins immediately. Leave free-look and eyes alone.
     const g = this.game, rig = g.cameraRig, p = g.player;
     if (rig.autoFollow && !rig.cine && !rig.fp && !rig.steering && !g.view?.still && !g.combat.busy && !g.mobs.inCombat) {
       const target = this.rescuing ? point.set(HOB.x, this.base + 1.54, HOB.z)
-        : point.set(SPAN.shoe + .81, this.base + .35, SPAN.z + SPAN.track);
-      rig.recenter(hand.copy(p.pos).setY(p.pos.y + 1), p.yaw, target);
+        : point.set(WEDGE_FACE.x, this.base + .35, WEDGE_FACE.z);
+      // Stepping directly on the key should never whip the camera around.
+      if (Math.hypot(p.pos.x-target.x,p.pos.z-target.z) > .92)
+        rig.recenter(hand.copy(p.pos).setY(p.pos.y + 1), p.yaw, target);
     }
   }
 
@@ -98,18 +106,28 @@ export class DockTransfer {
   private advance(dt: number) {
     const g = this.game, p = g.player, from = this.t, pulling = this.rescuing;
     const moving = Math.hypot(g.input.moveX, g.input.moveY) > .29;
-    const away = Math.hypot(p.pos.x - SPAN.x, p.pos.z - SPAN.z) > 7;
-    if (g.interior || g.cameraRig.cine || g.panels?.isOpen || g.travelling || away || p.dead ||
-        p.mode || p.rolling || p.stunT > 0 || p.downT >= 0 || g.combat.busy || (moving && from > .26)) {
+    const away = Math.hypot(p.pos.x - SPAN.x, p.pos.z - SPAN.z) > 9.5;
+    if (g.interior || g.cameraRig.cine || g.travelling || away || p.dead) {
       this.finish();
       return;
     }
+    if (g.panels?.isOpen) return;
+    const interrupted = p.mode || p.rolling || p.stunT > 0 || p.downT >= 0 || g.combat.busy || (moving && from > .26);
+    if (interrupted && this.releasedAt === undefined) {
+      if (!pulling) { this.finish(); return; }
+      // A dodge releases Rook's hands. The snubbed line still carries Hob
+      // to the ground, and the wedge only opens once he clears its path.
+      this.releasedAt = from;
+      if (p.rig?.sockets) p.rig.sockets.handL.getWorldPosition(this.grip);
+      else this.grip.copy(this.cleat);
+      this.freeHands();
+    }
     const t = this.t += dt, crossed = (v: number) => from < v && t >= v;
     const duration = pulling ? SAVE_HOB.release : DRIVE.rest;
-    if (t < duration) {
+    if (t < duration && this.releasedAt === undefined) {
       p.action = pulling ? 'castLine' : 'driveWedge';
       p.actionT = t / duration;
-      p.faceYaw = aim(p.pos.x, p.pos.z, pulling ? HOB : { x: SPAN.shoe, z: SPAN.z + SPAN.track });
+      p.faceYaw = aim(p.pos.x, p.pos.z, pulling ? HOB : { x: SPAN.shoe, z: WEDGE_FACE.z });
       if (p.pose) p.pose.drawn = false;
     } else this.freeHands();
     if (pulling) {
@@ -160,14 +178,21 @@ export class DockTransfer {
     }
     if (t >= SAVE_HOB.release) return;
     this.line ??= Array.from({ length: 6 }, () => new Rope(g.scene, 0xefab4a, .022, 1.35));
-    rig.sockets.handL.getWorldPosition(hand);
-    rig.sockets.handR.getWorldPosition(end);
+    if (this.releasedAt === undefined) {
+      rig.sockets.handL.getWorldPosition(hand);
+      rig.sockets.handR.getWorldPosition(end);
+    } else {
+      hand.copy(this.grip).lerp(this.cleat, smooth(this.releasedAt,this.releasedAt+.22,t));
+      end.copy(hand);
+    }
     const flight = phase(t, SAVE_HOB.cast, SAVE_HOB.catch);
     const retract = smooth(SAVE_HOB.land + .08, SAVE_HOB.release, t);
     this.hob!.sockets.handR.getWorldPosition(point);
     end.lerp(point, flight * (1 - retract));
     end.y += 1.14 * flight * (1 - flight);
-    const sag = .36 - .34 * smooth(.64, SAVE_HOB.leave, t) + .29 * smooth(1.5, 1.88, t);
+    const sag = this.releasedAt === undefined
+      ? .36 - .34 * smooth(.64, SAVE_HOB.leave, t) + .29 * smooth(1.5, 1.88, t)
+      : .12 - .10 * smooth(.64, SAVE_HOB.leave, t);
     last.copy(hand);
     this.line.forEach((segment, i, chain) => {
       const k = (i + 1) / chain.length;
@@ -212,7 +237,7 @@ export class DockTransfer {
     this.hob.root.rotation.y = crew ? -2.06 : yaw - turn * .87;
     const running = step > 0 && step < 1, salute = this.elapsed - this.certified;
     this.hob.update(dt, {
-      time: this.elapsed, locomotion: path.flying ? 'air' : 'ground', speed: running ? 3.4 : 0, moveX: 0, moveZ: running ? 1 : 0,
+      time: this.elapsed, locomotion: path.flying ? 'air' : 'ground', speed: running ? runSpeed : 0, moveX: 0, moveZ: running ? 1 : 0,
       vy: path.vy, landT: path.landT, weapon: 'none', drawn: false,
       action: crew ? (salute < 1.6 ? 'cheer' : null) : t < SAVE_HOB.release ? 'catchLine' : null,
       actionT: crew ? Math.min(1, salute / 1.6) : Math.min(1, t / SAVE_HOB.release),

@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { Game } from '../game';
-import { CG, groups } from '../core/physics';
+import { HERO_CENTER_Y, HERO_HALF_H, HERO_RADIUS } from './saveguard';
+import { CG, groups, RAPIER } from '../core/physics';
 import { BAND_GATES, BLAST_WALL, GATE, TOWN, bandAt, inTown } from '../world/layout';
 
 /**
@@ -126,6 +127,10 @@ export class Router {
 
 type Point = { x: number; z: number };
 const WALK_BLOCKERS = groups(CG.PLAYER, CG.WORLD | CG.NOCAM);
+// The controller steps up 45 cm. Allow 5 cm for uneven ground. A
+// waist-high ball misses the low cases stacked on the Pallet Docks apron.
+const STEP_UP = .4;
+const UPRIGHT = { x: 0, y: 0, z: 0, w: 1 };
 const STEP = 2.8, SIDE = 19, MID = (SIDE - 1) / 2;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -137,6 +142,7 @@ interface Detour {
 export class WalkingRoute {
   private router: Router;
   private detour: Detour | null = null;
+  private body = new RAPIER.Capsule(HERO_HALF_H - STEP_UP * .5, HERO_RADIUS);
   private origin = new Vector3();
   private heading = new Vector3();
   constructor(private game: Game) {
@@ -150,10 +156,12 @@ export class WalkingRoute {
       const nx = a.x + (b.x - a.x) * i / steps, nz = a.z + (b.z - a.z) * i / steps;
       const ny = game.terrain.h(nx, nz);
       if (Math.abs(ny - y) > span / steps * 0.85 + 0.18) return false;
-      this.origin.set(x, y + 0.96, z);
+      this.origin.set(x, y + HERO_CENTER_Y + STEP_UP * .5, z);
       this.heading.set(nx - x, ny - y, nz - z);
       const len = this.heading.length();
-      if (len > 0.02 && game.physics.spherecast(this.origin, this.heading.divideScalar(len), len, 0.29, WALK_BLOCKERS) !== null) return false;
+      // Allow a walker already pressing against a crate to turn out of it.
+      if (len > .02 && game.physics.world.castShape(this.origin, UPRIGHT,
+        this.heading.divideScalar(len), this.body, 0, len, false, undefined, WALK_BLOCKERS)) return false;
       x = nx; z = nz; y = ny;
     }
     return true;

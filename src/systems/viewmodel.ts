@@ -113,9 +113,16 @@ export class ViewModel {
     // (a swap cut short by a shot: the new weapon starts as far down as the old one had got, not from the bottom)
     else if (this.drawn !== w!.object) { this.drawn = w!.object; this.drawT = this.lastLow < 0.95 && this.lastLow > 0 ? DRAW_T * (1 - Math.sqrt(this.lastLow)) : 0; }
     this.drawT += dt;
-    const want = (out ? !!kind : g.combat.stance === 'shooter' && !!kind && w?.kind === kind) && inHand && !pl.dead && (loc === 'ground' || loc === 'air') && !g.combat.skillRunning ? 1 : 0;
+    // Piercer uses the skill clock for its draw. Handing the weapon back
+    // to the third-person pose during the charge put the upper limb right
+    // over the mark. Keep the same bow hold through draw and release.
+    const skillBow = !out && g.combat.bowShot;
+    const drawing = skillBow ? pl.action === 'bowDraw' : sh.drawing;
+    const draw = skillBow ? (drawing ? pl.actionT : 0) : sh.draw;
+    const want = (out ? !!kind : g.combat.stance === 'shooter' && !!kind && w?.kind === kind) && inHand &&
+      !pl.dead && (loc === 'ground' || loc === 'air') && (!g.combat.skillRunning || skillBow) ? 1 : 0;
     // a shot or a draw of the string does not wait for the weapon to finish coming up: it is there in a third of the time
-    if (this.drawT < DRAW_T && (sh.firing || sh.drawing || sh.sinceShot < 0.1)) this.drawT += dt * 2;
+    if (this.drawT < DRAW_T && (sh.firing || drawing || sh.sinceShot < 0.1)) this.drawT += dt * 2;
     this.k = want ? Math.min(1, this.k + dt * 6) : Math.max(0, this.k - dt * 6);
     // a weapon that has just come to the hand at the eyes is the view's from its first frame (it comes up from under
     // the picture, below): eased in, that frame was the third-person hand's weapon across the lens
@@ -129,9 +136,9 @@ export class ViewModel {
     // ---- the phases, eased
     const reloading = sh.reloading, rt = reloading ? clamp01(1 - sh.reloadT / Math.max(0.01, sh.reloadDur)) : 0;
     this.aimK = sh.adsK * sh.adsK * (3 - 2 * sh.adsK);
-    this.sprintK = damp(this.sprintK, pl.sprinting && !sh.firing && !sh.drawing ? 1 : 0, 9, dt);
+    this.sprintK = damp(this.sprintK, pl.sprinting && !sh.firing && !drawing ? 1 : 0, 9, dt);
     this.reloadK = damp(this.reloadK, reloading ? 1 : 0, 10, dt);
-    this.drawUp = damp(this.drawUp, kind === 'bow' && sh.drawing ? 1 : 0, 12, dt);
+    this.drawUp = damp(this.drawUp, kind === 'bow' && drawing ? 1 : 0, 12, dt);
     // the weapon's weight this frame: its lag behind a turn, its carry through a start, a stop and a landing, its drop
     // on each footfall, and a shot's throw and return (systems/fpmotion.ts; all of it within the comfort settings)
     const mo = g.view.motion, mp = mo.pos, mr = mo.rot, rc = mo.recoil;
@@ -202,7 +209,7 @@ export class ViewModel {
     _m2.decompose(w.object.position, w.object.quaternion, w.object.scale);
     w.object.updateMatrixWorld(true);
     this.placed = w.object;
-    if (kind === 'bow') w.setDraw?.(sh.drawing ? sh.draw : 0);
+    if (kind === 'bow') w.setDraw?.(drawing ? draw : 0);
 
     // ---- the hands, read off the placed weapon, into the chest's space for the rig
     const rig = pl.rig, chest = rig?.sockets.chest;
@@ -213,8 +220,8 @@ export class ViewModel {
     _m.decompose(_hp, _hq, _cs);
     const H = this.hold;
     H.kind = kind; H.k = k;
-    H.phase = reloading ? 'reload' : kind === 'bow' && sh.drawing ? 'draw' : this.sprintK > 0.5 ? 'sprint' : this.aimK > 0.5 ? 'ads' : 'hip';
-    H.t = reloading ? rt : kind === 'bow' ? sh.draw : this.aimK;
+    H.phase = reloading ? 'reload' : kind === 'bow' && drawing ? 'draw' : this.sprintK > 0.5 ? 'sprint' : this.aimK > 0.5 ? 'ads' : 'hip';
+    H.t = reloading ? rt : kind === 'bow' ? draw : this.aimK;
     const grip0 = (out: THREE.Vector3, q: THREE.Quaternion) => out.copy(_v.set(0, 0, 0.06 * s).applyQuaternion(q).negate());
     if (kind === 'bow') {
       // the left hand holds the bow's grip; the right hooks the string at the nock
@@ -224,9 +231,9 @@ export class ViewModel {
       H.handQ[L].copy(_cq).multiply(_hq);
       w.tip.getWorldPosition(_p2);
       // drawn, the string hand is at the cheek: keep it (and the forearm behind it) under and beside the lens
-      if (sh.drawing) {
+      if (drawing) {
         _p2.applyMatrix4(_m2.copy(cam.matrixWorld).invert());
-        const d = smooth(0.1, 0.6, sh.draw);
+        const d = smooth(0.1, 0.6, draw);
         _p2.set(lerp(_p2.x, Math.max(_p2.x, 0.05), d), lerp(_p2.y, Math.min(_p2.y, -0.19), d), lerp(_p2.z, Math.max(_p2.z, 0.02), d)).applyMatrix4(cam.matrixWorld);
       }
       // knuckles toward the hero's right (the weapon's -X), thumb up the stave

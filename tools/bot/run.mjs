@@ -235,6 +235,16 @@ async function main() {
     if (lvl !== 1 || pt > 5) throw new Error(`fresh start did not take: level ${lvl}, play time ${pt}`);
   } else if (from === 'resume') {
     await openGame(withDev(url, false));
+    if (archive && !flag('rejoin')) {
+      // Save the boundary between a completed card run and a separately
+      // timed level-20 continuation before the new report replaces it.
+      const slots = readSlots(), path = join(stateDir,'opening.json');
+      let previous;
+      try { previous = JSON.parse(slots?.[2] ?? 'null')?.rep; } catch { /* no prior bot */ }
+      if (previous?.outcome?.result === 'complete' && previous.url === url && previous.boost === boost && !existsSync(path)) {
+        writeSnapshot(path,JSON.stringify({ runId:previous.runId, keys:KEYS, slots, at:new Date().toISOString() }));
+      }
+    }
     if (flag('rejoin')) {
       const saved = archive && existsSync(latest) ? JSON.parse(readFileSync(latest, 'utf8')) : null;
       const live = readSlots();

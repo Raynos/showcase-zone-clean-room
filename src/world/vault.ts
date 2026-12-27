@@ -8,7 +8,8 @@ import { TAU, clamp, rand } from '../core/util';
 import type { RobotKind, RobotVariant } from '../entities/robots/types';
 import type { Game, System } from '../game';
 import { TransferLift } from './transferlift';
-import { combatArcade, examGallery, liftDrive, liftRack, landingLight, pressureTread, regulator, shuttleBogie, shuttleTrack, shuttleWays, type ShuttleWay } from './vault-fittings';
+import { ARCADE_ROWS, ARCADE_X, boardingArrows, combatArcade, examGallery, liftApron, liftDeck, liftDrive, liftRack, landingLight, pressureTread, regulator, shuttleBogie, shuttleTrack, shuttleWays, type ShuttleWay } from './vault-fittings';
+import { Ascent, EAST_LANDING, galleryPath, GALLERY_LIFT, LIFT_STEP, NORTH_GALLERY, onGallery, SOUTH_BALCONY } from './vault-ascent';
 import { certification, consignment, differential, orders, shaftWorks, standard } from './vault-finishes';
 import { drillSand, examFloor, inlay, runner, shadeFlags } from './vault-inlay';
 import { flagFloor } from './flagstone';
@@ -179,13 +180,14 @@ function wallBanner(g: Geo, face: number, side: number, top: number, z: number, 
   });
 }
 
-function platMesh(w: number, d: number, trim: number = 0xba9d68, way?: ShuttleWay): THREE.Mesh {
+function platMesh(w: number, d: number, trim: number = 0xba9d68, way?: ShuttleWay, paint?: (g: Geo) => void): THREE.Mesh {
   const g = new Geo();
   g.box(w, 0.5, d, { at: [0, -0.25, 0], color: PAL.slate, layer: T.PLATE, uvScale: 0.4, bevel: 0.06 });
   g.box(w + 0.16, 0.18, d + 0.16, { at: [0, -0.3, 0], color: BRONZE, layer: T.METAL, uvScale: 0.6 });
   g.box(w * 0.5, 0.3, d * 0.5, { at: [0, -0.62, 0], color: PAL.slateDeep, layer: T.METAL });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.box(0.3, 0.06, 0.3, { at: [sx * (w / 2 - 0.3), 0.02, sz * (d / 2 - 0.3)], color: trim, emit: 0.60 });
   if (way) shuttleBogie(g, way);
+  paint?.(g);
   const m = g.mesh(worldMat());
   m.frustumCulled = false;
   return m;
@@ -368,11 +370,12 @@ export function build(game: Game) {
       g.box(6.2, 1.2, 4.2, { at: [0, -0.6, tz], color: PAL.slateDeep, layer: T.CONCRETE, col: true, uvScale: 0.25 });
       g.box(5, 0.05, 0.8, { at: [0, 0.025, tz], color: PAL.slate, layer: T.PLATE, uvScale: 0.3 });
     }
-    for (const x of [-7.5,7.5]) {
+    for (const side of [-1,1]) {
+      const x = side * ARCADE_X;
       combatArcade(g,x);
-      for (const z of [2,16]) {
-        wallLamp(g,x,4.98,z+1.06,0,0xffa64e,1.54);
-        addPool(X+x,Y+4.98,z+1.62,1,.42,.13,9,7);
+      for (const z of ARCADE_ROWS) {
+        wallLamp(g,x-side*1.06,4.98,z,-side*Math.PI/2,0xffa64e,1.54);
+        addPool(X+x-side*1.62,Y+4.98,z,1,.42,.13,9,7);
       }
     }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.cyl(1.6, 1.6, 0.08, 12, { at: [sx * 11, 0.07, 9 + sz * 13.5], color: PAL.slateDeep, layer: T.GRATE });
@@ -427,11 +430,17 @@ export function build(game: Game) {
     };
     // warm-up steps on the west side
     ledge(-9.5, -5.5, -19.5, -15.5, 1.3); ledge(-9.5, -5.5, -25.5, -21, 2.6);
-    ledge(5, 9.5, -27, -22, 2.9);                 // east landing after mover 1
-    ledge(5, 9.5, -33.5, -29, 4.2);               // step up to the lift
-    ledge(-9.5, 5.5, -41.5, -37.5, 9, false);     // north gallery (lift top + express lift landing)
+    ledge(...EAST_LANDING);
+    ledge(...LIFT_STEP);
+    liftApron(g);
+    ledge(...NORTH_GALLERY, false);
+    // A brass return at the north corner catches short diagonal jumps.
+    // Leave daylight between the lip and the lift's moving counterframe.
+    g.box(.84,.47,3.34,{at:[5.92,8.765,-39.83],color:BRONZE,layer:T.METAL,col:true,bevel:.04});
+    g.box(.68,.045,3.12,{at:[5.92,9.015,-39.83],color:0xc3a56d,layer:T.PLATE});
+    g.box(.68,.052,.14,{at:[5.92,9.02,-38.34],color:0xffca59,emit:.66});
     g.box(15, 0.5, 0.5, { at: [-2, 8.3, -41.2], color: PAL.slateDeep, layer: T.METAL });
-    ledge(-9.5, 9.5, -16, -12.5, 12.6, false);    // south balcony
+    ledge(...SOUTH_BALCONY, false);
     g.box(19, 0.5, 0.5, { at: [0, 11.9, -12.9], color: PAL.slateDeep, layer: T.METAL });
     ledge(-9.5, 9.5, -42, -38.5, UP, false);      // top landing in front of the exit door
     // railings on galleries
@@ -445,7 +454,7 @@ export function build(game: Game) {
       addPool(X+sx*8.93,Y+h,z,1,.56,.19,5+.15*h*h,6);
     }
     for (const way of shuttleWays) shuttleTrack(g, way);
-    liftRack(g, 1, -36.2, 9);
+    liftRack(g, 1, GALLERY_LIFT.z, GALLERY_LIFT.high);
     liftRack(g, -1, -35.6, 9);
     g.box(18, 0.04, 1.2, { at: [0, 0.06, -27], color: BRONZE, layer: T.METAL, uvScale: 0.5 });
     for (const sx of [-1, 1]) for (const pz of [-18, -27, -36]) g.box(0.5, 0.2, 0.5, { at: [sx * 9.3, 0.1, pz], color: 0xeac493, emit: 0.68 });
@@ -524,6 +533,8 @@ export class Vault implements System {
   // combat
   private wave = -1; private waveMobs: Mob[] = []; private waveDelay = 0;
   // ascent
+  private ascent: Ascent;
+  private remindExpress = false;
   private liftDrives: Array<(floorY: number) => void> = [];
   private express!: import('../systems/world').Mover; private expressLamp!: THREE.Mesh; private reachedGallery = false;
   // boss
@@ -606,8 +617,8 @@ export class Vault implements System {
       p.position.set(X + (i - 1) * 1.1, Y + 6.3, 30.95); this.group.add(p); this.pips.push(p);
     }
     // ---- ascent movers ----
-    const mv = (w: number, d: number, path: (t: number, out: THREE.Vector3) => void, trim?: number, way?: ShuttleWay) => {
-      const mesh = platMesh(w, d, trim, way); this.group.add(mesh);
+    const mv = (w: number, d: number, path: (t: number, out: THREE.Vector3) => void, trim?: number, way?: ShuttleWay, paint?: (g: Geo) => void) => {
+      const mesh = platMesh(w, d, trim, way, paint); this.group.add(mesh);
       return g.movers.add(mesh, [w / 2, 0.25, d / 2], path, { tag: 'metal', offsetY: -0.25 });
     };
     const ease = (t: number, period: number, hold = 0.18) => { const p = (t / period) % 1, tri = p < 0.5 ? p * 2 : 2 - p * 2; const e = clamp((tri - hold) / (1 - hold * 2), 0, 1); return e * e * (3 - 2 * e); };
@@ -621,12 +632,18 @@ export class Vault implements System {
       }, undefined, way);
     };
     shuttle(0, 3.2, 0, 7);
-    const galleryLift = mv(3.2, 3.2, (t, o) => { o.set(X + 7.2, Y + 4.2 + ease(t + 1.5, 8) * 4.8, -36.2); });
+    const size = GALLERY_LIFT.half * 2;
+    const galleryLift = mv(size, size, galleryPath, 0x81d9c4, undefined, liftDeck);
+    const arrows = boardingArrows();
+    arrows.position.set(X + GALLERY_LIFT.x, Y + GALLERY_LIFT.low, 0);
+    this.group.add(arrows);
+    this.ascent = new Ascent(g, galleryLift, arrows,
+      h => this.stage === 'ascent' && (!this.reachedGallery || h > GALLERY_LIFT.high));
     shuttle(1, 3.4, 3, 9);
     shuttle(2, 3.4, .5, 9);
     // express lift (unlocks once the gallery has been reached): floor -> gallery
     this.express = mv(3.6, 3.6, (t, o) => { o.set(X - 7.5, Y + 0.3 + ease(t, 9, 0.2) * 8.7, -35.6); }, PAL.amber);
-    this.liftDrives.push(liftDrive(galleryLift.obj, 1, 7.2), liftDrive(this.express.obj, -1, -7.5));
+    this.liftDrives.push(liftDrive(galleryLift.obj, 1, GALLERY_LIFT.x), liftDrive(this.express.obj, -1, -7.5));
     this.express.active = false;
     this.expressLamp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff3c1a }));
     this.expressLamp.position.set(X - 9.4, Y + 2.2, -35.6); this.group.add(this.expressLamp);
@@ -725,6 +742,8 @@ export class Vault implements System {
   /** Fresh run. */
   private reset() {
     const g = this.game;
+    this.ascent.reset();
+    this.remindExpress = this.reachedGallery;
     this.on = -1; this.errT = 0; this.plateT.fill(0);
     for(const tread of this.treads) tread.position.y=Y+.135;
     this.stage = 'logic'; this.round = 0; this.step = 0; this.wave = -1; this.waveMobs.length = 0; this.warden = null;
@@ -746,7 +765,11 @@ export class Vault implements System {
   }
   private clamp(pos: THREE.Vector3, r: number) {
     if (pos.z < -42) { pos.x = clamp(pos.x, X - 17 + r, X + 17 - r); pos.z = clamp(pos.z, -87 + r, -43.5 - r); }
-    else { pos.x = clamp(pos.x, X - 13.2 + r, X + 13.2 - r); pos.z = clamp(pos.z, -7 + r, 25 - r); }
+    else {
+      const edge = ARCADE_X - 1.3;
+      pos.x = clamp(pos.x, X - edge + r, X + edge - r);
+      pos.z = clamp(pos.z, -7 + r, 25 - r);
+    }
   }
   private checkpoint(z: number, y = Y) { const c = this.game.combat.checkpoint; if (c) { c.z = z; c.y = y; } }
 
@@ -933,7 +956,12 @@ export class Vault implements System {
     this.spill.forEach((m, i) => { const c = (this.lamps[i].material as THREE.MeshBasicMaterial).color; m.color.setRGB(c.r / (1 + c.r), c.g / (1 + c.g), c.b / (1 + c.b)); });
     if (this.stage === 'combatWait' || this.stage === 'combat') this.updateCombat(dt);
     if (this.stage === 'ascent' || this.stage === 'bossWait') {
-      if (!this.reachedGallery && p.y > Y + 8.6 && p.z < -36 && g.player.grounded) {
+      if (this.stage === 'ascent') this.ascent.update();
+      if (this.remindExpress && p.z < -12.35 && !g.player.dead) {
+        this.remindExpress = false;
+        g.hud.toast('Express lift still online', 'good', 'West wall to the north gallery');
+      }
+      if (!this.reachedGallery && onGallery(g.player)) {
         this.reachedGallery = true; this.express.active = true;
         (this.expressLamp.material as THREE.MeshBasicMaterial).color.setRGB(0.5, 5, 1.2);
         g.hud.toast('Express lift online', 'good', 'A way back up if you fall'); g.sfx('lift_start');

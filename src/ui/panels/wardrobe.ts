@@ -2,20 +2,25 @@ import * as THREE from 'three';
 import type { Game } from '../../game';
 import { CLOCK, clockLevel, repairClock, changeWear, wearing, KEEPSAKES, type Keepsake } from '../../data/economy';
 import { Wardrobe } from '../../entities/humanoid/wardrobe';
+import { BOW_SHAPE } from '../../entities/humanoid/archery';
 import type { HumanoidRig, WeaponId, WeaponModel } from '../../entities/humanoid/types';
 import { GU } from '../../gfx/material';
 import { icon } from '../icons';
 import { btn, pips, scripHtml, type Host, type View } from './common';
+import { bindTurnSurface } from './inspection';
 
 interface Preview {
   weapon?: WeaponId;
   armor?: number;
   boots?: number;
   forge?: number;
-  back?: boolean;
   hat?: Keepsake;
   close?: boolean;
 }
+
+const STEPS = 24;
+export function turnState() { return { step: 0, back: false }; }
+type ViewAngle = ReturnType<typeof turnState>;
 
 /** One independent mannequin per game. Render on demand into the existing WebGL context,
  * then leave a static canvas in the sheet. No running animation or live rig per panel. */
@@ -29,6 +34,7 @@ class Studio {
   private models = new Map<WeaponId, WeaponModel>();
   private target = new THREE.WebGLRenderTarget(W,H,{colorSpace:THREE.SRGBColorSpace});
   private pixels = new Uint8Array(W*H*4);
+  private image?: ImageData;
   constructor(private game: Game) {
     this.rig = game.human.makeHumanoid(game.human.HERO_LOOK);
     this.wardrobe = new Wardrobe(this.rig);
@@ -39,7 +45,7 @@ class Studio {
     this.scene.add(key,rim);
     this.scene.environment = game.scene.environment;
   }
-  draw(canvas: HTMLCanvasElement, o: Preview, back: boolean) {
+  draw(canvas: HTMLCanvasElement, o: Preview, view: ViewAngle) {
     const game = this.game, st = game.state, gl = game.renderer.gl;
     const id = o.weapon ?? st.weaponId;
     let w = this.models.get(id);
@@ -52,9 +58,10 @@ class Studio {
       forge:o.forge ?? st.up('forge'), armor:o.armor ?? st.up('armor'),
       boots:o.boots ?? st.up('boots'), hat:o.hat ?? wearing(st),
     });
+    const back = view.back;
     const pose = {
       time:.2, locomotion:'ground' as const, speed:0, moveX:0, moveZ:0, vy:0, landT:9,
-      weapon:w.kind, drawn:!back && !o.close, action:null, actionT:0, aimPitch:0,
+      weapon:w.kind, drawn:(!back || o.forge !== undefined) && !o.close, action:null, actionT:0, aimPitch:0,
       lean:0, rollT:0, lookYaw:0, lookPitch:0, climbPhase:0, focusDistance:4,
     };
     const root = this.rig.root;
@@ -71,7 +78,7 @@ class Studio {
     const longGun = w.kind === 'rifle' || w.kind === 'crossbow';
     const angle = o.close || back || (fitting && o.forge === undefined) ? .28
       : longGun ? 1.03 : w.kind === 'bow' ? -.65 : .34;
-    root.rotation.y = (back ? Math.PI : 0) - angle;
+    root.rotation.y = view.step * 2*Math.PI/STEPS - angle;
     root.updateMatrixWorld(true);
     const cam = this.camera;
     let y = .89, half = 1, x = 0;
@@ -92,9 +99,16 @@ class Studio {
       x = pivot.x;
       half = .51;
     } else {
-      const box = new THREE.Box3(new THREE.Vector3(-.46,-.02,0),new THREE.Vector3(.46,1.82,0));
+      const height = wearing(st) ? 2.06 : 1.82;
+      const box = new THREE.Box3(new THREE.Vector3(-.46,-.02,0),new THREE.Vector3(.46,height,0));
       for (const point of [w.tip.position,w.base.position,new THREE.Vector3(0,w.kind === 'spear' ? -1 : -.2,0)]) {
         box.expandByPoint(w.object.localToWorld(point.clone()));
+      }
+      if (w.kind === 'bow') {
+        // The bow's tip socket is the nock. Include both ends of the
+        // stave as well, especially the long upper limb on Rook's back.
+        const {y,z} = BOW_SHAPE[id as keyof typeof BOW_SHAPE];
+        for (const sign of [-1,1]) box.expandByPoint(w.object.localToWorld(new THREE.Vector3(0,sign*(y+.06),z)));
       }
       x = (box.max.x + box.min.x)/2;
       y = (box.max.y + box.min.y)/2;
@@ -116,42 +130,73 @@ class Studio {
       gl.setClearColor(clear,alpha);
     }
     const ctx = canvas.getContext('2d')!;
-    const frame = ctx.createImageData(W,H);
+    const frame = this.image ??= ctx.createImageData(W,H);
     frame.data.set(this.pixels);
     ctx.putImageData(frame,0,0);
   }
 }
 
-export function mountRook(div: HTMLElement, game: Game, options: Preview = {}) {
-  const stage = document.createElement('div');
-  stage.style.cssText = 'position:relative;height:100%;width:100%;overflow:hidden;border-radius:7px;box-shadow:inset 0 0 0 1px #bd955745;background:radial-gradient(ellipse at 50% 94%,#121410 0%,transparent 24%),radial-gradient(ellipse at 48% 37%,#626357,#303a3c 56%,#151c20)';
-  const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  canvas.style.cssText = 'display:block;object-fit:contain;width:100%;height:100%;transform:scaleY(-1)';
-  const turn = document.createElement('button');
-  turn.type = 'button';
-  turn.style.cssText = 'position:absolute;right:0;bottom:0;display:grid;place-items:center;width:44px;height:44px;background:transparent;border:0;color:#fee4ac;cursor:pointer;touch-action:manipulation';
-  if (options.boots !== undefined || (!options.close && !options.back)) {
-    turn.style.bottom = 'auto';
-    turn.style.top = '0';
-  }
-  turn.innerHTML = '<span style="background:#161e23cd;border:1px solid #c9aa74aa;border-radius:50%;width:32px;height:32px;display:grid;place-items:center">' + icon('swap',18) + '</span>';
-  let back = !!options.back;
-  const refresh = () => {
-    let studio = studios.get(game);
-    if (!studio) { studio = new Studio(game); studios.set(game,studio); }
-    studio.draw(canvas,options,back);
-    turn.setAttribute('aria-label', back ? 'Turn Rook to the front' : 'Turn Rook around');
-    canvas.setAttribute('aria-label', 'Rook · ' + (back ? 'Back' : 'Front'));
+export function mountRook(div: HTMLElement, game: Game, options: Preview = {}, view = turnState()) {
+  mountGroup([{ div, options }], game, view);
+}
+
+/** Fittings use one dial. Dragging either model turns the pair together. */
+export function mountFitting(el: HTMLDetailsElement, game: Game, view: ViewAngle) {
+  const frames = Array.from(el.querySelectorAll<HTMLElement>('.rook-view'), (div, i) => ({
+    div, options: { [el.dataset.fitting!]: Number(el.dataset.tier) - 1 + i },
+  }));
+  mountGroup(frames,game,view);
+}
+
+function mountGroup(parts: {div: HTMLElement; options: Preview}[], game: Game, view: ViewAngle) {
+  let studio = studios.get(game);
+  if (!studio) { studio = new Studio(game); studios.set(game,studio); }
+  let frame = 0;
+  const repaint = () => {
+    frame = 0;
+    for (const {canvas,options,turn} of models) {
+      if (!canvas.isConnected) continue;
+      studio.draw(canvas,options,view);
+      turn.setAttribute('aria-label', view.back ? 'Turn Rook to the front' : 'Turn Rook around');
+      canvas.setAttribute('aria-valuenow', String(view.step));
+      canvas.setAttribute('aria-valuetext', view.step*360/STEPS + ' degrees');
+    }
+    // Keep the last fitting on the rig for the first draw of the next
+    // turn. A linked pair only needs a single wardrobe change per frame.
+    if (models.length > 1) models.reverse();
   };
-  turn.onclick = () => { back = !back; refresh(); game.sfx('ui_click'); };
-  stage.append(canvas,turn);
-  div.replaceChildren(stage);
-  refresh();
+  const seek = (step: number) => {
+    view.step = step;
+    if (!frame) frame = requestAnimationFrame(repaint);
+  };
+  const models = parts.map(({div,options}) => {
+    const stage = document.createElement('div');
+    stage.className = 'rook-stage' + (options.close ? ' portrait' : '');
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    canvas.tabIndex = 0; canvas.setAttribute('role','slider');
+    canvas.setAttribute('aria-label', parts.length > 1 ? 'Turn both fittings' : 'Turn Rook');
+    canvas.setAttribute('aria-valuemin','0'); canvas.setAttribute('aria-valuemax',String(STEPS-1));
+    bindTurnSurface(canvas, STEPS, () => view.step, seek);
+    const turn = document.createElement('button');
+    turn.type = 'button'; turn.className = 'rook-turn';
+    turn.title = parts.length > 1 ? 'Drag either fitting to turn both' : 'Drag to turn · tap to flip';
+    turn.innerHTML = '<span>' + icon('swap',18) + '</span>';
+    turn.onclick = () => {
+      view.back = !view.back;
+      seek(view.back ? STEPS/2 : 0);
+      game.sfx('ui_click');
+    };
+    stage.append(canvas,turn);
+    div.replaceChildren(stage);
+    return {canvas,options,turn};
+  });
+  repaint();
 }
 
 export function makeWardrobe(host: Host): View {
   const g = host.game, st = g.state;
+  const angle = turnState();
   let pick = wearing(st) ?? KEEPSAKES.find(k => st.flag(k.flag)) ?? KEEPSAKES[0];
   let signature = '';
   const current = () => KEEPSAKES.map(k => +!!st.flag(k.flag)).join('') + ':' + (wearing(st)?.slot ?? 0);
@@ -161,32 +206,18 @@ export function makeWardrobe(host: Host): View {
     const list = KEEPSAKES.map(k => {
       const have = !!st.flag(k.flag), sel = k === pick;
       const color = '#' + k.tint.toString(16).padStart(6,'0');
-      return `<button type="button" data-a="wear-try" data-v="${k.slot}" aria-pressed="${sel}" style="min-height:45px;display:flex;gap:6px;align-items:center;text-align:left;padding:4px 7px;cursor:pointer;color:${sel?'#ffe3a2':'#ede5d6'};background:${sel?'#5b442c':'#151f24'};border:1px solid ${sel?'#e7b768':'#766a504f'};border-left:4px solid ${color};border-radius:4px;font:inherit;font-size:13px;font-weight:700"><span style="display:flex;color:${have?'#ffd384':'#b2bcc0'}">${icon(k===worn?'check':have?'trophy':'lock',15)}</span>${k.name}</button>`;
+      const state = k === worn ? 'Wearing' : have ? 'Owned' : 'Locked';
+      return `<button type="button" data-a="wear-try" data-v="${k.slot}" aria-pressed="${sel}" aria-label="${k.name} · ${state}" style="--trim:${color}">
+        ${icon(k===worn?'check':have?'trophy':'lock',16)}${k.name}</button>`;
     }).join('');
     host.body.innerHTML = `<div class="pn-sec">Gate keepsakes<em>${KEEPSAKES.filter(k => st.flag(k.flag)).length} / ${KEEPSAKES.length}</em></div>
-      <div style="container-type:inline-size">
-        <style>
-          .wear-rack { display:grid; grid-template-columns:minmax(0,1fr) minmax(132px,1fr); gap:9px }
-          .wear-rack [data-rook] { height:290px }
-          .wear-list { display:grid; gap:4px }
-          @container (max-width:249px) {
-            .wear-rack { grid-template-columns:1fr }
-            .wear-rack [data-rook] { height:165px }
-          }
-          @container (min-width:402px) {
-            .wear-rack { grid-template-columns:minmax(0,1fr) 265px }
-            .wear-list { grid-template-columns:1fr 1fr }
-            .wear-rack [data-rook] { height:clamp(160px,46vh,290px) }
-          }
-        </style>
-        <div class="wear-rack"><div data-rook></div><div class="wear-list">${list}</div></div>
-      </div>
+      <div class="wear-rack"><div data-rook></div><div class="wear-list">${list}</div></div>
       <div class="pn-note">Appearance only · ${worn ? 'Wearing ' + worn.name : 'No headpiece equipped'}</div>`;
-    mountRook(host.body.querySelector<HTMLElement>('[data-rook]')!,g,{hat:pick,close:true});
+    mountRook(host.body.querySelector<HTMLElement>('[data-rook]')!,g,{hat:pick,close:true},angle);
     const action = pick === worn ? btn('Remove','wear-fit','0','pri') :
       owned ? btn('Equip','wear-fit',String(pick.slot),'pri') : '';
-    host.setFoot(`<div class="pn-row"><div class="grow"><b>${pick.name}</b>
-      <small>${owned ? 'From ' : 'Earn from '}${pick.source}</small><p>${pick.detail}</p></div>${action}</div>`);
+    host.setFoot(`<div class="pn-row wear-caption"><div class="grow"><b>${pick.name}</b>
+      <small>${owned ? 'From ' : 'Earn from '}${pick.source}</small><p>${pick.detail}</p></div></div>${action ? '<div class="pn-acts">'+ action +'</div>' : ''}`);
   };
   return {
     render,
@@ -210,11 +241,12 @@ export function clockRow(g: Game) {
   const poor = next && st.d.scrip < next.cost;
   const price = next ? btn(scripHtml(next.cost) + (poor ? `<small class="why">Need ${(next.cost-st.d.scrip).toLocaleString('en-US')} more</small>` : ''),'clock-repair',String(n),'buy sm' + (poor?' off':'')) : '';
   const total = CLOCK.slice(n).reduce((sum,step) => sum + step.cost,0);
-  const ledger = next ? `<details><summary style="cursor:pointer;color:var(--cyan);padding:10px 0">Repair plan</summary>
+  const ledger = next ? `<details><summary>Repair plan</summary>
     ${CLOCK.map((step,i) => `<p>${step.part} · ${i < n ? 'Fitted' : scripHtml(step.cost)}</p>`).join('')}
     <p><b>Left to pay · ${scripHtml(total)}</b></p></details>` : '';
-  return `<div class="pn-row bev upg"><div class="wi sm cy">${icon('gear',24)}</div>
-    <div class="grow"><b>Brasswick clock</b><small>${pips(n,CLOCK.length)} ${n} / ${CLOCK.length}</small><p>${line}</p>${next ? '<small>Optional repair · The Titan’s Heart powers the bell.</small>' : ''}${ledger}</div>${price}</div>`;
+  return `<div class="pn-row bev upg clock-work"><div class="wi sm cy">${icon('gear',24)}</div>
+    <div class="grow"><b>Brasswick clock</b><small>${pips(n,CLOCK.length)} ${n} / ${CLOCK.length}</small></div>${price}
+    <div class="fit-cost"><p>${line}</p>${next ? '<p>Optional repair · The Titan’s Heart powers the bell.</p>' : ''}${ledger}</div></div>`;
 }
 
 const pending = new WeakSet<Game>();

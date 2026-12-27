@@ -7,7 +7,7 @@ import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import type { Game } from '../../game';
 import { icon } from '../icons';
-import { art, btn, itemTile, scripHtml, type Host, type PanelSpec } from './common';
+import { art, btn, itemTile, reveal, scripHtml, type Host, type PanelSpec } from './common';
 
 /** Let an explorer use the spare optics on the mail run. Once the parcel
  * has been taken, Ines should never send the player back to an empty box. */
@@ -47,7 +47,7 @@ export function fieldWork(g: Game) {
 }
 
 export const questsPanel: PanelSpec = {
-  title: 'Quest Log', icon: 'quests',
+  title: 'Quest Log', icon: 'quests', cls: 'quest-log',
   make(host, arg) {
     const g = host.game, qs = g.quests;
     const place = (id: string) => {
@@ -79,6 +79,12 @@ export const questsPanel: PanelSpec = {
       host.setTabs([{ id: 'active', label: `Active${act.length ? ` <em>${act.length}</em>` : ''}`, pip: act.some((q) => qs.status(q.id) === 'ready') }, { id: 'avail', label: `Open${avail.length ? ` <em>${avail.length}</em>` : ''}` }, { id: 'done', label: `Done <em>${done.length}/${QUESTS.length}</em>` }], tab);
       let h = '';
       if (tab === 'active') {
+        if (act.length > 1) {
+          const current = qs.active()[0]?.id;
+          h += `<div class="quest-track"><span>Track</span>${act.map(q =>
+            btn(icon(q.id === current ? 'check' : 'target', 15) + q.name, 'focus-track', q.id,
+              'sm' + (q.id === current ? ' on' : ''), `aria-label="Track ${q.name}" aria-pressed="${q.id === current}"`)).join('')}</div>`;
+        }
         h += fieldWork(g);
         if (!act.length) h += `<div class="pn-empty">${icon('quests', 36, 1.6)}<b>No active quests</b><span>${avail.length ? 'There’s work in the yard. Look for the yellow <em>!</em>' : 'Level up to unlock more work.'}</span></div>`;
         else h += act.map((q) => card(q, qs.status(q.id))).join('');
@@ -97,7 +103,7 @@ export const questsPanel: PanelSpec = {
       host.body.innerHTML = h;
       host.body.scrollTop = top;
       if (focus) {
-        host.body.querySelector<HTMLElement>(`[data-a="q"][data-v="${focus}"]`)?.scrollIntoView({ block: 'center' });
+        reveal(host.body,host.body.querySelector(`[data-a="q"][data-v="${focus}"]`), true);
         focus = null;
       }
     };
@@ -107,8 +113,14 @@ export const questsPanel: PanelSpec = {
       act(a, v) {
         if (a === 'job') { tab = 'avail'; focus = open = v; render(); }
         else if (a === 'tab') { tab = v; open = null; host.body.scrollTop = 0; render(); }
+        else if (a === 'q' && tab === 'active') {
+          reveal(host.body,host.body.querySelector(`[data-a="q"][data-v="${v}"]`), true);
+        }
         else if (a === 'q') { open = open === v ? null : v; g.sfx('ui_click'); render(); }
-        else if (a === 'track') { pin(g, null); qs.track(v); g.sfx('ui_click'); render(); }
+        else if (a === 'track' || a === 'focus-track') {
+          if (a === 'focus-track') focus = v;
+          pin(g, null); qs.track(v); g.sfx('ui_click'); render();
+        }
         else if (a === 'map') { pin(g, null); qs.track(v); host.open('map', null, true); }
         else if (a === 'drop') {
           const q = QUEST_BY_ID[v];

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { arrivalPitch } from '../world/layout';
 import type { CineShot } from '../core/camera';
 import { lerp, smooth } from '../core/util';
 import type { Game } from '../game';
@@ -279,7 +280,7 @@ class Director {
           const tall = g.camera.aspect < 1, shot = arrivalHandoff(tall);
           c.home.fromArray(shot.to).add(g.player.pos);
           c.target.fromArray(shot.end).add(g.player.pos);
-          c.pitch = tall ? .054 : -.062;
+          c.pitch = arrivalPitch(tall);
         }
         c.camera.focus = 0;
         this.eye.copy(c.home); this.target.copy(c.target);

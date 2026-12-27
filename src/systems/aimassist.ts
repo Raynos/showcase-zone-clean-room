@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { clamp01 } from '../core/util';
 import type { Game } from '../game';
 import type { Shooter } from './shooter';
-import { cast } from './ballistics';
+import { cast, type RayHit } from './ballistics';
 
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _c = new THREE.Vector3();
 const DEG = Math.PI / 180;
@@ -32,6 +32,7 @@ export class AimAssist {
     _r.setFromMatrixColumn(cam.matrixWorld, 0).normalize();
     _u.setFromMatrixColumn(cam.matrixWorld, 1).normalize();
     let bestSlow = 0, onName = '';
+    let reticle: RayHit | undefined;
     let pullD = Infinity, px = 0, py = 0;
     const ads = this.sh.adsK;
     const active = Math.abs(inp.lookX) + Math.abs(inp.lookY) > 1e-4 || inp.stick.active || Math.hypot(inp.moveX, inp.moveY) > 0.1 || this.sh.firing;
@@ -54,7 +55,11 @@ export class AimAssist {
         // camera-to-body line even with pull disabled or at the hip.
         if (k > bestSlow) {
           const len=_v.length();
-          if (!g.physics.raycast(cam.position,_v.divideScalar(len),len-.02)) {
+          const blocked=g.physics.raycast(cam.position,_v.divideScalar(len),len-.02);
+          // Looking uphill, the bank can cover the chassis centre while
+          // the reticle is actually on the cab. Confirm that exact shot
+          // once this frame. No steering toward a point behind cover.
+          if (!blocked || (d<body && (reticle ??= cast(g,cam.position,_f,90)[0]).h===m)) {
             bestSlow = k; onName = m.name;
           }
         }

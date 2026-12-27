@@ -137,7 +137,7 @@ export async function buildGame(o: BuildOpts = {}): Promise<Built> {
     const { Terrain } = await load<typeof import('../src/world/terrain')>('/src/world/terrain.ts');
     const { Chunks } = await load<typeof import('../src/world/chunks')>('/src/world/chunks.ts');
     const saveguard = await load<typeof import('../src/systems/saveguard')>('/src/systems/saveguard.ts');
-    const { scatterFlora } = await load<typeof import('../src/world/flora')>('/src/world/flora.ts');
+    const { scatterYard } = await load<typeof import('../src/world/flora')>('/src/world/flora.ts');
     const content = await load<typeof import('../src/content')>('/src/content.ts');
     const game = new Game() as any;
     o.save?.(game.state.d);
@@ -178,7 +178,7 @@ export async function buildGame(o: BuildOpts = {}): Promise<Built> {
     }
     game.env.hour = game.state.d.hour;
     await content.buildWorld(game, () => { /* progress */ });
-    scatterFlora(game.chunks, game.terrain);
+    scatterYard(game.chunks, game.terrain);
     game.chunks.build(game.physics);
     await content.startSystems(game);
     game.stampWorld();

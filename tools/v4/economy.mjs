@@ -1,4 +1,4 @@
-// node --import tsx tools/v4/economy.mjs [--json] [--fast] [--jobs] [--strict]
+// node --import tsx tools/v4/economy.mjs [--json] [--fast] [--jobs] [--patrol] [--strict]
 // A reward replay, not a speedrun. See economy.md for route assumptions.
 import assert from 'node:assert/strict';
 import {
@@ -148,25 +148,33 @@ function shop(g, log, route) {
   g.tally.update(1, 1);
 }
 
-function replay(route, fast, jobs) {
+function replay(route, fast, jobs, patrol) {
   const g = game(), st = g.state, d = st.d, q = g.quests;
   const log = ledger(g), { snap, as } = log;
   const find = route === 'explorer' ? seeded(0, () => finds(g)) : null;
   const done = id => q.status(id) === 'done';
-  const accept = id => assert.ok(q.accept(id), id + ' ' + q.status(id));
+  const stamp = () => ({ sec: g.time, level: d.level, xp: d.xp });
+  const quests = {};
+  const accept = id => {
+    assert.ok(q.accept(id), id + ' ' + q.status(id));
+    quests[id] = { accepted: stamp() };
+  };
   const turn = id => {
     const key = MAIN_QUESTS.includes(id) ? 'main' : QUEST_BY_ID[id].band ? 'field' : 'side';
     assert.ok(as(key, () => q.turnIn(id)), id + ' ' + q.status(id));
     assert.ok(!q.turnIn(id));
+    quests[id].paid = stamp();
     snap(id);
+  };
+  const claimBoard = band => {
+    for (const j of g.boards.jobs(band)) if (g.boards.claim(j.key)) snap(j.key);
   };
   const stop = () => {
     for (const c of CONTRACTS) while (q.contract(c).claimable) {
       assert.ok(q.claim(c.id));
       snap(c.id);
     }
-    const b = bandAt(d.level);
-    for (const j of g.boards.jobs(b.id)) if (g.boards.claim(j.key)) snap(j.key);
+    claimBoard(bandAt(d.level).id);
     g.tally.update(1, 1);
     shop(g, log, route);
     snap('stop');
@@ -281,6 +289,27 @@ function replay(route, fast, jobs) {
     }
     turn(job.id);
   }
+  // Take Brask's patrol as soon as it opens. Finish the Slagworks jobs first,
+  // then fight one level uphill at the two daylight camps south of the Row.
+  function rivetRow() {
+    const camps = CAMPS.filter(c => c.band === 5 && !c.night && c.kind === 'riveter' && c.hi === 13);
+    assert.equal(camps.length, 2);
+    const route = quests.q_row;
+    route.departed = stamp();
+    route.camps = [];
+    for (let i = 0; q.status('q_row') === 'active'; i++) {
+      assert.ok(i < QUEST_BY_ID.q_row.objectives[0].n, 'Rivet Row stalled');
+      const camp = camps[i % camps.length];
+      const delay = Math.max(i ? 9 : 70, (last.get(camp) ?? -Infinity) + 44 - g.time);
+      clear(camp, delay, 4);
+      route.camps.push({ ...stamp(), x: camp.x, z: camp.z, credit: d.quests.q_row.prog[0] });
+    }
+    assert.equal(q.status('q_row'), 'ready');
+    claimBoard(5);
+    g.tick(30); // signal post back to Brask
+    turn('q_row');
+    stop();
+  }
   const visited = new Set();
   opening();
   for (let i = 0; d.level < MAX_LEVEL; i++) {
@@ -292,10 +321,15 @@ function replay(route, fast, jobs) {
       stop();
       continue;
     }
+    if (patrol && q.status('q_row') === 'available') accept('q_row');
     const job = jobs && QUESTS.find(j => (j.band === 4 || j.band === 5 || j.id === 'b6_blackout') && q.status(j.id) === 'available');
     if (job) {
       field(job);
       stop();
+      continue;
+    }
+    if (patrol && d.level >= 12 && quests.q_row && !done('q_row')) {
+      rivetRow();
       continue;
     }
     if (find && !visited.has(b.id)) {
@@ -327,7 +361,15 @@ function replay(route, fast, jobs) {
     stop();
   }
   assert.ok(MAIN_QUESTS.every(done));
+  if (patrol) assert.ok(done('q_row'));
   const report = log.finish();
+  report.quests = quests;
+  // Measure the interval between two story interactions, independent of level boundaries.
+  report.waits = MAIN_QUESTS.slice(1).map((next, i) => {
+    const after = MAIN_QUESTS[i];
+    const seconds = quests[next].accepted.sec - quests[after].paid.sec;
+    return { after, next, seconds, minutes: round(seconds / 60) };
+  });
   const { rows, opening: events } = report;
   const marks = [0, ...new Set(events.filter(e => e.action !== 'stop').map(e => e.sec)), 900];
   report.gapsOver60 = marks.slice(1).flatMap((end, i) => end - marks[i] > 60 ? [[marks[i], end]] : []);
@@ -353,8 +395,8 @@ function replay(route, fast, jobs) {
   return report;
 }
 
-export function audit(seed = 412, fast = false, jobs = false) {
-  return Object.fromEntries(routes.map(route => [route, seeded(seed, () => replay(route, fast, jobs))]));
+export function audit(seed = 412, fast = false, jobs = false, patrol = false) {
+  return Object.fromEntries(routes.map(route => [route, seeded(seed, () => replay(route, fast, jobs, patrol))]));
 }
 
 function print(report) {
@@ -362,6 +404,8 @@ function print(report) {
   for (const [route, r] of Object.entries(report)) {
     console.log(route, 'last stop by 15m', r.opening.at(-1), 'gaps >60s', r.gapsOver60);
     console.table(r.bands);
+    console.table(r.waits);
+    if (r.quests.q_row) console.log('Optional Rivet Row patrol', r.quests.q_row);
     console.log('Sources', r.income, 'spent', r.spent, 'combat XP %', r.fightShare);
     console.table(r.rows.slice(1, 18).map(row => ({
       L: row.level, cash: row.entryCash, useful: row.pair?.[0] ?? row.useful, blocked: row.pair?.[1],
@@ -377,7 +421,7 @@ function print(report) {
 
 if (import.meta.main) {
   try {
-    const report = audit(412, process.argv.includes('--fast'), process.argv.includes('--jobs'));
+    const report = audit(412, process.argv.includes('--fast'), process.argv.includes('--jobs'), process.argv.includes('--patrol'));
     if (process.argv.includes('--json')) console.log(JSON.stringify(report, null, 2));
     else print(report);
     if (process.argv.includes('--strict') && Object.values(report).some(r =>

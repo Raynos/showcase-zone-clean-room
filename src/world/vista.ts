@@ -1,3 +1,4 @@
+import { plantQuarry } from './quarry';
 import { startHighland } from './highland';
 import { startWagonHoist } from './wagon-hoist';
 import { startMainspring } from './mainspring';
@@ -24,6 +25,7 @@ export interface Vista { beyond?: Beyond; ranges?: THREE.Group; beams?: THREE.Me
 export function build(game: Game) {
   const v: Vista = {};
   (game as any).vista = v;
+  plantQuarry(game);
   v.beyond = buildBeyond(game);
   buildNorthFace(game, v.beyond.group);
   v.ranges = buildRanges(game);

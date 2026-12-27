@@ -9,7 +9,7 @@ import { WEAPONS } from '../src/data/weapons';
 import { xpToNext } from '../src/data/balance';
 import { State } from '../src/systems/state';
 import { SCENE_IDS } from '../src/systems/scene-script';
-import { auditRoute } from '../tools/bot/verify-route.mts';
+import { auditContinuation, auditRoute } from '../tools/bot/verify-route.mts';
 import { keepBackup, recoverSlots, runKeys, runTarget, snapshotLabels } from '../tools/bot/save-backup.mjs';
 
 const environment = globalThis as any;
@@ -114,6 +114,17 @@ test('the offline route audit rejects boost, early hand-ins, missing receipts an
     runId, keys: runKeys(1), slots: [JSON.stringify(d), null, JSON.stringify({ rep: reported })],
   }, true);
   assert.deepEqual(audit().issues, []);
+  const archive = (rep: any, level: number, playTime: number) => ({
+    report:rep, build:{ ...build,runId:rep.runId },
+    snapshot:{ runId:rep.runId, keys:runKeys(1), slots:[JSON.stringify({ ...d,level,playTime }),null,JSON.stringify({rep})] },
+  });
+  const first = archive({ ...reported, story:true, outcome:{ ...reported.outcome,level:18 } },18,200);
+  const later = archive({ ...reported, story:true, runId:'continued', throughLevel:20, startMode:'resume',
+    startPlayTime:201, startLevel:18,levels:{ 19:{game:32},20:{game:73} } },20,272);
+  assert.deepEqual(auditContinuation(first,later,first.snapshot).issues,[]);
+  const swapped = structuredClone(first.snapshot);
+  swapped.slots[0] = JSON.stringify({ ...JSON.parse(swapped.slots[0]!),xp:333 });
+  assert.match(auditContinuation(first,later,swapped).issues.join(' '),/opening character/);
   reported.boost = 10;
   reported.quests.q_titan.accept.game = 118;
   d.flags.film_return = 2;

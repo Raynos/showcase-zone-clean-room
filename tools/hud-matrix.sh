@@ -18,6 +18,7 @@
 #   p402   402x874  portrait, iPhone 17 Pro (top 62, bottom 34)
 #   l874   874x402  landscape (left 62, right 62, bottom 21; lefty state: notch on the right only)
 #   p375   375x667  portrait, iPhone SE (top 20)
+#   p320   320x568  portrait, compact phone (top 20, optional)
 #   l667   667x375  landscape (no insets)
 #   d1920  1920x1080 desktop, mouse and keyboard
 #
@@ -56,6 +57,7 @@ size_of() {   # key -> "w h scale safe opts"
     p402) echo "402 874 2 62,0,34,0 {}" ;;
     l874) echo "874 402 2 0,62,21,62 {}" ;;
     p375) echo "375 667 2 20,0,0,0 {}" ;;
+    p320) echo "320 568 2 20,0,0,0 {}" ;;
     l667) echo "667 375 2 0,0,0,0 {}" ;;
     d1920) echo "1920 1080 1 0,0,0,0 {mouse:true}" ;;
     *) return 1 ;;

@@ -3,6 +3,9 @@
 @import './components.css';
 @import './panels/load-test.css';
 @import './panels/berth.css';
+@import './panels/equipment.css';
+@import './panels/loadout.css';
+@import './panels/jobs.css';
 
 .pn { position: absolute; inset: 0; display: none; pointer-events: none; font-size: 14px; line-height: 1.2; }
 .pn.show { display: block; }
@@ -80,6 +83,18 @@ body.desktop .pn-kx { margin-right: -4px; }
   .pn-head > .pn-nav .pn-nb.on { color: #ffe3bf; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 var(--orange), 0 2px 5px rgba(0, 0, 0, .6); }
   /* the purse takes room from the title */
   .pn-head:has(.pn-hs.on) .pn-ht { font-size: 18px; letter-spacing: .05em; }
+}
+
+/* Seven settings tabs fit on a 320px phone. Keep the selected tab's border
+   inside its column so switching tabs never moves a neighbouring target. */
+@media (max-width: 419px) and (orientation: portrait) {
+  .pn-tabs.on:has(> .pn-tab:nth-child(7)) {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr);
+    padding-inline: 3px; gap: 1px; overflow-x: auto; scrollbar-width: none;
+  }
+  .pn-tabs:has(> .pn-tab:nth-child(7)) .pn-tab {
+    padding-inline: 0; letter-spacing: 0; text-transform: none; font-size: 12px;
+  }
 }
 
 /* ------------------------------------------------------------------ pack */

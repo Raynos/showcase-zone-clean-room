@@ -80,9 +80,10 @@ export class Input {
   /** Include fingers on the HUD. Changing layout in the middle of an
    * attack or a two-thumb aim would release those controls. */
   private touches = new Set<number>();
-  private stickId = -1;
+  // WebKit can issue negative pointer IDs. Only null means nobody owns the stick.
+  private stickId: number | null = null;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
-  private heldStick = -1;
+  private heldStick: number | null = null;
   private lookIds = new Map<number, { x: number; y: number; sx: number; sy: number; t: number; moved: number }>();
   private pinchDist = 0;
   private mouseLook = false;
@@ -101,7 +102,7 @@ export class Input {
       this.keys.clear(); this.bindings.clear(); this.touches.clear();
       this.discardActions();
       for (const b of this.btn.values()) if (b.down) { b.down = false; b.released = true; }
-      this.cancelTouches(); this.heldStick=-1;
+      this.cancelTouches(); this.heldStick = null;
     });
     window.addEventListener('pointerdown', e => {
       if (e.pointerType==='touch' || e.pointerType==='pen') {
@@ -202,7 +203,8 @@ export class Input {
     const w = window.innerWidth, h = window.innerHeight;
     const z = this.stickZone;
     const inStickZone = !!z && (this.mirror ? e.clientX > w * (1 - z.x) : e.clientX < w * z.x) && e.clientY > h * z.y;
-    if (inStickZone && this.stickId < 0) {
+    if (inStickZone && this.stickId === null) {
+      this.heldStick = null;
       this.stickId = e.pointerId;
       this.stick.active = true; this.stick.ox = e.clientX; this.stick.oy = e.clientY; this.stick.x = 0; this.stick.y = 0;
     } else {
@@ -223,7 +225,7 @@ export class Input {
       this.lookY -= e.movementY * 0.0024 * this.lookSensitivity * (this.invertY ? -1 : 1);
       return;
     }
-    if (e.pointerId === this.heldStick && this.stickId < 0 && !this.uiCapture) { this.stickId = e.pointerId; this.heldStick = -1; this.stick.active = true; }
+    if (e.pointerId === this.heldStick && this.stickId === null && !this.uiCapture) { this.stickId = e.pointerId; this.heldStick = null; this.stick.active = true; }
     if (e.pointerId === this.stickId) {
       const R = 58;
       let dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
@@ -258,7 +260,7 @@ export class Input {
       if (e.button === 0) this.release('attack');
       if (e.button === 2) { this.release('dodge'); this.release('aim'); }
     }
-    if (e.pointerId === this.heldStick) this.heldStick = -1;
+    if (e.pointerId === this.heldStick) this.heldStick = null;
     if (e.pointerId === this.stickId) { this.endStick(); return; }
     const l = this.lookIds.get(e.pointerId);
     if (l) {
@@ -279,7 +281,7 @@ export class Input {
   }
   /** true while a finger rests on the stick or a movement key is down (a scripted `stick` does not count) */
   get holdingMove() {
-    if (this.stickId >= 0) return true;
+    if (this.stickId !== null) return true;
     for (const k of MOVE_KEYS) if (this.keys.has(k)) return true;
     return false;
   }
@@ -291,8 +293,8 @@ export class Input {
     return false;
   }
   /** Forget every finger on the stick and the view (a layout change moved the controls; nothing may stay held). */
-  cancelTouches() { if (this.stickId >= 0) this.heldStick = this.stickId; this.endStick(); this.lookIds.clear(); this.pinchDist = 0; this.mouseLook = false; }
-  private endStick() { this.stickId = -1; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
+  cancelTouches() { if (this.stickId !== null) this.heldStick = this.stickId; this.endStick(); this.lookIds.clear(); this.pinchDist = 0; this.mouseLook = false; }
+  private endStick() { this.stickId = null; this.stick.active = false; this.stick.x = 0; this.stick.y = 0; }
 
   /** Call at the start of each frame, after reading the previous frame's edges is done. */
   update(dt: number) {

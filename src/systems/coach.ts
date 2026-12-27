@@ -38,14 +38,14 @@ const TIPS: Record<string, Tip> = {
   move: { id: 'move', title: 'Getting around', at: 'stick', when: g => g.mobs.inCombat === 0, touch: 'Drag here to walk. Drag elsewhere to look.', desk: `${K('W')}${K('A')}${K('S')}${K('D')} move, the mouse looks. ${K(keyFor('sprint'))} sprints.` },
   quest: { id: 'quest', title: 'Find work', when: (g) => Object.keys(g.state.d.quests).length === 0, touch: 'A yellow ! means a job. Walk up and tap the prompt.', desk: `A yellow ! means a job. Walk up and press ${K(keyFor('interact'))}.` },
   gate: { id: 'gate', title: 'The live yard', when: yard, touch: 'East of the Blast Wall the robots are hostile.', desk: 'East of the Blast Wall the robots are hostile.' },
-  fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to attack. Keep tapping to chain a combo.', desk: `Left-click to combo. ${K(keyFor('target'))} next target. ${K(keyFor('menu'))} frees the mouse.` },
-  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', when: g => g.mobs.inCombat > 0, touch: `Red on the ground? Roll out with ${G('dodge')}.`, desk: `Red on the ground? Roll out with ${K(keyFor('dodge'))}.` },
-  kit: { id: 'kit', title: 'Repair kits', at: 'kit', when: (g) => !g.player.dead && g.state.count('kit') > 0 && g.state.d.hp < g.state.maxHp * 0.6, touch: `Low on health? Tap ${G('potion')} for a repair kit.`, desk: `Low on health? ${K(keyFor('potion'))} uses a repair kit.` },
-  skills: { id: 'skills', title: 'Skills', at: 'skill1', when: g => g.combat.enabled, touch: g => g.hud.layout?.acts.fan ? 'Tap the cyan skill. Hold it for more skills.' : 'Cyan skills cost energy. Tap one to use it.',
+  fight: { id: 'fight', title: 'Fighting', at: 'attack', when: teachCombo, touch: 'Tap to strike. Hold and release for a heavy hit.', desk: `Left-click to strike. Hold and release for a heavy hit. ${K(keyFor('target'))} cycles targets.` },
+  dodge: { id: 'dodge', title: 'Read the floor', at: 'dodge', when: g => g.mobs.inCombat > 0, touch: 'Tap Roll to get out of the red zone.', desk: `Red on the ground? Roll out with ${K(keyFor('dodge'))}.` },
+  kit: { id: 'kit', title: 'Repair kits', at: 'kit', when: (g) => !g.player.dead && g.state.count('kit') > 0 && g.state.d.hp < g.state.maxHp * 0.6, touch: 'Low health. Tap Kit to heal.', desk: `Low on health? ${K(keyFor('potion'))} uses a repair kit.` },
+  skills: { id: 'skills', title: 'Skills', at: 'skill1', when: g => g.combat.enabled && !g.player.mode && !g.combat.holstered, touch: g => g.hud.layout?.acts.fan ? 'Tap the cyan skill. Hold it for more skills.' : 'Cyan skills cost energy. Tap one to use it.',
     desk: g => `${skillKeys(g.combat.stance === 'shooter').slice(0, 2).map(K).join(' ')} use skills. Watch your energy.` },
   level: { id: 'level', title: 'Level up', touch: 'New weapons open by level at the shop.', desk: 'New weapons open by level at the shop.' },
-  swap: { id: 'swap', title: 'Two weapons', at: 'swap', when: g => !!g.state.d.loadout[1], touch: 'Tap the weapon chip to switch. Hold it for the wheel.', desk: `${K(keyFor('swap'))} switches between your two weapons.` },
-  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', when: g => g.combat.enabled && ranged(g) && !g.combat.holstered, touch: rangedHint, desk: rangedHint },
+  swap: { id: 'swap', title: 'Two weapons', at: 'swap', when: g => !!g.state.d.loadout[1] && !g.player.mode, touch: 'Tap the weapon chip to switch. Hold it for the wheel.', desk: `${K(keyFor('swap'))} switches between your two weapons.` },
+  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', when: g => g.combat.enabled && ranged(g) && !g.combat.holstered && !g.player.mode, touch: rangedHint, desk: rangedHint },
   elite: { id: 'elite', title: 'Gate elite', when: g => yard(g) && !g.state.flag('gate_g12'), touch: 'An elite holds each band gate. Break it to pass.', desk: 'An elite holds each band gate. Break it to pass.' },
   night: { id: 'night', title: 'Night shift', when: g => yard(g) && g.env.isNight(), touch: 'Night shift: tougher robots, better salvage.', desk: 'Night shift: tougher robots, better salvage.' },
 };
@@ -77,7 +77,8 @@ export class Coach implements System {
   tip(id: string) {
     const st = this.game.state, t = TIPS[id];
     if (!t || st.flag('tip_' + id) || this.queue.includes(t)) return;
-    this.queue.push(t);
+    if (id === 'kit') this.queue.unshift(t);
+    else this.queue.push(t);
   }
   update(_dt: number, rdt: number) {
     const g = this.game, st = g.state;
@@ -108,12 +109,16 @@ export class Coach implements System {
     if (this.t > 9 && this.t < 25) this.tip('move');
     if (this.t > 22 && g.zoneName) this.tip('quest');
     if (g.mobs.inCombat > 0 && this.t > 3) this.tip('dodge');
-    if (st.d.hp < st.maxHp * 0.45 && st.count('kit') > 0 && !g.player.dead) this.tip('kit');
+    if (st.d.hp < st.maxHp * 0.45 && st.count('kit') > 0 && !st.flag('tip_kit') && g.hud.canTeach('kit')) {
+      if (this.current) this.done(this.current.id);
+      this.tip('kit'); this.gap = 0;
+    }
     if (g.env.isNight() && !g.interior && g.player.pos.x > 12) this.tip('night');
     if (!g.interior && g.player.pos.x > 12 && st.d.level >= 2 && g.mobs.inCombat === 0) this.tip('elite');
     // the first tip in the queue that the lane will take now: one that is not about a control waits out a fight
     this.gap -= rdt;
-    if (this.gap > 0) return;
+    // The lookout already teaches a sequence above the reticle.
+    if (this.gap > 0 || g.hud.slots?.timer?.dataset.scope !== undefined) return;
     for (let i = 0; i < this.queue.length; i++) {
       const t = this.queue[i];
       if (st.flag('tip_' + t.id) || t.when && !t.when(g)) { this.queue.splice(i--, 1); continue; }

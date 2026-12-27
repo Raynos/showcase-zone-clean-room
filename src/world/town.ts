@@ -19,6 +19,7 @@ import { marketLanding } from './market-landing';
 import { civicRoof } from './civic-roof';
 import { civicPorch } from './civic-porch';
 import { clockHouse, CLOCK_EAVES } from './clock-house';
+import { CLOCK_CENTRE } from './clock-hands';
 import { armouryHouse } from './armoury-house';
 import { armouryCounter } from './armoury-counter';
 import { orreryBasin, orreryMeridians } from './orrery-basin';
@@ -739,7 +740,7 @@ function questHall(c: Ctx) {
 }
 
 function clockTower(c: Ctx) {
-  const tx = -72.5, g = c.chunks.solid(tx, 1), lg = c.chunks.leaf(tx, 1);
+  const tx = CLOCK_CENTRE.x, g = c.chunks.solid(tx, 1), lg = c.chunks.leaf(tx, 1);
   g.push().translate(tx, 0, 0); lg.push().translate(tx, 0, 0);
   // base block with the street arch (profile in the z-y plane, 7 m thick along the street)
   const AW = 3.25, AS = 3.5, BH = 7.2, o: Array<[number, number]> = [[-6.5, -0.6], [-AW, -0.6], [-AW, AS]];

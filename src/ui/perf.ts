@@ -143,8 +143,7 @@ export function installPerf(game: Game, full = true) {
 
   const paint = () => {
     const s = Array.from(ring.subarray(0, filled)).sort((a, b) => a - b);
-    // The HUD uses the same real intervals as the report. game.fps derives
-    // from simulation time and would show at least 20 FPS during a stall.
+    // Use the report's rolling half second here, including stalls.
     let span = 0, n = 0;
     while (n < filled && span < 500) { span += ring[(head - 1 - n + N) % N]; n++; }
     const fps = span ? Math.round(1000 * n / span) : 0;

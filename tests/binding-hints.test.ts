@@ -7,6 +7,8 @@ import { keyAction, KEYMAP } from '../src/core/input';
 import { aliases, climbTips, jumpHint, keyFor, skillKeys } from '../src/ui/bindings';
 import { controlHelp, rangedHint } from '../src/ui/control-help';
 import { pickLayout, type Form, type RangedLayout } from '../src/ui/layout';
+import { Quests } from '../src/systems/quests';
+import { Coach } from '../src/systems/coach';
 import { Notices } from '../src/ui/notices';
 import { ScopeHint, scopeBearing } from '../src/ui/scope-hint';
 
@@ -87,6 +89,68 @@ test('bow, repeating bolts, single rifle shots, hold/tap aim and both touch layo
   assert.doesNotMatch(controlHelp(rifle, true), /flask below/);
 });
 
+test('horse, board, swing, zipline and climbing help follow the actions available in each mode', () => {
+  const g = fixture('rifle');
+  function inMode(name: string) {
+    Object.assign(g.player, { mode: {name} });
+    return plain(controlHelp(g, false));
+  }
+  assert.match(inMode('ride'), /Shift gallop .* X dismount/);
+  assert.match(inMode('board'), /Q kickflip .* 2 grab .* C backflip/);
+  assert.doesNotMatch(inMode('board'), /reload|ranged skills/i);
+  assert.match(inMode('climb'), /W\/S climb .* A\/D traverse .* Space to let go/);
+  assert.match(inMode('ladder'), /W up .* S down .* Space to let go/);
+  assert.match(inMode('grapple'), /Space to release a swing/);
+  assert.match(inMode('zipline'), /Space to drop off once moving/);
+  Object.assign(g.hud, {touchUi: true, layout: pickLayout('portrait','shooter','orbit')});
+  assert.match(inMode('grapple'), /Wheel → Jump to release/);
+  assert.match(inMode('ride'), /Wheel → Heal Kit/);
+  assert.doesNotMatch(inMode('ride'), /Wheel → Jump|flask|Shift/);
+});
+
+test('the tracked sight task teaches the next step only', () => {
+  const g = fixture();
+  Object.assign(g.state.d, {track:'b1_holes', quests:{b1_holes:{state:'active',prog:[2]}, b6_slip:{state:'active',prog:[0,0]}}});
+  Object.assign(g.state, {events:{on() {}}});
+  Object.assign(g.state.d, {flags:{},kills:{}});
+  Object.assign(g, {interact:{add() {}}, terrain:{h:()=>0}, addSystem() {}});
+  Object.assign(g, {quests: new Quests(g)});
+  assert.match(plain(controlHelp(g, false)), /V for first person.*gold nest/);
+  g.cameraRig.view = 'first';
+  assert.doesNotMatch(plain(controlHelp(g, false)), /for first person/);
+  g.state.d.quests.b1_holes.prog[0] = 3;
+  assert.equal(g.quests.status('b1_holes'), 'ready');
+  assert.doesNotMatch(plain(controlHelp(g, false)), /Nest lookout/);
+  Object.assign(g.state.d, {track:'b6_slip'});
+  assert.match(plain(controlHelp(g, false)), /tripod.*Foreman Unit 7.*No shot needed/);
+  g.state.d.quests.b6_slip.prog[0] = 1;
+  assert.doesNotMatch(plain(controlHelp(g, false)), /tripod/);
+});
+
+test('a live skill tip follows weapon and input switches without a second notice', () => {
+  const g = fixture(), noop = () => {}, flags = new Set<string>(), shown: string[] = [];
+  Object.assign(g, {addSystem: noop, sfx: noop, mobs:{inCombat:0}, input:{down:()=>false}, env:{isNight:()=>false}});
+  Object.assign(g.player, {controllable:true, pos:{x:-30}});
+  Object.assign(g.state, {events:{on:noop}, flag:(k:string)=>flags.has(k), setFlag:(k:string)=>flags.add(k)});
+  Object.assign(g.combat, {enabled:true});
+  const notices = {state:{on:''},refreshTip(text:string){shown.push(plain(text))}};
+  let starts = 0;
+  Object.assign(g.hud, {notices, canTeach:()=>true, tip(t:{title:string,text:string}) {
+    notices.state.on=t.title; starts++; shown.push(plain(t.text)); return true;
+  }});
+  const c = new Coach(g);
+  c.tip('skills'); c.update(3,3);
+  assert.match(shown.at(-1)!, /Q R use skills/);
+  Object.assign(g.combat, {stance:'shooter'});
+  Object.assign(g.state, {weapon:{kind:'rifle'}});
+  c.update(.1,.1);
+  assert.match(shown.at(-1)!, /Q 2 use skills/);
+  Object.assign(g.hud, {touchUi:true, layout:pickLayout('portrait','shooter','classic')});
+  c.update(.1,.1);
+  assert.match(shown.at(-1)!, /Hold it/);
+  assert.equal(starts, 1);
+});
+
 test('queued climbing hints use the live device, preserve the original System line and retire on release', t => {
   const g = fixture('bow', 'portrait'), feed: string[] = [];
   const noop = () => {}, sub = { textContent: '', innerHTML: '' };
@@ -161,6 +225,8 @@ test('lookout needs first person, then a bearing and a ring driven only by valid
   sight.show(target, .45);
   assert.equal(shown.at(-1), '45% · Hold steady');
   assert.equal(attrs.get('stroke-dashoffset'), '55');
+  sight.show(target, .999);
+  assert.equal(shown.at(-1), '99% · Hold steady');
   sight.show(target, 0, true);
   assert.match(shown.at(-1)!, /blocked/);
   assert.equal(attrs.get('stroke-dashoffset'), '100');

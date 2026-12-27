@@ -1,41 +1,60 @@
 import { kitEffect } from '../../data/upgrades';
 import { fmtTime } from '../../core/util';
 import { CONTRACTS } from '../../data/quests';
+import { wearing } from '../../data/economy';
 import { OVERDRIVE_LEVEL, SKILLS, SLOT3_LEVEL, ULTIMATES, WEAPONS, skillLoadout, type SkillDef, type SkillKind } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import { icon } from '../icons';
-import { art, btn, cap, itemTile, playTime, weaponTile, type PanelSpec } from './common';
-import './loadout.css';
+import { art, btn, reveal, cap, esc, itemTile, playTime, weaponTile, type PanelSpec } from './common';
 import { perksAct, perksHtml, perksSig } from './perks';
-import { mountRook } from './wardrobe';
+import { mountRook, turnState } from './wardrobe';
+import { slotButtons, weaponTraits } from './inspection';
+import { skillKeys } from '../bindings';
+import { stanceFor } from '../../systems/stance';
 
 const COURSES: Record<string, string> = { range: 'Weapon Range · Target Rush', physics: 'Physics Yard · Lock-up', riding: 'Riding Course', movers: 'Movers Run', grapple: 'Grapple Course', climb: 'Climb Yard · Summit', hover_score: 'Hoverboard Park · Session' };
 /** point scores (higher is better) rather than times */
 const SCORES = new Set(['hover_score']);
 
 export const charPanel: PanelSpec = {
-  title: 'Character', icon: 'char',
+  title: 'Character', icon: 'char', cls: 'equipment character',
   make(host, arg) {
     const g = host.game, st = g.state;
+    const angle = { ...turnState(), ...arg?.preview };
+    let returnTop: number | undefined = arg?.returnTop;
     let tab: string = arg?.tab ?? 'stats', sig = '';
     const signature = () => tab + st.count('kit') + '|' + st.d.level + '|' + st.d.xp + (st.d.title ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.skills) + JSON.stringify(st.d.upgrades) + st.d.trophies.length + Object.keys(st.d.pbs).length + (tab === 'perks' ? perksSig(g) : st.perksFree);
     const weaponCard = (slot: 0 | 1) => {
       const id = st.d.loadout[slot];
-      if (!id) return `<div class="pn-slot empty"><div class="sl">Slot ${slot + 1}</div><div class="se">Empty: equip a second weapon to swap mid-fight</div></div>`;
+      if (!id) return `<div class="pn-slot empty" data-weapon-slot="${slot}"><div class="sl">Slot ${slot + 1}</div>
+        <div class="se">Equip a second weapon to swap mid-fight.</div>
+        ${btn('View weapons', 'rack', '', 'sm')}</div>`;
       const w = WEAPONS[id], kind = w.kind as SkillKind, sk = SKILLS[kind], lvl = st.d.level;
       const col = '#' + w.color.toString(16).padStart(6, '0');
       // the skill picker: every skill of this weapon kind, with a button per bar slot
       const slotted = skillLoadout(st.d.skills, kind, lvl), three = lvl >= SLOT3_LEVEL;
+      const keys = skillKeys(stanceFor(kind) === 'shooter');
       const row = (s: SkillDef) => {
         const known = s.level <= lvl, at = slotted.findIndex((x) => x?.id === s.id);
         const meta = known ? `${s.cd >= 1 ? s.cd + 's cooldown' : 'instant'}${s.energy ? ` · ${s.energy} energy` : ''}` : `Learned at level ${s.level}`;
         let b = '';
-        if (known) for (let i = 0; i < 3; i++) b += i === 2 && !three ? btn(icon('lock', 14), '', '', 'sq no') : btn(String(i + 1), 'skill', `${kind}:${s.id}:${i}`, 'sq' + (at === i ? ' on' : ''));
-        return `<div class="ld${known ? (at < 0 ? ' off' : '') : ' off locked'}"><span>${icon(known ? s.icon : 'lock', 16)}</span><div class="grow"><b>${s.name}</b><small>${s.desc}</small><i>${meta}</i></div>${b ? `<div class="ld-b">${b}</div>` : ''}</div>`;
+        if (known) for (let i = 0; i < 3; i++) {
+          if (i === 2 && !three) {
+            b += `<div class="pn-btn sq no" aria-disabled="true" title="Slot 3 at level ${SLOT3_LEVEL}">${icon('lock', 14)}</div>`;
+          } else {
+            b += btn(`${i + 1}<kbd>${keys[i]}</kbd>`, 'skill', `${kind}:${s.id}:${i}`, 'sq' + (at === i ? ' on' : ''),
+              `aria-label="${s.name} · skill slot ${i+1}" aria-pressed="${at === i}"`);
+          }
+        }
+        return `<div class="ld${known ? (at < 0 ? ' off' : '') : ' off locked'}"><span>${icon(known ? s.icon : 'lock', 17)}</span>
+          <div class="grow"><b>${s.name}</b><small>${s.desc}</small><i>${meta}</i></div>
+          ${b ? `<div class="ld-b"><small>${at < 0 ? 'Assign' : 'On bar'}</small>${b}</div>` : ''}</div>`;
       };
       const u = ULTIMATES[kind], od = lvl >= OVERDRIVE_LEVEL;
-      return `<div class="pn-slot${st.d.active === slot ? ' active' : ''}" style="--wc:${col}"><div class="sl">Slot ${slot + 1}${st.d.active === slot ? '<em>In hand</em>' : ''}</div>
-        <div class="sw">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>${cap(w.kind)} · Power ${w.power}</small></div></div>
+      return `<div class="pn-slot${st.d.active === slot ? ' active' : ''}" data-weapon-slot="${slot}" style="--wc:${col}"><div class="sl">Slot ${slot + 1}${st.d.active === slot ? '<em>In hand</em>' : ''}</div>
+        <div class="sw">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>${cap(w.kind)} · Power ${w.power}</small></div>
+          ${btn(icon('eye',19),'rack',id,'sq',`aria-label="Inspect ${w.name}" title="Inspect ${w.name}"`)}</div>
+        ${weaponTraits(st,id)}
         <div class="sk"><div class="ld-h">Skills<em>${three ? 'Three on the bar' : `Two on the bar · third slot at level ${SLOT3_LEVEL}`}</em></div>${sk.map(row).join('')}
         <div class="ld ult${od ? '' : ' off'}"><span>${icon(od ? 'overdrive' : 'lock', 16)}</span><div class="grow"><b>${u.name}</b><small>${u.desc}</small><i>${od ? 'Overdrive · spends the full meter' : `Overdrive opens at level ${OVERDRIVE_LEVEL}`}</i></div></div></div></div>`;
     };
@@ -48,12 +67,15 @@ export const charPanel: PanelSpec = {
         const next = st.xpNext, kills = Object.keys(d.kills).filter((k) => !k.startsWith('any')).reduce((s, k) => s + d.kills[k], 0);
         const slot = (i: 0 | 1) => {
           const id = d.loadout[i];
-          if (!id) return `<div><div class="pn-it empty"></div><small>Slot ${i + 1}</small></div>`;
-          return `<div class="${d.active === i ? 'hand' : ''}" data-a="tab" data-v="gear">${weaponTile(id, { level: WEAPONS[id].level, cls: d.active === i ? 'sel' : '' })}<small>${d.active === i ? 'In hand' : `Slot ${i + 1}`}</small></div>`;
+          if (!id) return `<div data-a="rack" title="View weapons"><div class="pn-it empty">${icon('sword',18)}</div><small>Slot ${i + 1}</small></div>`;
+          return `<div class="${d.active === i ? 'hand' : ''}" data-a="load-slot" data-v="${i}" title="${WEAPONS[id].name} · Loadout">${weaponTile(id, { level: WEAPONS[id].level, cls: d.active === i ? 'sel' : '' })}<small>${d.active === i ? 'In hand' : `Slot ${i + 1}`}</small></div>`;
         };
-        h += `<div class="ch-hero bev"><div class="ch-port"><div class="rook-view"></div><div class="ch-lvl">${d.level}</div></div><div class="ch-info"><div class="ph-name">${d.name}</div><div class="ph-title">${d.title ?? 'No title yet'}</div>
+        h += `<div class="ch-overview"><div class="ch-hero bev"><div class="ch-port"><div class="rook-view"></div></div>
+          <div class="ch-info"><div class="gear-kicker">Level ${d.level}</div>
+          <div class="ph-name">${esc(d.name)}</div><div class="ph-title">${d.title ? esc(d.title) : 'No title yet'}</div>
           <div class="pn-bar cyb"><i style="transform:scaleX(${isFinite(next) ? Math.min(1, d.xp / next) : 1})"></i></div><div class="ph-xp">${isFinite(next) ? `${d.xp.toLocaleString('en-US')} / ${next.toLocaleString('en-US')} XP to level ${d.level + 1}` : 'Maximum level'}</div>
-          <div class="ch-gear">${slot(0)}${slot(1)}<div data-a="kits">${itemTile('kit', String(st.count('kit')))}<small>Kits</small></div></div></div></div>`;
+          <div class="ch-gear">${slot(0)}${slot(1)}<div data-a="kits" title="View repair kits">${itemTile('kit', String(st.count('kit')))}<small>${st.count('kit') ? 'Kits' : 'No kits'}</small></div></div>
+          ${btn(icon('trophy',15) + (wearing(st)?.name ?? 'Keepsakes'), 'headpiece', '', 'sm ghost')}</div></div><div class="ch-readout">`;
         const S = (ic: string, label: string, val: string, why: string, dc = '') => `<div class="pn-stat bev"><div class="pn-disc ${dc}">${icon(ic, 18)}</div><div class="grow"><small>${label}</small><i>${why}</i></div><b>${val}</b></div>`;
         const fromUp = (id: string, name: string, none: string) => st.up(id) ? `${name} tier ${st.up(id)} from Pim` : none;
         h += '<div class="pn-sec">Attributes</div><div class="pn-stats">';
@@ -72,13 +94,15 @@ export const charPanel: PanelSpec = {
         for (const t of d.titles) h += `<div class="pn-chip${d.title === t ? ' on' : ''}" data-a="title" data-v="${t}">${t}</div>`;
         h += '</div>';
         if (!d.titles.length) h += '<div class="pn-note">Titles are earned from the kill-contract board in Brasswick.</div>';
+        h += '</div></div>';
       } else if (tab === 'gear') {
-        h += weaponCard(0) + weaponCard(1);
-        h += '<div class="pn-sec">Armoury</div>';
+        h += `<div class="load-links">${btn('View weapons', 'rack', '', 'sm ghost')}${btn('Armoury', 'armoury', '', 'sm ghost')}</div>`;
+        h += '<div class="load-grid">' + weaponCard(0) + weaponCard(1) + '</div>';
+        h += '<div class="pn-sec" data-rack>Armoury</div>';
         for (const id of d.weapons) {
-          const w = WEAPONS[id], e0 = d.loadout[0] === id, e1 = d.loadout[1] === id;
-          h += `<div class="pn-row">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>${cap(w.kind)} · Power ${w.power}</small></div>
-            ${btn('<small>Slot</small>1', 'equip0', id, 'sq' + (e0 ? ' on' : ''))}${btn('<small>Slot</small>2', 'equip1', id, 'sq' + (e1 ? ' on' : ''))}</div>`;
+          const w = WEAPONS[id];
+          h += `<div class="pn-row ch-weapon">${weaponTile(id, { level: w.level, act: 'rack' })}<div class="grow"><b>${w.name}</b><small>${cap(w.kind)} · Power ${w.power}</small></div>
+            <div class="own">${slotButtons(st,id)}</div></div>`;
         }
         h += '<div class="pn-note">Armourer Voss sells new weapons as you level. Pim\'s forge tiers improve all of them at once.</div>';
       } else if (tab === 'perks') {
@@ -96,18 +120,30 @@ export const charPanel: PanelSpec = {
         else { h += '<div class="pn-tro">'; for (const c of earned) h += `<div><span>${art('trophy')}</span><b>${c.trophy}</b><small>"${c.title}"</small></div>`; h += '</div>'; }
         h += `<div class="pn-sec">Discoveries</div><div class="pn-pbs"><div class="has"><span>Secrets, caches and vistas found</span><b>${Object.keys(d.found).length}</b></div></div>`;
       }
-      const top = host.body.scrollTop;
+      const top = returnTop ?? host.body.scrollTop;
+      returnTop = undefined;
       host.body.innerHTML = h;
-      if (tab === 'stats') mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g);
+      if (tab === 'stats') mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g, {}, angle);
       host.body.scrollTop = top;
     };
     return {
       render,
+      resumeArgs: () => ({ ...arg, tab, returnTop: host.body.scrollTop, preview: { ...angle } }),
       update() { if (signature() !== sig) render(); },
       act(a, v) {
         if (a === 'tab') { tab = v; host.body.scrollTop = 0; render(); }
         else if (perksAct(g, a, v)) render();
-        else if (a === 'kits') host.open('bag', null, true);
+        else if (a === 'kits') {
+          if (st.count('kit')) host.open('bag', {item: 'kit'}, true);
+          else void host.notice('No repair kits', 'Restock at Voss’s Armoury or an outpost supply stall.');
+        }
+        else if (a === 'rack') host.open('bag', {tab: 'gear', item: v}, true);
+        else if (a === 'headpiece') host.open('bag', {tab: 'wear'}, true);
+        else if (a === 'armoury') reveal(host.body, host.body.querySelector('[data-rack]'), true);
+        else if (a === 'load-slot') {
+          tab = 'gear'; host.body.scrollTop = 0; render();
+          reveal(host.body, host.body.querySelector(`[data-weapon-slot="${v}"]`), true);
+        }
         else if (a === 'title') { st.d.title = v || null; st.touch(); g.sfx('ui_click'); render(); }
         else if (a === 'skill') {
           // put a skill in a bar slot; if it already sat in another, the two trade places

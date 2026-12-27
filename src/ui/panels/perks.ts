@@ -46,9 +46,10 @@ export function perksHtml(g: Game): string {
 function row(g: Game, p: PerkDef): string {
   const st = g.state, r = st.perk(p.id), gate = perkGate(p), open = st.treeSpent(p.tree) >= gate;
   const can = st.canLearn(p.id);
-  const meta = !open ? `Needs ${gate} points in this tree` : r >= p.ranks ? (p.ranks > 1 ? `Rank ${r} of ${p.ranks}` : 'Learned') : p.ranks > 1 ? `Rank ${r} of ${p.ranks}` : 'Not learned';
+  const meta = !open ? `Needs ${gate} points in this tree` : r >= p.ranks ? (p.ranks > 1 ? `Rank ${r} of ${p.ranks}` : 'Learned') :
+    (p.ranks > 1 ? `Next rank ${r + 1} of ${p.ranks} · ` : '') + (can ? '1 point' : 'Needs a perk point');
   const b = r < p.ranks && open ? btn(r > 0 ? 'Rank up' : 'Learn', 'perk', p.id, can ? '' : 'no') : '';
-  return `<div class="ld${r > 0 ? '' : ' off'}${open ? '' : ' locked'}"><span>${icon(open ? p.icon : 'lock', 16)}</span><div class="grow"><b>${p.name}</b><small>${p.desc}</small><i>${meta}</i></div>${b ? `<div class="ld-b">${b}</div>` : ''}</div>`;
+  return `<div class="ld perk${can ? ' available' : ''}${open ? '' : ' locked'}"><span>${icon(open ? p.icon : 'lock', 16)}</span><div class="grow"><b>${p.name}</b><small>${p.desc}</small><i>${meta}</i></div>${b ? `<div class="ld-b">${b}</div>` : ''}</div>`;
 }
 
 export function perksAct(g: Game, a: string, v: string): boolean {

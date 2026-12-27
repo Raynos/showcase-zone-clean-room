@@ -26,6 +26,7 @@ import { makeWeaponNodes } from './weapons';
 import { Ribbon } from './ribbon';
 import { spectacleLenses } from './spectacles';
 import { GroundedFeet } from './footing';
+import type { RecitalPose } from './recital';
 import { BEARING, fingerCurl } from './performance';
 import type { FpDraw, HumanLook, HumanPose, HumanoidRig, WeaponKind, WeaponModel } from './types';
 
@@ -522,7 +523,7 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       fpNext = undefined; rig.fpOut = null;
       attach(model);
     },
-    update(dt, pose) {
+    update(dt, pose: RecitalPose) {
       time += dt;
       // ---- first person: a weapon on its way out of the hand (FP_SWAP). Until it is under the picture the pose is
       // the one that holds it (its kind, drawn), whatever the fight has already moved on to
@@ -551,7 +552,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       const P = evaluate(pose, st, dt);
       // Keep Tally's count above the ledger. Bring Odell's open palm inside
       // the portrait frame without pulling the elbow across his waistcoat.
-      if (pose.action === 'talk' && pose.talkK !== undefined && pose.eyeAt) {
+      const cue = pose.action === 'talk' ? pose.recital : undefined;
+      if (!cue && pose.action === 'talk' && pose.talkK !== undefined && pose.eyeAt) {
         const k = pose.talkK;
         if (fit.lead === 'tally') {
           P.handPos[L].y += .105 * k;
@@ -771,8 +773,8 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
           if (act === 'wave' && s === R) want = .035;
           if (act === 'point' && s === R) want = .83;
           if (act === 'talk') {
-            const engaged = pose.talkK ?? 1;
-            const gesture = fit.lead ? fingerCurl(fit.lead,s,pose.actionT) : .35+.18*Math.sin(time*2+s*2.4+phase);
+            const engaged = cue?.lift ?? pose.talkK ?? 1;
+            const gesture = fit.lead ? fingerCurl(fit.lead,s,pose.actionT,cue) : .35+.18*Math.sin(time*2+s*2.4+phase);
             want += (gesture-want)*engaged;
           }
           if (act === 'interact' || act === 'pickup') want = .27+.48*Math.sin(Math.PI*pose.actionT)**4;
@@ -787,14 +789,14 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         const c = curl[s] = THREE.MathUtils.damp(curl[s], want, holding ? 30 : 17, dt);
         const spread = hang || holding || two ? 0 : 1-c;
         const extend = act === 'talk' && ((s === R && (fit.lead === 'pim' || fit.lead === 'tally' || fit.lead === 'brask'))
-          || (s === L && fit.lead === 'ilse'));
+          || (s === L && fit.lead === 'ilse') || (cue && fit.lead === 'ines'));
         let ci = want;
         if (s === R && inHand) {
           const wk = weapon!.kind;
           if (wk === 'rifle' || wk === 'crossbow') ci = /^(rifle|xbow)/.test(act) ? .78 : .46;
           else if (wk === 'bow') ci = want*.82;
         } else if (!holding && (extend || (act === 'point' && s === R))) {
-          ci *= 1 - (extend ? pose.talkK ?? 1 : 1);
+          ci *= 1 - (extend ? cue?.lift ?? pose.talkK ?? 1 : 1);
         } else if (!holding && !hang && !two) ci = Math.max(.01,want-.102);
         indexCurl[s] = THREE.MathUtils.damp(indexCurl[s],ci,24,dt);
         pinkyCurl[s] = THREE.MathUtils.damp(pinkyCurl[s],Math.min(.98,want+.115*spread),15,dt);
@@ -854,10 +856,14 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
       // Anticipate a stressed syllable with the inner brows. Leave the
       // cheeks and the far corner of the mouth a fraction behind on release.
       const speech = act === 'talk' ? (pose.speak ?? .5) : 0;
-      const beat = Math.sin(pose.actionT*Math.PI*4-.6)*.5+.5;
+      const beat = cue ? .56 : Math.sin(pose.actionT*Math.PI*4-.6)*.5+.5;
       const emphasis = (bearing?.emphasis ?? .82) * (pose.talkK ?? 1);
-      accent = THREE.MathUtils.damp(accent,speech*emphasis*(.3+.7*beat),speech > accent ? 18 : 7,dt);
-      const strain = Math.max(pose.flinch ?? 0,pose.charge ?? 0,pose.shoot === 'bowAds' ? .42 : 0);
+      const thought = cue?.brow ?? 0;
+      // A frown can survive a vowel and a raised brow can survive a pause.
+      const lift = speech*emphasis*(.3+.7*beat);
+      const expression = cue ? Math.max(lift*(1+Math.min(0,thought)),thought) : lift;
+      accent = THREE.MathUtils.damp(accent,expression,speech > accent ? 18 : 7,dt);
+      const strain = Math.max(-thought,pose.flinch ?? 0,pose.charge ?? 0,pose.shoot === 'bowAds' ? .42 : 0);
       stress = THREE.MathUtils.damp(stress, strain,14,dt);
       const F = fit.face;
       // in a conversation a face attends: its brows lift, the higher one more, the eyes open a little and the corners
@@ -909,13 +915,15 @@ export function makeHumanoid(look: HumanLook): HumanoidDevRig {
         upperLip.scale.x = lowerLip.scale.x = 1-.065*rounding;
       }
       // (a smile is not the mouth alone: the cheeks rise with its corners and stand a little forward under the eyes)
-      if (cheekB && cheekAt) { const lift = accent*.002 + attend * (0.0055 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
+      const concern = Math.max(0,-thought);
+      const warmth = attend * (1-concern);
+      if (cheekB && cheekAt) { const lift = accent*.002 + warmth * (0.0055 + 0.042 * THREE.MathUtils.clamp(F.smile, -0.1, 0.1)) * 0.6; cheekB.position.set(cheekAt.x, cheekAt.y + lift, cheekAt.z + lift * 0.35); }
       for (let s = 0; s < 2; s++) {
         const k = s === L ? 1 : -1;
         const wide = (F.mouthW - 1) * 0.02 + Math.max(0, F.smile) * 0.003 + effort * 0.004 - open * 0.004 + talk * 0.0015 * Math.sin(time * 5.7 + phase) + attend * .0009 - rounding*.004;
         // (someone with you in front of them is pleased to be, each as far as their nature goes: the corners lift, one
         // a little more, and take the cheeks with them. The residents' corner bones hold the real corners of their mouths for this, art/people/anatomy.py)
-        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + attend * (.002 + .007 * F.smile) * (k * lean > 0 ? 1.34 : .54) + accent*(k*lean > 0 ? .0035 : .001) - .002*stress;
+        const up = F.smile * 0.0055 - effort * 0.0025 - open * 0.003 + warmth * (.002 + .007 * F.smile) * (k * lean > 0 ? 1.34 : .54) + accent*(k*lean > 0 ? .0035 : .001) - .002*stress - .006*concern;
         corner[s].position.set(k * (cornerAt.x + wide), cornerAt.y + up, cornerAt.z - Math.abs(wide) * 0.4 + Math.max(0, up) * 0.3);
       }
 

@@ -57,7 +57,12 @@ export function game(save = freshSave()) {
   // Omit the Tally constructor's world geometry. Retain its real polling and set payouts.
   g.tally = Object.assign(Object.create(Tally.prototype), { game: g, entries: ENTRIES, names: new Map(), seen: new Set(), pollT: 0 });
   g.overtime = new Overtime(g);
-  const host = { game: g, body: { querySelectorAll: () => [], querySelector: () => null, addEventListener: noop }, setTabs: noop, setFoot: noop };
+  const host = {
+    game: g, body: { querySelectorAll: () => [], querySelector: () => null, addEventListener: noop }, setTabs: noop, setFoot: noop,
+    // The model commits its planned transaction, including reserved stock, in the current step.
+    // economy-buyers.test.mjs covers real async confirmation, cancellation and changes in stock.
+    confirm: () => ({ then: resolve => resolve(true) }),
+  };
   g.shop = shopPanel.make(host);
   g.pim = tinkerPanel.make(host);
   g.loot = { showDelivery: noop, item: (_, id, n = 1) => st.addItem(id, n), scrip: (_, n) => st.addScrip(n) };

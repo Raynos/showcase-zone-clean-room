@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { MAIN_QUESTS, RELIEF } from '../../src/data/quests';
 import { STATIONS } from '../../src/data/shift';
 import { SCENE_IDS } from '../../src/systems/scene-script';
@@ -68,11 +69,61 @@ export function auditRoute(report: any, build: any, snapshot: any, level20 = fal
     wallSec: Math.round(r.wallSec), deaths: r.deaths?.length, stalls: r.stalls?.length, reloads: r.reloads, restores: r.restores };
 }
 
+type Archive = { report: any; build: any; snapshot: any };
+
+/** A fresh story-only run may stop at the card before 20. Preserve that
+ * original measurement and audit the extra play as a separate session. */
+export function auditContinuation(first: Archive, next: Archive, opening: any) {
+  const baseline = auditRoute(first.report, first.build, first.snapshot);
+  const issues = baseline.issues.map(s => 'Initial route: ' + s);
+  const check = (ok: unknown, why: string) => { if (!ok) issues.push(why); };
+  const raw = (a: any) => JSON.parse(a.slots[0] ?? 'null');
+  const rep = (a: any) => JSON.parse(a.slots[2] ?? 'null')?.rep;
+  const sameSlot = (a: any) => JSON.stringify(a.keys) === JSON.stringify(runKeys(1)) && !a.slots[1];
+  const { report:r, build, snapshot } = next;
+  const paid = raw(first.snapshot), start = raw(opening), end = raw(snapshot);
+  if (!start || !end) throw new Error('Missing continuation sheet');
+  const id = r.runId;
+  check(id && id !== baseline.id && [build, snapshot, rep(snapshot)].every(a => a?.runId === id)
+    && opening.runId === baseline.id && rep(opening)?.runId === baseline.id, 'Mismatched continuation reports');
+  check(sameSlot(opening) && sameSlot(snapshot) && build.entry === first.build.entry &&
+    build.url === first.build.url && r.url === build.url && r.boost === 1 && rep(snapshot)?.boost === 1 &&
+    r.startMode === 'resume' && !r.checkpoint && r.story === first.report.story, 'Changed route, build or slot');
+  check(r.startLevel === paid.level && start.level === paid.level && start.xp === paid.xp &&
+    start.playTime >= paid.playTime && r.startPlayTime >= start.playTime &&
+    isDeepStrictEqual(start.kills,paid.kills) && isDeepStrictEqual(start.quests,paid.quests),
+    'The opening character differs from the card save');
+  check(r.outcome.result === 'complete' && rep(snapshot)?.outcome?.result === 'complete' &&
+    r.throughLevel === 20 && end.level === 20 && r.outcome.level === 20 && end.playTime >= r.startPlayTime,
+    'No completed level-20 continuation');
+  for (const d of [start,end]) {
+    check(d.v === SAVE_VERSION && d.flags?.zone_card && d.flags?.shift_chapter === 13 && d.kills?.titan === 1 &&
+      MAIN_QUESTS.every(q => d.quests?.[q]?.state === 'done') &&
+      (!r.story || Object.keys(d.quests).every(q => MAIN_QUESTS.includes(q))), 'Lost story receipts or took a side job');
+  }
+  let previous = 0;
+  const levels = [];
+  for (let n = paid.level + 1; n <= 20; n++) {
+    const at = r.levels?.[n]?.game;
+    check(Number.isFinite(at) && at >= previous && at <= Math.round(r.gameSec), 'Out-of-order continuation level ' + n);
+    levels.push({ level:n, gameSec:at });
+    previous = at;
+  }
+  return { id, after:baseline.id, issues, levels, startLevel:paid.level, gameSec:Math.round(r.gameSec),
+    combinedGameSec:Math.round(first.report.gameSec+r.gameSec), kills:r.kills, deaths:r.deaths?.length,
+    stalls:r.stalls?.length, reloads:r.reloads, restores:r.restores };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2];
   if (!dir) throw new Error('Pass a playthrough directory saved with --archive-state');
-  const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
-  const result = auditRoute(read('report.json'), read('build.json'), read('states/latest.json'), process.argv.includes('--level20'));
+  const read = (name: string, folder = dir) => JSON.parse(readFileSync(join(folder, name), 'utf8'));
+  const archive = (folder: string): Archive => ({ report:read('report.json',folder), build:read('build.json',folder),
+    snapshot:read('states/latest.json',folder) });
+  const after = process.argv.indexOf('--after');
+  const result = after >= 0
+    ? auditContinuation(archive(process.argv[after+1]),archive(dir),read('states/opening.json'))
+    : auditRoute(read('report.json'), read('build.json'), read('states/latest.json'), process.argv.includes('--level20'));
   console.log(JSON.stringify(result, null, 2));
   if (result.issues.length) process.exitCode = 1;
 }

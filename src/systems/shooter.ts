@@ -173,14 +173,17 @@ export class Shooter {
     if (pl.sprinting || pl.dead || pl.mode) this.ads = false;
     // over the shoulder a dodge or a knockdown drops the aim (it would throw the lens out of the eyes and back)
     if ((pl.rolling || pl.down) && g.cameraRig.view !== 'first') this.ads = false;
-    const adsWant = this.ads && !pl.rolling && !this.reloading && !c.skillRunning ? 1 : 0;
+    // A charged arrow stays on the sights through release. Dropping out
+    // during the wind-up changed both the zoom and the touch sensitivity.
+    const keepAim = !c.skillRunning || c.bowShot;
+    const adsWant = this.ads && !pl.rolling && !this.reloading && keepAim ? 1 : 0;
     this.adsK = adsWant ? Math.min(1, this.adsK + rdt / G.adsTime) : Math.max(0, this.adsK - rdt / (G.adsTime * 0.8));
     this.adsT = this.adsK > 0.95 ? this.adsT + dt : 0;
     const cr = g.cameraRig;
     cr.ads = this.adsK * this.adsK * (3 - 2 * this.adsK);
     cr.adsFov = G.adsFov; cr.adsZoom = G.adsZoom;
     // aimed from third person, the lens goes to the eyes and the sights; a reload stays there, lowered
-    cr.adsEye = this.ads && !c.skillRunning && !pl.dead && !pl.down;
+    cr.adsEye = this.ads && keepAim && !pl.dead && !pl.down;
     cr.aimDist = g.camera.position.distanceTo(this.aimPt);
     cr.side = s.lefty ? -1 : 1;
     // ground warnings thin out near the low shoulder lens so they do not wash the frame (gfx/fx.ts)

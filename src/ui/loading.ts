@@ -1,11 +1,12 @@
 import { loadstats, type Group } from '../core/loadstats';
+import { LoadingCadence } from '../core/cadence';
 import './loading.css';
 
 /** Loading screen: named stages, zone lore and tips, and a crate stacker to play with. */
 
 const LORE: Array<[string, string]> = [
   ['Zone lore', 'Brasswick was built to test the robots the yard makes. Then the robots started testing Brasswick.'],
-  ['Zone lore', 'The clock above the square still keeps time. Ask anyone when it last struck the hour.'],
+  ['Zone lore', 'The clock over Brasswick stopped at twelve past four. Odell swears the freight arrived on time.'],
   ['Zone lore', 'Each band past the blast wall is harder than the last: Crate Fields, Pallet Docks, Plumb Heights, the Slagworks, Rivet Row and Arc Field.'],
   ['Zone lore', 'Brass cogs stamped with the yard crest are hidden on rooftops, under decks and off the beaten track.'],
   ['Zone lore', 'When Storm Hour comes, Ines needs four beacons lit before the yard goes dark.'],
@@ -59,7 +60,7 @@ export function foundryType(prefix: 'bt' | 'tt'): string {
   </svg>`;
 }
 
-export interface Loading { done(): Promise<void>; fail(msg: string): void }
+export interface Loading { cadence: LoadingCadence; done(): Promise<void>; fail(msg: string): void }
 
 export function mountLoading(root: HTMLElement): Loading {
   root.className = 'ld';
@@ -123,9 +124,11 @@ export function mountLoading(root: HTMLElement): Loading {
   const toy = new Stacker(q<HTMLCanvasElement>('.ld-toy canvas'), q('.ld-score'));
   q('.ld-toy').addEventListener('pointerdown', (e) => { e.preventDefault(); toy.drop(); });
 
+  const cadence = new LoadingCadence();
   let raf = 0, last = performance.now(), alive = true;
   const frame = (t: number) => {
     if (!alive) return;
+    if (!document.hidden) cadence.frame(t);
     const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
     shown = target === 1 ? 1 : shown + (target - shown) * Math.min(1, dt * 6);
     bar.style.transform = `scaleX(${shown})`;
@@ -139,6 +142,7 @@ export function mountLoading(root: HTMLElement): Loading {
   raf = requestAnimationFrame(frame);
 
   return {
+    cadence,
     done() {
       paint(); target = 1;
       return new Promise((res) => {

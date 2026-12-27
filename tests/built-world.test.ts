@@ -115,8 +115,40 @@ test('every designed spot is open ground in the built world, as judged and at th
   assert.deepEqual(G.checkDesignedSpots(), [], 'and the game\'s own boot check agrees');
 });
 
-test('every dungeon: its arrival, its checkpoint (where a death respawns) and its way out are open ground at their height', () => {
+test('a broken robot is reported with its original cause and never becomes a dummy crate', () => {
+  const G = g(), factory = G.robotFactory;
+  const fault = new Error('missing mesh');
+  try {
+    G.robotFactory = null;
+    assert.throws(() => G.makeRobot('mite', { variant: 'normal' }), /factory.*mite/i);
+    G.robotFactory = () => { throw fault; };
+    assert.throws(() => G.makeRobot('pallet', { variant: 'elite' }),
+      (e: any) => e.cause === fault && /elite pallet/.test(e.message));
+  } finally { G.robotFactory = factory; }
+});
+
+test('missing boss models leave the entrance usable and the player on this side of the door', async () => {
+  const G = g(), late = G.lateAssets, hud = G.hud;
+  const before = G.player.pos.clone(), notes: string[] = [];
+  let attempts = 0;
+  try {
+    G.lateAssets = async () => { attempts++; };
+    G.hud = { toast: (title: string) => notes.push(title) };
+    for (const interior of ['arena', 'vault', 'vault']) {
+      await G.travel({interior, x: 0, y: 0, z: 0, yaw: 0, onArrive: () => assert.fail('crossed without boss')});
+      assert.equal(G.travelling, false);
+      assert.equal(G.interior, null);
+      assert.ok(G.player.pos.equals(before));
+    }
+    assert.equal(attempts, 3);
+    assert.deepEqual(notes, ['Arena unavailable','Vault unavailable','Vault unavailable']);
+  } finally { G.lateAssets = late; G.hud = hud; }
+});
+
+test('every dungeon: its arrival, its checkpoint (where a death respawns) and its way out are open ground at their height', async () => {
   const G = g(), trips = stubTravel(), bad: string[] = [];
+  // stubTravel replaces the fade, so fetch the same boss meshes as the real entrance.
+  await G.lateAssets();
   for (const name of ['vault', 'arena', 'workings', 'locks']) {
     const d = G[name];
     assert.ok(d?.enter, name + ' started');

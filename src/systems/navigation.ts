@@ -1,6 +1,7 @@
 import type { Game } from '../game';
 import { CAMPS, ELITES } from '../data/enemies';
 import { LOCKS, VAULT, WORKINGS } from '../world/layout';
+import { EAST_LANDING, LIFT_STEP } from '../world/vault-ascent';
 import type { RoutePoint, Router } from './route';
 
 export interface Destination extends RoutePoint {
@@ -253,8 +254,26 @@ export function vaultRoute(game: Game): Destination[] {
     case 'ascent':
     case 'bossWait': {
       const route = ASCENT.map(r => at(...r));
-      if (h < 8.4 && state.reachedGallery && p.z < -11)
-        return [at(-7.5, 0.3, -35.6, 'Express lift'), at(-7.5, 9, -39, 'North gallery'), ...route.slice(8)];
+      // The fixed ledges are wider than the waypoint's arrival circle.
+      // A retry can also put Rook right on a takeoff edge.
+      const onLedge = (x0: number, x1: number, z0: number, z1: number, height: number) =>
+        x >= x0 && x <= x1 && p.z >= z0 && p.z <= z1 && Math.abs(h - height) < .13;
+      if (onLedge(-9.5, -5.5, -19.5, -15.5, 1.3)) return route.slice(2);
+      if (onLedge(-9.5, -5.5, -25.5, -21, 2.6)) return route.slice(3);
+      if (onLedge(...EAST_LANDING)) return route.slice(5);
+      if (onLedge(...LIFT_STEP)) return route.slice(6);
+      if (state.reachedGallery && h < 12.2) {
+        // The express deck and the southbound shuttle are separated by
+        // open shaft. Step north first, then cross on the gallery floor.
+        const aboard = h > .15 && x >= -9.5 && x <= -5.5 && p.z > -37.5 && p.z <= -33.8;
+        if (h < 8.4 || aboard || (x < -2.5 && p.z <= -37.5)) {
+          const steps = [at(-.5, 9, -39, 'Shuttle approach'), ...route.slice(8)];
+          if (h < 8.4 || aboard) steps.unshift(at(-7.5, 9, -39.5, 'North gallery'));
+          if (h < 8.4 && !aboard) steps.unshift(at(-7.5, .3, -35.6, 'Express lift'));
+          if (p.z >= -11) steps.unshift(route[0]);
+          return steps;
+        }
+      }
       // The shaft crosses itself. On a moving deck, the nearest static
       // landing is often the departure point, several metres behind us.
       if (h >= 15.6 && p.z <= -38.4) {

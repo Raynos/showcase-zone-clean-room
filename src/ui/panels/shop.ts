@@ -4,17 +4,18 @@ import { QUESTS } from '../../data/quests';
 import { fieldWork, viewJob } from './quests';
 import { bulkSaleRow, counter, sellable, stockNote, stockSignature, stockWarning } from './trade';
 import { UPGRADES, kitEffect, type UpgradeDef } from '../../data/upgrades';
-import { forgeMult, playerMaxHp, playerMaxEnergy } from '../../data/balance';
+import { forgeMult, levelDamageMult, playerMaxHp, playerMaxEnergy } from '../../data/balance';
 import { AMMO, WEAPONS, WEAPON_ORDER, skillLoadout, type AmmoId } from '../../data/weapons';
 import type { WeaponId, WeaponKind } from '../../entities/humanoid/types';
 import { icon } from '../icons';
-import { clockRow, confirmClock, mountRook } from './wardrobe';
-import { art, btn, itemTile, pips, scripHtml, weaponTile, type Host, type PanelSpec } from './common';
+import { clockRow, confirmClock, mountFitting, mountRook, turnState } from './wardrobe';
+import { bindTurnSurface, slotButtons, weaponStudy } from './inspection';
+import { art, btn, reveal, itemTile, pips, scripHtml, weaponTile, type Host, type PanelSpec } from './common';
 
 const UP_ART: Record<string, string> = { forge: 'hammer', armor: 'plate', cell: 'cell', lens: 'lens', boots: 'boots', kitcap: 'kit' };
 
 function lockPrice(level: number, price: number) {
-  return `<div class="lockd">${icon('lock', 14)}Level ${level}${scripHtml(price, 12)}</div>`;
+  return `<div class="lockd price-lock"><span>${icon('lock', 13)}Level ${level}</span>${scripHtml(price, 15)}</div>`;
 }
 
 const KINDS: WeaponKind[] = ['sword', 'spear', 'bow', 'crossbow', 'rifle'];
@@ -27,7 +28,7 @@ const SUPPLIES: Supply[] = [
 
 /** Armourer Voss: weapons unlocked by level, plus kits and special bolts. */
 export const shopPanel: PanelSpec = {
-  title: 'Armoury', icon: 'sword', scrip: true,
+  title: 'Armoury', icon: 'sword', scrip: true, cls: 'equipment armoury',
   make(host, arg) {
     const g = host.game, st = g.state;
     const trade = counter(host);
@@ -36,6 +37,16 @@ export const shopPanel: PanelSpec = {
     const post = OUTPOSTS.find((o) => o.vendor === arg?.from);
     let tab: string = post && arg?.tab !== 'sell' ? 'supplies' : arg?.tab ?? 'weapons', sig = '';
     let inspecting: WeaponId | null = null, angle = 0;
+    const view = turnState();
+    // The HUD receipt waits for the counter to close. Confirm the last
+    // purchase here too, beside the control the player just used.
+    let purchase: { id: string; count: number; cost: number } | undefined;
+    const receipt = (id: string) => {
+      if (purchase?.id !== id) return '';
+      const slot = st.d.loadout.findIndex(w => w === id);
+      const where = ITEMS[id] ? purchase.count + ' added to Pack' : slot < 0 ? 'Pack → Gear' : 'Slot ' + (slot+1);
+      return `<div class="gear-receipt" role="status">${icon('check',16)} Bought · −${purchase.cost.toLocaleString('en-US')} scrip · ${where}</div>`;
+    };
     const amounts = new Map<string, number>();
     const limit = (s: Supply) => {
       const count = st.count(s.id);
@@ -48,13 +59,32 @@ export const shopPanel: PanelSpec = {
       if (!(dial instanceof HTMLInputElement) || dial.name !== 'armoury-angle') return;
       angle = dial.valueAsNumber;
       const stage = host.body.querySelector<HTMLElement>('.armoury-turntable');
-      if (stage) stage.style.backgroundPosition = turnPosition();
+      if (stage) {
+        stage.style.backgroundPosition = turnPosition();
+        stage.parentElement?.style.setProperty('--bearing',angle * 22.5 + 'deg');
+      }
       dial.setAttribute('aria-valuetext', Math.round(angle * 22.5) + ' degrees');
     }
     const turnPosition = () => (angle % 4) * 100 / 3 + '% ' + Math.floor(angle / 4) * 100 / 3 + '%';
     host.body.addEventListener('input', turn);
     if (post) host.setTitle(`${post.short} Supplies`, 'kit');
     const signature = () => [tab, st.d.scrip, st.d.level, st.d.weapons.length, st.weaponId, st.d.loadout.join(), st.up('kitcap'), st.d.skills?.crossbow, stockSignature(st), JSON.stringify(st.d.inv)].join('|');
+    function study(id: WeaponId, offer: string) {
+      const label = WEAPONS[id].name;
+      return `<section class="armoury-study" id="weapon-study" aria-label="Inspect ${label}">
+        <div class="try-stage">
+          <div class="rook-view"></div>
+          <div class="weapon-plinth" style="--bearing:${angle*22.5}deg">
+            <div class="armoury-turntable" role="img" aria-label="${label}" style="background-image:url('ui/armoury/${id}.webp');background-position:${turnPosition()}"></div>
+          </div>
+          <div class="turn-note">${icon('swap',16)} Drag to turn</div>
+          <label>Weapon <input name="armoury-angle" type="range" min="0" max="15" step="1" value="${angle}" aria-label="Rotate ${label}" aria-valuetext="${Math.round(angle*22.5)} degrees"></label>
+        </div>
+        ${weaponStudy(st,id)}
+        ${receipt(id)}
+        <div class="study-actions"><button type="button" class="inspect-weapon" data-close-inspect="${id}">Close</button>${offer}</div>
+      </section>`;
+    }
     const sellList = () => Object.keys(st.d.inv).filter((id) => st.d.inv[id] > 0 && sellable(id))
       .sort((a, b) => ITEMS[b].value * st.count(b) - ITEMS[a].value * st.count(a));
     const render = () => {
@@ -63,6 +93,7 @@ export const shopPanel: PanelSpec = {
       let h = '';
       if (tab === 'weapons') {
         const questWeapons = QUESTS.filter(q => q.weapon && ['available', 'active', 'ready'].includes(g.quests.status(q.id)));
+        h = `<div class="gear-catalogue" style="--rows:${WEAPON_ORDER.length + KINDS.length}">`;
         for (const k of KINDS) {
           h += `<div class="pn-sec">${KIND_NAME[k]}</div>`;
           for (const id of WEAPON_ORDER) {
@@ -70,22 +101,26 @@ export const shopPanel: PanelSpec = {
             if (w.kind !== k) continue;
             const owned = st.ownsWeapon(id), locked = st.d.level < w.level, poor = st.d.scrip < w.price;
             const cur = WEAPONS[st.weaponId].kind === k ? WEAPONS[st.weaponId].power : 0;
-            const up = !owned && cur && w.power > cur ? ` <em class="up">(+${w.power - cur} on yours)</em>` : '';
+            const up = !owned && cur && w.power > cur ? ` <em class="up">+${w.power - cur} vs hand</em>` : '';
+            const selected = inspecting === id;
             let right: string;
-            if (owned) right = `<div class="own">${btn('<small>Slot</small>1', 'equip0', id, 'sq' + (st.d.loadout[0] === id ? ' on' : ''))}${btn('<small>Slot</small>2', 'equip1', id, 'sq' + (st.d.loadout[1] === id ? ' on' : ''))}</div>`;
+            if (owned) right = `<div class="own">${slotButtons(st,id)}</div>`;
             else if (locked) right = lockPrice(w.level, w.price);
-            else right = btn(`${scripHtml(w.price)}${poor ? `<small class="why">Need ${(w.price - st.d.scrip).toLocaleString('en-US')} more</small>` : ''}`, 'buy', id, 'buy sm' + (poor ? ' off' : ''));
+            else right = btn(`Buy ${scripHtml(w.price)}${poor ? `<small class="why">Need ${(w.price - st.d.scrip).toLocaleString('en-US')} more</small>` : ''}`, 'buy', id, 'buy sm' + (poor ? ' off' : ''), `aria-label="Buy ${w.name} for ${w.price} scrip"`);
             const reward = !owned && questWeapons.find(q => q.weapon === id);
-            const description = reward ? `${w.desc} <button class="inspect-weapon" data-a="job" data-v="${reward.id}">Earn free · ${reward.name}</button>` : w.desc;
-
-            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}">${weaponTile(id, { level: w.level })}<div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · Level ${w.level}${owned ? ' · Owned' : ''}</small><p>${description}</p>
-              <button type="button" class="inspect-weapon" data-inspect="${id}" aria-expanded="${inspecting === id}">${inspecting === id ? 'Close inspection' : 'Try on'}</button></div>${right}</div>
-              ${inspecting === id ? `<div class="armoury-study"><div class="rook-view"></div>
-                <div class="armoury-turntable" role="img" aria-label="${w.name}" style="background-image:url('ui/armoury/${id}.webp');background-position:${turnPosition()}"></div>
-                <label>Rotate <input name="armoury-angle" type="range" min="0" max="15" step="1" value="${angle}" aria-valuetext="${Math.round(angle*22.5)} degrees"></label>
-              </div>` : ''}`;
+            const alt = reward ? `<button type="button" class="inspect-weapon" data-a="job" data-v="${reward.id}">Earn free · ${reward.name}</button>` : '';
+            const inspectLabel = selected ? 'Close inspection' : 'Try on';
+            h += `<div class="pn-row bev wpn${locked && !owned ? ' locked' : ''}${owned ? ' owned' : ''}${selected ? ' chosen' : ''}">
+              ${weaponTile(id, { level: w.level })}
+              <div class="grow"><b>${w.name}</b><small>Power ${w.power}${up} · ${owned ? id === st.weaponId ? 'In hand' : 'Owned' : 'Level ' + w.level}</small></div>
+              <p>${w.desc}</p>
+              <div class="gear-offer">
+                <button type="button" class="inspect-weapon" data-inspect="${id}" aria-expanded="${selected}" aria-label="${inspectLabel} · ${w.name}">${icon('eye',16)}${inspectLabel}</button>
+                ${selected ? '' : right}
+              </div>${selected ? '' : receipt(id)}${alt}</div>${selected ? study(id,right) : ''}`;
           }
         }
+        h += '</div>';
       } else if (tab === 'supplies') {
         h += fieldWork(g) + '<div class="pn-sec">Supplies</div>';
         for (const s of SUPPLIES) {
@@ -94,7 +129,7 @@ export const shopPanel: PanelSpec = {
             !st.count(s.id) && st.packUsed >= st.packSize ? 'Pack full' :
             st.count(s.id) + s.n > d.stack ? 'Need ' + (st.count(s.id) + s.n - d.stack) + ' free' : 'Need ' + (s.price - st.d.scrip) + ' more';
           h += `<div class="pn-row ${!max ? 'locked' : ''}">${itemTile(s.id, s.n > 1 ? '×' + s.n : '', { size: 30 })}<div class="grow"><b>${d.name}</b><small>${st.count(s.id)} / ${d.stack} in pack · ${s.price} Scrip per ${s.n === 1 ? 'kit' : 'pack'}</small><p>${s.id === 'kit' ? kitEffect(st.up('kitcap')) : d.desc}</p></div>
-            ${!max ? `<div class="lockd">${icon('lock', 16)}${unavailable}</div>` : ''}</div>`;
+            ${!max ? `<div class="lockd">${icon('lock', 16)}${unavailable}</div>` : ''}</div>${receipt(s.id)}`;
           if (max) h += `<div class="supply-step">${btn('−', 'supply-minus', s.id, 'sq' + (n === 1 ? ' off' : ''))}<div><b>${n * s.n} ×</b><small>Max ${max * s.n}</small></div>${btn('+', 'supply-plus', s.id, 'sq' + (n === max ? ' off' : ''))}${btn('Buy ' + scripHtml(n * s.price), 'supply', s.id, 'buy sm')}</div>`;
         }
         const crossbow = st.d.weapons.some(id => WEAPONS[id].kind === 'crossbow');
@@ -113,19 +148,33 @@ export const shopPanel: PanelSpec = {
         }
       }
       const top = host.body.scrollTop;
+      const studyTop = inspecting && host.body.querySelector<HTMLElement>(`[data-close-inspect="${inspecting}"]`)?.closest('.armoury-study')?.scrollTop;
       host.body.innerHTML = h;
-      if (inspecting && tab === 'weapons') mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g, { weapon: inspecting });
+      if (inspecting && tab === 'weapons') {
+        mountRook(host.body.querySelector<HTMLElement>('.rook-view')!,g,{weapon: inspecting},view);
+        const art = host.body.querySelector<HTMLElement>('.armoury-turntable')!;
+        const dial = host.body.querySelector<HTMLInputElement>('[name="armoury-angle"]')!;
+        bindTurnSurface(art, 16, () => angle, step => {
+          dial.valueAsNumber = step;
+          dial.dispatchEvent(new Event('input',{bubbles:true}));
+        });
+        if (studyTop) host.body.querySelector<HTMLElement>('.armoury-study')!.scrollTop = studyTop;
+      }
       host.body.scrollTop = top;
     };
     const inspect = (event: MouseEvent) => {
-      const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-inspect]');
+      const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-inspect],button[data-close-inspect]');
       if (!trigger) return;
-      const id = trigger.dataset.inspect as WeaponId;
+      const id = (trigger.dataset.inspect ?? trigger.dataset.closeInspect) as WeaponId;
       inspecting = inspecting === id ? null : id;
-      angle = 0;
+      angle = 0; Object.assign(view,turnState());
+      g.sfx('ui_click');
       render();
-      host.body.querySelector('.armoury-study')?.scrollIntoView({ block: 'nearest' });
-      host.body.querySelector<HTMLButtonElement>('button[data-inspect="' + id + '"]')?.focus({ preventScroll:true });
+      const stage = host.body.querySelector<HTMLElement>('.armoury-study');
+      const button = host.body.querySelector<HTMLButtonElement>('button[data-inspect="' + id + '"]');
+      if (stage && getComputedStyle(stage).position !== 'sticky') reveal(host.body, stage, true);
+      else reveal(host.body, button?.closest('.wpn') ?? null);
+      button?.focus({ preventScroll:true });
     };
     let buying = false, active = true;
     host.body.addEventListener('click', inspect);
@@ -134,7 +183,7 @@ export const shopPanel: PanelSpec = {
       dispose() { trade.dispose(); active = false; host.body.removeEventListener('input', turn); host.body.removeEventListener('click', inspect); },
       update() { if (signature() !== sig) render(); },
       act(a, v) {
-        if (a === 'tab') { tab = v; host.body.scrollTop = 0; render(); return; }
+        if (a === 'tab') { tab = v; purchase = undefined; host.body.scrollTop = 0; render(); return; }
         if (a === 'job') { viewJob(host, v); return; }
         if (a === 'sell1' || a === 'sellstack' || a === 'sellall') { trade.sell(a, v); return; }
         if (a === 'buy') {
@@ -142,8 +191,13 @@ export const shopPanel: PanelSpec = {
           if (post || !w || st.ownsWeapon(w.id) || st.d.level < w.level || st.d.scrip < w.price) { g.sfx('ui_deny'); return; }
           st.addScrip(-w.price); st.giveWeapon(w.id);
           if (!st.d.loadout[1] && st.d.loadout[0] !== w.id) st.equip(w.id, 1);
-          g.sfx('ui_buy'); g.hud.toast(w.name, 'loot', `−${w.price} scrip · ${st.d.loadout[1] === w.id ? 'Slot 2' : 'Pack → Gear'}`, '', { price: w.price });
+          g.sfx('ui_buy'); g.hud.toast(w.name, 'loot', `−${w.price.toLocaleString('en-US')} scrip · ${st.d.loadout[1] === w.id ? 'Slot 2' : 'Pack → Gear'}`, '', { price: w.price });
+          purchase = { id: w.id, count: 1, cost: w.price };
           st.save(); render();
+          const stage = host.body.querySelector<HTMLElement>('.armoury-study');
+          if (stage && inspecting === w.id) {
+            reveal(getComputedStyle(stage).position === 'sticky' ? stage : host.body, stage.querySelector('.study-actions'));
+          } else reveal(host.body, host.body.querySelector('.gear-receipt'));
         } else if (a === 'equip0' || a === 'equip1') { st.equip(v as WeaponId, a === 'equip0' ? 0 : 1); g.sfx('ui_equip'); render(); }
         else if (a === 'supply-minus' || a === 'supply-plus' || a === 'supply') {
           const s = SUPPLIES.find(x => x.id === v);
@@ -164,7 +218,9 @@ export const shopPanel: PanelSpec = {
             if (!ok || !active) return;
             if (limit(s) < n || st.addItem(v, count, true) !== count) { g.sfx('ui_deny'); render(); return; }
             st.addScrip(-total); amounts.delete(v); st.save(); g.sfx('ui_buy');
+            purchase = { id: v, count, cost: total };
             g.hud.toast(`${count} × ${ITEMS[v].name}`, 'loot', `−${total} Scrip`, '', { price: total, supply: { name: ITEMS[v].name, count } }); render();
+            reveal(host.body, host.body.querySelector('.gear-receipt'));
           });
         }
       },
@@ -176,8 +232,9 @@ function compareFitting(id: string, tier: number, installed: boolean, open: bool
   if (id !== 'armor' && id !== 'boots' && id !== 'forge') return '';
   return `<details class="fitting" data-fitting="${id}" data-tier="${tier}"${open ? ' open' : ''}>
     <summary>${installed ? 'Inspect' : 'Try on'} tier ${tier}</summary>
-    <div><figure><div class="rook-view"></div><figcaption>${installed ? 'Previous tier' : 'Equipped'}</figcaption></figure>
-    <figure><div class="rook-view"></div><figcaption>${installed ? 'Equipped' : 'Tier ' + tier}</figcaption></figure></div>
+    <div><figure><div class="rook-view"></div><figcaption>${installed ? 'Previous' : 'Equipped'} · ${tier === 1 ? 'Base' : 'Tier ' + (tier-1)}</figcaption></figure>
+    <figure><div class="rook-view"></div><figcaption>${installed ? 'Equipped' : 'Preview'} · Tier ${tier}</figcaption></figure></div>
+    <span class="turn-note">${icon('swap',16)} Drag either fitting to turn both</span>
   </details>`;
 }
 
@@ -193,7 +250,7 @@ const SOURCES: Record<string, string> = {
 function fittingStats(st: Host['game']['state'], u: UpgradeDef, tier: number) {
   switch (u.id) {
     case 'forge': {
-      const attack = st.attackPower * forgeMult(tier) / forgeMult(st.up('forge'));
+      const attack = st.weapon.power * levelDamageMult(st.d.level) * forgeMult(tier);
       return `${st.weapon.name} · ${attack.toFixed(1)} attack${tier ? ` (+${Math.round(100 * (forgeMult(tier) - 1))}%)` : ''}`;
     }
     case 'armor': return playerMaxHp(st.d.level, tier) + ' max HP';
@@ -208,22 +265,24 @@ function materialCost(st: Host['game']['state'], parts: [string, number][]) {
   return parts.map(([id, need]) => {
     const have = st.count(id), short = need - have;
     const hint = short > 0 ? `<small>Need ${short} more · ${SOURCES[id]}</small>` : '';
-    return `<div class="cost"><span class="part ${short > 0 ? 'no' : 'ok'}">${itemTile(id, null, { size: 16 })}${ITEMS[id].name} <b>${have}/${need}</b></span></div>${hint}${stockNote(st, id)}`;
+    return `<div class="cost"><span class="part ${short > 0 ? 'no' : 'ok'}">${itemTile(id, null, { size: 22 })}${ITEMS[id].name} <b>${have}/${need}</b></span>${hint}${stockNote(st, id)}</div>`;
   }).join('');
 }
 
 /** Pim the Tinker: permanent upgrades bought with Scrip and salvage. */
 export const tinkerPanel: PanelSpec = {
-  title: 'Pim\'s Workshop', icon: 'hammer', scrip: true,
+  title: 'Pim\'s Workshop', icon: 'hammer', scrip: true, cls: 'equipment workshop',
   make(host) {
     const g = host.game, st = g.state;
     const trade = counter(host);
     let receipt: { id: string; tier: number; text: string } | undefined;
+    const angles = new Map<string, ReturnType<typeof turnState>>();
+    const keyFor = (el: HTMLDetailsElement) => el.dataset.fitting + '/' + el.dataset.tier;
     let sig = '';
     const signature = () => stockSignature(st) + '|' + st.flag('clock_repair') + '|' + st.d.scrip + '|' + st.d.level + JSON.stringify(st.d.upgrades) + JSON.stringify(st.d.inv) + st.weaponId;
     const render = () => {
       sig = signature();
-      const opened = new Set(Array.from(host.body.querySelectorAll<HTMLDetailsElement>('details.fitting[open]'), el => el.dataset.fitting));
+      const opened = new Set(Array.from(host.body.querySelectorAll<HTMLDetailsElement>('details.fitting[open]'), keyFor));
       const jumps: string[] = [];
       let h = '';
       for (const u of UPGRADES) {
@@ -239,10 +298,14 @@ export const tinkerPanel: PanelSpec = {
           if (can && !stockWarning(st, parts)) jumps.push(`<button class="inspect-weapon" data-a="jump" data-v="${u.id}">${u.name}</button>`);
           body += `<p>Tier ${t} → <b>${fittingStats(st, u, t)}</b></p>${materialCost(st, parts)}`;
           const why = short > 0 ? 'Need ' + short.toLocaleString('en-US') + ' more' : missing ? 'Need parts' : '';
-          right = locked ? lockPrice(lvl, scrip) : btn(scripHtml(scrip) + (why ? `<small class="why">${why}</small>` : ''), 'buy', u.id, 'buy sm' + (can ? '' : ' off'), `data-tier="${t}" aria-label="Fit ${u.name} ${t} for ${scrip} scrip"`);
+          right = locked ? lockPrice(lvl, scrip) : btn('Fit ' + scripHtml(scrip) + (why ? `<small class="why">${why}</small>` : ''), 'buy', u.id, 'buy sm' + (can ? '' : ' off'), `data-tier="${t}" aria-label="Fit ${u.name} ${t} for ${scrip} scrip"`);
         }
-        const inspect = maxed || fitted;
-        h += `<div data-upgrade="${u.id}" class="pn-row bev upg${maxed ? ' owned' : ''}"><div class="wi sm cy">${UP_ART[u.id] ? art(UP_ART[u.id]) : icon(u.icon, 24)}</div><div class="grow"><b>${u.name}</b><small>${pips(cur, u.max)} Tier ${cur}/${u.max}</small>${body}${compareFitting(u.id, inspect ? cur : t, inspect, opened.has(u.id))}</div>${right}</div>`;
+        const fittedView = maxed || fitted ? compareFitting(u.id, cur, true, opened.has(u.id+'/'+cur)) : '';
+        const nextView = maxed ? '' : compareFitting(u.id, t, false, opened.has(u.id+'/'+t));
+        h += `<div data-upgrade="${u.id}" class="pn-row bev upg${maxed ? ' owned' : ''}">
+          <div class="wi sm cy">${UP_ART[u.id] ? art(UP_ART[u.id]) : icon(u.icon, 24)}</div>
+          <div class="grow"><b>${u.name}</b><small>${pips(cur, u.max)} Tier ${cur}/${u.max}</small></div>${right}
+          <div class="fit-cost">${body}</div>${fittedView}${nextView}</div>`;
       }
       const quick = jumps.length ? '<div>Can fit now · ' + jumps.join(' ') + '</div>' : '';
       const intro = `<div class="pn-note top">Permanent upgrades · Forge improves <b>all weapons</b>.${quick}</div>`;
@@ -251,9 +314,9 @@ export const tinkerPanel: PanelSpec = {
       for (const el of host.body.querySelectorAll<HTMLDetailsElement>('details.fitting')) {
         const paint = () => {
           if (!el.open || el.querySelector('canvas')) return;
-          el.querySelectorAll<HTMLElement>('.rook-view').forEach((holder, i) => {
-            mountRook(holder, g, { [el.dataset.fitting!]: Number(el.dataset.tier) - 1 + i });
-          });
+          const key = keyFor(el), angle = angles.get(key) ?? turnState();
+          angles.set(key,angle);
+          mountFitting(el,g,angle);
         };
         el.addEventListener('toggle', paint); paint();
       }
@@ -266,7 +329,7 @@ export const tinkerPanel: PanelSpec = {
       act(a, v, el) {
         if (a === 'job') { viewJob(host, v); return; }
         if (a === 'jump') {
-          host.body.querySelector<HTMLElement>(`[data-upgrade="${v}"]`)?.scrollIntoView({ block: 'center' });
+          reveal(host.body, host.body.querySelector(`[data-upgrade="${v}"]`), true);
           return;
         }
         if (a === 'clock-repair') { void confirmClock(host, v); return; }

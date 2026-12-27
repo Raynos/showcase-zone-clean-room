@@ -277,6 +277,12 @@ test('three fresh routes cover 15 minutes, 51 B5 checks, every band and every pe
     assert.ok(r.opening.some(e => e.sec <= 300 && (name === 'course' ? e.action.endsWith(' gold') : e.action === 'q_welcome')));
     assert.deepEqual(r.noPair, [], name);
     assert.deepEqual(r.noPricePair, [], name);
+    assert.equal(r.quests.q_row, undefined);
+    assert.equal(r.waits.length, 12);
+    for (const wait of r.waits) {
+      assert.ok(wait.seconds >= 0);
+      assert.equal(wait.seconds, r.quests[wait.next].accepted.sec - r.quests[wait.after].paid.sec);
+    }
     assert.deepEqual(r.unbought, []);
     assert.equal(r.rows.at(-1).level, MAX_LEVEL);
     assert.equal(r.rows.slice(1, 18).length, 17);
@@ -288,6 +294,27 @@ test('three fresh routes cover 15 minutes, 51 B5 checks, every band and every pe
     t.diagnostic(name + ' B5 misses ' + r.noPair.join(', ') + ' | pacing flags ' + r.bands.filter(b => b.paceFlag).map(b => b.band).join(', '));
   }
   assert.deepEqual(report, audit(), 'same seed must reproduce every entry');
+});
+
+test('voluntary Rivet Row patrol credits the actual mixed camps before returning to Brask', () => {
+  const patrol = QUESTS.find(q => q.id === 'q_row');
+  for (const jobs of [false, true]) for (const r of Object.values(audit(412, false, jobs, true))) {
+    const q = r.quests.q_row;
+    assert.equal(q.accepted.level, patrol.level);
+    assert.ok(q.accepted.sec >= r.quests.q_vault.paid.sec);
+    assert.equal(q.departed.level, 12);
+    assert.ok(q.departed.sec > q.accepted.sec);
+    assert.equal(new Set(q.camps.map(c => c.x)).size, 2);
+    assert.ok(q.camps[0].sec >= q.departed.sec + 70);
+    assert.ok(q.camps[0].credit < q.camps[1].credit - q.camps[0].credit, 'mixed and pure camps differ');
+    for (let i = 2; i < q.camps.length; i++) assert.ok(q.camps[i].sec - q.camps[i - 2].sec >= 44);
+    assert.equal(q.camps.at(-1).credit, patrol.objectives[0].n);
+    assert.equal(q.paid.sec, q.camps.at(-1).sec + 30);
+    assert.ok(q.paid.sec <= r.quests.q_reliable.accepted.sec);
+    assert.equal(r.rows[11].xp.side, patrol.xp);
+    assert.equal(r.rows[11].income.side, patrol.scrip);
+    assert.deepEqual(r.unbought, []);
+  }
 });
 
 

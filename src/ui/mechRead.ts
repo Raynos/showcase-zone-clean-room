@@ -15,13 +15,13 @@ import { icon } from './icons';
  *   rage    it has turned the fight up: overtime after a missed deadline, a grudge.
  *   shield  hits are being turned: a shell, a plate, a guard, links.
  *   timer   something is counting: a deadline, a fuse, heat, a question.
- *   note    nothing is happening yet: only the answer shows.
+ *   note    a neutral instruction. A puzzle may include its subject.
  *
  * `answer` is what to do about it in a few words: it fits the one line under the health bar on a phone.
  */
 export interface MechRead {
   kind: 'weak' | 'rage' | 'shield' | 'timer' | 'note';
-  /** the state's word and glyph, for the chip ('' for a note) */
+  /** the state's word and glyph, or '' when no chip is needed */
   word: string; ic: string;
   /** a count on the chip: how full the clock is (0 to 1), or pips lit of three */
   frac?: number; pips?: number;
@@ -116,6 +116,13 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (grd?.open) return now('Open');
     // Sir Nibbles can crash a joust while the brood still powers its shield.
     if (op && !mech.shielded) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
+    if (mech.kind === 'ram') {
+      if (m.atk?.type === 'charge') {
+        if (g.combat.canAnswer(m)) return now('Skidding',m.breakImmune>0?'Counter now':'Attack to break the plate');
+        if (m.state === 'windup' || m.state === 'active') return say('rage','Ram','target','Roll sideways at the forks');
+      } else if (m.atk?.type === 'melee' && m.state === 'windup')
+        return say('rage','Forks','target','Step out of the arc');
+    }
     if (m.atk?.id === 'joust' && (m.state === 'windup' || m.state === 'active')) return say('rage', 'Joust', 'target', 'Dodge beside a wall');
     if (mech.kind === 'plate' && !mech.plated && !heat) return say('weak', 'Plate cracked', 'target', NOW);
     // then what it has turned up
@@ -124,14 +131,17 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (gr && gr.stacks > 0) return say('rage', 'Grudge', 'skull', ANSWER.grudge, undefined, Math.min(3, gr.stacks));
     // then what is turning hits
     if (mech.shielded) {
-      const r = say('shield', `Shelled · ${m.mobs.countSummons(m)} larvae`, 'shield', broodAnswer(g));
+      const r = say('shield', `Shell up · ${m.mobs.countSummons(m)} larvae`, 'shield', broodAnswer(g));
       r.at = hiddenBrood(g, m);
       return r;
     }
     if (mech.kind === 'brood') {
       if (m.atk?.id === 'unpack' && m.pose.broodPacked)
         return say('timer', 'Hatching', 'target', 'Watch for larvae');
-      if (m.pose.broodPacked === 0) return now('Shell down', m.elite ? 'Hit ' + m.elite.name : NOW);
+      if (m.pose.broodPacked === 0) {
+        const word = m.mobs.countSummons(m) ? 'Shell down · 1 larva' : 'Shell down';
+        return now(word, m.elite ? 'Hit ' + m.elite.name : NOW);
+      }
       return say('note', '', '', 'Larvae power its shield');
     }
     if (mech.plated) return say('shield', 'Plated', 'shield', ANSWER.plate);

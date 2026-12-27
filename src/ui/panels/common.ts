@@ -3,11 +3,23 @@ import { ITEMS, RARITY_COLOR, type ItemDef } from '../../data/items';
 export { RARITY_COLOR };
 import { icon } from '../icons';
 
+/** Keep movement inside the list. scrollIntoView can also pan the clipped
+ * game root on short phones, carrying the header and close button away. */
+export function reveal(scroller: HTMLElement, row: Element | null, start = false) {
+  if (!row) return;
+  const a = scroller.getBoundingClientRect(), b = row.getBoundingClientRect();
+  const before = b.top - a.top - 8, after = b.bottom - a.bottom + 8;
+  if (start || before < 0 || b.height + 16 > a.height) scroller.scrollTop += before;
+  else if (after > 0) scroller.scrollTop += after;
+}
+
 /** One open panel's content controller. */
 export interface View {
   render(): void;
   update?(dt: number): void;
   dispose?(): void;
+  /** Arguments for Back when opening another panel from this view. */
+  resumeArgs?(): unknown;
   /** delegated taps on elements carrying data-a="name" (data-v optional) */
   act?(a: string, v: string, el: HTMLElement): void;
 }

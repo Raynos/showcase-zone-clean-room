@@ -17,6 +17,7 @@ import { playing } from './playclock';
 import { SP } from '../gfx/fx';
 import { BANDS, BAND_GATES, GATE, GAUNTLET, HALF, TITAN_GATE, VAULT_PORTAL, bandAt, ridgeAt, roadDist, type Band } from '../world/layout';
 import type { Cratefall, CrateDrop } from '../world/vista/traffic';
+import { supplyGuard } from '../ui/encounter';
 import { enclosed, eventsOpen, noteLeftTown, screenBusy } from './intro';
 import { WalkingRoute, type Hop } from './route';
 import type { Mob } from './mobs';
@@ -120,6 +121,8 @@ function beamMat(color: number) {
 
 export class ZoneEvents implements System {
   ev: CrateEvent | null = null;
+  /** The actor named by the drop card while Rook is in the clearing. */
+  focusGuard: Mob | null = null;
   on = new Emitter<Events>();
   private cf: Cratefall | null;
   private beam: THREE.Mesh; private core: THREE.Mesh; private beamM: THREE.ShaderMaterial; private coreM: THREE.ShaderMaterial;
@@ -765,6 +768,7 @@ export class ZoneEvents implements System {
   }
 
   private drawCard(e: CrateEvent | null) {
+    this.focusGuard = null;
     // the card is overworld news: not before the drop is announced, and not in the vault, the gauntlet or the arena
     const g = this.game, show = !!e && this.announced && !this.busy() && e.phase !== 'revealing' && e.phase !== 'opened' && e.phase !== 'expired';
     if (!show) { if (this.cardSig) { this.cardSig = ''; this.card.classList.remove('on'); } return; }
@@ -779,12 +783,17 @@ export class ZoneEvents implements System {
       this.nextRouteAt = g.time + .5;
       this.routeHop = this.cardRoute.next(e.x, e.z);
     }
-    const hop = this.routeHop, dx = hop.x - p.x, dz = hop.z - p.z, d = Math.round(hop.left);
+    const guard = this.focusGuard = e.phase === 'guarded' && direct < 18 && !this.trapTele
+      ? supplyGuard(e.guards, p, g.combat.target) : null;
+    const hop = guard?.pos ?? this.routeHop, dx = hop.x - p.x, dz = hop.z - p.z;
+    const d = Math.round(guard ? Math.hypot(dx, dz) : this.routeHop.left);
     // the arrow points the way on screen: the camera looks along -(sin yaw, cos yaw)
     const cy = g.cameraRig.yaw + Math.PI, rel = Math.atan2(dx, dz) - cy;
     const t = e!.phase === 'inbound' ? Math.max(0, Math.ceil(e!.eta)) : Math.max(0, Math.ceil(e!.left));
     const mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
-    const what = this.trapTele ? 'Roll clear!' : e!.phase === 'inbound' ? 'Landing' : e!.phase === 'guarded' ? (e!.spawned ? `Guarded · ${this.guardsLeft()} left` : 'Guarded') : e!.phase === 'opening' ? 'Opening' : this.claimHint(e!, direct);
+    const left = this.guardsLeft();
+    const what = guard ? (left === 1 ? 'Last guard' : `${left} guards left`) :
+      this.trapTele ? 'Roll clear!' : e!.phase === 'inbound' ? 'Landing' : e!.phase === 'guarded' ? (e!.spawned ? `Guarded · ${left} left` : 'Guarded') : e!.phase === 'opening' ? 'Opening' : this.claimHint(e!, direct);
     const tag = e!.variant === 'gold' ? 'Gold drop' : e!.variant === 'trapped' ? 'Supply drop' : e!.variant === 'storm' ? 'Storm drop' : 'Supply drop';
     const sig = `${tag}|${what}|${mm}:${ss}|${d}|${Math.round(rel * 8)}`;
     if (sig === this.cardSig) return;
@@ -808,7 +817,7 @@ export class ZoneEvents implements System {
     const g = this.game, e = this.ev;
     if (!e || g.interior || e.phase === 'opening' || e.phase === 'revealing' || e.phase === 'inbound' || e.phase === 'opened' || e.phase === 'expired') return;
     const p = g.player.pos, d = Math.hypot(p.x - e.x, p.z - e.z);
-    if (d > 60) return;
+    if (d > 60 || this.focusGuard) return;
     const name = e.variant === 'gold' ? 'Gold Supply Drop' : 'Supply Drop';
     const title = this.trapTele ? 'Roll clear!' : e.phase === 'guarded'
       ? e.variant === 'storm' ? 'Lure guards into blue rings' : `Guarded · ${this.guardsLeft()} left`

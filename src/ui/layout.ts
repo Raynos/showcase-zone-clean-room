@@ -216,7 +216,7 @@ const PORTRAIT: Layout = {
   scale: (w, h) => ({ ui: clamp(w / 402, 0.92, 1.15), acts: clamp(Math.min(w / 375, h / 520), 0.92, 1) }),
   slots: {
     status: { at: 'tl', x: 12, y: 10, w: 150 },
-    xp: { at: 'tl', x: 12, y: 30, w: 150, cls: 'thin' },
+    xp: { at: 'tl', x: 12, y: 24, w: 150, cls: 'thin' },
     // a skill's name, a refusal: beside the hero's feet on the stick side, over the ground and never over the hero
     caption: { at: 'bl', x: 14, y: 206, w: 180, acts: true },
     tracker: { at: 'tl', x: 10, y: 50, w: 190, cls: 'one' },
@@ -224,7 +224,8 @@ const PORTRAIT: Layout = {
     menu: { at: 'tr', x: 86, y: 6 },
     chat: { at: 'bl', x: 6, y: 6 },
     fps: { at: 'tr', x: 138, y: 9 },
-    scrip: { at: 'tr', x: 138, y: 25 },
+    // Under the minimap's location, clear of the full-size menu and status effects.
+    scrip: { at: 'tr', x: 8, y: 100 },
     // the top of the screen is a stack: health, the quest line with the feed under it, the target, the notice lane
     log: { at: 'tl', under: 'tracker', cls: 'two' },
     target: { at: 'tc', y: 120, w: 230, wf: 0.6 },

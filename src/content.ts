@@ -23,10 +23,15 @@ export function preload() {
   void loadFieldstone();
   void loadCliffs();
 }
-async function required<T = any>(path: string): Promise<T> {
+async function required(path: string, ...entries: string[]): Promise<any> {
   const f = mods[path];
   if (!f) throw new Error(`Missing game module ${path}`);
-  try { return (await f()) as T; } catch (e) { throw new Error('Unable to load ' + path, { cause: e }); }
+  let mod: any;
+  try { mod = await f(); } catch (e) { throw new Error('Unable to load ' + path, { cause: e }); }
+  for (const name of entries) {
+    if (typeof mod[name] !== 'function') throw new Error('Missing ' + name + ' in ' + path);
+  }
+  return mod;
 }
 
 /** Static world construction: everything that adds geometry to the chunk builders. */
@@ -34,16 +39,16 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
   await Promise.all([loadPieces(), loadFieldstone()]);
   // each module's geometry is packed into the chunk stores as soon as the module is done with it,
   // so boot never holds more than one module's worth of loose vertex arrays
-  const roads = await required('./world/roads.ts');
-  roads?.buildRoads?.(game.chunks, game.terrain, game.physics);
+  const roads = await required('./world/roads.ts', 'buildRoads');
+  roads.buildRoads(game.chunks, game.terrain, game.physics);
   game.chunks.flush();
-  const town = await required('./world/town.ts');
-  if (town?.buildTown) game.town = town.buildTown(game.chunks, game.terrain);
+  const town = await required('./world/town.ts', 'buildTown');
+  game.town = town.buildTown(game.chunks, game.terrain);
   game.chunks.flush();
-  const east = await required('./world/east.ts');
-  east?.buildEast?.(game);
+  const east = await required('./world/east.ts', 'buildEast');
+  east.buildEast(game);
   game.chunks.flush();
-  for (const p of ['./world/vault.ts', './world/workings.ts', './world/locks.ts', './world/arena.ts', './world/dressing.ts', './world/outposts.ts', './world/vista.ts', './world/strata.ts', './world/encounters.ts']) { const m = await required(p); try { m?.build?.(game); } catch (e) { throw new Error('Unable to build ' + p, { cause: e }); } game.chunks.flush(); }
+  for (const p of ['./world/vault.ts', './world/workings.ts', './world/locks.ts', './world/arena.ts', './world/dressing.ts', './world/outposts.ts', './world/vista.ts', './world/strata.ts', './world/encounters.ts']) { const m = await required(p, 'build'); try { m.build(game); } catch (e) { throw new Error('Unable to build ' + p, { cause: e }); } game.chunks.flush(); }
   for (const p of Object.keys(west).sort()) {
     try { const m: any = await west[p](); westMods.push(m); m.build?.(game); } catch (e) { throw new Error('Unable to build ' + p, { cause: e }); }
     game.chunks.flush();
@@ -53,10 +58,10 @@ export async function buildWorld(game: Game, _progress: (p: number, label: strin
 /** Dynamic systems that need the finished world. */
 export async function startSystems(game: Game) {
   await placeEscarpments(game);
-  const robots = await required('./entities/robots/index.ts');
-  if (robots?.makeRobot) game.robotFactory = robots.makeRobot;
-  const human = await required('./entities/humanoid/index.ts');
-  if (human?.makeHumanoid) {
+  const robots = await required('./entities/robots/index.ts', 'makeRobot');
+  game.robotFactory = robots.makeRobot;
+  const human = await required('./entities/humanoid/index.ts', 'makeHumanoid', 'makeWeaponModel');
+  {
     game.human = human;
     const pl = game.player;
     pl.setRig(human.makeHumanoid(human.HERO_LOOK));
@@ -76,17 +81,18 @@ export async function startSystems(game: Game) {
     game.state.events.on('stateChanged', finish);
   }
   const audio = await required('./core/audio.ts');
-  if (audio?.audio) { game.audio = audio.audio; const set = game.state.d.settings; audio.audio.setVolumes?.({ sfx: set.sfx, music: set.music }); audio.audio.attach?.(game); }
-  const east = await required('./world/east.ts');
-  if (east?.East) game.east = new east.East(game);
-  for (const p of ['./world/vault.ts', './world/workings.ts', './world/locks.ts', './world/arena.ts', './world/dressing.ts', './world/vista.ts', './world/outposts.ts']) { const m = await required(p); try { m?.start?.(game); } catch (e) { throw new Error('Unable to start ' + p, { cause: e }); } }
+  if (!audio.audio) throw new Error('Missing game audio');
+  { game.audio = audio.audio; const set = game.state.d.settings; audio.audio.setVolumes?.({ sfx: set.sfx, music: set.music }); audio.audio.attach?.(game); }
+  const east = await required('./world/east.ts', 'East');
+  game.east = new east.East(game);
+  for (const p of ['./world/vault.ts', './world/workings.ts', './world/locks.ts', './world/arena.ts', './world/dressing.ts', './world/vista.ts', './world/outposts.ts']) { const m = await required(p, 'start'); try { m.start(game); } catch (e) { throw new Error('Unable to start ' + p, { cause: e }); } }
   for (const m of westMods) { m.start?.(game); }
   new Coach(game);
   new Guide(game);
-  const npcs = await required('./systems/npcs.ts');
-  if (npcs?.Npcs) game.npcs = new npcs.Npcs(game);
-  const panels = await required('./ui/panels.ts');
-  if (panels?.Panels) game.panels = new panels.Panels(game);
+  const npcs = await required('./systems/npcs.ts', 'Npcs');
+  game.npcs = new npcs.Npcs(game);
+  const panels = await required('./ui/panels.ts', 'Panels');
+  game.panels = new panels.Panels(game);
   (await required('./systems/wardrobe.ts')).start(game);
   (await required('./systems/scenes.ts')).start(game);
   (await required('./systems/scene-voice.ts')).start(game);
@@ -98,7 +104,7 @@ export async function startSystems(game: Game) {
   const living = await required('./systems/living.ts');
   living.start(game);
   // the Tally Book, then after hours (it pays through the book)
-  for (const p of ['./systems/tally.ts', './systems/overtime/index.ts']) { const m = await required(p); try { m?.start?.(game); } catch (e) { throw new Error('Unable to start ' + p, { cause: e }); } }
+  for (const p of ['./systems/tally.ts', './systems/overtime/index.ts']) { const m = await required(p, 'start'); try { m.start(game); } catch (e) { throw new Error('Unable to start ' + p, { cause: e }); } }
   // the zone-complete card when Cratefall is handed in (it reads the book's counts)
   startEnding(game);
   // people and robots between the lens and the hero fade rather than block it

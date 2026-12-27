@@ -26,7 +26,7 @@ export function clearAutoTier() { try { localStorage.removeItem(KEY); } catch { 
 interface Watched {
   started: boolean;
   fps: number;
-  renderer: { resScale: number; quality: Quality };
+  renderer: { resScale: number; quality: Quality; pacing: { rate: number } };
   state: { d: { settings: { quality: string } } };
 }
 
@@ -37,7 +37,8 @@ export function watchAutoTier(g: Watched, apply: (q: Quality) => void) {
   setInterval(() => {
     const r = g.renderer;
     if (!g.started || document.hidden || g.state.d.settings.quality !== 'auto' || performance.now() < quietUntil) { bad = 0; return; }
-    bad = r.resScale <= 0.56 && g.fps > 0 && g.fps < 40 ? bad + 1 : 0;
+    const floor = Math.min(40, r.pacing.rate * 0.8);
+    bad = r.resScale <= 0.56 && g.fps > 0 && g.fps < floor ? bad + 1 : 0;
     if (bad < 10) return;
     bad = 0;
     const i = ORDER.indexOf(r.quality.name);

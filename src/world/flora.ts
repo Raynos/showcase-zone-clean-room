@@ -222,6 +222,16 @@ function pasture(terrain: Terrain) {
   }
 }
 
+/** Reserve the same work sites after construction in play and in the
+ * headless world. Placing any of these earlier alters the stone layout. */
+export function scatterYard(chunks: Chunks, terrain: Terrain) {
+  FLORA_KEEPOUT.push(
+    [92, -11, 13], [46, 152, 11], [206, 174, 13], [166, 14, 24], [205, -126, 24],
+    [56, -160, 17], [-148, 25, 10], [-104, -156, 7], [22, -38, 5],
+  );
+  scatterFlora(chunks, terrain);
+}
+
 export function scatterFlora(chunks: Chunks, terrain: Terrain) {
   const rng = new Rng(4242);
   const cell = 6.5;

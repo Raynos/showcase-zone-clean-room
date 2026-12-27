@@ -1,4 +1,5 @@
 import { OUTPOSTS } from '../data/outposts';
+import { ELITES, type EliteDef } from '../data/enemies';
 import { arrival } from '../systems/travel';
 import { ARRIVAL, BANDS, BAND_GATES, GAUNTLET, SPAWN, type BandGate } from './layout';
 
@@ -13,6 +14,19 @@ export interface DesignedSpot { id: string; x: number; z: number; yaw: number; /
 
 /** the town respawn (systems/combat.ts, world/east.ts, world/outposts.ts use the same spot) */
 export const TOWN_RESPAWN = { x: -30, z: 6, yaw: -Math.PI / 2 };
+
+// Approach each fight on its own road, on the near side of the lock.
+// The machine needs >16 m of room for a fresh spawn on the next scan.
+const APPROACHES: Record<string, [number, number]> = {
+  g12: [69, 50], g23: [87, 160.5], g34: [187.5, 114],
+  g45: [192, -45], g56: [154, -165], shortcut: [78, -139],
+};
+export function retryApproach(elite: EliteDef) {
+  const mark = elite.gate && APPROACHES[elite.gate];
+  if (!mark) return null;
+  const [x, z] = mark;
+  return { x, z, yaw: Math.atan2(elite.x - x, elite.z - z) };
+}
 
 /** which way a band gate faces into its band (world/east.ts gateDir) */
 export function gateDir(g: BandGate): [number, number] {
@@ -33,6 +47,10 @@ export function designedSpots(): DesignedSpot[] {
     { id: 'post:town', ...arrival('town') },
   ];
   for (const g of BAND_GATES) out.push({ id: 'gate:' + g.id, ...gateRespawn(g) });
+  for (const elite of ELITES) {
+    const mark = retryApproach(elite);
+    if (mark) out.push({ id: 'retry:' + elite.id, ...mark });
+  }
   for (const o of OUTPOSTS) out.push({ id: 'post:' + o.id, ...arrival(o.id) });
   const A = GAUNTLET.courts[0];
   out.push({ id: 'gauntlet-checkpoint', x: A.x, z: A.z + GAUNTLET.size / 2 + 6, yaw: Math.PI, y: GAUNTLET.y + 0.4 });

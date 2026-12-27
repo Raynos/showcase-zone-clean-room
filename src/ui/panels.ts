@@ -66,7 +66,7 @@ export class Panels implements System, Host {
     this.root = el('div', 'pn');
     this.root.innerHTML = `<div class="pn-scrim"></div>
       <div class="pn-sheet"><div class="pn-grab"><i></i></div>
-        <div class="pn-head"><div class="pn-rb pn-back" data-a="back" aria-label="Back">${icon('dash', 18)}</div><div class="pn-hi"></div><div class="pn-ht"></div><div class="pn-nav"></div><div class="pn-hs"></div><kbd class="pn-kx">Esc</kbd><div class="pn-rb pn-x" data-a="close" aria-label="Close">${icon('close', 20, 2.4)}</div></div>
+        <div class="pn-head"><div class="pn-rb pn-back" data-a="back" aria-label="Back">${icon('dash', 18)}</div><div class="pn-hi"></div><div class="pn-ht"></div><div class="pn-nav"></div><div class="pn-hs"></div><kbd class="pn-kx">${keyFor('menu')}</kbd><div class="pn-rb pn-x" data-a="close" aria-label="Close">${icon('close', 20, 2.4)}</div></div>
         <div class="pn-tabs"></div><div class="pn-body"></div><div class="pn-foot"></div></div>
       <div class="pn-modal"></div>`;
     // sit under the banner and toast slots so purchase / quest toasts stay readable over an open sheet
@@ -215,7 +215,7 @@ export class Panels implements System, Host {
     const g = this.game;
     g.hooks.dismissInspect?.();
     const was = this.current;
-    if (was && push) this.stack.push({ id: was, arg: this.arg });
+    if (was && push) this.stack.push({ id: was, arg: this.view?.resumeArgs?.() ?? this.arg });
     else if (!push) this.stack.length = 0;
     this.teardown();
     if (!was) { g.sfx('ui_open'); } else g.sfx('ui_tab');

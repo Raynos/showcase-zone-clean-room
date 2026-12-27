@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp } from '../core/util';
+import { SceneResolution } from '../core/cadence';
 import { obscuranceShader, resolveObscurance } from './obscurance';
 import { YARD } from './lighting';
 import { SceneCopy } from './ssr';
@@ -105,8 +106,7 @@ export class Renderer {
   private fsMesh: THREE.Mesh;
   private mPre: THREE.ShaderMaterial; private mDown: THREE.ShaderMaterial; private mUp: THREE.ShaderMaterial;
   private mRaysMask: THREE.ShaderMaterial; private mRaysBlur: THREE.ShaderMaterial; private mFinal: THREE.ShaderMaterial;
-  private frameTimes: number[] = [];
-  private lastAdjust = 0;
+  readonly pacing = new SceneResolution();
   time = 0;
   /** the half-size copy of the frame that wet ground and water read, and the water's own scene (gfx/ssr.ts) */
   frame = new SceneCopy();
@@ -307,10 +307,42 @@ export class Renderer {
       uFlash: { value: new THREE.Vector4() }, uLift: { value: new THREE.Vector4() }, uVib: { value: 0 }, uTint: { value: new THREE.Color() }, uShadowTint: { value: new THREE.Color() },
       uHighTint: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() },
     });
+    this.mUp.blending = THREE.AdditiveBlending;
+    this.mUp.transparent = true;
     this.resize();
+    this.compilePost();
   }
 
-  setQuality(q: Quality) { this.quality = q; this.resScale = 1; this.resize(true); }
+  /** Submit the fixed passes while the world is still being built. */
+  private compilePost() {
+    const gl = this.gl, previous = gl.getRenderTarget(), material = this.fsMesh.material;
+    try {
+      const passes = [this.meter.material];
+      if (this.rtObscurance) passes.push(this.mObscurance);
+      if (this.quality.bloom) passes.push(this.mPre, this.mDown, this.mUp);
+      if (this.quality.godrays) passes.push(this.mRaysMask, this.mRaysBlur);
+      this.fsMesh.material = passes;
+      gl.setRenderTarget(this.rtBloom.at(-1) ?? this.rtMain);
+      gl.compile(this.fsScene, this.fsCam);
+      if (this.quality.name !== 'low') this.frame.prepare(gl);
+      // Room probes use a linear cube target. Compile without fetching an HDR.
+      new THREE.PMREMGenerator(gl).compileEquirectangularShader();
+      this.fsMesh.material = this.mFinal;
+      gl.setRenderTarget(null);
+      gl.compile(this.fsScene, this.fsCam);
+    } finally {
+      this.fsMesh.material = material;
+      gl.setRenderTarget(previous);
+    }
+  }
+
+  setQuality(q: Quality) { this.quality = q; this.pacing.reset(); this.resScale = 1; this.resize(true); }
+
+  setAdaptive(enabled: boolean) {
+    this.autoRes = enabled;
+    this.pacing.reset();
+    if (this.resScale !== 1) { this.resScale = 1; this.resize(); }
+  }
 
   resize(force = false) {
     const w = Math.max(1, this.canvas.clientWidth || window.innerWidth), h = Math.max(1, this.canvas.clientHeight || window.innerHeight);
@@ -358,13 +390,17 @@ export class Renderer {
     this.rtRays2 = new THREE.WebGLRenderTarget(rw, rh, ro);
   }
 
+  private pendingPrograms = false;
+
   /** The world draws into a linear target. Compiling for the sRGB canvas would link
    * another set of programs on the first frame and again as the camera turns. */
-  prepareWorld(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+  prepareWorld(scene: THREE.Scene, camera: THREE.PerspectiveCamera, variants?: () => void) {
     const gl = this.gl, previous = gl.getRenderTarget();
     try {
       gl.setRenderTarget(this.rtMain);
+      variants?.();
       gl.compile(scene, camera);
+      this.pendingPrograms = true;
     } finally {
       gl.setRenderTarget(previous);
     }
@@ -379,6 +415,12 @@ export class Renderer {
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, dt: number) {
     this.time += dt;
     const gl = this.gl, p = this.post, q = this.quality;
+    // Resolve Three's first-use diagnostics and reflection together, before
+    // the first draw can queue uploads between blocking program lookups.
+    if (this.pendingPrograms) {
+      for (const program of gl.info.programs ?? []) program.getUniforms();
+      this.pendingPrograms = false;
+    }
     gl.info.reset();
     gl.setRenderTarget(this.rtMain);
     gl.render(scene, camera);
@@ -409,7 +451,6 @@ export class Renderer {
         this.pass(this.mDown, B[i]);
       }
       // upsample chain accumulates into the larger mips (additive blend of blurred lower mip)
-      this.mUp.blending = THREE.AdditiveBlending; this.mUp.transparent = true;
       for (let i = B.length - 1; i > 0; i--) {
         this.mUp.uniforms.tMap.value = B[i].texture;
         this.mUp.uniforms.tAdd.value = B[i].texture;
@@ -468,15 +509,7 @@ export class Renderer {
   /** Feed frame time (s) for dynamic resolution. */
   tickPerf(frameSec: number) {
     if (!this.autoRes) return;
-    this.frameTimes.push(frameSec);
-    if (this.frameTimes.length < 45) return;
-    const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
-    this.frameTimes.length = 0;
-    const now = performance.now();
-    if (now - this.lastAdjust < 1500) return;
-    let s = this.resScale;
-    if (avg > 1 / 50) s *= 0.9; else if (avg < 1 / 58 && s < 1) s *= 1.06;
-    s = clamp(s, 0.55, 1);
-    if (Math.abs(s - this.resScale) > 0.02) { this.resScale = s; this.lastAdjust = now; this.resize(); }
+    const next = this.pacing.sample(frameSec, performance.now(), this.resScale);
+    if (next !== this.resScale) { this.resScale = next; this.resize(); }
   }
 }

@@ -2,6 +2,7 @@ import { TAU } from '../core/util';
 import type { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
 import { Raw } from './props';
+import { ARCADE_X, ARCADE_ROWS } from './vault-fittings';
 
 /** Turn a radial section into flush inlay. The raised, burnished arris catches
  * the light without the submerged underside of a torus. */
@@ -62,7 +63,7 @@ export function shadeFlags(g: Geo, first: number, cx: number, z0: number, z1: nu
       g.col[i+1] *= 1-.44*band;
       g.col[i+2] *= 1-.21*band;
     } else if (shading === 'arcade') {
-      const pier = Math.max(Math.abs(x-7.5), Math.abs(Math.abs(z-9)-7));
+      const pier = Math.max(Math.abs(x-ARCADE_X), Math.min(Math.abs(z-ARCADE_ROWS[0]),Math.abs(z-ARCADE_ROWS[1])));
       shade *= .42 + .58*Math.min(1, Math.max(0, (pier-1)/1.55));
     }
     g.col[i] *= shade;

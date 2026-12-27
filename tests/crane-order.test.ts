@@ -4,6 +4,7 @@ import { State } from '../src/systems/state';
 import { MAX_LEVEL } from '../src/data/balance';
 import { ITEMS } from '../src/data/items';
 import { BRAKE, craneStop, CraneRun, JAW, SALVAGE, sendLoad, splitLoad } from '../src/systems/crane-order';
+import { LoadTest } from '../src/systems/load-test';
 import { installStorage } from './fake-storage';
 
 function opened(level=4) {
@@ -32,12 +33,12 @@ test('a missed stop leaves one durable alternative, even across a level change a
   live.onSave=()=>saves++;
   live.events.on('levelUp',()=>live.save());
   assert.equal(craneStop(live),SALVAGE);
-  assert.deepEqual(sendLoad(live,0,false),{scrip:20,xp:415,kit:0});
+  assert.deepEqual(sendLoad(live,0,false),{scrip:20,xp:860,kit:0});
   assert.equal(saves,1);
   const recovered=new State();
   assert.equal(recovered.d.scrip,cash+20);
   assert.equal(recovered.d.level,4);
-  assert.equal(recovered.d.xp,310);
+  assert.equal(recovered.d.xp,755);
   assert.equal(recovered.flag('haul_sent'),1);
   assert.equal(recovered.flag('haul_sound'),0);
   assert.equal(recovered.flag('haul_fault'),0);
@@ -52,7 +53,7 @@ test('a missed stop leaves one durable alternative, even across a level change a
 test('deliveries cover three distinct parts and only replace the right one on the next circuit',()=>{
   let s=opened();
   const kit=s.count('kit'), purse=s.d.scrip;
-  assert.deepEqual(sendLoad(s,0,true),{scrip:75,xp:830,kit:1});
+  assert.deepEqual(sendLoad(s,0,true),{scrip:75,xp:860,kit:1});
   assert.equal(sendLoad(s,0,true),undefined);
   assert.equal(s.count('kit'),kit+1);
   assert.equal(s.d.scrip,purse+75);
@@ -71,6 +72,28 @@ test('deliveries cover three distinct parts and only replace the right one on th
     assert.equal(sendLoad(s,order,whole),undefined);
   }
   assert.equal(s.count('kit'),kit+2);
+});
+
+test('a paid level-five bridge save can reach the survey jobs with the model and one shipment',()=>{
+  for (const whole of [true,false]) for (const benchFirst of [true,false]) {
+    const s = opened(5);
+    s.d.xp = 1820;
+    s.d.quests.q_bigpallet = {state:'done',prog:[1,1,1]};
+    const bench = new LoadTest();
+    bench.set('winch',1); bench.advance(1);
+    bench.set('wedge',1); bench.advance(1);
+    assert.equal(bench.pull(),'pull'); bench.advance(1);
+    if (benchFirst) assert.equal(bench.signOff(s),1270);
+    if (!whole) assert.ok(splitLoad(s,0));
+    assert.equal(sendLoad(s,0,whole)?.xp,860);
+    if (!benchFirst) assert.equal(bench.signOff(s),1270);
+    const loaded = new State();
+    assert.equal(loaded.d.quests.q_bigpallet.state,'done');
+    assert.equal(loaded.d.level,6);
+    assert.equal(loaded.d.xp,20);
+    assert.equal(bench.signOff(loaded),0);
+    assert.equal(sendLoad(loaded,0,whole),undefined);
+  }
 });
 
 test('the result quotes only earned XP and kits, including stack overflow',()=>{

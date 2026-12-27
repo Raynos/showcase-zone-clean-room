@@ -5,9 +5,10 @@ import { TRAITS, type TraitId } from '../../data/traits';
 import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import { icon } from '../icons';
-import { makeWardrobe, mountRook } from './wardrobe';
+import { makeWardrobe, mountRook, turnState } from './wardrobe';
+import { slotButtons, weaponBar, weaponComparison, weaponTraits } from './inspection';
 import { keyFor } from '../bindings';
-import { btn, cap, itemTile, scripHtml, weaponRarity, weaponTile, type PanelSpec } from './common';
+import { btn, reveal, cap, itemTile, scripHtml, weaponRarity, weaponTile, type PanelSpec } from './common';
 
 const KIND_ORDER = ['consumable', 'ammo', 'salvage', 'quest', 'key', 'trophy'];
 const KIND_LABEL: Record<string, string> = { salvage: 'Salvage', consumable: 'Consumable', ammo: 'Crossbow ammo', quest: 'Quest item', trophy: 'Trophy', key: 'Key item' };
@@ -19,11 +20,11 @@ let sortBy: typeof SORTS[number] = 'type';
 
 /** The pack: item grid + detail sheet, and a Gear tab for weapons. With {sell:true} it becomes the vendor's buy-back counter. */
 export const bagPanel: PanelSpec = {
-  title: 'Pack', icon: 'bag', scrip: true,
+  title: 'Pack', icon: 'bag', scrip: true, cls: 'equipment pack',
   make(host, arg) {
     const g = host.game, st = g.state, sell = !!arg?.sell;
-    const wear = makeWardrobe(host);
-    let sel: string | null = null, sig = '', tab: 'items' | 'gear' | 'wear' = !sell && ['gear', 'wear'].includes(arg?.tab) ? arg.tab : 'items';
+    const wear = makeWardrobe(host), angle = turnState();
+    let sel: string | null = arg?.item ?? null, sig = '', tab: 'items' | 'gear' | 'wear' = !sell && ['gear', 'wear'].includes(arg?.tab) ? arg.tab : 'items';
     if (sell) host.setTitle('Sell Salvage', 'coin');
     const ids = () => Object.keys(st.d.inv).filter((k) => st.d.inv[k] > 0 && ITEMS[k]).sort((a, b) => {
       const A = ITEMS[a], B = ITEMS[b];
@@ -34,10 +35,12 @@ export const bagPanel: PanelSpec = {
     // side by side (landscape, wide), the detail column is always on screen: show the first item rather than an empty column
     const wide = () => matchMedia('(min-width: 700px), (orientation: landscape)').matches;
     const trade = counter(host);
-    const signature = () => tab + sortBy + st.up('kitcap') + stockSignature(st) + JSON.stringify(st.d.inv) + st.packSize + (sel ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.grind?.tunes ?? []) + (st.d.hp >= st.maxHp ? 'f' : 'h');
+    const kitWait = () => Math.ceil(g.combat?.potionCd ?? 0);
+    const signature = () => tab + sortBy + st.up('kitcap') + stockSignature(st) + JSON.stringify(st.d.inv) + st.packSize + (sel ?? '') + st.d.loadout.join() + st.d.active + st.d.weapons.length + JSON.stringify(st.d.grind?.tunes ?? []) + (st.d.hp >= st.maxHp ? 'f' : 'h') + (sel === 'kit' ? kitWait() : '');
 
     let touch = g.hud.touchUi;
     const kitUse = () => {
+      if (sell) return 'Use from the Pack to restore health';
       const mounted = g.player.mode?.name === 'ride' || g.player.mode?.name === 'board';
       if (!touch) return `Use here or press ${keyFor('potion')} in play`;
       return mounted ? 'Use here or choose Heal Kit in the wheel' : 'Use here or tap the flask on foot';
@@ -63,12 +66,15 @@ export const bagPanel: PanelSpec = {
       if (!sel) { host.setFoot(`<div class="pn-hint">${sell ? 'Select an item to sell it' : 'Select an item for details'}</div>`); return; }
       const d = ITEMS[sel], n = st.count(sel), col = RARITY_COLOR[d.rarity];
       let acts = '';
-      if (d.id === 'kit' && !sell) { const full = st.d.hp >= st.maxHp; acts += btn(`Use${full ? '<small class="why">Health is full</small>' : ''}`, 'use', sel, 'pri' + (full ? ' off' : '')); }
+      if (d.id === 'kit' && !sell) {
+        const why = st.d.hp >= st.maxHp ? 'Health is full' : kitWait() > 0 ? `Ready in ${kitWait()}s` : '';
+        acts += btn(`Use${why ? '<small class="why">'+why+'</small>' : ''}`, 'use', sel, 'pri' + (why ? ' off' : ''));
+      }
       if (sellable(sel)) {
         if (sell) { acts += btn(`Sell 1 ${scripHtml(d.value, 13)}`, 'sell', sel, ''); if (n > 1) acts += btn(`Sell ${n} ${scripHtml(d.value * n, 13)}`, 'sellstack', sel, 'pri'); }
         else acts += btn('Sell<small class="why">At Voss or Pim</small>', 'nosell', sel, 'off');
       }
-      const kv = `<div class="pn-kv"><div><span>In pack</span><b>${n} / ${d.stack}</b></div>${d.value > 0 ? `<div><span>Sells for</span><b>${scripHtml(d.value, 12)} each${n > 1 ? ` · ${scripHtml(d.value * n, 12)} all` : ''}</b></div>` : ''}<div><span>Use</span><b class="t-wrap">${d.id === 'kit' ? `<span data-kit-use>${kitUse()}</span>` : KIND_USE[d.kind] ?? ''}</b></div></div>`;
+      const kv = `<div class="pn-kv"><div><span>In pack</span><b>${n} / ${d.stack}</b></div>${d.value > 0 ? `<div><span>Sells for</span><b>${scripHtml(d.value, 12)} each${n > 1 ? ` · ${scripHtml(d.value * n, 12)} all` : ''}</b></div>` : ''}<div><span>Use</span><b class="t-wrap"${d.id === 'kit' ? ' data-kit-use' : ''}>${d.id === 'kit' ? kitUse() : KIND_USE[d.kind] ?? ''}</b></div></div>`;
       host.setFoot(`<div class="pn-detail">${itemTile(sel, null, { size: 40 })}<div class="grow"><div class="dn" style="color:${col}">${d.name}${n > 1 ? ` <em>×${n}</em>` : ''}</div>
         <div class="dk">${d.rarity} · ${KIND_LABEL[d.kind] ?? d.kind}${d.value > 0 ? ` · ${scripHtml(d.value, 12)}` : ''}</div><div class="dd">${sel === 'kit' ? kitEffect(st.up('kitcap')) : d.desc}</div>${stockNote(st, sel)}</div></div>${kv}${acts ? `<div class="pn-acts">${acts}</div>` : ''}`);
     };
@@ -88,29 +94,35 @@ export const bagPanel: PanelSpec = {
           ${old ? `<div class="pn-row"><div class="grow"><b>Fitted · ${old.name}</b><small>${old.desc}</small></div></div>` : ''}
           <div class="pn-acts">${btn('Fit ' + next.name, 'tune-fit', '', 'pri')}${btn('Sell spare ' + scripHtml(60 + 12 * st.d.level), 'tune-sell')}</div>`;
       }
-      h += `<div class="pack-rack"><div class="rook-view"></div><div><div class="pn-cap"><span>${icon('sword', 14)} ${own.length} weapon${own.length === 1 ? '' : 's'}</span></div><div class="pn-grid">`;
+      h += `<div class="pack-rack"><div class="rack-preview"><div class="rook-view"></div><div class="turn-note">${icon('swap',16)} Drag to turn</div></div>
+        <div class="rack-list"><div class="pn-cap"><span>${icon('sword', 14)} ${own.length} weapon${own.length === 1 ? '' : 's'}</span></div>`;
       for (const id of own) {
         const w = WEAPONS[id], slot = st.d.loadout[0] === id ? 1 : st.d.loadout[1] === id ? 2 : 0;
-        h += weaponTile(id, { sel: id === sel, act: 'pick', level: w.level, badge: slot ? `<i class="eq pn-tag ${id === inHand ? 'warm' : 'cy'}">${slot}</i>` : '' });
+        const badge = slot ? `<i class="eq pn-tag ${id === inHand ? 'warm' : 'cy'}">${slot}</i>` : '';
+        const status = id === inHand ? 'In hand' : slot ? 'Slot ' + slot : 'Power ' + w.power;
+        h += `<div class="rack-option${id === sel ? ' picked' : ''}" data-a="pick" data-v="${id}" title="${w.name} · Power ${w.power}">
+          ${weaponTile(id,{level:w.level,badge})}<span>${w.name}<small>${status}</small></span></div>`;
       }
-      h += '</div></div></div>';
+      if (own.length === 1) h += '<div class="pn-note">Earn a second weapon on a job or buy one from Voss.</div>';
+      h += '</div></div>';
+      const top = host.body.scrollTop;
       host.body.innerHTML = h;
-      mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g, { weapon: sel as WeaponId });
+      mountRook(host.body.querySelector<HTMLElement>('.rook-view')!, g, { weapon: sel as WeaponId },angle);
+      host.body.scrollTop = top;
       if (!sel) { host.setFoot('<div class="pn-hint">Select a weapon to compare it with the one in hand</div>'); return; }
       const w = WEAPONS[sel as WeaponId], r = weaponRarity(w.level), col = RARITY_COLOR[r];
-      const cur = WEAPONS[inHand], diff = w.power - cur.power, same = sel === inHand;
-      const cmp = same ? `<div class="cmp">${icon('check', 18, 2.6)}<div class="grow"><small>Compared with</small><b>This is the weapon in your hand</b></div></div>`
-        : `<div class="cmp">${weaponTile(inHand, { level: cur.level })}<div class="grow"><small>In hand</small><b>${cur.name} · Power ${cur.power}</b></div><em class="${diff > 0 ? 'up' : diff < 0 ? 'down' : 'same'}">${diff > 0 ? '+' : ''}${diff === 0 ? '=' : diff}</em></div>`;
-      const s0 = st.d.loadout[0] === sel, s1 = st.d.loadout[1] === sel;
-      const acts = btn(s0 ? 'In slot 1' : 'Equip slot 1', 'equip0', sel, s0 ? 'on' : 'pri') + btn(s1 ? 'In slot 2' : 'Equip slot 2', 'equip1', sel, s1 ? 'on' : '');
-      host.setFoot(`<div class="pn-detail">${weaponTile(sel, { level: w.level })}<div class="grow"><div class="dn" style="color:${col}">${w.name}</div>
-        <div class="dk">${r} · ${cap(w.kind)} · Power ${w.power}</div><div class="dd">${w.desc}</div></div></div>${cmp}<div class="pn-acts">${acts}</div>`);
+      host.setFoot(`<div class="rack-facts"><div class="pn-detail">${weaponTile(sel,{level:w.level})}
+        <div class="grow"><div class="dn" style="color:${col}">${w.name}</div>
+          <div class="dk">${r} · ${cap(w.kind)} · Level ${w.level}</div></div></div>
+        ${weaponComparison(st,w.id)}
+        <p>${w.desc}</p>${weaponTraits(st,w.id)}${weaponBar(st,w.id,true)}</div><div class="pn-acts">${slotButtons(st,w.id,false)}</div>`);
+      if (!offer) reveal(host.body,host.body.querySelector('.rack-option.picked'));
     };
 
     const render = () => {
-      sig = signature();
       if (!sell) host.setTabs([{ id: 'items', label: 'Items' }, { id: 'gear', label: st.d.grind?.tunes.length ? 'Gear (' + st.d.grind.tunes.length + ')' : 'Gear' }, { id: 'wear', label: 'Wear', ic: 'trophy' }], tab);
       if (tab === 'wear') wear.render(); else if (tab === 'gear') gearTab(); else itemsTab();
+      sig = signature();
     };
     return {
       dispose: trade.dispose,
@@ -128,12 +140,12 @@ export const bagPanel: PanelSpec = {
         if (a === 'tab') { tab = v as 'items' | 'gear' | 'wear'; sel = null; host.body.scrollTop = 0; render(); }
         else if (tab === 'wear') wear.act?.(a, v, el);
         else if (a === 'tune-fit' || a === 'tune-sell') { g.grind.chooseTune(a === 'tune-fit'); render(); }
-        else if (a === 'pick') { sel = sel === v ? null : v; g.sfx('ui_click'); render(); }
+        else if (a === 'pick') { sel = sel === v ? null : v; g.sfx('ui_click'); render(); host.foot?.scrollTo?.(0,0); }
         else if (a === 'sort') { sortBy = SORTS[(SORTS.indexOf(sortBy) + 1) % SORTS.length]; g.sfx('ui_click'); render(); }
         else if (a === 'equip0' || a === 'equip1') { st.equip(v as WeaponId, a === 'equip0' ? 0 : 1); g.sfx('ui_equip'); render(); }
-        else if (a === 'use') {
-          g.input.press('potion');
-          requestAnimationFrame(() => requestAnimationFrame(() => g.input.release('potion')));
+        else if (a === 'use' && sel === 'kit' && !sell) {
+          g.combat.usePotion();
+          render();
         } else if (sell && (a === 'sell' || a === 'sellstack' || a === 'sellall')) trade.sell(a, v);
       },
     };

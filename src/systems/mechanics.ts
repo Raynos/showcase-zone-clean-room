@@ -192,7 +192,9 @@ export class Mech {
     }
     if (this.kind === 'ram') {
       const a = m.atk;
-      if (a && a.id === 'ram' && (m.state === 'active' || m.state === 'recover')) this.sinceRam = m.state === 'recover' ? Math.min(this.sinceRam + dt, m.stT) : 0;
+      // Big Pallet's short and long lanes share the same plating and
+      // the same answer, even when the normal charge comes off cooldown.
+      if (a?.type === 'charge' && (m.state === 'active' || m.state === 'recover')) this.sinceRam = m.state === 'recover' ? Math.min(this.sinceRam + dt, m.stT) : 0;
       else this.sinceRam += dt;
     }
     if (!m.rig.root.visible || !m.alive) return;

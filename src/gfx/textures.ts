@@ -439,8 +439,30 @@ def(T.STRAW, 0.9, (u, v, o) => {
 
 export interface TexArrays { albedo: THREE.DataArrayTexture; normal: THREE.DataArrayTexture; size: number }
 
+/** Keep the layer settings independent of the expensive procedural fallback. */
+export function surfaceTargets(maxAniso: number): TexArrays {
+  const mk = (srgb: boolean) => {
+    const t = new THREE.DataArrayTexture(null, S, S, LAYER_COUNT);
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true; t.anisotropy = Math.min(8, maxAniso);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    return t;
+  };
+  return { albedo: mk(true), normal: mk(false), size: S };
+}
+
 /** Builds the albedo(+roughness) and normal(+metal) texture arrays. */
 export function buildTextureArrays(maxAniso: number): TexArrays {
+  const base = surfaceTargets(maxAniso);
+  fillSurfaceTargets(base);
+  return base;
+}
+
+/** Only needed on a failed transcode or when play starts before the download finishes. */
+function fillSurfaceTargets(targets: TexArrays) {
+  if (targets.albedo.image.data) return;
   const A = new Uint8Array(S * S * 4 * LAYER_COUNT);
   const N = new Uint8Array(S * S * 4 * LAYER_COUNT);
   const hbuf = new Float32Array(S * S);
@@ -477,17 +499,9 @@ export function buildTextureArrays(maxAniso: number): TexArrays {
       A[o] = Math.round(A[o] * ao); A[o + 1] = Math.round(A[o + 1] * ao); A[o + 2] = Math.round(A[o + 2] * ao);
     }
   }
-  const mk = (data: Uint8Array, srgb: boolean) => {
-    const t = new THREE.DataArrayTexture(data, S, S, LAYER_COUNT);
-    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = Math.min(8, maxAniso);
-    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-    t.needsUpdate = true;
-    return t;
-  };
-  return { albedo: mk(A, true), normal: mk(N, false), size: S };
+  targets.albedo.image.data = A;
+  targets.normal.image.data = N;
+  targets.albedo.needsUpdate = targets.normal.needsUpdate = true;
 }
 
 // ---- painted layers --------------------------------------------------------------------------
@@ -770,16 +784,20 @@ const GPU_FORMAT: Record<number, string> = {
 };
 export function loadStagedArrays(base: TexArrays, first: number, final: number, swap: (t: TexArrays) => void, progress?: (k: number) => void) {
   let cur: TexArrays | null = null;
-  const ready = (async () => {
-    const packed = await loadCompressedArrays(base, first, progress);
+  // Only hold onto the temporary textures while the first transcode is pending.
+  let pending: TexArrays | null = base;
+  const ready = (async (initial: TexArrays) => {
+    const packed = await loadCompressedArrays(initial, first, progress);
+    pending = null;
     if (packed) {
       cur = packed; swap(packed);
-      base.albedo.dispose(); base.normal.dispose();
+      initial.albedo.dispose(); initial.normal.dispose();
       progress?.(1);
       return;
     }
-    await loadPaintedArrays(base, final, swap, progress, false);
-  })();
+    fillSurfaceTargets(initial);
+    await loadPaintedArrays(initial, final, swap, progress, false);
+  })(base);
   let upgrading: Promise<void> | null = null;
   const upgrade = () => upgrading ??= (async () => {
     await ready;
@@ -792,6 +810,9 @@ export function loadStagedArrays(base: TexArrays, first: number, final: number, 
   })();
   return {
     ready, upgrade,
+    // The existing loading deadline may win while KTX2 is still in flight.
+    // If the WebP fallback is running it has already populated these arrays.
+    ensureVisible() { if (pending) fillSurfaceTargets(pending); },
     get size() { return cur?.size ?? final; },
     /** what the GPU was given: the transcode target of the KTX2 arrays, or the arrays painted in the page */
     get format() { return cur ? GPU_FORMAT[cur.albedo.format as number] ?? String(cur.albedo.format) : 'painted in the page (rgba8)'; },

@@ -15,7 +15,7 @@ export const TREES: Array<{ id: TreeId; name: string; blurb: string }> = [
 
 export const PERKS: PerkDef[] = [
   P('vanguard', 'breakpoint', 'Breakpoint', 2, 'rise', 'Heavies, sweeps and breakers fill the stagger meter 25% faster. Rank 2: broken robots stay down a second longer.'),
-  P('vanguard', 'shoulder', 'Shoulder Check', 1, 'dash', 'Rolling through a robot slams it: a big shove into its stagger meter.'),
+  P('vanguard', 'shoulder', 'Shoulder Check', 1, 'dash', 'Roll through a robot to fill a large part of its stagger meter.'),
   P('vanguard', 'riposte', 'Riposte', 1, 'spin', 'A counter fills half of the robot\'s stagger meter on its own.'),
   P('vanguard', 'iron', 'Iron Stance', 1, 'shield', 'A released heavy cannot be knocked down; it only flinches.'),
   P('vanguard', 'second_wind', 'Second Wind', 1, 'heal', 'Breaking a robot or finishing an elite mends 6% of your health.'),

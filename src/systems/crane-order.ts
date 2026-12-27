@@ -28,8 +28,10 @@ export function splitLoad(s: State, order: number) {
 export function sendLoad(s: State, order: number, whole: boolean) {
   if (s.flag('haul_sent') !== order || craneStop(s) !== (whole ? BRAKE : SALVAGE)) return;
   const bit = 1 << (order % CART_PARTS.length);
-  const xp = order === 0 ? questXp(4, .32) : order < 3 ? 240 : 50;
-  const base = whole ? xp : Math.round(xp / 2);
+  // Learn the job once, including the longer salvage route. A clean stop
+  // pays better in scrip and kits. Repeat orders pay for the cargo quality.
+  const repeat = order < 3 ? 240 : 50;
+  const base = order === 0 ? questXp(4, 1 / 3) : whole ? repeat : repeat / 2;
   const paid = s.d.level < MAX_LEVEL ? Math.round(base * s.xpBoost) : 0;
   const before = s.count('kit');
   let scrip = 0;

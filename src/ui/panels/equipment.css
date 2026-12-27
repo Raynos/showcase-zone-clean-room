@@ -1,0 +1,424 @@
+/* The workshop. These finishes stay inside Pack, Character and the two
+   counters. The shared panel shell still owns navigation and safe areas. */
+.pn-sheet.equipment {
+  --brass: #e7c788;
+  --ivory: #fff2d5;
+  --jade: #afdfce;
+  --secondary: #d3d5cc;
+  --carved: 0 1px 1px #0c0f0ebd;
+  --metal: linear-gradient(125deg,#b69457,#55462e 38%,#746347 75%,#38352b);
+  --enamel: linear-gradient(125deg,#343c34,#232e2b 56%,#202823);
+}
+.equipment .pn-body { container: equipment / inline-size; }
+.equipment :is(.pn-note, .pn-hint) { color: var(--secondary); font-size: 14px; line-height: 1.42; }
+.equipment :is(.pn-it,.pn-btn,.pn-scrip,.gear-values,.cost) { font-variant-numeric: tabular-nums; }
+.equipment .pn-row { --rimg: var(--rim-soft); --faceg: var(--enamel); }
+.equipment .pn-row .grow > b, .equipment .pn-detail .dn {
+  font: bold 16px/1.18 var(--font-display); letter-spacing: 0; color: var(--ivory);
+}
+.equipment .pn-row .grow > :is(small,p), .equipment .pn-detail .dd {
+  font-size: 14px; line-height: 1.33; color: var(--secondary);
+}
+.equipment .pn-row .grow > small { font-size: 13px; }
+.equipment :is(.pn-row,.pn-detail,.pn-slot,.gear-study) { overflow-wrap: anywhere; }
+.equipment :is(.pn-btn,.pn-it[data-a],.inspect-weapon) { transition: filter .12s, transform .12s; }
+@media (hover: hover) {
+  .equipment :is(.pn-btn:not(.off,.no),.pn-it[data-a],.inspect-weapon,.rook-turn):hover { filter: brightness(1.18); }
+}
+.equipment :is(.pn-btn,.pn-it[data-a],.inspect-weapon):is(.press,:active):not(.off,.no) { transform: translateY(1px); }
+.equipment :is(button,summary,canvas,input):focus-visible { outline: 2px solid #f4d99c; outline-offset: -3px; }
+
+/* Orthographic, drawn on demand. The arch sits behind the model. */
+.rook-stage {
+  position: relative; width: 100%; height: 100%; border-radius: 6px; isolation: isolate;
+  overflow: hidden; color: #ffdfa1;
+  background:
+    radial-gradient(ellipse 36% 7% at 50% 93%,#090c0cee,transparent),
+    radial-gradient(ellipse at 44% 28%,#696856 2%,#354945 46%,#13221f 89%);
+  box-shadow: inset 0 0 0 1px #bc9a66a6, inset 0 0 0 4px #111f1e80, inset 0 -36px 35px #0d13119e;
+}
+.rook-stage::before {
+  content: ""; position: absolute; inset: 5px; pointer-events: none;
+  background: url('./fitting-room.svg') center/100% 100% no-repeat;
+}
+.rook-stage canvas {
+  position: relative; display: block; width: 100%; height: 100%; object-fit: contain;
+  transform: scaleY(-1); touch-action: pan-y; cursor: grab;
+}
+.rook-stage canvas:active { cursor: grabbing; }
+/* The preview pixels are vertically flipped. On narrow stands, bring the
+   boots down to the engraved plinth without cropping the weapon. */
+.equipment :is(.try-stage,.rack-preview,.ch-port) .rook-stage canvas { object-position: 50% 24%; }
+#ui .rook-turn {
+  position: absolute; top: 1px; right: 1px; width: 44px; height: 44px;
+  display: grid; place-items: center; border: 0; background: transparent; color: #ffdfa1;
+  cursor: pointer; touch-action: manipulation;
+}
+#ui .rook-turn span {
+  display: grid; place-items: center; width: 31px; height: 31px;
+  border-radius: 50%; background: linear-gradient(155deg,#344039,#111b19);
+  box-shadow: 0 0 0 1px #efcb8eac, inset 0 0 0 2px #151812d9, inset 0 0 0 3px #ffebbc3d, 0 2px 4px #08080660;
+}
+#ui .rook-turn:active span { color: #182622; background: #f6d394; }
+#ui .rook-stage.portrait .rook-turn { top: auto; bottom: 1px; }
+.equipment .turn-note {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 13px; line-height: 1.25; color: var(--brass);
+}
+
+/* Inlaid gauges. These values use the same labels in the shop and Pack. */
+.equipment .gear-values {
+  display: grid; grid-template-columns: 1fr 1fr 1.08fr; align-items: stretch;
+  gap: 1px; margin: 11px 0 0; overflow: hidden;
+  background: #746443; border-radius: 4px; box-shadow: 0 0 0 1px #87735266;
+}
+.equipment .gear-values > span {
+  display: grid; place-items: center; grid-template-rows: 1fr auto; gap: 4px;
+  text-align: center; padding: 7px 2px 6px; color: #fff0bf;
+  background: linear-gradient(#111b19,#202924);
+}
+.equipment .gear-values small {
+  font-size: 12.5px; line-height: 1.12; letter-spacing: .02em; font-weight: 650;
+  color: #dcd6c9; text-wrap: balance;
+}
+.equipment .gear-values strong {
+  font-size: 21px; line-height: 1; height: 22px; display: grid; place-items: center;
+}
+.equipment .gear-values .up, .equipment .gear-values .down {
+  color: #b1e8bb; background: linear-gradient(135deg,#223a2e,#142821);
+}
+.equipment .gear-values .down { color: #ffa48e; background: #2a211c; }
+.equipment .gear-against {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  color: var(--secondary); font-size: 13px; line-height: 1.25; margin: 7px 0 0;
+}
+.equipment .gear-receipt {
+  display: flex; align-items: center; gap: 6px; margin: 7px 0; padding: 7px 9px;
+  font-size: 14px; font-weight: 650; line-height: 1.25; color: #c4efd0;
+  background: #152c22; border-left: 2px solid #84c798;
+}
+.equipment .wpn .gear-receipt { grid-column: 1/-1; margin: 4px 0 0; }
+.equipment .gear-receipt svg { flex: none; }
+.equipment .gear-trait {
+  font-size: 14px; color: var(--secondary); margin-top: 10px; line-height: 1.38;
+}
+.equipment .gear-trait > b { display: inline-flex; align-items: center; gap: 5px; color: var(--brass); margin-right: 5px; }
+.equipment .gear-trait > b svg { position: relative; top: 2px; }
+.equipment .gear-trait.tuned > b { color: var(--jade); }
+.equipment .gear-kicker {
+  font-size: 12px; color: var(--brass); text-transform: uppercase;
+  font-weight: 750; line-height: 1.3; letter-spacing: .08em;
+}
+.equipment .gear-study > strong {
+  display: block; margin-top: 3px; color: var(--ivory);
+  font: bold 21px/1.22 var(--font-display); text-shadow: var(--carved);
+}
+.equipment .gear-bar {
+  margin-top: 10px; padding-top: 9px; border-top: 1px solid #c8b17840;
+  display: flex; flex-wrap: wrap; gap: 6px 11px; color: var(--secondary); align-items: center;
+  font-size: 13px;
+}
+.equipment .gear-bar span { display: inline-flex; align-items: center; gap: 5px; }
+.equipment .gear-bar svg, .equipment .gear-bar > b { color: var(--jade); }
+.equipment .rack-facts .gear-bar { display: grid; font-size: 14px; }
+.equipment .rack-facts .gear-bar span { padding-block: 3px; flex-wrap: wrap; }
+.equipment .rack-facts .gear-bar small { color: var(--brass); margin-left: auto; font-size: 13px; }
+.equipment .gear-locked:not(.sq) {
+  text-align: center; padding-inline: 6px; font-size: 13px;
+  text-transform: none; letter-spacing: .01em; white-space: normal; line-height: 1.2;
+}
+
+/* Armoury. Keep the cost, level and shortage as legible as the item. */
+.equipment .pn-row.locked :is(.wi,.grow,.pn-it) { opacity: 1; }
+.equipment .pn-row.locked { --wc: #a9997a; }
+.equipment .pn-row :is(.lockd,.maxed) {
+  font: 750 13px/1.23 var(--font); min-width: 88px; letter-spacing: .025em;
+  color: #d0d4cc; text-align: center; text-transform: none;
+}
+.equipment .pn-row .maxed { color: var(--jade); }
+.equipment .price-lock {
+  display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 44px;
+  padding: 4px 9px; border-radius: 4px; color: #d0d4cc; font-size: 13px;
+  text-transform: none; letter-spacing: .01em; font-weight: 700;
+  background: #10181696; box-shadow: inset 0 0 0 1px #a088562e;
+}
+.equipment .price-lock > span { display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+.equipment .price-lock .pn-scrip { color: var(--brass); font-size: 16px; line-height: 1.1; }
+.equipment .pn-btn.off { color: #d6dad7; }
+.equipment .pn-btn.off .pn-scrip, .equipment .pn-btn.buy .pn-scrip { color: #fbdb99; }
+.equipment .pn-btn.buy .pn-scrip { font-size: 16px; white-space: nowrap; }
+.equipment .pn-btn.off small.why { color: #ffc3ab; opacity: 1; font-size: 12.5px; letter-spacing: .01em; line-height: 1.15; }
+.equipment .pn-btn.buy { min-height: 46px; padding-inline: 11px; letter-spacing: .055em; }
+.equipment .pn-row .own .pn-btn.sq { min-width: 46px; width: max-content; padding-inline: 7px; }
+.equipment .pn-row .own .pn-btn.sq small { font-size: 12px; opacity: 1; }
+.equipment .pn-row .own .pn-btn.on { color: #071e17; }
+.equipment .gear-catalogue > .pn-sec { color: var(--brass); }
+.equipment .wpn {
+  display: grid; align-items: center; grid-template-columns: 60px minmax(0,1fr) auto;
+  gap: 5px 12px; padding: 13px 12px 13px 15px;
+}
+.equipment .wpn > .pn-it { grid-row: 1 / 3; width: 100%; }
+.equipment .wpn .grow > small { color: var(--brass); font-size: 13.5px; }
+.equipment .wpn .grow > small em { color: #a6e8b6; }
+.equipment .wpn > p {
+  grid-column: 2; color: var(--secondary); font-size: 14px; line-height: 1.32; margin: 0;
+}
+.equipment .wpn.chosen { --rimg: var(--metal); --wc: #efc058; --faceg: linear-gradient(140deg,#3d412e,#282d20); }
+.equipment .gear-offer, .equipment .study-actions {
+  display: flex; align-items: center; gap: 8px; justify-content: space-between;
+}
+.equipment .gear-offer { grid-column: 3; grid-row: 1/3; }
+#ui .equipment .inspect-weapon {
+  display: inline-flex; gap: 6px; margin: 0; line-height: 1.15;
+  font-size: 14px; text-align: center; font-weight: 700; touch-action: pan-y;
+}
+#ui .equipment .inspect-weapon[data-a="job"] {
+  grid-column: 2/-1; justify-self: start; color: var(--jade);
+  background: #162921; border-color: #749783;
+}
+.equipment .armoury-study {
+  display: block; justify-items: stretch; margin: 0 0 16px; padding: 11px; border-radius: 6px;
+  color: var(--ivory); border: 1px solid #b69860; background: linear-gradient(146deg,#2a372d,#141f1c 73%);
+  box-shadow: inset 0 0 0 3px #161912, inset 0 0 0 4px #b29a5e4d;
+}
+.equipment .try-stage {
+  display: grid; grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); align-items: center; gap: 0 10px;
+  grid-template-rows: auto 44px;
+}
+.equipment .try-stage .rook-view { grid-row: 1; height: clamp(194px,32vh,300px); }
+@media (orientation: portrait) {
+  /* Fit the receipt into the same space and keep the flip control visible. */
+  .equipment .armoury-study:has(.gear-receipt) .rook-view { height: clamp(175px,32vh - 39px,262px); }
+}
+.equipment .weapon-plinth {
+  width: 100%; max-width: clamp(164px,31vh,280px); justify-self: center; position: relative;
+  background: radial-gradient(circle,#62644875,#5d69362e 51%,transparent 68%);
+}
+.equipment .weapon-plinth::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url('./armoury-dial.svg') center/contain no-repeat; transform: rotate(var(--bearing));
+}
+.equipment .try-stage .armoury-turntable {
+  width: 100%; cursor: grab;
+  touch-action: pan-y; position: relative; filter: drop-shadow(0 3px 3px #061212a3);
+}
+.equipment .armoury-turntable:active { cursor: grabbing; }
+.equipment .try-stage label { display: flex; gap: 5px; color: var(--brass); width: 100%; font-size: 13px; }
+.equipment .try-stage input { width: 0; min-width: var(--hit); margin: 0; cursor: pointer; }
+.equipment .study-actions {
+  gap: 6px; padding: 10px 0 0; margin-top: 11px; border-top: 1px solid #b6996959;
+}
+.equipment .study-actions .own { flex: 1; justify-content: flex-end; }
+
+/* Full-height counters keep the chosen piece in sight alongside the
+   scrolling catalogue. On a phone it opens directly under its own row. */
+@container equipment (min-width: 642px) {
+  .gear-catalogue:has(.armoury-study) {
+    display: grid; align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0,1.1fr); column-gap: 14px;
+  }
+  .gear-catalogue:has(.armoury-study) > :not(.armoury-study) { grid-column: 1; }
+  .equipment .gear-catalogue > .armoury-study {
+    position: sticky; top: 0; grid-column: 2; grid-row: 1 / span var(--rows);
+    max-height: min(640px,calc(100dvh - 122px)); overflow-y: auto;
+    scrollbar-width: thin; overscroll-behavior: contain;
+  }
+}
+.equipment .gear-catalogue:has(.armoury-study) .wpn {
+  grid-template-columns: 52px minmax(0,1fr); gap: 7px 10px;
+}
+.equipment .gear-catalogue:has(.armoury-study) .wpn > .pn-it { grid-row: 1; }
+.equipment .gear-catalogue:has(.armoury-study) .wpn > p,
+#ui .equipment .gear-catalogue:has(.armoury-study) .inspect-weapon[data-a="job"],
+.equipment .gear-catalogue:has(.armoury-study) .gear-offer { grid-column: 1/-1; grid-row: auto; }
+@container equipment (max-width: 600px) {
+  .equipment .wpn { grid-template-columns: 52px minmax(0,1fr); gap: 7px 10px; }
+  .equipment .wpn > .pn-it { grid-row: 1; }
+  .equipment .wpn > p, .equipment .gear-offer,
+  #ui .equipment .inspect-weapon[data-a="job"] { grid-column: 1/-1; grid-row: auto; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  @container equipment (min-width: 430px) and (max-width: 641.98px) {
+    .equipment .armoury-study:has(.rook-view) {
+      display: grid; grid-template-columns: minmax(0,.84fr) minmax(0,1.16fr);
+      align-items: start; gap: 0 12px;
+    }
+    .equipment .armoury-study .try-stage {
+      grid-column: 1; grid-row: 1 / 4; position: sticky; top: 5px; gap: 0 6px;
+    }
+    .equipment .armoury-study .rook-view { height: clamp(138px,53vh,230px); }
+    .equipment .armoury-study .turn-note svg { display: none; }
+    .equipment .armoury-study label { gap: 2px; font-size: 12px; }
+    .equipment .armoury-study .gear-study, .equipment .armoury-study .gear-receipt,
+    .equipment .armoury-study .study-actions { grid-column: 2; }
+    .equipment .armoury-study .gear-study > strong { font-size: 18px; }
+    .equipment .armoury-study .gear-bar { gap: 3px 8px; }
+    .equipment .armoury-study :is(.gear-bar,.study-actions,.gear-values,.gear-trait) { margin-top: 6px; }
+  }
+  .pack.pn-sheet .pn-head:has(.pn-hs.on) .pn-ht { font-size: 17px; letter-spacing: .01em; white-space: normal; line-height: 1.12; }
+}
+@media (max-width:620px) and (orientation:landscape) {
+  .equipment.pn-sheet .pn-head { gap: 5px; }
+  .equipment.pn-sheet .pn-head .pn-hi { display: none; }
+  .pack.pn-sheet .pn-head:has(.pn-hs.on) .pn-ht { font-size: 16px; letter-spacing: 0; }
+  .pack .pn-foot .pn-acts .pn-btn:is([data-a="sell"],[data-a="sellstack"]) { flex-direction: column; gap: 1px; }
+}
+@media (max-width: 360px) {
+  .equipment.pn-sheet .pn-head:has(.pn-hs.on) .pn-ht {
+    font-size: 16px; line-height: 1.1; white-space: normal; letter-spacing: 0;
+  }
+  .equipment.pn-sheet .pn-head .pn-hs { gap: 4px; padding: 0 8px 0 6px; }
+}
+
+/* Each upgrade keeps its figures, materials, and optional fitting together. */
+.equipment .upg:is([data-upgrade],.clock-work) {
+  display: grid; grid-template-columns: 48px minmax(0,1fr) auto;
+  padding: 12px 12px 12px 15px; gap: 7px 11px;
+}
+.equipment .upg .wi { --wc: #a3c4b3; }
+.equipment .upg .grow > small { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.equipment .fit-cost { grid-column: 1/-1; }
+.equipment .fit-cost p { margin: 0; padding: 2px 0; line-height: 1.35; font-size: 14px; color: var(--secondary); }
+.equipment .fit-cost p b { color: var(--ivory); font-weight: 700; }
+.equipment .fit-cost p + p b { color: var(--jade); }
+.equipment .fit-cost p.up { color: #cbeab8; }
+.equipment .upg .cost { align-items: center; gap: 4px 10px; margin-top: 6px; }
+.equipment .cost .part {
+  border-radius: 4px; height: auto; min-height: 29px; gap: 5px; padding: 3px 8px;
+  color: #f0ecde; background: #131d1b; font-size: 13.5px;
+}
+.equipment .cost .part.no b { color: #ffb495; }
+.equipment .cost .part.ok b { color: #b0ebad; }
+.equipment .cost > small { font-size: 13px; line-height: 1.32; color: #ffd3a1; }
+.equipment .fitting { grid-column: 1/-1; border-top: 1px solid #bda46d50; margin-top: 1px; }
+#ui .equipment :is(.fitting,.clock-work) summary {
+  min-height: 44px; cursor: pointer; padding: 12px 2px;
+  color: #f6d594; font-size: 14px; font-weight: 700; line-height: 1.25;
+}
+.equipment .fitting > div { width: 100%; max-width: none; margin: 0; gap: 10px; }
+.equipment .fitting .rook-view { height: clamp(170px,28vh,280px); }
+.equipment .fitting figcaption { margin-top: 7px; text-align: center; color: #e6dfcd; font-size: 14px; }
+.equipment .fitting figure:last-child figcaption { color: var(--jade); font-weight: 700; }
+.equipment .fitting .turn-note { margin: 11px 0 2px; }
+@container equipment (min-width: 700px) {
+  .equipment .upg:is([data-upgrade],.clock-work) {
+    grid-template-columns: 52px minmax(150px,.75fr) minmax(0,1.8fr) 128px;
+    gap: 9px 14px;
+  }
+  .equipment .fit-cost {
+    grid-row: 1; grid-column: 3; border-left: 1px solid #9f89604f; padding-left: 16px;
+  }
+  .equipment .upg > :is(.pn-btn,.lockd,.maxed) { grid-column: 4; }
+}
+.equipment .supply-step { gap: 8px; }
+.equipment .supply-step small { font-size: 12.5px; }
+
+/* A fixed work surface keeps Rook in view when the selected item changes. */
+@media (max-width:699px) and (orientation:portrait) {
+  .pn-sheet.equipment { height: min(92%, calc(100% - var(--sat) - 12px)); max-height: calc(100% - var(--sat) - 12px); }
+  .pack .pn-foot.on {
+    max-height: min(37vh, 306px); overflow-y: auto; overscroll-behavior: contain;
+    touch-action: pan-y; scrollbar-width: thin; padding: 9px var(--gutter);
+  }
+  .pack .pn-foot.on:has(.pn-acts) { padding-bottom: 0; }
+  .pack .pn-foot.on > .pn-acts {
+    position: sticky; bottom: 0; z-index: 1; padding: 9px 0;
+    margin: 0; background: linear-gradient(180deg,transparent,#141915 8px);
+  }
+}
+@media (min-width:700px), (orientation:landscape) {
+  .pn-sheet.equipment { height: min(760px,calc(100% - 20px - var(--sab))); }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .pn-sheet.equipment { height: calc(100% - 12px - var(--sab)); }
+}
+.pack .pn-foot.on > * { flex: none; }
+.pack.pn-sheet .pn-foot.on {
+  background: linear-gradient(100deg,#202922,#131b19);
+}
+.pack.pn-sheet .pn-foot.on:has(.rack-facts) {
+  display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0;
+}
+.pack.pn-sheet .pn-foot.on > .rack-facts {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; touch-action: pan-y; padding-bottom: 6px;
+}
+.pack.pn-sheet .pn-foot.on > .rack-facts + .pn-acts {
+  position: static; background: none; margin-top: auto;
+}
+.pack .pn-foot .pn-detail .dn { font-size: 19px; line-height: 1.2; }
+.pack .pn-foot .pn-detail .dk { letter-spacing: .04em; font-size: 12px; color: var(--brass); }
+.pack .pn-foot .pn-acts .pn-btn {
+  white-space: normal; font-size: 13px; letter-spacing: .025em; line-height: 1.15;
+  text-wrap: balance; text-align: center; flex: 1 1 0; min-width: 0; padding: 4px 6px;
+}
+.pack .pn-foot .pn-acts .pn-btn.off { color: var(--secondary); }
+.pack .pn-body .pn-acts .pn-btn { white-space: normal; text-wrap: balance; text-align: center; }
+.pack .pn-foot .pn-acts .pn-btn small.why { font-size: 12px; line-height: 1.12; color: var(--ivory); }
+.pack .pn-kv > div { gap: 10px; line-height: 1.32; }
+.pack .pn-kv > div > span { flex: 1 0 auto; }
+.pack .pn-kv b { min-width: 0; white-space: normal; text-align: right; }
+.pack .pn-kv .t-wrap { font-weight: 550; color: var(--secondary); }
+.pack .bag-bar .pn-cap span, .pack .rack-list .pn-cap span {
+  letter-spacing: .045em; color: var(--brass); white-space: normal; line-height: 1.2;
+}
+.pack .bag-bar .pn-cap span { flex: none; max-width: 100%; }
+.pack .pn-cap span svg { flex: none; }
+.pack .pn-grid { grid-template-columns: repeat(auto-fill,minmax(66px,1fr)); }
+.pack .pn-body:has(.pack-rack) { container-type: size; }
+.pack .pack-rack, .pack .wear-rack {
+  display: grid; grid-template-columns: minmax(0,1.04fr) minmax(0,1fr);
+  align-items: start; gap: 12px;
+}
+.pack .rack-preview, .pack .wear-rack [data-rook] { position: sticky; top: 0; }
+.pack .rack-preview .rook-view { position: relative; height: clamp(120px,min(100cqh - 26px,87cqw),414px); }
+.pack .rack-preview .turn-note { margin: 6px 0 0; }
+.pack .rack-list .pn-cap { min-height: 22px; margin: 0 0 6px; }
+.pack .rack-option {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 5px; border-radius: 4px;
+  padding: 7px; cursor: pointer; min-height: 60px; line-height: 1.19;
+  background: var(--enamel); box-shadow: inset 0 0 0 1px #73674591; color: var(--ivory);
+}
+.pack .rack-option .pn-it { flex: none; width: 46px; }
+.pack .rack-option span { min-width: 0; overflow-wrap: anywhere; font-size: 14.5px; font-weight: 700; }
+.pack .rack-option small { display: block; margin-top: 3px; font-weight: 600; font-size: 13px; color: var(--jade); }
+.pack .rack-option.picked {
+  background: linear-gradient(120deg,#5d482b,#302b20 85%); box-shadow: inset 0 0 0 1.5px #e4c187;
+}
+.pack .rack-option.picked small { color: var(--brass); }
+.pack .rack-option.press { filter: brightness(1.2); }
+.pack .rack-facts p { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
+.pack .wear-rack [data-rook] { height: clamp(190px,64cqw,385px); }
+.pack .wear-list { display: grid; gap: 7px; }
+#ui .pack .wear-list button {
+  display: flex; align-items: center; gap: 8px; min-height: var(--hit);
+  font-size: 14px; font-weight: 650; line-height: 1.2; padding: 7px 8px 7px 11px;
+  border-radius: 4px; background: var(--enamel); color: var(--secondary);
+  box-shadow: inset 0 0 0 1px #93805c66, inset 4px 0 0 var(--trim);
+  text-align: start; overflow-wrap: anywhere; cursor: pointer; touch-action: pan-y;
+}
+#ui .pack .wear-list button svg { flex: none; color: var(--brass); }
+#ui .pack .wear-list button[aria-pressed="true"] {
+  color: var(--ivory); background: linear-gradient(120deg,#5d482b,#302b20 85%);
+  box-shadow: inset 0 0 0 1.5px #e4c187,inset 5px 0 0 var(--trim);
+}
+.pack .wear-caption .grow > small { color: var(--brass); }
+@media (hover: hover) {
+  .pack .rack-option:hover, #ui .pack .wear-list button:hover { filter: brightness(1.12); }
+}
+@container equipment (max-width:362px) {
+  .pack :is(.pack-rack,.wear-rack) { grid-template-columns: minmax(0,.83fr) minmax(0,1fr); gap: 8px; }
+  .pack .rack-option { gap: 6px; padding: 5px; }
+  .pack .rack-option .pn-it { width: 41px; }
+  .pack .rack-option span, #ui .pack .wear-list button { font-size: 14px; }
+  .pack .pn-grid { grid-template-columns: repeat(auto-fill,minmax(53px,1fr)); gap: 7px; }
+}
+@container equipment (max-width:275px) {
+  .pack :is(.pack-rack,.wear-rack) { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+  .pack .rack-preview .rook-view, .pack .wear-rack [data-rook] { height: clamp(130px,45vh,208px); }
+  .pack .rack-option .pn-it { display: none; }
+  .pack .rack-option { min-height: 54px; }
+  #ui .pack .wear-list button { padding: 7px 5px 7px 9px; gap: 4px; }
+  .pack .bag-bar { flex-wrap: wrap; gap: 5px; }
+  .pack .bag-bar .pn-cap { flex: 0 0 100%; }
+}

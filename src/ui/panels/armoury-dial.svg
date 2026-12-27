@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none">
+  <defs>
+    <g id="division" stroke="#dbc28c">
+      <path d="M120 6v14" opacity=".56"/>
+      <path d="M120 8v8" transform="rotate(22.5 120 120)" opacity=".29"/>
+    </g>
+    <g id="quadrant">
+      <use href="#division"/>
+      <use href="#division" transform="rotate(45 120 120)"/>
+    </g>
+  </defs>
+  <g stroke="#d8bd80">
+    <circle cx="120" cy="120" r="116" opacity=".35"/>
+    <circle cx="120" cy="120" r="111" opacity=".29" stroke-width="3" stroke-dasharray="1 4.447"/>
+    <circle cx="120" cy="120" r="104" opacity=".2"/>
+    <circle cx="120" cy="120" r="74" opacity=".1"/>
+  </g>
+  <use href="#quadrant"/>
+  <use href="#quadrant" transform="rotate(90 120 120)"/>
+  <use href="#quadrant" transform="rotate(180 120 120)"/>
+  <use href="#quadrant" transform="rotate(270 120 120)"/>
+  <path d="M90 8q30-8 60 0m-52 2q22-5 44 0" stroke="#dfb578" stroke-width="2" opacity=".7"/>
+  <path d="m120 1 8 8-8 14-8-14Z" fill="#e4c17f" stroke="#f5d998"/>
+  <path d="m120 4 4 5-4 8-4-8Z" fill="#483e2b"/>
+</svg>

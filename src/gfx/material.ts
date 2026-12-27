@@ -55,7 +55,7 @@ function sharedVec4s(init: number[][]): { vecs: THREE.Vector4[]; flat: Float32Ar
 const fogShared = sharedVec4s([
   [0.5, 0.5, 0.5, 0.045], // sunDir.xyz, height falloff
   [1, 0.7, 0.4, 8],       // sun-side fog colour, power
-  [0, 0.96, 0.0, 0],      // base height, max opacity, linear density, unused
+  [0, 0.96, 0.0, 0],      // base height, max opacity, linear density, near clarity
   [0.5, 0.65, 0.9, 0.002], // the colour of deep air (what far things fade toward), how fast it takes over with distance
 ]);
 /**
@@ -109,6 +109,7 @@ export function installFog() {
     float t = hf * fdir.y;
     float integ = abs(t) > 1e-4 ? (1.0 - exp(-t * fd)) / t : fd;
     float od = dens * exp(-hf * camH) * integ + uFogX[2].z * fd;
+    od *= 1.0 - uFogX[2].w * (1.0 - smoothstep(1.0, 39.0, fd));
     float f = min(1.0 - exp(-od), uFogX[2].y);
     float s = pow(max(dot(fdir, uFogX[0].xyz), 0.0), uFogX[1].w);
     // aerial perspective: near haze is the pale air of the yard, but the further off a thing is the
@@ -255,7 +256,9 @@ varying float vLayer; varying float vEmit; varying vec2 vWUv;
 ${wind ? '#define LEAF_CONE 0.46\n#define LEAF_LAYER 19.0\nvarying float vSway; uniform sampler2D uLeaf; float gLeaf; uniform float uHero; uniform vec4 uHeroV; uniform vec3 uUpV;' : ''}
 ${!wind && !rim ? 'uniform sampler2D uDecal; uniform vec4 uHeroV; uniform vec3 uUpV;\n' + SURFACE_GLSL : ''}
 vec4 gTA; vec4 gTN;`)
-        .replace('#include <map_fragment>', /* glsl */ `${wind ? /* glsl */ `if ((vSway > 0.02 && vLayer > 0.5) || abs(vLayer - LEAF_LAYER) < 0.5) {
+        .replace('#include <map_fragment>', /* glsl */ `${wind ? /* glsl */ `bool trunk = abs(vLayer - 15.0) < .5;
+if (trunk ? (uHeroV.w > 0.0 && vViewPosition.z < -uHeroV.z - .15)
+          : (vLayer > 99.5 || (vSway > 0.02 && vLayer > 0.5) || abs(vLayer - LEAF_LAYER) < 0.5)) {
   // (leaves, and the dark core a clump of leaf cards is built round, which barely sways)
   // Leaves at the lens, and leaves standing in the way of the hero, are not drawn. A crown the camera has
   // backed into opens in a round hole with a thin stippled edge (not a sheet of stipple across the

@@ -81,16 +81,18 @@ export class JobBoards {
     const rows = list.map((j) => {
       const ok = !j.paid && j.prog >= j.n;
       const right = j.paid ? 'Paid' : ok ? 'Collect' : `${j.prog}/${j.n}`;
-      return `<div class="pn-btn ${ok ? 'pri' : 'ghost'}" ${ok ? `data-m="1" data-claim="${j.key}"` : ''} style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;margin:7px 0 0;padding:0 14px;border-left:4px solid ${o.css}${j.paid ? ';opacity:.5' : ''}"><span style="text-align:left">${j.text}<small style="display:block;font-size:11.5px;opacity:.75;font-weight:500">+${j.xp} XP · ${j.scrip} Scrip</small></span><b>${right}</b></div>`;
+      return `<div class="job-entry${j.paid ? ' paid' : ''}" ${ok ? `data-m="1" data-claim="${j.key}"` : ''}>
+        <span>${j.text}<small>+${j.xp} XP · ${j.scrip} Scrip</small></span><b>${right}</b></div>`;
     }).join('');
     const all = this.s().all, n = this.boardsDone();
-    const foot = `<small style="display:block;margin-top:10px">${all ? 'Every job on all six boards done and paid.' : `All six boards: ${n} of 6 done. Every job on all six pays ${Tally.words(BOARDS_ALL)}.`}</small>`;
+    const foot = `<small class="job-finale">${all ? 'Every job on all six boards done and paid.' : `<b>${n} of 6 boards complete.</b> Finish all six for ${Tally.words(BOARDS_ALL)}.`}</small>`;
     let pick: string | null = null;
     const grab = (e: Event) => { const el = (e.target as HTMLElement).closest?.('[data-claim]') as HTMLElement | null; if (el) pick = el.dataset.claim ?? null; };
     window.addEventListener('pointerup', grab, true);
     g.sfx('ui_open');
     const sub = done ? `Every job in ${BANDS[band - 1].name} is done. This board is finished.` : `Side jobs in ${BANDS[band - 1].name}. Each is paid once.`;
-    const ok = await panels.confirm(`${o.name} Job Board<small>${sub}</small><div style="margin-top:8px">${rows}</div>${foot}`, 'Close', '', 'quiet');
+    const ok = await panels.confirm(`<div class="job-heading">${o.name} Job Board<small>${sub}</small></div>
+      <div class="outpost-jobs" style="--post:${o.css}">${rows}</div>${foot}`, 'Close', '', 'quiet');
     window.removeEventListener('pointerup', grab, true);
     if (ok && pick) { this.claim(pick); void this.open(band); }
   }

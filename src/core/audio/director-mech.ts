@@ -25,6 +25,21 @@ export const WINDUP: Record<string, SfxName> = {
   joust: 'mt_joust_tell', vent: 'mt_vent_tell', plumbline: 'mt_laser_lock', unpack: 'mt_brood_tell', ram: 'mt_ram_tell', forks: 'mt_forks_tell',
   fuse: 'mt_fuse_tell', encore: 'mt_encore_tell', settle: 'mt_settle_tell', riposte: 'mt_riposte', riposte_far: 'mt_riposte',
 };
+/** Big Pallet can also choose the shorter charge from its base kit.
+ * Use the same horn for both red lanes and suppress the generic tell. */
+export function attackCue(m: {atk?: {id:string;type:string}|null;mech?: {kind: string|null}|null}) {
+  return m.mech?.kind==='ram' && m.atk?.type==='charge' ? 'mt_ram_tell' : WINDUP[m.atk?.id ?? ''];
+}
+/** Audio runs on a wall clock. Only the part before slow motion ends
+ * needs stretching. A late listener joins the remaining warning. */
+export function warningSeconds(g: {slowT?:number;slowK?:number}, m: any) {
+  const span = typeof m.windupOf === 'function' ? m.windupOf(m.atk)
+    : (m.atk?.windup ?? .8) * (m.variant==='night' || m.variant==='nightElite' ? .9 : 1);
+  const left = Math.max(0,span-(m.stT??0));
+  const scale = Math.max(.05,Math.min(1,g.slowK??1));
+  const slow = Math.min(Math.max(0,g.slowT??0),left/scale);
+  return Math.max(.15,left+(1-scale)*slow);
+}
 export interface MechCue {
   id: Extract<SfxName, `mt_${string}` | 'fist_topple'>;
   mob: import('../../systems/mobs').Mob;
@@ -97,7 +112,7 @@ export class MechSound {
       if (id === 'joust') s = 'mt_joust_hit';
       else if (id === 'vent') s = 'mt_vent_scald';
       else if (id === 'plumbline' || m.atk?.type === 'channel') s = 'mt_laser_burn';
-      else if (id === 'ram') s = 'mt_ram_hit';
+      else if (attackCue(m)==='mt_ram_tell') s = 'mt_ram_hit';
       else if (id === 'forks') s = 'mt_forks_pin';
       else if (id === 'settle') s = 'mt_settle_hit';
       else if (id === 'riposte' || id === 'riposte_far') s = 'mt_riposte_hit';
@@ -136,11 +151,9 @@ export class MechSound {
       const atk = String(m.atk?.id ?? ''), type = String(m.atk?.type ?? '');
       // wind-ups with their own tell
       if (m.state !== s.st || atk !== s.atk) {
-        if (m.state === 'windup' && WINDUP[atk]) {
-          const base = typeof m.windupOf === 'function' ? m.windupOf(m.atk) : m.atk?.windup ?? 1;
-          const night = m.variant === 'night' || m.variant === 'nightElite';
-          const len = Math.max(0.15, (base * (night ? 0.9 : 1) - (m.stT ?? 0)) / (this.rate() || 1));
-          this.play(WINDUP[atk], { pos: at, len, pitch });
+        const cue=attackCue(m);
+        if (m.state === 'windup' && cue) {
+          this.play(cue, { pos: at, len: warningSeconds(this.g,m), pitch });
         }
         if (m.state === 'active') {
           if (atk === 'fuse') { this.play('mt_fuse_boom', { pos: at }); this.e.duckHit(0.7, 0.4); }

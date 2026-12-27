@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game';
-import { CLOCK, CLOCK_FLAG, WORN, KEEPSAKES, clockLevel, restoreKeepsakes, wearing } from '../data/economy';
+import { CLOCK, CLOCK_FLAG, WORN, KEEPSAKES, clockLevel, clockPowered, restoreKeepsakes, wearing } from '../data/economy';
+import { clockHands } from '../world/clock-hands';
 import { Wardrobe } from '../entities/humanoid/wardrobe';
 import { Geo } from '../gfx/geo';
 import { T } from '../gfx/textures';
@@ -68,7 +69,10 @@ function clockCase(level: number, running: boolean) {
 function installClock(game: Game) {
   const st = game.state;
   const mat = new WorldMaterial();
-  const running = () => !!st.flag('shift_bell') && clockLevel(st) === CLOCK.length;
+  const running = () => clockPowered(st);
+  const hands = clockHands(mat);
+  game.scene.add(hands.mesh);
+  hands.setTime(game.env.hour, running());
   const panel = new THREE.Mesh(clockCase(clockLevel(st),running()),mat);
   panel.name = 'Brasswick strike';
   panel.rotation.y = pi/2;
@@ -89,6 +93,8 @@ function installClock(game: Game) {
     vanes.visible = clockLevel(st) >= 3;
   });
   game.addSystem({update(dt) {
+    hands.mesh.visible = !game.interior && hands.mesh.position.distanceToSquared(game.camera.position) < 200 * 200;
+    if (hands.mesh.visible) hands.setTime(game.env.hour, running());
     panel.visible = !game.interior && panel.position.distanceToSquared(game.player.pos) < 45*45;
     if (panel.visible && running() && !st.d.settings.reduceMotion) vanes.rotation.z -= dt*1.7;
   }});

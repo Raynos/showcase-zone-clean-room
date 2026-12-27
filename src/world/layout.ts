@@ -29,8 +29,9 @@ export const GATE = {
   east: { x: 7, z: 0 }, west: { x: -104, z: 0 }, north: { x: -22, z: -42 }, south: { x: -22, z: 42 },
 };
 export const SPAWN = { x: -8.5, z: -4.3, yaw: -1.47 };
-/** where a new game opens: on the street west of the square in the morning sun, the clock tower and its arch ahead and the first quest giver ten metres off (the hero comes back to SPAWN after that) */
-export const ARRIVAL = { x: -30, z: 6, yaw: Math.atan2(-42.5, -6) };
+/** Aim through the arch with Odell six metres ahead, just off Rook's shoulder. */
+export const ARRIVAL = { x: -30, z: 6, yaw: Math.atan2(-42.5, -3.4) };
+export const arrivalPitch = (portrait: boolean) => portrait ? -.052 : -.178;
 
 export interface Rect { x0: number; x1: number; z0: number; z1: number; y: number; name: string }
 /** Flattened course pads in the peaceful west. */
@@ -215,6 +216,8 @@ export function roadKind(x: number, z: number): number {
 /** 1 inside rect, fading to 0 over `m` metres outside. */
 export function rectMask(x: number, z: number, x0: number, x1: number, z0: number, z1: number, m: number): number {
   const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1);
+  // The rounded corners only matter inside the expanded rectangle.
+  if (dx >= m || dz >= m) return 0;
   return 1 - smooth(0, m, Math.hypot(dx, dz));
 }
 function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {

@@ -13,9 +13,8 @@ export const DEATHS = 'deaths', DEATHS_KEPT = 'deaths_kept';
 
 /**
  * The zone-complete card. When Cratefall is handed in the conversation gives way to a full-screen card
- * (ui/panels/ending.ts) with a fanfare and the run's numbers, over the speaker's close-up; its button returns
- * to play and the zone stays open. The After Hours headline (systems/overtime) waits for it, as it waits for
- * any open panel.
+ * (ui/panels/ending.ts) with a fanfare and the run's numbers. Clocking out holds the square in that panel.
+ * The After Hours headline waits until the player returns to the yard.
  */
 export class Ending {
   private pending = -1;
@@ -78,7 +77,7 @@ export class Ending {
       this.giver = g.town?.npcs.find((n: { id: string }) => n.id === 'quest3') ?? null;
       g.state.setFlag(CARD_FLAG); g.state.save();
     };
-    g.panels?.open('ending', { first, presented: first ? presented : undefined }, over);
+    g.panels?.open('ending', { first, over, presented: first ? presented : undefined }, over);
   }
 }
 

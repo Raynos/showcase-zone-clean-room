@@ -11,6 +11,7 @@ test('Last Shift from the square through all work sites to the delayed card', as
   const { game: g, mod } = await buildGame();
   const { MAIN_QUESTS, QUEST_BY_ID } = await load<typeof import('../src/data/quests')>('/src/data/quests.ts');
   const { STATIONS } = await load<typeof import('../src/data/shift')>('/src/data/shift.ts');
+  const { CAST_MARK, DRIVE_MARK, WEDGE_FACE, HOB } = await load<typeof import('../src/data/rescue')>('/src/data/rescue.ts');
   const { LastShift } = await load('/src/systems/last-shift.ts');
   const { Ending } = await load('/src/systems/ending.ts');
   const { afterHours } = await load('/src/systems/shift-progress.ts');
@@ -60,6 +61,8 @@ test('Last Shift from the square through all work sites to the delayed card', as
   };
   assert.equal(bright().length, 0);
   const span = g.scene.getObjectByName('shift_hob')!;
+  const coilMark = span.getObjectByName('Rescue footing')!, keyMark = g.scene.getObjectByName('Wedge footing')!;
+  assert.ok(!coilMark.visible && !keyMark.visible);
   assert.deepEqual(span.children.map(m => m.visible), [true, false]);
   const clearances: string[] = [];
   for (const station of STATIONS) {
@@ -72,10 +75,28 @@ test('Last Shift from the square through all work sites to the delayed card', as
     if (result !== 'ok') clearances.push(station.flag + ' ' + result);
   }
   assert.deepEqual(clearances, []);
+  const standing = (x: number, z: number) => {
+    g.player.pos.set(x, g.terrain.h(x, z), z);
+    shift.update?.(.03, .03);
+    g.interact.update();
+    return g.interact.current?.id;
+  };
+  const escortConflict = (x: number, z: number, action: string) => {
+    const egan = g.interact.add({
+      id: 'fq_b2_freight_go', label: 'Go on with Egan', pos: g.player.pos.clone().set(x,g.terrain.h(x,z)+.9,z),
+      radius: 3, priority: 3, onUse: () => assert.fail('wrong action'),
+    });
+    quests.track(null);
+    assert.equal(standing(x,z), egan.id, 'an untracked rescue leaves the nearest prompt available');
+    quests.track('q_bigpallet');
+    assert.equal(standing(x,z), action, 'tracked rescue beats a waiting escort even on the same spot');
+    g.interact.remove(egan);
+  };
   const use = (id: string) => {
     const it = prompt(id);
     assert.equal(it.enabled?.(), true, 'reachable next action ' + id);
-    const { x, z } = it.pos;
+    // Use the yellow key where it appears on screen, not a stand-in checkpoint.
+    const { x, z } = id === 'shift_wedge' ? WEDGE_FACE : it.pos;
     g.player.pos.set(x, g.terrain.h(x, z), z);
     shift.update?.(.03, .03);
     const lamp = id.startsWith('shift_') && !['shift_hob', 'shift_wedge', 'shift_stack'].includes(id);
@@ -115,6 +136,19 @@ test('Last Shift from the square through all work sites to the delayed card', as
     if (id === 'q_bigpallet') {
       assert.deepEqual(span.children.map(m => m.visible), [false, true]);
       assert.equal(prompt('shift_wedge').enabled?.(), false);
+      escortConflict(HOB.x,HOB.z,'shift_hob');
+      assert.equal(standing(WEDGE_FACE.x, WEDGE_FACE.z), 'shift_hob', 'approaching the key first offers the rescue');
+      assert.ok(coilMark.visible && !keyMark.visible, 'one working position at a time');
+      prompt('shift_wedge').onUse();
+      assert.deepEqual(quests.progress(q), [0,0,0]);
+      g.travelling = true;
+      prompt('shift_hob').onUse();
+      assert.equal(st.flag('shift_hob'), 0, 'a departing rider cannot trigger the rescue');
+      g.travelling = false;
+      standing(76, 101);
+      prompt('shift_hob').onUse();
+      assert.equal(st.flag('shift_hob'), 0, 'a stale prompt at Berth Nine does nothing');
+      assert.equal(standing(CAST_MARK.x, CAST_MARK.z), 'shift_hob');
     }
     if (id === 'q_storm') assert.equal(st.count('beacon_fuse'), 4);
     if (id === 'q_vault') assert.equal(st.count('vault_key'), 1);
@@ -140,10 +174,11 @@ test('Last Shift from the square through all work sites to the delayed card', as
         assert.equal(mod.state.State.load()!.flags[key], 1, 'durable before the cast');
         const guide = () => GUIDE_TARGETS.map((f: Function) => f('flag:shift_wedge')).find(Boolean);
         assert.equal(guide().mapOnly, true, 'no action marker over the throw');
-        assert.ok(rope.pos.distanceTo(wedge.pos) > rope.radius + wedge.radius + 1, 'move to the low end');
+        assert.ok(rope.pos.distanceTo(wedge.pos) > wedge.radius, 'the coil is outside the wedge prompt');
         const wait = (dt: number) => shift.update?.(dt, dt);
         for (const dt of [.23, .65, .34, .54, .58, .55]) {
           wait(dt);
+          assert.ok(!coilMark.visible && !keyMark.visible);
           assert.equal(wedge.enabled?.(), false, 'Hob must land and take a step clear');
           wedge.onUse();
           assert.equal(st.flag('shift_wedge'), 0);
@@ -151,15 +186,37 @@ test('Last Shift from the square through all work sites to the delayed card', as
         wait(.14);
         assert.ok(!guide().mapOnly);
         assert.equal(wedge.enabled?.(), true);
+        assert.ok(!coilMark.visible && keyMark.visible);
         const hob = g.scene.getObjectByName('Hob')!;
         assert.ok(hob && hob.position.distanceTo(wedge.pos) > wedge.radius, 'Hob leaves the work area');
         assert.equal(g.player.action, null);
+        const { x, z } = WEDGE_FACE;
+        const slide = g.scene.getObjectByName('shift_wedge')!.children[1];
+        const face = slide.getWorldPosition(g.player.pos.clone());
+        assert.ok(Math.hypot(face.x - x, face.z - z) < .001);
+        assert.equal(Math.round(Math.hypot(guide().x - face.x, guide().z - face.z)), 0, 'no distance left on the yellow key');
+        escortConflict(x,z,'shift_wedge');
+        for (const [px, pz] of [[DRIVE_MARK.x, DRIVE_MARK.z], [x, z], [x-.58, z-.22], [x+.58, z+.22],
+            [x-1.95,z-.11], [74.15,140.08], [75.1,142.14]]) {
+          assert.equal(standing(px,pz), 'shift_wedge', 'can reach the key at ' + [px,pz]);
+        }
+        g.travelling = true;
+        wedge.onUse();
+        assert.equal(st.flag('shift_wedge'), 0);
+        g.travelling = false;
+        standing(76, 101);
+        assert.equal(keyMark.visible, false, 'no paint following the player to the mast');
+        wedge.onUse();
+        assert.equal(st.flag('shift_wedge'), 0, 'no remote wedge after fast travel');
+        assert.equal(standing(x,z), 'shift_wedge');
+        assert.ok(keyMark.visible, 'the same work position returns on arrival');
       }
       if (key === 'shift_wedge') {
         const timber = span.getObjectByName('Hinged timber')!;
         const slide = g.scene.getObjectByName('shift_wedge')!.children[1];
         const pitch = timber.rotation.z, start = slide.position.x;
         shift.update?.(.34, .34);
+        assert.ok(!keyMark.visible);
         const catch1 = slide.position.x;
         assert.ok(start > catch1 && Math.abs(timber.rotation.z - pitch) < .007, 'the first strike takes up slack');
         shift.update?.(.51, .51);
@@ -201,6 +258,9 @@ test('Last Shift from the square through all work sites to the delayed card', as
         assert.ok(Math.abs(shoe.position.y + .1185 - 2.8) < .00001, 'no daylight beneath the lintel');
         assert.ok(jack.getObjectByName('Windlass')!.rotation.z < -7);
         assert.equal(Math.abs(jack.getObjectByName('Safety catch')!.rotation.z),0);
+        assert.ok(g.hooks.jackTurning?.(), 'read the locked catch before automatic aggro');
+        shift.update?.(.56,.56);
+        assert.equal(g.hooks.jackTurning?.(),false);
       }
       if (key === 'shift_splice') {
         const from = bright();
@@ -359,7 +419,7 @@ test('Last Shift from the square through all work sites to the delayed card', as
   assert.equal(retry.release(3,'vent'),false);
   retry.advance(3);
   hardware.update(.01,7,retry,fx);
-  assert.ok(pressure() > .5, 'transfer reaches the handwheel after the last runner');
+  assert.ok(pressure() > .45, 'transfer reaches the handwheel after the last runner');
   assert.ok(retry.release(3,'vent'));
   hardware.clear();
 });

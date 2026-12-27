@@ -12,6 +12,7 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 /** how near a broken elite has to be for the prompt */
 const REACH = 5.5;
 const DUR = 1.45, IMPACT = 0.62;
+type Outcome = { mob: Mob; kind: 'finished' | 'punished' | 'expired' };
 
 /**
  * Finishers (docs/COMBAT.md, "Enemy states"): a broken elite under a quarter of its health offers one
@@ -23,24 +24,67 @@ export class Finishers {
   private pos = new THREE.Vector3();
   private cur: { m: Mob; t: number; yaw: number; pitch: number; hit: boolean; side: number; anim: HumanAction; melee: boolean; free: boolean } | null = null;
   private camPos = new THREE.Vector3(); private camLook = new THREE.Vector3();
+  offer: Mob | null = null;
+  outcome: Outcome | null = null;
+  /** Seconds at the start of the displayed opening and seconds left. */
+  window = 0; remaining = 0;
+  private resultTime = 0;
+  private lethal = false;
   constructor(private game: Game) {
-    this.prompt = game.interact.add({ id: 'finisher', pos: this.pos, radius: REACH, label: 'Finish', icon: 'skull', priority: 5, enabled: () => !this.cur && !!this.candidate(), onUse: () => this.start() });
+    this.prompt = game.interact.add({ id: 'finisher', pos: this.pos, radius: REACH,
+      label: () => this.lethal ? 'Finish' : 'Punish', icon: 'skull', priority: 5,
+      enabled: () => !this.cur && !!this.offer, onUse: () => this.start() });
   }
   get active() { return !!this.cur; }
+  get target() { return this.cur?.m ?? null; }
+  private report(mob: Mob, kind: Outcome['kind']) {
+    this.outcome = {mob,kind};
+    this.resultTime = 1.6;
+  }
+  /** The recipient is the one shown when the player pressed. A nearby
+   * second elite cannot take over an accepted or expiring prompt. */
+  useShown() {
+    if (this.offer && this.game.input.pressed('interact')) this.game.interact.useCurrent(this.prompt);
+  }
+  private eligible(m: Mob) {
+    const g = this.game, p = g.player.pos;
+    if (!m.alive || !m.targetable || m.invuln || !m.broken) return false;
+    if (m.freeFinish <= 0 && (m.hpFrac > .25 || m.cls !== 'elite' && m.kind !== 'foreman')) return false;
+    if (Math.abs(m.pos.y-p.y) > 3.2 || Math.hypot(m.pos.x-p.x,m.pos.z-p.z) > REACH+m.radius) return false;
+    // No closing through solid cover or cutting through a gallery wall.
+    _w.copy(p); _w.y += 1.2;
+    const d=m.center(_v).sub(_w).length();
+    return d<.05 || !g.physics.raycast(_w,_v.divideScalar(d),d-.05);
+  }
   /** the broken elite a finisher would land on */
   candidate(): Mob | null {
     const g = this.game, p = g.player.pos;
-    let best: Mob | null = null, bd = REACH;
+    if (this.cur || !g.player.controllable || g.player.dead || !g.combat.enabled || g.interact.blocked) return null;
+    const pick = g.combat.target as Mob | null;
+    let best: Mob | null = null, bd = Infinity;
     for (const m of g.mobs.list) {
-      // a perfect-dodge counter (an elite trick's freeFinish) offers one whatever the health or class
-      const free = m.freeFinish > 0;
-      if (!m.alive || m.state !== 'broken' || (m.hpFrac > 0.25 && !free)) continue;
-      if (m.cls !== 'elite' && m.kind !== 'foreman' && !free) continue;
-      const d = Math.hypot(m.pos.x - p.x, m.pos.z - p.z) - m.radius;
+      if (!this.eligible(m)) continue;
+      if (m === pick || m === pick?.summoner) return m;
+      const d = m === this.offer ? -Infinity : Math.hypot(m.pos.x - p.x, m.pos.z - p.z) - m.radius;
       if (d < bd) { bd = d; best = m; }
     }
-    if (best) this.pos.set(best.pos.x, best.pos.y, best.pos.z);
     return best;
+  }
+  private refresh() {
+    const g=this.game, old=this.offer, next=this.candidate();
+    this.offer=next;
+    if (!next) {
+      this.window=this.remaining=0;
+      if (old?.alive && !g.player.dead && g.interact.current===this.prompt) this.report(old,'expired');
+      return;
+    }
+    const lethal=next.hpFrac<=.25;
+    next.offerFinish();
+    this.remaining=lethal ? next.breakLeft : Math.min(next.breakLeft,next.freeFinish);
+    if (next!==old || lethal!==this.lethal) this.window=this.remaining;
+    this.lethal=lethal;
+    this.pos.copy(next.pos);
+    this.prompt.radius=REACH+next.radius;
   }
   /** the finisher camera's spot at time t: over the hero's shoulder, drifting in */
   private shot(t: number) {
@@ -63,10 +107,14 @@ export class Finishers {
     return Math.min(cap, hit.dist);
   }
   private start() {
-    const g = this.game, pl = g.player, m = this.candidate();
-    if (!m || pl.dead) return;
+    const g = this.game, pl = g.player, m = this.offer;
+    if (!m || this.cur || pl.dead || !pl.controllable || !g.combat.enabled) return;
+    this.offer = this.outcome = null;
+    this.window = this.remaining = 0;
+    if (!this.eligible(m)) { if (m.alive) this.report(m,'expired'); return; }
     const k = g.combat.kind, melee = k === 'sword' || k === 'spear';
     g.combat.cancel();
+    pl.rolling = false;
     m.invuln = true; m.holdBroken(DUR + 0.5);
     pl.controllable = false; pl.invuln = Math.max(pl.invuln, DUR + 0.6);
     // close in to striking distance, square on
@@ -81,7 +129,8 @@ export class Finishers {
     // shoot from whichever shoulder has the clearer view (crates and walls crowd camps)
     const room = (side: number) => { c.side = side; const p = this.shot(0); return this.clear(p, 9); };
     const l = room(-1), r = room(1);
-    c.side = Math.abs(l - r) < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : l > r ? -1 : 1;
+    const approach = (g.camera.position.x - pl.pos.x)*dz - (g.camera.position.z - pl.pos.z)*dx;
+    c.side = Math.abs(l - r) < 0.3 ? (approach<0 ? -1 : 1) : l > r ? -1 : 1;
     // camera: low over the hero's shoulder, drifting in, looking past them at the robot's core. A portrait
     // screen is narrow, so the pair is framed along the depth axis (a side-on shot loses the hero)
     g.cameraRig.startCine({
@@ -93,13 +142,12 @@ export class Finishers {
     g.hud.setInteract(null);
   }
   update(dt: number) {
+    if (this.outcome && (this.resultTime -= dt) <= 0) this.outcome = null;
     const c = this.cur;
-    // keep the prompt on the candidate: the interact system skips anything out of range before it asks
-    // enabled(), so a prompt moved only by enabled() stayed wherever it was last (at first the origin)
-    if (!c) { this.candidate(); return; }
+    if (!c) { this.refresh(); return; }
     const g = this.game, pl = g.player, m = c.m;
     c.t += dt;
-    if (pl.dead) { this.end(); return; }
+    if (pl.dead || (!c.hit && !m.alive)) { this.end(); return; }
     pl.yaw = Math.atan2(m.pos.x - pl.pos.x, m.pos.z - pl.pos.z);
     // drive the blow's clip: wind up to the coil, hold a beat, then through
     const hold = c.melee ? 0.3 : 0.05, land = c.melee ? 0.44 : 0.1;
@@ -109,11 +157,10 @@ export class Finishers {
       c.hit = true;
       m.center(_v);
       const fx = g.fx;
-      if (!c.melee) { pl.center.clone(); _w.set(pl.pos.x, pl.pos.y + 1.35, pl.pos.z); fx.beam(_w, _v, g.state.weapon.color, 0.5, 0.25, 0, 6); fx.beam(_w, _v, 0xffffff, 0.18, 0.2, 0, 7); }
+      if (!c.melee) { _w.set(pl.pos.x, pl.pos.y + 1.35, pl.pos.z); fx.beam(_w, _v, g.state.weapon.color, 0.5, 0.25, 0, 6); fx.beam(_w, _v, 0xffffff, 0.18, 0.2, 0, 7); }
       fx.play('robot.finish', _v, _w.set(Math.sin(pl.yaw), 0.15, Math.cos(pl.yaw)), g.state.weapon.color, m.radius, m.height, m.def.colors);
       g.hitStop(0.16); g.slowMo(0.2, 0.45); g.cameraRig.shake(0.85); g.cameraRig.punch(-6);
       g.sfx('hit_heavy', { pos: m.pos, pitch: 0.7 }); g.sfx('boss_slam', { pos: m.pos, vol: 0.8 }); g.haptic(70);
-      g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.8, z: _v.z }, c.free ? 'PUNISHED' : 'FINISHED', 'crit');
       m.invuln = false;
       g.state.events.emit('finisher', { id: m.id, kind: m.kind });
       // a free finisher on a robot above a quarter of its health takes about a third of it (x1.4 broken), not the rest
@@ -122,6 +169,8 @@ export class Finishers {
         g.combat.strikeTarget(m, (m.hp + 10) / Math.max(1, g.state.attackPower) * 1.2, { source: 'melee', heavy: true, knock: 8, crit: true, quiet: true });
         if (m.alive) { m.hp = 0; m.takeDot(1, 0xffffff); }
       }
+      this.report(m,m.alive ? 'punished' : 'finished');
+      g.hud.damage({ x: _v.x, y: _v.y + m.height * 0.5 + 0.8, z: _v.z }, m.alive ? 'PUNISHED' : 'FINISHED', 'crit');
       g.combat.addOverdrive(25);
       g.state.d.energy = g.state.maxEnergy;
     }

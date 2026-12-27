@@ -3,7 +3,7 @@
 const nodeTest = 'node:test', strict = 'node:assert/strict', harness = '../../tests/built-world.ts';
 const { test, before, after } = await import(nodeTest);
 const { default: assert } = await import(strict);
-const { buildGame, close } = await import(harness);
+const { buildGame, close, load } = await import(harness);
 let world: Awaited<ReturnType<typeof buildGame>>;
 before(async () => { world = await buildGame(); });
 after(close);
@@ -80,6 +80,168 @@ test('Vault hints survive a wrong answer, an abandoned run and a replay', () => 
   g.player.pos.z = 65;
   assert.equal(target().label, 'Repeat the lights');
   assert.ok(g.state.flag('vault_chest'));
+});
+
+test('the gallery lift gives a true boarding window and holds both stops', async () => {
+  const { game: g } = world;
+  const { galleryPath, boarding } = await load('/src/world/vault-ascent.ts');
+  const pos = g.player.pos.clone();
+  const height = (t: number) => { galleryPath(t,pos); return pos.y + 70; };
+  let lit = 0, top = 0;
+  for (let i = 0; i < 900; i++) {
+    const t = i / 100, h = height(t);
+    assert.ok(h >= 4.199 && h <= 9.001);
+    assert.ok(Math.abs(h-height(t+.01)) < .033, 'smooth drive through the rack');
+    assert.ok(Math.abs(h-height(t+9)) < 1e-6);
+    if (h === 9) top++;
+    if (!boarding(t)) continue;
+    lit++;
+    assert.ok(h < 4.201 && height(t+.59) < 4.201, 'the brake stays on after a lit jump');
+  }
+  assert.ok(lit >= 164 && top >= 224);
+});
+
+test('a fall can return only to a ledge the hero actually stood on this visit', () => {
+  const g = world.game, v = g.vault, pl = g.player;
+  const prompt = g.interact.list.find((i: { id: string }) => i.id === 'vault_retry');
+  const stand = (x: number, y: number, z: number, grounded = true) => {
+    pl.placeUnchecked(200 + x, -70 + y + .03, z);
+    pl.grounded = grounded;
+    v.ascent.update();
+  };
+  const fall = () => stand(6,0,-35);
+  g.interior = 'vault';
+  v.reset();
+  v.stage = 'ascent';
+  fall();
+  assert.equal(prompt.enabled(), false);
+  stand(3,2.9,-24.2);       // moving shuttle
+  stand(7.2,2.9,-24.3,false);
+  fall();
+  assert.equal(prompt.enabled(), false);
+  const checkpoint = { ...g.combat.checkpoint };
+  const before = JSON.stringify(g.state.d);
+  for (const [x,y,z,label] of [[7,2.9,-23,'East landing'],[7.2,4.2,-31,'Lift steps'],[-1,12.6,-14,'South balcony']] as const) {
+    stand(x,y,z);
+    assert.equal(prompt.enabled(), false);
+    stand(7.2,4.2,-36.2);   // not a new ledge
+    fall();
+    assert.equal(prompt.enabled(), true);
+    assert.match(prompt.label(), new RegExp(label));
+    pl.grounded = false;
+    prompt.onUse();
+    assert.ok(pl.pos.y < -69.9, 'airborne press ignored');
+    pl.grounded = true;
+    prompt.onUse();
+    assert.ok(Math.abs(pl.pos.y - (-70 + y)) < .12);
+    assert.equal(prompt.enabled(), false);
+    const step = pl.pos.clone().set(0,-.042,0);
+    for (let i = 0; i < 6; i++) { pl.grounded = pl.moveBy(step); g.physics.step(1/60); }
+    assert.ok(pl.grounded && Math.abs(pl.pos.y - (-70 + y)) < .12, 'solid return at ' + label);
+    assert.equal(v.stage, 'ascent');
+  }
+  assert.deepEqual(g.combat.checkpoint, checkpoint);
+  assert.equal(JSON.stringify(g.state.d), before);
+  fall();
+  v.stage = 'bossWait';
+  prompt.onUse();
+  assert.ok(pl.pos.y < -69.9);
+  v.reset();
+  v.stage = 'ascent';
+  fall();
+  assert.equal(prompt.enabled(), false);
+});
+
+test('Jacks have a clear sight line across the old sparring pillars and stay inside the arcade', () => {
+  const { game: g, mod } = world;
+  const point = g.player.pos.clone(), direction = point.clone().set(1,0,0);
+  for (const z of [1.6,2,16,16.4]) {
+    point.set(188,-68.9,z);
+    assert.ok(!g.physics.raycast(point,direction,24,mod.physics.RAY_WORLD), 'opaque obstruction at ' + z);
+    for (const side of [-1,1]) {
+      point.set(200+side*13.3,-70,z);
+      g.vault.clamp(point,.75);
+      assert.ok(Math.abs(point.x-200)+.75 < 12.5);
+    }
+  }
+});
+
+test('tap and held jumps on the signal reach the gallery at 30 and 60 Hz', () => {
+  const g = world.game, pl = g.player, v = g.vault;
+  g.interior = 'vault';
+  v.reset();
+  v.stage = 'ascent';
+  const lift = v.ascent.lift, f = pl.pos.clone();
+  for (const hz of [30,60]) for (const reaction of [.1,1.6]) for (const hold of [false,true]) {
+    const frame = (dx=0,dz=0,jump=false) => {
+      const dt = 1/hz;
+      g.cameraRig.forward(f);
+      g.input.moveX = dx * -f.z + dz * f.x;
+      g.input.moveY = dx * f.x + dz * f.z;
+      if (jump) g.input.press('jump');
+      g.movers.update(dt);
+      pl.update(dt);
+      g.physics.step(dt);
+      v.ascent.update();
+      g.input.endFrame();
+      if (jump && !hold) g.input.release('jump');
+    };
+    pl.placeUnchecked(207.2,-65.72,-32.94,Math.PI);
+    lift.t = 6.375 + reaction - .2;
+    for (let i = 0; i < hz*.2; i++) frame();
+    assert.ok(pl.grounded && v.ascent.signal.visible);
+    for (let i = 0; i < hz*.67; i++) frame(0,-1,i===0);
+    g.input.release('jump');
+    for (let i = 0; i < hz*.5; i++) frame();
+    assert.ok(pl.grounded && Math.abs(pl.pos.y-lift.obj.position.y)<.15, 'board ' + pl.pos.toArray());
+    for (let i = 0; i < hz*5 && lift.t < 11.1; i++) frame();
+    assert.ok(pl.grounded && Math.abs(pl.pos.y+61)<.15, 'ride ' + pl.pos.toArray());
+    for (let i = 0; i < hz*.67; i++) frame(-.707,-.707,i===0);
+    g.input.release('jump');
+    for (let i = 0; i < hz*.5; i++) frame();
+    assert.ok(pl.grounded && pl.pos.x < 205.5 && pl.pos.z < -37.5 && Math.abs(pl.pos.y+61)<.15,
+      'north gallery ' + pl.pos.toArray());
+  }
+});
+
+test('Express requires a gallery landing, outranks the lower retry and acknowledges a return visit once', () => {
+  const g = world.game, v = g.vault, pl = g.player, hud = g.hud;
+  const prompt = g.interact.list.find((i: { id: string }) => i.id === 'vault_retry');
+  const notices: string[] = [];
+  const stand = (x: number, y: number, z: number, grounded = true) => {
+    pl.placeUnchecked(200+x,-70+y+.03,z);
+    pl.grounded = grounded;
+    v.update(1/60,1/60);
+  };
+  g.interior = 'vault';
+  v.reset();
+  v.stage = 'ascent';
+  g.hud = { toast: (s:string) => notices.push(s), setTimer() {} };
+  try {
+    stand(7.2,4.2,-31);
+    stand(7.2,9,-36.2);       // the lift at the top of its travel
+    stand(3.6,9,-39.6,false); // descending over the gallery
+    stand(6,0,-35);
+    assert.equal(v.express.active, false);
+    assert.equal(prompt.enabled(), true);
+    stand(5.94,9,-39);        // boots on the brass return
+    assert.equal(v.express.active, true);
+    stand(6,0,-35);
+    assert.equal(prompt.enabled(), false, 'the express is a better route');
+    stand(-.5,12.6,-14);
+    stand(6,0,-35);
+    assert.match(prompt.label(), /South balcony/);
+    assert.equal(prompt.enabled(), true);
+    v.reset();
+    v.stage = 'ascent';
+    stand(0,0,-11);
+    assert.deepEqual(notices, ['Express lift online']);
+    stand(0,0,-13);
+    stand(0,0,-14);
+    assert.equal(v.express.active, true);
+    assert.equal(prompt.enabled(), false, 'old landing cleared');
+    assert.deepEqual(notices, ['Express lift online','Express lift still online']);
+  } finally { g.hud = hud; }
 });
 
 export {};

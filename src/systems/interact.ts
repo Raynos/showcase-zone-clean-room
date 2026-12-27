@@ -30,6 +30,15 @@ export class Interact {
   add(i: Interactable): Interactable { this.list.push(i); return i; }
   remove(i: Interactable | null | undefined) { if (!i) return; const k = this.list.indexOf(i); if (k >= 0) this.list.splice(k, 1); if (this.current === i) this.current = null; }
   removeById(id: string) { this.list = this.list.filter((i) => i.id !== id); }
+  /** A pressed combat prompt can reserve its displayed recipient before
+   * the next simulation tick advances the fight. */
+  useCurrent(i: Interactable) {
+    const g=this.game;
+    if (this.current !== i || this.blocked || g.player.dead || !g.player.controllable || !g.input.consume('interact')) return;
+    // What is done on foot steps the rider down first.
+    if (!i.saddle && (g.hooks.mountState?.() ?? 'none') !== 'none') g.hooks.dismount?.();
+    g.state.events.emit('interact', { id: i.id }); i.onUse();
+  }
   update() {
     const g = this.game, p = g.player.pos;
     let best: Interactable | null = null, bs = 1e9;
@@ -47,11 +56,7 @@ export class Interact {
     this.current = best;
     if (best) {
       g.hud.setInteract(typeof best.label === 'function' ? best.label() : best.label, best.icon ?? 'interact');
-      if (g.input.consume('interact')) {
-        // what is done on foot steps the rider down first: off the horse, or off the board on open ground (the park blocks prompts)
-        if (!best.saddle && (g.hooks.mountState?.() ?? 'none') !== 'none') g.hooks.dismount?.();
-        g.state.events.emit('interact', { id: best.id }); best.onUse();
-      }
+      this.useCurrent(best);
     } else g.hud.setInteract(null);
   }
 }

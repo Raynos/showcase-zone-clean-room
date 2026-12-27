@@ -143,14 +143,22 @@ try {
   } else if (process.env.ROUTE_FOCUS) {
     for (const flag of ['g12','g23','g34']) st.setFlag('gate_'+flag);
     d.level=8;
-    d.quests.q_prime={state:'active',prog:[1,1]};
+    // Real cases at the elbow of the east quay. Check both a free
+    // approach and recovery from pushing against the low corner.
+    d.quests.q_prime={state:'active',prog:[0,0]};
+    d.track = 'q_prime';
     openDoors();
+    for (const [x,z] of [[90.12,145.72],[90.56,142.67],[85,131],[66,82]]) {
+      walk('quay/'+x,{x,z},()=>p.x>121 && Math.abs(p.z-165)<5);
+    }
+    d.quests.q_prime.prog=[1,1];
     for(const [x,z] of [[125,165],[183.05,107.21],[174.93,-58.72]]) {
       walk('Ines/'+x,{x,z},goal=>gap(p,goal)<2.4);
     }
     d.quests.q_prime.state='done';
     d.level=14;
     st.setFlag('gate_g45');
+    d.track = 'q_reliable';
     d.quests.q_reliable={state:'active',prog:[0,0]};
     openDoors();
     walk('service/wrong',npc('quest3'),()=>g.interact.current?.id==='shift_props',true);

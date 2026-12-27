@@ -8,7 +8,7 @@ import { BEACONS, TITAN_YARD } from '../world/east';
 import { rockWalk } from '../world/west/rock';
 import { RING as RANGE_RING } from '../world/west/range';
 import { BANDS, GAUNTLET, PADS, TOWN, VAULT_PORTAL } from '../world/layout';
-import { Router, WalkingRoute } from './route';
+import { Router, WalkingRoute, type RoutePoint } from './route';
 import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';
 import { fieldSave } from './objectives/save';
 
@@ -35,6 +35,9 @@ export class Guide implements System {
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
   private goal: Target | null = null; private router: WalkingRoute;
+  private post?: Game['mobs']['elites'][number];
+  private liveId?: number;
+  private steps: RoutePoint[] = [];
   private lookout = -1;
   private side = 1;
   private viaGate = '';
@@ -69,6 +72,8 @@ export class Guide implements System {
     this.gates = new Router(k => game.state.flag(k), () => game.state.d.level);
     navigation(game).refresh = () => { this.refreshT = 0; };
     game.state.events.on('questUpdate', () => { this.refreshT = 0; });
+    game.state.events.on('respawn', () => { this.refreshT = 0; });
+    game.state.events.on('interact', ({ id }) => { if (id === 'vault_retry') this.refreshT = 0; });
     game.addSystem(this);
   }
 
@@ -84,6 +89,7 @@ export class Guide implements System {
     const nav = navigation(g);
     if (!goal) { nav.trail = null; return null; }
     const publish = (next: Target, steps: Array<{x:number; z:number; y?:number; lock?:string}>) => {
+      if (this.post) this.steps = steps;
       nav.trail = trail(g, goal, next, steps);
       return next;
     };
@@ -219,11 +225,19 @@ export class Guide implements System {
     if (qs.status(q.id) === 'ready') return this.npcPos(q.turnIn ?? q.giver);
     for (let i = 0; i < q.objectives.length; i++) if (prog[i] < q.objectives[i].n) {
       const o = q.objectives[i], t = this.forObjective(o.on, q.patrolBand);
+      // Resolve the story step first. Gatecrasher supplies its own label,
+      // and the wedge keeps the map until the last hammer stroke lands.
+      if (t && !t.mapOnly && o.on.startsWith('kill:')) {
+        const id = o.on.slice(5);
+        this.post = this.game.mobs.elites.find(s => s.def.id === id);
+        if (this.post) return { ...t };
+      }
       if (t) return t.label ? t : { ...t, label: o.text };
     }
     return null;
   }
   private pick(): Target | null {
+    this.post = undefined;
     const g = this.game, qs = g.quests;
     if (g.interior === 'arena' && g.state.flag('titan_dead') && qs.status('q_titan') === 'ready') {
       // the Titan is down and Brask is waiting: the way out of the arena
@@ -260,17 +274,47 @@ export class Guide implements System {
     return best;
   }
 
+  /** Stay inside nameplate range. The same visible machine can run back
+   * out past the pickup radius without losing the bearing as aggro drops. */
+  private nearbyElite() {
+    const g = this.game, m = this.post?.mob;
+    if (!m?.alive || !m.targetable || m.fakeDead || m.state === 'spawn' || !m.rig.root.visible ||
+        m.floor !== null || m.elite?.id !== this.post?.def.id ||
+        g.player.dead || g.travelling || !g.mobs.outdoor || g.mobs.sealed) return;
+    const p = g.player.pos;
+    if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) <= (this.liveId === m.id ? 40 : 34)) return m;
+  }
+
   update(_dt: number, rdt: number) {
     const g = this.game;
     this.refreshT -= rdt;
-    if (this.refreshT <= 0) { this.refreshT = 0.25; this.goal = this.pick(); this.target = this.route(this.goal); this.npc = ''; if (this.goal) {
-      const at = this.goal;
-      if (!g.interior) this.npc = g.town?.npcs?.find((n: { x: number; z: number; id: string }) => Math.hypot(n.x-at.x,n.z-at.z) < 1.25)?.id ?? '';
-      // a goal that shifts a little between looks is something walking; a jump is a new goal
-      const moved = Math.hypot(this.goal.x - this.poi.x, this.goal.z - this.poi.z);
-      this.movedT = moved > 8 ? 0 : moved > 0.15 ? 6 : Math.max(0, this.movedT - 0.25);
-      this.poi.x = this.goal.x; this.poi.z = this.goal.z; this.poi.label = this.goal.label || 'Objective'; this.poi.r = this.goal.r ?? 0; this.poi.moving = this.movedT > 0;
-    } }
+    const refresh = this.refreshT <= 0 || !!(this.post && g.interior);
+    if (!refresh && !this.post) return;
+    if (refresh) { this.refreshT = 0.25; this.goal = this.pick(); }
+    const goal = this.goal, live = this.nearbyElite();
+    const changed = this.liveId !== live?.id;
+    this.liveId = live?.id;
+    if (goal && this.post) {
+      const at = live?.pos ?? this.post.def;
+      if (!refresh && !changed && goal.x === at.x && goal.z === at.z) return;
+      goal.x = at.x; goal.z = at.z;
+    }
+    if (refresh || changed) {
+      this.target = this.route(goal);
+      this.npc = '';
+      if (!goal) return;
+      if (!g.interior && !this.post) this.npc = g.town?.npcs?.find((n: { x: number; z: number; id: string }) => Math.hypot(n.x-goal.x,n.z-goal.z) < 1.25)?.id ?? '';
+      // A small shift usually means an escort. Live machines already
+      // move each frame and must not ease from an old position on the map.
+      const moved = Math.hypot(goal.x - this.poi.x, goal.z - this.poi.z);
+      this.movedT = this.post || changed || moved > 8 ? 0 : moved > 0.15 ? 6 : Math.max(0, this.movedT - 0.25);
+      this.poi.label = goal.label || 'Objective'; this.poi.r = goal.r ?? 0; this.poi.moving = this.movedT > 0;
+    } else if (goal && this.target) {
+      // The final step and any direct bearing share goal. Replot a ram
+      // between route searches without sweeping for obstacles every frame.
+      navigation(g).trail = trail(g, goal, this.target, this.steps);
+    }
+    if (goal) { this.poi.x = goal.x; this.poi.z = goal.z; }
   }
 
   /** Share the HUD's current camera and placement order. Switching between
@@ -286,10 +330,11 @@ export class Guide implements System {
     const plate = goal?.plate || (this.npc ? 'n' + this.npc : '');
     const speaker = !!plate && !this.viaGate && (d < 40 || plate === 'courier');
     const action = g.interact.current?.id;
-    const prompt = !!action && (this.npc ? action === 'npc_' + this.npc : action === plate);
+    const prompt = (g.interior === 'vault' && action === 'vault_retry') ||
+      (!!action && (this.npc ? action === 'npc_' + this.npc : action === plate));
     const fight = g.hud.inFight && !dungeon;
     this.mark.classList.toggle('speaker', speaker);
-    if (!goal || !t || t.mapOnly || this.mark.hidden || prompt || (!plate && !goal.aim && d < 1.7) ||
+    if (!goal || !t || t.mapOnly || this.mark.hidden || prompt || (!plate && !goal.aim && this.liveId === undefined && d < 1.7) ||
         !g.started || g.cameraRig.cine || g.panels?.isOpen || g.player.dead || (speaker && g.hud.hasPlate(plate))) {
       this.mark.classList.remove('on'); g.hud.dockGuide(this.mark, false, false, prompt); return;
     }
@@ -306,7 +351,10 @@ export class Guide implements System {
     else { const l = Math.hypot(_v.x, _v.y) || 1; sx = w / 2 + (_v.x / l) * w; sy = h * 0.4 - (_v.y / l) * h; if (Math.abs(_v.x) < 0.5) sx = w / 2 + (_v.x >= 0 ? 1 : -1) * w; }
     // keep it inside the free band of the HUD: the HUD says where its columns end (hud.freeBand)
     const { x0, x1, y0, y1 } = g.hud.freeBand(), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    const angle = bearing(p,t,g.cameraRig.yaw);
+    // A steep bank can send the walking route around a corner even while
+    // the machine is swinging at Rook. Keep that detour on the atlas.
+    const fightingElite = fight && this.liveId !== undefined && this.post?.mob?.aggro && !this.viaGate;
+    const angle = bearing(p, fightingElite ? goal : t, g.cameraRig.yaw);
     const edge = behind || sx < x0 || sx > x1 || sy < y0 || sy > y1;
     if (edge) {
       const dx = sx - cx, dy = sy - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1);

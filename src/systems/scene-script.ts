@@ -1,3 +1,5 @@
+import { ARRIVAL, arrivalPitch } from '../world/layout';
+
 /** Last Shift. Positions are metres from an actor's feet (or a mark on the set).
  * A cut is instantaneous. Within it, track the mark with an eased dolly. The
  * portrait operator can stand farther back, cross towards the action axis and
@@ -30,12 +32,18 @@ export const HAND_BELL = shot(10.15, 'bell', [-1.26, 1.19, 2.5], [-.85, 1.46, 2.
 // Portrait follows the load to the crane. A wide view can hold the bell
 // and the face of the quarry together. End on the player's follow lens.
 const AIR_MAIL = shot(0, 'square', [5, 19.6, 32], [1, 18.4, 22], [-30, 37, -12], 59, [1, 72], [-25, 31, -16]);
-const FOLLOW = shot(10.4, 'rook', [4.93, 2.33, .23], [5.5, 1.11, .776], [-3, 1.6, -.87], 52, [1, 64], [0, 1.45, 0]);
+function followEye(portrait: boolean): Point {
+  const yaw = ARRIVAL.yaw + Math.PI, pitch = arrivalPitch(portrait);
+  const d = (portrait ? 5.9 : 5.6) * (1 - .14 * Math.max(0, -pitch / .6));
+  return [d * Math.sin(yaw) * Math.cos(pitch), (portrait ? 1.9 : 1.45) + d * Math.sin(pitch),
+    d * Math.cos(yaw) * Math.cos(pitch)];
+}
+const FOLLOW = shot(10.4, 'rook', [4.93, 2.33, .23], followEye(false), [-3, 1.6, -.87], 52, [1, 64], [0, 1.45, 0]);
 const MAIL_TALL = shot(0, 'square', [5, 19.6, 32], [1.5, 18, 24], [-29, 35, -12], 61, [1, 72], [-5, 31, -18]);
 // A parked camera must see both ends of the flight. The moving camera's
 // midpoint leaves the incoming parcel off the left of a narrow screen.
 const MAIL_STILL = shot(0, 'square', [-7.5, 21.54, 36], [-7.5, 21.54, 36], [-1.5, 30.94, -9], 60, [1, 72]);
-const FOLLOW_TALL = shot(10.4, 'rook', [5.18, 2.49, .57], [5.77, 2.21, .81], [-3, 1.88, -1.07], 52, [1, 64], [0, 1.9, 0]);
+const FOLLOW_TALL = shot(10.4, 'rook', [5.18, 2.49, .57], followEye(true), [-3, 1.88, -1.07], 52, [1, 64], [0, 1.9, 0]);
 export function frameShot(cut: Cut, aspect: number, still: boolean) {
   if (cut === AIR_MAIL) return still ? MAIL_STILL : aspect < 1.1 ? MAIL_TALL : AIR_MAIL;
   return cut === FOLLOW ? arrivalHandoff(aspect < 1) : cut;

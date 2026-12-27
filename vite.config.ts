@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from 'vite';
+import { modelPacks } from './tools/release/model-packs';
 import { serviceWorker } from './tools/release/pwa';
 
 /**
@@ -26,6 +27,6 @@ function rapierWasmFile(): Plugin {
 export default defineConfig({
   base: './',
   server: { host: true, port: 5173, hmr: { overlay: false } },
-  plugins: [rapierWasmFile(), serviceWorker()],
+  plugins: [rapierWasmFile(), modelPacks(), serviceWorker()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
 });
