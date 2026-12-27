@@ -109,7 +109,11 @@ function receipts(sheet) {
 // A pagehide save may be slightly newer than the one we sampled. Check for
 // earned work going backwards, then compare the title with its own input.
 export function checkResume(before, incoming, live) {
-  const first = receipts(before), stored = receipts(incoming), loaded = receipts(live);
+  return checkReceipt(receipts(before), incoming, live);
+}
+
+export function checkReceipt(first, incoming, live) {
+  const stored = receipts(incoming), loaded = receipts(live);
   const issues = [];
   for (const [a, b, step] of [[first, stored, 'pagehide'], [stored, loaded, 'title']]) {
     for (const key of ['chapter', 'level', 'playTime']) {

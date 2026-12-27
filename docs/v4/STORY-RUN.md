@@ -42,12 +42,15 @@ Use an unused local port and archive name with the dedicated `cratefall-17-pro` 
 
 ```sh
 caffeinate -i node tools/v4/ios-journey.mjs "$build/site" 6556 safari-main
+node tools/v4/audit-journey.mjs shots/playthrough/safari-main
 node --import tsx tools/bot/verify-route.mts shots/playthrough/safari-main
 ```
 
 The document includes the normal playthrough controller at one exact address. The game module and assets stay unchanged. The diagnostic worker has an inventory for that instrumented document. The controller reads game state, uses game actions, and may navigate menus more efficiently than a new player.
 
-Check `progress.ndjson` alongside the route verifier. After paid hand-ins 1, 4 and 8, the runner waits for a saved matching chapter and a return to play before reloading. For each, inspect `states/interruption-NN.json`. It compares the sampled progress, the character read from storage before startup, and the character at the next title. A save on leaving the page can be newer than the sample. Lost jobs, a lower level or a changed wallet at startup need investigation. A title tagged `unplanned`, a missing receipt or a nonempty `issues` list cannot support an uninterrupted save history. The verifier checks the final route separately.
+Run both checks. The interruption audit reads `progress.ndjson`, title records and storage bytes. It rejects extra pages, stale or out-of-order receipts, page errors and restores. The route verifier checks the story, levels, hand-ins and one-time rewards.
+
+Review the affected record if either check fails. After paid hand-ins 1, 4 and 8, the runner waits for a saved matching chapter and a return to play before reloading. For each, inspect `states/interruption-NN.json`. It compares the sampled progress, the character read from storage before startup, and the character at the next title. A save on leaving the page can be newer than the sample. Lost jobs, a lower level or a changed wallet at startup need investigation. A title tagged `unplanned`, a missing receipt or a nonempty `issues` list cannot support an uninterrupted save history. The audit also compares every field at the root of the incoming save with the corresponding field at the title, including every item count in the pack and each weapon in the loadout. It reports any changed field for investigation.
 
 The [native input and endurance runs](SIMULATOR.md) exercise a different question. A scripted journey does not establish gesture quality, independent discovery or P7's five screen-only finishes.
 

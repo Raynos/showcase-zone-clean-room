@@ -24,6 +24,56 @@ Follow the freight past the bell, walk up to Odell, and carry the first job out 
 | Sound | Six speaking roles, 89 captioned lines, 11 scored loops, 3 additional parts and 13 selected effects | [Cast and mix](CAST.md), [foley](FOLEY.md), skips, focus loss and offline playback |
 | Runtime | Projection-aware far rendering, terrain and wall visibility, batching, shadow work, shader warm-up for the actual render target, pinned service-worker versions | Profile a cold start, enter a busy wave, repeat under load, then try two upgrades with an old tab still open |
 
+## R9 · 27 December
+
+Worker `d2e88add3b53` serves `index-Blj8Wx-b.js` from `54d04dc6`. All 622 automated tests, the type check and all 29 production checks passed. The build weighed 59,521,177 bytes. Medium used 8.71 MiB in 155 requests through ready plus 500 ms. There were 248 install entries. The 81 guided legs with turns, 74 camera cases, 36 encounter records and eight combat projection records matched R8. One of 789 tracked samples still put the opponent’s centre outside the screen. A centre inside the screen cannot guarantee a clear view of the fight.
+
+### Countering Big Pallet
+
+The [four R6 hours](PLAYTESTS.md#four-fresh-hours--r6) exposed two problems in the same fight. Players could read the forks but lose their bearing or miss the return hit. R9 gives the player three distinct decisions.
+
+1. **Dodge.** In the final 0.4 s, a roll without a direction tries the nearest clear side of the charge. It checks the floor, grade and obstacles every half metre for seven metres and can try the opposite side. Choose a direction to override it.
+2. **Turn.** Tap Turn or press N to look back. The camera accounts for both the roll and the skidding machine. Dragging cancels the turn. With reduced motion it takes one instant bearing along the slide. Free aim and unassisted rolls still work.
+3. **Counter.** The attack button and the boss bar show the remaining opportunity. At range, line up the crosshair to get the cue. A short tap on a Bolt Driver counter fires three free bolts. Hold to continue at normal cost. A change of stance cancels a pending burst. The [combat notes](../COMBAT.md) cover the exact timing.
+
+In one 320 × 568 trial the reticle crossed the cab for just one frame. The eye camera nodded towards the tyres during the roll. A shot at the old position hit without breaking the plate. The camera now levels during a requested return turn. A separate fault let one short counter tap also fire a normal bolt. The normal repeat waits until the free burst is over. The [regression tests](../../tests/v4-combat.test.ts) cover the two inputs, interruption and a fresh swap attack.
+
+The production repeat broke the plate in **40 of 40 trials**. Sixteen used no steering across 13 weapons. Six used left input, six right input and twelve repeated with reduced motion including six with mirrored controls. All 15 trials starting with 18 rounds kept 18. An earlier mirrored test hit the Aim button because the fixture still used the original stick position. The corrected test uses the mirrored stick.
+
+These were staged Chrome fights. The script placed the player at level 5 by the docks, equipped the weapon, cleared nearby enemies and started the ram. It used keyboard and mouse at 1440 × 900 or emulated touch at 402 × 874, 874 × 402 and 320 × 568. It could read the incoming charge, the available counter and the object under the reticle. The result tests that an intended input works. To test recognition, give a fresh player the same encounter without instructions and record their first three attempts.
+
+### Uploading the painted models
+
+The R8 frame trace put several square hitches inside texture uploads. On Google Chrome, R9 can decode paint as a bitmap with explicit orientation, colour and alpha settings. It releases each temporary bitmap on upload, disposal or after 12 seconds, with an ordinary image available as a fallback. Blocking bitmap decoding on Rook still reached Odell with full paint. Unused weapon paint would otherwise have held roughly 69–82 MB in the measured starts.
+
+- Two WebGL readback passes in desktop Chrome matched every channel on all 33 maps with both RGBA8 and sRGB storage. The same conversion in iOS Simulator Safari changed colour channels in 18 of 19 tested character maps by up to 42 out of 255. Safari keeps its earlier path.
+- The paired Medium approach to Odell measured cumulative post-start texture uploads of 248 → 54 ms on desktop (17 maps) and 229 → 49 ms in the phone layout (16 maps). The test skipped the arrival after starting from the title. It used Chromium on the same Mac. It still saw early gaps of 164 and 147 ms. The totals cover only the upload calls on the test Mac.
+
+### Interrupting a film
+
+The [scene suite](../../tests/scenes.test.ts) passed all 16 checks against R9. It exercises the game director, state and 3D scene with a simulated document and voice callback. It can check which words the game puts on screen and when playback stops. It cannot measure what a listener hears on a phone.
+
+- All twelve previews lost focus or rotated during a partial hold to skip. Each kept its first line, discarded the partial hold and could still be skipped deliberately. The same line appeared when the voice callback was missing.
+- Each of the nine outdoor scenes survived death, travel and a reload of the stored scene state. After a deliberate skip, the scene stayed finished and experience, pack and scrip matched their starting values.
+- The Warden and Titan introductions waited for the correct room on re-entry. The Warden also restarted after death. A separate interrupted Release check covered the cleared hall and one-time payment.
+
+Run `node --test --import tsx tests/scenes.test.ts` for these checks. The [journey audit](STORY-RUN.md) compares saved characters across actual Safari reloads.
+
+### R9 frame pacing
+
+The [fixed Medium route](#fixed-resolution-performance) ran on Chrome 157 on the M5 Pro. All 144 checks passed their controls. Each orientation kept the same picture size as R8, 603 × 1311 or 1311 × 603. Each row includes 1,260 play frames. The peaks include launch and transitions.
+
+| View | CPU | Play p50 / p95 / p99, ms | Worst play gap, ms | Gaps over 100 ms, play / whole route | Peak draws / triangles |
+|---|---:|---:|---:|---:|---:|
+| Portrait | 1× | 16.7 / 22.5 / 24.2 | 107.6 | 1 / 4 | 164 / 824,485 |
+| Landscape | 1× | 16.7 / 20.8 / 21.1 | 21.6 | 0 / 2 | 202 / 825,295 |
+| Portrait | 4× slowdown | 24.5 / 43.4 / 57.4 | 94.0 | 0 / 13 | 162 / 824,606 |
+| Landscape | 4× slowdown | 25.3 / 46.3 / 56.6 | 93.3 | 0 / 16 | 204 / 825,299 |
+
+The maximum time spent inside texture uploads per sampled play frame in the square fell from 95.3 to 3.6 ms in the 4× portrait comparison and from 87.7 to 2.2 ms in landscape. R8 saw three gaps over 100 ms in the two 4× play samples. R9 saw none there. The only instrumented gap over 100 ms during sampled play was at 1× in the square. The adjacent callbacks took 6.3 and 11.4 ms, so that observation does not identify the cause. The two 4× p95 values were within 0.1 ms of R8. **The 16.7 ms target remains open.**
+
+With detailed profiling disabled, 4× play p95 reached 38.8 ms portrait and 50.6 ms landscape. The R8 equivalents were 39.9 and 44.5 ms. None of the 2,520 sampled play frames had gaps over 100 ms. Including the cold start, warm-ups and transitions, 28 gaps exceeded 100 ms over the two circuits. Across the six Titan samples p95 ranged from 22.2 to 27.0 ms and the highest sampled JavaScript heap was 377.80 MB. This excludes GPU and other process memory. The two runs on the shared Mac, `run-55rLZ0` and `run-DIsfwt`, share build manifest SHA-256 `43403b8af064280e4eaca43fdbebfdd97c6a457be02a1d00cdf323bf2b949895`.
+
 ## R8 · 27 December
 
 Worker `96a8bbef292c` serves `index-YX7iTuW_.js`. The world stamp remains `d1bef3c3b9e9eb67`. R8 follows the four [unaided R6 hours](PLAYTESTS.md#four-fresh-hours--r6). No fresh player has scored these changes.

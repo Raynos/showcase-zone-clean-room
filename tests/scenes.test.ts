@@ -40,6 +40,10 @@ before(async () => {
   game.camera.position.set(-24, 2, 6);
   game.camera.lookAt(game.player.pos);
   window.addEventListener = inputs.addEventListener.bind(inputs);
+  // The ending panel removes its capture listener with the boolean shorthand.
+  // Node's EventTarget needs the options object to match capture on removal.
+  window.removeEventListener = (kind, listener, options) => inputs.removeEventListener(kind, listener,
+    typeof options === 'boolean' ? { capture: options } : options);
   Object.defineProperty(performance, 'now', { value: () => now, configurable: true });
 });
 after(async () => {
@@ -492,5 +496,151 @@ test('After Hours waits for a visible card and a pending frame cannot consume it
   } finally {
     p.close(); p.body=body; globalThis.requestAnimationFrame=raf; globalThis.getComputedStyle=css;
     Object.defineProperty(document,'hidden',{value:false,configurable:true});
+  }
+});
+
+test('all twelve films keep the caption and discard a half-held skip on rotation and lost focus', () => {
+  const g = game;
+  const speak = g.hooks.sceneVoice, aspect = g.camera.aspect;
+  // The built-world DOM normally discards writes. Give the overlay its own
+  // elements so that reading the caption actually checks the displayed line.
+  const create = document.createElement;
+  document.createElement = ((tag: string) => tag === 'div' || tag === 'button'
+    ? { style: {}, setAttribute() {}, append() {}, remove() {} }
+    : create(tag)) as typeof document.createElement;
+  try {
+    for (const id of SCENE_IDS) {
+      let active = 0;
+      g.hooks.sceneVoice = () => { active++; return () => { active--; }; };
+      const [start, , , words] = SCRIPT[id].lines[0];
+      assert.ok(g.hooks.previewScene(id, start + .2), id); tick();
+      const c = director.current;
+      assert.equal(active, 1, id);
+      assert.equal(c.overlay.words.textContent, words);
+      emit('pointerdown', { button: 0, pointerId: -17 }); tick(.2);
+      g.camera.aspect = 393 / 852;
+      emit('resize'); tick(.81);
+      emit('pointerup', { pointerId: -17 });
+      assert.equal(director.current, c, id);
+      emit('keydown', { code: 'Space' }); tick(.2);
+      emit('blur');
+      assert.equal(g.paused, true, id);
+      assert.equal(active, 0, id);
+      tick(6); emit('keyup', { code: 'Space' });
+      g.camera.aspect = 852 / 393;
+      emit('focus'); tick(); tick();
+      assert.equal(g.paused, false, id);
+      assert.equal(director.current, c, id);
+      assert.equal(c.overlay.caption.hidden, false, id);
+      assert.equal(c.overlay.words.textContent, words);
+      assert.equal(active, 0, 'do not replay the opening words over the end of a line');
+      g.hooks.stopPreview(); idle();
+
+      // The same line must also work when the clip is absent on first play.
+      g.hooks.sceneVoice = undefined;
+      assert.ok(g.hooks.previewScene(id, start + .2), id); tick();
+      assert.equal(director.current.overlay.caption.hidden, false, id);
+      assert.equal(director.current.overlay.words.textContent, words);
+      hold(); idle();
+    }
+  } finally {
+    document.createElement = create;
+    g.camera.aspect = aspect;
+    g.hooks.sceneVoice = speak;
+    g.hooks.stopPreview();
+  }
+});
+
+test('death, travel and a mid-shot reload keep each outdoor film pending until deliberately skipped', () => {
+  const g = game;
+  for (const id of SCENE_IDS) {
+    // Live exam and arena sequences defer to the corresponding boss, tested above.
+    if (id === 'warden' || id === 'titan' || id === 'release') continue;
+    const key = id === 'arrival' ? 'cine_open' : 'film_' + id;
+    g.state.setFlag(key, 2);
+    g.state.save();
+    const paid = { scrip: g.state.d.scrip, pack: structuredClone(g.state.d.inv), xp: g.state.d.xp };
+    reloadDirector();
+    for (const stop of ['death', 'travel', 'reload'] as const) {
+      g.cameraRig.cineBlend = 0;
+      tick(); tick(.22);
+      assert.equal(g.hooks.storyScene(), id, stop);
+      assert.equal(g.state.flag(key), 2);
+      if (stop === 'reload') {
+        g.state.save();
+        reloadDirector();
+      } else {
+        if (stop === 'death') g.player.dead = true;
+        else g.travelling = true;
+        tick();
+        assert.equal(g.hooks.storyScene(), null);
+        assert.equal(g.state.flag(key), 2);
+        g.player.dead = g.travelling = false;
+        g.player.controllable = true;
+      }
+      idle();
+      assert.ok(director.waiting.has(id), id);
+    }
+    tick();
+    assert.equal(g.hooks.storyScene(), id);
+    hold(); idle();
+    reloadDirector(); tick(); idle();
+    assert.equal(g.state.flag(key), 1, id);
+    assert.deepEqual({ scrip: g.state.d.scrip, pack: g.state.d.inv, xp: g.state.d.xp }, paid, id);
+  }
+});
+
+test('an interrupted exam or Titan introduction belongs to its own room on the next visit', () => {
+  const g = game;
+  const wallet = () => [g.state.d.scrip, g.state.d.xp, g.state.count('core'), g.state.count('cell')];
+  const before = wallet();
+  for (const id of ['warden', 'titan'] as const) {
+    const flag = 'film_' + id;
+    const room = id === 'warden' ? g.vault : g.arena;
+    const enter = () => {
+      g.mobs.outdoor = false;
+      if (id === 'warden') {
+        g.interior = 'vault';
+        g.player.teleport(200, -54, -46, Math.PI);
+        room.startBoss();
+      } else {
+        g.interior = 'arena';
+        g.player.teleport(80, -180, -91, Math.PI);
+        room.reset(); room.startIntro(); tick();
+      }
+    };
+    g.state.setFlag(flag, 0);
+    if (id === 'titan') g.state.setFlag('titan_seen', 0);
+    enter();
+    if (id === 'warden') {
+      const first = room.warden;
+      tick(.1);
+      g.player.dead = true; tick();
+      assert.equal(g.hooks.storyScene(), null);
+      assert.equal(first.aggro, false);
+      room.onRespawn();
+      assert.equal(room.stage, 'bossWait');
+      g.player.dead = false; g.player.controllable = true;
+      room.startBoss();
+      assert.notEqual(room.warden, first);
+    }
+    assert.equal(g.hooks.storyScene(), id);
+    tick(.2);
+    assert.equal(g.state.flag(flag), 2);
+    g.state.save();
+    g.travelling = true; tick();
+    room.shutdown(); g.mobs.clear(); g.interior = null;
+    reloadDirector(); tick(); idle();
+    assert.equal(g.state.flag(flag), 2);
+    assert.equal(director.waiting.has(id), false);
+    enter();
+    assert.equal(g.hooks.storyScene(), id);
+    assert.equal((id === 'warden' ? room.warden : room.titan).aggro, false);
+    hold(); idle();
+    assert.equal(room.stage, id === 'warden' ? 'boss' : 'fight');
+    assert.equal((id === 'warden' ? room.warden : room.titan).aggro, true);
+    assert.equal(new g.state.constructor().flag(flag), 1);
+    room.shutdown(); g.mobs.clear(); g.interior = null;
+    assert.deepEqual(wallet(), before);
   }
 });
