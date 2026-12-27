@@ -215,7 +215,14 @@ export class Npcs implements System {
       this.list.push(n);
       // prompt
       g.interact.add({
-        id: 'npc_' + id, pos: n.ipos, radius: key ? 3.3 : 2.8, icon: 'chat', priority: key ? 1 : 0,
+        id: 'npc_' + id, pos: n.ipos, icon: 'chat', priority: key ? 1 : 0,
+        get radius() {
+          // Leave a stride to brake after passing Odell on the first run.
+          // Only a prompt already earned on the street gets that margin.
+          if (id === 'quest1' && !g.state.d.quests.q_welcome && g.interact.current === this &&
+              Math.abs(g.player.pos.z-n.z) < 2.8) return 4.8;
+          return key ? 3.3 : 2.8;
+        },
         label: () => (key ? `Talk to ${id === 'quest3' ? g.npcName(id) : n.name}` : n.name),
         // a job to offer or to hand in: this prompt wins over anything else in reach
         boost: () => { const m = g.quests?.marker(id); return m === 'y' || m === 't' ? 4 : 0; },

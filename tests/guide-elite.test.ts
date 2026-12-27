@@ -10,7 +10,7 @@ after(close);
 test('guide handoffs for named machines and the Vault', async t => {
   const { game: g, mod } = await buildGame();
   const { Guide } = await load<typeof import('../src/systems/guide')>('/src/systems/guide.ts');
-  const { bearing, markerRange, navigation, pin } = await load<typeof import('../src/systems/navigation')>('/src/systems/navigation.ts');
+  const { bearing, markerRange, navigation, pin, routeLook } = await load<typeof import('../src/systems/navigation')>('/src/systems/navigation.ts');
   const { RELIEF, QUEST_BY_ID } = await load<typeof import('../src/data/quests')>('/src/data/quests.ts');
   const guide = g.systems.find(s => s instanceof Guide)!;
   const { runner } = (g as typeof g & { field: { runner: FieldRunner } }).field;
@@ -46,6 +46,42 @@ test('guide handoffs for named machines and the Vault', async t => {
     assert.deepEqual(xy(poi),xy(at));
     if (direct) assert.deepEqual(xy(next),xy(at));
   }
+
+  await t.test('the Route button can face the next story speaker between paid jobs', () => {
+    const { hud }=g, was=g.player.controllable;
+    try {
+      st.d=mod.state.freshSave();
+      Object.assign(g,{hud:{}});
+      g.player.controllable=true;
+      place(-39.7,5.2); tick(.26);
+      const handoff=(who:string) => {
+        const path=tick(.26);
+        assert.equal(path.goal.label,g.npcName(who));
+        assert.equal(routeLook(g),path.next,who);
+        assert.equal(g.quests.tracked,null);
+        assert.equal(nav.pin,null);
+      };
+      handoff('quest1');
+      st.d.quests.q_welcome={state:'done',prog:[1,1]};
+      place(51,-3);
+      handoff('quest_b1');
+      st.d.quests.q_411={state:'done',prog:[1]};
+      for(const level of [2,3]) {
+        st.d.level=level;
+        place(67,-13.5);
+        handoff('quest1');
+      }
+      pin(g,{x:55,z:-4,label:'West of Tally'});
+      assert.equal(tick().goal.label,'West of Tally');
+      pin(g,null);
+      st.d.quests.q_range={state:'active',prog:[0]};
+      g.quests.track('q_range');
+      assert.notEqual(tick().goal.label,g.npcName('quest1'));
+    } finally {
+      Object.assign(g,{hud}); g.player.controllable=was;
+      st.d=mod.state.freshSave(); pin(g,null);
+    }
+  });
 
   for (const [job,kind,band] of [
     ['q_welcome','mite',1], ['q_docks','pallet',2], ['q_heights','drone',3], ['q_row','riveter',5],

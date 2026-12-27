@@ -280,9 +280,15 @@ export class Guide implements System {
       n.pin = null;
     }
     for (const q of qs.active()) { const t = this.forQuest(q); if (t) return t; }
-    // Tally's handoff explicitly sends Rook back to Odell. Even below
-    // level three, he offers side work to prepare for the south gate.
-    if (qs.status('q_411') === 'done' && qs.status('q_gatecrasher') === 'low') return this.npcPos('quest1');
+    // First Day starts without a tracked job. Paying out clears the
+    // tracker again, even though Tally has just given a destination.
+    // Let Route follow these introductions, behind any player choice.
+    const gate = qs.status('q_gatecrasher');
+    const speaker = qs.status('q_welcome') === 'available' ? 'quest1' :
+      qs.status('q_411') === 'available' ? 'quest_b1' :
+      gate === 'available' || gate === 'low' ? 'quest1' : null;
+    const next = speaker && this.npcPos(speaker);
+    if (next) return { ...next, handoff:true };
     for (const f of GUIDE_IDLE) { const t = f(); if (t) return t; }
     // nothing tracked: point at the nearest person with work on offer
     const p = g.player.pos; let best: Target | null = null, bd = 1e9;
@@ -424,7 +430,7 @@ export class Guide implements System {
     const reverse = edge && Math.abs(angle) > 112 * Math.PI / 180 && !!road;
     this.mark.classList.toggle('reverse', reverse);
     const back = g.hud.touchUi ? 'Tap Route' : recenterKey;
-    const remind = reverse && !dock && (g.hud.inFight || g.player.sinceCombat < 6);
+    const remind = reverse && !dock && (goal.handoff || g.hud.inFight || g.player.sinceCombat < 6);
     const hint = remind ? '\n' + (g.hud.touchUi ? back : back + ' · Face route') : '';
     const txt = reverse && plate === 'courier' ? 'Turn back · ' + back :
       goal.aim ? 'Scope nest' : plate === 'courier' ? 'Follow crate 412 east' :

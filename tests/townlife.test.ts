@@ -33,6 +33,23 @@ before(async () => {
 });
 after(close);
 
+test('First Day keeps Odell through a small overshoot of the meeting spot', () => {
+  const n=local('quest1'), p=game.player.pos, entry=p.clone(), before=game.interact.current;
+  const at=(x:number,z:number)=>{p.set(x,.06,z);game.interact.update();return game.interact.current?.id;};
+  try {
+    assert.notEqual(at(-39.7,5.2),'npc_quest1','the outer band cannot start a conversation');
+    assert.equal(at(n.x+1,5.6),'npc_quest1');
+    assert.equal(at(-39.7,5.2),'npc_quest1','1.22 s of forward stick on the arrival heading');
+    assert.notEqual(at(-41,5.2),'npc_quest1');
+    assert.equal(at(n.x+1,5.6),'npc_quest1');
+    game.state.d.quests.q_welcome={state:'done',prog:[1,1]};
+    assert.notEqual(at(-39.7,5.2),'npc_quest1','regular radius after the first job');
+  } finally {
+    delete game.state.d.quests.q_welcome;
+    p.copy(entry); game.interact.current=before;
+  }
+});
+
 test('the Brasswick survey keeps the clock passage and shop counters on open paving', () => {
   const { roofs } = game.town as TownInfo;
   assert.equal(roofs.filter(r => r.kind === 'stall').length, 5);

@@ -6,6 +6,7 @@ import type { RoutePoint, Router } from './route';
 
 export interface Destination extends RoutePoint {
   label: string; y?: number; r?: number; via?: RoutePoint;
+  handoff?: boolean; // a named next speaker between the opening jobs
   mapOnly?: boolean; // known destination while a local interaction still owns the view
   plate?: string; // a station or courier already labelled in the world
   aim?: RoutePoint; // from a lookout, face this point but stay here
@@ -97,7 +98,7 @@ export function navigation(game: Game): Nav {
  * after taking damage, when Center would turn back toward a dead foe. */
 export function routeLook(g: Game) {
   const { trail: route, pin, fighter } = navigation(g);
-  if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly || g.hud?.drillAction ||
+  if (!route || !(pin || g.quests.tracked || route.goal.handoff) || route.goal.aim || route.goal.mapOnly || g.hud?.drillAction ||
       g.interior || g.travelling || g.activeCourse || g.cameraRig.cine ||
       g.player.mode || g.player.dead || g.player.rolling || !g.player.controllable ||
       g.bossMob?.alive || g.mobs.finishers?.offer || g.mobs.finishers?.target ||
