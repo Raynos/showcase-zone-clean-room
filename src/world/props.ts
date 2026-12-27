@@ -8,6 +8,8 @@ import { streetCrown, tradeBoard } from './street-fixtures';
 import { hasPiece, piece } from './pieces';
 import { roses, salt, shutters } from './street-trim';
 import { roomPane, type Room } from './street-glass';
+import { cartBuffer, coalGrate, drain, kickRail, saloon } from './street-counter';
+import { dormerGlass, gableVent, hoistLoft, northLight, potBands, roofLight, serviceHatch, tradeCanvas, workWindow, type Service } from './street-yard';
 import { TRACK, letter } from './lettering';
 
 /**
@@ -867,6 +869,32 @@ export function slab(g: Geo, pts: P3[], down: P3, top: { color: number; layer: n
   }
 }
 
+function receivingBay(g: Geo, service: Service) {
+  serviceHatch(new Raw(g), service);
+  if (service==='stores' || service==='lots') return;
+  const names = { mail: 'MAIL', tally: 'TALLY', casks: 'EMPTY CASKS' };
+  const trim = g.trim;
+  g.trim = true;
+  g.at(0,.99,.16,0,()=>pixelText(g,names[service],.049,{color:0xe5c993,depth:.016}));
+  g.trim = trim;
+}
+
+// civicRoof places the hall's high ridge across the street. Its north
+// elevation looks straight down the wire. Keep the work local to this
+// address, with four lights between the existing 3.09 m masonry bays.
+function hallYard(g: Geo) {
+  const [x,y,z] = wpos(g);
+  if (Math.hypot(x+62.6,y-16.1,z+12.2) >= .01) return;
+  for (const [i,heat] of [.09,.27,.19,.06].entries()) {
+    g.at(3.18,-4.84,(i-1.5)*3.09,Math.PI/2,()=>northLight(new Raw(g),heat));
+  }
+  g.at(4.59,-16.1,.85,Math.PI/2,()=>{
+    g.at(-2.24,1.98,0,0,()=>receivingBay(g,'tally'));
+    g.at(4.49,0,0,0,()=>drain(g,.68,8.29,.94));
+    g.at(2.16,2.19,0,0,()=>northLight(new Raw(g),.10));
+  });
+}
+
 export interface RoofOpts { color?: number; layer?: number; ov?: number; ovG?: number; thick?: number; gable?: { color: number; layer: number } | null; trim?: number; uvScale?: number; /** lay individual split slates on the hero houses */ tiles?: boolean }
 /** Gable roof, ridge along local Z, wall plate at y=0. Body is w (x) by d (z); h is ridge height. */
 export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts = {}) {
@@ -918,6 +946,7 @@ export function gableRoof(g: Geo, w: number, d: number, h: number, o: RoofOpts =
       g.box(0.56, 0.14, 0.12, {at:[side * (W - 0.18), ye + s * 0.18 - t, z],rot:[0,0,-side * Math.atan(s)],color:trim,layer:T.TIMBER,col:'none'});
     }
   }
+  if (o.tiles && !o.gable) hallYard(g);
   if (o.gable) {
     const r = new Raw(g).mat(o.gable.color, o.gable.layer);
     r.flatTri([-w / 2, 0, d / 2], [w / 2, 0, d / 2], [0, h, d / 2], 0.5);
@@ -1143,14 +1172,28 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
       g.at(side*w/2,.58,-open/2,side*Math.PI/2,()=>salt(new Raw(g),d-open,seed+2,baseMat.color,baseMat.layer,baseMat.uvScale));
     }
   }
+  const [xTown,,zTown] = address;
+  const mail = xTown === -55.5 && zTown === -26;
+  const cooper = xTown === -66.5 && zTown === -26.5;
+  const trader = sp.sign === 'crate' && sp.signCol === PAL.teal;
+  const inn = sp.sign === 'mug';
   // ---- windows
   const win = (x: number, y: number, z: number, ry: number, ww: number, wh: number, extras = true) => {
     g.push().translate(x, y, z); if (ry) g.rotateY(ry);
     let room: Room | undefined;
     if (domestic && !ry) room = y < h0 && sp.balcony ? 'inn' : 'home';
     else if (domestic && ry !== Math.PI) room = 'casement';
-    windowUnit(g, ww, wh, { lit: r.chance(lit), shutters: extras ? sp.shutters : undefined,
+    const warm = r.chance(lit);
+    windowUnit(g, ww, wh, { lit: warm, shutters: extras ? sp.shutters : undefined,
       flowers: extras && !!sp.flowers && r.chance(0.6), frame: timber, r, room, seed: seed+out.windows });
+    if (trader && !ry && y<h0) {
+      g.push().scale(1.21,1.09,1);
+      workWindow(new Raw(g),0x436964,-1,true,warm);
+      g.pop();
+    }
+    if (ry === Math.PI && (mail || cooper || sp.sign==='bolt' || sp.sign==='gear' || (inn && y<h0+hu))) {
+      workWindow(new Raw(g),mail || inn ? 0x984631 : 0x32665f, x>0 ? 1:-1, mail || cooper, warm);
+    }
     g.pop(); out.windows++;
   };
   const nw = sp.wins ?? Math.max(1, Math.round(w / 2.6));
@@ -1176,7 +1219,8 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
   if (sp.door && !open) {
     const dw = sp.door.w ?? (sp.door.double ? 1.9 : 1.15);
     g.push().translate(sp.door.x, 0.0, zf);
-    doorUnit(g, dw, 2.25, { color: sp.door.color ?? r.pick([0x8a5a34, 0x2b7f8c, 0xb84a20, 0x6e4a2a, 0x466a78]), frame: timber, double: sp.door.double });
+    if (inn && sp.door.double) saloon(g);
+    else doorUnit(g, dw, 2.25, { color: sp.door.color ?? r.pick([0x8a5a34, 0x2b7f8c, 0xb84a20, 0x6e4a2a, 0x466a78]), frame: timber, double: sp.door.double });
     g.pop();
     const lx = sp.door.x + (sp.door.x > 0 ? -1 : 1) * (dw / 2 + 0.55);
     g.push().translate(lx, 2.55, zf + 0.02);
@@ -1188,9 +1232,14 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
   // ---- awning
   if (sp.awning !== undefined) {
     const ay = h0 - 0.35, az = (open ? zf : zf + jet) + 0.75;
-    g.box(w - 0.5, 0.06, 1.7, { at: [0, ay, az], rot: [0.32, 0, 0], color: sp.awning, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
-    g.box(w - 0.5, 0.26, 0.04, { at: [0, ay - 0.38, az + 0.8], color: sp.awning, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
-    for (const s of [-1, 1]) g.box(0.05, 0.05, 1.75, { at: [s * (w / 2 - 0.3), ay - 0.05, az], rot: [0.32, 0, 0], color: 0x343a44, layer: T.METAL, col: 'none' });
+    if (trader) {
+      g.at(0,ay,az,0,()=>tradeCanvas(new Raw(g),w-.5));
+      g.at(-w/4,0,zf,0,()=>kickRail(g,3.75,4));
+    } else {
+      g.box(w - 0.5, 0.06, 1.7, { at: [0, ay, az], rot: [0.32, 0, 0], color: sp.awning, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
+      g.box(w - 0.5, 0.26, 0.04, { at: [0, ay - 0.38, az + 0.8], color: sp.awning, layer: T.CANVAS, uvScale: 0.6, col: 'none' });
+      for (const s of [-1, 1]) g.box(0.05, 0.05, 1.75, { at: [s * (w / 2 - 0.3), ay - 0.05, az], rot: [0.32, 0, 0], color: 0x343a44, layer: T.METAL, col: 'none' });
+    }
   }
   // ---- balcony
   if (sp.balcony && floors > 1) {
@@ -1206,8 +1255,6 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
   if (sp.sign) {
     // Use the trader's far post, away from the street lamp at the near corner.
     // Seat the wrench just above the forge lintel, below the clock lettering on approach.
-    const trader = sp.sign === 'crate' && sp.signCol === PAL.teal;
-    const inn = sp.sign === 'mug';
     // Hang the tankard beside the balcony. The corner bracket used to
     // swing across the clock arch as the follow camera passed the inn.
     const mountX = trader ? w/2 - .15 : inn ? -3.77 : -w/2 + (sp.sign === 'shoe' ? .2 : .5);
@@ -1236,7 +1283,12 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
     for (let i = 0; i < nd; i++) {
       const dx = -w / 2 + ((i + 0.5) / nd) * w, zF = dU / 2 - 0.55, yb = slope * 0.55, dh = 1.25, dw = 1.3, dep = dh / slope + 0.4;
       g.box(dw, dh, dep, { at: [dx, yb + dh / 2 - 0.05, zF - dep / 2], color: wall, layer: T.PLASTER, uvScale: 0.4, col: 'none' });
-      g.push().translate(dx, yb + dh * 0.5, zF); windowUnit(g, 0.7, 0.8, { lit: r.chance(lit), frame: timber }); g.pop(); out.windows++;
+      const warm = r.chance(lit);
+      g.at(dx, yb + dh * 0.5, zF, 0, () => {
+        dormerGlass(new Raw(g), warm);
+        windowUnit(g, 0.7, 0.8, { lit: warm, frame: timber });
+      });
+      out.windows++;
       g.push().translate(dx, yb + dh - 0.05, zF - dep / 2 + 0.1);
       gableRoof(g, dw, dep + 0.2, 0.6, { color: roofCol, gable: gab, trim: timber, ov: 0.2, ovG: 0.15, thick: 0.1 });
       g.pop();
@@ -1245,12 +1297,42 @@ export function house(g: Geo, r: Rng, sp: HouseSpec): HouseOut {
     hipRoof(g, w, dU, rh, { color: roofCol, trim: timber, ridge: Math.max(0, w - dU) });
   }
   g.pop();
+  // Service yards face away from the square. Work in the existing
+  // recess above the foot course and leave the cart lanes open.
+  const bay = (x: number, service: Service) =>
+    g.at(x,1.67,-d/2,Math.PI,()=>receivingBay(g,service));
+  if (mail) {
+    bay(1.68,'mail');
+    g.at(-3.86,0,-d/2,Math.PI,()=>drain(g,.45,wallH-.50,.61));
+    g.at(w/2,wallH,jet/2,Math.PI/2,()=>gableVent(g));
+    g.at(1.31,wallH,-d/2+1.12,Math.PI,()=>roofLight(g,rh/(dU/2)));
+  }
+  if (cooper) {
+    g.at(0,wallH,-d/2,Math.PI,()=>hoistLoft(new Raw(g)));
+    g.at(0,0,-d/2,Math.PI,()=>cartBuffer(g));
+  }
+  if (inn) {
+    bay(-2.98,'casks');
+    for (const side of [-1,1]) g.at(3.49*side,0,zf,0,()=>kickRail(g,4.05,4));
+    g.at(-w/2,0,d/2-1.61,-Math.PI/2,()=>coalGrate(g));
+    g.at(5.74,0,-d/2,Math.PI,()=>drain(g,.45,wallH-.50,.61));
+  }
+  if (sp.sign === 'bolt') {
+    bay(-2.65,'stores');
+    g.at(-w/2,0,-3.06,-Math.PI/2,()=>coalGrate(g));
+  }
+  if (sp.sign === 'gear') {
+    bay(1.88,'lots');
+    g.at(-w/2,0,1.04,-Math.PI/2,()=>coalGrate(g));
+    g.at(0,wallH,-d/2,Math.PI,()=>gableVent(g));
+  }
   // ---- chimney
   if (sp.chimney) {
     const [cx, cz] = sp.chimney, top = out.ridgeY + 0.9, y0 = wallH - 0.4;
     g.box(0.85, top - y0, 0.85, { at: [cx, (top + y0) / 2, cz], color: 0xa9a297, layer: T.BRICK, uvScale: 0.6, col: 'none', grad: 0.85 });
     g.box(1.05, 0.16, 1.05, { at: [cx, top, cz], color: 0x8b8880, layer: T.BRICK, uvScale: 0.6, col: 'none' });
     for (const s of [-1, 1]) g.cylUp(0.13, 0.16, 0.42, 6, { at: [cx + s * 0.2, top + 0.06, cz], color: 0xb85a2e, col: 'none' });
+    if (domestic) g.at(cx,top,cz,0,()=>potBands(g));
     out.chimney = [cx, top + 0.5, cz];
   }
   return out;
