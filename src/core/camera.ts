@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CameraContinuity } from './camera-continuity';
 import type { CamOccluders } from './camocc';
 import { CG, groups, RAY_WORLD, type Physics } from './physics';
 import { angleDiff, clamp, damp, dampAngle, lerp, smooth, vnoise } from './util';
@@ -8,10 +9,12 @@ const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(0, 0, 0, 'YXZ'), _fp =
 const _pv = new THREE.Vector3(), _pl = new THREE.Vector3(), _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _cu = new THREE.Vector3(), _cd = new THREE.Vector3();
 const _prevLens = new THREE.Vector3(), _prevLook = new THREE.Vector3();
 const _orbitProbe = new THREE.Quaternion(), _neck = new THREE.Vector3();
+const _startView = new THREE.Quaternion(), _subject = new THREE.Vector3();
 /** radius of the ball swept for camera collision, metres */
 const LENS_R = 0.3;
 /** under this much free distance behind the hero the third-person lens swings round or rises (cramped) */
 const CRAMP = 1.5;
+const SHORT_BOOM = 3.3;
 const _arcFrom = new THREE.Vector3(), _arcDir = new THREE.Vector3();
 const ARC_LIFT = [0, .08, .16, .24, .34, .47, .62];
 const ARC_UP = [.78, .33], ARC_SIDE = [0, -.72, .72];
@@ -150,6 +153,8 @@ export class CameraRig {
   private campTurn = false;
   private readonly campView = new THREE.Quaternion();
   private viewReady = false;
+  private readonly continuity = new CameraContinuity();
+  private bankLift = 0;
   private turnT = 0;
   /** large-target framing: weight, and the solved pivot lift, pitch, pull-back and field of view */
   private bigK = 0; private bigLift = 0; private bigPitch = 0; private bigDist = 1; private bigFov = 0;
@@ -271,7 +276,7 @@ export class CameraRig {
     this.yaw = yaw; this.pitch = pitch; this.inited = false; this.fpInit = false;
     this.recovery = null;
     this.held = false; this.moveOff = this.meleeFrame = this.flankRoom = 0;
-    this.viewReady = false; this.turnT = 0; this.sidestep = false;
+    this.bankLift = 0; this.viewReady = false; this.turnT = 0; this.sidestep = false;
     this.frameTurn = this.coverFov = 0;
     this.coverBlend = this.coverHold = this.crampT = this.crampHold = this.crampRest = this.crampDist = this.clutT = 0;
   }
@@ -302,8 +307,16 @@ export class CameraRig {
         if (!i && clear===5 && back===3) break;
       }
     }
-    const turn = angleDiff(this.yaw,yaw);
-    this.recovery = { yaw:this.yaw, turn, pitch:this.pitch, tilt:pitch-this.pitch, t:0,
+    // A pack or a wall can put the visible view well ahead of the orbit.
+    // Begin a requested turn from the picture the player actually saw.
+    let fromYaw = this.yaw, fromPitch = this.pitch;
+    if (!still && !eyes && this.viewReady) {
+      _fe.setFromQuaternion(this.campView,'YXZ');
+      fromYaw += angleDiff(this.yaw,_fe.y);
+      fromPitch = -_fe.x;
+    }
+    const turn = angleDiff(fromYaw,yaw);
+    this.recovery = { yaw:fromYaw, turn, pitch:fromPitch, tilt:pitch-fromPitch, t:0,
       duration:still ? 0 : .18 + .09*Math.abs(turn), acquire };
     this.crampHold = this.crampT = this.coverHold = this.frameTurn = this.shPitchT = 0;
   }
@@ -388,7 +401,7 @@ export class CameraRig {
       return (this.orbitRoom(focus,_pv,dist+.08,LENS_R) ?? dist+.08) - .08;
     };
     const crossing = Math.abs(desired)>.48 && room(prior+desired*.5,2.4)<2.2;
-    if (!short && !crossing && room(this.desiredBearing,3.7)>3.3) return false;
+    if (!short && !crossing && room(this.desiredBearing,3.7)>SHORT_BOOM) return false;
     let best = Infinity;
     const step = Math.sign(desired)||1;
     // After an arrival flush against a dead end, only the mouth of the
@@ -427,7 +440,7 @@ export class CameraRig {
    * Also try this when low cover hides the fighter on the far side.
    * Keep this separate from input pitch so clearing cover restores the shot.
    */
-  private overCover(focus: THREE.Vector3, pivot: THREE.Vector3, aim: THREE.Vector3 | null, height: number, dt: number) {
+  private overCover(focus: THREE.Vector3, pivot: THREE.Vector3, aim: THREE.Vector3 | null, height: number, dt: number, heading: number | null) {
     const lens = this.cam.position;
     // Keep the wide shot through a roll past the opponent. Narrowing
     // while the lens is still returning cuts the fighter off at the edge.
@@ -452,9 +465,22 @@ export class CameraRig {
     let found = false;
     const previous = fight && (tall ? this.coverBlend > .5 : this.coverHold > 0 && !trapped);
     if (previous) { _prevLens.copy(this.coverLens); _prevLook.copy(this.coverLook); }
-    const short = trapped || lens.distanceToSquared(focus) < 3.3**2;
+    // A deliberate short shot past a post is already a solution. Treating
+    // it as a trapped orbit clears crampDist and repeats the zoom at rest.
+    const short = trapped || !this.crampDist && lens.distanceToSquared(focus) < SHORT_BOOM**2;
     const nearby = aim ? height<2.4 && focus.distanceToSquared(aim)<7**2 : this.autoFollow;
-    if (nearby && this.idleLook > .35 && (short || this.sidestep || aim && this.clutNow>.16))
+    // Start clearing a jamb while crossing it diagonally. Walking
+    // straight along the boom needs no sideways correction.
+    const ahead = 1.7;
+    if (nearby && !aim && this.held && heading!==null && !short && this.idleLook>1 && this.viewReady &&
+        Math.abs(Math.sin(heading-this.yaw))*ahead>LENS_R) {
+      _prevLens.set(Math.sin(heading),0,Math.cos(heading)).multiplyScalar(ahead).add(focus);
+      _cd.subVectors(lens,focus).normalize();
+      if ((this.orbitRoom(_prevLens,_cd,2,.12)??2)<1.35)
+        found = this.besideWall(_prevLens,null,0,true) &&
+          this.boomReach(focus,_cd.copy(this.coverLens).normalize(),this.coverLens.length()) >= this.coverLens.length();
+    }
+    if (!found && nearby && this.idleLook > .35 && (short || this.sidestep || aim && this.clutNow>.16))
       found = this.besideWall(focus,aim,height,short);
     this.sidestep = found;
     // A held direction remains the player's. At rest let the orbit
@@ -571,6 +597,32 @@ export class CameraRig {
     pivot.lerp(_v.copy(focus).add(this.coverLook), this.coverBlend);
     return true;
   }
+  /** The selected opponent can be clear while a second wind-up is
+   * hidden beyond a bank. Raise the eye along the current bearing only
+   * when a higher, clear line exists. Keep the pivot and selection. */
+  private clearBank(focus: THREE.Vector3, threat: THREE.Vector3 | null | undefined, dt: number) {
+    const eye = this.cam.position;
+    if (!threat && !this.bankLift) return;
+    const range = _cf.subVectors(eye,focus).length();
+    if (range<2) { this.bankLift=0; return; }
+    _cf.divideScalar(range);
+    _cr.crossVectors(_up,_cf).normalize();
+    let lift = 0;
+    if (threat && _cf.y<.86) {
+      for (let i=0;i<=6;i++) {
+        const rise = i*.1;
+        _pl.copy(_cf).applyAxisAngle(_cr,-rise).multiplyScalar(range).add(focus);
+        const d = _cd.subVectors(threat,_pl).length();
+        if (d>.3 && this.room(_pl,_cd.divideScalar(d),d-.15,.04)===null) { lift=rise; break; }
+      }
+    }
+    this.bankLift = clamp(lift,this.bankLift-.75*dt,this.bankLift+2*dt);
+    if (this.bankLift<=0) return;
+    _cf.applyAxisAngle(_cr,-this.bankLift);
+    if (this.boomReach(focus,_cf,range)>=range) eye.copy(focus).addScaledVector(_cf,range);
+    else this.bankLift=0;
+  }
+
   private frameTurn = 0;
   /** A flanking attacker can cross the narrow edge of a phone before the
    * orbit catches up. From the final, collided lens, turn the shot just
@@ -839,25 +891,62 @@ export class CameraRig {
     return true;
   }
 
+  // Narrow sight line near the body, full lens clearance at the eye.
+  private readonly boomReach = (focus: THREE.Vector3, dir: THREE.Vector3, range: number) => {
+    let hit = this.orbitRoom(focus,dir,range,.12);
+    if (hit!==null && hit<.55 && this.physics.spherecast(focus,dir,range,.12,RAY_WORLD)===null &&
+        this.occ?.sweep(focus,dir,range,0)==null) {
+      _t.copy(focus).addScaledVector(dir,.55);
+      const rest = this.room(_t,dir,range-.55,.12);
+      hit = rest===null ? null : .55+rest;
+    }
+    if (hit!==null) range = hit-.22;
+    if (range<1.5) return 0;
+    _t.copy(focus).addScaledVector(dir,range-.65);
+    const end = this.room(_t,dir,.65,LENS_R);
+    if (end!==null) {
+      if (end<.04) return 0;
+      range -= .69-end;
+    }
+    _t.copy(focus).addScaledVector(dir,range);
+    _neck.copy(dir).negate();
+    return this.occ?.wall(_t,_neck,range-.1)!=null ? 0 : range;
+  };
+
+  private readonly visible = (subject: THREE.Vector3, eye: THREE.Vector3, view: THREE.Quaternion) => {
+    const d = _cd.subVectors(subject,eye).length();
+    _pl.copy(_cd).applyQuaternion(_fq.copy(view).invert());
+    const margin = -.93*_pl.z*Math.tan(this.cam.fov*Math.PI/360);
+    if (Math.abs(_pl.x)>margin*this.cam.aspect || Math.abs(_pl.y)>margin) return false;
+    return d>.2 && !this.physics.raycast(eye,_cd.divideScalar(d),d-.1,RAY_WORLD)
+      && this.occ?.wall(eye,_cd,d-.1)==null;
+  };
+
   /** Cover can force an instant change of boom, even with a gentle orbit.
    * Advance the view along an arc around the hero so the hero keeps their
    * screen position. Shorten the arc at walls. An obstructed arc yields
    * immediately to the collision solver. Manual look is always direct. */
-  private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number, pack: boolean) {
+  private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number,
+    pack: boolean, subject: THREE.Vector3 | null, limit: number) {
     const cam=this.cam, q=cam.quaternion;
     const eligible = !this.cine && this.cineBlend<.002 &&
       this.fpK<.01 && this.shK<.01 && !this.fp && this.stance==='melee';
+    const resume = this.viewReady && eligible;
     const step = (this.campTurn ? 2.55 : 3.1)*dt;
-    if (this.viewReady && eligible && this.steering) {
+    if (resume && this.steering) {
       // Apply the player's gesture directly to the last visible view.
       // Starting a drag must not jump to an unfinished automatic turn.
       this.campView.premultiply(_fq.setFromAxisAngle(_up,lookX));
       this.campView.multiply(_fq.setFromEuler(_fe.set(-pitchDelta,0,0,'YXZ')));
     }
-    if (this.viewReady && eligible && (this.campView.angleTo(q)>step || pack && this.coverBlend>.05)) {
+    _startView.copy(this.campView);
+    if (resume && (this.campView.angleTo(q)>(this.steering || this.idleLook < .35 ? 1e-5 : step) || pack && this.coverBlend>.05)) {
       _fq.copy(q).invert();
       _cd.subVectors(cam.position,focus).applyQuaternion(_fq);
-      this.campView.rotateTowards(q,step);
+      // A held look owns the rendered orientation, including a zero
+      // delta while the finger rests. Ease the offset out on release.
+      if (!this.steering) this.campView.rotateTowards(q, this.idleLook < .35
+        ? Math.min(step, this.campView.angleTo(q)*(1-Math.exp(-9*dt))) : step);
       const length = _cd.length();
       if (length>CRAMP) {
         // A wall can close faster than the smoothed arc can rise. Find
@@ -892,6 +981,10 @@ export class CameraRig {
         }
       }
     }
+    // The large-target solver owns its pull-back. Still remember its
+    // last shot for the handoff back to ordinary melee.
+    if (eligible) this.continuity.update(cam,focus,dt,resume && this.bigK<.01,
+      this.boomReach,_startView,step,subject,this.visible,limit);
     this.campView.copy(q);
     this.viewReady=eligible;
   }
@@ -972,7 +1065,15 @@ export class CameraRig {
       this.adsFpWas = adsFp;
       // aiming in or out from third person: hold the point under the crosshair for the blend
       if (this.view === 'third' && this.inited) {
-        _v.set(0, 0, -1).applyQuaternion(this.cam.quaternion);
+        // The first ADS sample establishes the lock from the old picture.
+        // Include this frame's gesture before solving the new parallax.
+        _v.set(0, 0, -1);
+        if (opts.lookX || opts.lookY) {
+          _fe.setFromQuaternion(this.cam.quaternion, 'YXZ');
+          _fe.y += opts.lookX;
+          _fe.x = clamp(_fe.x + opts.lookY, -FP_DOWN, -FP_UP);
+          _v.applyEuler(_fe);
+        } else _v.applyQuaternion(this.cam.quaternion);
         this.lockP.copy(this.cam.position).addScaledVector(_v, clamp(this.aimDist, 1.5, 200));
         this.lock = adsFp ? 'in' : 'out'; this.lockSet = false;
       }
@@ -982,7 +1083,17 @@ export class CameraRig {
     this.fpK = first ? (this.fpK > 0.995 ? 1 : damp(this.fpK, 1, rate, dt)) : this.fpK < 0.005 ? 0 : damp(this.fpK, 0, rate, dt);
     const shooter = this.stance === 'shooter';
     this.shK = shooter ? (this.shK > 0.995 ? 1 : damp(this.shK, 1, 9, dt)) : this.shK < 0.005 ? 0 : damp(this.shK, 0, 9, dt);
+    const wasSteering = this.steering;
     this.steering = !!opts.lookHeld || Math.abs(opts.lookX) + Math.abs(opts.lookY) > 0.0005;
+    // Leave the view where the player released it. A framing offset
+    // inherited from a flanker must not unwind the drag after a kill.
+    if (wasSteering && !this.steering && this.viewReady && !this.cine && !this.recovery && !first && !shooter) {
+      _fe.setFromQuaternion(this.campView,'YXZ');
+      const turn = angleDiff(this.yaw,_fe.y);
+      if (this.held) this.moveOff -= turn;
+      this.yaw += turn;
+      this.pitch = clamp(-_fe.x,-.62,1.25);
+    }
     if (this.steering) this.idleLook = 0; else this.idleLook += dt;
     if (this.steering || this.cine) this.recovery = null;
     // A requested turn can start mid-roll. Rook and the target can each
@@ -1049,6 +1160,7 @@ export class CameraRig {
     const targetHeight = opts.aimHeight ?? 1;
     const openSide = this.framesCombat && this.idleLook > .8 ? opts.openSide ?? 0 : 0;
     const meleeSide = openSide || this.side;
+    let pinched = false;
     this.desiredBearing = this.yaw;
     const downhill = aim && targetHeight >= 2.8 && aim.y + targetHeight < focus.y - 1;
     // soft target framing: nudge yaw so the engaged target stays on screen
@@ -1076,6 +1188,14 @@ export class CameraRig {
         _t.copy(focus).project(this.cam);
         const apart = Math.abs(_v.x-_t.x)*this.cam.aspect > .13 || Math.abs(_v.y-_t.y) > .24;
         framed = apart && Math.abs(_v.x)<.58 && Math.abs(_v.y)<.46 && _v.z>0 && _v.z<1;
+        // A hit can push Rook into the face of a rail while both bodies
+        // still look clear. Use the actual displacement to start the turn
+        // before the last open sight line disappears.
+        if (framed && !this.held && opts.speed<.3 && this.cam.aspect>1 && d>1.2) {
+          _t.subVectors(focus,this.smoothT); _t.y=0;
+          pinched = _t.lengthSq()>.03**2 && this.room(focus,_t.normalize(),.75,.06)!==null;
+          if (pinched) framed=false;
+        }
       }
       if (!framed && d > dead && gap > .45) {
         const rate = opts.danger ? 4.3 : this.reframe ? 3.3 : 2.5;
@@ -1097,14 +1217,19 @@ export class CameraRig {
     // The boom already eases out. Ease the return as well so the last
     // kill or a weapon change never gives an abrupt push forward.
     this.flankRoom = smallDuel > this.flankRoom ? smallDuel : damp(this.flankRoom,smallDuel,3.4,dt);
-    const baseDist = lerp(this.dist * this.zoom * (opts.distMul ?? 1) * (1+.19*this.flankRoom), cfg.dist, sh);
+    // When two attacks split across a phone, a pan alone trades one off
+    // the edge for the other. Make room while the second fighter closes.
+    const split = narrowFight && opts.packThreat && this.idleLook>.35
+      ? smooth(3,6,aim.distanceTo(opts.packThreat))*smallDuel : 0;
+    const baseDist = lerp(this.dist * this.zoom * (opts.distMul ?? 1) * (1+.19*this.flankRoom+.16*split), cfg.dist, sh);
     let big = 0;
     if (aim && opts.aimHeight && opts.aimHeight > 2.4 && !downhill && !this.cine) {
       const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
       const need = this.solveBig(focus.y - 1, aim.y + opts.aimHeight, gap, baseDist, this.baseFov + (opts.fovExtra ?? 0), this.bigRoom);
       big = smooth(2.4, 3.4, opts.aimHeight) * Math.max(need, this.bigK > 0.5 ? 0.6 : 0);
     }
-    this.bigK = damp(this.bigK, big, big > this.bigK ? 4 : 1.9, dt);
+    const acquire = targetHeight>=5 ? 5 : 4;
+    this.bigK = damp(this.bigK, big, big > this.bigK ? acquire : 1.9, dt);
     if (this.bigK > 0.01 && big > 0 && this.idleLook > 0.8) this.pitch = damp(this.pitch, this.bigPitch, 2.6 * this.bigK, dt);
 
     // smoothed pivot
@@ -1128,7 +1253,8 @@ export class CameraRig {
     // Move the pivot and lens together. At sword range parallax keeps the
     // opponent near the reticle and Rook to one side of its attacking limb.
     let separation = 0;
-    if (opts.meleeDuel && aim && !this.cine) {
+    // The giant solver budgets the full width for outstretched arms.
+    if (opts.meleeDuel && aim && !this.cine && targetHeight<5) {
       const gap = Math.hypot(aim.x - focus.x, aim.z - focus.z);
       const bearing = Math.atan2(focus.x - aim.x, focus.z - aim.z);
       const inFront = 1 - smooth(0.38, 1.05, Math.abs(angleDiff(this.yaw, bearing)));
@@ -1181,14 +1307,13 @@ export class CameraRig {
     // a cramped lens that came in past a post keeps to that distance, eased (cramped). Otherwise in at once
     // (a wall is never seen through); out again over 0.4s, so a post or an edge the line brushes
     // past does not pump the lens in and out
+    const previousRoom = this.distCur;
     if (this.crampDist > 0 && this.crampDist < maxD) { maxD = this.crampDist; this.distCur = damp(this.distCur, maxD, maxD < this.distCur ? 3 : 2.2, dt); }
     else if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
     else this.distCur = damp(this.distCur, maxD, 7.5, dt);
     const cam = this.cam;
     const pack = !!(aim && targetHeight < 2.4 && opts.campFight && this.idleLook > .35 && !this.cine && !this.steering);
     if (pack) _arcFrom.subVectors(cam.position, focus).normalize();
-    const previousRange = this.viewReady && (!aim || pack) && !this.steering && !this.cine
-      ? cam.position.distanceTo(focus) : 0;
     cam.position.copy(pivot).addScaledVector(_dir, this.distCur);
     if (Math.abs(this.shoulder) > 0.01) {
       // the shoulder offset is collided too, so the lens never slides sideways into a wall
@@ -1228,7 +1353,7 @@ export class CameraRig {
       this.clutT = 0.1; this.clutNow = this.clutter(cam.position, pivot);
       this.fightBlock = aim ? this.blockedFighter(cam.position, pivot, aim, opts.aimHeight ?? 1) : 0;
     }
-    const lifted = this.overCover(focus, pivot, aim, opts.aimHeight ?? 1, dt);
+    const lifted = this.overCover(focus, pivot, aim, opts.aimHeight ?? 1, dt, opts.moveHeading);
     // At rest in an alley, let the normal assist turn down the passage
     // while the elevated view keeps the player visible through the turn.
     const alley = !aim && !this.sidestep && !opts.latch && opts.speed < .3 && this.coverLens.y > 3.2;
@@ -1238,19 +1363,32 @@ export class CameraRig {
       this.crampT = this.crampHold = this.crampDist = 0;
     else this.cramped(pivot, focus, free, aim, opts.aimHeight ?? 1, sh, dt);
 
+    if (pack) {
+      // When pinned between two sight lines, a long sideways orbit can
+      // cross an entire alley on the next hit. Keep the turn close where
+      // a wide screen has room for both fighters.
+      if (this.sidestep && cam.aspect>=1 && this.coverBlend>.8) {
+        const radius = _cd.subVectors(cam.position,focus).length();
+        if (radius>3.6 && _cd.divideScalar(radius).dot(_arcFrom)<.8 && this.boomReach(focus,_cd,3.6)>=3.6)
+          cam.position.copy(focus).addScaledVector(_cd,3.6);
+      }
+      this.clearBank(focus,opts.packThreat,dt);
+    } else this.bankLift = 0;
+
     // look
     _v.copy(pivot);
     this.shareFrame(dt, focus, _v, aim, opts.aimHeight ?? 1, !!opts.danger);
     if (pack && aim) this.sharePack(focus, _v, aim, targetHeight, opts.packThreat);
     cam.lookAt(_v);
-    this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0,pack);
-    // Steps past door jambs can suddenly expose several metres of
-    // corridor. Ease the extension along the already clear sight line.
-    if (this.viewReady && (this.coverBlend>.05 || pack) && previousRange>1.6) {
-      _v.subVectors(cam.position,focus);
-      const range=_v.length(), next=previousRange+7*dt;
-      if (range>next) cam.position.copy(focus).addScaledVector(_v,next/range);
-    }
+    if (pack && aim) { _subject.copy(aim); _subject.y+=targetHeight*.56; }
+    const subject = pack && (!this.bankLift || opts.packThreat && opts.packThreat.distanceToSquared(_subject)<.25)
+      ? opts.packThreat ?? _subject : null;
+    // A roll can outrun the boom. Don't extend into a side opening
+    // while the original passage is still closing behind Rook.
+    const closing = pack && this.sidestep && opts.speed>CameraContinuity.speed &&
+      this.distCur<SHORT_BOOM && this.distCur<previousRoom;
+    this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0,pack,subject,
+      pinched ? 2.6 : closing ? SHORT_BOOM : Infinity);
 
     // first person, blended over the orbit while the view switches
     if (this.fpK > 0 && opts.fp) {
