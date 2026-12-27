@@ -188,3 +188,22 @@
 }
 .hud[data-touch] .abtn:is(.teach,.counter-ready):is([data-act=dodge],[data-act=kit]) .ico { translate: 0 -4px; }
 .abtn.teach[data-act=kit] .cnt:not(:empty) { top: -4px; bottom: auto; }
+
+/* The same mint enamel on the range and under a real mite strike.
+   A steady edge keeps the beat legible in reduced motion. */
+#ui .hud .abtn.on-beat.s-ready .face {
+  background: radial-gradient(circle at 50% 0%,#23866e,#103a33 70%);
+  box-shadow: inset 0 0 0 3px #c1ffdf, 0 0 0 2px #062a26, 0 0 12px 3px #55efc6ba;
+}
+#ui .hud .abtn.on-beat.s-ready :is(.lesson,.key) {
+  color: #08231d;
+  background: #c1ffdf;
+  text-shadow: none;
+}
+
+.dmg.crit.riposte { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.dmg.crit.riposte::before {
+  content: 'COUNTER'; padding: 3px 5px 2px; border-radius: 3px;
+  color: #b9ffe2; background: #092822; box-shadow: 0 0 0 1px #73eac9;
+  font: 900 10px/1 var(--font, system-ui); text-shadow: none; letter-spacing: .06em;
+}

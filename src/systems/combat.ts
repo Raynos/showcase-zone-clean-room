@@ -4,7 +4,7 @@ import { crateGeometry } from '../world/props';
 import { RAY_SOLID } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, damp, lerp, rand } from '../core/util';
 import { CRIT_MULT } from '../data/balance';
-import { BOW, CHARGE_LV, CHARGE_MAX, CHARGE_MIN, COUNTER_WINDOW, HEAVY_HOLD, RIFLE, SPEAR, SWAP_STRIKE_CD, SWAP_WINDOW, SWORD, XBOW, type MeleeSet, type Swing } from '../data/moves';
+import { ROLL_DURATION, ROLL_PROTECTION, BOW, CHARGE_LV, CHARGE_MAX, CHARGE_MIN, COUNTER_WINDOW, HEAVY_HOLD, RIFLE, SPEAR, SWAP_STRIKE_CD, SWAP_WINDOW, SWORD, XBOW, type MeleeSet, type Swing } from '../data/moves';
 import { AMMO, OVERDRIVE_LEVEL, SKILLS, SLOT3_LEVEL, ULTIMATES, skillLoadout, type AmmoId, type SkillDef, type SkillKind, type SkillSlots } from '../data/weapons';
 import { DOWN } from '../entities/humanoid/types';
 import type { WeaponKind } from '../entities/humanoid/types';
@@ -317,6 +317,16 @@ export class Combat {
     const s = this.swing;
     return s && s.holdAt !== undefined && s.from === undefined ? (s.hitAt - this.swingT) * s.dur + .2 : 0;
   }
+  /** Never light a roll that the current input rules would reject. */
+  get guardRoll() {
+    const g = this.game, p = g.player;
+    if (!this.enabled || g.interior || !g.mobs.inCombat || g.mobs.finishers?.offer ||
+        !p.controllable || p.dead || p.down || p.stunT > 0 || p.mode || p.rolling ||
+        p.rollCd > 0 || !p.grounded || this.skill || this.committed || this.counterT > 0) return false;
+    for (const m of g.mobs.list) if (m.guardStrike) return true;
+    return false;
+  }
+
   private get committed() { return this.commitmentLeft > 0; }
 
   *candidates(): Generator<Hittable> {
@@ -557,7 +567,11 @@ export class Combat {
     if (glance) g.fx.play('hit.deflect', _v, _d);
     else if ((o.source === 'melee' || o.source === 'skill') && (this.kind === 'sword' || this.kind === 'spear')) g.fx.impact(_v, _d, color, o.heavy || crit ? 1.6 : 1, mob.def?.colors ?? null, this.kind === 'spear', h.pos.y);
     else g.fx.hitSparks(_v, _d, color, o.heavy || crit ? 1.6 : 1);
-    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), crit ? 'crit' : '', undefined, h);
+    // A counter belongs to the hit. A miss or a turned blade shouldn't
+    // call one out over the player's old position.
+    const reply = impact === 'counter' && mob.mech?.kind !== 'ram';
+    if (st.d.settings.dmgNumbers) g.hud.damage({ x: _c.x + rand(-0.3, 0.3), y: _c.y + h.height * 0.35, z: _c.z + rand(-0.3, 0.3) }, String(dealt) + (crit ? '!' : ''), reply ? 'crit riposte' : crit ? 'crit' : '', undefined, h);
+    else if (reply) g.hud.damage(_c, 'COUNTER', 'crit');
     }
     if (!o.quiet && !o.shot) {
       const b = o.contact;
@@ -685,11 +699,13 @@ export class Combat {
     const p=this.game.player;
     return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT<.46 && this.perfectT<=0 ? this.rollFrom : null;
   }
-  /** Forks cross the entire lane. Credit a sideways roll for the same
-   * protected time as a head-on roll, only if the forks reach its origin. */
-  get ramDodgeFrom() {
+  /** Forks and the first guards teach the full protected beat. An exit
+   * earns the same counter as a roll through the blow, only if the blow
+   * would have caught Rook at the actual take-off point. */
+  get protectedRollFrom() {
     const p=this.game.player;
-    return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT*.52 < .42 && this.perfectT<=0 ? this.rollFrom : null;
+    return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT*ROLL_DURATION < ROLL_PROTECTION &&
+      this.perfectT<=0 ? this.rollFrom : null;
   }
   /** Remaining fraction of the actual real-time window, including any
    * Quickdraw or forklift extension. The HUD must not start its own clock. */
@@ -721,7 +737,7 @@ export class Combat {
     if (source?.mech?.kind === 'ram' && source.atk?.type === 'charge') this.counterT += this.stance === 'shooter' ? 1 : .42;
     this.counterSpan = this.counterT;
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
-    if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss');
+    if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss', () => this.counterT > 0);
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 12);
     this.addOverdrive(OD_DODGE * (g.state.perk('overclock') ? 2 : 1));
     g.sfx('dodge_perfect');
@@ -1419,10 +1435,10 @@ export class Combat {
     const g = this.game, pl = g.player, c = pl.center;
     this.counterT = 0; pl.rolling = false; pl.invuln = Math.max(pl.invuln, 0.4);
     this.clearAttack();
-    if (!this.ramReply) g.hud.damage({ x: c.x, y: c.y + 1.1, z: c.z }, 'COUNTER', 'crit');
+    const blade = this.kind === 'sword' || this.kind === 'spear';
+    if (!blade && !this.ramReply) g.hud.damage({ x: c.x, y: c.y + 1.1, z: c.z }, 'COUNTER', 'crit');
     // The small lift at the feet acknowledges the press. Leave the lane
     // visible and save the stronger pulse for the blade reaching a shell.
-    const blade = this.kind === 'sword' || this.kind === 'spear';
     g.sfx('dodge_perfect', { pitch: 1.5 });
     if (!blade) { g.fx.ring(pl.pos, 3, 0xffffff, .25, 3); g.cameraRig.punch(4); }
     else if (!g.fx.calm) { g.fx.ring(pl.pos, 1.1, 0xffdc94, .12, 1.15); g.cameraRig.punch(1.5); }

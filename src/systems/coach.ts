@@ -15,13 +15,17 @@ function teachHook(g:Game) {
     !g.player.mode && !g.combat.inCombat && !g.combat.busy && g.combat.skillSlots.some(s=>s?.id==='sweep');
 }
 function teachCombo(g: Game) {
-  if (ranged(g) || !g.combat.enabled || teachingRam(g)) return false;
+  if (ranged(g) || !g.combat.enabled || teachingRam(g) || g.combat.guardRoll ||
+      g.combat.counterFraction > 0 || g.combat.perfectT > 0 || g.player.rolling) return false;
   // A player can reach Gatecrasher before ever attacking. The light
   // string is the one move its larvae resist.
   const t = g.combat.target as Mob | null;
   return !t?.mech?.shielded && !t?.summoner?.mech?.shielded;
 }
 function teachDodge(g: Game) {
+  // First guards put a cue directly on the ready button. A general
+  // explanation over the fighter can land after the strike it describes.
+  if (g.mobs.list?.some(m => m.aggro && m.kind === 'mite' && m.camp?.def.band === 1)) return false;
   // The ram teaches the exact direction and moment to roll in its strip.
   const t = (g.bossMob ?? g.combat.target) as Mob | null;
   return g.mobs.inCombat > 0 && t?.mech?.kind !== 'ram' && !g.mobs.finishers?.offer;

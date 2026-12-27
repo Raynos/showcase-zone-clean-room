@@ -871,7 +871,7 @@ export class Hud {
     } else e.removeAttribute('data-hits');
     this.floatEl.appendChild(e);
     const crit = cls.includes('crit');
-    this.dmgs.push({ el: e, target, kind: cls, hits, amount, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
+    this.dmgs.push({ el: e, target, kind: cls, hits, amount, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(cls === 'crit riposte' ? 49 : 16, text.length * (crit ? 12 : 7.5) + 3) });
   }
   setInteract(label: string | null, ic = 'interact') {
     const g = this.game, f = g.mobs.finishers;
@@ -1504,6 +1504,21 @@ export class Hud {
   }
   private mechSig = '';
   private mechAct?: HTMLElement;
+  drillAction: 'dodge' | 'hit' | null = null;
+  private timingButton?: HTMLElement;
+
+  /** Use the existing button in both layouts. No extra card over the fight. */
+  private drawTiming() {
+    const g = this.game;
+    const action = this.drillAction === 'hit' ? (this.stance === 'shooter' ? 'fire' : 'attack')
+      : this.drillAction === 'dodge' || g.combat.guardRoll ? 'dodge' : undefined;
+    const button = action && !this.away && !this.veiled && !g.paused && !g.cameraRig.cine &&
+      !g.input.uiCapture && !g.player.dead && !g.player.rolling ? this.acts[action].root : undefined;
+    if (button === this.timingButton) return;
+    this.timingButton?.classList.remove('on-beat');
+    button?.classList.add('on-beat');
+    this.timingButton = button;
+  }
   /**
    * The signature mechanic of what the target frame or the boss bar shows (ui/mechRead.ts), as one row under the bar:
    * a chip for its state (a glyph and a word; a clock or pips when it counts), then the answer in a few words.
@@ -2017,6 +2032,7 @@ export class Hud {
     if (veil !== this.veiled) { this.veiled = veil; this.hud.classList.toggle('veiled', veil); if (veil) { this.setTray(false); this.wheel.close(); this.releaseAll(); } }
     if (this.trayOpen) this.drawTray();
     this.drawMech();
+    this.drawTiming();
     if (this.trkHold > 0 && (this.trkHold -= dt) <= 0 && this.trkPend !== null) this.setTracker(this.trkPend);
     if (this.capT > 0) { this.capT -= dt; if (this.capT <= 0) this.capEl.classList.remove('on'); }
     // stick
@@ -2078,7 +2094,7 @@ export class Hud {
       const x = s.x + m.vx*m.t;
       const y = s.y + (m.hits ? Math.min(-28, m.vy*m.t*.5 - 34) : m.vy*m.t*.5 - 20);
       const total = m.hits > 1;
-      m.slot = reserveFloat(x, y, total ? Math.max(23,m.hw) : m.hw, m.crit ? 26 : total ? 21 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
+      m.slot = reserveFloat(x, y, total ? Math.max(23,m.hw) : m.hw, m.kind === 'crit riposte' ? 36 : m.crit ? 26 : total ? 21 : 15,this.w,this.h,boxes,this.plateBoxes,this.keep,m.slot);
       if (m.slot < 0) { m.el.style.opacity = '0'; continue; }
       const pop = m.t < 0.12 ? 0.6 + (m.t / 0.12) * (m.crit ? 0.9 : 0.6) : (m.crit ? 1.5 : 1.2) - Math.min(1, (m.t - 0.12) / 0.2) * (m.crit ? 0.5 : 0.2);
       m.el.style.transform = `translate(${boxes[boxes.length-4].toFixed(1)}px,${boxes[boxes.length-3].toFixed(1)}px) translate(-50%,-50%) scale(${pop.toFixed(2)})`;

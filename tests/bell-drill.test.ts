@@ -18,7 +18,7 @@ function fixture() {
     player:{ pos:new Vector3(), grounded:true, controllable:true, rolling:false, rollCd:0, invuln:0, rollT:0, dead:false },
     interact:{ add(i: Interactable) { prompt = i; } }, combat: { busy:false, inCombat:false },
     quests: { status: () => 'ready' },
-    hud:{ touchUi:true, setTimer(a:string,b:string,c:string) { timer.splice(0,3,a,b,c); },
+    hud:{ drillAction:null as string | null, touchUi:true, setTimer(a:string,b:string,c:string) { timer.splice(0,3,a,b,c); },
       clearTimer() { timer.length=0; }, log(line:string) { messages.push(line); } },
     sfx() {}, haptic() {}, fx:{ telegraph() { marks++; return {mesh:new Object3D()}; }, ring() {}, endTelegraph() { marks--; } },
   };
@@ -26,11 +26,13 @@ function fixture() {
   const advance = (n:number) => { for(let i=0;i<n;i++) drill.update(1/60); };
   const begin = () => { assert.ok(prompt.enabled!()); prompt.onUse(); advance(70); assert.equal(timer[1], 'Roll now'); };
   const evade = () => {
+    assert.equal(g.hud.drillAction, 'dodge');
     advance(10);
     Object.assign(g.player,{ rolling:true, invuln:.2, rollT:.22/.52 });
     advance(14);
     Object.assign(g.player,{ rolling:false, invuln:0 });
     assert.equal(timer[0], 'Dodged');
+    assert.equal(g.hud.drillAction, 'hit');
     assert.equal(marks,0);
   };
   return { g, prompt, drill, advance, begin, evade, timer, messages, chimes:()=>chimes, marks:()=>marks };
@@ -96,6 +98,7 @@ test('courses, combat, travel from ring and loss of control cancel and release t
     if(cause==='film') g.cameraRig.cine=true;
     advance(1); drill.hit();
     assert.equal(marks(),0); assert.equal(timer.length,0); assert.ok(!drill.live);
+    assert.equal(g.hud.drillAction,null);
     assert.equal(g.state.flag(BELL_DRILL),0);
   }
 });

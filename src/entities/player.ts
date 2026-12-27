@@ -3,6 +3,7 @@ import { HERO_HALF_H, HERO_RADIUS } from '../systems/saveguard';
 import type { Game } from '../game';
 import { CG, G_PLAYER, RAPIER, groups } from '../core/physics';
 import { angleDiff, clamp, damp, dampAngle, lerp } from '../core/util';
+import { ROLL_DURATION, ROLL_PROTECTION } from '../data/moves';
 import { DOWN as KNOCKDOWN } from './humanoid/types';
 import type { HumanAction, HumanPose, HumanoidRig, Locomotion, WeaponModel } from './humanoid/types';
 
@@ -401,7 +402,7 @@ export class Player {
     const l = Math.hypot(dirX, dirZ);
     if (l < 0.1) this.forward(this.rollDir); else this.rollDir.set(dirX / l, 0, dirZ / l);
     this.rolling = true; this.rollT = 0; this.rollCd = 0.75;
-    this.invuln = Math.max(this.invuln, 0.42);
+    this.invuln = Math.max(this.invuln, ROLL_PROTECTION);
     this.yaw = Math.atan2(this.rollDir.x, this.rollDir.z);
     this.stopLunge();
     return true;
@@ -507,7 +508,7 @@ export class Player {
     const slideTime = Math.min(this.lungeT, dt);
     let finishLunge = false;
     if (this.rolling) {
-      this.rollT += dt / 0.52;
+      this.rollT += dt / ROLL_DURATION;
       const k = this.rollT < 0.75 ? 1 : 1 - (this.rollT - 0.75) / 0.25 * 0.5;
       const sp = 13.2 * k;
       this.vel.x = this.rollDir.x * sp; this.vel.z = this.rollDir.z * sp;

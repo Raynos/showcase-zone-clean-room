@@ -153,6 +153,9 @@ export const RIFLE_STEADY = 0.5, RIFLE_STEADY_MULT = 1.3;
 /** Crossbow: every this many bolts, one carries the selected special ammunition (and spends one). */
 export const XBOW_SPECIAL_EVERY = 3;
 
+/** Seconds from takeoff to recovery and to the end of the protected part of a roll. */
+export const ROLL_DURATION = .52;
+export const ROLL_PROTECTION = .42;
 /** Seconds after a perfect dodge in which an attack press is a counter. */
 export const COUNTER_WINDOW = 0.6;
 /** A swap this soon after a hit lands (or during a swing's recovery) brings the new weapon in swinging. */

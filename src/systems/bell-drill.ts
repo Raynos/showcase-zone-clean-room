@@ -2,10 +2,11 @@ import { Vector3 } from 'three';
 import type { Game } from '../game';
 import type { Telegraph } from '../gfx/vfx/ground';
 import { keyFor } from '../ui/bindings';
+import { ROLL_DURATION, ROLL_PROTECTION } from '../data/moves';
 import { BELL_DRILL, BELL_XP, drillXp } from '../data/range';
 import { screenBusy } from './intro';
 
-const CHARGE = 1.55, LOCK = .42, REPLY = 7;
+const CHARGE = 1.55, LOCK = ROLL_PROTECTION, REPLY = 7;
 type Step = 'idle' | 'watch' | 'roll' | 'reply' | 'early' | 'late' | 'timeout' | 'passed';
 
 /** A harmless version of a guard's wind-up. Read the actual dodge frames,
@@ -66,6 +67,7 @@ export class BellDrill {
   private clear() {
     if (this.tele) this.g.fx.endTelegraph(this.tele);
     this.tele = null;
+    this.g.hud.drillAction = null;
   }
 
   /** Called only for a scored impact on a range dummy. The meter and
@@ -74,6 +76,7 @@ export class BellDrill {
     if (this.step !== 'reply' || this.g.paused || !this.available() || !this.within(15)) return;
     const g=this.g, st=g.state;
     this.step='passed';
+    g.hud.drillAction = null;
     this.time=2.1;
     this.again=false;
     const paid=drillXp(st);
@@ -116,7 +119,7 @@ export class BellDrill {
       }
       if (this.time <= 0) {
         this.clear();
-        const clean=p.rolling && p.invuln>0 && p.rollT*.52 < LOCK;
+        const clean=p.rolling && p.invuln>0 && p.rollT*ROLL_DURATION < LOCK;
         this.step=clean ? 'reply' : this.rolled ? 'early' : 'late';
         this.time=clean ? REPLY : 1.65;
         g.fx.ring(this.origin,3.15,clean ? 0x6bf0cf : 0xff8654,.34,1.9);
@@ -126,6 +129,7 @@ export class BellDrill {
       if (this.step==='reply') { this.step='timeout'; this.time=1.65; }
       else { this.again=this.step!=='passed'; this.step='idle'; g.hud.clearTimer(this); return; }
     }
+    g.hud.drillAction=this.step==='roll' ? 'dodge' : this.step==='reply' ? 'hit' : null;
     const roll=g.hud.touchUi ? 'Roll' : keyFor('dodge');
     const show=(a:string,b:string,c='')=>g.hud.setTimer(a,b,c, this.tele ? this.time / CHARGE : undefined, this);
     switch(this.step) {

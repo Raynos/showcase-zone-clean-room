@@ -14,6 +14,7 @@ import { wardenSweep } from '../gfx/vfx/tells';
 import { RAY_WORLD } from '../core/physics';
 import type { HitInfo, Hittable } from './combat';
 import { Statuses, applyStatus, tickStatus } from './status';
+import { ROLL_PROTECTION } from '../data/moves';
 import { BREAK, TELE_RED, threatMul } from '../data/enemies';
 import { makeMech, type Mech } from './mechanics';
 import { WindupArrows } from './warn';
@@ -759,8 +760,14 @@ export class Mob implements Hittable {
         const lockAt = a.type === 'charge' || a.type === 'beam' ? 0.7 : a.type === 'leap' || a.type === 'lob' ? 0.6 : 0.85;
         if (!this.locked) {
           face = toPlayer; turn = this.def.turn * 1.4;
-          this.updateTelegraphAim(a, dist, t >= lockAt);
-          if (t >= lockAt) {
+          // A first-day guard commits to the sector the player rolled
+          // out of. Turning after the departing roll would erase both
+          // the advertised bite and the opportunity to answer it.
+          const from = a.type === 'melee' && this.teachingGuard && this.stT >= .09 &&
+            this.windupOf(a) - this.stT <= ROLL_PROTECTION && g.combat.protectedRollFrom;
+          const lock = t >= lockAt || !!(from && this.meleeHits(a, from, this.meleeRadius(a)));
+          this.updateTelegraphAim(a, dist, lock);
+          if (lock) {
             this.locked = true; this.lockYaw = this.yaw;
             // a gunner's shot goes down the lane it marked, not after the player: stepping out of the red dodges it
             if (a.type === 'shot' && this.tele) this.aimPt.set(pl.pos.x, pl.pos.y + 1.0, pl.pos.z);
@@ -1051,7 +1058,7 @@ export class Mob implements Hittable {
     this.mobs.warn(this);
     const fx = g.fx;
     switch (a.type) {
-      case 'melee': this.tele = fx.telegraph({ shape: 1, x: this.pos.x, y, z: this.pos.z, radius: a.radius! * (this.scale > 1.3 && !this.isBoss ? 1.25 : 1), angle: a.angle, yaw: this.yaw, dur, color: col }); break;
+      case 'melee': this.tele = fx.telegraph({ shape: 1, x: this.pos.x, y, z: this.pos.z, radius: this.meleeRadius(a), angle: a.angle, yaw: this.yaw, dur, color: col }); break;
       case 'slam': this.tele = fx.telegraph({ shape: 0, x: this.pos.x, y, z: this.pos.z, radius: a.radius!, dur, color: col }); break;
       case 'cone': this.tele = fx.telegraph({ shape: 1, x: this.pos.x, y, z: this.pos.z, radius: a.radius!, angle: a.angle, yaw: this.yaw, dur: dur + a.active, color: col, hold: true }); break;
       case 'charge': case 'beam': this.tele = fx.telegraph({ shape: 2, x: this.pos.x, y, z: this.pos.z, w: a.width, l: a.length, yaw: this.yaw, dur, color: col }); break;
@@ -1172,6 +1179,38 @@ export class Mob implements Hittable {
     return true;
   }
 
+  private get teachingGuard() {
+    return this.kind === 'mite' && this.camp?.def.band === 1 && !this.elite && !this.summoner;
+  }
+
+  private meleeRadius(a: AttackDef) { return a.radius! * (this.scale > 1.3 && !this.isBoss ? 1.25 : 1); }
+
+  private meleeHits(a: AttackDef, p: THREE.Vector3, r: number) {
+    const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
+    return Math.hypot(dx,dz) < r + 0.4 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < (a.angle ?? 1) + 0.15 &&
+      Math.abs(p.y - this.pos.y) < Math.max(2.5, this.height * 0.5) &&
+      (this.floor !== null || !this.mobs.covered(p,this.pos,this.height*.55));
+  }
+
+  private landingHits(a: AttackDef, p: THREE.Vector3, center: THREE.Vector3) {
+    return Math.hypot(p.x-center.x,p.z-center.z) < a.radius!+.3 && Math.abs(p.y-center.y)<2.2;
+  }
+
+  /** The opening guards teach the two different beats. A bite lands at
+   * the end of the wind-up. A pounce lands at the end of the flight. */
+  get guardStrike() {
+    const a = this.atk;
+    if (!a || !this.alive || !this.aggro || !this.teachingGuard ||
+        !this.targetable || !this.rig.root.visible) return false;
+    const p = this.mobs.game.player.pos;
+    if (a.type === 'melee' && this.state === 'windup') {
+      const left = this.windupOf(a) - this.stT;
+      return this.stT >= .09 && left > 0 && left <= ROLL_PROTECTION && this.meleeHits(a, p, this.meleeRadius(a));
+    }
+    return a.type === 'leap' && this.state === 'active' && !this.fired &&
+      a.active - this.stT <= ROLL_PROTECTION && a.active > this.stT && this.landingHits(a, p, this.aimPt);
+  }
+
   private onActiveStart(a: AttackDef) {
     const g = this.mobs.game, pl = g.player, fx = g.fx;
     this.mech?.onActive(a);
@@ -1179,16 +1218,11 @@ export class Mob implements Hittable {
     switch (a.type) {
       case 'melee': {
         this.endTele();
-        const r = a.radius! * (this.scale > 1.3 && !this.isBoss ? 1.25 : 1);
-        const catches = (p: THREE.Vector3) => {
-          const dx = p.x - this.pos.x, dz = p.z - this.pos.z;
-          return Math.hypot(dx,dz) < r + 0.4 && Math.abs(angleDiff(this.yaw, Math.atan2(dx, dz))) < (a.angle ?? 1) + 0.15 &&
-            Math.abs(p.y - y) < Math.max(2.5, this.height * 0.5) &&
-            (this.floor !== null || !this.mobs.covered(p,this.pos,this.height*.55));
-        };
+        const r = this.meleeRadius(a);
+        const catches = (p: THREE.Vector3) => this.meleeHits(a,p,r);
         g.sfx(this.isBoss ? 'boss_swing' : 'enemy_swing', { pos: this.pos });
         if (this.isBoss) { g.cameraRig.shake(0.25); this.center(_v).y = y + 0.3; fx.dust(_v.set(this.pos.x + Math.sin(this.yaw) * r * 0.6, y + 0.2, this.pos.z + Math.cos(this.yaw) * r * 0.6), 10, 2.5); }
-        const from = g.combat.dodgeFrom;
+        const from = this.teachingGuard ? g.combat.protectedRollFrom : g.combat.dodgeFrom;
         if (catches(pl.pos)) this.hurt(a);
         else if (from && catches(from)) g.combat.evaded(this);
         break;
@@ -1331,8 +1365,8 @@ export class Mob implements Hittable {
           if (this.elite || this.isBoss) fx.play('enemy.stamp',_v,undefined,a.color ?? 0xffae51,clamp(this.radius, .9, 1.45),a.radius!);
           else { fx.play('scrape',_v,undefined,0,.8); fx.ring(_v, a.radius!, a.color ?? 0xffa53a, .3, 1.5); }
           g.sfx('enemy_land', { pos: this.pos });
-          const caught = (p: THREE.Vector3) => Math.hypot(p.x-this.pos.x,p.z-this.pos.z) < a.radius!+.3 && Math.abs(p.y-this.pos.y)<2.2;
-          const from = g.combat.dodgeFrom;
+          const caught = (p: THREE.Vector3) => this.landingHits(a,p,this.pos);
+          const from = this.teachingGuard ? g.combat.protectedRollFrom : g.combat.dodgeFrom;
           if (caught(pl.pos)) { this.hurt(a); g.cameraRig.shake(0.2); }
           else if (from && caught(from)) g.combat.evaded(this);
         }
@@ -1360,7 +1394,7 @@ export class Mob implements Hittable {
               const along=dx*sy+dz*cy, side=Math.abs(dx*cy-dz*sy);
               return along > -this.radius && along < this.radius + 1.2 && side < a.width! / 2 + 0.3 && Math.abs(p.y-this.pos.y)<2.2;
             };
-            const ram=this.mech?.kind==='ram', from=ram && g.combat.ramDodgeFrom;
+            const ram=this.mech?.kind==='ram', from=ram && g.combat.protectedRollFrom;
             if (caught(pl.pos)) {
               this.fired = 1;
               // A pallet travelling through a successful hit runs over the
