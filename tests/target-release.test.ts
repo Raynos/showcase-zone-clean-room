@@ -2,9 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
 import { TargetHold } from '../src/ui/target-hold';
+import { meleeScale } from '../src/ui/target-sight';
 import { Engagement } from '../src/systems/engage';
 import { inputCode, keyAction } from '../src/core/input';
 import type { Game } from '../src/game';
+
+test('melee brackets follow projected size without fading into a distant pack or filling a short screen', () => {
+  const width = (d: number, f: number) => 64 * meleeScale(1, d, f, 1440, 900);
+  assert.equal(width(36, 1.2), 46);
+  assert.equal(width(20, 1.6), width(10, .8));
+  assert.ok(width(20, 1.6) > width(23, 1.6));
+  assert.equal(width(.31, 1.6), 84);
+  for (const [w,h] of [[874,292],[320,568],[393,852],[852,393]]) {
+    assert.equal(64 * meleeScale(4, .31, 1.8, w, h), .2 * Math.min(w,h));
+    assert.equal(64 * meleeScale(.7, 26, 1.3, w, h), 46);
+  }
+});
 
 function fight() {
   const mob = { alive:true, aggro:true, pos:new Vector3(0,0,2), radius:1, state:'chase' };

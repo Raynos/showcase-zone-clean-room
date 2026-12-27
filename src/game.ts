@@ -564,7 +564,10 @@ export class Game {
     const selected = c.target, t = hud.pinEncounter() ?? selected;
     hud.setTarget(t && t.alive && t.cls !== 'boss' ? { name: t.name, level: t.level, frac: t.hpFrac, cls: t.cls, sub: t.cls === 'elite' ? 'Elite' : t.cls === 'rare' ? 'Rare' : t.cls === 'practice' ? 'Practice · cannot fall' : t.cls === 'night' ? 'Night shift' : '' } : null);
     // the shooter stance's crosshair is the reticle (systems/shooter.ts)
-    if (selected && selected.alive && c.stance !== 'shooter') { selected.center(_v); hud.setReticle(_v, clamp(selected.radius * 1.4, 0.7, 4)); } else hud.setReticle(null);
+    if (selected && selected.alive && c.stance !== 'shooter') {
+      selected.center(_v);
+      hud.setReticle(_v, clamp(selected.radius * 1.4, 0.7, 4), c.targetChosen);
+    } else hud.setReticle(null);
   }
 
   private plates() {

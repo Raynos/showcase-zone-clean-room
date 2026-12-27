@@ -679,6 +679,10 @@ body.desktop .ibtn small { display: block; }
 .reticle::before, .reticle::after { content: ""; position: absolute; left: 50%; top: -7px; width: 2px; height: 10px; margin-left: -1px; background: var(--orange); }
 .reticle::after { top: auto; bottom: -7px; }
 .reticle.on { opacity: .9; }
+.reticle > svg, .reticle.picked .auto, .reticle:not(.picked) .manual { display: none; }
+.reticle.blade { width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 0; box-shadow: none; transition: none; }
+.reticle.blade::before, .reticle.blade::after { content: none; }
+.reticle.blade > svg { display: block; }
 .vign-low { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px #c0200099; opacity: 0; transition: opacity .3s; }
 .vign-low.on { opacity: 1; animation: lowhp 1s infinite; }
 @keyframes lowhp { 50% { opacity: .55; } }

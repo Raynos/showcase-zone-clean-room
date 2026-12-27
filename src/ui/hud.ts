@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bountiesOpen } from '../systems/intro';
 import { bearing, navigation, routeLook } from '../systems/navigation';
 import { TargetHold } from './target-hold';
+import { meleeScale, meleeSight } from './target-sight';
 import { reservePlate } from './nameplates';
 import { reserveFloat } from './floats';
 import { levelStamp, threat } from './threat';
@@ -416,7 +417,7 @@ export class Hud {
     const g = this.game, h = this.hud;
     // world-anchored layer first so frames draw over it
     this.floatEl = el('div', 'float'); h.appendChild(this.floatEl);
-    this.reticle = el('div', 'reticle'); this.floatEl.appendChild(this.reticle);
+    this.reticle = el('div', 'reticle', meleeSight); this.floatEl.appendChild(this.reticle);
     this.lowHp = el('div', 'vign-low'); h.appendChild(this.lowHp);
     // the safe rect, measured when laying out
     this.probe = el('div', 'safe-probe'); h.appendChild(this.probe);
@@ -1961,11 +1962,15 @@ export class Hud {
     if (this.bossOn) add(this.boss);
     return K;
   }
-  setReticle(pos: { x: number; y: number; z: number } | null, size = 1) {
+  setReticle(pos: { x: number; y: number; z: number } | null, size = 1, picked?: boolean) {
     if (pos && this.game.combat.safeGround) pos = null;
     if (!pos || !this.project(pos, this.scr)) { this.reticle.classList.remove('on'); return; }
     this.reticle.classList.add('on');
-    const sc = clamp(7 / this.scr.d, 0.4, 1.6) * size;
+    // Grapple hooks use the original round sight and anchor sizing.
+    this.reticle.classList.toggle('blade', picked !== undefined);
+    this.reticle.classList.toggle('picked', picked === true);
+    const sc = picked === undefined ? clamp(7 / this.scr.d, 0.4, 1.6) * size :
+      meleeScale(size, this.scr.d, this.game.camera.projectionMatrix.elements[5], this.w, this.game.renderer.height || this.h);
     this.reticle.style.transform = `translate(${this.scr.x.toFixed(1)}px,${this.scr.y.toFixed(1)}px) scale(${sc.toFixed(2)})`;
   }
 
