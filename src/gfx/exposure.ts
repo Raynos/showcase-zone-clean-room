@@ -1,23 +1,12 @@
 import * as THREE from 'three';
 
 /**
- * The eye. A light meter reads the scene before exposure and tone mapping, and an exposure
- * multiplier (`eye`) eases toward whatever would put the frame's mean on the key, inside bounds the
- * colour script sets per hour and place. Walking out of the sun into an alley or under a roof, the
- * picture opens up over most of a second; walking back out it stops down again.
- *
- * The meter is a 16 x 32 target of mean log2 luminance (16 taps a cell over the whole frame), drawn
- * and read back every 8th frame: one small draw and one asynchronous 2 kB read, no stall. The centre
- * of the frame counts double. Two numbers come out of it: the frame's log-average, and the
- * log-average of its brightest eighth, which keeps a sunlit wall from burning when the rest of the
- * frame is in shade.
- *
- * Traps this handles: a talk shot is not a scene (a pale coat in close-up would stop the picture
- * down), so `hold` narrows the eye to a small band; and a darker albedo barely shows under an
- * adapting eye, so `lock` pins the multiplier for judging materials.
+ * The first pass keeps the original 16 x 32 log-luminance grid and byte
+ * quantisation. Adapt on the GPU so no buffer copy has to wait behind a
+ * world draw. Each reading starts affecting the following frame.
  */
+// The integer reduction below also uses this grid shape and centre bounds.
 const W = 16, H = 32, EVERY = 8;
-/** log2 luminance range the 8-bit cells hold: 2^-10 (black) to 2^4 */
 const LOG_MIN = -10, LOG_SPAN = 14;
 
 export interface EyeBounds {
@@ -29,32 +18,113 @@ export interface EyeBounds {
   lo: number; hi: number;
 }
 
-export class ExposureMeter {
-  /** the multiplier on the colour script's exposure, eased */
-  eye = 1;
-  /** what the meter last saw, linear, before exposure: the frame's log-average and that of its brightest eighth (0: no read yet) */
-  seen = 0; seenTop = 0;
-  /** where the eye is heading */
-  target = 1;
-  enabled = true;
-  /** dev: pin the multiplier (null: adapt). Judge albedo and light with this set to 1. */
-  lock: number | null = null;
-  /** seconds to cover about two thirds of a change */
-  time = 0.7;
-  private rt = new THREE.WebGLRenderTarget(W, H, {
+
+const vertex = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+// Four RGBA8 texels hold the exact float bits of eye, mean, highlights,
+// and target. Also works on phones with only half-float colour attachments.
+const historyTexel = /* glsl */ `
+  uniform highp sampler2D tEye;
+  float history(int i) {
+    uvec4 b = uvec4(round(texelFetch(tEye, ivec2(i,0), 0) * 255.0));
+    return uintBitsToFloat(b.r | (b.g << 8) | (b.b << 16) | (b.a << 24));
+  }`;
+
+export const gradeVertex = /* glsl */ `
+  ${historyTexel}
+  varying vec2 vUv;
+  varying float uExposure;
+  uniform float uBase;
+  uniform bool uAdapt;
+  void main() {
+    vUv = position.xy * 0.5 + 0.5;
+    uExposure = uBase * (uAdapt ? history(0) : 1.0);
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }`;
+
+const resolve = /* glsl */ `
+  ${historyTexel}
+  uniform highp sampler2D tCells;
+  uniform bool fresh, initial;
+  uniform vec4 bounds;
+  uniform float base, hold, stepSize, pinned;
+
+  int cell(int i) {
+    return int(round(texelFetch(tCells, ivec2(i & 15, i >> 4), 0).r * 255.0));
+  }
+
+  // Find the brightest eighth by the two digits of each byte. All bins
+  // above the cutoff count in full. Only the boundary bin needs detail.
+  vec2 measure() {
+    ivec2 bins[16];
+    for (int i=0; i<16; i++) bins[i] = ivec2(0);
+    int sum = 0;
+    for (int i=0; i<512; i++) {
+      int n = cell(i);
+      int x = i & 15;
+      sum += n * ((x>=4 && x<12 && i>=128 && i<384) ? 2 : 1);
+      bins[n >> 4] += ivec2(1,n);
+    }
+    int left=64, top=0, edge=0;
+    for (int b=15; b>=0; b--) {
+      if (bins[b].x >= left) { edge=b; break; }
+      left -= bins[b].x;
+      top += bins[b].y;
+    }
+    int low[16];
+    for (int i=0; i<16; i++) low[i] = 0;
+    for (int i=0; i<512; i++) {
+      int n = cell(i);
+      if ((n >> 4) == edge) low[n & 15]++;
+    }
+    for (int b=15; b>=0; b--) {
+      int count = min(left,low[b]);
+      top += count*(edge*16+b);
+      left -= count;
+    }
+    return exp2(vec2(float(sum)/640.0, float(top)/64.0) * (${LOG_SPAN.toFixed(1)} / 255.0) + ${LOG_MIN.toFixed(1)});
+  }
+
+  void main() {
+    float eye = initial ? 1.0 : history(0);
+    vec2 light = initial ? vec2(0.0) : vec2(history(1),history(2));
+    if (fresh) light = measure();
+    float want = 1.0;
+    if (light.x>0.0) {
+      vec2 key = bounds.xy / (light * base);
+      // Talk shots narrow the bounds around the room's existing light.
+      vec2 limits = mix(bounds.zw,vec2(clamp(eye,.9,1.12)),hold);
+      want = clamp(min(key.x,key.y),limits.x,limits.y);
+    }
+    eye = pinned >= 0.0 ? pinned : mix(eye,want,min(1.0,stepSize*(want<eye?1.5:1.0)));
+    uint v = floatBitsToUint(vec4(eye,light,want)[int(gl_FragCoord.x)]);
+    gl_FragColor = vec4(uvec4(v,v>>8,v>>16,v>>24) & 255u) / 255.0;
+  }`;
+
+function bytes(width: number, height: number) {
+  return new THREE.WebGLRenderTarget(width,height,{
     type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false,
     minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false,
   });
-  private buf = new Uint8Array(W * H * 4);
-  private logs = new Float32Array(W * H);
+}
+
+export class ExposureMeter {
+  enabled = true;
+  /** Pin exposure for lighting comparisons. Scene measurement continues. */
+  lock: number | null = null;
+  time = .7;
+  private rt = bytes(W,H);
+  private prev = bytes(4,1);
+  private next = bytes(4,1);
   private frame = 0;
-  private busy = false;
+  get texture() { return this.prev.texture; }
+
   readonly material = new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: { tMap: { value: null } },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    vertexShader: vertex,
     fragmentShader: /* glsl */ `
       varying vec2 vUv; uniform sampler2D tMap;
       void main() {
@@ -69,51 +139,60 @@ export class ExposureMeter {
       }`,
   });
 
-  /**
-   * Call once a frame after the scene is drawn. `draw` runs a full-screen pass with the given
-   * material into the given target; `exposure` is the colour script's own, `hold` is 0..1 for a talk shot.
-   */
+  readonly adapt = new THREE.ShaderMaterial({
+    vertexShader: vertex, fragmentShader: resolve,
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: {
+      tEye:{value:null}, tCells:{value:this.rt.texture}, fresh:{value:false}, initial:{value:true},
+      bounds:{value:new THREE.Vector4()}, base:{value:1}, hold:{value:0}, stepSize:{value:0}, pinned:{value:-1},
+    },
+  });
+
   update(gl: THREE.WebGLRenderer, draw: (m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget) => void,
     scene: THREE.Texture, exposure: number, b: EyeBounds, hold: number, dt: number) {
-    if (!this.enabled) { this.eye = 1; return; }
-    if (this.frame++ % EVERY === 0 && !this.busy) {
+    if (!this.enabled) { this.frame = this.inspected = 0; return; }
+    if (this.frame % EVERY === 0) {
       this.material.uniforms.tMap.value = scene;
-      draw(this.material, this.rt);
-      this.busy = true;
-      gl.readRenderTargetPixelsAsync(this.rt, 0, 0, W, H, this.buf)
-        .then(() => { this.busy = false; this.read(); }, () => { this.busy = false; });
+      draw(this.material,this.rt);
     }
-    if (this.seen > 0) {
-      const base = Math.max(exposure, 1e-3);
-      let want = Math.min(b.key / (this.seen * base), b.top / (this.seenTop * base));
-      // a talk shot holds the exposure the scene had: a face, a pale coat or a dark wall behind it is not the scene
-      const lo = b.lo + (Math.min(Math.max(this.eye, 0.9), 1.12) - b.lo) * hold, hi = b.hi + (Math.min(Math.max(this.eye, 0.9), 1.12) - b.hi) * hold;
-      want = Math.min(hi, Math.max(lo, want));
-      this.target = want;
-    }
-    if (this.lock !== null) { this.eye = this.lock; return; }
-    // the eye closes faster than it opens
-    const rate = (this.target < this.eye ? 1.5 : 1) * (1.05 / Math.max(this.time, 0.05));
-    this.eye += (this.target - this.eye) * Math.min(1, dt * rate);
+    const u = this.adapt.uniforms;
+    u.tEye.value = this.frame ? this.prev.texture : null;
+    u.initial.value = this.frame === 0;
+    u.fresh.value = this.frame % EVERY === 1;
+    u.stepSize.value = 1.05 * dt / Math.max(this.time, .05);
+    u.pinned.value = this.lock ?? -1;
+    u.bounds.value.set(b.key,b.top,b.lo,b.hi);
+    u.base.value = Math.max(exposure,1e-3);
+    u.hold.value = hold;
+    draw(this.adapt,this.next);
+    const old = this.prev;
+    this.prev = this.next;
+    this.next = old;
+    this.frame++;
+    this.gl = gl;
   }
 
-  private read() {
-    const buf = this.buf, logs = this.logs;
-    let sum = 0, wsum = 0;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const l = (buf[(j * W + i) * 4] / 255) * LOG_SPAN + LOG_MIN;
-      logs[j * W + i] = l;
-      // the middle of the frame counts double
-      const w = i >= W / 4 && i < (W * 3) / 4 && j >= H / 4 && j < (H * 3) / 4 ? 2 : 1;
-      sum += l * w; wsum += w;
+  // Diagnostics are opt-in. Normal frames sample the texture in the
+  // fullscreen triangle's vertex shader, never on the main thread.
+  private gl?: THREE.WebGLRenderer;
+  private sample = new Uint8Array(16);
+  private values = new DataView(this.sample.buffer);
+  private inspected = 0;
+  private inspect(i: number) {
+    if (!this.gl || !this.frame) return i===1 || i===2 ? 0 : 1;
+    if (this.inspected !== this.frame) {
+      this.gl.readRenderTargetPixels(this.prev,0,0,4,1,this.sample);
+      this.inspected = this.frame;
     }
-    this.seen = Math.pow(2, sum / wsum);
-    logs.sort();
-    const n = (W * H) >> 3;
-    let top = 0;
-    for (let k = W * H - n; k < W * H; k++) top += logs[k];
-    this.seenTop = Math.pow(2, top / n);
+    return this.values.getFloat32(i*4, true);
   }
+  get eye() { return this.inspect(0); }
+  get seen() { return this.inspect(1); }
+  get seenTop() { return this.inspect(2); }
+  get target() { return this.inspect(3); }
 
-  dispose() { this.rt.dispose(); this.material.dispose(); }
+  dispose() {
+    this.rt.dispose(); this.prev.dispose(); this.next.dispose();
+    this.material.dispose(); this.adapt.dispose();
+  }
 }
