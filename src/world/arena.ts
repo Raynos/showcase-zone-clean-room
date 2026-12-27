@@ -712,7 +712,9 @@ export class Arena implements System {
     if (action === 'fist') this.endPlant();
     g.bossSub = this.relief.phaseLabel(m.phase);
     const title = { fist:'Left jack locked', pylon:'Right jack locked', bell:'Crew recalled', vent:'Props holding' }[action];
-    g.hud.banner(title.toUpperCase(), this.relief.instruction(m.phase), 'level');
+    // A level headline waits for calm and could tell the player to attack
+    // an empty hall. The boss bar already shows the next job this frame.
+    g.hud.log(title);
     g.sfx(action === 'bell' ? 'quest_done' : 'gate_open', {pos: action === 'bell' ? BELL : m.pos});
     g.haptic(55); g.cameraRig.shake(.28);
     const spot = action === 'bell' ? BELL : action === 'vent' ? VENT : m.pos;
@@ -1100,7 +1102,7 @@ export class Arena implements System {
     if (exposed && !this.coreOpen) {
       this.coreOpen = true; m.stT = -2.6; m.dmgTakenMul = 1.75;
       this.core(_v); fx.flash(_v, 0xffaf62, 32, 10, .5); g.sfx('sparks', { pos: m.pos });
-      if (!this.coreSeen) { this.coreSeen = true; g.hud.banner('OVERHEATED', 'Strike the core when the steam clears', 'level'); }
+      if (!this.coreSeen) { this.coreSeen = true; g.hud.log('Core overheated · +75% damage while the steam clears'); }
     } else if (!exposed && this.coreOpen) { this.coreOpen = false; if (m.alive && this.openT <= 0) m.dmgTakenMul = 1; }
     if (this.coreOpen && Math.random() < dt * 12) {
       this.core(_v);

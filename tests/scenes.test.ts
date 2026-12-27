@@ -415,7 +415,13 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   const use=(id:string)=>{
     const it=prompt(id);
     assert.equal(it.enabled(),true,id);
-    it.onUse();
+    const hud = g.hud, queued:string[] = [], log:string[] = [];
+    g.hud = new Proxy(hud, { get: (h,key) => key === 'banner' ? (title:string) => queued.push(title)
+      : key === 'log' ? (text:string) => log.push(text) : Reflect.get(h,key) });
+    try { it.onUse(); }
+    finally { g.hud = hud; }
+    assert.deepEqual(queued,[], 'the boss bar owns the next action, with no instruction queued for after the fight');
+    assert.equal(log.length,1,'the action is acknowledged once');
     assert.equal(it.enabled(),false,id+' used once');
   };
   assert.equal(a.stage,'fight');
