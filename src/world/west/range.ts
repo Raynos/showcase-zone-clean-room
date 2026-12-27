@@ -7,6 +7,7 @@ import type { Game } from '../../game';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import type { HitInfo, Hittable } from '../../systems/combat';
+import { rangeMeter } from './range-meter';
 import { BellDrill } from '../../systems/bell-drill';
 import { GuidedCourse } from './guided-course';
 import { PADS, PAL } from '../layout';
@@ -280,12 +281,22 @@ function dummyMesh(tier: number): THREE.Mesh {
     g.cyl(0.24, 0.24, 0.03, 14, { at: [0, 1.32, zf], rot: [Math.PI / 2, 0, 0], color: PAL.cream });
     g.cyl(0.16, 0.16, 0.035, 12, { at: [0, 1.32, zf + 0.004], rot: [Math.PI / 2, 0, 0], color: PAL.orange });
     g.cyl(0.07, 0.07, 0.04, 10, { at: [0, 1.32, zf + 0.008], rot: [Math.PI / 2, 0, 0], color: PAL.cyan, emit: 1.0 });
-    // arms: crossbar with a buckler and a wooden blade
-    g.box(1.7, 0.11, 0.11, { at: [0, 1.56, -0.05], color: 0x7a5a3c, layer: T.PLANKS });
-    g.cyl(0.3, 0.3, 0.07, 12, { at: [-0.84, 1.42, 0.12], rot: [Math.PI / 2, 0, 0], color: tier >= 2 ? PAL.slate : 0xc49052, layer: tier >= 2 ? T.METAL : T.PLANKS });
-    g.cyl(0.09, 0.09, 0.09, 8, { at: [-0.84, 1.42, 0.14], rot: [Math.PI / 2, 0, 0], color: PAL.orange, layer: T.METAL });
-    g.box(0.09, 0.9, 0.05, { at: [0.84, 1.86, 0.06], rot: [0.25, 0, -0.2], color: 0xd6a66a, layer: T.PLANKS });
-    g.box(0.26, 0.06, 0.08, { at: [0.82, 1.5, 0.0], color: 0x7a5a3c, layer: T.PLANKS });
+    if (tier === 3) {
+      // The instrument has low-hung counterweights instead of a high
+      // guard. The blade on a regular dummy would cut across BEST.
+      for (const side of [-1, 1]) {
+        g.box(.12, .57, .13, { at:[side*.58, 1.29, 0], rot:[0,0,side*.16], color:IRON, layer:T.METAL });
+        g.cyl(.137,.14,.16,8,{ at:[side*.61,1.04,0], color:BRASS, layer:T.BRASS });
+        g.cyl(.067,.067,.06,8,{ at:[side*.54,1.66,.25], rot:[Math.PI/2,0,0], color:BRASS, layer:T.BRASS });
+      }
+    } else {
+      // arms: crossbar with a buckler and a wooden blade
+      g.box(1.7, 0.11, 0.11, { at: [0, 1.56, -0.05], color: 0x7a5a3c, layer: T.PLANKS });
+      g.cyl(0.3, 0.3, 0.07, 12, { at: [-0.84, 1.42, 0.12], rot: [Math.PI / 2, 0, 0], color: tier >= 2 ? PAL.slate : 0xc49052, layer: tier >= 2 ? T.METAL : T.PLANKS });
+      g.cyl(0.09, 0.09, 0.09, 8, { at: [-0.84, 1.42, 0.14], rot: [Math.PI / 2, 0, 0], color: PAL.orange, layer: T.METAL });
+      g.box(0.09, 0.9, 0.05, { at: [0.84, 1.86, 0.06], rot: [0.25, 0, -0.2], color: 0xd6a66a, layer: T.PLANKS });
+      g.box(0.26, 0.06, 0.08, { at: [0.82, 1.5, 0.0], color: 0x7a5a3c, layer: T.PLANKS });
+    }
     // head: bucket helm with an eye slit
     if (tier === 0) { g.ico(0.25, 1, { at: [0, 1.98, 0], lump: 0.08, seed: 2, color: 0xd9c8a2, layer: T.CANVAS, uvScale: 1.6 }); g.box(0.07, 0.07, 0.03, { at: [-0.09, 2.02, 0.23], color: PAL.slateDeep }); g.box(0.07, 0.07, 0.03, { at: [0.09, 2.02, 0.23], color: PAL.slateDeep }); }
     else {
@@ -361,34 +372,8 @@ class Dummy implements Hittable {
 // ---------------------------------------------------------------------------------------------
 export function start(game: Game) {
   const k = kit(game);
-  // ---- damage meter ----
-  const hits: Array<{ t: number; d: number }> = [];
-  const meter = { dps: 0, last: 0, best: 0, total: 0, crits: 0, n: 0, dirty: true, idle: 0 };
-  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
-  const ctx = cv.getContext('2d')!;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  face.position.set(RING.x + 0.5, Y + 2.85, RING.z + 8.0 - 0.14); face.rotation.y = Math.PI;
-  game.scene.add(face);
-  const draw = () => {
-    ctx.fillStyle = '#0d1116'; ctx.fillRect(0, 0, 512, 256);
-    ctx.strokeStyle = '#1f2a33'; ctx.lineWidth = 2;
-    for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(i * 64, 0); ctx.lineTo(i * 64, 256); ctx.stroke(); }
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#3fe3ff'; ctx.font = '700 26px system-ui, sans-serif'; ctx.fillText('DPS  ·  5 SEC', 24, 44);
-    ctx.fillStyle = meter.dps > 0 ? '#ffb347' : '#5b6470'; ctx.font = '800 120px system-ui, sans-serif'; ctx.fillText(String(Math.round(meter.dps)), 20, 160);
-    ctx.font = '700 28px system-ui, sans-serif';
-    ctx.fillStyle = '#f3e3c8'; ctx.fillText(`LAST ${meter.last}`, 24, 212); ctx.fillText(`BEST ${meter.best}`, 190, 212);
-    ctx.fillStyle = '#ff8a4a'; ctx.fillText(`CRIT ${meter.n ? Math.round((meter.crits / meter.n) * 100) : 0}%`, 360, 212);
-    ctx.fillStyle = '#8a939e'; ctx.font = '600 20px system-ui, sans-serif'; ctx.fillText(`TOTAL ${meter.total}   HITS ${meter.n}`, 24, 242);
-    tex.needsUpdate = true;
-  };
-  draw();
-  const onDmg = (n: number, crit: boolean) => {
-    hits.push({ t: game.time, d: n });
-    meter.last = n; meter.best = Math.max(meter.best, n); meter.total += n; meter.n++; if (crit) meter.crits++;
-    meter.idle = 0; meter.dirty = true;
-  };
+  const meter = rangeMeter(game, RING.x + .5, Y + 2.85, RING.z + 8 - .14);
+  const onDmg = meter.record;
 
   // ---- dummies ----
   // One pivot and one shared-material draw up close. The flared lip
@@ -532,21 +517,18 @@ export function start(game: Game) {
         pointer.position.y = target.pos.y + 2.75 + .09 * Math.sin(game.time * 5);
         pointer.quaternion.copy(game.camera.quaternion);
       }
-      // damage meter: rolling five second window
-      const now = game.time;
-      while (hits.length && now - hits[0].t > 5) { hits.shift(); meter.dirty = true; }
-      meter.idle += dt;
-      if (meter.dirty && (meter.idle > 0.05)) {
-        let sum = 0; for (const h of hits) sum += h.d;
-        const dps = sum / 5;
-        if (Math.round(dps) !== Math.round(meter.dps) || meter.idle < 0.3) { meter.dps = dps; draw(); }
-        meter.dirty = hits.length > 0;
-      }
+      meter.update(dt);
     },
   });
   game.plateFns.push(() => {
     if (!near(game, RING.x, RING.z, 26)) return;
-    dummies.forEach((d, i) => { if (d.alive) game.hud.plate('dummy' + i, d.center(_v).setY(d.pos.y + 2.55), { name: d.name, level: d.level, hp: d.tier === 3 ? undefined : d.hp < d.maxHp ? d.hpFrac : undefined, cls: d.cls, title: d.tier === 3 ? 'Practice · reads damage' : undefined }); });
+    dummies.forEach((d, i) => {
+      if (!d.alive || (d.practice && meter.behind(d.pos))) return;
+      game.hud.plate('dummy' + i, d.center(_v).setY(d.pos.y + 2.55), {
+        name: d.name, level: d.level, hp: d.hp < d.maxHp ? d.hpFrac : undefined,
+        cls: d.cls, title: d.practice ? 'Practice · reads damage' : undefined,
+      });
+    });
   });
 
   // secrets
