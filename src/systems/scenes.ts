@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { chaseHeading } from './courier';
 import { arrivalPitch } from '../world/layout';
 import type { CineShot } from '../core/camera';
 import { lerp, smooth } from '../core/util';
@@ -159,7 +160,9 @@ class Director {
     if (!c) return;
     this.current = undefined; this.stillTime = undefined;
     const g = this.game, ownsLens = g.cameraRig.cine === c.camera;
-    if (ownsLens) g.cameraRig.endCine();
+    const heading = ownsLens && c.mode === 'story' && c.id === 'theft' && c.returning
+      && !g.travelling && !g.player.dead ? chaseHeading(g) : undefined;
+    if (ownsLens) g.cameraRig.endCine(heading !== undefined);
     c.overlay.dispose();
     c.stage.dispose();
     if (c.mode === 'story') {
@@ -169,7 +172,10 @@ class Director {
     if (c.mode === 'arena') return;
     if (!g.travelling && !g.player.dead && g.interior === c.interior && !g.cameraRig.cine) {
       g.player.controllable = true;
-      if (ownsLens) g.cameraRig.snap(c.yaw, c.pitch);
+      if (heading !== undefined) {
+        g.player.yaw = heading;
+        g.cameraRig.snap(heading - Math.PI, g.cameraRig.fp ? .07 : .21);
+      } else if (ownsLens) g.cameraRig.snap(c.yaw, c.pitch);
       c.ready?.();
     }
   }
@@ -274,6 +280,11 @@ class Director {
         // Otherwise ending a cut hundreds of metres away flies through town.
         c.returning = true;
         c.stage.leaveFrame();
+        // Cut straight to the live carrier. Even one frame of the old
+        // dialogue orbit points back toward the opposite gate.
+        if (c.id === 'theft' && c.mode === 'story' && chaseHeading(g) !== undefined) {
+          this.finish(); return;
+        }
         if (c.id === 'arrival' && c.mode === 'story') {
           // Use the current orientation even if the player turned the
           // phone and skipped before reaching the final camera move.

@@ -1,3 +1,4 @@
+import { inCourierShot } from './courier';
 import { cullBakedPose } from '../gfx/baked-cull';
 import { hasModel } from '../gfx/models';
 import * as THREE from 'three';
@@ -614,7 +615,9 @@ export class Adventurers implements System {
     if (inside || this.hidden) { for (const a of this.list) this.show(a, -1); return; }
     // ---- who gets a body: the nearest few
     if (this.buildQ.length && hasModel('adv')) { const a = this.buildQ.shift()!; if (!a.rig) this.build(a); }
-    const order = this.list.filter((a) => a.dist < SHOW && !this.hiddenByPlace(a)).sort((p, q) => p.dist - q.dist);
+    const theft = g.hooks.storyScene?.() === 'theft';
+    const order = this.list.filter((a) => a.dist < SHOW && !this.hiddenByPlace(a) &&
+      !(theft && inCourierShot(a.x, a.z))).sort((p, q) => p.dist - q.dist);
     let models = 0, full = 0;
     const want = new Map<Adv, -1 | 0 | 2>();
     for (const a of order) {

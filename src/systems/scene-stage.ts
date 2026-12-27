@@ -9,6 +9,7 @@ import { T } from '../gfx/textures';
 import { speech } from '../ui/speech';
 import { ARENA, PAL, TOWN, VAULT } from '../world/layout';
 import { pixelText } from '../world/props';
+import { PICKUP, RUN_OUT } from './courier';
 import { missingCase } from '../world/shift-fixtures';
 import { NORTH_FACE } from '../world/northface';
 import { inboundFreight } from '../world/inbound';
@@ -172,7 +173,7 @@ export class Stage {
   // The stamp tilts the same way on both journeys. The forks slide into the
   // case skids, lift, retract, then do exactly the reverse on the last night.
   private delivery(home: boolean) {
-    const anchor = new V(-13.5, .065, 2.2);
+    const anchor = home ? new V(-13.5, .065, 2.2) : new V(PICKUP.x, .065, PICKUP.z);
     const mite = this.machine('mite', anchor, 1, home ? -Math.PI / 2 : Math.PI / 2);
     const feet = this.mark('carrier', mite.root.position);
     const load = missingCase();
@@ -203,7 +204,7 @@ export class Stage {
       const up = home ? 1 - smooth(4.83, 5.62, t) : smooth(2.46, 3.42, t);
       const inwards = home ? 1 - smooth(4.25, 4.95, t) : smooth(3.18, 3.84, t);
       const approach = home ? 1 - smooth(5.85, 7.34, t) : smooth(.22, 2.42, t);
-      const run = home ? 5.48 * (1 - smooth(-.4, 4.43, t)) : 5.27 * smooth(3.68, 8, t);
+      const run = home ? 5.48 * (1 - smooth(-.4, 4.43, t)) : RUN_OUT * smooth(3.68, 8, t);
       const reach = (home ? .03 : 1.32) * (1 - approach);
       const x = anchor.x + run - dir * (.77 + reach);
       const speed = dt > 0 ? Math.min(3, Math.abs(feet.x - x) / dt) : 0;

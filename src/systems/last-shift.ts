@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAIN_QUESTS, QUEST_BY_ID } from '../data/quests';
 import { HOB } from '../data/rescue';
 import { CONTACT_TIME, STATIONS, type Station } from '../data/shift';
+import { CHASE_START, courierLane } from './courier';
 import { DockTransfer } from './dock-transfer';
 import type { RobotRig } from '../entities/robots/types';
 import type { Game } from '../game';
@@ -26,7 +27,7 @@ export class LastShift {
   private dock: DockTransfer;
   private propsReady = 0;
   private leaving = 0;
-  private x = -9;
+  private x = CHASE_START;
 
   constructor(private game: Game) {
     const st = game.state;
@@ -140,7 +141,7 @@ export class LastShift {
 
   private miteTarget(): Target {
     const x = Math.min(END.x, Math.max(this.x + 3, this.game.player.pos.x + 5));
-    return { x, z: x < 0 ? 2.2 : END.z, label: 'Crate 412' };
+    return { x, z: courierLane(x), label: 'Crate 412' };
   }
 
   private plates() {
@@ -199,10 +200,10 @@ export class LastShift {
     this.x += speed * dt;
     if (this.leaving > 0 && run) this.leaving = Math.max(0, this.leaving - dt);
     const x = returned ? HOME.x + .8 : this.x;
-    const z = returned ? HOME.z : END.z + 1.2 * Math.min(1, Math.max(0, -x / 9));
+    const z = returned ? HOME.z : courierLane(x);
     const y = g.terrain.h(x, z) + (x < 4 ? .065 : .015);
     rig.root.position.set(x, y, z);
-    rig.root.rotation.y = returned ? -Math.PI / 2 : Math.PI / 2;
+    rig.root.rotation.y = returned ? -Math.PI / 2 : Math.atan2(1, courierLane(x + .5) - courierLane(x - .5));
     rig.update(dt, { time: returned ? 0 : this.elapsed, speed, action: speed ? 'move' : 'idle', t: 0, aimPitch: 0, aimYaw: 0, charge: 0, damage: 0 });
     if (returned) cargo.position.set(HOME.x, .065, HOME.z);
     else cargo.position.set(x, y + .74 + .018 * Math.sin(this.elapsed * 14), z);
