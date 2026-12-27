@@ -142,7 +142,7 @@ export class CameraRig {
   private moveOff = 0;
   private held = false;
   private turnLeft = 0;
-  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number; acquire?: () => THREE.Vector3 | null } | null = null;
+  private recovery: { yaw:number; turn:number; pitch:number; tilt:number; t:number; duration:number; route?: boolean; acquire?: () => THREE.Vector3 | null } | null = null;
   /** yaw the move stick is read against */
   get moveYaw() { return this.yaw + this.moveOff; }
   /** true while coming round to a target from far off-screen */
@@ -280,6 +280,14 @@ export class CameraRig {
     this.frameTurn = this.coverFov = 0;
     this.coverBlend = this.coverHold = this.crampT = this.crampHold = this.crampRest = this.crampDist = this.clutT = 0;
   }
+  /** An explicit Route press is an intent to look down one walkable leg.
+   * The marker may move on, but the chosen turn has a fixed endpoint. */
+  faceRoute(origin: THREE.Vector3, target: THREE.Vector3, still: boolean) {
+    if (this.cine) return;
+    this.recenter(origin, this.yaw + Math.PI, target, still);
+    if (this.recovery) this.recovery.route = true;
+  }
+
   /** A deliberate, one-shot look. When exploring, try the hero's heading
    * first, then nearby headings that have both a clear view and room for
    * the camera. In a duel the selected robot gives the bearing instead. */
@@ -352,8 +360,15 @@ export class CameraRig {
 
   /** Where the move stick points this frame (x right, y forward). Call before anything reads `forward`. */
   setStick(x: number, y: number) {
-    this.held = Math.hypot(x,y) >= .1;
-    if (!this.held) this.moveOff = 0;
+    const held = Math.hypot(x,y) >= .1;
+    if (!held) this.moveOff = 0;
+    else if (!this.held && this.recovery?.route) {
+      // Already moving when Route was pressed? Keep that heading until
+      // release. A fresh push during the turn starts down the chosen road
+      // instead of latching the old direction for the entire run.
+      this.moveOff = this.recovery.yaw + this.recovery.turn - this.yaw;
+    }
+    this.held = held;
   }
 
   /**

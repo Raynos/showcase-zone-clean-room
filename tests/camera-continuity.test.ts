@@ -305,3 +305,28 @@ test('a giant still gets room for its head and reach within half a second', () =
     }
   }
 });
+
+test('Route aligns a fresh push with the next leg even before the lens has settled', () => {
+  for (const hz of [30,60,120]) for (const reduced of [false,true]) {
+    const r=rig(), dt=1/hz;
+    r.snap(Math.PI/2);
+    r.setStick(0,0);
+    r.faceRoute(focus,new Vector3(10,1,0),reduced);
+    if (!reduced) for(let i=0;i<4;i++) r.update(dt,focus,still);
+    r.setStick(0,1);
+    const heading=new Vector3();
+    for(let i=0;i<hz;i++) {
+      assert.ok(r.forward(heading).x>.999,'a new press stays east');
+      r.update(dt,focus,still);
+    }
+    r.faceRoute(focus,new Vector3(-10,1,0),reduced);
+    for(let i=0;i<hz;i++) {
+      r.update(dt,focus,still);
+      assert.ok(r.forward(heading).x>.999,'an existing walk holds its bearing');
+    }
+    assert.ok(r.viewForward(heading).x<-.999,'lens now looks west');
+    r.setStick(0,0);
+    r.setStick(0,1);
+    assert.ok(r.forward(heading).x<-.999,'release and push adopts west');
+  }
+});
