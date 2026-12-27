@@ -54,6 +54,9 @@ const GIVE_UP = 30, ANGRY = 8, LOST = 9, LEASH_HURT = 1.6, LEASH_ADD = 12, GUARD
 const WALK_NORMAL = Math.cos(34 * Math.PI / 180), _face = new THREE.Vector3();
 const _eye = new THREE.Vector3(), _sight = new THREE.Vector3(), _steer = new THREE.Vector3();
 const POST_SLOPE = .085;
+// 22.5° increments. Positive offsets continue the previous turn.
+const HOME_FAN = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
+const HOME_DETOUR = [0, 1, 2, 3, 4, 5, 6, 7, -1, -2, -3, -4, -5];
 
 /** A camp can straddle the cut edge of the map. Walk downhill to the
  * apron below a bad roll. A small fan finds an exit from a flat ledge.
@@ -118,6 +121,8 @@ export class Mob implements Hittable {
   phase = 1; invuln = false; noLoot: boolean; xpMul: number;
   private avoidT = 0; private avoid = 0;
   private homeTurn = 0; private homeTurnT = 0;
+  private homeGap = Infinity; private homeProgress = 0;
+  private homeBearing: number | null = null;
   /** seconds the player has been out of the area (outdoors); seconds since the player last hurt this robot */
   private farT = 0; hurtT = 99;
   /** true after a real reset while health comes back (the "Mending" mark) */
@@ -380,20 +385,37 @@ export class Mob implements Hittable {
   /** A straight line back to a post can enter the bank that runs beside
    * the road. Probe a short fan for a walkable tangent before committing
    * to a turn. Only returning ground units need this, five times a second.
-   * Keep steering to the same side around a post that blocks both paths. */
+   * Near the post, a blocked patrol can keep reversing along the same wall.
+   * Once progress stalls, try the whole near side before switching sides. */
   private returnBearing(yaw:number, gap:number, dt:number) {
-    if ((this.homeTurnT-=dt)>0) return yaw+this.homeTurn;
-    this.homeTurnT=.2;
+    if (this.homeTurnT>dt) {
+      this.homeTurnT-=dt;
+      return this.homeBearing !== null && !this.aggro ? this.homeBearing : yaw+this.homeTurn;
+    }
     const g=this.mobs.game, t=g.terrain, p=this.pos;
     const step=Math.min(gap,Math.max(2.4,this.radius+1.6));
     const side=this.homeTurn<0 ? -1 : 1;
+    let stalled=false;
+    if (this.camp && !this.aggro && gap<this.leash*.5) {
+      if (!this.homeTurnT || gap<this.homeGap-.2) {
+        this.homeGap=gap;
+        this.homeProgress=this.stT;
+      }
+      // Start a detour only within three probe lengths of the post.
+      // Keep the best distance while rounding the obstacle.
+      stalled=this.homeGap<3*step && this.stT-this.homeProgress>.5;
+    } else this.homeGap=Infinity;
+    this.homeTurnT=.2;
+    this.homeBearing=null;
     _v.set(p.x,p.y+clamp(this.height*.6,.45,.8),p.z);
-    for(let i=0;i<=10;i++) {
-      const turn=(i%2 ? side : -side)*Math.ceil(i/2)*Math.PI/8;
+    for(const offset of stalled ? HOME_DETOUR : HOME_FAN) {
+      const turn=side*offset*Math.PI/8;
       const a=yaw+turn, x=Math.sin(a), z=Math.cos(a);
       let y=p.y, clear=true;
-      for (let j=1;j<=3;j++) {
-        const px=p.x+x*step*j/3,pz=p.z+z*step*j/3;
+      // A steep lip underfoot can stop stepGround before the first sample.
+      for (let j=stalled ? 0 : 1;j<=3;j++) {
+        const d=j ? step*j/3 : .1;
+        const px=p.x+x*d,pz=p.z+z*d;
         const h=t.h(px,pz);
         if(h>y+.001 && t.normal(px,pz,_face).y<WALK_NORMAL) { clear=false; break; }
         y=h;
@@ -402,6 +424,8 @@ export class Mob implements Hittable {
       _d.set(x*step,y-p.y,z*step);
       const len=_d.length();
       if(g.physics.raycast(_v,_d.divideScalar(len),len,RAY_WORLD)) continue;
+      // Hold the tested tangent. Rotating it with the home vector cuts corners.
+      if(stalled) this.homeBearing=a;
       this.homeTurn=turn;
       return a;
     }
