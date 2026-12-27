@@ -41,7 +41,11 @@ function firstUpload(texture: THREE.Texture, bitmap: ImageBitmap, original: HTML
   texture.addEventListener('dispose', release);
 }
 
-async function loadDetail(images: THREE.ImageLoader, url: string, flipY: boolean, fast: boolean) {
+// Keep just the compressed response while the room is still closed. The
+// original element remains usable on slower decodes, re-entry and restore.
+const doorPaint = new WeakMap<HTMLImageElement, Blob>();
+
+async function loadDetail(images: THREE.ImageLoader, url: string, flipY: boolean, fast: boolean, door: boolean) {
   const plain = async () => ({ original: await images.loadAsync(url), bitmap: null });
   if (!fast || !bitmapPaintAvailable() || images.path) return plain();
 
@@ -53,6 +57,10 @@ async function loadDetail(images: THREE.ImageLoader, url: string, flipY: boolean
   try {
     const original = await images.loadAsync(local).catch(() => null);
     if (!original) return plain();
+    if (door) {
+      doorPaint.set(original,data);
+      return { original, bitmap:null };
+    }
     // Decode the response itself. Passing the loaded element to
     // createImageBitmap still decodes the WebP on the main thread.
     let bitmap: ImageBitmap | null = null;
@@ -65,7 +73,7 @@ async function loadDetail(images: THREE.ImageLoader, url: string, flipY: boolean
   } finally { URL.revokeObjectURL(local); }
 }
 
-function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: string) {
+function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: string, door = false) {
   const preview = texture.image;
   let retired = false;
   const stop = () => { retired = true; };
@@ -74,7 +82,7 @@ function detailJob(texture: THREE.Texture, images: THREE.ImageLoader, url: strin
     const flipY = texture.flipY;
     try {
       if (retired || texture.image !== preview) return;
-      const { original, bitmap } = await loadDetail(images, url, flipY, !texture.premultiplyAlpha);
+      const { original, bitmap } = await loadDetail(images, url, flipY, !texture.premultiplyAlpha, door);
       if (retired || texture.image !== preview) { bitmap?.close(); return; }
       if (bitmap && !flipY && !texture.flipY && !texture.premultiplyAlpha && bitmap.width * bitmap.height >= 2048 * 2048) {
         const current = () => !retired && texture.image === preview;
@@ -129,12 +137,28 @@ export class PaintLoader extends THREE.Loader<THREE.Texture<Paint>> {
 }
 
 /** Models requested after the first frame skip the preview. */
-export async function loadModelPaint(url: string, late: boolean): Promise<THREE.Texture> {
+export async function loadModelPaint(url: string, late: boolean, door = false): Promise<THREE.Texture> {
   if (!late && !started) return new PaintLoader().loadAsync(url);
   const texture = new THREE.Texture();
   texture.flipY = false;
-  await detailJob(texture, new THREE.ImageLoader(), url)();
+  await detailJob(texture, new THREE.ImageLoader(), url, door)();
   return texture;
+}
+
+/** Take no time out of the transition. If a frame is late, let the normal
+ * upload win and discard any partial copy. Never fetch the asset again. */
+export async function openDoorPaint(map: THREE.Texture, renderer: THREE.WebGLRenderer, pending: () => boolean) {
+  const image = map.image as HTMLImageElement, data = doorPaint.get(image);
+  if (!data || !pending()) return;
+  doorPaint.delete(image);
+  let bitmap: ImageBitmap | undefined;
+  try {
+    if (renderer.properties.has(map) || document.hidden) return;
+    bitmap = await createImageBitmap(data, { colorSpaceConversion:'none', premultiplyAlpha:'none', imageOrientation:'none' });
+    const current = () => pending() && map.image === image;
+    if (current() && await stagePaint(map,bitmap,image,current,renderer)) bitmap = undefined;
+  } catch { /* The loaded element is still available. */ }
+  finally { bitmap?.close(); }
 }
 
 /** Three simultaneous decodes leave bandwidth and frame time for play and interior travel. */

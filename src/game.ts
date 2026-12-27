@@ -18,7 +18,7 @@ import { FloorMirror } from './gfx/mirror';
 import { QUALITY, Renderer } from './gfx/renderer';
 import { buildNoiseTexture, surfaceTargets, loadStagedArrays } from './gfx/textures';
 import { prepareShaders } from './gfx/preflight';
-import { BOOT_MODELS, LATE_MODELS, loadModels, hasModel } from './gfx/models';
+import { BOOT_MODELS, LATE_MODELS, loadModels, hasModel, prepareDoorModel } from './gfx/models';
 import { Combat } from './systems/combat';
 import { GateRecovery } from './systems/gate-recovery';
 import { Engagement } from './systems/engage';
@@ -838,6 +838,7 @@ export class Game {
     const pl = this.player;
     pl.controllable = false; this.combat.cancel(); this.fadeHold = true;
     this.sfx(o.sound ?? 'portal_enter');
+    if (boss) prepareDoorModel(boss, this.renderer.gl, () => this.travelling && this.interior !== o.interior);
     await wait(480);
     this.mobs.clear(); this.combat.clearShots(); this.combat.target = null;
     pl.setMode(null);

@@ -9,11 +9,15 @@ export function trackModelPaint(texture: THREE.Texture, renderer: THREE.WebGLRen
 // Rook's 2048 x 2560 atlas crosses the browser's transfer buffer in one
 // call. Copy horizontal bands into a private texture while the current
 // preview stays live, then bind the completed source to the shared map.
-export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, original: HTMLImageElement, current: () => boolean) {
+export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, original: HTMLImageElement, current: () => boolean, firstUse?: THREE.WebGLRenderer) {
   const { width, height } = bitmap;
-  const renderer = renderers.get(map);
-  if (!renderer || !renderer.properties.has(map) || document.hidden ||
-      map.mapping !== THREE.UVMapping || map.format !== THREE.RGBAFormat || map.type !== THREE.UnsignedByteType ||
+  const renderer = firstUse ?? renderers.get(map);
+  // Entry can also stage a never-drawn boss during the door fade. Stop
+  // immediately if a live draw gets there first.
+  if (!renderer || document.hidden) return false;
+  const resident = renderer.properties.has(map);
+  if (firstUse ? resident : !resident) return false;
+  if (map.mapping !== THREE.UVMapping || map.format !== THREE.RGBAFormat || map.type !== THREE.UnsignedByteType ||
       map.flipY || map.premultiplyAlpha || !map.generateMipmaps || !map.mipmapsAutoUpdate ||
       Math.max(width, height) > renderer.capabilities.maxTextureSize) return false;
 
@@ -32,7 +36,7 @@ export async function stagePaint(map: THREE.Texture, bitmap: ImageBitmap, origin
       // Background tabs can suspend animation frames indefinitely. Fall
       // back to the regular expiring bitmap if the view stops drawing.
       if (y && !await nextFrame()) return false;
-      if (!current() || map.flipY || map.premultiplyAlpha || renderer.getContext().isContextLost()) return false;
+      if (!current() || firstUse?.properties.has(map) || map.flipY || map.premultiplyAlpha || renderer.getContext().isContextLost()) return false;
       rect.min.set(0, y);
       rect.max.set(width, Math.min(height, y + 512));
       renderer.copyTextureToTexture(src, dst, rect, offset.set(0, y));

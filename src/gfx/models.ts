@@ -1,4 +1,4 @@
-import { loadModelPaint, PaintLoader } from './paint-stream';
+import { loadModelPaint, openDoorPaint, PaintLoader } from './paint-stream';
 import { wallParts } from './wall-cull';
 import { cullSentry } from './sentry-cull';
 /**
@@ -321,9 +321,10 @@ async function loadOne(name: string, maxAniso: number): Promise<Asset> {
   // the loading screen counts these: the mesh reports bytes as they stream, the texture when it lands
   const url = modelUrl(`${ROOT}models/${name}.glb`);
   const tg = loadstats.begin(url, 'models', `${name} model`), tt = loadstats.begin(`${ROOT}models/${name}.webp`, 'models', `${name} paint`);
+  const late = LATE_MODELS.includes(name as ModelName), door = name === 'titan' || name === 'warden';
   const [gltf, texture] = await Promise.all([
     loadGeometry(url, (e) => tg.progress(e.loaded, e.total)).then((r) => { tg.end(); return r; }, (e) => { tg.end(false); throw e; }),
-    loadModelPaint(`${ROOT}models/${name}.webp`, LATE_MODELS.includes(name as ModelName)).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
+    loadModelPaint(`${ROOT}models/${name}.webp`, late, door).then((r) => { tt.end(); return r; }, (e) => { tt.end(false); throw e; }),
   ]);
   texture.flipY = false;
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -368,6 +369,11 @@ export async function loadModels(names: readonly string[] = MODEL_NAMES, maxAnis
 }
 const inflight = new Map<string, Promise<void>>();
 export function hasModel(name: string): boolean { return assets.has(name); }
+
+export function prepareDoorModel(name: 'titan' | 'warden', renderer: THREE.WebGLRenderer, pending: () => boolean) {
+  const map = assets.get(name)?.texture;
+  if (map) void openDoorPaint(map,renderer,pending);
+}
 
 export interface ModelInstance {
   /** add this to the scene graph; origin and axes are the model's own (feet at 0, facing +Z) */
