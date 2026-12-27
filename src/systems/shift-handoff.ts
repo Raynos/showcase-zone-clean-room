@@ -1,6 +1,6 @@
 import { OUTPOSTS } from '../data/outposts';
 import { CAMPS } from '../data/enemies';
-import { MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
+import { CONTRACTS, MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
 import type { Game } from '../game';
 import type { NpcSpot } from '../world/town';
 import type { Destination } from './navigation';
@@ -18,11 +18,50 @@ export interface Handoff {
   route?: { label: string; detail: string; to: Destination | string };
 }
 
+/** The board and the person sending Rook to it must point to the same
+ * receipt. Never offer the next tier before the previous one was claimed. */
+export function pendingContract(g: Game) {
+  let best: { id: string; name: string; xp: number; tab: string } | undefined;
+  for (const c of CONTRACTS) {
+    const pay = g.quests.contract(c);
+    if (!pay.claimable || (best && pay.xp <= best.xp)) continue;
+    best = { id: c.id, name: c.name.replace(/^WANTED: /, ''), xp: pay.xp,
+      tab: c.tiers.length === 1 ? 'wanted' : 'hunts' };
+  }
+  return best;
+}
+
+/** Use the front of the real counter. A lead is directions only. It never
+ * collects a reward, changes tracking, or skips a visit to the board. */
+export function readyPay(g: Game, npc?: string) {
+  const id = MAIN_QUESTS.find(key => g.quests.status(key) !== 'done');
+  if (!id || g.quests.status(id) !== 'low' || g.interior) return;
+  const post = OUTPOSTS.find(o => o.giver === npc);
+  if (npc && !post && npc !== QUEST_BY_ID[id].giver) return;
+  const counter = (key: string, label: string) => {
+    const it = g.interact.list.find(i => i.id === key);
+    if (it) return { x: it.pos.x, z: it.pos.z, label };
+  };
+  if (!post) {
+    const pay = pendingContract(g);
+    const to = pay && counter('contract_board', 'Contract Board');
+    if (pay && to) return { name: pay.name, to, xp: g.state.rewardXp(pay.xp), key: pay.id };
+  }
+  const boards = (g as Game & { field?: { boards: JobBoards } }).field?.boards;
+  if (!boards || npc && !post) return;
+  for (const stop of post ? [post] : OUTPOSTS) {
+    const pay = boards.jobs(stop.band).find(j => !j.paid && j.prog >= j.n);
+    if (!pay) continue;
+    const to = counter('board_' + stop.id, stop.name + ' board');
+    if (to) return { name: pay.text, to, xp: g.state.rewardXp(pay.xp), key: pay.key };
+  }
+}
+
 /** Keyed by the next story job. Keep the answer in one dialogue beat, and
  * resolve the suggested work from its current level and prerequisites. */
 const waiting: Record<string, { line: string; jobs: string[]; band: number }> = {
   q_gatecrasher: {
-    line: 'Tally sent you? Good. Let’s get you ready for that south gate.',
+    line: 'Seals intact? Then why haul the timber south? Let’s get you through that gate.',
     jobs: ['q_salvage', 'q_range', 'b1_holes'], band: 1,
   },
   q_bigpallet: {
@@ -76,11 +115,27 @@ export function rivetTally(g: Game) {
   return { count, target };
 }
 
+export function speakerPin(g: Game, id: string) {
+  if (g.interior) return;
+  const n = g.town?.npcs?.find((p: NpcSpot) => p.id === id);
+  if (n) return { x: n.x, z: n.z, label: g.npcName(id) };
+}
+
 function mark(g: Game, line: string, id: string, detail: string): Handoff | undefined {
-  const n = g.town.npcs.find((p: NpcSpot) => p.id === id);
-  if (!n) return;
-  const label = g.npcName(id);
-  return { line, route: { label: 'Mark ' + label, detail, to: { x: n.x, z: n.z, label } } };
+  const to = speakerPin(g, id);
+  if (to) return { line, route: { label: 'Mark ' + to.label, detail, to } };
+}
+
+/** Offer the same work in the log and in person. Once the docks
+ * open, keep the recommendations on the new side of the gate. */
+export function districtJobs(g: Game, id: string) {
+  const lead = waiting[id];
+  if (!lead) return;
+  const docks = id === 'q_bigpallet' && g.state.d.level >= QUEST_BY_ID.b2_freight.level;
+  return {
+    post: OUTPOSTS[(docks ? 2 : lead.band) - 1],
+    jobs: (docks ? ['q_docks', 'b2_freight'] : lead.jobs).map(key => QUEST_BY_ID[key]),
+  };
 }
 
 export function storyHandoff(g: Game, npc: string): Handoff | undefined {
@@ -124,13 +179,8 @@ export function storyHandoff(g: Game, npc: string): Handoff | undefined {
 }
 
 function districtWork(g: Game, npc: string, id: string, line: string): Handoff {
-  const lead = waiting[id], next = QUEST_BY_ID[id], qs = g.quests;
-
-  // Once the dock jobs open, an unfinished low-level scan back at
-  // Tallyline should not divert Rook from the road Odell just described.
-  const docks = id === 'q_bigpallet' && g.state.d.level >= QUEST_BY_ID.b2_freight.level;
-  const jobs = (docks ? ['q_docks', 'b2_freight'] : lead.jobs).map(key => QUEST_BY_ID[key]);
-  const post = OUTPOSTS[(docks ? 2 : lead.band) - 1];
+  const next = QUEST_BY_ID[id], qs = g.quests;
+  const { jobs, post } = districtJobs(g, id)!;
   const boards = (g as Game & { field?: { boards: JobBoards } }).field?.boards;
   const board = g.interact.list.find(i => i.id === 'board_' + post.id);
   const boardTarget = board && { x: board.pos.x, z: board.pos.z, label: post.name + ' board' };

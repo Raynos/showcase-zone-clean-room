@@ -2,12 +2,12 @@ import { inputCode } from '../../core/input';
 import { MAIN_QUESTS, NPC_NAMES, QUEST_BY_ID, type QuestDef } from '../../data/quests';
 import { icon } from '../icons';
 import { pin } from '../../systems/navigation';
-import { RIVET_CAMP_LEVEL, rivetTally, storyHandoff, type Handoff } from '../../systems/shift-handoff';
+import { RIVET_CAMP_LEVEL, readyPay, rivetTally, storyHandoff, type Handoff } from '../../systems/shift-handoff';
 import { canTest, LOAD_TEST, loadTestXp, workshops } from '../../systems/load-test';
 import { workshop } from './load-test';
 import { speech } from '../speech';
 import { calm as still, type PanelSpec } from './common';
-import { jobHint, rewardsHtml } from './quests';
+import { jobHint, rewardsHtml, unlockGap } from './quests';
 
 const GREET: Record<string, string[]> = {
   quest1: ['Mind the east gate. Everything past it bites, charges or welds.', 'Brasswick runs on scrap and stubbornness. You are supplying both.', 'Still in one piece? Then there is still work.'],
@@ -117,21 +117,36 @@ export const talkPanel: PanelSpec = {
         const { route, local } = handoff ?? {};
         const directions = route ? choice(route.label, 'route', route.to === 'q_row' ? 'q_row' : '', 'svc', icon('map', 16), route.detail) : '';
         const leadWithRoad = local?.id === 'q_row' && (qs.status(local.id) === 'ready' || g.state.d.level >= RIVET_CAMP_LEVEL - 1);
+        const pay = readyPay(g, npc);
+        const markPay = pay ? choice('Mark ' + pay.to.label, 'mark-pay', pay.key, 'ready', icon('map', 16),
+          '+' + pay.xp.toLocaleString('en-US') + ' XP · ' + pay.name) : '';
+        const readyHere = local && qs.status(local.id) === 'ready';
+        if (!readyHere) c += markPay;
+        const terms = (q: QuestDef) => {
+          if (q.id === 'q_range') {
+            const xp = g.state.rewardXp(q.xp);
+            return 'Trainer Bow' + (xp ? ' · +' + xp.toLocaleString('en-US') + ' XP' : '');
+          }
+          if (q.id === 'q_salvage') return Math.min(6, g.state.count('scrap')) + '/6 plates · four returned';
+        };
         if (!leadWithRoad) c += directions;
         if (local) {
           const state = qs.status(local.id), ready = state === 'ready';
           if (state === 'active') c += choice('Track ' + local.name, 'track', local.id, 'svc', icon('map', 16));
           else c += choice(local.name, ready ? 'turnin' : 'offer', local.id, ready ? 'ready' : 'offer', ready ? '?' : '!',
-            ready ? 'Ready to hand in' : handoff?.detail ?? local.objectives[0].text + ' · level ' + local.level);
+            ready ? 'Ready to hand in' : terms(local) ?? handoff?.detail ?? local.objectives[0].text + ' · level ' + local.level);
         }
+        if (readyHere) c += markPay;
         if (leadWithRoad) c += directions;
         for (const main of [true, false]) {
           for (const q of f.ready) if (q !== local && MAIN_QUESTS.includes(q.id) === main) c += choice(q.name, 'turnin', q.id, 'ready', '?', main ? 'Last Shift · Hand in' : 'Ready to hand in');
-          for (const q of f.offer) if (q !== local && MAIN_QUESTS.includes(q.id) === main) c += choice(q.name, 'offer', q.id, 'offer', '!', `${main ? 'Last Shift' : 'New job'} · level ${q.level}`);
+          for (const q of f.offer) if (q !== local && MAIN_QUESTS.includes(q.id) === main) c += choice(q.name, 'offer', q.id, 'offer', '!', terms(q) ?? `${main ? 'Last Shift' : 'New job'} · level ${q.level}`);
+          if (main) for (const q of f.low) if (MAIN_QUESTS.includes(q.id))
+            c += choice(q.name, 'low', q.id, 'low off', '!', `Last Shift · ${unlockGap(g, q)} XP to level ${q.level}`);
         }
         for (const q of f.active) if (q !== local && route?.to !== q.id) c += choice(q.name, 'mid', q.id, 'act', '…', 'In progress');
         if (replay) c += choice('Test the span again', 'workshop', '', 'svc', icon('hammer', 17), 'Replay · no reward');
-        for (const q of f.low) c += choice(q.name, 'low', q.id, 'low off', '!', `Needs level ${q.level}`);
+        for (const q of f.low) if (!MAIN_QUESTS.includes(q.id)) c += choice(q.name, 'low', q.id, 'low off', '!', `Needs level ${q.level}`);
         if (npc === 'weapons') c += choice('Browse weapons', 'shop', '', 'svc', icon('sword', 16));
         if (npc === 'tinker') c += choice('Upgrades', 'tinker', '', 'svc', icon('hammer', 16));
         if (npc === 'weapons' || npc === 'tinker') c += choice('Sell salvage', 'sell', '', 'svc', icon('coin', 16));
@@ -238,6 +253,12 @@ export const talkPanel: PanelSpec = {
         else if (a === 'track' && mode.k === 'root' && q && handoff?.local === q && qs.status(q.id) === 'active') {
           qs.track(q.id);
           pin(g, null);
+          host.close(true);
+        }
+        else if (a === 'mark-pay' && mode.k === 'root') {
+          const pay = readyPay(g, npc);
+          if (!pay || pay.key !== v) { render(); return; }
+          pin(g, pay.to);
           host.close(true);
         }
         else if (a === 'route' && mode.k === 'root' && handoff?.route) {

@@ -170,7 +170,13 @@ export class Input {
       return;
     }
     const tag = (e.target as HTMLElement)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement)?.isContentEditable || e.isComposing) return;
+    // Movement has no Btn entry. Claim its first edge and repeats in the
+    // world, but leave panel scrolling and browser shortcuts to their owners.
+    if (MOVE_KEYS.includes(code)) {
+      if (e.metaKey || e.altKey) return;
+      if (!this.uiCapture && !e.ctrlKey) e.preventDefault();
+    }
     if (e.repeat) { if (KEYMAP[code]) e.preventDefault(); return; }
     if (this.isTouch && e.isTrusted && !e.metaKey && !e.altKey && !this.touches.size &&
         (MOVE_KEYS.includes(code) || KEYMAP[code] || code==='KeyN' || code==='KeyV')) this.isTouch=false;

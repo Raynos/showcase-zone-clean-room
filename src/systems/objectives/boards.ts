@@ -57,18 +57,21 @@ export class JobBoards {
   claim(key: string): boolean {
     const d = this.s(), band = +key.split(':')[0], j = this.jobs(band).find((x) => x.key === key), g = this.game;
     if (!j || j.paid || j.prog < j.n) return false;
-    d.paid[key] = 1;
-    g.state.addScrip(j.scrip); g.state.addXp(j.xp, 'contract');
-    g.sfx('contract_claim'); g.hud.toast(j.text, 'loot', `+${j.xp} XP · +${j.scrip} Scrip`);
-    g.hud.log(`Board job paid: ${j.text} (+${j.xp} XP, +${j.scrip} Scrip)`, 'loot');
-    if (!d.all && this.boardsDone() === BANDS.length) {
-      d.all = 1;
-      const tally = (g as unknown as { tally?: Tally }).tally;
-      const words = tally?.grant(BOARDS_ALL, 'the job boards') ?? '';
-      g.hud.banner('EVERY BOARD DONE', words, 'reward');
-      g.hud.log(`Every job on all six boards done: ${words}.`, 'loot');
-    }
-    g.state.touch(); g.state.save();
+    const xp = g.state.rewardXp(j.xp);
+    g.state.commitReward(() => {
+      d.paid[key] = 1;
+      g.state.addScrip(j.scrip); g.state.addXp(j.xp, 'contract');
+      g.sfx('contract_claim'); g.hud.toast(j.text, 'loot', `${xp ? `+${xp} XP · ` : ''}+${j.scrip} Scrip`);
+      g.hud.log(`Board job paid: ${j.text} (${xp ? `+${xp} XP, ` : ''}+${j.scrip} Scrip)`, 'loot');
+      if (!d.all && this.boardsDone() === BANDS.length) {
+        d.all = 1;
+        const tally = (g as unknown as { tally?: Tally }).tally;
+        const words = tally?.grant(BOARDS_ALL, 'the job boards') ?? '';
+        g.hud.banner('EVERY BOARD DONE', words, 'reward');
+        g.hud.log(`Every job on all six boards done: ${words}.`, 'loot');
+      }
+      g.state.touch();
+    });
     return true;
   }
   ready(band: number) { return this.jobs(band).some((j) => !j.paid && j.prog >= j.n); }
@@ -80,9 +83,10 @@ export class JobBoards {
     const o = OUTPOSTS[band - 1], list = this.jobs(band), done = list.every((j) => j.paid);
     const rows = list.map((j) => {
       const ok = !j.paid && j.prog >= j.n;
+      const xp = j.paid ? 0 : this.game.state.rewardXp(j.xp);
       const right = j.paid ? 'Paid' : ok ? 'Collect' : `${j.prog}/${j.n}`;
       return `<div class="job-entry${j.paid ? ' paid' : ''}" ${ok ? `data-m="1" data-claim="${j.key}"` : ''}>
-        <span>${j.text}<small>+${j.xp} XP · ${j.scrip} Scrip</small></span><b>${right}</b></div>`;
+        <span>${j.text}<small>${xp ? `+${xp} XP · ` : ''}${j.scrip} Scrip</small></span><b>${right}</b></div>`;
     }).join('');
     const all = this.s().all, n = this.boardsDone();
     const foot = `<small class="job-finale">${all ? 'Every job on all six boards done and paid.' : `<b>${n} of 6 boards complete.</b> Finish all six for ${Tally.words(BOARDS_ALL)}.`}</small>`;

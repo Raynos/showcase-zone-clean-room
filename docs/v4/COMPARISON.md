@@ -46,3 +46,38 @@ Five independent sets of guesses on 32 medium views in each of two lights yielde
 | Arc Field | 23/25 | 23/25 |
 
 Both lights failed at spot 12, where all five saw Crate Fields, and 30, where two saw Rivet Row. The first view had tall grass and packing crates in front of the climb. The second faced a bare red-brick wall. The next pass opened the grass, marked the quarry with working survey hardware and carried the switchyard’s copper, insulators and lightning shields onto the south wall. Repeat on fresh eyes before closing G5.
+
+## R5 rematch · 27 December 2026 UTC
+
+**The Freight Atlas won all three map comparisons.** All three readers placed R5 ahead of the original Cratefall in all six categories. Sky Reach retained first place in exploration and opening motion for every reader. The biggest split for R5 came at the docks, where two readers ranked the combat still first and one ranked it sixth.
+
+Three fresh Codex readers passed independent calibration review covering 151 citations. Each received a separately shuffled set of stills, locked those judgments, then received the matching motion set. The [177 rematch rows](rematch.csv) record sample IDs, projects, explicit ranks, scores and media SHA-256 hashes. All 159 baseline and sibling copies match the first comparison byte for byte. Only the four stills and two clips for worker `ea94418e86bd` changed. Each reader saw the same six new samples under different IDs.
+
+### R5 ranks and scores
+
+Values run in packet order A, B, C. Baseline means `eef6244` as ranked in this rematch. Rank 1 is best. The readers ranked the player experience separately from the scores out of ten, so equal scores can have different ranks. Motion has one score and no separate polish mark.
+
+| Task | Baseline ranks | R5 ranks | R5 visual or motion | R5 polish | First place in A, B, C |
+| --- | --- | --- | --- | --- | --- |
+| First steps | 8, 9, 7 | 2, 2, 1 | 8, 8, 8 | 9, 9, 9 | Sky Reach, Sky Reach, R5 |
+| Exploration | 8, 7, 8 | 5, 3, 4 | 8, 8, 8 | 7, 9, 8 | Sky Reach in all three |
+| Zone map | 6, 6, 6 | 1, 1, 1 | 9, 9, 9 | 9, 9, 9 | R5 in all three |
+| Fight | 10, 9, 9 | 1, 6, 1 | 8, 7, 8 | 9, 7, 8 | R5, Mossgate, R5 |
+| Opening motion | 10, 10, 10 | 4, 4, 3 | 8, 8, 8 | — | Sky Reach in all three |
+| Combat motion | 9, 8, 8 | 1, 3, 1 | 9, 7, 9 | — | R5, Nalati, R5 |
+
+### What to keep and what to test
+
+- **Map.** The clock tower, range targets, illustrated districts and level bands helped readers plan a route. Sky Reach matched R5’s visual 9s with its island crossings, but scored 8 for polish throughout. All three readers asked for **Odell’s name beside the gold star** so the 3 m route card has a clear endpoint (`F4339`, `F8646`, `F6356`).
+- **First steps and opening motion.** The 3 m label, exclamation point and talk prompt agree on Odell. B and C wanted stronger contrast on the E key. Sky Reach’s kite identifies a person while the stairs draw the player onward. Pine Hollow keeps the road in view as a deer crosses. In R5 all three wanted the passing pedestrian to fade just before overlapping the runner. Test that crossing while keeping bystanders opaque.
+- **Exploration.** The tankard, tables and arch now suggest a stop and a way through. A and C saw a central prompt for Marta on the left while another person stood ahead. B found Marta easily but wanted the prompt clear of the runner’s feet. Try anchoring it to Marta and check both sightlines. Sky Reach makes both quest choices visible in the scene through the kite string and open route.
+- **Combat still.** All three could separate the arrowed charge lane from the dive circle. A wanted a distinct edge where they meet. C wanted both sets of forks visible. B preferred Mossgate’s separated figures and matching roll instructions, and found R5’s drone advice easy to confuse with the Pallet Jack target bar. Test attaching the dive warning to the drone.
+- **Combat motion.** A and C valued the side view and spark on contact, ahead of Nine Dragon’s elevated view of both opponents. They wanted the lingering blade arc to clear the ground warning sooner. B preferred Nalati’s crossing riders, then Driftwood’s readable knockback, and saw R5’s final burst and Broken cue hold from about 3.8 seconds to the end. Recheck recovery at normal speed before changing hit timing.
+
+### Limits on the rematch
+
+The desktop captures used 1440 × 900 at DPR 1 with adaptive resolution and the game HUD. One run supplied the stills and another supplied motion. The scripted dock attack sampled the first requested frame after the click. R5 shows outgoing hits at full health where the earlier candidate showed a knockdown. Opponents, poses and simulation state varied. Some sibling stills had been selected for readability. The baseline exploration still includes a sidestep. Pine Hollow remains absent from the nine-entry combat motion field. Recognizable locations and a shared host limit blinding.
+
+Readers changed between rounds. Even unchanged footage drew different judgments. Nine Dragon’s combat clip went from three firsts to second, sixth and second. Changes in rank across rounds cannot isolate the effect of the R5 edits.
+
+**Combat timing is unreliable.** R5’s simulation advanced only 1.00 second during roughly 4.9 seconds of combat capture, versus 4.75 seconds in the opening. The silent 4.5-second excerpts retain the holds. Normal-speed playback was unavailable to all three readers. They inspected ordered stills about 0.25–0.30 seconds apart plus closer transition samples, which can miss brief actions. Separate browser tests reproduced a Help tab or extra keystrokes with certain synthetic native key codes. The cause of the original gaps remains unknown. These comparisons support judgments about visible framing and cues. They establish no hardware performance, responsiveness or overall game ranking.

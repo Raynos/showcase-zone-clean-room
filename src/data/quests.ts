@@ -49,7 +49,9 @@ export const QUESTS: QuestDef[] = [
     mid: 'South of Tallyline Post, off the path to the south gate. Check the stack under the gallery.',
     outro: ['Seals intact? Stacked square to the roof?', 'I will put them down as in storage. Go see Odell in Brasswick about the south gate.'],
     objectives: [{ on: 'flag:shift_stack', n: 1, text: 'Check the gallery seals' }] }),
-  Q({ id: 'q_range', tier: 1, name: 'Mind Your Aim', giver: 'quest1', level: 1, requires: ['q_welcome'], xp: questXp(1, 0.12), scrip: 30, weapon: 'trainer_bow',
+  // Range + salvage + first hunt pays through the first level gate even
+  // when every mite after First Day is worth reduced XP.
+  Q({ id: 'q_range', tier: 1, name: 'Mind Your Aim', giver: 'quest1', level: 1, requires: ['q_welcome'], xp: questXp(2, 2 / 3), scrip: 30, weapon: 'trainer_bow',
     intro: ['Blade work is fine until the thing you are fighting can fly.', 'Take the north gate to the Weapon Range and put some hurt on the practice dummies. Then come see me about a bow.'],
     mid: 'The Weapon Range is out the north gate, on the left. Batter the dummies.',
     outro: ['The range master says you only hit the hay bale twice. Promising.', 'Here: a Trainer Bow. Hold to draw, release to loose. Swap weapons whenever you like.'],

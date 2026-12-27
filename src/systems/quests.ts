@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { ELITES, ENEMIES } from '../data/enemies';
-import { MAX_LEVEL } from '../data/balance';
 import { BOARD_JOB_KINDS } from '../data/quests-field';
 import { TOWN } from '../world/layout';
 import { CONTRACTS, QUESTS, QUEST_BY_ID, chapterOf, type ContractDef, type Objective, type QuestDef } from '../data/quests';
@@ -186,7 +185,7 @@ export class Quests {
     const q = QUEST_BY_ID[id];
     if (!q || this.status(id) !== 'ready') return false;
     const g = this.game, st = g.state;
-    const xp = st.d.level >= MAX_LEVEL ? 0 : Math.round(q.xp * st.xpBoost);
+    const xp = st.rewardXp(q.xp);
     let paid = 0;
     st.commitReward(() => {
       st.d.quests[id].state = 'done';
@@ -274,6 +273,7 @@ export class Quests {
     if (!c) return false;
     const s = this.contract(c), st = this.game.state, g = this.game;
     if (!s.claimable) return false;
+    const xp = st.rewardXp(s.xp);
     st.commitReward(() => {
       st.d.contracts[c.id] = s.claimed + 1;
       st.addScrip(s.scrip); st.addXp(s.xp, 'contract');
@@ -285,7 +285,7 @@ export class Quests {
         g.hud.banner('TROPHY EARNED', `${c.trophy} · title "${c.title}"`, '');
         st.events.emit('flag', { key: 'trophy' });
       } else g.hud.toast(c.name, 'loot', `Contract tier ${s.claimed + 1} paid`);
-      g.hud.log(`Contract paid: ${c.name} (+${s.scrip} Scrip, +${s.xp} XP)`, 'loot');
+      g.hud.log(`Contract paid: ${c.name} (+${s.scrip} Scrip${xp ? ', +' + xp + ' XP' : ''})`, 'loot');
     });
     return true;
   }

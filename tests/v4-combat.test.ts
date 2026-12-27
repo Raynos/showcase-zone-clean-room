@@ -942,11 +942,23 @@ test('combat in the built world', async t => {
       i.isTouch=true;i.touches.add(31);key('KeyW',true);
       assert.equal(i.isTouch,true,'an active thumb must not lose its layout');
       key('KeyW',false);i.touches.clear();
-      const external={key:'w',code:'',target:{tagName:'DIV'},isTrusted:true};
+      let blocked=0;
+      const external={key:'w',code:'',target:{tagName:'DIV'},isTrusted:true,preventDefault(){blocked++;}};
       i.onKey(external,true);
       assert.equal(i.isTouch,false,'a keyboard with no physical code still switches input');
       assert.equal(i.keys.has('KeyW'),true);
       i.onKey(external,false);assert.equal(i.keys.has('KeyW'),false);
+      i.onKey({...external,code:'KeyW',repeat:true},true);
+      assert.equal(blocked,2,'claim movement key and repeat in play');
+      i.onKey({...external,metaKey:true},true);
+      assert.equal(i.keys.has('KeyW'),false,'Command-W is not forward');
+      i.onKey({...external,target:{tagName:'SELECT'}},true);
+      assert.equal(i.keys.has('KeyW'),false);
+      i.uiCapture=true;
+      i.onKey({...external,code:'ArrowDown'},true);
+      i.onKey({...external,code:'ArrowDown'},false);
+      i.uiCapture=false;
+      assert.equal(blocked,2,'browser and panel keys left alone');
       i.endFrame();
     });
     await t.test('the last physical edge wins, and a dodge waits exactly 200 real ms at 30, 60 and 120 Hz', () => {

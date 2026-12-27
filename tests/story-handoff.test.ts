@@ -6,7 +6,10 @@ import { OUTPOSTS } from '../src/data/outposts';
 import { BASE_KEY, V2_KEY, freshSave, State } from '../src/systems/state';
 import { Quests } from '../src/systems/quests';
 import { LOAD_TEST, loadTestXp, workshops } from '../src/systems/load-test';
-import { rivetTally, storyHandoff } from '../src/systems/shift-handoff';
+import { pendingContract, readyPay, rivetTally, storyHandoff } from '../src/systems/shift-handoff';
+import { mobKillXp, xpToNext } from '../src/data/balance';
+import { ENEMIES } from '../src/data/enemies';
+import { unlockGap } from '../src/ui/panels/quests';
 import { navigation, pin } from '../src/systems/navigation';
 import { talkPanel } from '../src/ui/panels/dialog';
 import type { Game } from '../src/game';
@@ -41,6 +44,80 @@ function game(d: ReturnType<typeof freshSave>, jobs: any[] = []) {
   g.quests = new Quests(g);
   return g;
 }
+
+test('two hand-ins, the first mite contract, salvage and range training earn the south road even with reduced mite credit', () => {
+  const g = game(character(2, 2));
+  const d = g.state.d, q = QUEST_BY_ID;
+  const mite = mobKillXp({level: 1, kindHp: ENEMIES.mite.hp, variant: 'normal', boss: false, xpMul: 1}, 2);
+  d.xp = q.q_welcome.xp + q.q_411.xp - xpToNext(1) + 10 * mite;
+  d.kills.mite = 10;
+  assert.equal(g.quests.status('q_gatecrasher'), 'low');
+  assert.ok(g.quests.claim('c_mite'));
+  g.state.addItem('scrap', 6);
+  assert.ok(g.quests.accept('q_salvage'));
+  assert.ok(g.quests.turnIn('q_salvage'));
+  assert.equal(unlockGap(g, q.q_gatecrasher), '350');
+  assert.ok(g.quests.accept('q_range'));
+  d.quests.q_range.prog = [1,3];
+  assert.ok(g.quests.turnIn('q_range'));
+  assert.equal(d.level, 3);
+  assert.equal(g.quests.status('q_gatecrasher'), 'available');
+  assert.equal(readyPay(g), undefined);
+  const after = game(d);
+  assert.equal(after.quests.turnIn('q_range'), false);
+  assert.equal(after.quests.claim('c_mite'), false);
+  assert.ok(after.state.ownsWeapon('trainer_bow'));
+  assert.equal(after.state.d.xp, d.xp);
+});
+
+test('Odell offers unclaimed pay and the exact level gap without auto-claiming, switching quests or marking a stale destination', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { addEventListener: noop, removeEventListener: noop } });
+  t.after(() => { if (original) Object.defineProperty(globalThis, 'window', original); else Reflect.deleteProperty(globalThis, 'window'); });
+  const g = game(character(2, 2)), d = g.state.d;
+  d.kills.mite = 10;
+  d.xp = 500;
+  d.inv.scrap = 5;
+  d.quests.b1_holes = { state: 'active', prog: [0] };
+  d.track = 'b1_holes';
+  assert.equal(readyPay(g), undefined, 'no board in the world');
+  g.interact.list.push({id:'contract_board', pos:{x:-32,z:1}} as any);
+  assert.deepEqual(pendingContract(g), {id:'c_mite',name:'Pest Control',xp:40,tab:'hunts'});
+  assert.equal(readyPay(g, 'quest_b1'), undefined);
+  const body = {innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[]};
+  let closed = 0;
+  const v = talkPanel.make({game:g,body,close:()=>closed++} as any, {npc:'quest1'});
+  v.render();
+  assert.match(body.innerHTML, /Mark Contract Board/);
+  assert.match(body.innerHTML, /40 XP to level 3/);
+  assert.match(body.innerHTML, /5\/6 plates/);
+  assert.match(body.innerHTML, /Trainer Bow · \+360 XP/);
+  assert.equal(navigation(g).pin, null);
+  v.act!('mark-pay','c_mite');
+  assert.equal(closed,1);
+  assert.deepEqual(navigation(g).pin, {x:-32,z:1,label:'Contract Board'});
+  assert.equal(d.xp,500);
+  assert.equal(d.track,'b1_holes');
+  assert.ok(g.quests.claim('c_mite'));
+  pin(g,null);
+  v.act!('mark-pay','c_mite');
+  assert.equal(closed,1);
+  assert.equal(navigation(g).pin,null);
+  assert.doesNotMatch(body.innerHTML,/Mark Contract Board/);
+  assert.equal(d.level,3);
+  v.dispose?.();
+});
+
+test('Tally can direct Rook to her own paid job, and never offers a repeat', () => {
+  const job = { key: '1:kind', n: 10, prog: 10, paid: false, text: 'Mites', xp: 60 };
+  const g = game(character(2,2), [job]);
+  assert.equal(readyPay(g,'quest_b1')?.to.label, 'Tallyline Post board');
+  assert.equal(readyPay(g,'quest_b1')?.key, job.key);
+  assert.equal(readyPay(g,'quest1'), undefined);
+  job.paid = true;
+  assert.equal(readyPay(g,'quest_b1'), undefined);
+  assert.equal(readyPay(g), undefined);
+});
 
 test('Odell and Tally carry the handoff past the first gates and point to live work', () => {
   const before = game(character(2, QUEST_BY_ID.q_gatecrasher.level - 1));

@@ -21,6 +21,17 @@ export function prepareShaders(renderer: Renderer, scene: THREE.Scene, camera: T
   });
 }
 
+// CamFade temporarily changes opaque actors to blended draws when they
+// cross the lens. Keep the compile hook and cache key of the original.
+function faded(src: THREE.MeshStandardMaterial) {
+  const key = src.customProgramCacheKey();
+  const fade = new THREE.MeshStandardMaterial().copy(src);
+  fade.transparent = true;
+  fade.customProgramCacheKey = () => key;
+  fade.onBeforeCompile = src.onBeforeCompile;
+  return fade;
+}
+
 function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: THREE.Scene, camera: THREE.Camera) {
   // Compile-only meshes pin one program per variant in the renderer cache.
   // In particular the courier is disposed before we meet the first live mite.
@@ -32,7 +43,8 @@ function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: TH
   extras.add(fitting);
   const iron = new ModelMaterial(new THREE.Texture());
   foundryFinish(iron, 1, { value: new THREE.Vector4() });
-  extras.add(new THREE.SkinnedMesh(geometry, iron), new THREE.InstancedMesh(geometry, hallGlassMaterial(), 0));
+  extras.add(new THREE.SkinnedMesh(geometry, iron), new THREE.SkinnedMesh(geometry, faded(iron)));
+  extras.add(new THREE.InstancedMesh(geometry, hallGlassMaterial(), 0));
 
   const depth = new THREE.MeshDepthMaterial({ side: THREE.BackSide });
   const casters = new THREE.Group();
@@ -59,7 +71,10 @@ function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: TH
       pool.instanceColor = mesh.instanceColor;
       casters.add(pool);
     }
-    if (!custom && !(mesh.castShadow && src.map && src.alphaTest)) return;
+    // Three carries the colour map into the PCF depth program even on
+    // opaque instanced fieldstone. Its first shadow can be well outside town.
+    const mappedInstances = mesh instanceof THREE.InstancedMesh && !custom;
+    if (!custom && !(mesh.castShadow && src.map && (src.alphaTest || mappedInstances))) return;
     if (seen.has(custom ?? src)) return;
     seen.add(custom ?? src);
     if (skinned && mesh.geometry.hasAttribute('aSkinChart')) {
@@ -69,11 +84,7 @@ function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: TH
       const key = src.customProgramCacheKey();
       if (!fades.has(key)) {
         fades.add(key);
-        const fade = new THREE.MeshStandardMaterial().copy(src);
-        fade.transparent = true;
-        fade.customProgramCacheKey = () => key;
-        fade.onBeforeCompile = src.onBeforeCompile;
-        extras.add(new THREE.SkinnedMesh(mesh.geometry, fade));
+        extras.add(new THREE.SkinnedMesh(mesh.geometry, faded(src)));
       }
     }
 
@@ -89,7 +100,7 @@ function compileVariants(gl: THREE.WebGLRenderer, scene: THREE.Scene, studio: TH
     proxy.side = src.shadowSide ?? (src.side === THREE.DoubleSide ? src.side :
       src.side === THREE.FrontSide ? THREE.BackSide : THREE.FrontSide);
     const Type = skinned ? THREE.SkinnedMesh : THREE.Mesh;
-    casters.add(new Type(mesh.geometry, proxy));
+    casters.add(mappedInstances ? new THREE.InstancedMesh(mesh.geometry, proxy, 0) : new Type(mesh.geometry, proxy));
   });
   gl.compile(extras, camera, scene);
   const fog = scene.fog;

@@ -1,7 +1,8 @@
 import { ELITES } from '../../data/enemies';
 import { CONTRACTS, type ContractDef } from '../../data/quests';
+import { pendingContract } from '../../systems/shift-handoff';
 import { icon } from '../icons';
-import { art, btn, esc, glyph, pips, scripHtml, type PanelSpec } from './common';
+import { art, btn, esc, glyph, pips, reveal, scripHtml, type PanelSpec } from './common';
 
 const isWanted = (c: ContractDef) => c.tiers.length === 1;
 /** the robot kinds that have an outline drawn (public/ui/robot-<kind>.webp) */
@@ -12,7 +13,12 @@ export const boardPanel: PanelSpec = {
   title: 'Contract Board', icon: 'skull', scrip: true,
   make(host, arg) {
     const g = host.game, st = g.state, qs = g.quests;
-    let tab: string = arg?.tab ?? 'bounties', sig = '';
+    let focus = arg?.tab ? undefined : pendingContract(g);
+    let tab: string = arg?.tab ?? focus?.tab ?? 'bounties', sig = '';
+    const xpLabel = (n: number) => {
+      const xp = st.rewardXp(n);
+      return xp ? `<span class="rxp">${icon('star', 13)}${xp.toLocaleString('en-US')} XP</span>` : '';
+    };
     const signature = () => tab + JSON.stringify(st.d.kills) + JSON.stringify(st.d.contracts) + (tab === 'bounties'
       ? JSON.stringify([st.d.level, st.d.xp, st.d.inv, st.d.grind?.bounties, g.grind?.summary().refill.map(Math.ceil)]) : '');
     const render = () => {
@@ -49,7 +55,7 @@ export const boardPanel: PanelSpec = {
           const f = s.done ? 1 : Math.min(1, s.kills / s.need);
           h += `<div class="pn-row con${s.claimable ? ' claim' : ''}${s.done ? ' done' : ''}"><div class="grow"><b>${c.name}</b><small>${c.desc}</small>
             <div class="pn-bar kill"><i style="transform:scaleX(${f})"></i><span>${s.done ? 'Complete' : `${Math.min(s.kills, s.need).toLocaleString('en-US')} / ${s.need}`}</span></div>
-            <div class="cr">${pips(s.claimed, c.tiers.length)}${s.done ? `<span class="ti">${icon('trophy', 13)} ${c.trophy} · "${c.title}"</span>` : `<span class="rxp">${icon('star', 13)}${s.xp.toLocaleString('en-US')} XP</span>${scripHtml(s.scrip, 13)}${s.claimed === 0 ? `<span class="ti">${icon('trophy', 13)} Trophy + title</span>` : ''}`}</div></div>
+            <div class="cr">${pips(s.claimed, c.tiers.length)}${s.done ? `<span class="ti">${icon('trophy', 13)} ${c.trophy} · "${c.title}"</span>` : `${xpLabel(s.xp)}${scripHtml(s.scrip, 13)}${s.claimed === 0 ? `<span class="ti">${icon('trophy', 13)} Trophy + title</span>` : ''}`}</div></div>
             ${s.done ? `<div class="stamp">${icon('check', 22, 3)}</div>` : btn('Claim', 'claim', c.id, 'pri sm' + (s.claimable ? ' glow' : ' off'))}</div>`;
         }
       } else {
@@ -57,7 +63,7 @@ export const boardPanel: PanelSpec = {
         for (const c of wanted) {
           const s = qs.contract(c), boss = c.target === 'titan';
           h += `<div class="pn-poster${s.done ? ' done' : ''}${s.claimable ? ' claim' : ''}${boss ? ' boss' : ''}"><div class="pw">${boss ? 'Most wanted' : 'Wanted'}</div><div class="pf">${icon('skull', 44, 1.7)}</div><b>${c.name.replace('WANTED: ', '')}</b><small>${c.desc}</small>
-            <div class="pr">${scripHtml(c.scrip[0], 13)}<span class="rxp">${icon('star', 12)}${c.xp[0].toLocaleString('en-US')}</span></div>
+            <div class="pr">${scripHtml(c.scrip[0], 13)}${s.done ? '' : xpLabel(c.xp[0])}</div>
             ${s.done ? `<div class="ptitle">"${c.title}"</div><div class="pstamp">Paid</div>` : s.claimable ? btn('Claim bounty', 'claim', c.id, 'pri sm glow') : `<div class="ptitle dim">Title: "${c.title}"</div>`}</div>`;
         }
         h += '</div>';
@@ -65,6 +71,12 @@ export const boardPanel: PanelSpec = {
       const top = host.body.scrollTop;
       host.body.innerHTML = h;
       host.body.scrollTop = top;
+      if (focus) {
+        const claim = host.body.querySelector(`[data-a="claim"][data-v="${focus.id}"]`);
+        reveal(host.body, claim?.closest('.con, .pn-poster') ?? claim);
+        reveal(host.body, claim);
+        focus = undefined;
+      }
       host.setFoot(`<div class="pn-acts wide">${btn(`${icon('trophy', 16)} Trophy wall · ${st.d.trophies.length}/${CONTRACTS.length}`, 'wall', '', 'ghost')}</div>`);
     };
     return {

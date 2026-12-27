@@ -1,4 +1,5 @@
-import { MAX_LEVEL } from '../../data/balance';
+import { districtJobs, readyPay, speakerPin } from '../../systems/shift-handoff';
+import { MAX_LEVEL, xpToNext } from '../../data/balance';
 import { ITEMS } from '../../data/items';
 import { OUTPOSTS } from '../../data/outposts';
 import { pin } from '../../systems/navigation';
@@ -7,7 +8,7 @@ import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import type { Game } from '../../game';
 import { icon } from '../icons';
-import { art, btn, itemTile, reveal, scripHtml, type Host, type PanelSpec } from './common';
+import { art, btn, itemTile, reveal, scripHtml, weaponTile, type Host, type PanelSpec } from './common';
 
 /** Let an explorer use the spare optics on the mail run. Once the parcel
  * has been taken, Ines should never send the player back to an empty box. */
@@ -16,6 +17,14 @@ export function jobHint(g: Game, q: QuestDef) {
   return !g.state.count('lens') && g.state.packUsed >= g.state.packSize
     ? 'Free one pack slot. Follow the winged signs east of Benchmark. Two lenses under the brass scope.'
     : 'Drones carry lenses. Follow the winged signs east of Benchmark. I left two spares under the brass scope.';
+}
+
+/** Experience still required for this offer, including intervening levels. */
+export function unlockGap(g: Game, q: QuestDef) {
+  const d = g.state.d;
+  let missing = -d.xp;
+  for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
+  return Math.max(0, missing).toLocaleString('en-US');
 }
 
 /** Reward strip shared by the quest log and conversations. */
@@ -56,7 +65,7 @@ export const questsPanel: PanelSpec = {
     };
     let tab: string = arg?.tab ?? 'active', sig = '', open: string | null = arg?.focus ?? null;
     let focus = open;
-    const signature = () => tab + g.state.d.level + '|' + g.state.d.weapons.length + (open ?? '') + (qs.tracked ?? '') + QUESTS.map((q) => qs.status(q.id)[0] + qs.progress(q).join('')).join('|');
+    const signature = () => tab + g.state.d.level + '|' + g.state.d.xp + '|' + g.state.d.weapons.length + (open ?? '') + (qs.tracked ?? '') + QUESTS.map((q) => qs.status(q.id)[0] + qs.progress(q).join('')).join('|');
     const card = (q: QuestDef, st: string) => {
       const ready = st === 'ready', isOpen = open === q.id || st === 'active' || ready, tracked = (st === 'active' || ready) && qs.active()[0]?.id === q.id;
       let h = `<div class="pn-q pn-card bev stripe ${st}${tracked ? ' tracked' : ''}${isOpen ? ' open' : ''}" data-a="q" data-v="${q.id}"><div class="qh"><i class="qm">${ready ? '?' : st === 'done' ? icon('check', 14, 3) : st === 'low' ? icon('lock', 13) : '!'}</i><div class="grow"><b>${q.name}</b><small>${MAIN_QUESTS.includes(q.id) ? `Last Shift · ${MAIN_QUESTS.indexOf(q.id) + 1} / ${MAIN_QUESTS.length} · ` : ''}Level ${q.level} · ${g.npcName(q.giver)}</small></div>${ready ? '<span class="pn-tag gold">Ready</span>' : tracked ? `<span class="pn-tag warm">${icon('target', 12)}Tracked</span>` : ''}</div>`;
@@ -66,8 +75,14 @@ export const questsPanel: PanelSpec = {
         const canDrop = qs.canAbandon(q.id);
         h += `<div class="pn-acts">${btn(tracked ? `${icon('check', 15, 2.6)}Tracking` : `${icon('target', 15)}Track`, 'track', q.id, tracked ? 'on' : 'pri')}${btn(`${icon('map', 15)}Map`, 'map', q.id, 'fit')}${btn('Abandon', 'drop', q.id, 'ghost fit' + (canDrop ? '' : ' off'))}</div>`;
         if (!canDrop && !ready) h += '<div class="pn-note">This job handed you something to use, so it cannot be dropped.</div>';
-      } else if (st === 'available') h += `<div class="qt">Speak to <b>${g.npcName(q.giver)}</b>${place(q.giver)}.</div>` + (isOpen ? rewardsHtml(q, g) : '');
-      else if (st === 'low') h += `<div class="qt">Requires level ${q.level}.</div>`;
+      } else if (st === 'available') {
+        h += `<div class="qt">Speak to <b>${g.npcName(q.giver)}</b>${place(q.giver)}.</div>`;
+        if (isOpen) {
+          h += rewardsHtml(q, g);
+          if (speakerPin(g, q.giver)) h += '<div class="pn-acts">' + btn(icon('map', 15) + 'Mark giver', 'mark-giver', q.id, 'pri') + '</div>';
+        }
+      }
+      else if (st === 'low') h += `<div class="qt">${unlockGap(g, q)} XP to level ${q.level}.</div>`;
       else if (st === 'done' && isOpen) h += `<div class="qt">${q.outro[q.outro.length - 1]}</div>`;
       return h + '</div>';
     };
@@ -85,8 +100,30 @@ export const questsPanel: PanelSpec = {
             btn(icon(q.id === current ? 'check' : 'target', 15) + q.name, 'focus-track', q.id,
               'sm' + (q.id === current ? ' on' : ''), `aria-label="Track ${q.name}" aria-pressed="${q.id === current}"`)).join('')}</div>`;
         }
+        const chapter = MAIN_QUESTS.find(id => qs.status(id) !== 'done');
+        const waiting = chapter && qs.status(chapter) === 'low';
+        const next = chapter && (waiting || !act.length && qs.status(chapter) === 'available') ? QUEST_BY_ID[chapter] : undefined;
+        if (next) {
+          const pay = waiting ? readyPay(g) : null, speaker = speakerPin(g, next.giver);
+          const lead = pay ? btn(icon('map', 15) + 'Mark ' + pay.to.label, 'mark-pay', pay.key, 'sm pri')
+            : speaker ? btn(icon('map', 15) + 'Mark giver', 'mark-giver', next.id, 'sm pri') : '';
+          const where = pay ? pay.name + ' ready · +' + pay.xp.toLocaleString('en-US') + ' XP'
+            : (waiting ? 'Ask ' : 'Speak to ') + g.npcName(next.giver) + place(next.giver);
+          const n = MAIN_QUESTS.indexOf(next.id) + 1;
+          h += `<div class="pn-row shift-next"><div class="grow"><em>Last Shift · ${n} / ${MAIN_QUESTS.length}</em><b>${next.name}</b>
+            <small>${waiting ? unlockGap(g, next) + ' XP to level ' + next.level + ' · ' : ''}${where}</small></div>${lead}</div>`;
+          if (waiting && !act.length) {
+            const options = districtJobs(g, next.id)?.jobs.filter(q => qs.status(q.id) === 'available').slice(0,3);
+            if (options?.length) h += '<div class="pn-sec">Suggested jobs</div>' + options.map(q => {
+              const tile = q.weapon ? weaponTile(q.weapon, { level: q.level }) : q.items?.length ? itemTile(q.items[0][0],null) : icon('quests',30);
+              const xp = g.state.rewardXp(q.xp).toLocaleString('en-US');
+              return `<div class="pn-row shift-offer">${tile}<div class="grow"><b>${q.name}</b><small>${g.npcName(q.giver)}${place(q.giver)}</small>
+                <p>+${xp} XP · ${q.objectives[0].text}</p></div>${btn('View','job',q.id,'sm ghost',`aria-label="View ${q.name}"`)}</div>`;
+            }).join('');
+          }
+        }
         h += fieldWork(g);
-        if (!act.length) h += `<div class="pn-empty">${icon('quests', 36, 1.6)}<b>No active quests</b><span>${avail.length ? 'There’s work in the yard. Look for the yellow <em>!</em>' : 'Level up to unlock more work.'}</span></div>`;
+        if (!act.length && !next) h += `<div class="pn-empty">${icon('quests', 36, 1.6)}<b>No active quests</b><span>${avail.length ? 'There’s work in the yard. Look for the yellow <em>!</em>' : low.length ? 'Level up to unlock more work.' : 'Every job has been handed in.'}</span></div>`;
         else h += act.map((q) => card(q, qs.status(q.id))).join('');
       } else if (tab === 'avail') {
         if (!avail.length && !low.length) h = `<div class="pn-empty">${icon('check', 36, 1.6)}<b>Nothing waiting</b><span>You have taken every job on offer.</span></div>`;
@@ -111,7 +148,19 @@ export const questsPanel: PanelSpec = {
       render,
       update() { if (signature() !== sig) render(); },
       act(a, v) {
-        if (a === 'job') { tab = 'avail'; focus = open = v; render(); }
+        if (a === 'mark-pay') {
+          const pay = readyPay(g);
+          if (!pay || pay.key !== v) { render(); return; }
+          pin(g, pay.to);
+          host.close(true);
+        }
+        else if (a === 'mark-giver') {
+          const q = QUEST_BY_ID[v], target = q && speakerPin(g, q.giver);
+          if (!target || !['available','low'].includes(qs.status(v))) { render(); return; }
+          pin(g, target);
+          host.close(true);
+        }
+        else if (a === 'job') { tab = 'avail'; focus = open = v; render(); }
         else if (a === 'tab') { tab = v; open = null; host.body.scrollTop = 0; render(); }
         else if (a === 'q' && tab === 'active') {
           reveal(host.body,host.body.querySelector(`[data-a="q"][data-v="${v}"]`), true);

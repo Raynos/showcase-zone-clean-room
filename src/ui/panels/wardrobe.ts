@@ -8,6 +8,7 @@ import { GU } from '../../gfx/material';
 import { icon } from '../icons';
 import { btn, pips, scripHtml, type Host, type View } from './common';
 import { bindTurnSurface } from './inspection';
+import { keepsakeArt, keepsakeColor, keepsakePaints, keepsakePlates } from './keepsakes';
 
 interface Preview {
   weapon?: WeaponId;
@@ -197,42 +198,78 @@ function mountGroup(parts: {div: HTMLElement; options: Preview}[], game: Game, v
 export function makeWardrobe(host: Host): View {
   const g = host.game, st = g.state;
   const angle = turnState();
-  let pick = wearing(st) ?? KEEPSAKES.find(k => st.flag(k.flag)) ?? KEEPSAKES[0];
+  const unlocked = (k: Keepsake) => st.flag(k.flag) > 0;
+  let pick = wearing(st) ?? KEEPSAKES.find(unlocked) ?? KEEPSAKES[0];
   let signature = '';
-  const current = () => KEEPSAKES.map(k => +!!st.flag(k.flag)).join('') + ':' + (wearing(st)?.slot ?? 0);
+  const current = () => KEEPSAKES.map(k => +unlocked(k)).join('') + ':' + (wearing(st)?.slot ?? 0);
+  // Keep the six buttons in place. A change of selection only replaces
+  // the fitting and its inscription, preserving focus, scroll and angle.
+  const openCase = () => {
+    host.setFoot('');
+    const list = KEEPSAKES.map(k => `<button type="button" data-a="wear-try" data-v="${k.slot}" style="--trim:${keepsakeColor(k)}">
+      ${keepsakeArt(k)}<b>${k.name}</b><span class="wear-state"></span></button>`).join('');
+    host.body.innerHTML = `<section class="wear-rack">${keepsakePaints}
+      <header class="wear-head"><strong>Gate keepsakes</strong><span>Appearance only</span><b></b></header>
+      <div class="wear-studio"><div data-rook></div><small>Drag to turn</small></div>
+      <div class="wear-caption" aria-live="polite"></div>
+      <div class="wear-actions"></div>
+      <div class="wear-list" role="group" aria-label="Try on a keepsake">${list}</div>
+    </section>`;
+    const rack = host.body.querySelector<HTMLElement>('.wear-rack')!;
+    // Panels dispatch pointer gestures, including cancellation on scroll.
+    // Native keyboard activation and assistive clicks carry no tap count.
+    rack.addEventListener('click', e => {
+      const target = (e.target as Element).closest<HTMLElement>('button[data-a]');
+      if (target && e.detail === 0) choose(target.dataset.a!, target.dataset.v!);
+    });
+    return rack;
+  };
   const render = () => {
+    const rack = host.body.querySelector<HTMLElement>('.wear-rack') ?? openCase();
+    const owned = unlocked(pick), worn = wearing(st);
     signature = current();
-    const owned = !!st.flag(pick.flag), worn = wearing(st);
-    const list = KEEPSAKES.map(k => {
-      const have = !!st.flag(k.flag), sel = k === pick;
-      const color = '#' + k.tint.toString(16).padStart(6,'0');
+    rack.style.setProperty('--trim',keepsakeColor(pick));
+    rack.querySelector('.wear-head b')!.innerHTML = icon('trophy',16) + `${KEEPSAKES.filter(unlocked).length} / ${KEEPSAKES.length}`;
+    rack.querySelectorAll<HTMLButtonElement>('.wear-list button').forEach((b,i) => {
+      const k = KEEPSAKES[i], have = unlocked(k);
       const state = k === worn ? 'Wearing' : have ? 'Owned' : 'Locked';
-      return `<button type="button" data-a="wear-try" data-v="${k.slot}" aria-pressed="${sel}" aria-label="${k.name} · ${state}" style="--trim:${color}">
-        ${icon(k===worn?'check':have?'trophy':'lock',16)}${k.name}</button>`;
-    }).join('');
-    host.body.innerHTML = `<div class="pn-sec">Gate keepsakes<em>${KEEPSAKES.filter(k => st.flag(k.flag)).length} / ${KEEPSAKES.length}</em></div>
-      <div class="wear-rack"><div data-rook></div><div class="wear-list">${list}</div></div>
-      <div class="pn-note">Appearance only · ${worn ? 'Wearing ' + worn.name : 'No headpiece equipped'}</div>`;
-    mountRook(host.body.querySelector<HTMLElement>('[data-rook]')!,g,{hat:pick,close:true},angle);
-    const action = pick === worn ? btn('Remove','wear-fit','0','pri') :
-      owned ? btn('Equip','wear-fit',String(pick.slot),'pri') : '';
-    host.setFoot(`<div class="pn-row wear-caption"><div class="grow"><b>${pick.name}</b>
-      <small>${owned ? 'From ' : 'Earn from '}${pick.source}</small><p>${pick.detail}</p></div></div>${action ? '<div class="pn-acts">'+ action +'</div>' : ''}`);
+      b.setAttribute('aria-pressed',String(pick === k));
+      if (state === b.dataset.state) return;
+      b.dataset.state = state;
+      b.setAttribute('aria-label',`${k.name} · ${state}`);
+      b.querySelector('.wear-state')!.innerHTML = icon(k===worn?'check':have?'trophy':'lock',13) + `<span>${state}</span>`;
+    });
+    const plate = keepsakePlates[pick.id];
+    rack.querySelector('.wear-caption')!.innerHTML = `<strong>${pick.name}</strong>
+      <div class="wear-source">${owned ? 'From ' : 'Earn from '}${pick.source}</div>
+      <div class="wear-place">${plate.place}</div><p>${pick.detail}<span> ${plate.history}</span></p>`;
+    const action = pick === worn ? 'Remove' : 'Equip';
+    const fitting = owned
+      ? `<button type="button" class="pn-btn pri" data-a="wear-fit" data-v="${pick===worn ? 0 : pick.slot}" aria-label="${action} ${pick.name}">${action}</button>`
+      : `<span class="wear-locked">${icon('lock',15)} Locked</span>`;
+    const actions = rack.querySelector<HTMLElement>('.wear-actions')!;
+    const refocus = actions.contains(document.activeElement);
+    const equipped = worn ? keepsakeArt(worn) + `<div><small>Wearing</small><b>${worn.name}</b></div>`
+      : '<div><small>Headpiece</small><b>None equipped</b></div>';
+    actions.innerHTML = equipped + fitting;
+    if (refocus) actions.querySelector('button')?.focus({preventScroll:true});
+    const stage = rack.querySelector<HTMLElement>('[data-rook]')!;
+    if (stage.dataset.slot !== String(pick.slot)) {
+      mountRook(stage,g,{hat:pick,close:true},angle);
+      stage.dataset.slot = String(pick.slot);
+    }
   };
-  return {
-    render,
-    update() { if (signature !== current()) render(); },
-    act(a,v) {
-      if (a === 'wear-try') {
-        pick = KEEPSAKES.find(k => k.slot === Number(v)) ?? pick;
-        g.sfx('ui_click');
-      } else if (a === 'wear-fit') {
-        if (!changeWear(st,Number(v))) { g.sfx('ui_deny'); return; }
-        g.sfx('ui_equip');
-      } else return;
-      render();
-    },
+  const choose = (a: string, v: string) => {
+    if (a === 'wear-try') {
+      pick = KEEPSAKES.find(k => k.slot === Number(v)) ?? pick;
+      g.sfx('ui_click');
+    } else if (a === 'wear-fit') {
+      if (!changeWear(st,Number(v))) { g.sfx('ui_deny'); return; }
+      g.sfx('ui_equip');
+    } else return;
+    render();
   };
+  return { render, update() { if (signature !== current()) render(); }, act:choose };
 }
 
 export function clockRow(g: Game) {

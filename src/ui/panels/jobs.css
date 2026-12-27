@@ -74,7 +74,30 @@
   min-width: 0; padding: 5px 11px; font-size: 14px;
   white-space: normal; text-align: center; text-transform: none; letter-spacing: .01em;
 }
-.quest-log .pn-q, .quest-log .pn-q .pn-btn { touch-action: pan-y; }
+.quest-log .shift-next {
+  --wc: var(--gold); --rimg: var(--rim-gold);
+  --faceg: linear-gradient(115deg, #423521ed, #1e242ced 70%), var(--linen);
+  gap: 9px; flex-wrap: wrap; padding-block: 13px;
+}
+.quest-log .shift-next .grow { flex: 1 1 240px; }
+.quest-log .shift-next em {
+  color: #f4c884; font: 750 12px var(--font-display);
+  text-transform: uppercase; letter-spacing: .12em;
+}
+.quest-log .shift-next .grow > b { font-size: 20px; line-height: 1.22; margin-block: 3px; }
+.quest-log .shift-next .grow > small { font-size: 14px; color: #f6e6c8; }
+.quest-log .shift-next .pn-btn { white-space: normal; text-align: center; min-width: 0; flex: 0 1 auto; }
+.quest-log .shift-offer { gap: 9px; }
+.quest-log .shift-offer > svg { color: #deb779; margin-inline: 10px; flex: none; }
+.quest-log .shift-offer .grow p { color: var(--gold); }
+.quest-log .pn-q, .quest-log .pn-q .pn-btn,
+.quest-log .shift-next, .quest-log .shift-offer { touch-action: pan-y; }
+@media (max-width: 500px) {
+  .quest-log .shift-next .pn-btn { width: 100%; font-size: 13px; letter-spacing: .05em; }
+  .quest-log .shift-offer { padding: 9px; }
+  .quest-log .shift-offer .pn-it { width: 37px; }
+  .quest-log .shift-offer > svg { margin-inline: 3px; }
+}
 .quest-log .pn-q .qh small { color: #d1cfbe; font-size: 13px; }
 .quest-log .pn-q .qt { color: #d7d5c8; font-size: 14px; }
 @media (orientation: portrait) and (max-width: 699.98px) {

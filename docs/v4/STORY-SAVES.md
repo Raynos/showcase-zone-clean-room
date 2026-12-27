@@ -19,7 +19,7 @@ When an item stack fills, only the excess is exchanged for its sale value.
 | Schema 2 job | V4 destination and credit | XP | Scrip | Items, access and effects |
 |---|---|---:|---:|---|
 | q_welcome | 1 · First Day. One or more prior mites satisfies both steps. Return to Tally | 260 | 20 | 2 kits |
-| q_range | Side · Mind Your Aim | 40 | 30 | Trainer bow |
+| q_range | Side · Mind Your Aim | 360 | 30 | Trainer bow |
 | q_salvage | Side · Waste Not | 80 | 45 | Takes 6 scrap and returns 4 |
 | q_gatecrasher | 3 · The Gatecrasher. Keep the kill | 530 | 90 | 2 kits, g12 |
 | q_docks | Side · Dock Work | 1030 | 120 | — |

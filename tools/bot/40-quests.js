@@ -323,9 +323,11 @@
     let K; try { K = await kitB(); } catch (e) { B.note('could not load the riding track: ' + e.message); B.mem.dropped = { ...(B.mem.dropped || {}), q_horse: 1 }; return; }
     const M = () => (K.B.mounts ? K.B.mounts.state() : 'none'), N = K.TRACK_LEN, H = K.HORSE_HOME;
     if (M() !== 'horse') {
-      const r = await B.goTo(H.x, H.z, { r: 2.4, partialOk: 3, fight: true });
+      // The shed is fixed. Biscuit waits on the apron or where the rider got off.
+      const horse = g.interact.list.find((it) => it.id === 'horse_mount')?.pos ?? H;
+      const r = await B.goTo(horse.x, horse.z, { r: 2.4, partialOk: 3, fight: true });
       if (r === 'combat') { await B.fight(); return; }
-      if (!(await B.use('horse_mount', 4))) { B.note(`could not mount the loaner horse at (${Math.round(H.x)}, ${Math.round(H.z)}): ${r}`); B.mem.ridingFail = (B.mem.ridingFail || 0) + 1; if (B.mem.ridingFail > 3) B.mem.dropped = { ...(B.mem.dropped || {}), q_horse: 1 }; await B.sleep(2); return; }
+      if (!(await B.use('horse_mount', 4))) { B.note(`could not mount the loaner horse at (${Math.round(horse.x)}, ${Math.round(horse.z)}): ${r}`); B.mem.ridingFail = (B.mem.ridingFail || 0) + 1; if (B.mem.ridingFail > 3) B.mem.dropped = { ...(B.mem.dropped || {}), q_horse: 1 }; await B.sleep(2); return; }
       if (!(await B.until(() => M() === 'horse', 4))) { B.note('pressed mount but not in the saddle'); return; }
     }
     // Leave through the open side of the loose box before steering onto the course.

@@ -54,3 +54,18 @@ Use [independent groups](TESTS.md) at 4, 6, 8 and the ending. Ask what happened 
 Wall time includes reading and input/capture delays. Cedar excluded 69 and 91 seconds from 62:51. Cypress allowed about two minutes in 61:59 for failed input and reported a browser fault on close. Elm restarted after two disconnects and about four minutes of opening exposure. Causes are unknown. Frame gaps can hide dodges and deaths. These trials cannot establish game latency, frame rate, thumb comfort, audio quality or human difficulty.
 
 Private archive · `shots/v4/playtests/<lowercase callsign>/` contains each `REPORT.md`, Hazel and Elm’s `FEEDBACK.md`, notes, logs and 332 individually linked frames. Paired numbers in the design table are filename prefixes under `evidence/` or Elm’s `shots/`. Keep this ignored directory outside served content.
+
+## Two later unaided runs · 26–27 December 2026
+
+Both agents remembered crate 412 walking away, enjoyed the range and valued credit for earlier work. Both lost their bearings near walls. **Neither reached the handoff to Ines.** Keep these results separate from the original five.
+
+| Agent · simulated touch | Elapsed | Level | Last Shift | All quests | Overall | Visuals | Polish | Controls | Combat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Acorn · 852×393 landscape | 60:00 | 5 | 3/13 | 6/41 | 7 | 9 | 7 | 5 | 7 |
+| Willow · 402×714 portrait | ≈59:43 | 3 | 2/13 | 4/41 | 7 | 8 | 7 | 6 | 7 |
+
+**Acorn** collected the first three chapters at about 03:47, 08:46 and 28:08. Egan’s prompt competed with throwing Hob the line. Acorn rescued Hob and drove the wedge, then spent the last 13 minutes on Big Pallet. Nearby machines drew attacks away, the marker read 27 m during contact and one defeat meant a 75 m return. Check the counter window, retry distance and access to the second quest’s tracking button in landscape.
+
+**Willow** spent about 25 minutes between collecting chapter 2 and opening chapter 3. Odell’s level 2 options left the next source of XP unclear. On two supply drops Willow couldn’t identify the last guard. The fourth quest hand-in was Mind Your Aim. Willow understood Gatecrasher’s shell and saw Finish twice. The second opening closed without clear feedback on the tap. Check directions to earned rewards, guard markers, boss health while targeting larvae and confirmation when Finish connects or expires.
+
+Elapsed time includes reading and input delays. Willow’s game clock showed 57:29 near the end. Acorn froze the unchanged draft about 24 seconds late with no further play. Four subsequent still reviews added no trials. These screenshots cannot establish input latency, physical phone comfort or whether enemy difficulty needs changing.

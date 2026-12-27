@@ -52,22 +52,48 @@ test('Pim, the Wear tab and the clock in the built world', async t => {
   });
 
   await t.test('one cosmetic per gate, removable and restored on older saves', () => {
-    const wear = bagPanel.make(host,{ tab:'wear' });
+    // The built world's DOM sink discards writes. Retain the live Wear
+    // controls in the body so that each assertion sees the latest fitting.
+    const caption = {}, actions = { contains: () => false };
+    const choices = KEEPSAKES.map(() => ({
+      dataset: {}, setAttribute(key,value) { this[key] = value; }, querySelector: () => ({}),
+    }));
+    const rack = {
+      style: { setProperty() {} }, addEventListener() {},
+      querySelectorAll: () => choices,
+      querySelector: sel => sel === '.wear-caption' ? caption : sel === '.wear-actions' ? actions : document.createElement('div'),
+    };
+    const body = { querySelector: () => body.innerHTML ? rack : null };
+    const foot = { querySelector: () => null };
+    const wear = bagPanel.make({ ...host, body, foot, setFoot(html) { foot.innerHTML = html; } },{ tab:'wear' });
     wear.render();
+    assert.equal(foot.innerHTML,'');
+    assert.equal(body.innerHTML.match(/data-a="wear-try"/g)?.length, KEEPSAKES.length);
     assert.deepEqual(KEEPSAKES.map(k => k.id).sort(), ELITES.filter(e => e.gate).map(e => e.id).sort());
     const stats = () => [st.moveMult, st.attackPower, st.maxHp, st.maxEnergy, st.critChance, st.packUsed, st.d.scrip];
-    for (const k of KEEPSAKES) {
+    for (const [i,k] of KEEPSAKES.entries()) {
       assert.equal(changeWear(st,k.slot),false);
+      wear.act('wear-try',String(k.slot));
+      assert.equal(choices[i]['aria-pressed'], 'true');
+      assert.equal(choices[i].dataset.state, 'Locked');
+      assert.ok(caption.innerHTML.includes(k.name) && caption.innerHTML.includes(k.source));
+      assert.doesNotMatch(actions.innerHTML,/wear-fit/);
+      assert.equal(wearing(st),undefined);
       st.addKill(k.id);
       const kill = () => st.events.emit('kill',{ id:k.id, kind:'mite', variant:'elite', level:3, name:k.source });
       kill();
       const before = stats();
-      wear.act('wear-try',String(k.slot));
-      assert.match(host.foot,/Equip/);
+      wear.update(0);
+      assert.equal(choices[i].dataset.state,'Owned');
+      assert.ok(actions.innerHTML.includes(`data-a="wear-fit" data-v="${k.slot}"`));
+      assert.match(actions.innerHTML,/>Equip</);
       wear.act('wear-fit',String(k.slot));
+      assert.equal(choices[i].dataset.state,'Wearing');
+      assert.match(actions.innerHTML,/data-a="wear-fit" data-v="0"[^>]*>Remove</);
       assert.equal(wearing(new State()),k);
       assert.equal(root.getObjectByName('Pim/headpiece').parent,game.player.rig.sockets.head);
       wear.act('wear-fit','0');
+      assert.equal(choices[i].dataset.state,'Owned');
       assert.equal(root.getObjectByName('Pim/headpiece'),undefined);
       assert.equal(wearing(new State()),undefined);
       assert.deepEqual(stats(),before);

@@ -5,7 +5,117 @@ import { game, close } from './economy-game.mjs';
 import { load } from '../../tests/built-world.ts';
 
 const { questsPanel } = await load('/src/ui/panels/quests.ts');
+const { boardPanel } = await load('/src/ui/panels/board.ts');
+const { navigation } = await load('/src/systems/navigation.ts');
 after(close);
+
+test('a range recommendation can be read and marked without accepting it, then disappears once taken', () => {
+  const g=game(), d=g.state.d;
+  d.level=2;
+  d.quests={q_welcome:{state:'done',prog:[1,1]},q_411:{state:'done',prog:[1]}};
+  g.town={npcs:[{x:1,z:2,id:'quest1'}]};
+  const body={scrollTop:0,querySelector:()=>null};
+  let closed=0;
+  const log=questsPanel.make({game:g,body,close:()=>closed++,setTabs(){}});
+  log.render();
+  assert.match(body.innerHTML,/Suggested jobs/);
+  assert.match(body.innerHTML,/360 XP · Find the Weapon Range/);
+  log.act('job','q_range');
+  assert.match(body.innerHTML,/data-a="mark-giver" data-v="q_range"/);
+  assert.equal(navigation(g).pin,null);
+  assert.equal(closed,0);
+  log.act('mark-giver','q_range');
+  assert.deepEqual(navigation(g).pin,{x:1,z:2,label:'quest1'});
+  assert.equal(closed,1);
+  assert.equal(g.quests.status('q_range'),'available');
+  g.quests.accept('q_range');
+  navigation(g).pin=null;
+  log.act('mark-giver','q_range');
+  assert.equal(closed,1);
+  assert.equal(navigation(g).pin,null);
+  log.act('tab','active');
+  assert.doesNotMatch(body.innerHTML,/Suggested jobs/);
+});
+
+test('a scrolled Wanted board and an explicit Bounties tab respect the player’s selection', () => {
+  const g=game(), d=g.state.d;
+  d.kills.gatecrasher=1;
+  let tab;
+  const body={scrollTop:0,querySelector:()=>null};
+  const host={game:g,body,setTabs:(_,id)=>tab=id,setFoot(){}};
+  const board=boardPanel.make(host);
+  board.render();
+  assert.equal(tab,'wanted');
+  assert.match(body.innerHTML,/Claim bounty/);
+  board.act('tab','bounties');
+  board.update();
+  assert.equal(tab,'bounties');
+  boardPanel.make(host,{tab:'hunts'}).render();
+  assert.equal(tab,'hunts');
+  assert.equal(d.trophies.length,0);
+});
+
+test('an earned hunt opens on its claim and a stale mark never takes over the player’s route', () => {
+  const g = game(), d = g.state.d;
+  d.level=2; d.xp=500; d.kills.mite=10;
+  d.quests={q_welcome:{state:'done',prog:[1,1]},q_411:{state:'done',prog:[1]}};
+  g.interact.list.push({id:'contract_board',pos:{x:2,z:-7}});
+  let tab, closed=0;
+  const box=(top,height)=>({top,bottom:top+height,height});
+  const body={scrollTop:0,getBoundingClientRect:()=>box(10,155),
+    querySelector(sel) {
+      assert.equal(sel,'[data-a="claim"][data-v="c_mite"]');
+      return {closest:()=>({getBoundingClientRect:()=>box(520-body.scrollTop,220)}),
+        getBoundingClientRect:()=>box(671-body.scrollTop,45)};
+    }};
+  const host={game:g,body,setTabs:(_,id)=>tab=id,close:()=>closed++,setFoot(){}};
+  const log=questsPanel.make(host);
+  log.render();
+  assert.match(body.innerHTML,/40 XP to level 3 · Pest Control/);
+  assert.match(body.innerHTML,/Pest Control ready · \+40 XP/);
+  assert.match(body.innerHTML,/Mark Contract Board/);
+  assert.equal(navigation(g).pin,null);
+  log.act('mark-pay','c_mite');
+  assert.equal(closed,1);
+  assert.deepEqual(navigation(g).pin,{x:2,z:-7,label:'Contract Board'});
+  const board=boardPanel.make(host);
+  board.render();
+  assert.equal(tab,'hunts');
+  assert.ok(body.scrollTop>550);
+  assert.equal(d.level,2);
+  board.act('claim','c_mite');
+  board.act('claim','c_mite');
+  assert.equal(d.level,3);
+  assert.equal(d.xp,0);
+  assert.equal(d.contracts.c_mite,1);
+  assert.equal(d.trophies.filter(id=>id==='c_mite').length,1);
+  const old = navigation(g).pin = {x:1,z:2,label:'Lake'};
+  log.act('mark-pay','c_mite');
+  assert.equal(closed,1);
+  assert.equal(navigation(g).pin,old);
+  assert.doesNotMatch(body.innerHTML,/Mark Contract Board/);
+  const reopened=boardPanel.make(host);
+  reopened.render();
+  assert.equal(tab,'bounties');
+});
+
+test('the last board saves one receipt including the all-board award even if a level-up listener saves immediately', () => {
+  const g = game(), s = g.state, b = g.boards, jobs = b.s();
+  for (let band=1;band<=6;band++) for(const j of b.jobs(band)) {
+    jobs.prog[j.key]=j.n;
+    jobs.paid[j.key]=1;
+  }
+  const j=b.jobs(1)[0];
+  delete jobs.paid[j.key];
+  const writes=[];
+  s.onSave=()=>writes.push({job:jobs.paid[j.key],all:jobs.all,level:s.d.level});
+  s.d.xp=299;
+  s.events.on('levelUp',()=>s.save());
+  assert.ok(b.claim(j.key));
+  assert.ok(s.d.level>1);
+  assert.equal(b.claim(j.key),false);
+  assert.deepEqual(writes,[{job:1,all:1,level:s.d.level}]);
+});
 
 test('each outpost leaves Close in the modal footer, with only finished, unpaid jobs claimable', async () => {
   const g = game(), b = g.boards, jobs = b.s();

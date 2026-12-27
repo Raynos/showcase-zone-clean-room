@@ -391,9 +391,12 @@ export class State {
 
   // ---- progression ----
   /** Add XP (times the ?boost multiplier). Returns the number of levels gained. */
+  rewardXp(n: number): number {
+    return this.d.level >= MAX_LEVEL || n <= 0 ? 0 : Math.round(n * this.xpBoost);
+  }
   addXp(n: number, src: XpSource = 'other'): number {
-    if (this.d.level >= MAX_LEVEL || n <= 0) return 0;
-    n = Math.round(n * this.xpBoost);
+    n = this.rewardXp(n);
+    if (n <= 0) return 0;
     this.d.xp += n;
     this.events.emit('xp', { amount: n, src });
     let ups = 0;

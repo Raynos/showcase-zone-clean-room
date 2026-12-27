@@ -366,11 +366,11 @@
 .pack .pn-cap span svg { flex: none; }
 .pack .pn-grid { grid-template-columns: repeat(auto-fill,minmax(66px,1fr)); }
 .pack .pn-body:has(.pack-rack) { container-type: size; }
-.pack .pack-rack, .pack .wear-rack {
+.pack .pack-rack {
   display: grid; grid-template-columns: minmax(0,1.04fr) minmax(0,1fr);
   align-items: start; gap: 12px;
 }
-.pack .rack-preview, .pack .wear-rack [data-rook] { position: sticky; top: 0; }
+.pack .rack-preview { position: sticky; top: 0; }
 .pack .rack-preview .rook-view { position: relative; height: clamp(120px,min(100cqh - 26px,87cqw),414px); }
 .pack .rack-preview .turn-note { margin: 6px 0 0; }
 .pack .rack-list .pn-cap { min-height: 22px; margin: 0 0 6px; }
@@ -388,37 +388,255 @@
 .pack .rack-option.picked small { color: var(--brass); }
 .pack .rack-option.press { filter: brightness(1.2); }
 .pack .rack-facts p { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--secondary); }
-.pack .wear-rack [data-rook] { height: clamp(190px,64cqw,385px); }
-.pack .wear-list { display: grid; gap: 7px; }
-#ui .pack .wear-list button {
-  display: flex; align-items: center; gap: 8px; min-height: var(--hit);
-  font-size: 14px; font-weight: 650; line-height: 1.2; padding: 7px 8px 7px 11px;
-  border-radius: 4px; background: var(--enamel); color: var(--secondary);
-  box-shadow: inset 0 0 0 1px #93805c66, inset 4px 0 0 var(--trim);
-  text-align: start; overflow-wrap: anywhere; cursor: pointer; touch-action: pan-y;
-}
-#ui .pack .wear-list button svg { flex: none; color: var(--brass); }
-#ui .pack .wear-list button[aria-pressed="true"] {
-  color: var(--ivory); background: linear-gradient(120deg,#5d482b,#302b20 85%);
-  box-shadow: inset 0 0 0 1.5px #e4c187,inset 5px 0 0 var(--trim);
-}
-.pack .wear-caption .grow > small { color: var(--brass); }
 @media (hover: hover) {
-  .pack .rack-option:hover, #ui .pack .wear-list button:hover { filter: brightness(1.12); }
+  .pack .rack-option:hover { filter: brightness(1.12); }
 }
 @container equipment (max-width:362px) {
-  .pack :is(.pack-rack,.wear-rack) { grid-template-columns: minmax(0,.83fr) minmax(0,1fr); gap: 8px; }
+  .pack .pack-rack { grid-template-columns: minmax(0,.83fr) minmax(0,1fr); gap: 8px; }
   .pack .rack-option { gap: 6px; padding: 5px; }
   .pack .rack-option .pn-it { width: 41px; }
-  .pack .rack-option span, #ui .pack .wear-list button { font-size: 14px; }
+  .pack .rack-option span { font-size: 14px; }
   .pack .pn-grid { grid-template-columns: repeat(auto-fill,minmax(53px,1fr)); gap: 7px; }
 }
 @container equipment (max-width:275px) {
-  .pack :is(.pack-rack,.wear-rack) { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
-  .pack .rack-preview .rook-view, .pack .wear-rack [data-rook] { height: clamp(130px,45vh,208px); }
+  .pack .pack-rack { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); }
+  .pack .rack-preview .rook-view { height: clamp(130px,45vh,208px); }
   .pack .rack-option .pn-it { display: none; }
   .pack .rack-option { min-height: 54px; }
-  #ui .pack .wear-list button { padding: 7px 5px 7px 9px; gap: 4px; }
   .pack .bag-bar { flex-wrap: wrap; gap: 5px; }
   .pack .bag-bar .pn-cap { flex: 0 0 100%; }
+}
+
+/* Gate keepsakes. One rotating fitting and six illustrated buttons share
+   the full work surface. The action follows the inscription in every form. */
+.pack .pn-body:has(> .wear-rack) { container-type: size; padding-block: 8px 14px; }
+.wear-rack {
+  height: 100%; display: grid; color: var(--ivory); line-height: 1.2;
+  grid-template:
+    "head head" auto
+    "model list" minmax(170px,1fr)
+    "note list" auto
+    "action list" auto / minmax(0,1.18fr) minmax(0,1fr);
+  column-gap: 18px; row-gap: 10px;
+}
+.wear-head {
+  grid-area: head; display: flex; align-items: center; gap: 14px;
+  color: var(--secondary); font-size: 14px;
+}
+.wear-head strong { font: 700 23px/1.18 var(--font-display); color: var(--ivory); }
+.wear-head::after {
+  content: ""; flex: 1; height: 1px; background: linear-gradient(90deg,#91784450,#cfaa6d);
+}
+.wear-head b {
+  order: 1; display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  font-size: 16px; letter-spacing: .055em; color: var(--brass); font-variant-numeric: tabular-nums;
+}
+.wear-studio { grid-area: model; position: relative; container: fitting / size; }
+.wear-studio [data-rook] { position: absolute; inset: 0; }
+.wear-studio .rook-stage {
+  background: radial-gradient(ellipse at 45% 36%, #e6c27640,transparent 53%),
+    radial-gradient(ellipse at 50% 52%,#45635d 6%,#283f3c 50%,#101b1b 93%);
+  box-shadow: inset 0 0 0 1px #bfa26e, inset 0 0 0 4px #181e19, inset 0 0 0 5px #e4cb922d;
+}
+.wear-studio .rook-stage::after {
+  content: ""; position: absolute; z-index: -1; inset: 5%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center,var(--trim),transparent 70%); opacity: .25;
+}
+/* Crop shoulders when there is room. The antennae, horns and vanes
+   stay inside the frame even when viewed from behind. */
+.wear-studio canvas {
+  position: absolute; inset: auto 0 0; margin: auto;
+  object-fit: cover; width: min(100%,94cqh); height: min(100%,133.3cqw); object-position: 50% 65%;
+}
+.wear-studio small {
+  position: absolute; bottom: 10px; left: 12px; border: 1px solid #d9c18b66;
+  padding: 4px 8px; border-radius: 4px; font-size: 13px; pointer-events: none;
+  color: #f9eacb; background: #0e1b1acf;
+}
+.wear-caption { grid-area: note; padding: 4px 0; overflow-wrap: anywhere; }
+.wear-caption strong { display: block; font: 700 26px/1.14 var(--font-display); color: var(--ivory); }
+.wear-source { color: #ffda96; font-size: 16px; font-weight: 750; margin-top: 4px; }
+.wear-place { color: #bfd7d0; margin-top: 2px; font-weight: 550; font-size: 14px; }
+.wear-caption p { color: #e3dfcf; font-size: 16px; line-height: 1.33; margin: 8px 0 0; }
+.wear-caption p span { display: none; }
+@container equipment ((min-width:480px) and (min-height:550px)) or ((min-width:352px) and (max-width:479px) and (min-height:520px)) {
+  .wear-caption p { min-height: 2.66em; text-wrap: balance; }
+  .wear-caption p span { display: inline; }
+}
+.wear-actions {
+  grid-area: action; display: flex; gap: 10px; align-items: center; min-height: 64px;
+  background: linear-gradient(100deg,#1a221f,#0e1513bb); padding: 8px 8px 8px 13px;
+  border-block: 1px solid #977f505c; border-radius: 3px;
+}
+.wear-actions .wear-piece { flex: none; width: 61px; }
+.wear-actions > div { flex: 1; min-width: 0; }
+.wear-actions small { display: block; color: var(--jade); font-size: 13px; font-weight: 650; }
+.wear-actions b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+#ui .wear-actions button {
+  min-width: 110px; min-height: 46px; padding: 6px 12px; cursor: pointer; touch-action: pan-y;
+  background: var(--rimg); color: #2a190b; font-size: 15px;
+}
+.wear-locked {
+  display: flex; align-items: center; gap: 6px; padding: 0 9px; color: var(--brass); font-weight: 700; font-size: 15px;
+}
+.wear-list {
+  grid-area: list; container: trophies / size; display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: repeat(3,minmax(44px,1fr)); gap: 10px;
+}
+#ui .wear-list button {
+  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-width: 44px; min-height: 44px; padding: 10px 6px; gap: 6px;
+  border-radius: 7px; border: 1px solid #9f885f99;
+  background: linear-gradient(125deg,#334039,#202b28 70%,#182320);
+  box-shadow: inset 0 0 0 3px #0e1716aa,inset 0 0 0 4px #6173603d, 0 2px 3px #090b093f;
+  text-align: center; color: #fff1cd; cursor: pointer; touch-action: pan-y; isolation: isolate;
+  transition: filter .12s,transform .12s;
+}
+#ui .wear-list button::before {
+  content: ""; position: absolute; inset: 3px; z-index: -1; opacity: .3; pointer-events: none;
+  background: radial-gradient(ellipse at center,var(--trim), transparent 69%);
+}
+.wear-list button .wear-piece {
+  display: block; width: 95%; height: 56%; min-height: 0; flex: 0 1 auto;
+  filter: drop-shadow(0 2px 2px #0b100eb3);
+}
+.wear-list button b { font-size: 17px; line-height: 1.1; text-wrap: balance; }
+.wear-state {
+  display: inline-flex; align-items: center; gap: 4px; color: var(--brass); font-weight: 650;
+  font-size: 13px; letter-spacing: .022em;
+}
+#ui .wear-list button[data-state=Locked] { color: #e2dfcf; background: linear-gradient(135deg,#303632,#191f1f); }
+.wear-list button[data-state=Locked] .wear-piece { opacity: .78; filter: saturate(.68) drop-shadow(0 2px 2px #0b100eb3); }
+.wear-list button[data-state=Locked] .wear-state { color: #c3c9bc; }
+#ui .wear-list button[data-state=Wearing] { border-color: #77c9b7; }
+.wear-list button[data-state=Wearing] .wear-state { color: #a0ffe0; }
+#ui .wear-list button[aria-pressed=true] {
+  color: #fff2ca; border-color: #ffe0a2; background: linear-gradient(125deg,#635233,#3b3326);
+  box-shadow: inset 0 0 0 2px #332712,inset 0 0 0 3px #deb87d,0 1px 7px #ebbd6321;
+}
+.wear-list button[aria-pressed=true] .wear-piece { opacity: 1; filter: drop-shadow(0 2px 3px #191509c9); }
+@media (hover:hover) { #ui .wear-list button:hover { filter: brightness(1.18); } }
+#ui .wear-list button.press { transform: translateY(1px); filter: brightness(1.28); }
+#ui .wear-list button:focus-visible { outline-offset: -6px; }
+
+/* Touch widths. Keep name, origin and action alongside the portrait.
+   The six choices move below on an upright phone. */
+@container equipment (max-width:639px) or (max-height:447px) {
+  .wear-rack { column-gap: 10px; row-gap: 7px; }
+  .wear-head { gap: 8px; font-size: 12px; }
+  .wear-head strong { font-size: 18px; }
+  .wear-head b { font-size: 14px; gap: 4px; }
+  .wear-caption { align-self: center; padding: 0; }
+  .wear-caption strong { font-size: 21px; }
+  .wear-source { font-size: 15px; }
+  .wear-place { font-size: 13px; }
+  .wear-caption p { line-height: 1.22; font-size: 14px; }
+  .wear-actions { padding: 4px 4px 4px 9px; gap: 6px; min-height: 54px; }
+  .wear-actions .wear-piece { width: 43px; }
+  .wear-actions small { font-size: 12px; }
+  .wear-actions b { font-size: 14px; }
+  #ui .wear-actions button { min-width: 96px; min-height: 44px; font-size: 14px; padding-inline: 10px; }
+  .wear-list { gap: 6px; }
+}
+@container equipment (min-width:480px) and (max-width:639px) and (min-height:550px) {
+  .wear-rack { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+  .wear-caption strong { font-size: 24px; }
+  .wear-caption p { font-size: 15px; line-height: 1.33; }
+}
+@container equipment (max-width:479px) {
+  .wear-rack {
+    grid-template:
+      "head head" auto
+      "model note" minmax(112px,1fr)
+      "action action" auto
+      "list list" minmax(136px,43%) / minmax(0,1fr) minmax(0,1fr);
+  }
+  .wear-list { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(44px,1fr)); }
+}
+@container equipment (min-width:480px) and (max-height:447px) {
+  .wear-rack {
+    grid-template:
+      "head head head" auto
+      "model note list" minmax(102px,1fr)
+      "action action list" auto / minmax(0,.8fr) minmax(0,1fr) minmax(0,1.3fr);
+  }
+  .wear-studio small { display: none; }
+}
+@container equipment (max-width:340px) or (max-height:264px) {
+  .wear-rack { column-gap: 7px; row-gap: 5px; }
+  .wear-head strong { font-size: 16px; }
+  .wear-head { gap: 6px; }
+  .wear-caption strong { font-size: 17px; }
+  .wear-source { font-size: 14px; }
+  .wear-place { font-size: 12px; }
+  .wear-caption p { margin-top: 4px; font-size: 13px; }
+  .wear-actions { min-height: 46px; padding: 0 0 0 8px; }
+  .wear-actions .wear-piece { width: 35px; }
+  #ui .wear-actions button { min-width: 79px; font-size: 13px; }
+  .wear-list { gap: 4px; }
+}
+@container equipment (max-width:340px) {
+  .wear-rack { grid-template-columns: minmax(0,.91fr) minmax(0,1.09fr); }
+  .wear-source { font-size: 13px; }
+}
+/* A landscape phone with a very short working area can still keep
+   every option on screen by placing the action beside the portrait. */
+@container equipment (min-width:341px) and (max-width:479px) and (max-height:330px) {
+  .wear-rack {
+    grid-template:
+      "head head" auto
+      "model note" minmax(79px,1fr)
+      "model action" auto
+      "list list" minmax(94px,36%) / minmax(0,.64fr) minmax(0,1fr);
+    gap: 5px 8px;
+  }
+  .wear-actions { min-height: 46px; padding-block: 0; }
+  #ui .wear-actions button { min-width: 78px; }
+  .wear-caption strong { font-size: 17px; }
+  .wear-caption p { margin-top: 4px; font-size: 13px; }
+  .wear-source { margin-top: 2px; font-size: 14px; }
+  .wear-place { font-size: 12px; }
+  .wear-list { gap: 4px; }
+}
+@container equipment (min-width:341px) and (max-width:479px) and (max-height:272px) {
+  .wear-rack { grid-template-rows: auto minmax(79px,1fr) auto minmax(52px,25%); }
+  .wear-list { grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: minmax(44px,1fr); }
+  .wear-actions b { font-size: 13px; line-height: 1.07; }
+  .wear-actions .wear-piece { width: 31px; }
+}
+@container fitting (max-width:165px) or (max-height:200px) {
+  .wear-studio small { display: none; }
+}
+@container trophies (max-height:440px) or (max-width:276px) {
+  #ui .wear-list button { gap: 3px; padding: 5px; }
+  .wear-list button b { font-size: 15px; }
+  .wear-state { font-size: 12px; }
+}
+@container trophies (max-height:330px) {
+  #ui .wear-list button { gap: 2px; padding: 4px; }
+  .wear-list button b { font-size: 14px; }
+  .wear-state { position: absolute; top: 5px; right: 5px; }
+  .wear-state span { display: none; }
+}
+@container trophies (max-width:240px) or (max-height:179px) {
+  .wear-list button b { font-size: 13px; }
+  .wear-state > svg { width: 11px; height: 11px; }
+  .wear-list button .wear-piece { width: 83%; }
+}
+@container trophies (max-height:138px) {
+  .wear-list button b { font-size: 12px; }
+  .wear-state { right: 3px; top: 3px; }
+}
+@container trophies (min-width:340px) and (min-height:84px) and (max-height:132px) {
+  #ui .wear-list button { flex-direction: row; padding-inline: 5px 13px; }
+  .wear-list button .wear-piece { height: 100%; width: 36%; }
+  .wear-list button b { font-size: 13px; }
+}
+@container trophies (max-height:70px) {
+  #ui .wear-list button { padding: 3px 0; gap: 1px; }
+  .wear-list button b { font-size: 11.5px; line-height: 1; max-width: 95%; }
+  .wear-list button .wear-piece { height: 50%; width: 78%; }
+}
+@container equipment (min-width:480px) and (max-height:238px) {
+  .wear-list { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(44px,1fr)); }
 }
