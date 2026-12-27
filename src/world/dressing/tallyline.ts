@@ -82,14 +82,7 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
       indices.push(start,start+1,start+2,start,start+2,start+3);
     };
     const span=1.47+index*.065, front=1.17,back=-1.32;
-    // The three sites fall in different directions. Pitch the headers with
-    // the grade and fit the lowest timber to the high edge of the passage.
-    const cross=.72*(height(span,0)-height(-span,0))/(2*span)+.02;
     const rise=(height(0,front)-height(0,back)+.16)/(front-back);
-    let crown=0;
-    for (const px of [-span,0,span]) for (const pz of [back,0,front])
-      crown=Math.max(crown,height(px,pz)+2.11-cross*px-rise*pz);
-    const crest=(px:number,pz:number)=>crown+cross*px+rise*pz;
     // Battered earth shoulders and timber shoring. The centre stays open to the camp's patrols.
     for(const side of [-1,1]){
       // Register the shored banks with the same steering and shove
@@ -119,9 +112,9 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
       }
       for(const lz of [back,0,front]){
         if(side===1 && lz===0)continue;
-        const lx=side*span,ground=height(lx,lz),top=crest(lx,lz);
-        g.box(.235,top-ground+.09,.235,{at:[lx,(ground+top-.09)/2,lz],color:0x786246,layer:T.TIMBER,col:true});
-        g.box(.258,.10,.258,{at:[lx,top-.24,lz],...iron});
+        const lx=side*span,ground=height(lx,lz);
+        g.box(.235,1.24,.235,{at:[lx,ground+.53,lz],color:0x786246,layer:T.TIMBER,col:true});
+        g.box(.258,.10,.258,{at:[lx,ground+.91,lz],...iron});
       }
       const slats=side<0?[[-.075,2.50]]:[[-.98,.68],[.92,.58]];
       for(const [centre,length] of slats){
@@ -138,33 +131,41 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
         g.beam([lx,height(lx,lz)+.018,lz],[lx-.10*side,height(lx-.10*side,lz+.21)+.018,lz+.21],.12,.025,{color:0x564b3b,layer:T.DIRT,col:'none'});
       }
     }
-    for(const lz of [front,back]){
-      g.beam([-span,crest(-span,lz),lz],[span,crest(span,lz),lz],.21,.22,wood);
-      for(const side of [-1,1]){
-        g.beam([side*span,crest(side*span,lz)-.58,lz],[side*(span-.43),crest(side*(span-.43),lz)-.06,lz],.11,.13,wood);
-        g.cyl(.068,.068,.06,6,{at:[side*span,crest(side*span,lz),lz+(lz>0?.13:-.13)],rot:[Math.PI/2,0,0],...brass});
+    // Mites have gnawed straight through the crossbeams.
+    // Each broken half now rests on its own bank. Keep the survey
+    // numbers on the end grain, facing the two walkable approaches.
+    for (const side of [-1,1]) {
+      const px = side * (span+.025), z0=back-.10, z1=front+.11;
+      const lengthScale = side < 0 ? 1 : .90;
+      const y0 = height(px,z0)+1.13, y1 = height(px,z1)+1.18;
+      const y = (pz:number) => y0 + (y1-y0) * (pz-z0)/(z1-z0);
+      g.beam([px,y(z0),z0],[px,y(z1),z1],.28,.16,wood);
+      for(let j=0;j<7;j++){
+        const pz=z0+.19+j*.382;
+        if (side>0 && (j===2 || j===3 || j===4)) continue;
+        const len=(.53+.14*((index+j)%3))*lengthScale;
+        const high=y(pz)+.11;
+        const a:Point=[px-side*.14,high,pz], b:Point=[px+side*len,high-len*(.25+.14*(j%3)),pz+.047*(side*(j%2)-.5)];
+        g.beam(a,b,.34,.095,{color:[0x988064,0xa78b64,0x826d54][j%3],layer:T.TIMBER,col:'none'});
+      }
+      for(const end of [-1,1]){
+        const pz = end>0 ? front : back, fy=y(pz)+.12;
+        // Splinters still caught under the strap.
+        for (let j=0; j<3; j++) {
+          const p = px+side*(.075+j*.104);
+          g.beam([p,fy-.023*j,pz+end*.10],[p+side*(.23-.04*j),fy+(.23+.12*((j+index)%3)),pz+end*.04],.09,.075,wood);
+        }
+        g.box(.34,.11,.11,{at:[px,fy+.048,pz],...iron});
+        g.cylUp(.042,.042,.024,7,{at:[px,fy+.103,pz],...brass});
+        if (end!==side) continue;
+        g.box(.16,.235,.14,{at:[px,fy-.195,pz+end*.147],...iron});
+        g.at(px+side*.20,fy-.195,pz+end*.216,end>0?0:Math.PI,()=>{
+          g.box(.93,.34,.058,{color:0x354443,layer:T.PANEL,col:'none'});
+          for(const s of [-1,1])g.box(.044,.34,.068,{at:[s*.442,0,0],...brass});
+          g.at(0,0,.033,0,()=>pixelText(g,lots[index],.038,{color:CHALK}));
+        });
       }
     }
-    // The centre of the lid has been chewed out. The ragged ends remain
-    // strapped to the headers so a high camera sees the fight below.
-    const lidSlope=Math.atan(rise);
-    for(let j=0;j<9;j++){
-      const lx=(j-4)*(2*span/8.6),end=front+(j===index+2?-.71:r.range(-.09,.13));
-      const board=(a:number,b:number)=>{
-        const mid=(a+b)/2;
-        g.box(2*span/9.1,.094,(b-a)/Math.cos(lidSlope),{at:[lx,crest(lx,mid)+.147,mid],rot:[-lidSlope,0,Math.atan(cross)],color:[0x988064,0xa78b64,0x826d54][j%3],layer:T.TIMBER,col:true});
-      };
-      if (j>=2 && j<=6) {
-        board(back,back+.36+.13*((j+index)%3));
-        board(front-.32-.10*((j+index)%4),Math.max(front-.10,end));
-      } else board(back,end);
-    }
-    for(const lz of [back+.16,front-.16])g.beam([-span-.12,crest(-span,lz)+.204,lz],[span+.12,crest(span,lz)+.204,lz],.088,.039,iron);
-    for(const side of [-1,1])g.at(0,crest(0,side>0?front:back)+.021,side>0?front+.14:back-.14,side>0?0:Math.PI,()=>{
-      g.box(.95,.34,.042,{color:0x354443,layer:T.PANEL,col:'none'});
-      for(const s of [-1,1])g.box(.045,.34,.052,{at:[s*.45,0,0],...brass});
-      g.at(0,0,.026,0,()=>pixelText(g,lots[index],.039,{color:CHALK}));
-    });
     // A riveted shell pierces the spoil on the road side. Its open mouth has depth even from the far bank.
     const rimX=span+1.06, throatX=span-.12, bed=height(rimX,0)-.07;
     const throatPoint=(x:number,angle:number,radius:number):Point=>[x,bed+radius*1.18*Math.sin(angle),radius*Math.cos(angle)];
@@ -191,7 +192,7 @@ export function countedNest(c:Ctx,x:number,z:number,yaw:number,index:number) {
     const dx=-span-1.02,lz=-.40;
     for(let i=0;i<4;i++){
       const px=dx-i*.17,pz=lz+i*.13,foot=height(px,pz);
-      g.beam([px,foot+.06,pz-.36],[dx+.62,crest(-span,lz)*.59+i*.042,.46+i*.08],.14,.085,{color:0xad9070,layer:T.TIMBER,col:'none'});
+      g.beam([px,foot+.06,pz-.36],[dx+.62,height(-span,lz)+.99+i*.042,.46+i*.08],.14,.085,{color:0xad9070,layer:T.TIMBER,col:'none'});
     }
     c.game.physics.addTrimesh(new Float32Array(vertices),new Uint32Array(indices));
   },false,3.5);

@@ -636,7 +636,13 @@ export class Mob implements Hittable {
           // One approach per attack. A view pointed into the sky (or a
           // player continuously orbiting) must not keep a whole pack idle.
           if (reposition && seen && this.gcd <= 0 && this.mobs.canAttack(this)) this.approachT += dt;
-          if (this.approachT >= 2) reposition = false;
+          // When the preceding target falls, a distant jumper can own
+          // the next turn before the camera finishes turning to face it.
+          // Let it close during that turn. Keep the ordinary deadline
+          // as soon as it enters the frame or the player takes over.
+          const catchingUp = jump && focus === this &&
+            (q.z > 1 || q.z < 0 || Math.abs(q.x) > .84 || Math.abs(q.y) > .82);
+          if (this.approachT >= (catchingUp ? 3 : 2)) reposition = false;
         }
         if (role?.turn) turn *= role.turn;
         this.strafeT -= dt;
@@ -1560,7 +1566,12 @@ export class Mobs {
   claim(m: Mob) {
     this.attackers.add(m);
     // First fields: give a player time to recover and answer an attack.
-    if (m.camp?.def.band === 1) this.openingBeat = m.camp.def.posts ? 3.16 : m.camp.def.hi <= 2 ? 2.85 : 2.2;
+    if (m.camp?.def.band !== 1) return;
+    // A stationary player invites repeated leaps. Leave a breath after
+    // those longer warnings at the teaching posts. Striking back still
+    // shortens the wait via answerHit.
+    if (m.camp.def.posts) this.openingBeat = this.playerStill > 1.6 ? 3.9 : 3.16;
+    else this.openingBeat = m.camp.def.hi <= 2 ? 2.85 : 2.2;
   }
   answerHit() {
     // The first fields leave a long breath between attacks on a passer-by.

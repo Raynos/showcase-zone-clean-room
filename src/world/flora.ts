@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CAMPS } from '../data/enemies';
 import { STORIES } from './stories';
 import { Rng, clamp, fbm, smooth, vnoise } from '../core/util';
 import { T } from '../gfx/textures';
@@ -295,7 +296,11 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
     else if (band.id === 4) { pTree = 0; pBush = 0; pRock = 0.14; pFlower = 0; }
     else if (band.id === 5) { pTree = 0.008; pBush = 0.03; pRock = 0.08; pFlower = 0.01; }
     else { pTree = 0; pBush = 0.01; pRock = 0.1; pFlower = 0.05; }
-    if (roll < pTree) {
+    // Leave room for a roll beside the first patrols. Keep the colour
+    // and ground cover there, with no trunk for the camera to hit.
+    const low = roll < pTree && band?.id === 1 &&
+      CAMPS.some(cp => cp.posts && Math.hypot(px - cp.x, pz - cp.z) < cp.r + 2.4);
+    if (roll < pTree && !low) {
       const g = chunks.leaf(px, pz);
       const coolGrove = vnoise(px * 0.01, pz * 0.01, 99) > (band?.id === 1 ? 0.43 : 0.58);
       g.at(px, h - 0.12, pz, yaw, () => {
@@ -318,7 +323,7 @@ export function scatterFlora(chunks: Chunks, terrain: Terrain) {
       }
     } else if (roll < pTree + pBush) {
       const g = chunks.leaf(px, pz);
-      g.at(px, h - 0.05, pz, yaw, () => bush(g, r, sc));
+      g.at(px, h - 0.05, pz, yaw, () => bush(g, r, low ? .85 * sc : sc));
       STORIES.stamp(px, pz, 1.7 * sc, { litter: 0.55 }, treeSeed & 1023, 0.5);
     } else if (roll < pTree + pBush + pRock) {
       const footprint = 2.7 * sc * 0.9;

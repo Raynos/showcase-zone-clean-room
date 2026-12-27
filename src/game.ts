@@ -48,7 +48,7 @@ export interface System { update(dt: number, rdt: number): void }
 export type FloorFn = (x: number, z: number, y: number) => number | null;
 
 const _v = new THREE.Vector3();
-const _breach = new THREE.Vector3();
+const _breach = new THREE.Vector3(), _incoming = new THREE.Vector3();
 
 export class Game {
   renderer!: Renderer;
@@ -676,6 +676,7 @@ export class Game {
       meleeDuel: !breach && !!eng.framed && (this.combat.kind === 'sword' || this.combat.kind === 'spear'),
       openSide: comfort.still ? 0 : eng.openSide,
       campFight: eng.travelling || !!(eng.framed as Partial<Mob> | null)?.camp,
+      packThreat: eng.packThreat?.center(_incoming),
       danger: !!breach || eng.danger,
       flee: eng.flee, latch: inp.holdingMove, fp: this.view.feed(rdt),
       fovExtra: (pl.sprinting ? 5 : 0) + (this.combat.aiming ? -16 * this.combat.draw : 0) + this.fovExtra + (breach ? 4 : 0),

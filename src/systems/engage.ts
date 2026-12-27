@@ -26,6 +26,12 @@ export class Engagement {
   chooseTarget() { this.fightT = 1.7; this.travelT = 0; }
   private lastThreat: Hittable | null = null;
   private hold = 0;
+  /** The walking line stays with the selected machine. Keep room for the
+   * other wind-up even when a lunge briefly takes us outside its range. */
+  get packThreat(): Hittable | null {
+    const m = this.lastThreat as Mob | null;
+    return m?.alive && m.camp && (this.danger || this.hold > 0 && m.state === 'windup') ? m : null;
+  }
   /** Safer side of a melee exchange along a bank. Zero keeps the normal
    * shoulder. Hold it through a turn so a circling target cannot flip it
    * back and forth on consecutive frames. */

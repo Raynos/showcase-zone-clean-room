@@ -760,7 +760,17 @@ function fill(c: Ctx, b: number) {
   for (let i = 0; i < want * 6 && placed < want; i++) {
     const x = r.range(B.x0 + 4, B.x1 - 4), z = r.range(B.z0 + 4, B.z1 - 4);
     if (Math.abs(x) > 240 || Math.abs(z) > 240 || !c.free(x, z, 1.4) || ridgeAt(x, z) > 0.4 || c.game.terrain.slope(x, z) > 0.1) continue;
-    c.put(x, z, r.range(0, TAU), (g) => LITTER[b](g, r)); placed++;
+    // At the starter camps a roll can take the camera well past the
+    // last post. Move loose props to the edge while keeping the same
+    // sequence of draws for the rest of the band.
+    let px = x, pz = z;
+    const camp = b === 1 && CAMPS.find(cp => cp.posts && Math.hypot(x - cp.x, z - cp.z) < cp.r + 4.5);
+    if (camp) {
+      const d = Math.hypot(x - camp.x, z - camp.z), t = (camp.r + 4.5 - d) / Math.max(.001, d);
+      const tx = x + (x - camp.x) * t, tz = z + (z - camp.z) * t;
+      if (c.free(tx, tz, 1.4) && c.game.terrain.slope(tx, tz) < .14) { px = tx; pz = tz; }
+    }
+    c.put(px, pz, r.range(0, TAU), (g) => LITTER[b](g, r)); placed++;
   }
   return n;
 }
@@ -899,7 +909,17 @@ function roadside(c: Ctx) {
       c.put(x, z, yaw, (g) => {
         if (b === 1) {
           if (k === 0) { g.box(0.1, 2.4, 0.1, { at: [0, 1.2, 0], color: 0x7a5632, layer: T.PLANKS, col: 'none' }); g.box(0.5, 0.08, 0.08, { at: [0.2, 2.3, 0], color: 0x7a5632, col: 'none' }); g.box(0.22, 0.3, 0.22, { at: [0.4, 2.05, 0], color: PAL.amber, emit: 2, col: 'none' }); crate(g, 0.8, { x: -0.7, z: -0.2, ry: 0.3 }); }
-          else if (k === 1) { crate(g, 1, { ry: r.range(0, 1) }); crate(g, 0.7, { x: 0.2, y: 1, ry: 0.5, alt: true }); pallet(g, 0, 0.4); }
+          else if (k === 1) {
+            crate(g, 1, { ry: r.range(0, 1) });
+            // At the first crossing, unload the upper case beside the
+            // pallet. A fighter backing up to the road can see over it.
+            const unload = CAMPS.some(cp => cp.posts && Math.hypot(x - cp.x, z - cp.z) < cp.r + 1.2);
+            if (unload) {
+              const [cx, cz] = rel(x, z, yaw, 1.24, 0);
+              crate(g, .7, { x: 1.24, y: c.h(cx, cz) - c.h(x, z), ry: .5, alt: true });
+            } else crate(g, .7, { x: .2, y: 1, ry: .5, alt: true });
+            pallet(g, 0, .4);
+          }
           else { g.box(1.5, 0.9, 0.08, { at: [0, 1.5, 0], color: PAL.crate, layer: T.CRATE, uv: 'fit', col: 'none' }); for (const sx of [-0.6, 0.6]) g.box(0.08, 1.9, 0.08, { at: [sx, 0.95, -0.02], color: 0x7a5632, col: 'none' }); g.box(0.9, 0.16, 0.1, { at: [0, 1.5, 0.02], color: PAL.orange, emit: 0.8, col: 'none' }); }
         } else if (b === 2) {
           if (k === 0) floodlight(g, 6);

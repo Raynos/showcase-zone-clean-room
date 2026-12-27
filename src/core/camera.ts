@@ -12,6 +12,15 @@ const _orbitProbe = new THREE.Quaternion(), _neck = new THREE.Vector3();
 const LENS_R = 0.3;
 /** under this much free distance behind the hero the third-person lens swings round or rises (cramped) */
 const CRAMP = 1.5;
+const _arcFrom = new THREE.Vector3(), _arcDir = new THREE.Vector3();
+const ARC_LIFT = [0, .08, .16, .24, .34, .47, .62];
+const ARC_UP = [.78, .33], ARC_SIDE = [0, -.72, .72];
+
+function sightAngle(point: THREE.Vector3, lens: THREE.Vector3, axis: THREE.Vector3) {
+  _pl.subVectors(point, lens);
+  return Math.atan2(_pl.dot(axis), _pl.dot(_cf));
+}
+
 /** how far the hero may walk before a cramped lens that came in short lets go of that distance, metres */
 const CRAMP_WALK = 1.5;
 /**
@@ -757,11 +766,84 @@ export class CameraRig {
     this.yaw += step;
   }
 
+  /**
+   * Use spare room at the frame edges for a second attacker. Steer only
+   * the point we look at. The chosen target, walking basis and aim stay
+   * with the player. All angles are relative to the current sight line.
+   */
+  private sharePack(focus: THREE.Vector3, look: THREE.Vector3, target: THREE.Vector3, height: number, threat?: THREE.Vector3 | null) {
+    const cam = this.cam, depth = _cf.subVectors(look, cam.position).length();
+    if (depth < .1 || Math.abs(_cf.y) > .94 * depth) return;
+    _cf.divideScalar(depth);
+    _cr.crossVectors(_cf, _up).normalize();
+    _cu.crossVectors(_cr, _cf);
+    _t.copy(target); _t.y += height * .56;
+    const half = Math.tan(cam.fov * Math.PI / 360);
+    for (let i = 0; i < 2; i++) {
+      const axis = i ? _cu : _cr, extent = i ? half : half * cam.aspect;
+      const selected = sightAngle(_t, cam.position, axis);
+      const incoming = threat ? sightAngle(threat, cam.position, axis) : selected;
+      const safe = Math.atan(extent * (threat ? .71 : .80));
+      if (Math.abs(incoming) <= safe) continue;
+      // Both intervals include zero. If someone is already outside, a
+      // second attack may bring them back but must not push them farther out.
+      const hero = sightAngle(focus, cam.position, axis);
+      const margin = Math.atan(extent * (i ? .83 : .71)), edge = Math.atan(extent * .94);
+      const need = incoming - clamp(incoming, -safe, safe);
+      let shift = clamp(need, Math.min(0, hero - margin), Math.max(0, hero + margin));
+      shift = clamp(shift, Math.min(0, selected - edge), Math.max(0, selected + edge));
+      const limit = i ? .485 : .35;
+      look.addScaledVector(axis, Math.tan(clamp(shift, -limit, limit)) * depth);
+    }
+  }
+
+  /** When a side step clears a post, the eye can translate several metres
+   * in a frame even with a slow turn. Ease the direction from the last
+   * eye position while there is still room to see the hero. */
+  private slideBoom(focus: THREE.Vector3, dir: THREE.Vector3, length: number, dt: number) {
+    if (dir.dot(_arcFrom) >= 1 - .14 * .14 * .5) return;
+    const distance = _arcDir.copy(_arcFrom).distanceTo(dir);
+    _arcDir.lerp(dir, Math.min(1, dt * 1.9 / distance)).normalize();
+    _t.copy(_arcDir).applyQuaternion(_fq.copy(this.campView).invert());
+    const limit = .75 * _t.z * Math.tan(this.cam.fov * Math.PI / 360);
+    if (Math.abs(_t.x) >= limit * this.cam.aspect || Math.abs(_t.y) >= limit) return;
+    if ((this.orbitRoom(focus, _arcDir, length, .15) ?? length) >= Math.min(3.1, length)) dir.copy(_arcDir);
+  }
+
+  /** An obstacle can enter the arc during a roll. Try the same bearing
+   * with Rook off-centre before resorting to a sudden turn around the far
+   * side of the obstacle. Only reached if the usual orbit is blocked. */
+  private liftBoom(focus: THREE.Vector3, length: number) {
+    const cam = this.cam;
+    const h = Math.tan(cam.fov * Math.PI / 360), w = h * Math.min(1.8, cam.aspect);
+    const pitch = Math.asin(clamp(_cf.set(0, 0, 1).applyQuaternion(this.campView).y, -1, 1));
+    let best = -Infinity;
+    for (const rise of ARC_LIFT) {
+      if (pitch + rise > Math.PI / 2 + .05) break;
+      _orbitProbe.copy(this.campView).multiply(_fq.setFromEuler(_fe.set(-rise, 0, 0, 'YXZ')));
+      for (const up of ARC_UP) for (const side of ARC_SIDE) {
+        _cf.set(side * w, up * h, 1).normalize().applyQuaternion(_orbitProbe);
+        const reach = length + .04;
+        const free = (this.orbitRoom(focus, _cf, reach, .12) ?? reach) - .04;
+        if (free < 1.7) continue;
+        const score = .15 * Math.min(free, 4) - .06 * Math.abs(side) - .75 * _arcFrom.distanceTo(_cf) - .8 * rise;
+        if (score < best) continue;
+        best = score;
+        _prevLens.copy(_cf).multiplyScalar(free);
+        cam.quaternion.copy(_orbitProbe);
+      }
+      if (best > -.8 * rise) break;
+    }
+    if (best === -Infinity) return false;
+    this.campView.copy(cam.quaternion);
+    return true;
+  }
+
   /** Cover can force an instant change of boom, even with a gentle orbit.
    * Advance the view along an arc around the hero so the hero keeps their
    * screen position. Shorten the arc at walls. An obstructed arc yields
    * immediately to the collision solver. Manual look is always direct. */
-  private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number) {
+  private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number, pack: boolean) {
     const cam=this.cam, q=cam.quaternion;
     const eligible = !this.cine && this.cineBlend<.002 &&
       this.fpK<.01 && this.shK<.01 && !this.fp && this.stance==='melee';
@@ -772,7 +854,7 @@ export class CameraRig {
       this.campView.premultiply(_fq.setFromAxisAngle(_up,lookX));
       this.campView.multiply(_fq.setFromEuler(_fe.set(-pitchDelta,0,0,'YXZ')));
     }
-    if (this.viewReady && eligible && this.campView.angleTo(q)>step) {
+    if (this.viewReady && eligible && (this.campView.angleTo(q)>step || pack && this.coverBlend>.05)) {
       _fq.copy(q).invert();
       _cd.subVectors(cam.position,focus).applyQuaternion(_fq);
       this.campView.rotateTowards(q,step);
@@ -787,6 +869,7 @@ export class CameraRig {
           const t=i ? (lo+hi)*.5 : 0;
           _orbitProbe.copy(this.campView).slerp(q,t);
           _cf.copy(_cd).applyQuaternion(_orbitProbe);
+          if (!i && pack) this.slideBoom(focus, _cf, length, dt);
           let room=this.orbitRoom(focus,_cf,length,LENS_R);
           // The orbital sweep includes elbow room. In a narrow passage
           // the body can have that margin while the top of a doorway
@@ -795,7 +878,10 @@ export class CameraRig {
             room=this.orbitRoom(focus,_cf,length,.14);
           const distance=room===null ? length : Math.min(length,room-.03);
           const clearance = !i && !this.campTurn && this.coverBlend>.05 ? 1.6 : 1.85;
-          if(distance<Math.min(clearance,length)) { lo=t; continue; }
+          if(distance<Math.min(clearance,length)) {
+            if (!i && pack && this.liftBoom(focus, length)) { hi=0; break; }
+            lo=t; continue;
+          }
           hi=t;
           _prevLens.copy(_cf).multiplyScalar(distance);
           if(!i) break;
@@ -870,6 +956,8 @@ export class CameraRig {
     /** Outdoor camp assist. The preferred shoulder looks along the bank. */
     openSide?: number;
     campFight?: boolean;
+    /** Centre of a pack attack, even when attacking a different machine. */
+    packThreat?: THREE.Vector3 | null;
     /** 0..1: the player is running from the fight, so swing behind the direction of travel */
     flee?: number;
     /** a finger or key is holding the move input, so a large automatic turn may latch its direction */
@@ -1097,7 +1185,9 @@ export class CameraRig {
     else if (maxD < this.distCur) this.distCur = blocked ? maxD : damp(this.distCur,maxD,40,dt);
     else this.distCur = damp(this.distCur, maxD, 7.5, dt);
     const cam = this.cam;
-    const previousRange = this.viewReady && !aim && !this.steering && !this.cine
+    const pack = !!(aim && targetHeight < 2.4 && opts.campFight && this.idleLook > .35 && !this.cine && !this.steering);
+    if (pack) _arcFrom.subVectors(cam.position, focus).normalize();
+    const previousRange = this.viewReady && (!aim || pack) && !this.steering && !this.cine
       ? cam.position.distanceTo(focus) : 0;
     cam.position.copy(pivot).addScaledVector(_dir, this.distCur);
     if (Math.abs(this.shoulder) > 0.01) {
@@ -1151,11 +1241,12 @@ export class CameraRig {
     // look
     _v.copy(pivot);
     this.shareFrame(dt, focus, _v, aim, opts.aimHeight ?? 1, !!opts.danger);
+    if (pack && aim) this.sharePack(focus, _v, aim, targetHeight, opts.packThreat);
     cam.lookAt(_v);
-    this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0);
+    this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0,pack);
     // Steps past door jambs can suddenly expose several metres of
     // corridor. Ease the extension along the already clear sight line.
-    if (this.viewReady && this.coverBlend>.05 && previousRange>1.6) {
+    if (this.viewReady && (this.coverBlend>.05 || pack) && previousRange>1.6) {
       _v.subVectors(cam.position,focus);
       const range=_v.length(), next=previousRange+7*dt;
       if (range>next) cam.position.copy(focus).addScaledVector(_v,next/range);

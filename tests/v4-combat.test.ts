@@ -66,6 +66,11 @@ test('running through an ordinary camp keeps the route until a stop, attack or e
   game.interact.current={id:'shift_stack'};
   eng.chooseTarget(); tick(8);
   assert.equal(eng.framed,chosen,'a flank attack does not override a tap');
+  assert.equal(eng.packThreat,flanker);
+  assert.equal(game.combat.target,chosen);
+  flanker.alive=false;
+  assert.equal(eng.packThreat,null,'a defeated flanker cannot keep the camera');
+  flanker.alive=true;
   game.cameraRig.steering=true; tick();
   assert.equal(eng.openSide,0,'manual look owns the camera');
   tick(72);
@@ -528,6 +533,65 @@ test('combat in the built world', async t => {
           }
         }
       } finally {camera.copy(saved);}
+    });
+    await t.test('a second wind-up shares the portrait shot without changing selection or manual look', () => {
+      const up=new Vector3(0,1,0);
+      const focus=new Vector3(31,g.terrain.h(31,-17)+1,-17);
+      const target=focus.clone().add(new Vector3(0,-1,-2.8));
+      const flank=focus.clone().add(new Vector3(-2.95,-.5,-.6));
+      function view(warn:boolean,follow:boolean,held:boolean) {
+        const cam=g.camera.clone(),r=new g.cameraRig.constructor(cam,g.physics);
+        r.occ=g.chunks.camOcc;r.combatFollow=follow;r.setAspect(393/852);r.snap(0,.18);
+        for(let i=0;i<85;i++) {
+          r.update(dt,focus,{lookX:0,lookY:0,zoom:0,moveHeading:null,speed:0,
+            aimTarget:target,aimHeight:.9,meleeDuel:true,campFight:true,distMul:1.12,
+            lookHeld:held,danger:i>=60,packThreat:i>=60 && warn?flank:null});
+          cam.updateMatrixWorld();
+        }
+        return {cam,yaw:r.yaw};
+      }
+      const before=view(false,true,false),during=view(true,true,false);
+      assert.ok(flank.clone().project(before.cam).x < -1,'a threat beyond the left edge');
+      assert.ok(Math.abs(flank.clone().project(during.cam).x)<.8,'warning moves inside the frame');
+      assert.ok(Math.abs(focus.clone().project(during.cam).x)<.7);
+      assert.ok(Math.abs(target.clone().addScaledVector(up,.5).project(during.cam).x)<.7);
+      assert.equal(before.yaw,during.yaw,'movement keeps its bearing');
+      for(const [follow,held] of [[false,false],[true,true]]) {
+        const plain=view(false,follow,held),warn=view(true,follow,held);
+        assert.deepEqual(warn.cam.matrixWorld.elements,plain.cam.matrixWorld.elements);
+      }
+    });
+    await t.test('rolling past the roadside freight and changing targets at the survey trench keep the horizon steady', () => {
+      const lines=[
+        {aspect:393/852,yaw:.87,keys:[
+          [25.33,15.34,21.47,11.30],[22.97,12.86,21.5,11.26],[23.16,11.11,23.26,13.19],
+          [24.37,9.01,23.32,13.26],[25.47,6.98,23.32,13.26],[23.91,10.94,23.09,12.7],
+          [23.60,11.57,23.03,12.7],[20.93,11.11,23.01,12.74],[18.05,10.62,23.01,12.75],
+        ]},
+        {aspect:852/393,yaw:-2.88,keys:[
+          [47.42,-33.9,47.52,-32.11],[47.5,-33.05,47.55,-31.44],[47.57,-32.1,47.56,-30.62],
+          [47.6,-32,47.56,-30.47],[47.6,-32,48.78,-34.91],[48.23,-33.53,48.45,-35],
+          [48.26,-33.58,48.49,-35.37],
+        ]},
+      ];
+      g.physics.step(dt);
+      for(const {aspect,yaw,keys} of lines) {
+        const cam=g.camera.clone(),r=new g.cameraRig.constructor(cam,g.physics);
+        r.occ=g.chunks.camOcc;r.setAspect(aspect);r.snap(yaw,.18);
+        const prev=cam.quaternion.clone(),focus=new Vector3(),target=new Vector3();
+        for(let i=0;i<12*(keys.length-1);i++) {
+          const j=Math.floor(i/12);
+          const [x,z,tx,tz]=keys[j].map((v,k)=>v+(keys[j+1][k]-v)*(i%12)/12);
+          focus.set(x,g.terrain.h(x,z)+1,z);target.set(tx,g.terrain.h(tx,tz),tz);
+          prev.copy(cam.quaternion);
+          r.update(dt,focus,{lookX:0,lookY:0,zoom:0,speed:0,moveHeading:null,
+            aimTarget:target,aimHeight:.84,meleeDuel:true,campFight:true,danger:true,distMul:1.12});
+          const at=aspect+' frame '+i;
+          if(i)assert.ok(prev.angleTo(cam.quaternion)<3.2*dt,'automatic turn '+at);
+          const point=focus.clone().project(cam);
+          assert.ok(Math.abs(point.x)<.96 && Math.abs(point.y)<.96 && point.z<1,'Rook in shot '+at);
+        }
+      }
     });
     await t.test('the three survey cribs have two walkable ends and no mite can hide in a shored bank', async () => {
       const { FIELD_QUESTS } = await load('/src/data/quests-field.ts');
@@ -1377,6 +1441,25 @@ test('combat in the built world', async t => {
         c.target=null;cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();
         g.stopT=stop;g.slowT=0;i.endFrame();
       }
+    });
+    await t.test('a stationary newcomer has room between repeated pounces until they answer', () => {
+      const packs:any=new Mobs(g);
+      const post={camp:packs.camps[0],state:'active'};
+      packs.playerStill=2;
+      packs.claim(post);
+      assert.ok(packs.openingBeat>=3.75,'leave room between unanswered leaps once stationary');
+      packs.release(post);
+      assert.equal(packs.canAttack(post),false);
+      packs.answerHit();
+      assert.ok(packs.openingBeat<=.3,'the next opening still follows a hit');
+      packs.playerStill=0;
+      packs.claim(post);
+      assert.equal(packs.openingBeat,3.16,'walking keeps the existing spacing');
+      packs.release(post);
+      const later={camp:packs.camps[5],state:'active'};
+      packs.playerStill=2;
+      packs.claim(later);
+      assert.equal(packs.openingBeat,2.2,'regular patrols keep their timing');
     });
     await t.test('a field mite tries to enter frame but looking at the sky cannot stall it forever', () => {
       const p=g.player,cam=g.camera,rig=g.cameraRig;
