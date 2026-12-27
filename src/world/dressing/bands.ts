@@ -915,8 +915,9 @@ function roadside(c: Ctx) {
             // pallet. A fighter backing up to the road can see over it.
             const unload = CAMPS.some(cp => cp.posts && Math.hypot(x - cp.x, z - cp.z) < cp.r + 1.2);
             if (unload) {
-              const [cx, cz] = rel(x, z, yaw, 1.24, 0);
-              crate(g, .7, { x: 1.24, y: c.h(cx, cz) - c.h(x, z), ry: .5, alt: true });
+              // Unload away from the gate so the first burrow has a clear pounce.
+              const side = -1.24, [cx, cz] = rel(x, z, yaw, side, 0);
+              crate(g, .7, { x: side, y: c.h(cx, cz) - c.h(x, z), ry: .5, alt: true });
             } else crate(g, .7, { x: .2, y: 1, ry: .5, alt: true });
             pallet(g, 0, .4);
           }

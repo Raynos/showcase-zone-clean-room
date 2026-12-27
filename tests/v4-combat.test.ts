@@ -561,6 +561,22 @@ test('combat in the built world', async t => {
         assert.deepEqual(warn.cam.matrixWorld.elements,plain.cam.matrixWorld.elements);
       }
     });
+    await t.test('the first roadside cases leave the gate-side bite visible through a roll', async () => {
+      const { RAY_WORLD } = await load('/src/core/physics.ts');
+      // Approaching from the road and rolling back towards the gate. At
+      // both ends of the bite the attacking mite used to be inside a case.
+      for (const [x,z,mx,mz,cx,cy,cz] of [
+        [25.076,8.441,25.050,6.436,28.998,4.945,11.620],
+        [23.319,9.196,24.966,6.150,26.072,5.037,13.282],
+      ]) {
+        const bite = new Vector3(mx,g.terrain.h(mx,mz)+.43,mz);
+        for (const from of [new Vector3(x,g.terrain.h(x,z)+1,z),new Vector3(cx,cy,cz)]) {
+          const aim = bite.clone().sub(from);
+          const range = aim.length();
+          assert.ok(!g.physics.raycast(from,aim.normalize(),range,RAY_WORLD), 'clear to the attacking mite');
+        }
+      }
+    });
     await t.test('rolling past the roadside freight and changing targets at the survey trench keep the horizon steady', () => {
       const lines=[
         {aspect:393/852,yaw:.87,keys:[
