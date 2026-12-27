@@ -168,9 +168,18 @@ function tie(g: Geo, t: Terrain, p: Site, r: Rng) {
     for (let u = count === 3 ? -2 : 0; u <= (count === 1 ? 0 : 2); u += 2) {
       const y = sample(t, p, u, 0) - p.y, down = sample(t, p, u, 2) - p.y;
       if (y - down < 1.75) continue;
-      g.beam([u, y, 0], [u, down, 2], .43, .17, wood);
+      // The hot cut has a deep iron shoe on either end of the tie.
+      // Its through pin points along the local normal, even where
+      // the next panel of basalt pitches much more steeply.
+      const foundry = p.band === 4 && p.nz === -1 && p.x >= 130 && p.x <= 160;
+      g.beam([u, y, 0], [u, down, 2], .43, foundry ? .22 : .17, wood);
       for (const v of [.14, .83]) {
-        g.beam([u, lerp(y, down, v - .07), 2 * v - .14], [u, lerp(y, down, v + .07), 2 * v + .14], .68, .24, { ...steel, color: paint });
+        g.beam([u, lerp(y, down, v - .07), 2 * v - .14], [u, lerp(y, down, v + .07), 2 * v + .14], .68, .24, { ...steel, color: foundry ? 0x794638 : paint });
+        if (foundry) g.at(u, lerp(y, down, v), 2 * v, 0, () => {
+          g.rotateX(Math.atan2(y - down, 2));
+          g.box(.56, .13, .31, { ...steel, at: [0, .15, 0] });
+          g.cyl(.105, .136, .1, 6, { ...steel, color: 0xb1774b, at: [0, .235, 0] });
+        });
       }
       if (u !== 2 && count > 1) g.beam([u, y, 0], [u + 2, sample(t, p, u + 2, 0) - p.y, 0], .21, .25, steel);
     }
