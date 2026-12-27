@@ -81,7 +81,7 @@ export function controlHelp(g: Game, orbit: boolean) {
     const handle = g.hud.wheelHandle;
     const press = handle === '•••' ? handle : handle === 'prompt' ? 'the prompt' : 'the ' + handle + ' button';
     row('Quick wheel', `Hold ${press}. Slide to a choice and release.`);
-    row('View', `${glyph('recenter')} Center · Route faces the next turn · Wheel → ${glyph('eye')} change view` + (shooter && !mode ? '. Ranged weapons use first person.' : ''));
+    row('View', `${glyph('recenter')} Center · Route faces the next turn and marks the road · Wheel → ${glyph('eye')} change view` + (shooter && !mode ? '. Ranged weapons use first person.' : ''));
     row('Move', 'Slide low on the ' + (settings.lefty ? 'right' : 'left') + '. Return to your starting point to stop.' + (mode ? '' : ' Push fully to sprint outside combat.'));
     row('Look', 'Drag elsewhere to turn. Pinch to zoom.');
     row('Interact', 'Tap the prompt to talk or use an object.');
@@ -91,7 +91,7 @@ export function controlHelp(g: Game, orbit: boolean) {
     }
   } else {
     row('Menus', `${cap(aliases('quests'))} quests · ${key('map')} map · ${key('menu')} settings`);
-    row('Camera', `${cap(recenterKey)} recenter · ${cap(viewKey)} change view · ${cap(recenterKey)} faces a tracked route on foot` + (shooter && !mode ? ' · ranged weapons use first person' : ''));
+    row('Camera', `${cap(recenterKey)} recenter · ${cap(viewKey)} change view · On foot, ${cap(recenterKey)} faces and marks a tracked route` + (shooter && !mode ? ' · ranged weapons use first person' : ''));
     row('Move', ['W', 'A', 'S', 'D'].map(cap).join(' ') + ' or arrows' + (mode ? '' : ' · ' + key('sprint') + ' sprint'));
     row('Look', 'Click to capture the mouse · wheel to zoom · ' + key('menu') + ' to release');
     row('Interact', key('interact') + ' talk or use');

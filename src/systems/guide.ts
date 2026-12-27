@@ -12,11 +12,12 @@ import { rockWalk } from '../world/west/rock';
 import { RANGE_RING } from '../data/range';
 import { BANDS, GAUNTLET, PADS, TOWN, VAULT_PORTAL } from '../world/layout';
 import { Router, WalkingRoute, type RoutePoint } from './route';
+import { RouteMarks } from './route-marks';
 import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, routeLook, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';
 import { fieldSave } from './objectives/save';
 
 /** A waypoint; `r` marks an area rather than a point (the map can ring it); `via` is walked to first (a door's mouth). */
-export type Target = Destination & { recovery?: boolean; mapOnly?: boolean };
+export type Target = Destination & { recovery?: boolean };
 /** Other systems' answers for objective keys this file does not know (the field runner's `flag:fq:` keys). */
 export const GUIDE_TARGETS: Array<(key: string) => Target | null> = [];
 /** People the waypoint points at when nothing is tracked and they have work (field outposts add theirs). */
@@ -38,6 +39,7 @@ export class Guide implements System {
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
   private goal: Target | null = null; private router: WalkingRoute;
+  private turns: RouteMarks;
   /** Named machines keep their live slot. A patrol fighter has an
    * unnamed post and yields to the camp as soon as it disengages. */
   private post?: { mob: Mob | null; def: RoutePoint & { id?: string } };
@@ -76,6 +78,8 @@ export class Guide implements System {
     game.hud.drawWaypoint = occupied => this.present(occupied);
     game.pois.push(this.poi);
     this.router = new WalkingRoute(game);
+    this.turns = new RouteMarks(game, this.router);
+    navigation(game).showTurn = still => this.turns.show(still);
     this.gates = new Router(k => game.state.flag(k), () => game.state.d.level);
     navigation(game).refresh = () => { this.refreshT = 0; };
     game.state.events.on('questUpdate', () => { this.refreshT = 0; });
@@ -324,6 +328,7 @@ export class Guide implements System {
 
   update(_dt: number, rdt: number) {
     const g = this.game;
+    this.turns.update(rdt);
     this.refreshT -= rdt;
     const refresh = this.refreshT <= 0 || !!(this.post && g.interior);
     if (!refresh && !this.post) return;

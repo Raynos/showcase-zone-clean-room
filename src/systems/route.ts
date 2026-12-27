@@ -149,7 +149,9 @@ export class WalkingRoute {
     this.router = new Router(k => game.state.flag(k), () => game.state.d.level);
   }
 
-  private clear(a: Point, b: Point): boolean {
+  /** Sweep the same walking capsule for pathfinding and for the short
+   * stretch of road revealed on a deliberate Route press. */
+  clear(a: Point, b: Point): boolean {
     const game = this.game, span = distance(a, b), steps = Math.max(1, Math.ceil(span / 3.5));
     let x = a.x, z = a.z, y = game.terrain.h(x, z);
     for (let i = 1; i <= steps; i++) {

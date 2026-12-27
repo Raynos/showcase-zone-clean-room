@@ -6,6 +6,7 @@ import type { RoutePoint, Router } from './route';
 
 export interface Destination extends RoutePoint {
   label: string; y?: number; r?: number; via?: RoutePoint;
+  mapOnly?: boolean; // known destination while a local interaction still owns the view
   plate?: string; // a station or courier already labelled in the world
   aim?: RoutePoint; // from a lookout, face this point but stay here
 }
@@ -78,6 +79,7 @@ interface Nav {
   trail: Trail | null;
   pin: Destination | null;
   refresh?: () => void;
+  showTurn?: (still: boolean) => void;
 }
 // A session pin belongs to one world. Re-entering a save restores the saved
 // quest instead. HUD, minimap, the atlas and the route use one coordinate set.
@@ -91,7 +93,7 @@ export function navigation(game: Game): Nav {
  * job, a distant POI beyond a wall or a passing combatant is not a turn. */
 export function routeLook(g: Game) {
   const { trail: route, pin } = navigation(g);
-  if (!route || !(pin || g.quests.tracked) || route.goal.aim ||
+  if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly ||
       g.interior || g.travelling || g.activeCourse || g.cameraRig.cine ||
       g.player.mode || g.player.dead || g.player.rolling || !g.player.controllable ||
       g.combat.inCombat || g.combat.aiming || g.combat.shooter.ads || g.combat.skiddingRam) return null;
