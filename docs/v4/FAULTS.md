@@ -16,7 +16,7 @@ The [tests](TESTS.md) define the pass marks. **Recheck** means a local fix has e
 | 2 | Open | District and character panels | Test unlabelled faces and silhouettes on the rebuilt cast. Test full motion with no rings, gear changes with no stats and story comprehension at the specified stopping points. A readable still or useful debug overlay cannot close these. |
 | 2 | Open | Progression | The reference seed reached 51/51 purchases with jobs. Price-only tests on six other seeds missed 5 of 306 with jobs and 6 of 306 with patrols. Local bounty terms reduce passive income. Count visits, fights, gear, cash and time during a fresh route. |
 | 2 | Open | Sound | “Slag” and “muster” now read correctly in context on the test mix. Keep both and the vent warning in the phone listening pass. The current check uses a band-limited mix. |
-| 2 | Open | Browser coverage | The background macOS session could not start desktop Playwright WebKit. Software WebKit reached WebGL2 loading and tap feedback but play timed out. Full desktop WebKit gameplay still needs a display session or a suitable headless host. |
+| 2 | Open | Browser coverage | In a logged-in Mac session [WebKit 27.2](SIMULATOR.md#webkit-opening-route--27-december-2026) completed the opening walk, paired controls, Atlas and conversation. The same speaker stayed clear through rotation. Check combat, interiors, recovery, offline play and the ending. |
 
 ## Repairs to protect
 

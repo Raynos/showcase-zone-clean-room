@@ -11,7 +11,7 @@
 - **Simulator** covers native browser and installed behavior. **Device** evidence is absent. U4 and P6 remain unknown. No inference about physical touch, sustained frame rate, heat or battery follows from emulation.
 - **Independent comparison.** The [two rounds](COMPARISON.md) each contain 177 judgments. The first recorded 0 of 18 first places. R5 won 8 of 18 and beat V3 on all 18. One peer lacked usable combat motion. The full rubric and later builds need fresh review.
 
-**Retest rule.** Freeze one build. Require an independent checker and a known failure for each test. Repeat portrait, landscape and desktop in Chrome and WebKit. Desktop WebKit gameplay timed out. Run five new unguided hours, two deliberately erratic. Give two fresh reviewers only the game and rubric after fault, reversal and tie calibration. Compare all six categories on pinned builds with identical exclusions. Recheck affected evidence after changes.
+**Retest rule.** Freeze one build. Require an independent checker and a known failure for each test. Repeat portrait, landscape and desktop in Chrome and WebKit. [WebKit](SIMULATOR.md#webkit-opening-route--27-december-2026) now passes the opening through Odell. Repeat the remaining routes there. Run five new unguided hours, two deliberately erratic. Give two fresh reviewers only the game and rubric after fault, reversal and tie calibration. Compare all six categories on pinned builds with identical exclusions. Recheck affected evidence after changes.
 
 ## Graphics · 6
 

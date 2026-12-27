@@ -4,6 +4,42 @@
 contact delivery, rotation and background recovery. See [the phone gate](TESTS.md#4-tests-that-cover-the-whole-zone),
 [U4 and P6](TESTS.md#5-the-56-rows) and [the machine plan](../V4-MASTER-PLAN.md#45-what-it-is-tested-on).
 
+## WebKit opening route · 27 December 2026
+
+A MacBook with an M5 Max and a logged-in Aqua session ran headless Playwright
+WebKit 27.2 (revision 2388, playwright-core 1.65.0). On R9 `d2e88add3b53`
+and R10 `57ad52cb9ea4`, both Medium layouts reached Brasswick, moved over
+three metres to Odell, opened and closed the Atlas and entered his dialogue.
+Each used a new profile and the production HTML. Both runs retained the
+entry module, audio and WebGL context. WebKit warned about the timing of
+the module preload. The page error lists were empty.
+
+The desktop route used W, M, Escape and E at 1280 × 720. The touch route
+used WebKit taps for the map, close and conversation buttons. It used
+synthetic pointers for the walk and for simultaneous stick, look and
+action checks with both thumb layouts. The viewport went from 402 × 874
+to 874 × 402 and back. This tests page layout and input binding. The
+native driver below covers actual rotation and touch delivery in Simulator.
+
+The first R9 text check compared the mixed-case name to uppercase screen
+text. The captured dialogue was open. Reading the underlying name fixed
+that false failure. A first R10 capture caught a blurred transition as
+soon as the name appeared. The final check waits for the camera blend,
+then resizes the same conversation twice. The speaker and shot stayed
+the same. The eye midpoint was 49.2%, 33.2% and 49.1% across the screen
+in those three phone views and 49.6% on desktop, clear of the name,
+speech and choices. The script records each projection in `summary.json`.
+A passing opening leaves longer play and performance for separate tests.
+
+Run from a logged-in session with the matching Playwright runtime and
+WebKit already installed. Point `PLAYWRIGHT_CORE` at that installation
+and `PLAYWRIGHT_BROWSERS_PATH` at its browser cache if needed.
+
+```sh
+node tools/v4/ios-webkit-smoke.mjs "$work/site" desktop medium --input
+node tools/v4/ios-webkit-smoke.mjs "$work/site" portrait medium --input
+```
+
 ## Headless Playwright WebKit · 26 December 2026
 
 The routing and motion logs show different symptoms. Routing's wrapper exited
