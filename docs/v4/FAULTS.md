@@ -2,6 +2,18 @@
 
 The [tests](TESTS.md) define the pass marks. **Recheck** means a local fix has evidence but still needs confirmation on the chosen candidate. **Open** includes a reproduced miss or a test without enough evidence. A blank result never contributes a point. Each row gives the next check that can change its status.
 
+## R15 follow-up
+
+The [eight changes and their checks](BUILD.md#r15--27-december) leave three
+priority questions. Can a new player find the east gate, choose a moving
+mite and explain the counter within ten minutes? Does the view stay clear
+when a roll meets the stack? Seven late warning samples still failed in
+63,396 checks, and one fight exceeded the 30-second limit. Can a real phone
+open a new outfit and enter the Titan fight smoothly? The desktop trials
+still measured a 56 ms cold fitting and an 81.5 ms upload on forced fallback.
+The saved ending and two offline migrations passed in scripted Chrome runs.
+Independent finishes and on-device performance remain open.
+
 ## Release risks
 
 | Priority | Status | Area | Finding and next check |
@@ -24,7 +36,7 @@ The [tests](TESTS.md) define the pass marks. **Recheck** means a local fix has e
 | --- | --- | --- |
 | Route | Recheck | From the west arch, start First Day. Lose the crate at the trophy board, tap Route and press forward during the turn. After a fight near a wall, recover Tally without a map or forced camera. Repeat with follow enabled and with a manual pin. |
 | First guard | Recheck | A touch script rolled and hit two guards at full health. Ask a new player to explain why the attack lit up. Let the bite pass without rolling and check for a false counter. Use the range bell, reload and repeat. Reward the first success once. |
-| Thumb controls | Recheck | Test Short, Normal and Long with mirrored hands, switch stance while moving, rotate mid-drag and lift over a nearby action. Try the two pads together. Emulated touches passed the R14 practice sequence. Comfort on a phone remains open. |
+| Thumb controls | Recheck | Test Short, Normal and Long with mirrored hands, switch stance while moving, rotate mid-drag and lift over a nearby action. Try the two pads together. Emulated touches passed the R14 practice sequence. On R15 check the last swipe sample, a two-thumb roll between frames and a movement-side tap on a pouncing machine. Comfort on a phone remains open. |
 | South gate | Recheck | Arrive one level short after the seals. Check Tally’s offer and Odell’s exact XP gap with the range already paid. Lose to a larva and use the free road rematch. The loss must not spend scrip or move the character across the gate. |
 | Crane | Recheck | The [suspended load](BUILD.md#fighting-under-the-crane) hid the Pallet Jack even while both centres projected onto the screen. R8 keeps the lens outside. Repeat at night with multiple machines, cross the raised beam on horseback, and work the crane with Egan on both phone layouts. One synthetic shoulder view still crossed the load. |
 | Rest | Recheck | Walk to Bram at the field bench. Drag off each option, rotate, talk and leave. Open it again at dawn, choose to wait and check that the clock reaches 20:36 without reversing. A cancelled gesture must leave the day intact. |

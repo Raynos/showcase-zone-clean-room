@@ -102,6 +102,16 @@ Existing `gauntlet_clear`, a Titan job or a Titan kill keeps the road open.
 In new games, both the Gauntlet and Foreman must be handed in. The lift,
 the door and the rescue boundary all consult `shift_road`.
 
+A new first Titan kill records `titan_manifest` with `titan_dead` if the
+strongbox is still unpaid. Rook can open it on the arena floor or leave
+it for Brask to deliver at the Cratefall hand-in. Both routes pay the same
+2,500 scrip, four cores, five cells, five lenses, four kits and one cog.
+Surplus sells at item value. This freight is separate from the 5,000 scrip
+for the job and the defeat rewards. Claiming it sets `titan_chest` and
+clears the waybill in the same reward transaction. Brask needs the kill
+and the waybill. The absence of a chest flag on an old save is insufficient evidence
+of an unpaid shipment.
+
 Lit beacon flags restore missing Storm Hour counts on either schema. A
 Vault job without its key or an open portal gets one replacement key.
 An old Storm Hour completed before Look Up advances the crack when Prime

@@ -24,6 +24,97 @@ Follow the freight past the bell, walk up to Odell, and carry the first job out 
 | Sound | Six speaking roles, 89 captioned lines, 11 scored loops, 3 additional parts and 13 selected effects | [Cast and mix](CAST.md), [foley](FOLEY.md), skips, focus loss and offline playback |
 | Runtime | Projection-aware far rendering, terrain and wall visibility, batching, shadow work, shader warm-up for the actual render target, pinned service-worker versions | Profile a cold start, enter a busy wave, repeat under load, then try two upgrades with an old tab still open |
 
+## R15 · 27 December
+
+**Local production build `96f78947`** uses `index-DwY964-b.js` and worker
+`193b6f3e19ca`. It weighs 59,643,161 bytes. Medium reached play with
+8.76 MiB in 156 requests. TypeScript, all **845 tests**, all 32 release
+checks across four quality levels, 74 camera cases and 81 route legs
+with wrong turns passed. The [walkthrough](https://cratefall-v4-last-shift.raynos.chatgpt.site/#r15)
+uses staged play to show the eight changes. The latest [independent ten-minute
+trials](PLAYTESTS.md#the-first-ten-minutes--r13) predate both R14 and R15.
+
+### Eight things to try
+
+1. **Find the road after a roll.** The camera rises over the cargo stack
+   and eases in before a tight roll. After the last threat drops, press
+   Route or N to face the next walkable leg. Six brass marks show the
+   first few strides. A forward run can turn with the view on clear
+   ground. Backing up and strafing keep their direction.
+2. **Release one thumb while rolling with the other.** A swipe includes
+   its last movement at release. A roll keeps the direction pressed
+   between frames without adding a step after release. A new live
+   direction wins. Repeat on both hands with short and long stick travel.
+3. **Choose a moving machine.** Touch a mite as it pounces. The selection
+   follows the body touched at the start of the tap. Tab cycles through
+   the live fight. Manual selection uses gold and takes priority over
+   automatic selection, which favours exposed larvae while the shell is
+   closed. In Chrome touch emulation, 20 valid taps held their targets,
+   including five that would have missed at release. Cover blocked one more.
+4. **Get from Odell to the next paid job.** Walking a little past Odell
+   keeps his prompt. Look for the road marks after the theft. If the
+   next job needs another level, check Odell’s range offer. In a prepared
+   level 2 save at 87/540 XP, the bell drill paid 180 once and Mind Your
+   Aim paid 360. Rook reached level 3 with 87 XP and the bow.
+5. **Read the contact.** A successful dodge makes the counter window
+   visible. A reply that breaks armour puts the damage and break on the
+   same hit. In a staged touch fight the first guard showed DODGED,
+   then COUNTER · BREAK for 43. A glancing hit moves the health bar.
+   Nearby defeats in a single sweep share an XP total.
+6. **Recover a boss attempt.** Try the free road rematch at Gatecrasher
+   or Big Pallet. If a reload puts Rook inside an empty post, the guide
+   leads out until the boss can appear. When short of a level, look for
+   an earned hand-in that covers the gap. The prepared 800 XP gap pointed
+   to Dock Work for 1,030. The 100 XP gap pointed to nearby Dead Freight
+   for 270. The player chooses whether to mark it.
+7. **Open gear and enter a boss room.** Turn Rook, reopen a recent fitting,
+   then change equipment. The four most recent views can be reused while
+   the equipment and paint still match. The light meter stays on the GPU.
+   Titan and Warden textures transfer in bands during the door fade.
+8. **Bring the last shipment home.** The Vault shuttles wait for a rider
+   lined up at the edge. All six staged phone crossings passed across
+   both orientations. Restock on the Titan landing, watch the crew and
+   jack orders on the boss bar and skip the collapse. The camera faces
+   the strongbox. Take it there or let Brask [settle the freight](STORY-SAVES.md)
+   once. A staged touch hand-in went from 478 to 7,978 scrip with the
+   unopened box. Finish for now and a reload kept the stamped card and
+   the payment. A separate skip ended with no delayed orders or burst of debris.
+
+### Limits of the measurements
+
+- **Camera.** Run `node --import tsx tools/v4/camp-controls.mts --wide --hz=30`
+  at 30, 60 and 120 Hz, then repeat with `--reverse` for five other
+  approach angles. Of 450 scripted fights, 449 cleared within 30 s. All 1,860 warnings started in view. The centre and world
+  obstruction checks passed 63,389/63,396 warning samples. The largest
+  single camera step was 3.36 m. The missed samples occurred in the
+  60 Hz reverse roll at seed 273 and the 120 Hz counter at seed 77.
+  These checks cannot detect a thumb, label or particle covering the
+  attack. Repeat the entire group because each run reuses its world.
+- **Counter timing.** In the same sweep, repeated attacks cleared 150/150
+  at a median 7.06 s and cost a median 23 HP. Rolling cleared 149/150 at
+  10.78 s among finishes. At 120 Hz the reverse approach at seed 307 left
+  one of four machines alive. Following the roll with a counter cleared
+  150/150 at 7.08 s. Both defensive scripts lost zero HP. The difference
+  was how soon the player could head back to the road.
+- **Frame time.** In a desktop Chrome first-camp sample, exposure reads
+  fell from 31 in 248 frames to zero in 253 frames. Five repeat fittings
+  took one read. A cold fitting still took 56 ms. In a paired Titan entry
+  the largest frame gap fell from 182.2 to 42.4 ms. All 12 Titan and 11
+  Warden texture levels matched. Forced bitmap failure used an 81.5 ms
+  fallback. No sustained phone frame rate follows from these samples.
+- **Offline.** Two Chrome tabs running V2 `eef6244` stayed pinned through
+  worker activation. With the server stopped and the browser HTTP cache
+  disabled, both the regular and boosted profiles continued twice from
+  the installed release. Gatecrasher and Big Pallet stayed active in the
+  correct slots. Levels, money and kits matched. The V2 bytes at the
+  last save remained intact. Phone hardware and interrupted installs
+  still need separate checks.
+- **Gallery.** All 25 V3 desktop scenes were restaged at Ultra,
+  3840 × 2400, on `feeb73c4`. There are 22 additional clean views and
+  47 distinct PNGs. The later collapse skip and boss instruction fixes
+  came after capture. The Titan image shows phase two. Use the gallery
+  for composition and the play tests for control feel.
+
 ## R14 · 27 December
 
 The local production candidate at `9cf6d185` serves `index-BgGE44cD.js`
@@ -34,7 +125,7 @@ same game passed TypeScript and **775 tests**. All 74 scripted camera cases
 and 81 route legs with deliberate turns passed.
 
 The [gallery and journal](https://cratefall-v4-last-shift.raynos.chatgpt.site)
-show all 25 V3 desktop scenes restaged on R14 at Ultra, 3840 × 2400.
+previously showed all 25 V3 desktop scenes restaged on R14 at Ultra, 3840 × 2400.
 There are also 22 views without the HUD. The menu, pack and controls
 shots need their interfaces. All 47 originals had distinct file hashes.
 The 25 scene records agree on world stamp `0e14f5b74ee20745` and have

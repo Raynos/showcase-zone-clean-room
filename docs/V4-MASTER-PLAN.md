@@ -26,20 +26,22 @@ Keep the identity a returning player would recognise. The mountain, the old frei
 
 ### Integration review · 27 December
 
-**Estimated completion at R14 is 94%.** This is a work estimate. The six weights below total 100. The [build report](v4/BUILD.md#r14--27-december) records what ran and the [evidence register](v4/EVIDENCE.md) records what remains to be proved. Treat a new score as earned only when a new review covers the change.
+**Estimated completion at R15 is 95%.** This is a work estimate. The six weights below total 100. The [build report](v4/BUILD.md#r15--27-december) records what ran and the [evidence register](v4/EVIDENCE.md) records what remains to be proved. Treat a new score as earned only when a new review covers the change.
 
 | Part of the plan | Work credited | What keeps it open |
 |---|---:|---|
 | Baseline and audit | 4 / 5 | Complete a matched device comparison on an ordinary phone. |
-| Core systems | 19 / 20 | Remove the remaining long frames while keeping the same image and input quality. |
+| Core systems | 19.5 / 20 | Check cold gear previews, travel and sustained frame times on a phone after the light meter and texture changes. |
 | Opening quarter hour | 14 / 15 | Confirm that a newcomer can find the first hand-in, anticipate a charge and land the counter. |
 | Rest of the zone | 25 / 25 | All 13 hand-ins reached the card on [the interrupted Safari run](v4/STORY-RUN.md#safari-at-medium--r12). Independent finishes count under review. |
-| Testing and polish | 24 / 25 | Three saved hand-offs survived page reloads. Check the remaining blocked wind-ups, short screens, long frames and device behaviour. |
+| Testing and polish | 24.5 / 25 | Normal and boosted V2 saves resumed offline twice. Repeat the control, save and visibility checks on hardware. |
 | Independent review and fixes | 8 / 10 | The rematch, first hours and short opening trials led to eight new changes. A fresh ranking and independent finishes on one candidate remain open. |
+
+R15 adds half a point for moving exposure measurement onto the GPU and spreading large texture uploads across the door transition. The other half comes from the controls, one-time rewards and offline upgrade checks. The [eight playable changes](v4/BUILD.md#r15--27-december) run from the first roll to the last delivery. The [illustrated walkthrough](https://cratefall-v4-last-shift.raynos.chatgpt.site/#r15) shows the inputs and their results.
 
 All four [R6 hour reports](v4/PLAYTESTS.md#four-fresh-hours--r6) scored visuals 9 and overall 8. They averaged **7.5 for polish, 5.5 for controls and 6.75 for combat**. They played from still frames with no audio. Their lowest marks make camera recovery, control clarity and the time to recognise a counter more urgent than adding another set piece.
 
-The two complete [ten-minute runs](v4/PLAYTESTS.md#the-first-ten-minutes--r13) scored controls 6/10 before the R14 changes. Route now turns toward the next walkable leg. The first guard commits to the bite when Roll lights up, and a successful reply shows damage at contact. The [interactive journal](https://cratefall-v4-last-shift.raynos.chatgpt.site/#first-day) covers the route from Odell to Tally, the bell drill and both thumb settings. Test whether someone playing for the first time can recognise the attack and respond unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
+The two complete [ten-minute runs](v4/PLAYTESTS.md#the-first-ten-minutes--r13) scored controls 6/10 before R14 and R15. Route now turns toward the next walkable leg and shows the first steps on the ground. The first guard commits to the bite when Roll lights up, and a successful reply shows damage at contact. The [interactive journal](https://cratefall-v4-last-shift.raynos.chatgpt.site/#first-day) covers the route from Odell to Tally, the bell drill and both thumb settings. Test whether someone playing for the first time can recognise the attack and respond unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
 
 | What changed the plan | Action | Repeat on the final candidate |
 |---|---|---|
