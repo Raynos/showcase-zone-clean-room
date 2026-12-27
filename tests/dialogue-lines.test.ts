@@ -15,7 +15,7 @@ for (const quick of [false, true]) for (const offer of [true, false]) {
     const lines: string[] = [];
     const body = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
     const game = {
-      sfx: no, state: { xpBoost: 1, d: { level: 1 } },
+      sfx: no, state: { xpBoost: 1, d: { level: 1 }, rewardXp: (xp: number) => Math.min(11, xp) },
       quests: {
         status: () => 'active',
         forGiver: () => ({ ready: offer ? [] : [q], offer: offer ? [q] : [], active: [], low: [] }),
@@ -54,6 +54,7 @@ for (const quick of [false, true]) for (const offer of [true, false]) {
         assert.deepEqual(lines, script);
       }
       assert.ok(body.innerHTML.includes('data-a="' + done + '"'));
+      assert.match(body.innerHTML, />11 XP<\/span>/); // The sheet's quote can be lower than the nominal reward.
       assert.doesNotMatch(body.innerHTML, /Skip dialogue/);
       act(done, 'q_411');
       act(offer ? 'complete' : 'accept');
