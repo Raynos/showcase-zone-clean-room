@@ -58,7 +58,7 @@ export interface GrindSave {
   /** a champion that has beaten the player comes back stronger, by name */
   nemesis: { band: number; rank: number; name: string } | null;
   /** traits found for a weapon that already carries one: the player picks */
-  tunes: Array<{ weapon: string; trait: string; from: string }>;
+  tunes: Array<{ weapon: string; trait: TraitId; from: string; copies?: number }>;
   rares: number; camps: number; champions: number;
 }
 export interface SaveData {

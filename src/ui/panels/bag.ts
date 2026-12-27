@@ -1,7 +1,7 @@
 import { bulkSaleRow, counter, sellable, stockNote, stockSignature } from './trade';
 import { kitEffect } from '../../data/upgrades';
 import { ITEMS, RARITY_COLOR } from '../../data/items';
-import { TRAITS, type TraitId } from '../../data/traits';
+import { TRAITS, tuningQuote, type TraitId } from '../../data/traits';
 import { WEAPONS } from '../../data/weapons';
 import type { WeaponId } from '../../entities/humanoid/types';
 import { icon } from '../icons';
@@ -87,12 +87,16 @@ export const bagPanel: PanelSpec = {
       let h = '';
       if (offer) {
         const fitted = st.d.wtraits?.[offer.weapon];
-        const next = TRAITS[offer.trait as TraitId];
+        const next = TRAITS[offer.trait];
+        const { count, fit, sell: payout } = tuningQuote(st.d.level, offer.copies);
         const old = fitted && TRAITS[fitted as TraitId];
         h += `<div class="pn-sec">Pending tuning<em>${WEAPONS[offer.weapon as WeaponId].name}</em></div>
-          <div class="pn-row"><div class="grow"><b>${next.name}</b><small>${next.desc}</small></div></div>
+          <div class="pn-row"><div class="grow"><b>${next.name}${fit ? ' ×' + count : ''}</b><small>${next.desc}</small></div></div>
           ${old ? `<div class="pn-row"><div class="grow"><b>Fitted · ${old.name}</b><small>${old.desc}</small></div></div>` : ''}
-          <div class="pn-acts">${btn('Fit ' + next.name, 'tune-fit', '', 'pri')}${btn('Sell spare ' + scripHtml(60 + 12 * st.d.level), 'tune-sell')}</div>`;
+          <div class="pn-acts tune-choice">
+            ${btn(fit ? 'Fit one ' + scripHtml('+' + fit) : 'Fit tuning', 'tune-fit', '', 'pri')}
+            ${btn((fit ? 'Sell all ' : 'Sell spare ') + scripHtml('+' + payout), 'tune-sell')}
+          </div>`;
       }
       h += `<div class="pack-rack"><div class="rack-preview"><div class="rook-view"></div><div class="turn-note">${icon('swap',16)} Drag to turn</div></div>
         <div class="rack-list"><div class="pn-cap"><span>${icon('sword', 14)} ${own.length} weapon${own.length === 1 ? '' : 's'}</span></div>`;

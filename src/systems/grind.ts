@@ -5,7 +5,7 @@ import { PERKS } from '../data/perks';
 const PERK_RANKS = PERKS.reduce((n, p) => n + p.ranks, 0);
 import { CAMPS, ELITES, ENEMIES, type CampDef } from '../data/enemies';
 import { BAND_KIND, BONUS, BOUNTY, BOUNTY_DISTRICTS, CAMP_CLEAR, CHAMPION, FIELD, KIND_NAME, NAMED_RARES, RARE, STREAK, streakMul, type RareDef } from '../data/grind';
-import { RARE_TUNE_CHANCE, ROLLED, TRAITS, UNIQUE, type TraitId } from '../data/traits';
+import { RARE_TUNE_CHANCE, ROLLED, TRAITS, UNIQUE, tuningQuote, type TraitId } from '../data/traits';
 import { WEAPONS } from '../data/weapons';
 import type { WeaponId } from '../entities/humanoid/types';
 import type { Game } from '../game';
@@ -316,7 +316,7 @@ export class Grind {
   offerTrait(weapon: string, trait: TraitId, from: string) {
     const g = this.game, st = g.state, cur = st.d.wtraits?.[weapon], w = WEAPONS[weapon as WeaponId];
     if (!w) return;
-    if (cur === trait) { const n = 60 + 12 * st.d.level; st.addScrip(n); g.hud.toast(`${TRAITS[trait].name} again`, 'loot', `Already on your ${w.name}: sold for ${n} scrip`); return; }
+    if (cur === trait) { const n = tuningQuote(st.d.level).sell; st.addScrip(n); g.hud.toast(`${TRAITS[trait].name} again`, 'loot', `Already on your ${w.name}: sold for ${n} scrip`); return; }
     if (!cur) {
       (st.d.wtraits ??= {})[weapon] = trait; st.touch();
       g.hud.toast(`${w.name} tuned: ${TRAITS[trait].name}`, 'loot', TRAITS[trait].desc.replace(/^(Rolled|Unique)\. /, ''), 'star');
@@ -327,14 +327,10 @@ export class Grind {
     }
     const q = this.s.tunes;
     // A busy fight can postpone the choice for several drops. Keep every
-    // distinct offer. An extra copy pays the same as an already fitted one.
-    if (q.some(o => o.weapon === weapon && o.trait === trait)) {
-      const n = 60 + 12 * st.d.level;
-      st.addScrip(n);
-      g.hud.toast(`${TRAITS[trait].name} again`, 'loot', `One waiting in Gear · Extra sold for ${n} scrip`);
-      return;
-    }
-    q.push({ weapon, trait, from });
+    // distinct offer and wait for the player's decision before selling.
+    const pending = q.find(o => o.weapon === weapon && o.trait === trait);
+    if (pending) pending.copies = tuningQuote(st.d.level, pending.copies).count + 1;
+    else q.push({ weapon, trait, from });
     this.tuneSeconds = 12;
     g.hud.toast(`Tuning found: ${TRAITS[trait].name}`, 'loot', `For your ${w.name}: review in Pack → Gear`, 'star');
     g.sfx('loot');
@@ -342,17 +338,19 @@ export class Grind {
   }
   /** The player chose: fit the new tuning, or keep the fitted one and sell the spare. */
   chooseTune(take: boolean) {
-    const g = this.game, st = g.state, o = this.s.tunes.shift() as { weapon: string; trait: TraitId; from: string } | undefined;
+    const g = this.game, st = g.state, o = this.s.tunes.shift();
     if (!o) return;
     const w = WEAPONS[o.weapon as WeaponId], old = st.d.wtraits?.[o.weapon] as TraitId | undefined;
+    const { fit, sell, count } = tuningQuote(st.d.level, o.copies);
     if (take) {
       (st.d.wtraits ??= {})[o.weapon] = o.trait;
-      g.hud.toast(`${w.name} tuned: ${TRAITS[o.trait].name}`, 'loot', old ? `${TRAITS[old].name} removed` : '', 'star');
+      if (fit) st.addScrip(fit);
+      const removed = old ? `${TRAITS[old].name} removed` : '';
+      g.hud.toast(`${w.name} tuned: ${TRAITS[o.trait].name}`, 'loot', fit ? `${removed} · +${fit} scrip for extras` : removed, 'star');
       g.sfx('ui_equip');
     } else {
-      const n = 60 + 12 * st.d.level;
-      st.addScrip(n);
-      g.hud.toast(`Kept ${old ? TRAITS[old].name : 'your tuning'}`, 'info', `The spare tuning sold for ${n} scrip`);
+      st.addScrip(sell);
+      g.hud.toast(`Kept ${old ? TRAITS[old].name : 'your tuning'}`, 'info', `Sold ${count === 1 ? 'the spare' : count + ' copies'} for ${sell} scrip`);
       g.sfx('coin');
     }
     // Resolve the input immediately. Another tap cannot choose the next
@@ -373,24 +371,29 @@ export class Grind {
     this.tuneEl.classList.remove('on', 'open');
   }
   private drawTune() {
-    const g = this.game, o = this.s.tunes[0] as { weapon: string; trait: TraitId; from: string } | undefined;
+    const g = this.game, o = this.s.tunes[0];
     if (!o || !this.canShowTune() || (this.tuneSeconds <= 0 && !this.tuneEl.classList.contains('open'))) {
       if (this.tuneSig) this.hideTune();
       return;
     }
-    const sig = `${o.weapon}:${o.trait}:${this.s.tunes.length}`;
+    const sig = `${o.weapon}:${o.trait}:${this.s.tunes.length}:${o.copies}:${g.state.d.level}`;
     if (sig === this.tuneSig) return;
     this.tuneSig = sig;
     this.tuneEl.inert = false;
     this.tuneEl.classList.add('on');
     const w = WEAPONS[o.weapon as WeaponId], cur = g.state.d.wtraits?.[o.weapon] as TraitId, nt = TRAITS[o.trait], ct = TRAITS[cur];
     const uniq = UNIQUE.includes(o.trait);
+    const { fit, sell, count } = tuningQuote(g.state.d.level, o.copies);
+    const payment = (n: number) => `<span class="pn-scrip">${icon('coin', 13)}+${n}</span>`;
     this.tuneEl.innerHTML = `<div class="bev">
       <div class="gr-tu-k">${icon('star', 13, 2.4)} Tuning found${this.s.tunes.length > 1 ? ` · ${this.s.tunes.length} waiting` : ''}</div>
       <div class="gr-tu-w">${esc(w.name)}<small>from ${esc(o.from)}</small></div>
-      <div class="gr-tu-row new${uniq ? ' uniq' : ''}"><b>${esc(nt.name)}${uniq ? ' <em>Unique</em>' : ''}</b><span>${esc(nt.desc.replace(/^(Rolled|Unique)\. /, ''))}</span></div>
+      <div class="gr-tu-row new${uniq ? ' uniq' : ''}"><b>${esc(nt.name)}${count > 1 ? ' ×' + count : ''}${uniq ? ' <em>Unique</em>' : ''}</b><span>${esc(nt.desc.replace(/^(Rolled|Unique)\. /, ''))}</span></div>
       <div class="gr-tu-row"><b>${esc(ct.name)} <em>Fitted</em></b><span>${esc(ct.desc.replace(/^(Rolled|Unique)\. /, ''))}</span></div>
-      <div class="pn-acts"><button class="pn-btn pri" data-k="take">Fit ${esc(nt.name)}</button><button class="pn-btn" data-k="keep">Keep fitted</button></div>
+      <div class="pn-acts">
+        <button class="pn-btn pri" data-k="take">${fit ? 'Fit one ' + payment(fit) : 'Fit tuning'}</button>
+        <button class="pn-btn" data-k="keep">${fit ? 'Sell all' : 'Sell'} ${payment(sell)}</button>
+      </div>
     </div>`;
   }
 

@@ -387,6 +387,13 @@
 }
 .pack .pn-foot .pn-acts .pn-btn.off { color: var(--secondary); }
 .pack .pn-body .pn-acts .pn-btn { white-space: normal; text-wrap: balance; text-align: center; }
+.pack .tune-choice { margin-bottom: 10px; }
+@container equipment (max-width: 330px) {
+  .pack .tune-choice .pn-btn {
+    flex-direction: column; gap: 2px; padding: 6px 3px;
+    font-size: 12px; line-height: 1.16; letter-spacing: .04em;
+  }
+}
 .pack .pn-foot .pn-acts .pn-btn small.why { font-size: 12px; line-height: 1.12; color: var(--ivory); }
 .pack .pn-kv > div { gap: 10px; line-height: 1.32; }
 .pack .pn-kv > div > span { flex: 1 0 auto; }

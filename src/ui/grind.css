@@ -43,7 +43,10 @@
 .gr-tu-row.new b { color: var(--r-rare); }
 .gr-tu-row.uniq { box-shadow: var(--lit-well), inset 0 0 0 1px var(--r-epic); }
 .gr-tu-row.uniq b, .gr-tu-row.uniq em { color: var(--r-epic); }
-.gr-tune .pn-acts .pn-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; font-size: 13px; }
+/* The HUD's native button reset would put white text on the brass face. */
+#ui .gr-tune .pn-btn { flex: 1 1 0; min-width: 0; gap: 4px; font-size: 13px; letter-spacing: .035em; background: var(--rimg); }
+#ui .gr-tune .pn-btn.pri { color: #2a1406; }
+.gr-tune .pn-scrip { gap: 1px; letter-spacing: 0; }
 /* landscape: the open card is compact so it clears the health bar */
 @media (orientation: landscape) {
   .gr-tune.open { width: min(320px, 44vw); }

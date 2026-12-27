@@ -13,6 +13,14 @@ export type TraitId =
   // unique: only named rares and champions carry these
   | 'tuning_fork' | 'ember_core' | 'deadbolt';
 
+// Saves from before stacking contain one copy per offer. Both views and
+// the eventual settlement use the player's level at the time of choice.
+export function tuningQuote(level: number, copies = 1) {
+  const count = Number.isSafeInteger(copies) && copies > 0 ? copies : 1;
+  const each = 60 + 12 * level;
+  return { count, fit: (count - 1) * each, sell: count * each };
+}
+
 export interface TraitDef { id: TraitId; name: string; desc: string }
 const T = (id: TraitId, name: string, desc: string): TraitDef => ({ id, name, desc });
 export const TRAITS: Record<TraitId, TraitDef> = {

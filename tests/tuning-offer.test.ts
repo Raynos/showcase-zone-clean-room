@@ -13,7 +13,7 @@ async function setup() {
     started: true, interior: '', bossMob: null as object | null, mobs: { inCombat: 0 },
     hud: { visible: true, inFight: false, toast() {} }, player: { dead: false },
     cameraRig: {}, hooks: {}, panels: { isOpen: false, modalOpen: false },
-    state: { d, touch() {}, save() {}, addScrip(n: number) { d.scrip += n; }, events: { emit() {} } }, sfx() {},
+    state: { d, touch() {}, save() {}, addScrip(n: number) { this.d.scrip += n; }, events: { emit() {} } }, sfx() {},
   };
   const classes = new Set<string>();
   const chip = {
@@ -56,18 +56,42 @@ test('an offer never covers the Titan pylon instruction, even when mob aggro hit
   assert.equal(d.grind!.tunes.length, 0);
 });
 
-test('a fourth distinct tuning keeps the first offer through reload, an exact spare pays once', async () => {
-  const { d, offer, parseSave, grind } = await setup();
+test('a fourth distinct tuning keeps the first offer through reload and a duplicate waits for the choice', async () => {
+  const { game, d, offer, parseSave, grind, step, chip } = await setup();
   const wanted = ['ember_core', 'gummed', 'executioner', 'scavenger'];
   const purse = d.scrip;
   wanted.forEach(offer);
   offer('gummed');
   const loaded = parseSave(JSON.stringify(d))!;
+  game.state.d = loaded;
   assert.deepEqual(loaded.grind!.tunes.map(o => o.trait), wanted);
   const price = 60 + 12 * d.level;
-  assert.equal(loaded.scrip, purse + price);
+  assert.equal(loaded.scrip, purse);
   grind.chooseTune(false);
-  assert.equal(d.scrip, purse + 2 * price);
-  assert.equal(d.grind!.tunes[0].trait, 'gummed');
+  assert.equal(loaded.scrip, purse + price);
+  assert.equal(loaded.grind!.tunes[0].trait, 'gummed');
+  assert.equal(loaded.wtraits?.shop_blade, 'serrated');
+  step();
+  assert.match(chip.innerHTML, /Gummed ×2/);
+  const text = chip.innerHTML.replace(/<[^>]*>/g, '');
+  assert.ok(text.includes('Fit one +' + price));
+  assert.ok(text.includes('Sell all +' + 2 * price));
+  grind.chooseTune(true);
+  assert.equal(loaded.scrip, purse + 2 * price);
+  assert.equal(loaded.wtraits?.shop_blade, 'gummed');
+});
+
+test('selling a stack after levelling uses the current quote and consumes it once', async () => {
+  const { d, offer, grind, step, chip } = await setup();
+  const purse = d.scrip;
+  offer(); offer(); offer();
+  step();
+  d.level = 18;
+  step();
+  assert.ok(chip.innerHTML.replace(/<[^>]*>/g, '').includes('Sell all +828'));
+  grind.chooseTune(false);
+  grind.chooseTune(false);
+  assert.equal(d.scrip, purse + 828);
+  assert.equal(d.grind!.tunes.length, 0);
   assert.equal(d.wtraits?.shop_blade, 'serrated');
 });
