@@ -39,6 +39,12 @@ export function pendingContract(g: Game) {
 /** Use the front of the real counter. A lead is directions only. It never
  * collects a reward, changes tracking, or skips a visit to the board. */
 export function readyPay(g: Game, npc?: string) {
+  return boardPay(g,npc).next().value;
+}
+
+interface Receipt { key: string; name: string; to: { x:number; z:number; label:string }; xp: number }
+
+function *boardPay(g: Game, npc?: string): Generator<Receipt, undefined> {
   const id = MAIN_QUESTS.find(key => g.quests.status(key) !== 'done');
   if (!id || g.quests.status(id) !== 'low' || g.interior) return;
   const post = OUTPOSTS.find(o => o.giver === npc);
@@ -50,16 +56,46 @@ export function readyPay(g: Game, npc?: string) {
   if (!post) {
     const pay = pendingContract(g);
     const to = pay && counter('contract_board', 'Contract Board');
-    if (pay && to) return { name: pay.name, to, xp: g.state.rewardXp(pay.xp), key: pay.id };
+    if (pay && to) yield { name: pay.name, to, xp: g.state.rewardXp(pay.xp), key: pay.id };
   }
   const boards = (g as Game & { field?: { boards: JobBoards } }).field?.boards;
   if (!boards || npc && !post) return;
   for (const stop of post ? [post] : OUTPOSTS) {
-    const pay = boards.jobs(stop.band).find(j => !j.paid && j.prog >= j.n);
-    if (!pay) continue;
-    const to = counter('board_' + stop.id, stop.name + ' board');
-    if (to) return { name: pay.text, to, xp: g.state.rewardXp(pay.xp), key: pay.key };
+    for (const pay of boards.jobs(stop.band)) {
+      if (pay.paid || pay.prog < pay.n) continue;
+      const to = counter('board_' + stop.id, stop.name + ' board');
+      if (to) yield { name: pay.text, to, xp: g.state.rewardXp(pay.xp), key: pay.key };
+    }
   }
+}
+
+/** The story row can save a trip when several counters owe money.
+ * Prefer a payment that clears the gap, then the closer counter. Leave
+ * unfinished work and the player's tracker alone. */
+export function levelPay(g: Game) {
+  if (g.interior) return;
+  const qs = g.quests, id = MAIN_QUESTS.find(key => qs.status(key) !== 'done');
+  if (!id || qs.status(id) !== 'low') return;
+  const short = neededXp(g, QUEST_BY_ID[id]), p = g.player.pos;
+  let best: Receipt | undefined, distance = Infinity;
+  function consider(r: Receipt) {
+    const d = Math.hypot(p.x-r.to.x,p.z-r.to.z);
+    if (best) {
+      if (r.xp < short && best.xp >= short) return;
+      if ((r.xp >= short) === (best.xp >= short) && d >= distance) return;
+    }
+    best = r;
+    distance = d;
+  }
+  for (const r of boardPay(g)) consider(r);
+  for (const q of qs.active()) {
+    if (qs.status(q.id) !== 'ready') continue;
+    const xp = g.state.rewardXp(q.xp);
+    if (!xp || q.id === 'q_range' && xp < short && rangePlan(g)?.bell) continue;
+    const to = speakerPin(g, q.turnIn ?? q.giver);
+    if (to) consider({key:q.id, name:q.name, to, xp});
+  }
+  return best;
 }
 
 /** Keyed by the next story job. Keep the answer in one dialogue beat, and

@@ -491,3 +491,35 @@ test('Odell offers the bell only if a first clear would finish level three and p
   g.state.setFlag('range_bell');
   assert.notEqual(route()?.label, 'Mark the roll drill');
 });
+
+test('choose a hand-in that reaches Big Pallet before a smaller contract, without spending either', () => {
+  const g = game(character(3, 4)), d = g.state.d;
+  d.quests.q_docks = { state:'active', prog:[8] };
+  d.quests.b2_freight = { state:'active', prog:[1] };
+  d.xp = xpToNext(4) - 800;
+  d.kills.mite = 10;
+  d.track = 'b2_freight';
+  g.interact.list.push({id:'contract_board',pos:{x:-32,z:1}} as any);
+  Object.assign(g.player.pos, {x:61, z:114});
+  const body = {innerHTML:'', scrollTop:0};
+  let closed = 0;
+  const v = questsPanel.make({game:g, body, close:()=>closed++,setTabs:noop} as any,{});
+  v.render();
+  assert.match(body.innerHTML,/Level 5 on collection · Dock Work · \+1,030 XP/);
+  assert.match(body.innerHTML,/data-a="mark-pay" data-v="q_docks"/);
+  v.act!('mark-pay','q_docks');
+  assert.equal(navigation(g).pin?.label,g.npcName('quest1'));
+  assert.equal(closed,1);
+  assert.equal(d.track,'b2_freight');
+  assert.equal(g.quests.status('q_docks'),'ready');
+  assert.equal(d.xp,xpToNext(4)-800);
+  pin(g,null);
+  d.xp = xpToNext(4) - 100;
+  v.act!('mark-pay','q_docks');
+  assert.equal(closed,1,'old button cannot displace the nearer eligible stop');
+  assert.equal(navigation(g).pin,null);
+  assert.match(body.innerHTML,/Dead Freight · \+270 XP/);
+  v.act!('mark-pay','b2_freight');
+  assert.equal(navigation(g).pin?.label,g.npcName('quest_b2'));
+  v.dispose?.();
+});

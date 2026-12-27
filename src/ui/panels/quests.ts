@@ -1,5 +1,5 @@
-import { districtJobs, readyPay, speakerPin, unlockGap } from '../../systems/shift-handoff';
-import { rangePlan } from '../../systems/quests';
+import { districtJobs, levelPay, speakerPin, unlockGap } from '../../systems/shift-handoff';
+import { neededXp, rangePlan } from '../../systems/quests';
 import { BELL_TARGET } from '../../data/range';
 import { MAX_LEVEL } from '../../data/balance';
 import { ITEMS } from '../../data/items';
@@ -112,18 +112,21 @@ export const questsPanel: PanelSpec = {
         const waiting = chapter && qs.status(chapter) === 'low';
         const next = chapter && (waiting || !act.length && qs.status(chapter) === 'available') ? QUEST_BY_ID[chapter] : undefined;
         if (next) {
-          const pay = waiting ? readyPay(g) : null, speaker = speakerPin(g, next.giver);
+          const pay = waiting ? levelPay(g) : null, speaker = speakerPin(g, next.giver);
           const lesson = !pay && waiting && next.id === 'q_gatecrasher' ? rangeOffer(g) : undefined;
           const lead = lesson?.status === 'active' ? ''
             : lesson ? btn(icon('map', 15) + 'Mark drill', 'mark-drill', '', 'sm pri')
             : pay ? btn(icon('map', 15) + 'Mark ' + pay.to.label, 'mark-pay', pay.key, 'sm pri')
             : speaker ? btn(icon('map', 15) + 'Mark giver', 'mark-giver', next.id, 'sm pri') : '';
           const where = lesson ? (lesson.bow ? 'Bow +' + lesson.bow + ' · ' : '') + 'Roll drill +' + lesson.bell + ' XP'
-            : pay ? pay.name + ' ready · +' + pay.xp.toLocaleString('en-US') + ' XP'
+            : pay ? pay.name + ' · +' + pay.xp.toLocaleString('en-US') + ' XP'
             : (waiting ? 'Ask ' : 'Speak to ') + g.npcName(next.giver) + place(next.giver);
+          const gap = waiting ? neededXp(g, next) : 0;
+          const progress = pay && pay.xp >= gap ? 'Level ' + next.level + ' on collection' :
+            waiting ? unlockGap(g, next) + ' XP to level ' + next.level : '';
           const n = MAIN_QUESTS.indexOf(next.id) + 1;
           h += `<div class="pn-row shift-next"><div class="grow"><em>Last Shift · ${n} / ${MAIN_QUESTS.length}</em><b>${next.name}</b>
-            <small>${waiting ? unlockGap(g, next) + ' XP to level ' + next.level + ' · ' : ''}${where}</small></div>${lead}</div>`;
+            <small>${progress ? progress + ' · ' : ''}${where}</small></div>${lead}</div>`;
           if (waiting && !act.length) {
             const options = districtJobs(g, next.id)?.jobs.filter(q => qs.status(q.id) === 'available').slice(0,3);
             if (options?.length) h += '<div class="pn-sec">Suggested jobs</div>' + options.map(q => {
@@ -162,12 +165,12 @@ export const questsPanel: PanelSpec = {
       act(a, v) {
         if (a === 'mark-drill') {
           const plan = rangeOffer(g);
-          if (!plan || plan.status === 'active' || readyPay(g)) { render(); return; }
+          if (!plan || plan.status === 'active' || levelPay(g)) { render(); return; }
           pin(g, BELL_TARGET);
           host.close(true);
         }
         else if (a === 'mark-pay') {
-          const pay = readyPay(g);
+          const pay = levelPay(g);
           if (!pay || pay.key !== v) { render(); return; }
           pin(g, pay.to);
           host.close(true);
