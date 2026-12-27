@@ -4,6 +4,7 @@ import { clamp } from './util';
 const inverse = new Quaternion(), desired = new Vector3(), next = new Vector3();
 const turn = new Quaternion(), backup = new Vector3(), eye = new Vector3();
 const up = new Vector3(0,1,0), offset = new Vector3(), dir = new Vector3();
+const marked = new Vector3(), incoming = new Vector3();
 const detours = [[0,1],[-1,0],[1,0],[-.7,.7],[.7,.7],[0,-1]];
 const shifts = [.07,.14,.28,.56];
 const sideTurns = [0,.05,-.05,.1,-.1,.18,-.18];
@@ -21,7 +22,8 @@ export class CameraContinuity {
   private readonly boom = new Vector3();
 
   update(cam: PerspectiveCamera, focus: Vector3, dt: number, resume: boolean, reach: Reach,
-    view: Quaternion, step: number, subject: Vector3 | null, visible: Visible, limit: number) {
+    view: Quaternion, step: number, subject: Vector3 | null, visible: Visible, limit: number,
+    selected: Vector3 | null = null) {
     inverse.copy(cam.quaternion).invert();
     desired.subVectors(cam.position,focus).applyQuaternion(inverse);
     const from = this.boom.length(), to = desired.length();
@@ -30,16 +32,29 @@ export class CameraContinuity {
       // approach for large deficits. A real obstruction can shorten it now.
       const goal = Math.min(to,limit);
       const speed = CameraContinuity.speed;
-      const range = clamp(goal, from - Math.max(speed,(from-goal)*6)*dt, from + speed*dt);
+      let range = clamp(goal, from - Math.max(speed,(from-goal)*6)*dt, from + speed*dt);
       next.copy(this.boom).divideScalar(from);
       offset.copy(desired).divideScalar(to);
+      // A turn can lag behind the orbit when the marked fighter and a
+      // second attack split across a phone. Solve in the view we can
+      // actually reach this frame, then sweep the resulting boom as usual.
+      const split = selected && subject && selected.distanceToSquared(subject)>1 && offset.z>.5 && limit===Infinity;
+      const lateral = offset.x;
+      if (split) {
+        turn.copy(view).rotateTowards(cam.quaternion,step);
+        range = this.shareWidth(cam,focus,selected,subject,range,Math.min(from+speed*dt,to+2.4));
+      }
       const gap = next.distanceTo(offset);
       const shift = 1.9*dt;
       const cut = view.angleTo(cam.quaternion) > step+.0001;
-      if (cut || gap > shift || range !== to || subject && !visible(subject,cam.position,cam.quaternion)) {
+      if (Math.abs(offset.x-lateral)>.0001 || cut || gap > shift || range !== to ||
+          subject && !visible(subject,cam.position,cam.quaternion)) {
         next.lerp(offset, gap > shift ? shift/gap : 1).normalize();
-        turn.copy(view).rotateTowards(cam.quaternion,step);
+        if (!split) turn.copy(view).rotateTowards(cam.quaternion,step);
         let fit = this.fit(cam,focus,range,reach,subject,visible);
+        // A passing post can exhaust both ordinary margins together.
+        // Spend the last sliver of frame before collapsing the distance.
+        if (!fit && subject) fit = this.fit(cam,focus,range,reach,subject,visible,true);
         // If even the nearest detour is blocked and the solver wants a
         // hard cut, try a short side shot at the edge of the frame first.
         if (!fit && cut && view.angleTo(cam.quaternion)>.5) {
@@ -55,6 +70,27 @@ export class CameraContinuity {
       }
     }
     this.boom.copy(desired);
+  }
+
+  private shareWidth(cam: PerspectiveCamera, focus: Vector3, selected: Vector3, threat: Vector3,
+    range: number, reach: number) {
+    const width = .86*Math.tan(cam.fov*Math.PI/360)*cam.aspect;
+    inverse.copy(turn).invert();
+    marked.subVectors(selected,focus).applyQuaternion(inverse);
+    incoming.subVectors(threat,focus).applyQuaternion(inverse);
+    // At depth z each fighter allows an interval of eye positions,
+    // x ± width*(z - fighter.z). Pull back until the intervals touch,
+    // allowing .4 m beyond each centre for the attacking limbs.
+    const depth = .5*((Math.abs(marked.x-incoming.x)+.8)/width + marked.z + incoming.z);
+    range = Math.max(range,Math.min(depth/offset.z,reach));
+    const z = range*offset.z, margin = .87*width*z;
+    const room = width*Math.max(0,z-marked.z), edge = width*Math.max(0,z-incoming.z);
+    // If they still cannot fit, give the wind-up priority, keeping
+    // Rook inside the frame throughout the change of shoulder.
+    const x = clamp(offset.x*range,marked.x-room,marked.x+room);
+    offset.x = clamp(clamp(x,incoming.x-edge,incoming.x+edge),-margin,margin)/range;
+    offset.normalize();
+    return range;
   }
 
   private fit(cam: PerspectiveCamera, focus: Vector3, range: number, reach: Reach,

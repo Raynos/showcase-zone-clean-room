@@ -343,7 +343,7 @@ export class CameraRig {
     this.speakerOnly = !!shot.speakerOnly;
     this.cine = shot; this.cineT = 0; if (cut) this.cineBlend = 1;
   }
-  endCine() { this.cine = null; }
+  endCine(cut = false) { this.cine = null; if (cut) this.cineBlend = 0; }
 
   /** forward vector on the ground plane for camera-relative movement */
   forward(out: THREE.Vector3) { const y = this.moveYaw; return out.set(-Math.sin(y), 0, -Math.cos(y)); }
@@ -927,7 +927,7 @@ export class CameraRig {
    * screen position. Shorten the arc at walls. An obstructed arc yields
    * immediately to the collision solver. Manual look is always direct. */
   private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number,
-    pack: boolean, subject: THREE.Vector3 | null, limit: number) {
+    pack: boolean, subject: THREE.Vector3 | null, limit: number, selected: THREE.Vector3 | null) {
     const cam=this.cam, q=cam.quaternion;
     const eligible = !this.cine && this.cineBlend<.002 &&
       this.fpK<.01 && this.shK<.01 && !this.fp && this.stance==='melee';
@@ -983,8 +983,10 @@ export class CameraRig {
     }
     // The large-target solver owns its pull-back. Still remember its
     // last shot for the handoff back to ordinary melee.
+    // _startView already contains the entire gesture. Spend no extra
+    // turn on cover while that view has a safe place for the eye.
     if (eligible) this.continuity.update(cam,focus,dt,resume && this.bigK<.01,
-      this.boomReach,_startView,step,subject,this.visible,limit);
+      this.boomReach,_startView,this.steering ? 0 : step,subject,this.visible,limit,selected);
     this.campView.copy(q);
     this.viewReady=eligible;
   }
@@ -1122,9 +1124,15 @@ export class CameraRig {
       this.viewReady = false; this.idleLook = 0;
       if (k >= 1) this.recovery = null;
     }
-    const inputPitch = this.pitch;
+    // A cover shot can be looking almost straight down with the orbit
+    // still nearly level. Limit the gesture from the visible pitch so a
+    // downward drag can't cross the pole and reverse the next bearing.
+    const inputPitch = this.steering && this.viewReady && !first && !shooter && !this.cine
+      ? -_fe.setFromQuaternion(this.campView,'YXZ').x : this.pitch;
     this.yaw += opts.lookX;
-    this.pitch = first ? clamp(this.pitch - opts.lookY, FP_UP, FP_DOWN) : shooter ? clamp(this.pitch - opts.lookY, SH_UP, SH_DOWN) : clamp(this.pitch - opts.lookY, -0.62, 1.25);
+    this.pitch = first ? clamp(inputPitch - opts.lookY, FP_UP, FP_DOWN)
+      : shooter ? clamp(inputPitch - opts.lookY, SH_UP, SH_DOWN)
+      : clamp(inputPitch - opts.lookY, Math.min(-.62,inputPitch), Math.max(1.25,inputPitch));
     if (!first && !shooter) this.zoom = clamp(this.zoom + opts.zoom, 0.55, 1.7);
     // a gun is carried level: coming into the stance, a pitch that looked down at the hero eases up once
     if (this.shPitchT > 0) {
@@ -1173,8 +1181,8 @@ export class CameraRig {
         ? (openSide ? Math.min(.82, (this.cam.aspect < 1 ? 1.7 : 3.3) / Math.max(1,gap))
                     : Math.min(.39, .94 / Math.max(1,gap))) * meleeSide : 0;
       this.desiredBearing = Math.atan2(focus.x - aim.x, focus.z - aim.z) + cant;
-      const want = height<2.4 && this.sidestep ? Math.atan2(this.coverLens.x,this.coverLens.z) : this.desiredBearing;
-      const d = Math.abs(angleDiff(this.yaw, want));
+      let want = height<2.4 && this.sidestep ? Math.atan2(this.coverLens.x,this.coverLens.z) : this.desiredBearing;
+      let d = Math.abs(angleDiff(this.yaw, want));
       // a tall target must stay inside a narrow portrait frame; a small one may wander before the camera follows
       const dead = opts.danger ? .095 : lerp(0.21, 0.1, this.bigK);
       if (d > 1.2) this.reframe = true; else if (d < dead) this.reframe = false;
@@ -1195,6 +1203,21 @@ export class CameraRig {
           _t.subVectors(focus,this.smoothT); _t.y=0;
           pinched = _t.lengthSq()>.03**2 && this.room(focus,_t.normalize(),.75,.06)!==null;
           if (pinched) framed=false;
+        }
+        // A machine passing between Rook and the lens needs just enough
+        // space beside Rook to read the strike. Follow the nearer shoulder
+        // through the crossing instead of chasing a half turn and undoing
+        // it on the next switch. Leave the normal pursuit near an edge.
+        if (!pinched && gap<2.55 && Math.abs(_v.x)<.65 && Math.abs(_v.y)<.62 && _v.z>0 && _v.z<1) {
+          const rear = Math.atan2(aim.x-focus.x,aim.z-focus.z);
+          const offset = angleDiff(rear,this.yaw);
+          if (Math.abs(offset)<1.18) {
+            const spread = Math.min(.89,.98/Math.max(1,gap));
+            const side = Math.abs(offset)<.1 ? meleeSide : Math.sign(offset);
+            framed = apart || Math.abs(offset)>=spread;
+            want = rear + side*spread;
+            d = Math.abs(angleDiff(this.yaw,want));
+          }
         }
       }
       if (!framed && d > dead && gap > .45) {
@@ -1387,8 +1410,10 @@ export class CameraRig {
     // while the original passage is still closing behind Rook.
     const closing = pack && this.sidestep && opts.speed>CameraContinuity.speed &&
       this.distCur<SHORT_BOOM && this.distCur<previousRoom;
+    const selected = subject && subject!==_subject && cam.aspect<1 && this.coverBlend<.1 && !this.bankLift
+      ? _subject : null;
     this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0,pack,subject,
-      pinched ? 2.6 : closing ? SHORT_BOOM : Infinity);
+      pinched ? 2.6 : closing ? SHORT_BOOM : Infinity,selected);
 
     // first person, blended over the orbit while the view switches
     if (this.fpK > 0 && opts.fp) {

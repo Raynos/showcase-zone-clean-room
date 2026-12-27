@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { CameraRig } from '../src/core/camera';
+import { CameraContinuity } from '../src/core/camera-continuity';
 import { CamOccluders } from '../src/core/camocc';
 import type { Physics } from '../src/core/physics';
 
@@ -18,6 +19,118 @@ function rig(aspect = 393/852) {
   r.snap(0, .18);
   return r;
 }
+
+test('dragging down in an elevated passage cannot flip the bearing on release', () => {
+  for (const aspect of [393/852,852/393]) {
+    const r=rig(aspect), occ=r.occ=new CamOccluders(), dt=1/60;
+    occ.addBox(0,2,1.1,5,2,.2);
+    for (const x of [-1.2,1.2]) occ.addBox(x,2,0,.2,2,4);
+    occ.finish();
+    r.setStick(0,1);
+    const opts={...duel,danger:true};
+    for(let i=0;i<120;i++) r.update(dt,focus,opts);
+    const sight=new Vector3();
+    assert.ok(r.cam.getWorldDirection(sight).y<-.94);
+    for(let i=0;i<60;i++) {
+      r.update(dt,focus,{...opts,lookHeld:i<45,lookY:i<30?-.02:0});
+      assert.ok(r.cam.getWorldDirection(sight).z<0,'crossed vertical on frame '+i);
+      assert.ok(Math.abs(r.moveYaw)<1e-6);
+    }
+    assert.ok(Math.abs(r.yaw)<.4);
+  }
+});
+
+test('a drag past a gate post uses the full gesture without adding a cover turn', () => {
+  for(const hz of [30,60,120]) {
+    const r=rig(), occ=r.occ=new CamOccluders(), dt=1/hz;
+    occ.addBox(0,1.85,1.1,1.4,1.85,.25);
+    occ.finish();
+    r.setStick(0,1);
+    const opts={...duel,danger:true};
+    for(let i=0;i<2*hz;i++) r.update(dt,focus,opts);
+    const view=r.cam.quaternion.clone(), ray=new Vector3();
+    const yaw=new Quaternion().setFromAxisAngle(up,-1.68*dt);
+    const pitch=new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-1.08*dt);
+    for(let i=0;i<hz;i++) {
+      const drag=i<hz/2;
+      r.update(dt,focus,{...opts,lookHeld:true,lookX:drag?-1.68*dt:0,lookY:drag?-1.08*dt:0});
+      if(drag) view.premultiply(yaw).multiply(pitch);
+      assert.ok(view.angleTo(r.cam.quaternion)<1e-6,'extra turn at '+hz+' frame '+i);
+      const d=ray.subVectors(focus,r.cam.position).length();
+      assert.equal(occ.wall(r.cam.position,ray.normalize(),d-.1),null);
+      assert.ok(Math.abs(focus.clone().project(r.cam).x)<.96);
+    }
+    assert.ok(Math.abs(r.moveYaw+.84)<1e-6);
+  }
+});
+
+test('alternating close targets share one bearing through a combo', () => {
+  for(const aspect of [393/852,852/393]) for(const hz of [30,60,120]) {
+    const r=rig(aspect), target=new Vector3(), threat=new Vector3(-1,.5,0);
+    const q=r.cam.quaternion.clone();
+    let travel=0;
+    for(let i=-hz;i<4*hz;i++) {
+      target.set(.2,0,i%hz<hz/2?-1.65:1.3);
+      q.copy(r.cam.quaternion);
+      r.update(1/hz,focus,{...duel,aimTarget:target,danger:i>0,packThreat:i>0?threat:null});
+      if(i<0) continue;
+      travel+=q.angleTo(r.cam.quaternion);
+      for(const p of [focus,target.clone().setY(.5),threat]) {
+        const v=p.clone().project(r.cam);
+        assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y))<.8 && v.z>0 && v.z<1);
+      }
+    }
+    assert.ok(travel<1,'repeated swings through '+travel+' radians');
+  }
+});
+
+test('the phone makes room as the selected machine and a warning spread apart', () => {
+  for(const hz of [30,60,120]) {
+    const r=rig(), target=new Vector3(), threat=new Vector3();
+    for(let i=-hz;i<2*hz;i++) {
+      const x=3.7*Math.max(0,Math.min(1,1.5*i/hz));
+      target.set(x,0,-1.2); threat.set(-x,.5,-1);
+      const eye=r.cam.position.clone();
+      r.update(1/hz,focus,{...duel,aimTarget:target,danger:i>=0,packThreat:i>=0?threat:null});
+      if(i<0) continue;
+      assert.ok(eye.distanceTo(r.cam.position)<25/hz);
+      for(const p of [focus,target.clone().setY(.5),threat]) {
+        const v=p.clone().project(r.cam);
+        assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y))<.96 && v.z>0 && v.z<1,
+          'missed at '+hz+' frame '+i);
+      }
+    }
+    assert.equal(r.zoom,1);
+  }
+});
+
+test('a post reaching the margin of a long shot leaves room for one more frame', () => {
+  const c=new CameraContinuity(), cam=new PerspectiveCamera(64,393/852,.3,840);
+  const occ=new CamOccluders();
+  occ.addBox(-1.22,2,1.5,1.5,2,.1);
+  occ.finish();
+  const reach=(h:Vector3,d:Vector3,len:number)=>occ.sweep(h,d,len,.12)??len;
+  const ray=new Vector3(), threat=new Vector3(.3,.45,-2);
+  const visible=(to:Vector3,from:Vector3)=>{
+    const d=ray.subVectors(to,from).length();
+    return occ.wall(from,ray.normalize(),d-.1)===null;
+  };
+  const prior=focus.clone().setX(.1), view=cam.quaternion.clone();
+  const width=cam.aspect*Math.tan(cam.fov*Math.PI/360);
+  const eye=new Vector3(.86*width,0,1).normalize().multiplyScalar(5.6).add(prior);
+  cam.position.copy(eye);
+  c.update(cam,prior,1/120,false,reach,view,.02,threat,visible,Infinity);
+  // A roll moves Rook past the post. The ordinary sweep now wants a
+  // short view about 22 degrees away from the old line of sight.
+  cam.rotateY(.39);
+  cam.position.set(0,0,1.95).applyQuaternion(cam.quaternion).add(focus);
+  c.update(cam,focus,1/120,true,reach,view,.02,threat,visible,Infinity);
+  cam.updateMatrixWorld();
+  assert.ok(cam.position.distanceTo(eye)<.4);
+  assert.ok(cam.quaternion.angleTo(view)<.021);
+  assert.ok(visible(focus,cam.position) && visible(threat,cam.position));
+  for (const p of [focus,threat]) assert.ok(Math.abs(p.clone().project(cam).x)<.96);
+});
 
 test('a drag takes the visible pack shot immediately, even against an unfinished turn', () => {
   for (const hz of [30,60,120]) {
