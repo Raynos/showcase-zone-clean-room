@@ -515,7 +515,9 @@ export class Arena implements System {
       const at = !r.left && this.plantT > 0 ? this.fist.pos : this.lit >= 0 ? this.pylons[this.lit].top :
         m.phase === 3 ? !r.recalled ? BELL : !r.vented ? VENT : undefined : undefined;
       return { at, answer: r.instruction(m.phase), kind: at ? 'weak' : 'note', ic: 'target',
-        word: !r.left ? 'Grip' : !r.right ? 'Jack' : !r.crewClear ? 'Crew' : !r.vented ? 'Vent' : 'Clear' };
+        word: m.phase === 1 ? (r.left ? 'Left locked' : 'Grip')
+          : m.phase === 2 ? (r.right ? 'Right locked' : 'Jack')
+          : !r.crewClear ? 'Crew' : !r.vented ? 'Vent' : 'Vented' };
     };
     g.plateFns.push(() => {
       if (this.stage !== 'fight' || this.transT > 0 || !this.titan || !this.titan.alive) return;
@@ -643,6 +645,7 @@ export class Arena implements System {
         if (override.t !== undefined) pose.t = override.t;
       }
       pose.plantedFist = active && this.plantT > 0;
+      pose.jacks = !active ? 0 : this.relief.right ? 2 : this.relief.left ? 1 : 0;
       // The hands are carrying the roof. Once a jack takes the load the
       // released arm cannot become a sweeping melee weapon again.
       if (active && (m.phase > 1 || this.relief.left) &&

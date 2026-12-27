@@ -40,6 +40,7 @@ export class Mech {
   private fxT = 0; private hintT = 0; private told = false;
   private shellUp = false;
   private shellArc = 0;
+  private shellTrip = false;
   /** the attacks the mechanic and the tricks bring on top of the kind's kit */
   readonly extra: AttackDef[];
   /**
@@ -67,6 +68,28 @@ export class Mech {
   /** brood: larvae still alive */
   private brood() { return this.m.mobs.countSummons(this.m); }
   get shielded() { return this.kind === 'brood' && this.brood() >= 2; }
+  /** The third lost generator trips the south gate's motor. Unloading a
+   * camp, removing a stand-in or destroying the fourth gives no extra turn. */
+  lostLarva() {
+    const m = this.m;
+    if (m.elite?.id === 'gatecrasher' && m.pose.broodPacked === 0 && this.brood() === 1)
+      this.shellTrip = true;
+  }
+  private releaseShell() {
+    const m = this.m;
+    if (!m.alive || !m.aggro || m.state === 'return' || this.shielded) {
+      this.shellTrip = false;
+      return;
+    }
+    // A pounce still lands where its red ring promised. The motor
+    // stalls on landing, even when the player also swept the last larva.
+    if (m.state === 'active') return;
+    this.shellTrip = false;
+    const seconds = 2.4;
+    if (m.broken) { m.holdBroken(seconds); return; }
+    m.interrupt(m.state === 'stun' ? Math.max(seconds, .6 - m.stT) : seconds);
+    if (m.state === 'stun') m.stunTaken = Math.max(m.stunTaken, 1.25);
+  }
   /** plate: up, unless cracked, or melted off while the robot vents (Hot Mess) */
   get plated() { return this.kind === 'plate' && this.crackT <= 0 && !this.trick<Overheat>('overheat')?.venting; }
   onActive(a: AttackDef) {
@@ -143,7 +166,7 @@ export class Mech {
       g.sfx('enemy_crash', { pos: m.pos, vol: 1 }); g.cameraRig.shake(0.45); g.slowMo(0.3, 0.15);
       m.interrupt(0.9);
     } else if (this.kind === 'plate' && this.plated) this.deflect(h, 'PLATED', 'mt_plate_deflect');
-    else if (this.kind === 'brood' && this.shielded) this.deflect(h, 'SHELLED', 'mt_brood_deflect');
+    else if (this.kind === 'brood' && this.shielded) this.deflect(h, 'HIT LARVAE', 'mt_brood_deflect');
     else if (this.kind === 'bulwark' && this.frontal(h) && !h.status) this.deflect(h, 'ARMOURED', 'mt_bulwark_deflect');
     else if (this.kind === 'plumb' && m.atk?.id === 'plumbline' && (m.state === 'windup' || m.state === 'active') && (h.breaker || h.weak || (h.poise ?? 1) >= 2 || (h.heavy && h.source === 'melee'))) {
       // the line cut: a heavy blow, a full-draw shot or a shot to the lens knocks the level out of true
@@ -166,19 +189,31 @@ export class Mech {
     m.center(_v);
     _v.x -= h.dirX * m.radius * 0.8; _v.z -= h.dirZ * m.radius * 0.8;
     g.fx.hitSparks(_v, _w.set(-h.dirX, 0.4, -h.dirZ).normalize(), this.kind === 'brood' ? 0x7ff0ff : 0xffc46a, 1.2);
-    if (g.time - this.hintT > 0.5) { this.hintT = g.time; g.state.events.emit('mechCue', { id, mob: m }); g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'miss'); g.sfx('hit_metal', { pos: m.pos, pitch: 0.7 }); }
+    if (g.time - this.hintT > 0.5) {
+      this.hintT = g.time;
+      g.state.events.emit('mechCue', { id, mob: m });
+      // A single swing can hit the shield before hitting the larvae
+      // powering it. Retire the instruction before showing the opening.
+      g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, word, 'miss',
+        () => m.alive && (this.kind === 'brood' ? this.shielded : this.kind !== 'plate' || this.plated));
+      g.sfx('hit_metal', { pos: m.pos, pitch: 0.7 });
+    }
   }
   onBreak() { if (this.kind === 'plate') this.crackT = Math.max(this.crackT, 6); for (const t of this.tricks) t.onBreak(); }
   update(dt: number) {
     const m = this.m, g = this.g;
     for (const t of this.tricks) t.update(dt);
+    if (this.shellTrip) this.releaseShell();
     // the first time a fight with it starts, a line says what it does and how to answer it
     if (this.hint && m.aggro && m.alive && m.state !== 'spawn' && !this.told && Math.hypot(g.player.pos.x - m.pos.x, g.player.pos.z - m.pos.z) < 40) {
       this.told = true;
       const last = TOLD.get(m.name) ?? -1e9;
       if (g.time - last > 600) {
         TOLD.set(m.name, g.time);
-        if (!hasInlineCounter(g, m)) g.hud.toast(m.name, 'warn', this.hint);
+        // A fight can begin before the target frame acquires the
+        // machine. Retire the introduction as soon as its answer appears.
+        if (!hasInlineCounter(g, m)) g.hud.toast(m.name, 'warn', () =>
+          m.alive && m.aggro && g.combat.skiddingRam !== m && !hasInlineCounter(g,m) ? this.hint : '');
       }
     }
     if (this.crackT > 0) {

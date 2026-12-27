@@ -1,5 +1,7 @@
 # Cratefall V4 · The first hour of Last Shift
 
+The [latest four hours](#four-fresh-hours--r6) averaged **8 overall, 9 visuals, 7.5 polish, 5.5 controls and 6.75 combat**. The earlier five hours below averaged 6.8, 8, 6.4, 5.4 and 6.8 respectively. The groups used different players and builds. Their repeated problems tell us where to spend effort. The differences in their means cannot establish a cause.
+
 **26 December 2026 · Local candidate `7b07f5b737b9` · Before major gameplay changes**
 
 All five agents remembered case 412 walking off as Tally counted 411. **All five lost their bearings.** Three reached the bridge, questioned whether they had destroyed something helpful and found the next story job three levels away.
@@ -69,3 +71,45 @@ Both agents remembered crate 412 walking away, enjoyed the range and valued cred
 **Willow** spent about 25 minutes between collecting chapter 2 and opening chapter 3. Odell’s level 2 options left the next source of XP unclear. On two supply drops Willow couldn’t identify the last guard. The fourth quest hand-in was Mind Your Aim. Willow understood Gatecrasher’s shell and saw Finish twice. The second opening closed without clear feedback on the tap. Check directions to earned rewards, guard markers, boss health while targeting larvae and confirmation when Finish connects or expires.
 
 Elapsed time includes reading and input delays. Willow’s game clock showed 57:29 near the end. Acorn froze the unchanged draft about 24 seconds late with no further play. Four subsequent still reviews added no trials. These screenshots cannot establish input latency, physical phone comfort or whether enemy difficulty needs changing.
+
+## The long shift · desktop · ba8d5bd7361d
+
+Maple played at 1366 × 768 with 20× XP and muted audio. This is one unaided player at two stopping points. The early browser session ended unexpectedly. The save survived. The time cap excludes recovery.
+
+| Active play | Hand-ins | Overall | Visuals | Polish | Controls | Combat |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First hour | 7/13 | 8 | 9 | 7 | 7 | 7 |
+| Three hours | 12/13 | 7 | 9 | 6 | 6 | 6 |
+
+**What the story communicated.** At 28:37, after #4, Maple suspected that removing the machines was making the damaged bridge less safe. At 48:54, after #6, Maple recognised the mountain emergency and wanted to support the load first. At 1:49:36, after #8, Maple understood why Brask left the crew on duty, why the bypass worked and why Rook now had to relieve the machines. These were separate notes taken during play. Only one reader reached these three stops in this trial.
+
+**Where polish dropped.** Maple spent about three minutes getting the wedge accepted and 14 on the first Vault climb. Leaving to buy kits and an Arc Cutter meant doing the first rooms again. The Gauntlet job took roughly 41 minutes including resupply and dangerous restarts. At three hours Maple had seated the left jack but kept trying to break the Titan’s grip. There were no kits left and no ending.
+
+**Regression route.** Approach Hob from either side. Leave for supplies at the exam, reload and return. Lose on the first and second courts with a hostile patrol outside. Check the death text against the controls. At the Titan, stay in melee range and describe which arm is taking the weight and what to strike next. Recheck with a ranged weapon. Keep the clock and the losses. Maple used mostly melee with Engineer perks. The XP multiplier rules out normal pacing conclusions.
+
+## Four fresh hours · R6
+
+**27 December 2026 UTC · Worker `4a901dfe7abd` · 1× XP.** Four independent Codex agents played for one hour each in a fresh muted Chrome profile using the visible game. None received navigation help. Each recorded a verdict before two separate readers reviewed screenshots. The retrospective readers did not play. Still frames limited the players’ reaction time and the touch sessions used emulation.
+
+| Agent | Viewport | Overall | Visuals | Polish | Controls | Combat | Level | Paid main jobs | Gatecrasher attempts | Big Pallet attempts |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Birch | Desktop 1440×900 | 8 | 9 | 8 | 6 | 7 | 8 | 5 | 4 | 3 |
+| Fir | Touch 393×852, rotated | 8 | 9 | 7 | 5 | 6 | 5 | 3 | 4 | Still fighting |
+| Ash | Touch 852×393 | 8 | 9 | 7 | 5 | 7 | 8 | 5 | 2 | 4 |
+| Beech | Touch 402×874, rotated | 8 | 9 | 8 | 6 | 7 | 7 | 4 | 3 | About 6 |
+
+Three handed in First Day within five minutes. All four beat Gatecrasher. Two did it within three attempts. Three reached the bridge hand-in. Birch started Storm Hour, Ash reached the third of four beacons, and Beech reached Survey Patrol. Fir rescued Hob and secured the span but finished the hour fighting Big Pallet. Nobody handed in job six. A faster first hour still leaves most of the story untested by this group.
+
+**What stuck.** The freight thief, distant cranes, lit cobbles in rain and the moment the model takes the weight were memorable. By the fourth hand-in, the players who got there were questioning whether the robots were protecting the valley. A group of three cannot establish the four-of-five story threshold. We have no new verdict here for jobs six or eight, audio, physical phones or a full finish.
+
+### What the next build must demonstrate
+
+| Reported trouble | Change after these hours | Check without coaching |
+| --- | --- | --- |
+| Birch needed kits, but the Tallyline vendor appeared to offer only Leave. Fir twice came out behind Voss’s counter. | Added a direct supplies choice at field counters and Voss. Kept the original foot position during conversations. Moved the lens clear of the worktops. | Start empty, find a kit, see the full charge and walk straight out. Check both sides of the stall. |
+| Ash could not reach lower choices after repeated swipes. | Kept native scroll, added page buttons where they fit, and kept the armoury filters visible. | Buy from the last row and return to the first using swipes and buttons independently. |
+| Steering changed during short moves. A camera reset was hard to find. | Set steady foot travel as the default. Kept combat follow separate. Added a contextual turn after a ranged dodge of Big Pallet. | Pursue 412 at a sprint. Break away from a fight. Return to a chosen sightline with a held stick. |
+| The shell outlasted apparent hits on the brood. Forks caught players after a visible warning. | The third larva interrupts brood power once. The ram cue now uses the moving forks, with time to roll and counter. A relief machine waits for an intentional attack. | Read the cues in real time with sword, pike and bow. Walk through the gate again after relief. Count deaths and resets separately. |
+| A missed attack or bad camera angle could cost the rest of a trip. | A defeat shows the actual last blow and a response. The Vault and Gauntlet remember earned landings and courts. | Die under a gantry, leave for supplies and return. Check the same route with an old save. |
+
+The private archive keeps the first-hour record, play log, verdict, dissent and linked frames for each agent. No result in this section rates a change made after `4a901dfe7abd`. The next qualifying round still needs five new runs on one frozen build.

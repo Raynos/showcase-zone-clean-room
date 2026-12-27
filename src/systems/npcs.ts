@@ -1,3 +1,4 @@
+import { cullBakedPose } from '../gfx/baked-cull';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RAY_WORLD } from '../core/physics';
@@ -66,7 +67,14 @@ const SOFT_R = 0.75;
  * Dialogue: how far from the speaker the hero is stood, and how far in front of him the close-up's lens stays at
  * the least, so his shoulder and whatever he carries on his back (a sword hilt, a pike, a rifle) are behind it.
  */
-const HERO_MARK = 3.0, HERO_CLEAR = 0.7;
+const TALK_DISTANCE = 2.15;
+// The six camp shops share a back shelf just behind the trader's eyes.
+// Talk across the worktop even if Rook approached from the stockroom.
+function speakerYaw(n: Npc, dx: number, dz: number) {
+  const yaw = Math.hypot(dx, dz) > .05 ? Math.atan2(dx, dz) : n.yaw;
+  if (!n.id.startsWith('vend_b') && n.id !== 'weapons') return yaw;
+  return n.baseYaw + clamp(angleDiff(n.baseYaw, yaw), -.5, .5);
+}
 function hash(s: string) { let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0; return Math.abs(h); }
 
 function makePath(pts: Array<[number, number]>): Path {
@@ -363,6 +371,7 @@ export class Npcs implements System {
     if (!n.idleGeo) return;
     const proxy = new THREE.Mesh(n.idleGeo, rig.materials[0]);
     proxy.castShadow = false; proxy.receiveShadow = true; proxy.visible = false;
+    if (n.idleGeo.hasAttribute('aSlot')) cullBakedPose(proxy);
     this.group.add(proxy); n.proxy = proxy;
     const held0 = n.prop as THREE.Mesh | null;
     if (held0?.isMesh && n.propIdle) {
@@ -385,7 +394,7 @@ export class Npcs implements System {
 
   // ------------------------------------------------------------------ dialogue
   private startTalk(n: Npc) {
-    const g = this.game, panels = g.panels, pl = g.player;
+    const g = this.game, panels = g.panels;
     if (!panels || this.talking) return;
     this.talking = n; this.talkOpen = false;
     n.pose.recital = beginRecital(n.id);
@@ -398,28 +407,8 @@ export class Npcs implements System {
       n.lineN++;
     }
     g.sfx('dialog_blip');
-    // ---- the hero's mark: never inside the speaker or on top of them. Closer than HERO_MARK he steps back along
-    // the line between them to it, where the close-up below has him a clear step behind its lens, unless the
-    // ground there is blocked; the blend to the close-up hides the step
-    // If that line is blocked (a counter, a wall, a post behind him), the next clear bearing round the speaker is
-    // taken instead, nearest his own first; standing right on the speaker, he steps out in front of them.
-    {
-      const mx = pl.pos.x - n.x, mz = pl.pos.z - n.z, md = Math.hypot(mx, mz);
-      if (md < HERO_MARK - 0.05 && g.hooks.mountState?.() !== 'horse') {
-        const a0 = md > 0.05 ? Math.atan2(mx, mz) : n.yaw;
-        _v.set(n.x, n.y + 1.0, n.z);
-        for (let k = 0; k <= 12; k++) {
-          const a = a0 + (k & 1 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
-          _v2.set(Math.sin(a), 0, Math.cos(a));
-          const hit = g.physics.raycast(_v, _v2, HERO_MARK + 0.4, RAY_WORLD);
-          if (hit) continue;
-          const x = n.x + _v2.x * HERO_MARK, z = n.z + _v2.z * HERO_MARK, y = g.groundY(x, z, n.y + 1.5);
-          if (Math.abs(y - n.y) > 0.6) continue;
-          pl.teleport(x, y, z, Math.atan2(-_v2.x, -_v2.z));
-          break;
-        }
-      }
-    }
+    // Frame the exchange from where the player actually stood. The camera
+    // can cross a shop counter, but the player must stay on the same side.
     this.frameSpeaker(n);
     this.talkK = 0; this.mouth = 0; this.nodT = -1;
     // a deal struck (a job taken, a job handed in) gets a nod
@@ -484,11 +473,10 @@ export class Npcs implements System {
    */
   private frameSpeaker(n: Npc) {
     const g = this.game, pl = g.player;
-    const dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, d = Math.hypot(dx, dz);
-    const yaw = d > .05 ? Math.atan2(dx, dz) : n.yaw;
+    const yaw = speakerYaw(n, pl.pos.x - n.x, pl.pos.z - n.z);
     const eye = new THREE.Vector3(n.x, n.y + n.height * .9 - (n.idle === 'sit' ? .5 : 0), n.z);
     n.rig?.eyes?.(eye);
-    const lens = this.placeTalkLens(n, eye, yaw, clamp(d - HERO_CLEAR, 1.25, 2.15));
+    const lens = this.placeTalkLens(n, eye, yaw, TALK_DISTANCE);
 
     const look = new THREE.Vector3();
     let last = 0;
@@ -513,6 +501,7 @@ export class Npcs implements System {
       },
       fov: 40,
       focus: lens.distanceTo(eye),
+      speakerOnly: true,
     };
     g.cameraRig.startCine(shot);
   }
@@ -580,8 +569,7 @@ export class Npcs implements System {
     this.talking = null;
     g.cameraRig.endCine();
     n.mode = n.path ? 'walk' : 'post'; n.modeT = 0; n.chatCd = Math.max(n.chatCd, 12); n.nextPause = Math.max(n.nextPause, 8);
-    // put the orbit camera back behind the player, looking at who they were talking to
-    g.cameraRig.snap(g.player.yaw + Math.PI, 0.14);
+    // Let the shot blend back to the original orbit, including its pitch.
   }
 
   // ------------------------------------------------------------------ per-frame
@@ -862,7 +850,7 @@ export class Npcs implements System {
       p.talkK = this.talkK * (n.idle === 'sit' ? 0.6 : 1); p.speak = this.mouth; p.nod = this.nodT >= 0 ? this.nodT : 0;
       action = 'talk'; period = p.gesture === 1 ? 2.3 : 3.1;
       if (n.idle === 'sit') p.locomotion = 'sit';
-      else if (!n.path) n.yaw = dampAngle(n.yaw, Math.atan2(dx, dz), 6, dt);
+      else if (!n.path) n.yaw = dampAngle(n.yaw, speakerYaw(n, dx, dz), 6, dt);
       lookAtPlayer = true;
     } else if (n.watching) {
       lookAtPlayer = false;

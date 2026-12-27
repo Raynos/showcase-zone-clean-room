@@ -1,4 +1,4 @@
-import { ITEMS } from '../../data/items';
+import { ITEMS, REPAIR_KIT_PRICE } from '../../data/items';
 import { OUTPOSTS } from '../../data/outposts';
 import { QUESTS } from '../../data/quests';
 import { fieldWork, viewJob } from './quests';
@@ -22,7 +22,7 @@ const KINDS: WeaponKind[] = ['sword', 'spear', 'bow', 'crossbow', 'rifle'];
 const KIND_NAME: Record<string, string> = { sword: 'Swords', spear: 'Spears', bow: 'Bows', crossbow: 'Crossbows', rifle: 'Rifles' };
 interface Supply { id: string; n: number; price: number; level: number }
 const SUPPLIES: Supply[] = [
-  { id: 'kit', n: 1, price: 12, level: 1 },
+  { id: 'kit', n: 1, price: REPAIR_KIT_PRICE, level: 1 },
   ...(['bolt_shock', 'bolt_blast', 'bolt_pierce'] as AmmoId[]).map((a) => ({ id: a, n: 10, price: AMMO[a].price * 10, level: 5 })),
 ];
 
@@ -37,6 +37,7 @@ export const shopPanel: PanelSpec = {
     const post = OUTPOSTS.find((o) => o.vendor === arg?.from);
     let tab: string = post && arg?.tab !== 'sell' ? 'supplies' : arg?.tab ?? 'weapons', sig = '';
     let inspecting: WeaponId | null = null, angle = 0;
+    let shelf: WeaponKind | 'all' = 'all';
     const view = turnState();
     // The HUD receipt waits for the counter to close. Confirm the last
     // purchase here too, beside the control the player just used.
@@ -54,6 +55,7 @@ export const shopPanel: PanelSpec = {
       return Math.max(0, Math.min(Math.floor((ITEMS[s.id].stack - count) / s.n), Math.floor(st.d.scrip / s.price)));
     };
     const quantity = (s: Supply) => Math.min(limit(s), Math.max(1, amounts.get(s.id) ?? 1));
+    const nextBundle = (n: number, max: number) => Math.min(max, 5 * (1 + Math.floor(n / 5)));
     function turn(event: Event) {
       const dial = event.target;
       if (!(dial instanceof HTMLInputElement) || dial.name !== 'armoury-angle') return;
@@ -93,8 +95,15 @@ export const shopPanel: PanelSpec = {
       let h = '';
       if (tab === 'weapons') {
         const questWeapons = QUESTS.filter(q => q.weapon && ['available', 'active', 'ready'].includes(g.quests.status(q.id)));
-        h = `<div class="gear-catalogue" style="--rows:${WEAPON_ORDER.length + KINDS.length}">`;
-        for (const k of KINDS) {
+        // The shortest landscape sheet used to show three swords with no
+        // indication of the four other racks below the fold.
+        const kinds = shelf === 'all' ? KINDS : [shelf];
+        const rows = kinds.length + WEAPON_ORDER.filter(id => kinds.includes(WEAPONS[id].kind)).length;
+        h = `<div class="gear-racks" role="group" aria-label="Weapon racks">${['all',...KINDS].map(k => {
+          const name = KIND_NAME[k] ?? 'All';
+          return `<button type="button" data-shelf="${k}" aria-label="${name}" aria-pressed="${k === shelf}">${k === 'all' ? '' : icon(k,18)}<span>${name}</span></button>`;
+        }).join('')}</div><div class="gear-catalogue" style="--rows:${rows}">`;
+        for (const k of kinds) {
           h += `<div class="pn-sec">${KIND_NAME[k]}</div>`;
           for (const id of WEAPON_ORDER) {
             const w = WEAPONS[id];
@@ -130,7 +139,11 @@ export const shopPanel: PanelSpec = {
             st.count(s.id) + s.n > d.stack ? 'Need ' + (st.count(s.id) + s.n - d.stack) + ' free' : 'Need ' + (s.price - st.d.scrip) + ' more';
           h += `<div class="pn-row ${!max ? 'locked' : ''}">${itemTile(s.id, s.n > 1 ? '×' + s.n : '', { size: 30 })}<div class="grow"><b>${d.name}</b><small>${st.count(s.id)} / ${d.stack} in pack · ${s.price} Scrip per ${s.n === 1 ? 'kit' : 'pack'}</small><p>${s.id === 'kit' ? kitEffect(st.up('kitcap')) : d.desc}</p></div>
             ${!max ? `<div class="lockd">${icon('lock', 16)}${unavailable}</div>` : ''}</div>${receipt(s.id)}`;
-          if (max) h += `<div class="supply-step">${btn('−', 'supply-minus', s.id, 'sq' + (n === 1 ? ' off' : ''))}<div><b>${n * s.n} ×</b><small>Max ${max * s.n}</small></div>${btn('+', 'supply-plus', s.id, 'sq' + (n === max ? ' off' : ''))}${btn('Buy ' + scripHtml(n * s.price), 'supply', s.id, 'buy sm')}</div>`;
+          if (max) {
+            const quick = s.id === 'kit' && max > 2 ? btn('×' + nextBundle(n,max),
+              'supply-batch', s.id, 'sq fill' + (n === max ? ' off' : ''), `title="Set quantity to ${nextBundle(n,max)} kits"`) : '';
+            h += `<div class="supply-step">${btn('−', 'supply-minus', s.id, 'sq' + (n === 1 ? ' off' : ''))}<div><b>${n * s.n} ×</b><small>Max ${max * s.n}</small></div>${btn('+', 'supply-plus', s.id, 'sq' + (n === max ? ' off' : ''))}${quick}${btn('Buy ' + scripHtml(n * s.price), 'supply', s.id, 'buy sm')}</div>`;
+          }
         }
         const crossbow = st.d.weapons.some(id => WEAPONS[id].kind === 'crossbow');
         const cycle = skillLoadout(st.d.skills, 'crossbow', st.d.level).findIndex(s => s?.id === 'cycle_ammo');
@@ -163,6 +176,18 @@ export const shopPanel: PanelSpec = {
       host.body.scrollTop = top;
     };
     const inspect = (event: MouseEvent) => {
+      const rack = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-shelf]');
+      if (rack) {
+        const kind = rack.dataset.shelf as WeaponKind | 'all';
+        if (kind !== 'all' && !KINDS.includes(kind)) return;
+        shelf = kind; inspecting = null; angle = 0;
+        Object.assign(view,turnState());
+        host.body.scrollTop = 0;
+        g.sfx('ui_click');
+        render();
+        if (!event.detail) host.body.querySelector<HTMLButtonElement>(`[data-shelf="${kind}"]`)?.focus({preventScroll:true});
+        return;
+      }
       const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-inspect],button[data-close-inspect]');
       if (!trigger) return;
       const id = (trigger.dataset.inspect ?? trigger.dataset.closeInspect) as WeaponId;
@@ -199,12 +224,13 @@ export const shopPanel: PanelSpec = {
             reveal(getComputedStyle(stage).position === 'sticky' ? stage : host.body, stage.querySelector('.study-actions'));
           } else reveal(host.body, host.body.querySelector('.gear-receipt'));
         } else if (a === 'equip0' || a === 'equip1') { st.equip(v as WeaponId, a === 'equip0' ? 0 : 1); g.sfx('ui_equip'); render(); }
-        else if (a === 'supply-minus' || a === 'supply-plus' || a === 'supply') {
+        else if (a === 'supply-minus' || a === 'supply-plus' || a === 'supply-batch' || a === 'supply') {
           const s = SUPPLIES.find(x => x.id === v);
           if (!s) return;
           const n = quantity(s);
           if (a !== 'supply') {
-            amounts.set(v, Math.min(limit(s), Math.max(1, n + (a === 'supply-plus' ? 1 : -1))));
+            const max = limit(s);
+            amounts.set(v, a === 'supply-batch' ? nextBundle(n,max) : Math.min(max, Math.max(1, n + (a === 'supply-plus' ? 1 : -1))));
             g.sfx('ui_click'); render(); return;
           }
           if (!n || n !== (amounts.get(v) ?? 1)) { amounts.delete(v); g.sfx('ui_deny'); render(); return; }

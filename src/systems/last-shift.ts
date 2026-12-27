@@ -48,6 +48,7 @@ export class LastShift {
       }
       const target = this.stops.get(key);
       if (target && key === 'flag:shift_wedge' && this.dock.rescuing) return { ...target, mapOnly: true };
+      if (target && key === 'flag:shift_crew') return { ...target, via: game.east?.crewApproach?.() };
       return target ?? null;
     });
     GUIDE_IDLE.push(() => {
@@ -74,6 +75,7 @@ export class LastShift {
   private next(s: Station) {
     const g = this.game;
     if (s.flag === 'shift_wedge' && this.dock.rescuing) return false;
+    if (s.flag === 'shift_crew' && (!g.state.flag('gauntlet_clear') || g.combat.checkpoint)) return false;
     if (g.state.d.quests[s.quest]?.state !== 'active' || g.state.flag(s.flag)) return false;
     const q = QUEST_BY_ID[s.quest], prog = g.quests.progress(q);
     return q.objectives.find((o, i) => prog[i] < o.n)?.on === 'flag:' + s.flag;
@@ -84,10 +86,10 @@ export class LastShift {
     const { x, z, radius } = s.mark ?? {
       x: s.x + s.apron * Math.sin(s.yaw), z: s.z + s.apron * Math.cos(s.yaw), radius: 2.55,
     };
-    const y = g.terrain.h(x, z);
-    const plate = s.flag === 'shift_hob' || s.flag === 'shift_wedge' ? s.flag : undefined;
+    const y = s.floor ?? g.terrain.h(x, z), crew = s.flag === 'shift_crew';
+    const plate = s.mark || crew ? s.flag : undefined;
     const available = () => !g.interior && this.next(s)
-      && (!s.mark || !(g.travelling || g.cameraRig.cine || g.panels?.isOpen || g.player.dead));
+      && (!(s.mark || crew) || !(g.travelling || g.cameraRig.cine || g.panels?.isOpen || g.player.dead));
     this.stops.set('flag:' + s.flag, { x, z, y: y + 2.2, label: s.action, plate });
     const prompt = g.interact.add({
       id: s.flag, label: s.action, icon: s.flag === 'shift_hob' ? 'chat' : 'interact',
@@ -100,6 +102,7 @@ export class LastShift {
         // Recheck after a dismount or departure. A stale prompt cannot
         // pull Hob across the yard, nor can it seat the key during a cast.
         if (!available() || (s.mark && range(g.player.pos, s.mark) > radius)) return;
+        if (crew && (range(g.player.pos, { x, z }) > radius || Math.abs(g.player.pos.y - y) > 1.7)) return;
         // The first automatic battery waits for the catch to seat and one
         // short beat to hear it. A player attack still starts the fight.
         if (s.flag === 'shift_props') this.propsReady = this.elapsed + CONTACT_TIME.shift_props! + .56;
@@ -126,7 +129,7 @@ export class LastShift {
         }
         receipt();
         g.haptic(20);
-        g.fx.emit({ x: s.x, y: g.terrain.h(s.x, s.z) + 1.15, z: s.z }, {
+        g.fx.emit({ x: s.x, y: (s.floor ?? g.terrain.h(s.x, s.z)) + 1.15, z: s.z }, {
           count: 10, speed: [.32, 1.6], up: 1.2, life: [.35, .78], size: [.075, .13],
           color: 0xe4ad65, glow: 1.85, gravity: -1, radius: .24,
         });
@@ -151,15 +154,15 @@ export class LastShift {
       if (range(p, s) > 22 || !this.next(s)) continue;
       // The action chip takes over within reach. Leave both hands and the
       // working end of the timber in view, without a second distance label.
-      if (s.mark && g.interact.current?.id === s.flag) continue;
+      if ((s.mark || s.flag === 'shift_crew') && g.interact.current?.id === s.flag) continue;
       const target = s.flag === 'shift_hob' ? HOB : s.mark ?? s;
-      const y = g.terrain.h(target.x, target.z) + (s.flag === 'shift_stack' ? 3.76 : s.flag === 'shift_props' ? 4.1 : s.flag === 'shift_hob' ? 3.3 : s.flag === 'shift_wedge' ? 1.52 : 2.15);
+      const y = (s.floor ?? g.terrain.h(target.x, target.z)) + (s.flag === 'shift_stack' ? 3.76 : s.flag === 'shift_props' ? 4.1 : s.flag === 'shift_hob' ? 3.3 : s.flag === 'shift_wedge' ? 1.52 : 2.15);
       g.hud.plate(s.flag, _v.set(target.x, y, target.z), { name: s.action, cls: 'npc', mark: 'y', markText: '!' });
     }
   }
 
   /** A courier, never a combat target. It stops a few paces ahead and waits
-   * through conversation, combat and film. An interrupted pursuit can always
+   * through conversation and film. An interrupted pursuit can always
    * be completed by catching up on the east road, including after a reload. */
   private delivery(dt: number) {
     const g = this.game, st = g.state, p = g.player.pos;
@@ -178,15 +181,21 @@ export class LastShift {
       this.x = Math.min(END.x, Math.max(this.x, p.x + 3));
     }
     const rig = this.mite, cargo = this.cargo!;
-    const run = !g.panels?.isOpen && !g.player.dead && !g.travelling && g.player.controllable && !g.combat.inCombat;
-    if (chase && run && range(p, END) < 5.5) {
+    const run = !g.panels?.isOpen && !g.player.dead && !g.travelling && g.player.controllable;
+    // Both edges of the arch open onto the same road. Heading straight
+    // for a guard or drawing aggro on the way through still counts.
+    const through = p.x >= END.x - 5.5 && p.x <= END.x + 5.5 && Math.abs(p.z) <= 8.25;
+    if (chase && run && through) {
       this.leaving = 3.5;
       st.setFlag('shift_trail');
       st.save();
       g.hud.log('The courier ran past you without striking. A guard mite lifts its lid.', 'quest');
     }
     const goal = this.leaving > 0 ? END.x + 28 : Math.min(END.x, p.x + 9);
-    const speed = !returned && run && goal > this.x ? Math.min(this.leaving > 0 ? 7 : 5.75, (goal - this.x) * 2.5) : 0;
+    // Touch auto-sprint overtakes a walking courier in the arch. Match
+    // eastward travel, braking as the carrier reaches its waiting spot.
+    const pace = Math.max(this.leaving > 0 ? 7 : 5.75, Math.min(15, g.player.vel.x + 1));
+    const speed = !returned && run && goal > this.x ? Math.min(pace, (goal - this.x) * 2.5) : 0;
     this.x += speed * dt;
     if (this.leaving > 0 && run) this.leaving = Math.max(0, this.leaving - dt);
     const x = returned ? HOME.x + .8 : this.x;

@@ -39,7 +39,7 @@ export interface PlateInfo { name: string; level?: number; hp?: number; cls?: st
   focus?: boolean;
   /** Keep this robot's bar at its body while another subject owns the top frame. */
   body?: boolean }
-interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean }
+interface Dmg { el: HTMLElement; t: number; x: number; y: number; z: number; vx: number; vy: number; life: number; crit: boolean; hw: number; slot?: number; word?: boolean; relevant?: () => boolean }
 export type ActionId = 'attack' | 'dodge' | 'jump' | 'skill1' | 'skill2' | 'skill3' | 'overdrive' | 'swap' | 'kit' | 'target' | 'mount' | 'board' | 'holster' | 'grapple'
   /** shooter stance: main fire, the other thumb's fire (only while aiming), aim down sights, reload */
   | 'fire' | 'fire2' | 'aim' | 'reload';
@@ -149,7 +149,7 @@ export class Hud {
   /** Run the guide's presentation pass after the quest giver, so every
    * other caption can see the current frame's waypoint footprint. */
   drawWaypoint?: (occupied: number[]) => void;
-  private nearNpc = ''; private safeGround = false;
+  private nearNpc = ''; private talkNpc = ''; private safeGround = false;
   private reader: Mob | null = null;
   private reading: Mob | null = null;
   private readAt = new THREE.Vector3();
@@ -589,12 +589,21 @@ export class Hud {
    * is lost and how long until the hero stands again, and takes the controls off the screen. It
    * leaves by itself when the hero is back on his feet.
    */
-  private downEl: HTMLElement | null = null; private downOn = false;
+  private downEl: HTMLElement | null = null;
+  private recoveryBar: HTMLElement | null = null;
   downed(title: string, sub: string) {
     if (!this.downEl) { this.downEl = el('div', 'death'); this.root.appendChild(this.downEl); }
-    this.downEl.innerHTML = `<div class="d-k">${icon('skull', 15, 2.2)}<span>Systems down</span></div><div class="d-t">${title}</div><div class="d-s">${sub}</div><div class="d-bar"><i></i></div><div class="d-n">Nothing is lost. You stand up with full health.</div>`;
+    const split = sub.lastIndexOf(' · ');
+    this.downEl.innerHTML = `<div class="d-k">${icon('skull', 15, 2.2)}<span></span></div><div class="d-t"></div><div class="d-s"></div><div class="d-bar"><i></i></div><div class="d-n">You keep your gear and scrip. Returning at full health.</div>`;
+    const loss = this.game.combat.lastHurt.amount;
+    const showLoss = this.game.state.d.settings.dmgNumbers && loss > 0;
+    const cause = split < 0 ? 'Systems down' : sub.slice(0, split);
+    this.downEl.querySelector('.d-k span')!.textContent = showLoss ? `${cause} · −${loss} HP` : cause;
+    this.downEl.querySelector('.d-t')!.textContent = title;
+    this.downEl.querySelector('.d-s')!.textContent = split < 0 ? sub : sub.slice(split + 3);
+    this.recoveryBar = this.downEl.querySelector('.d-bar i');
     void this.downEl.offsetWidth;
-    this.downEl.classList.add('on'); this.root.classList.add('is-down'); this.downOn = true;
+    this.downEl.classList.add('on'); this.root.classList.add('is-down');
     this.notices.clear(); this.setTray(false); this.wheel.close(); this.releaseAll();
     this.game.panels?.close(true);
   }
@@ -757,7 +766,7 @@ export class Hud {
     setTimeout(() => d.remove(), 7000);
   }
   /** Floating combat text at a world position. */
-  damage(pos: { x: number; y: number; z: number }, text: string, cls = '') {
+  damage(pos: { x: number; y: number; z: number }, text: string, cls = '', relevant?: () => boolean) {
     if (this.dmgs.length > 40) return;
     const e = this.dmgPool.pop() ?? el('div', 'dmg');
     // a word (GROUNDED, VENTING, PLATED) is not a number: it sits on a dark plate so it reads on any ground, a night
@@ -768,7 +777,7 @@ export class Hud {
     e.className = 'dmg ' + cls + (word ? ' word' : ''); e.textContent = text;
     this.floatEl.appendChild(e);
     const crit = cls.includes('crit');
-    this.dmgs.push({ el: e, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
+    this.dmgs.push({ el: e, relevant, t: 0, x: pos.x, y: pos.y, z: pos.z, vx: word ? 0 : (Math.random() - 0.5) * 70, vy: word ? -46 : -(70 + Math.random() * 50), life: word ? 1.3 : crit ? 1.0 : 0.8, crit: crit && !word, word, hw: word ? 11 + text.length * 5.4 : Math.max(16, text.length * (crit ? 12 : 7.5) + 3) });
   }
   setInteract(label: string | null, ic = 'interact') {
     const g = this.game, f = g.mobs.finishers;
@@ -779,7 +788,10 @@ export class Hud {
     this.lastInteract = key;
     this.ibtn.classList.toggle('on', !!label);
     this.ibtn.classList.toggle('finishing', !!recipient);
-    if (label) { this.ibtnLabel.textContent = label; this.ibtnIcon.innerHTML = icon(ic, 20); }
+    if (label) {
+      this.ibtn.classList.toggle('talk', !!g.interact.current?.id.startsWith('npc_'));
+      this.ibtnLabel.textContent = label; this.ibtnIcon.innerHTML = icon(ic, 20);
+    }
     if (recipient) {
       const who = el('span','recipient');
       who.textContent = recipient.name;
@@ -817,7 +829,7 @@ export class Hud {
       `<svg class="ring" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="47"/><circle class="val" cx="50" cy="50" r="47" pathLength="100"/></svg>` +
       (primary ? `<svg class="oda" viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="48" pathLength="100"/><circle class="val" cx="50" cy="50" r="48" pathLength="100"/></svg>` : '') +
       `<b class="cdt"></b><b class="cnt"></b><span class="en">${icon('bolt', 9, 2.8)}</span><span class="cap"></span><em class="key">${sp.key}</em><span class="tipn"></span><span class="fanp"></span>`);
-    const lesson = id === 'attack' ? 'HOLD' : id === 'dodge' ? 'ROLL' : id === 'kit' ? 'KIT' : '';
+    const lesson = id === 'attack' ? 'HOLD' : id === 'fire' ? 'TAP' : id === 'dodge' ? 'ROLL' : id === 'kit' ? 'KIT' : '';
     if (lesson) b.appendChild(el('span','lesson',lesson));
     b.dataset.act = id;
     const a: ActBtn = {
@@ -1224,7 +1236,11 @@ export class Hud {
     }
     // the one word a button ever shows: the counter window, on the primary
     const cap = (a.id === 'attack' || a.id === 'fire') && s.state === 'active' && s.label === 'Counter' ? 'Counter' : '';
-    if (cap !== a.capTxt) { a.capTxt = cap; a.cap.textContent = cap; b.classList.toggle('counter', !!cap); }
+    if (cap !== a.capTxt) {
+      a.capTxt = cap; a.cap.textContent = cap; b.classList.toggle('counter', !!cap);
+      // Counters fire on the press. Restore the heavy attack lesson afterwards.
+      if (a.id === 'attack') b.querySelector('.lesson')!.textContent = cap ? 'TAP' : 'HOLD';
+    }
     // a skill that is still running already shows the cooldown it started
     const cooling = s.state === 'cooldown' || (s.state === 'active' && !!s.cdSec);
     const cd = cooling ? clamp01(s.cd ?? 0) : 0, q = Math.round(cd * 60);
@@ -1388,7 +1404,8 @@ export class Hud {
       r.answer = this.touchUi ? 'Tap ' + (this.ibtnLabel.firstChild?.textContent ?? 'Finish') : 'Press ' + keyFor('interact');
       r.action = undefined;
     }
-    const cue = r?.action ? this.acts[r.action as ActionId]?.root : undefined;
+    const cue = r?.action === 'focus' ? this.slots.focus.firstElementChild as HTMLElement :
+      r?.action ? this.acts[r.action as ActionId]?.root : undefined;
     if (cue !== this.mechAct) {
       this.mechAct?.classList.remove('counter-ready');
       cue?.classList.add('counter-ready');
@@ -1484,7 +1501,7 @@ export class Hud {
   pinEncounter(): Mob | null {
     const g = this.game, f = g.mobs.finishers, old = this.pinned;
     const brood = this.brood = broodFrame(g, this.brood);
-    const opening = f?.offer ?? f?.target;
+    const opening = f?.offer ?? f?.target ?? g.combat.skiddingRam;
     const pin = this.pinned = brood ?? (opening?.alive && !opening.isBoss && !g.bossMob ? opening : null);
     if (pin) this.paintTargetState({stagger:pin.staggerFrac, broken:pin.broken, effects:pin.effects()});
     else if (old) this.paintTargetState(this.reticleState);
@@ -1556,6 +1573,11 @@ export class Hud {
     for (const p of this.plates.values()) p.used = false;
     const g = this.game, goal = navigation(g).trail?.goal;
     this.safeGround = g.combat.safeGround;
+    // The conversation offered by the button can differ from the tracked
+    // destination. Use the winning interaction, even in a moving crowd.
+    const id = g.interact.current?.id;
+    const talk = this.lastInteract && !this.inFight && !this.localThreat && id?.startsWith('npc_') ? 'n' + id.slice(4) : '';
+    if (this.talkNpc !== talk) { this.talkNpc = talk; this.keepAt = -Infinity; }
     this.keepOut(); // settle target-frame visibility before deciding which bars to draw
     this.readScore = Infinity;
     this.reading = null;
@@ -1633,14 +1655,15 @@ export class Hud {
       this.plates.set(key, p);
     }
     p.used = true;
+    const talk = key === this.talkNpc, callout = talk && !info.mark;
     const badge = info.level !== undefined && (info.focus !== undefined || key === 'scout');
     const rank = badge ? threat(info.level!, this.game.state.d.level) : '';
-    const sig = rank + (thin ? '-' : '') + (info.focus ? '+' : '') + info.name + '|' + (info.level ?? '') + '|' + (info.cls ?? '') + '|' + (info.title ?? '') + '|' + (info.mark ?? '') + (info.markText ?? '') + (info.hp !== undefined ? 'h' : '') + (info.stagger !== undefined ? 's' : '') + (info.broken ? 'B' : '') + (info.fx?.join(',') ?? '');
+    const sig = rank + (thin ? '-' : '') + (info.focus ? '+' : '') + info.name + '|' + (info.level ?? '') + '|' + (info.cls ?? '') + '|' + (info.title ?? '') + '|' + (info.mark ?? '') + (info.markText ?? '') + (info.hp !== undefined ? 'h' : '') + (info.stagger !== undefined ? 's' : '') + (info.broken ? 'B' : '') + (info.fx?.join(',') ?? '') + (callout ? '|talk' : '');
     if (sig !== p.sig) {
       p.sig = sig; p.thin = thin;
       p.marked = info.cls === 'npc' && (info.mark === 'y' || info.mark === 't');
-      p.canShift = p.marked || badge || !!info.body;
-      p.root.className = 'plate ' + (info.cls ?? '') + (thin ? ' thin' : '') + (info.focus ? ' focus' : '') + (lead ? ' lead' : '');
+      p.canShift = p.marked || badge || !!info.body || callout;
+      p.root.className = 'plate ' + (info.cls ?? '') + (thin ? ' thin' : '') + (info.focus ? ' focus' : '') + (lead ? ' lead' : '') + (callout ? ' callout' : '');
       let html = '';
       if (thin) html = `<div class="pb"><i></i></div>`;
       else {
@@ -1657,6 +1680,8 @@ export class Hud {
       p.fill = p.root.querySelector('.pb:not(.ps) i'); p.stag = p.root.querySelector('.ps i');
       p.w = p.root.offsetWidth || 64; p.h = p.root.offsetHeight || 5;
     }
+    // Tint a quest ticket in place without restarting the pin or measuring a folded row.
+    if (info.mark) p.root.classList.toggle('addressed', talk);
     if (p.fill && info.hp !== undefined) p.fill.style.transform = `scaleX(${clamp01(info.hp)})`;
     if (p.stag && info.stagger !== undefined) p.stag.style.transform = `scaleX(${clamp01(info.stagger)})`;
     p.x = s.x; p.y = s.y;
@@ -1666,19 +1691,19 @@ export class Hud {
       : clamp(9 / s.d, 0.55, 1.1)) * (info.scale ?? 1);
     p.op = actorFade * (s.d > 42 ? clamp01(1 - (s.d - 42) / 12) : 1);
     if (badge && !thin || info.body) p.sc = Math.max(p.sc, this.layout.form === 'desktop' ? 1 : .9);
-    if (this.nearNpc && !lead && info.cls === 'npc' && s.d>9) p.op *= .6;
+    if (this.nearNpc && !lead && !talk && info.cls === 'npc' && s.d>9) p.op *= .6;
     // who keeps its place when two meet: the target, an elite, someone with a job for you, the nearer one
-    p.pri = (info.focus ? 500 : lead ? 480 : info.body ? 460 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : 200) - Math.min(99, s.d);
-    if (lead) {
-      // 'pos' is 34 cm above the animated head. Reserve the conversation
-      // partner down to their feet, even for a camera high over the square.
+    p.pri = (info.focus ? 500 : lead ? 480 : info.body ? 460 : thin ? 100 : info.focus === false ? 400 : info.mark ? 300 : talk ? 260 : 200) - Math.min(99, s.d);
+    if (lead || talk) {
+      // Keep other plates off the speaker, from their projected crown
+      // to their feet, even for a camera high over the square.
       const c = p.speaker ??= {x:0,y:0,w:0,h:0};
       const px = (this.game.renderer.height || this.h)*this.game.camera.projectionMatrix.elements[5]/(2*s.d);
       this.project({ x:pos.x, y:pos.y-2.1, z:pos.z },s);
       c.x = (p.x+s.x)/2; c.y = Math.max(p.y,s.y)+3;
       c.w = Math.max(22,px*.94)+Math.abs(p.x-s.x);
       c.h = Math.abs(p.y-s.y)+6;
-    }
+    } else p.speaker = undefined;
   }
   /** Give the most important actors the first choice of a readable space.
    * Damage numbers steer round the actual displayed rectangles. */
@@ -1690,11 +1715,7 @@ export class Hud {
     for (const [k, p] of this.plates) { if (!p.used) { p.root.remove(); this.plates.delete(k); } else L.push(p); }
     L.sort((a, b) => b.pri - a.pri);
     const speaker = this.plates.get(this.nearNpc);
-    if (speaker) {
-      this.placePlate(speaker);
-      const body = speaker.speaker;
-      if (speaker.shown && body) B.push(body.x,body.y,body.w,body.h);
-    }
+    if (speaker) this.placePlate(speaker);
     const courier = this.nearNpc === 'courier';
     this.hud.classList.toggle('chasing', courier);
     // A tracked journey resumes immediately when a local encounter ends.
@@ -1720,9 +1741,13 @@ export class Hud {
       p.compact = mode === 2;
       p.root.classList.toggle('single', p.compact);
       p.root.classList.toggle('flip', p.compact && p.x>(l+this.w-r)/2);
-      const reach = Math.max(0, p.w/2-15);
+    }
+    if (p.marked || p.key === this.talkNpc) {
+      const reach = Math.max(0, p.w/2-(p.marked ? 15 : 8));
       p.root.style.setProperty('--pin', clamp((p.x-x)/p.sc,-reach,reach).toFixed(1)+'px');
     }
+    const body = p.speaker;
+    if (body) B.push(body.x,body.y,body.w,body.h);
     p.root.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${p.sc.toFixed(3)}) translate(-50%,-100%)`;
     p.root.style.opacity = p.op >= 1 ? '1' : p.op.toFixed(2);
   }
@@ -1803,7 +1828,13 @@ export class Hud {
     const g = this.game, st = g.state, d = st.d;
     // the viewport or the input changed under us (a rotation whose resize event has not come yet, a first touch on a laptop)
     if (innerWidth !== this.w || innerHeight !== this.h || g.input.isTouch !== this.touchWas) this.resize();
-    if (this.downOn && !this.game.player.dead) { this.downOn = false; this.downEl!.classList.remove('on'); this.root.classList.remove('is-down'); }
+    if (this.recoveryBar) {
+      this.recoveryBar.style.transform = `scaleX(${g.combat.respawnRemaining})`;
+      if (!g.player.dead) {
+        this.recoveryBar = null;
+        this.downEl!.classList.remove('on'); this.root.classList.remove('is-down');
+      }
+    }
     // bars
     const hp = Math.max(0, Math.round(d.hp)), mhp = st.maxHp;
     this.hpFrac = mhp > 0 ? hp / mhp : 1;
@@ -1869,7 +1900,7 @@ export class Hud {
       const m = this.dmgs[i];
       m.t += dt;
       const k = m.t / m.life;
-      if (k >= 1) { m.el.remove(); this.dmgPool.push(m.el); this.dmgs.splice(i, 1); continue; }
+      if (k >= 1 || (m.relevant && !m.relevant())) { m.el.remove(); this.dmgPool.push(m.el); this.dmgs.splice(i, 1); continue; }
       if (!this.project(m, s)) { m.el.style.opacity = '0'; continue; }
       m.vy += 190 * dt;
       const x = s.x + m.vx*m.t, y = s.y + m.vy*m.t*.5 - 20;

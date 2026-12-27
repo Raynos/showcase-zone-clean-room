@@ -1,4 +1,6 @@
 import { inputCode } from '../../core/input';
+import { REPAIR_KIT_PRICE } from '../../data/items';
+import { OUTPOSTS } from '../../data/outposts';
 import { MAIN_QUESTS, NPC_NAMES, QUEST_BY_ID, type QuestDef } from '../../data/quests';
 import { icon } from '../icons';
 import { pin } from '../../systems/navigation';
@@ -67,6 +69,7 @@ export const talkPanel: PanelSpec = {
     const bench = npc === 'quest2' ? workshops.get(g) : undefined;
     if (arg?.workshop && bench && canTest(g.state)) return workshop(host, bench);
     const known = NPC_NAMES[npc];
+    const fieldShop = OUTPOSTS.some(o => o.vendor === npc);
     const info = { get name() { return npc === 'quest3' ? g.npcName(npc) : known?.name ?? arg?.name ?? 'Townsperson'; },
       title: known?.title ?? arg?.title ?? 'Brasswick local' };
     const col = ROLE[npc] ?? '#e3d9c6';
@@ -148,8 +151,10 @@ export const talkPanel: PanelSpec = {
         if (replay) c += choice('Test the span again', 'workshop', '', 'svc', icon('hammer', 17), 'Replay · no reward');
         for (const q of f.low) if (!MAIN_QUESTS.includes(q.id)) c += choice(q.name, 'low', q.id, 'low off', '!', `Needs level ${q.level}`);
         if (npc === 'weapons') c += choice('Browse weapons', 'shop', '', 'svc', icon('sword', 16));
+        if (fieldShop || npc === 'weapons') c += choice('Repair kits and bolts', 'supplies', '', 'svc', icon('kit', 16),
+          `${REPAIR_KIT_PRICE} scrip per kit · ${g.state.count('kit')} in pack`);
         if (npc === 'tinker') c += choice('Upgrades', 'tinker', '', 'svc', icon('hammer', 16));
-        if (npc === 'weapons' || npc === 'tinker') c += choice('Sell salvage', 'sell', '', 'svc', icon('coin', 16));
+        if (fieldShop || npc === 'weapons' || npc === 'tinker') c += choice('Sell salvage', 'sell', '', 'svc', icon('coin', 16));
         if (npc === 'stable') c += choice('Borrow a horse', 'horse', '', 'svc', icon('horse', 16));
         c += choice('Leave', 'bye', '', 'bye', icon('close', 15, 2.6));
       } else if (mode.k === 'quest') {
@@ -223,7 +228,7 @@ export const talkPanel: PanelSpec = {
 
     const view = {
       render,
-      dispose() { window.removeEventListener('keydown', onKey, true); stopVoice?.(); speech.clear(); },
+      dispose() { window.removeEventListener('keydown', onKey, { capture: true }); stopVoice?.(); speech.clear(); },
       update(dt: number) {
         const t = text();
         if (shown >= t.length) return;
@@ -285,9 +290,11 @@ export const talkPanel: PanelSpec = {
           greetN++; go({ k: 'root', receipt });
         }
         // a counter opens over the conversation and comes back to it: the scene (and its camera) stays
-        else if (a === 'shop' || a === 'tinker' || a === 'sell') {
+        else if (a === 'shop' || a === 'tinker' || a === 'sell' || a === 'supplies') {
           if (arg) arg.resumed = true;
-          if (a === 'sell') host.open('bag', { sell: true }, true); else host.open(a, { from: npc }, true);
+          if (a === 'supplies' || (a === 'sell' && fieldShop)) host.open('shop', { from: npc, tab: a }, true);
+          else if (a === 'sell') host.open('bag', { sell: true }, true);
+          else host.open(a, { from: npc }, true);
         }
         else if (a === 'horse') { host.close(true); g.hooks.borrowHorse?.(); }
       },

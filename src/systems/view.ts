@@ -116,12 +116,12 @@ export class ViewSystem {
     });
   }
 
-  /** One press restores the horizon. It never switches perspective, picks
-   * a different enemy, aims a gun or changes either follow preference. */
+  /** One press restores the horizon. A perfect roll lets the player
+   * explicitly turn back to the skidding ram. Sights stay manual. */
   recenter() {
     const g=this.game, p=g.player, rig=g.cameraRig, c=g.combat;
-    if (g.paused || g.input.uiCapture || !p.controllable || p.dead || rig.cine || c.aiming) return;
-    const t=c.stance==='melee' && g.mobs.inCombat ? c.target : null;
+    if (g.paused || g.input.uiCapture || !p.controllable || p.dead || rig.cine || c.aiming || c.shooter.ads) return;
+    const t=c.stance==='shooter' ? c.skiddingRam : g.mobs.inCombat ? c.target : null;
     const at=t?.alive && t.targetable ? t.center(new THREE.Vector3()) : null;
     const origin=p.pos.clone(); origin.y+=rig.fp ? 1.52 : 1;
     const still=g.state.d.settings.reduceMotion || (typeof matchMedia==='function' && matchMedia('(prefers-reduced-motion: reduce)').matches);

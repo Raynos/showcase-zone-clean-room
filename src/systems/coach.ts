@@ -6,12 +6,16 @@ import { icon } from '../ui/icons';
 import { screenBusy } from './intro';
 const ranged = (g: Game) => ['bow','rifle','crossbow'].includes(g.state.weapon.kind);
 const yard = (g: Game) => !g.interior && g.player.pos.x > 12;
+function teachingRam(g:Game) {
+  const t = (g.bossMob ?? g.combat.target) as Mob | null;
+  return !!g.combat.skiddingRam || t?.mech?.kind === 'ram' && t.atk?.type === 'charge';
+}
 function teachHook(g:Game) {
   return yard(g) && g.state.weapon.id==='rebar_pike' && g.combat.enabled && !g.combat.holstered &&
     !g.player.mode && !g.combat.inCombat && !g.combat.busy && g.combat.skillSlots.some(s=>s?.id==='sweep');
 }
 function teachCombo(g: Game) {
-  if (ranged(g) || !g.combat.enabled) return false;
+  if (ranged(g) || !g.combat.enabled || teachingRam(g)) return false;
   // A player can reach Gatecrasher before ever attacking. The light
   // string is the one move its larvae resist.
   const t = g.combat.target as Mob | null;
@@ -50,7 +54,7 @@ const TIPS: Record<string, Tip> = {
     desk: g => `${skillKeys(g.combat.stance === 'shooter').slice(0, 2).map(K).join(' ')} use skills. Watch your energy.` },
   level: { id: 'level', title: 'Level up', touch: 'New weapons open by level at the shop.', desk: 'New weapons open by level at the shop.' },
   swap: { id: 'swap', title: 'Two weapons', at: 'swap', when: g => !!g.state.d.loadout[1] && !g.player.mode, touch: 'Tap the weapon chip to switch. Hold it for the wheel.', desk: `${K(keyFor('swap'))} switches between your two weapons.` },
-  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', when: g => g.combat.enabled && ranged(g) && !g.combat.holstered && !g.player.mode, touch: rangedHint, desk: rangedHint },
+  ranged: { id: 'ranged', title: 'Ranged weapons', at: 'attack', when: g => g.combat.enabled && ranged(g) && !g.combat.holstered && !g.player.mode && !teachingRam(g), touch: rangedHint, desk: rangedHint },
   elite: { id: 'elite', title: 'Gate elite', when: g => yard(g) && !g.state.flag('gate_g12'), touch: 'An elite holds each band gate. Break it to pass.', desk: 'An elite holds each band gate. Break it to pass.' },
   night: { id: 'night', title: 'Night shift', when: g => yard(g) && g.env.isNight(), touch: 'Night shift: tougher robots, better salvage.', desk: 'Night shift: tougher robots, better salvage.' },
 };

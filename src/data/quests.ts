@@ -48,7 +48,7 @@ export const QUESTS: QuestDef[] = [
     intro: ['Three loads missing this week, all timber. Zero empty cases. Where are the splinters?', 'Look under the old gallery south of here. Check the seals.'],
     mid: 'South of Tallyline Post, off the path to the south gate. Check the stack under the gallery.',
     outro: ['Seals intact? Stacked square to the roof?', 'I will put them down as in storage. Go see Odell in Brasswick about the south gate.'],
-    objectives: [{ on: 'flag:shift_stack', n: 1, text: 'Check the gallery seals' }] }),
+    objectives: [{ on: 'flag:shift_stack', n: 1, text: 'Check the case seals' }] }),
   // Range + salvage + first hunt pays through the first level gate even
   // when every mite after First Day is worth reduced XP.
   Q({ id: 'q_range', tier: 1, name: 'Mind Your Aim', giver: 'quest1', level: 1, requires: ['q_welcome'], xp: questXp(2, 2 / 3), scrip: 30, weapon: 'trainer_bow',

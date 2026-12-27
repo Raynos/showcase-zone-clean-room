@@ -4,6 +4,7 @@ import { FIELD_QUESTS } from '../data/quests-field';
 import type { QuestDef } from '../data/quests';
 import type { Game, System } from '../game';
 import { el } from '../ui/hud';
+import { currentPin } from '../ui/atlasDrop';
 import { BEACONS, TITAN_YARD } from '../world/east';
 import { rockWalk } from '../world/west/rock';
 import { RING as RANGE_RING } from '../world/west/range';
@@ -251,6 +252,7 @@ export class Guide implements System {
       n.pin = null;
       return g.interior === 'vault' ? this.vaultSteps().at(-1) ?? null : GUIDE_INTERIOR[g.interior]?.() ?? null;
     }
+    n.pin = currentPin(g, n.pin);
     if (n.pin) {
       const target = Math.hypot(n.pin.x - TITAN_YARD.x, n.pin.z - TITAN_YARD.z) < 2.2 ? this.titanLift() : n.pin;
       if (target.lock || Math.hypot(g.player.pos.x - target.x, g.player.pos.z - target.z) > 2.2) return target;

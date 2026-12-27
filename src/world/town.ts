@@ -1,4 +1,5 @@
 import { dialInlay } from './dial';
+import { innCasks, innTables } from './tavern';
 import { layStreet } from './paving';
 import { dressGuildStreet } from './guild-lines';
 import { Rng, vnoise } from '../core/util';
@@ -706,22 +707,15 @@ function tavern(c: Ctx) {
     chimney: [4.2, -2.2], wins: 5, shutters: 0x466a78, flowers: true, door: { x: 0, double: true, color: 0x8a5a34 }, winsG: [-4.2, -2.4, 2.4, 4.2], lit: 0.9,
   }, (g) => {
     const zf = d / 2;
-    // barrel tables and stools on the pavement
-    for (const tx of [-3.6, 3.7]) {
-      barrel(g, 0.95, { x: tx, z: zf + 1.15 });
-      g.cyl(0.62, 0.62, 0.07, 12, { at: [tx, 1.1, zf + 1.15], color: 0xc49052, layer: T.PLANKS, uvScale: 1, col: 'none' });
-      g.cylUp(0.09, 0.07, 0.2, 6, { at: [tx + 0.15, 1.13, zf + 1.1], color: 0xd9a441, layer: T.METAL, col: 'none' });
-      g.cylUp(0.09, 0.07, 0.2, 6, { at: [tx - 0.2, 1.13, zf + 1.3], color: 0xd9a441, layer: T.METAL, col: 'none' });
-      for (const s of [-1, 1]) g.cylUp(0.2, 0.17, 0.5, 8, { at: [tx + s * 0.95, 0, zf + 1.1], color: 0x8a5e36, layer: T.PLANKS, col: 'none' });
-    }
-    g.push().translate(-5.4, 0, zf + 0.5); barrel(g, 1); barrel(g, 1, { x: 0.3, z: 0.75 }); barrel(g, 0.9, { x: 0.15, z: 0.35, y: 1.08, col: false }); g.pop();
+    innTables(g, zf);
+    innCasks(g, zf);
     // chalk board
     g.box(0.8, 1.1, 0.06, { at: [1.75, 0.62, zf + 0.45], rot: [-0.22, 0, 0], color: 0x2c3238, col: 'none' });
     g.box(0.9, 1.2, 0.04, { at: [1.75, 0.62, zf + 0.42], rot: [-0.22, 0, 0], color: 0x8a5a34, layer: T.PLANKS, col: 'none' });
     g.push().translate(1.75, 0.75, zf + 0.5).rotateX(-0.22); pixelIcon(g, 'mug', 0.07, { color: 0xfff1d6, depth: 0.02 }); g.pop();
     // string lights across the street to the quest hall
     stringLights(g, [-5.6, 5.7, zf + 0.6], [-5.6, 6.6, zf + FRONT * 2 + 0.4], 11, 1.0);
-    stringLights(g, [5.6, 5.7, zf + 0.6], [5.6, 6.6, zf + FRONT * 2 + 0.4], 11, 1.0);
+    stringLights(g, [5.6, 5.7, zf + 0.6], [5.6, 6.6, zf + FRONT * 2 + 0.4], 11, .32);
     stringLights(g, [-5.6, 5.7, zf + 0.6], [5.6, 6.6, zf + FRONT * 2 + 0.4], 13, 1.3);
   });
   npc(c, 'folk1', 'Innkeeper', x + 2.6, FRONT - 1.0, PI, 'sweep');

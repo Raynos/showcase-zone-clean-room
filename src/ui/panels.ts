@@ -47,8 +47,11 @@ export class Panels implements System, Host {
   private root: HTMLElement; private scrim: HTMLElement; private sheet: HTMLElement;
   private headIcon: HTMLElement; private headTitle: HTMLElement; private headScrip: HTMLElement; private backBtn: HTMLElement; private navEl: HTMLElement;
   private tabsEl: HTMLElement;
+  private pager: HTMLElement;
+  private nextPageCheck = 0;
   body: HTMLElement; foot: HTMLElement;
   private modal: HTMLElement;
+  private finishChoice?: (value: string) => void;
   private view: View | null = null;
   private arg: any = null;
   private stack: Array<{ id: string; arg: any }> = [];
@@ -75,6 +78,14 @@ export class Panels implements System, Host {
     const q = (s: string) => this.root.querySelector(s) as HTMLElement;
     this.scrim = q('.pn-scrim'); this.sheet = q('.pn-sheet'); this.headIcon = q('.pn-hi'); this.headTitle = q('.pn-ht'); this.headScrip = q('.pn-hs');
     this.backBtn = q('.pn-back'); this.navEl = q('.pn-nav'); this.tabsEl = q('.pn-tabs'); this.body = q('.pn-body'); this.foot = q('.pn-foot'); this.modal = q('.pn-modal');
+    this.pager = el('div', 'pn-pager');
+    this.pager.innerHTML = [-1, 1].map(n => `<button type="button" data-a="page" data-v="${n}" aria-label="Page ${n < 0 ? 'up' : 'down'}">${icon('chev', 22)}</button>`).join('');
+    this.navEl.before(this.pager);
+    this.pager.addEventListener('click', e => {
+      // Pointer release is handled by bind(). Also accept keyboard activation.
+      const button = (e.target as HTMLElement).closest('button');
+      if (!e.detail && button && !button.disabled) this.page(+button.dataset.v!);
+    });
     this.bind();
     applyComfort(game);
     // (a height kept in px means nothing after a turn of the phone or a resized window)
@@ -122,6 +133,11 @@ export class Panels implements System, Host {
       if (!this.current || !this.game.paused || this.modal.classList.contains('on')) return;
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       const code = inputCode(e);
+      if ((code === 'PageUp' || code === 'PageDown') && this.pageable && !this.titleOpen) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        this.page(code === 'PageUp' ? -1 : 1);
+        return;
+      }
       if (code !== 'Escape' && (this.titleOpen || !Object.hasOwn(KEYS, code))) return;
       const target = e.target as HTMLElement | null;
       if (code !== 'Escape' && (target?.isContentEditable || target?.matches?.('input,textarea,select'))) return;
@@ -155,11 +171,43 @@ export class Panels implements System, Host {
   }
   private fire(t: HTMLElement) {
     const a = t.dataset.a!, v = t.dataset.v ?? '';
+    if (a === 'page') { this.page(+v); return; }
     if (a === 'close') { this.close(true); return; }
     if (a === 'nav') { if (v !== this.current) this.open(v); return; }
     if (a === 'back') { this.back(); return; }
     if (a === 'tab') { this.game.sfx('ui_tab'); this.view?.act?.('tab', v, t); return; }
     this.view?.act?.(a, v, t);
+  }
+
+  private get pageable() {
+    return this.current === 'char' || this.current === 'board' || this.current === 'shop' || this.current === 'tinker';
+  }
+  private page(dir: number) {
+    if (!this.pageable || this.modalOpen) return;
+    // Overlap a line and any sticky filter so every entry gets a full view.
+    const overlap = this.body.querySelector('.gear-racks')?.clientHeight ?? 0;
+    const step = Math.max(48, this.body.clientHeight - Math.max(58, overlap + 20));
+    const still = this.game.state.d.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.body.scrollBy({ top: dir * step, behavior: still ? 'auto' : 'smooth' });
+    this.nextPageCheck = 0;
+  }
+  private syncPages(now: number) {
+    if (now < this.nextPageCheck || !this.pageable) return;
+    this.nextPageCheck = now + 120;
+    const height = this.body.clientHeight, max = this.body.scrollHeight - height;
+    // Reconstruct the same available width on either side of a resize.
+    // The header gap varies by panel and orientation.
+    const used = this.pager.offsetWidth;
+    const width = this.headTitle.clientWidth + (used ? used + parseFloat(getComputedStyle(this.pager.parentElement!).columnGap) : 0);
+    const label = (this.headTitle.firstElementChild as HTMLElement)?.offsetWidth ?? 0;
+    const show = max > 2 && width >= label + 112;
+    this.pager.classList.toggle('on', show);
+    if (!show) return;
+    const y = this.body.scrollTop;
+    this.pager.firstElementChild!.toggleAttribute('disabled', y <= 1);
+    this.pager.lastElementChild!.toggleAttribute('disabled', y >= max - 1);
+    const read = Math.max(0, Math.min(100, Math.round(100 * y / max))) + '%';
+    if (this.pager.style.getPropertyValue('--read') !== read) this.pager.style.setProperty('--read', read);
   }
 
   /** Polled from the game loop (not while paused; see the keydown fallback). */
@@ -187,6 +235,7 @@ export class Panels implements System, Host {
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     this.view?.update?.(dt);
+    this.syncPages(now);
     if (this.spec?.scrip) {
       const s = this.game.state.d.scrip;
       if (s !== this.scripShown) { this.scripShown = s; this.headScrip.innerHTML = `${icon('coin', 15)}<span>${s.toLocaleString('en-US')}</span>`; }
@@ -211,7 +260,9 @@ export class Panels implements System, Host {
   toggle(id: string) { if (this.current === id) this.close(true); else this.open(id); }
   open(id: string, arg?: any, push = false) {
     const spec = this.specs[id];
-    if (!spec || this.titleOpen && id !== 'menu') return;
+    // Escape and the other shortcuts are still consumed during recovery.
+    // Opening a paused sheet here would freeze respawn underneath DOWN.
+    if (!spec || this.game.player?.dead || this.titleOpen && id !== 'menu') return;
     const g = this.game;
     g.hooks.dismissInspect?.();
     const was = this.current;
@@ -228,6 +279,8 @@ export class Panels implements System, Host {
     const phone = !matchMedia('(min-width: 700px), (orientation: landscape)').matches;   // the bottom sheet, which carries the strip
     if (!(was === id || (phone && isMenu(was) && isMenu(id)))) { this.sheetMin = 0; this.sheet.style.minHeight = ''; }
     this.sheet.className = 'pn-sheet ' + (spec.cls ?? '');
+    this.nextPageCheck = 0;
+    this.pager.classList.remove('on');
     this.root.classList.toggle('dlg', spec.cls === 'dialog');
     this.setTitle(spec.title, spec.icon);
     this.tabsEl.innerHTML = ''; this.tabsEl.classList.remove('on');
@@ -263,6 +316,8 @@ export class Panels implements System, Host {
   }
   /** Close the open panel. If it was opened on top of another (shop from a conversation) return there unless `all`. */
   close(all = false) {
+    // World choices such as a job board can be open without a parent sheet.
+    if (all) this.finishChoice?.('');
     if (!this.current) return;
     if (!all && this.stack.length) { this.back(); return; }
     this.stack.length = 0;
@@ -284,7 +339,12 @@ export class Panels implements System, Host {
   }
 
   // ------------------------------------------------------------------ host services for panel views
-  setTitle(title: string, ic?: string) { this.headTitle.textContent = title; if (ic) this.headIcon.innerHTML = icon(ic, 20); }
+  setTitle(title: string, ic?: string) {
+    const label = document.createElement('span');
+    label.textContent = title;
+    this.headTitle.replaceChildren(label);
+    if (ic) this.headIcon.innerHTML = icon(ic, 20);
+  }
   showScrip(on: boolean) { this.headScrip.classList.toggle('on', on); }
   setTabs(tabs: Array<{ id: string; label: string; pip?: boolean; ic?: string }>, active: string) {
     this.tabsEl.classList.toggle('on', tabs.length > 0);
@@ -322,6 +382,7 @@ export class Panels implements System, Host {
   }
   /** The modal sheet: resolves to the `data-m` of the button tapped ('' for Escape; Enter takes `enter`). */
   private ask(html: string, enter = '1'): Promise<string> {
+    if (this.game.player?.dead || this.finishChoice) return Promise.resolve('');
     this.game.hooks.dismissInspect?.();
     return new Promise((res) => {
       const m = this.modal;
@@ -329,6 +390,7 @@ export class Panels implements System, Host {
       m.classList.add('on');
       this.root.classList.add('show');
       const done = (v: string) => {
+        this.finishChoice = undefined;
         m.classList.remove('on'); m.onpointerup = null; window.removeEventListener('keydown', key, true);
         if (!this.current && !this.titleOpen) this.root.classList.remove('show');
         this.game.sfx(v && v !== '0' ? 'ui_click' : 'ui_close');
@@ -340,6 +402,7 @@ export class Panels implements System, Host {
         e.preventDefault(); e.stopImmediatePropagation();
         if (!e.repeat) done(code === 'Escape' ? '' : enter);
       };
+      this.finishChoice = done;
       window.addEventListener('keydown', key, true);
       m.onpointerup = (e) => {
         const b = (e.target as HTMLElement).closest('[data-m]') as HTMLElement | null;

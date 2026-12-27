@@ -9,14 +9,14 @@ import { AMMO, OVERDRIVE_LEVEL, SKILLS, SLOT3_LEVEL, ULTIMATES, skillLoadout, ty
 import { DOWN } from '../entities/humanoid/types';
 import type { WeaponKind } from '../entities/humanoid/types';
 import type { Game } from '../game';
-import { RB, SP, TRAIL_LOOKS, type Trail } from '../gfx/fx';
+import { RB, SP, TRAIL_LOOKS, type Telegraph, type Trail } from '../gfx/fx';
 import { WorldMaterial } from '../gfx/material';
 import { Geo } from '../gfx/geo';
 import { FlightModels } from '../gfx/vfx/flight-models';
 import { whirlwind } from '../gfx/vfx/recipes';
 import { T } from '../gfx/textures';
 import { HurtArc } from '../ui/hurtarc';
-import type { Mob } from './mobs';
+import type { DamageNote, Mob } from './mobs';
 import type { StatusKind } from './status';
 import { traitHit, type TraitMove, type TraitOut } from '../data/traits';
 import { applyStatus } from './status';
@@ -90,6 +90,7 @@ export interface ActionSlot {
 }
 
 interface Shot {
+  note?: DamageNote;
   x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; grav: number;
   dmg: number; radius: number; color: number; enemy: boolean; owner: Mob | null;
   pierce: boolean; hit: Set<Hittable> | null; kind: 'arrow' | 'bolt' | 'orb' | 'shell' | 'wave' | 'javelin'; ammo: AmmoId | null; crit: boolean;
@@ -102,7 +103,7 @@ interface Shot {
   /** the weapon's weak-point multiple, and the stagger of a weak-point hit */
   weakK?: number; weakPoise?: number;
 }
-interface Strike { pos: THREE.Vector3; t: number; dur: number; radius: number; dmg: number; color: number; owner: Mob | null; kind: 'bolt' | 'crate' | 'shell'; from: THREE.Vector3 | null }
+interface Strike { tele: Telegraph; note?: DamageNote; pos: THREE.Vector3; t: number; dur: number; radius: number; dmg: number; color: number; owner: Mob | null; kind: 'bolt' | 'crate' | 'shell'; from: THREE.Vector3 | null }
 /** Something a skill leaves on the ground: falling arrows, a jamming field, a mine. */
 interface Zone { kind: 'rain' | 'jam' | 'mine'; x: number; y: number; z: number; r: number; t: number; dur: number; next: number; color: number }
 
@@ -110,6 +111,7 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _d = new THREE.Vector
 const _cut = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _col = new THREE.Color(), _up = new THREE.Vector3(0, 0, 1);
 const MAXS = 96;
+const WHIRL_RANGE = 4.4, SWEEP_RANGE = 5.4;
 /** ribbons fed while a skill carries the hero through the air, and behind a lobbed shell (effects only) */
 const FLIP_ARC = { row: RB.WAVE, width: 1.1, life: 0.34, glow: 1.8, core: 0.9, tile: 0.5 }, LEAP_ARC = { row: RB.SPEAR, width: 0.9, life: 0.3, glow: 2, core: 1, tile: 0.4 }, LOB_TAIL = { row: RB.BEAM, width: 0.6, life: 0.3, glow: 1.3, core: 0.5, tile: 0.6 };
 /** Real seconds a command waits for its first legal frame, even during slow motion. */
@@ -182,6 +184,8 @@ export class Combat {
   private sinceHit = 9; private swapCd = 0; private counterT = 0;
   /** Overdrive, 0..100: shared across weapons, spent whole on the weapon's ultimate */
   od = 0;
+  /** Fraction left on the recovery bar, using the same steps as respawn. */
+  get respawnRemaining() { return Math.max(0, 1 - this.deadT / 3.4); }
   private deadT = 0;
   /** seconds after a field respawn in which no robot notices the player (one that is hit still turns) */
   graceT = 0;
@@ -321,6 +325,21 @@ export class Combat {
       if (s < bs) { bs = s; best = h; }
     }
     return best;
+  }
+  /** The counter light is a range cue. A heavy can step in, but neither
+   * sweeping skill closes a gap. Never ask for a six-second cooldown
+   * while every generator is still across the road or behind a crate. */
+  inBroodRange(owner: Mob, skill?: 'whirlwind' | 'sweep') {
+    const p = this.game.player.pos;
+    const heavy = this.melee.heavy;
+    const reach = skill === 'whirlwind' ? WHIRL_RANGE : skill === 'sweep' ? SWEEP_RANGE : heavy.range + heavy.step;
+    for (const m of owner.mobs.list) {
+      if (m.summoner !== owner || !m.alive || !m.targetable || m.state === 'spawn') continue;
+      const dy = Math.abs(m.pos.y - p.y);
+      if (dy > (skill === 'whirlwind' ? 6 + m.height : (skill ? 3 : 2.6) + m.height * .5)) continue;
+      if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) - m.radius < reach && !this.covered(m)) return true;
+    }
+    return false;
   }
   /** During a shell the best melee target is a reachable power source.
    * Re-evaluate between swings, never redirect steel in flight. */
@@ -561,7 +580,20 @@ export class Combat {
     const p=this.game.player;
     return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT<.46 && this.perfectT<=0 ? this.rollFrom : null;
   }
+  /** Forks cross the entire lane. Credit a sideways roll for the same
+   * protected time as a head-on roll, only if the forks reach its origin. */
+  get ramDodgeFrom() {
+    const p=this.game.player;
+    return this.trackedRoll && p.rolling && p.invuln>0 && p.rollT*.52 < .42 && this.perfectT<=0 ? this.rollFrom : null;
+  }
   canAnswer(m: Mob) { return this.counterSource === m && this.counterT > 0; }
+  /** Only a successful roll against the moving forks earns this turn.
+   * Keep the original machine even if the reticle drifted onto a bystander. */
+  get skiddingRam() {
+    const m = this.counterSource;
+    return this.counterT > 0 && m?.alive && m.targetable && m.mech?.kind === 'ram' &&
+      m.atk?.type === 'charge' && !m.broken ? m : null;
+  }
   /** The selected forklift already shows Skidding, the counter button
    * and the plate break. Keep the space over the rolling hero clear. */
   private get ramReply() {
@@ -575,6 +607,10 @@ export class Combat {
     this.counterSource = source ?? null;
     // an attack press in the next COUNTER_WINDOW (real time, so the slow-motion does not stretch it) is a counter
     this.counterT = COUNTER_WINDOW * (g.state.perk('quickdraw') ? 1.5 : 1);
+    // A skidding forklift stays within reach for a full second. There
+    // is time to recognise the brake and switch from Roll to Attack.
+    // A ranged player also needs a turn and a fresh sight picture.
+    if (source?.mech?.kind === 'ram' && source.atk?.type === 'charge') this.counterT += this.stance === 'shooter' ? 1 : .42;
     if (g.state.perk('quickdraw')) { this.mag = XBOW.mag; this.reloadT = 0; this.shooter.refill(); g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 15); }
     if (!this.ramReply) g.hud.damage(g.player.center, 'DODGED', 'miss');
     g.state.d.energy = Math.min(g.state.maxEnergy, g.state.d.energy + 12);
@@ -598,6 +634,9 @@ export class Combat {
   /** what last hurt the player and when (a death report reads it: the nearest robot is not always the culprit) */
   lastHurt = { by: '', t: -99, amount: 0, x: 0, y: 0, z: 0, avoid: '' };
   readonly damageLog: Array<typeof this.lastHurt> = [];
+  /** Preserve a short, readable account after the player has returned to the road. */
+  lastDefeat: ReadonlyArray<typeof this.lastHurt> = [];
+  private lifeStart = -1;
   private recordDamage(amount: number, from: { x: number; y: number; z: number }, by: string, avoid: string) {
     const g = this.game, st = g.state;
     const loss = Math.min(st.d.hp, amount);
@@ -606,7 +645,8 @@ export class Combat {
     this.damageLog.push(this.lastHurt);
     if (this.damageLog.length > 32) this.damageLog.shift();
     this.sinceHurt = 0;
-    if (g.player.mode || loss >= st.maxHp * 0.2) g.hud.log(`−${loss} HP · ${by} · ${avoid}`, 'combat');
+    this.retrySpot = null;
+    if (st.d.hp > 0 && (g.player.mode || loss >= st.maxHp * 0.2)) g.hud.log(`−${loss} HP · ${by} · ${avoid}`, 'combat');
   }
   landHard(fall: number) {
     const g = this.game, st = g.state;
@@ -622,11 +662,12 @@ export class Combat {
   hurtPlayer(amount: number, from: { x: number; y: number; z: number }, knock = 2, _src?: Mob | null, dot = false, cause?: string, avoid?: string): boolean {
     const g = this.game, pl = g.player, st = g.state;
     if (pl.dead || !this.enabled) return false;
+    if (_src?.floor === null && g.mobs.insideCourt) return false;
     if (pl.invuln > 0) { if (pl.rolling) this.evaded(_src); return false; }
     if (st.god) return false;
     const dmg = Math.max(1, Math.round(amount * rand(0.92, 1.08)));
     const by = cause ?? (_src ? `${_src.name} L${_src.level}${_src.atk ? ' (' + _src.atk.id + ')' : ''}` : dot ? 'Scalding ground' : 'Impact');
-    this.recordDamage(dmg, from, by, avoid ?? (dot ? 'Leave the hazard' : 'Dodge the warning'));
+    this.recordDamage(dmg, from, by, avoid ?? _src?.downAdvice?.(_src.atk?.id ?? '') ?? (dot ? 'Leave the hazard' : 'Dodge the warning'));
     pl.sinceCombat = 0;
     const c = pl.center;
     // 1 flinch, 2 stagger, 3 knockdown. Mounted or climbing, a hit can only flinch.
@@ -697,6 +738,7 @@ export class Combat {
   }
   private die() {
     const g = this.game, pl = g.player;
+    this.lastDefeat = this.damageLog.filter(hit => hit.t >= this.lifeStart && g.time - hit.t <= 8).slice(-4);
     this.retryGate = !g.interior && !this.checkpoint
       ? g.mobs.list.find(m => m.aggro && m.home.distanceToSquared(pl.pos) < 25*25 && this.gateAttempt(m)) ?? null
       : null;
@@ -736,7 +778,10 @@ export class Combat {
     g.cameraRig.snap(cp.yaw + Math.PI);
     g.renderer.post.fade = 1;
     cp.onRespawn?.();
+    this.lifeStart = g.time;
     g.state.events.emit('respawn', {});
+    const last = this.lastDefeat.at(-1);
+    if (last) g.hud.log(`Downed by ${last.by} · ${last.avoid}`, 'combat');
     g.fx.heal(pl.pos);
     g.sfx('respawn');
     this.target = this.chosen = null;
@@ -755,17 +800,17 @@ export class Combat {
   spawnShot(kind: Shot['kind'], from: THREE.Vector3, dir: THREE.Vector3, speed: number, dmgMult: number, o: Partial<Shot> = {}) { this.fire(kind, from, dir, speed, dmgMult, o); }
   enemyShot(from: THREE.Vector3, dir: THREE.Vector3, speed: number, dmg: number, radius: number, color: number, owner: Mob | null) {
     if (this.shots.length >= MAXS) return;
-    this.shots.push({ x: from.x, y: from.y, z: from.z, vx: dir.x * speed, vy: dir.y * speed, vz: dir.z * speed, life: 3, grav: 0, dmg, radius, color, enemy: true, owner, pierce: false, hit: null, kind: 'orb', ammo: null, crit: false, knock: 3, stun: 0, blast: 0, near: false, poise: 1, heavy: false, src: null, zone: null });
+    this.shots.push({ x: from.x, y: from.y, z: from.z, vx: dir.x * speed, vy: dir.y * speed, vz: dir.z * speed, life: 3, grav: 0, dmg, radius, color, enemy: true, owner, note: owner?.damageNote, pierce: false, hit: null, kind: 'orb', ammo: null, crit: false, knock: 3, stun: 0, blast: 0, near: false, poise: 1, heavy: false, src: null, zone: null });
   }
   /** Arcing shell that lands after `flight` seconds with a ground warning. */
   lob(from: THREE.Vector3, to: THREE.Vector3, flight: number, radius: number, dmg: number, color: number, owner: Mob | null) {
-    this.game.fx.telegraph({ shape: 0, x: to.x, y: to.y, z: to.z, radius, dur: flight, color: TELE_RED });
-    this.strikes.push({ pos: to, t: 0, dur: flight, radius, dmg, color, owner, kind: 'shell', from: from.clone() });
+    const tele = this.game.fx.telegraph({ shape: 0, x: to.x, y: to.y, z: to.z, radius, dur: flight, color: TELE_RED });
+    this.strikes.push({ tele, note: owner?.damageNote, pos: to, t: 0, dur: flight, radius, dmg, color, owner, kind: 'shell', from: from.clone() });
   }
   /** Delayed strike from the sky at a point (lightning bolt or falling crate). */
   strike(pos: THREE.Vector3, delay: number, radius: number, dmg: number, color: number, owner: Mob | null, kind: 'bolt' | 'crate') {
-    this.game.fx.telegraph({ shape: 0, x: pos.x, y: pos.y, z: pos.z, radius, dur: delay, color: TELE_RED });
-    this.strikes.push({ pos, t: 0, dur: delay, radius, dmg, color, owner, kind, from: null });
+    const tele = this.game.fx.telegraph({ shape: 0, x: pos.x, y: pos.y, z: pos.z, radius, dur: delay, color: TELE_RED });
+    this.strikes.push({ tele, note: owner?.damageNote, pos, t: 0, dur: delay, radius, dmg, color, owner, kind, from: null });
   }
   private aimDir(from: THREE.Vector3, out: THREE.Vector3, speed: number, grav: number, t: Hittable | null = this.target, spread = 0): THREE.Vector3 {
     const g = this.game;
@@ -849,7 +894,7 @@ export class Combat {
     if (this.retrySpot) {
       // Reading a tip or checking a weapon after a defeat is safe. The
       // first step off the road or an attack ends this one-use protection.
-      if (g.interior || this.busy || this.sinceHurt<.3 ||
+      if (g.interior || this.busy ||
           Math.hypot(pl.pos.x-this.retrySpot.x,pl.pos.z-this.retrySpot.z)>3) this.retrySpot=null;
       else this.graceT=Math.max(.3,this.graceT);
     }
@@ -859,7 +904,7 @@ export class Combat {
       this.deadT += rdt;
       g.renderer.post.desat = damp(g.renderer.post.desat, 1, 3, rdt);
       if (this.deadT > 2.6) g.renderer.post.fade = Math.min(1, g.renderer.post.fade + rdt * 2.2);
-      if (this.deadT > 3.4) this.respawn();
+      if (this.respawnRemaining === 0) this.respawn();
       this.updateShots(dt);
       this.feedHud();
       return;
@@ -1597,10 +1642,10 @@ export class Combat {
     pl.actionT = Math.min(1, t);
     switch (this.skill) {
       case 'whirlwind':
-        if (pl.weaponModel) whirlwind(g.fx, pl.pos, pl.weaponModel.tip.getWorldPosition(_v), t, col, 4.4);
+        if (pl.weaponModel) whirlwind(g.fx, pl.pos, pl.weaponModel.tip.getWorldPosition(_v), t, col, WHIRL_RANGE);
         for (const x of [0.25, 0.47, 0.69]) if (crossed(x)) {
-          this.aoe(pl.pos.x, pl.pos.y, pl.pos.z, 4.4, 0.95, { knock: 3, source: 'skill', heavy: x > 0.6 });
-          g.fx.play('sk.whirl.hit', pl.pos, undefined, col, 1, 4.4); g.sfx('swing_sword', { pitch: 1 + x * 0.3 });
+          this.aoe(pl.pos.x, pl.pos.y, pl.pos.z, WHIRL_RANGE, 0.95, { knock: 3, source: 'skill', heavy: x > 0.6 });
+          g.fx.play('sk.whirl.hit', pl.pos, undefined, col, 1, WHIRL_RANGE); g.sfx('swing_sword', { pitch: 1 + x * 0.3 });
         }
         break;
       case 'dash_strike':
@@ -1643,7 +1688,7 @@ export class Combat {
           let cleared=false;
           for (const h of [...this.candidates()]) {
             const dx = h.pos.x - pl.pos.x, dz = h.pos.z - pl.pos.z, d = Math.hypot(dx, dz);
-            if (d - h.radius < 5.4 && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 2.0 && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5 && !this.covered(h)) {
+            if (d - h.radius < SWEEP_RANGE && Math.abs(angleDiff(pl.yaw, Math.atan2(dx, dz))) < 2.0 && Math.abs(h.pos.y - pl.pos.y) < 3 + h.height * 0.5 && !this.covered(h)) {
               const hookClear=this.pulled.has(h);
               const hit=this.strikeTarget(h,1.9,{heavy:true,knock:hookClear ? 17 : 13,poise:hookClear ? 1.6 : 1,source:'skill',contact,hookClear});
               if (hit>0 && hookClear) cleared=true;
@@ -1651,7 +1696,7 @@ export class Combat {
           }
           if(contact.hit) this.contactPulse(contact.hit,contact.crit,'skill',true);
           this.pulled.clear();
-          g.fx.play('sk.sweep', pl.pos, pl.forward(_d), col, cleared ? 1.3 : 1, 5.4);
+          g.fx.play('sk.sweep', pl.pos, pl.forward(_d), col, cleared ? 1.3 : 1, SWEEP_RANGE);
         }
         break;
       case 'impale':
@@ -1818,7 +1863,7 @@ export class Combat {
         const dx = cx - _d.x * tt, dy = cy - _d.y * tt, dz = cz - _d.z * tt;
         const miss = Math.hypot(dx, dz);
         if (miss < s.radius + 0.45 && Math.abs(dy) < 1.1 && !pl.dead) {
-          if (this.hurtPlayer(s.dmg, _v2.set(s.x - _d.x, s.y, s.z - _d.z), s.knock, s.owner)) { g.fx.hitSparks(_v2.set(s.x + _d.x * tt, s.y + _d.y * tt, s.z + _d.z * tt), _d.clone().negate(), s.color, 0.8); continue; }
+          if (this.hurtPlayer(s.dmg, _v2.set(s.x - _d.x, s.y, s.z - _d.z), s.knock, s.owner, false, s.note?.cause, s.note?.avoid)) { g.fx.hitSparks(_v2.set(s.x + _d.x * tt, s.y + _d.y * tt, s.z + _d.z * tt), _d.clone().negate(), s.color, 0.8); continue; }
         } else if (miss < 1.6 && !s.near && pl.rolling) { s.near = true; this.evaded(); }
       } else {
         let best: Hittable | null = null, zone: WeakZone | null = null;
@@ -1923,7 +1968,7 @@ export class Combat {
         }
         const d = Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z);
         g.cameraRig.shake(clamp(0.45 - d * 0.02, 0.05, 0.45));
-        if (d < s.radius + 0.25 && Math.abs(pl.pos.y - p.y) < 3) this.hurtPlayer(s.dmg, p, 6, s.owner);
+        if (d < s.radius + 0.25 && Math.abs(pl.pos.y - p.y) < 3) this.hurtPlayer(s.dmg, p, 6, s.owner, false, s.note?.cause, s.note?.avoid);
       }
     }
     this.crateMesh.count = cw;
@@ -2010,7 +2055,10 @@ export class Combat {
     this.shooter.reset();
     pl.action = null; pl.lungeT = 0; this.actDur = 0;
   }
-  clearShots() { this.shots.length = 0; this.strikes.length = 0; this.zones.length = 0; }
+  clearShots() {
+    for (const strike of this.strikes) this.game.fx.endTelegraph(strike.tele);
+    this.shots.length = 0; this.strikes.length = 0; this.zones.length = 0;
+  }
   /** Dev and test hook: back to a clean slate (cooldowns, meter, magazine, anything in flight). */
   resetForTest() {
     this.cancel(); this.clearShots();

@@ -87,9 +87,14 @@ export const settingsPanel: PanelSpec = {
         return h + sec('How to play') + `<div class="pn-group bev pad pn-ctl">${controlHelp(g, orbit)}</div>`;
       },
       camera: () => {
+        const travel = !s.autoFollow ? 'manual' : s.followRun ? 'follow' : 'steady';
+        const detail = travel === 'steady' ? 'Keep your view on foot. Turn with your ride.'
+          : travel === 'follow' ? 'Ease behind your run and turn with your ride.'
+          : 'Steer the view yourself on foot and on rides.';
         return sec('View') + group(seg('view', 'View', s.view, [['third', 'Third person'], ['first', 'First person']]) + slider('sens', 'Look speed', 'target') + toggle('invertY', 'Invert vertical look', 'swap', s.invertY)
-          + toggle('autoFollow', 'Follow movement', 'dash', s.autoFollow, 'Ease behind your run in third person')
           + toggle('combatFollow', 'Frame melee fights', 'target', s.combatFollow ?? s.autoFollow, 'Turn toward your opponent when you stop looking around'), true)
+          + sec('Travel camera') + group(seg('travelView', 'Travel camera', travel, [['steady', 'Steady'], ['follow', 'Follow'], ['manual', 'Manual']])
+          + `<div class="pn-note">${detail}</div>`, true)
           + sec('First person') + group(slider('fpFov', 'Field of view', 'eye', 'Phone upright') + slider('fpFovWide', 'Field of view', 'eye', g.input.isTouch ? 'Phone on its side' : 'On this screen')
           + toggle('fpAssist', 'Tilt toward a close target', 'target', s.fpAssist === true, 'Melee: the view eases to the robot you have locked')
           + toggle('fpWideClose', 'Wider view beside big robots', 'eye', s.fpWideClose !== false, 'So an elite at arm\'s length still fits the screen'));
@@ -181,11 +186,12 @@ export const settingsPanel: PanelSpec = {
           s.reduceMotion = !s.reduceMotion; applyComfort(g); st.touch(); g.sfx('ui_click'); render();
         }
         else if (a === 'toggle' && v === 'fpWideClose') { s.fpWideClose = s.fpWideClose === false; st.touch(); g.sfx('ui_click'); render(); }
-        else if (a === 'toggle' && v === 'autoFollow') {
+        else if (a === 'travelView') {
           // Existing saves had one preference. Freeze its old melee
           // value before the first change to movement follow.
           s.combatFollow ??= s.autoFollow;
-          s.autoFollow = !s.autoFollow;
+          s.autoFollow = v !== 'manual';
+          s.followRun = v === 'follow';
           st.touch(); g.sfx('ui_click'); render();
         }
         else if (a === 'toggle' && v === 'combatFollow') { s.combatFollow = !(s.combatFollow ?? s.autoFollow); st.touch(); g.sfx('ui_click'); render(); }

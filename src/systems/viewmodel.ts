@@ -46,7 +46,8 @@ export const FP_PLACE: Record<Kind, {
     reload: { dip: 0.1, roll: 0.65, tip: 0.08, side: -0.02 },
   },
   bow: {
-    hipP: [-0.76, -0.8, 0.66], hipL: [-0.32, -0.62, 0.58], conv: 30, roll: 0.5, relief: 0.52, adsRoll: 0.12, adsP: [-0.42, -0.5, 0.72],
+    // Keep the upper limb left of the sight through the rise from the hip.
+    hipP: [-0.76, -0.8, 0.66], hipL: [-0.49, -0.68, 0.62], conv: 30, roll: 0.31, relief: 0.52, adsRoll: 0.055, adsP: [-0.49, -0.5, 0.72],
     rollP: 0.05, adsPP: [-0.64, -0.56, 0.8],
     reload: { dip: 0, roll: 0, tip: 0, side: 0 },
   },
@@ -145,20 +146,23 @@ export class ViewModel {
 
     // ---- hip: the grip's place on the view, the barrel meeting the crosshair at `conv`
     const tv = Math.tan((cam.fov * Math.PI) / 360), th = tv * cam.aspect;
-    const tall = cam.aspect < 1, hip = tall ? P.hipP : P.hipL, hipRoll = tall ? P.rollP ?? P.roll : P.roll;
+    // The bow's long upper limb needs progressively less cant as the frame
+    // narrows. Interpolate through tablet and split-screen aspect ratios.
+    const wide = kind === 'bow' ? smooth(.75, 1.6, cam.aspect) : cam.aspect < 1 ? 0 : 1;
+    const hipRoll = lerp(P.rollP ?? P.roll, P.roll, wide);
     const raise = kind === 'bow' ? Math.max(this.aimK, this.drawUp * 0.85) : this.aimK;
-    const z0 = hip[2];
-    _p.set(hip[0] * th * z0, hip[1] * tv * z0, -z0);
+    const z0 = lerp(P.hipP[2], P.hipL[2], wide);
+    _p.set(lerp(P.hipP[0], P.hipL[0], wide) * th * z0, lerp(P.hipP[1], P.hipL[1], wide) * tv * z0, -z0);
     _d.set(-_p.x, -_p.y, -P.conv - _p.z).normalize();
     aimQ(_q, _d, _y.set(0, 1, 0), hipRoll);
     // ---- aimed: the sight on the axis, the barrel along it
     const s = _s.setFromMatrixScale(grip.matrixWorld).x;
     if (P.adsP) {
       // a bow: held out low and left of the middle, the arrow on the crosshair (FP_PLACE `adsP`)
-      const a = tall ? P.adsPP ?? P.adsP : P.adsP, z1 = a[2];
-      _p2.set(a[0] * th * z1, a[1] * tv * z1, -z1);
+      const a = P.adsPP ?? P.adsP, z1 = lerp(a[2], P.adsP[2], wide);
+      _p2.set(lerp(a[0], P.adsP[0], wide) * th * z1, lerp(a[1], P.adsP[1], wide) * tv * z1, -z1);
       _v.set(-_p2.x, -_p2.y, -P.conv - _p2.z).normalize();
-      aimQ(_q2, _v, _y.set(0, 1, 0), hipRoll * 0.6 + (tall && P.rollP !== undefined ? 0 : P.adsRoll));
+      aimQ(_q2, _v, _y.set(0, 1, 0), hipRoll * 0.6 + wide * P.adsRoll);
     } else {
       aimQ(_q2, _v.set(0, 0, -1), _y.set(0, 1, 0), 0);
       const sightL = w.sight ? w.sight.position : _p2.set(0, 0.1, 0);

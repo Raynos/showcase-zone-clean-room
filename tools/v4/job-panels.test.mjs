@@ -55,6 +55,24 @@ test('a scrolled Wanted board and an explicit Bounties tab respect the player’
   assert.equal(d.trophies.length,0);
 });
 
+test('returning to Hunts brings a later earned row up without moving buttons during a claim', () => {
+  const g=game(), d=g.state.d;
+  d.kills.drone=10;
+  d.kills.pallet=10;
+  const body={scrollTop:0,querySelector:()=>null};
+  const board=boardPanel.make({game:g,body,setTabs(){},setFoot(){}},{tab:'bounties'});
+  board.render();
+  board.act('tab','hunts');
+  const index=id=>body.innerHTML.indexOf('data-v="c_'+id+'"');
+  assert.ok(index('pallet')>=0 && index('drone')>index('pallet') && index('mite')>index('drone'));
+  board.act('claim','c_pallet');
+  assert.ok(index('pallet')>=0 && index('drone')>index('pallet'));
+  assert.equal(d.contracts.c_drone??0,0);
+  board.act('tab','wanted');
+  board.act('tab','hunts');
+  assert.ok(index('pallet')>index('drone'));
+});
+
 test('an earned hunt opens on its claim and a stale mark never takes over the player’s route', () => {
   const g = game(), d = g.state.d;
   d.level=2; d.xp=500; d.kills.mite=10;

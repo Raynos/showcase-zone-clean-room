@@ -101,6 +101,8 @@ export interface SaveData {
     /** first person, close targets (systems/view.ts FP_CLOSE): widen the view beside a big robot (unset: on); ease the
      *  view's pitch toward a close locked melee target (unset: off) */
     fpWideClose?: boolean; fpAssist?: boolean;
+    /** Pan behind the runner on foot. If unset, keep the player's chosen travel bearing. */
+    followRun?: boolean;
     /** Until explicitly set, use the existing camera follow preference. */
     combatFollow?: boolean;
     /** Keep the scene at the selected tier's full resolution if false. */

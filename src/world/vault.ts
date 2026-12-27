@@ -1,5 +1,6 @@
 import { chestBody, chestHinge, chestLid } from './strongbox';
 import { examinerColumn, examinersLoft } from './exam-portal';
+import { vaultPass } from './spots';
 import { vaultApproachPortal } from './vault-approach';
 import { BOSS_TAKEN } from '../data/bosses';
 import * as THREE from 'three';
@@ -32,6 +33,15 @@ import { EXAM_LAMP_HEIGHT, EXAM_PILLARS, WardenExam } from '../systems/mechanics
  *   -> EXAMINATION hall with the Vault Warden (-88..-42, on the upper level)
  */
 const X = VAULT.x, Y = VAULT.y, UP = 16;
+// The fixed upper landing spans -42 to -38.5. The shuttle can be anywhere on a retry.
+const EXAM_Z = -40.15;
+const STATIONS = [
+  { z: 69, y: Y, yaw: Math.PI, name: 'Receiving hall' },
+  { z: 40, y: Y, yaw: Math.PI, name: 'Combat hall' },
+  { z: -10, y: Y, yaw: Math.PI, name: 'Ascent' },
+  { z: -39.65, y: Y + 9, yaw: 0, name: 'North gallery' },
+  { z: EXAM_Z, y: Y + UP, yaw: Math.PI, name: 'Warden exam' },
+] as const;
 const LOOK: InteriorLook = {
   mirrorHeight: z => z < -42 ? Y + UP + .035 : null,
   reflectionAt: z => z < -42 ? 'vault-exam' : 'vault-works',
@@ -562,7 +572,7 @@ export class Vault implements System {
     addEmitter(g, { loop: 'portal', x: X, y: Y + 3.2, z: 76.9, r: 18, vol: 0.7, interior: 'vault' });
     addEmitter(g, { loop: 'portal', x: X, y: Y + UP + 5.6, z: -86.9, r: 22, vol: 0.7, interior: 'vault', on: () => this.stage === 'done' });
     g.interact.add({ id: 'vault_leave', pos: new THREE.Vector3(X, Y + 1, 74.5), radius: 3, icon: 'star',
-      label: () => this.stage !== 'done' && (this.round > 0 || this.step > 0) ? 'Leave and reset this run' : 'Leave the vault',
+      label: () => this.stage !== 'done' && !vaultPass(g.state) && (this.round > 0 || this.step > 0) ? 'Leave and reset this run' : 'Leave the vault',
       enabled: () => g.interior === 'vault', onUse: () => this.leave() });
     GUIDE_INTERIOR.vault = () => this.guideTarget();
     // ---- logic plates ----
@@ -718,13 +728,42 @@ export class Vault implements System {
       return { x: X, y: Y + UP + 2.2, z: -77.2, label: "Examiner's chest" };
     return null;
   }
+  /** Hold completed tests on the first trip. A replay after the chest is always a fresh run. */
+  private certify(n: 1 | 2 | 3 | 4) {
+    const s = this.game.state;
+    if (s.flag('vault_clear') || n <= vaultPass(s)) return;
+    s.setFlag('vault_pass', n);
+    s.save();
+  }
+  private enableExpress() {
+    this.reachedGallery = this.express.active = true;
+    (this.expressLamp.material as THREE.MeshBasicMaterial).color.setRGB(0.5, 5, 1.2);
+  }
+  private resume(n: 1 | 2 | 3 | 4) {
+    const g = this.game, at = STATIONS[n];
+    this.stage = n === 1 ? 'combatWait' : n === 4 ? 'bossWait' : 'ascent';
+    this.round = 3;
+    this.setDoor(0, true, true);
+    for (const pip of this.pips) (pip.material as THREE.MeshBasicMaterial).color.setRGB(.6, 4, 5);
+    if (n >= 2) this.setDoor(2, true, true);
+    if (n >= 3) { this.enableExpress(); this.remindExpress = false; }
+    this.checkpoint(at.z, at.y);
+    if (g.combat.checkpoint) g.combat.checkpoint.yaw = at.yaw;
+    if (g.state.flag('vault_clear')) {
+      this.stage = 'done';
+      this.chest.visible = true;
+      g.hud.banner('CERTIFIED', 'Collect the examiner’s chest', '');
+    } else g.hud.banner('TRAINING VAULT', at.name + ' · Earlier tests passed', '');
+  }
   enter() {
     const g = this.game;
-    void g.travel({ x: X, y: Y, z: 69, yaw: Math.PI, interior: 'vault', look: LOOK, onArrive: () => {
+    const n = vaultPass(g.state), { y, z, yaw } = STATIONS[n];
+    void g.travel({ x: X, y, z, yaw, interior: 'vault', look: LOOK, onArrive: () => {
       this.group.visible = true;
       this.reset();
       g.zoneName = 'Training Vault'; g.zoneDanger = true;
-      if (g.state.flag('vault_clear')) g.hud.banner('VAULT REPLAY', 'Go in to retry or take the lift out', '');
+      if (n) this.resume(n);
+      else if (g.state.flag('vault_clear')) g.hud.banner('VAULT REPLAY', 'Go in to retry or take the lift out', '');
       else g.hud.banner('TRAINING VAULT', 'Repeat the lights on the plates', '');
     } });
   }
@@ -814,7 +853,7 @@ export class Vault implements System {
             if (this.round >= 3) {
               this.stage = 'combatWait'; this.setDoor(0, true);
               g.hud.banner('CHAMBER CLEARED', 'Logic certified', ''); g.sfx('secret');
-              g.state.addXp(400);
+              g.state.commitReward(() => { this.certify(1); g.state.addXp(400); });
             } else { g.hud.toast(`Sequence ${this.round} / 3`, 'good', 'Watch the pylon'); this.newSeq(); }
           }
         } else {
@@ -866,6 +905,7 @@ export class Vault implements System {
         g.hud.banner('CHAMBER CLEARED', 'Combat certified', ''); g.sfx('wave_clear');
         g.state.d.hp = g.state.maxHp; g.fx.heal(p);
         this.checkpoint(-10);
+        this.certify(2);
       } else { this.wave++; this.waveDelay = 99; g.state.d.hp = Math.min(g.state.maxHp, g.state.d.hp + g.state.maxHp * 0.2); g.mobs.after(1.6, null, () => { if (this.stage === 'combat') this.spawnWave(this.wave); }); }
     }
   }
@@ -873,8 +913,9 @@ export class Vault implements System {
   // ---------------------------------------------------------------- boss
   private startBoss() {
     const g = this.game, lvl = 12;
-    this.stage = 'intro'; this.setDoor(3, false); this.checkpoint(-36, Y + UP + 0.2);
-    const c = g.combat.checkpoint; if (c) { c.x = X; }
+    this.stage = 'intro'; this.setDoor(3, false); this.checkpoint(EXAM_Z, Y + UP);
+    const c = g.combat.checkpoint; if (c) { c.x = X; c.yaw = Math.PI; }
+    this.certify(4);
     const m = g.mobs.spawn('warden', { level: lvl, x: X, z: -74, floor: Y + UP, aggro: false, leash: 400, name: 'Vault Warden' });
     m.yaw = 0; this.warden = m;
     // boss-side weapon balance by the class in hand (data/bosses.ts)
@@ -962,8 +1003,8 @@ export class Vault implements System {
         g.hud.toast('Express lift still online', 'good', 'West wall to the north gallery');
       }
       if (!this.reachedGallery && onGallery(g.player)) {
-        this.reachedGallery = true; this.express.active = true;
-        (this.expressLamp.material as THREE.MeshBasicMaterial).color.setRGB(0.5, 5, 1.2);
+        this.enableExpress();
+        this.certify(3);
         g.hud.toast('Express lift online', 'good', 'A way back up if you fall'); g.sfx('lift_start');
       }
       if (p.z < -45.5 && p.y > Y + UP - 1 && !g.player.dead) this.startBoss();

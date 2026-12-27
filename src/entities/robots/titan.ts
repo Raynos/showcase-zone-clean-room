@@ -38,6 +38,7 @@ export function makeTitan(look: RobotLook): RobotRig {
   ];
   const stroke = 1.25;
   let first = true, left = 0, right = 0, slip = 0;
+  let casingLeft = 0, casingRight = 0;
   function support(swing: number, strike: number, rest: number) {
     for (const { ram,side,upper,fore } of arms) {
       shoulder.set(side*4.15,3.3,0).applyQuaternion(b.chest.quaternion).add(b.chest.position);
@@ -105,7 +106,8 @@ export function makeTitan(look: RobotLook): RobotRig {
 
     const ph = p.phase ?? 1, a = p.action, t = p.t, tm = p.time;
     const death = a === 'death', wind = a === 'windup';
-    const ram = ph === 1 && (p.cue === 'slam' || p.plantedFist);
+    const jacks = p.jacks ?? 0;
+    const ram = ph === 1 && !jacks && (p.cue === 'slam' || p.plantedFist);
     const driving = ram && (a === 'attack' || p.plantedFist);
     const load = wind ? ss(0,.55,t) : 0;
     const rain = p.cue === 'rain' && (wind || a === 'recover');
@@ -113,14 +115,17 @@ export function makeTitan(look: RobotLook): RobotRig {
     const br = Math.sin(tm*(.86+.19*ph));
     const hit = rig.impact;
 
-    // The jack rises 3 m at 9 m/s. Hold the shoe against the beam until
-    // the transfer, including on a phase change in the middle of a blow.
-    left = ph < 2 && !death ? 0 : first ? 1 : Math.min(1,left+dt/1.54);
-    right = ph < 3 && !death ? 0 : first ? 1 : Math.min(1,right+dt/1.82);
+    // The jack needs a third of a second to reach the beam. Let the
+    // arm go slack as it seats, even when the casing has plenty of HP.
+    // The casing and furnace still follow the two damage thresholds.
+    left = ph < 2 && jacks < 1 && !death ? 0 : first ? 1 : Math.min(1,left+dt/1.54);
+    right = ph < 3 && jacks < 2 && !death ? 0 : first ? 1 : Math.min(1,right+dt/1.82);
+    casingLeft = ph < 2 && !death ? 0 : first ? 1 : Math.min(1,casingLeft+dt/1.54);
+    casingRight = ph < 3 && !death ? 0 : first ? 1 : Math.min(1,casingRight+dt/1.82);
     first = false;
     const swing = driving ? 1 : ram && wind ? .24*load+.76*ss(.43,.94,t) : 0;
     // Take up the slack slowly on recovery. Don't re-raise a freed arm.
-    slip = ph >= 2 || death ? slip : Math.max(swing,slip-dt*.95);
+    slip = left > 0 ? slip : Math.max(swing,slip-dt*.95);
     const released = ss(.22,.91,left);
     const swingL = mix(slip,1,released);
     const drive = driving ? 1 : ram && wind ? ss(.65,.99,t) : 0;
@@ -155,8 +160,8 @@ export function makeTitan(look: RobotLook): RobotRig {
 
     support(swingL,strike,rest);
     b.plantGlass.scale.setScalar(ph === 1 && p.plantedFist ? 1 : .0001);
-    casing(b.shellA,left,1); casing(b.shellB,right,-1);
-    const furnace = ss(.31,.81,right), cold = death ? ss(.43,.85,t) : 0;
+    casing(b.shellA,casingLeft,1); casing(b.shellB,casingRight,-1);
+    const furnace = ss(.31,.81,casingRight), cold = death ? ss(.43,.85,t) : 0;
     for (const part of [b.seams,b.furnace]) {
       part.position.copy(b.chest.position); part.quaternion.copy(b.chest.quaternion);
       const hot = part === b.seams ? released : furnace*(1+.035*br+.11*load);

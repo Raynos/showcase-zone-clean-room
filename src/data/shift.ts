@@ -1,4 +1,5 @@
 import { CAST_MARK, DRIVE_MARK, SPAN } from './rescue';
+import { GAUNTLET } from '../world/layout';
 
 /** Main-road work sites. X and Z are the feet of the furniture. The blueprints
  * face +Z. Walkers target the clear apron in front, never a collider centre. */
@@ -8,6 +9,8 @@ export type Station = {
   x: number;
   z: number;
   yaw: number;
+  /** The built deck's height, for a station on a raised floor. */
+  floor?: number;
   action: string;
   result: string;
 } & ({ apron: number; mark?: never } | { mark: { x: number; z: number; radius: number }; apron?: never });
@@ -15,6 +18,12 @@ export type Station = {
 /** Contact time for machinery that has to travel before its report is true. */
 export const CONTACT_TIME: Partial<Record<string, number>> = {
   shift_props: .96, shift_splice: .52, shift_relay: .52,
+};
+
+/** Inside Court I, along the south wall beside the entrance. Hob stands on the same paving. */
+export const CREW_ROLL = {
+  x: GAUNTLET.courts[0].x + 5.8, z: GAUNTLET.z + GAUNTLET.size / 2 - 1.55,
+  floor: GAUNTLET.y + .37, yaw: Math.PI, apron: 1.55,
 };
 
 export const STATIONS: readonly Station[] = [
@@ -36,8 +45,8 @@ export const STATIONS: readonly Station[] = [
     action: 'Splice the copper line', result: 'A pulse runs down the wire to the relay.' },
   { flag: 'shift_relay', quest: 'q_arc', x: 61, z: -137, yaw: Math.PI, apron: 1.6,
     action: 'Close the relay', result: 'Brask, over the wire — “The crew made it out.”' },
-  { flag: 'shift_crew', quest: 'q_gauntlet', x: 94, z: -186, yaw: -Math.PI / 2, apron: 1.45,
-    action: 'Stamp the crew roll', result: 'Hob signs with a thumbprint. The crew can take the hall.' },
+  { flag: 'shift_crew', quest: 'q_gauntlet', ...CREW_ROLL,
+    action: 'Stamp the crew roll', result: 'Hob’s thumbprint seals the crew roll.' },
   { flag: 'shift_tag', quest: 'q_foreman', x: 70, z: -125, yaw: Math.PI / 2, apron: 1.4,
     action: 'Take the last tag', result: 'The last brass tag says BRASK.' },
 ];

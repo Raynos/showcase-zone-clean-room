@@ -31,10 +31,10 @@ export class Relief {
   }
 
   instruction(phase: number) {
-    if (phase === 1) return this.left ? 'Left jack locked · Break the grip' : 'Strike the planted fist';
-    if (phase === 2) return this.right ? 'Right jack locked · Shed the casing' : 'Strike or use the lit pylon';
+    if (phase === 1) return this.left ? 'Hit the Titan’s legs' : 'Dodge, then strike the fist';
+    if (phase === 2) return this.right ? 'Strike the casing' : 'Strike or use the lit pylon';
     if (!this.recalled) return 'Ring the crew bell by the entrance';
     if (!this.crewClear) return 'Crew crossing · Get to the vent';
-    return this.vented ? 'Props locked · Cool the core' : 'Open the vent at the Titan’s feet';
+    return this.vented ? 'Attack the core from the front' : 'Open the vent at the Titan’s feet';
   }
 }

@@ -468,7 +468,7 @@ export class Grind {
       case 'camp': return `Whole crew, ${CAMP_CLEAR.min}+ per camp, under ${CAMP_CLEAR.window}s each. Mixed crews count.`;
       case 'rare': return b.route === 'district' ? `Look for the Rare tag or the map star for ${rare.name}.` : `${rare.name} anywhere in ${band.name} also counts.`;
       case 'streak': return 'Reach On a Roll or higher. The kill that gets you there counts.';
-      case 'elite': return local.rematch + ' Stand-ins count.';
+      case 'elite': return local.rematch + ' Stand-ins wait for your first hit.';
     }
   }
   private fitsBounty(b: Bounty, what: 'kill' | 'break', m: Mob, cleared: boolean) {

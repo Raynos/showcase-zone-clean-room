@@ -85,7 +85,14 @@ export class Engagement {
     // into a lock-on. Stopping, striking or choosing a target invites
     // the framing back. Named threats keep their explicit cues.
     if (!pack || !inFight || this.fightT > 0) this.travelT = 0;
-    else this.travelT = held ? .45 : Math.max(0,this.travelT-dt);
+    else {
+      // Stopping to inspect a seal or fetch a parcel is still a
+      // through-run. Only extend an existing approach, so a pickup
+      // appearing mid-fight never takes the view off the opponent.
+      const id = this.travelT > 0 ? g.interact?.current?.id : undefined;
+      const atTask = id?.startsWith('shift_') || id?.startsWith('fq_') || id === 'cratefall_open';
+      this.travelT = held || atTask ? .45 : Math.max(0,this.travelT-dt);
+    }
     this.travelling = this.travelT > 0;
     // judged by where the stick points, so a knockback or a roll is not a retreat
     let along = 0;

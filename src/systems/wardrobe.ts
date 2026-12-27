@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game';
 import { CLOCK, CLOCK_FLAG, WORN, KEEPSAKES, clockLevel, clockPowered, restoreKeepsakes, wearing } from '../data/economy';
+import { clockFlight } from '../world/clock-flight';
 import { clockHands } from '../world/clock-hands';
 import { Wardrobe } from '../entities/humanoid/wardrobe';
 import { Geo } from '../gfx/geo';
@@ -71,7 +72,8 @@ function installClock(game: Game) {
   const mat = new WorldMaterial();
   const running = () => clockPowered(st);
   const hands = clockHands(mat);
-  game.scene.add(hands.mesh);
+  const flight = clockFlight(mat);
+  game.scene.add(hands.mesh, flight.mesh);
   hands.setTime(game.env.hour, running());
   const panel = new THREE.Mesh(clockCase(clockLevel(st),running()),mat);
   panel.name = 'Brasswick strike';
@@ -95,6 +97,8 @@ function installClock(game: Game) {
   game.addSystem({update(dt) {
     hands.mesh.visible = !game.interior && hands.mesh.position.distanceToSquared(game.camera.position) < 200 * 200;
     if (hands.mesh.visible) hands.setTime(game.env.hour, running());
+    flight.mesh.visible = !game.interior && flight.mesh.position.distanceToSquared(game.camera.position) < 65*65;
+    if (flight.mesh.visible && !st.d.settings.reduceMotion) flight.update(dt,running());
     panel.visible = !game.interior && panel.position.distanceToSquared(game.player.pos) < 45*45;
     if (panel.visible && running() && !st.d.settings.reduceMotion) vanes.rotation.z -= dt*1.7;
   }});

@@ -9,6 +9,50 @@ before(async () => {
 });
 after(close);
 
+test('a conversation keeps the player on the customer side and returns the original bearing', () => {
+  const g = world.game, npcs = g.npcs as any, panel = g.panels;
+  const bearing = 1.16, pitch = .27, from = g.player.pos.clone();
+  const changed: string[] = [];
+  g.panels = { open() {} } as typeof panel;
+  try {
+    for (const id of ['weapons', 'tinker', 'quest1', 'quest2', 'quest3', 'vend_b1']) {
+      const n = npcs.find(id);
+      assert.ok(n, id);
+      if (!n.rig) npcs.build(n);
+      for (const x of [-1.25, 0, 1.25]) {
+        const z = id === 'tinker' ? -2 : 2;
+        // Spawn placement may move the capsule clear of a shelf or stair.
+        g.player.teleport(n.x + x, n.y, n.z + z, .7);
+        from.copy(g.player.pos);
+        g.cameraRig.snap(bearing, pitch);
+        npcs.startTalk(n);
+        assert.equal(npcs.speaker, n);
+        assert.ok(g.cameraRig.cine);
+        assert.equal(g.cameraRig.cine.speakerOnly, true);
+        npcs.endTalk();
+        if (from.distanceTo(g.player.pos) > .001 || Math.abs(g.cameraRig.yaw - bearing) > .001 ||
+            Math.abs(g.cameraRig.pitch - pitch) > .001) changed.push(id + ' at ' + x + ' moved ' + from.distanceTo(g.player.pos).toFixed(2));
+      }
+    }
+    assert.deepEqual(changed, []);
+  } finally { g.panels = panel; }
+});
+
+test('the lens stays on the counter side of every stock shelf, even from the rear aisle', () => {
+  const g = world.game, npcs = g.npcs as any;
+  for (let i = 1; i <= 6; i++) {
+    const n = npcs.find('vend_b' + i);
+    for (const offset of [-3.1,-2.5,-1.79,-.9,0,.5,1.4,1.8,2.5,3.1]) {
+      const a=n.baseYaw+offset;
+      g.player.pos.set(n.x+2.15*Math.sin(a),n.y,n.z+2.15*Math.cos(a));
+      npcs.frameSpeaker({ ...n, rig:null });
+      const lens=g.cameraRig.cine!.pos(0);
+      const forward=(lens.x-n.x)*Math.sin(n.baseYaw)+(lens.z-n.z)*Math.cos(n.baseYaw);
+      assert.ok(forward > .45, n.name + ' at ' + offset + ': ' + forward);
+    }
+  }
+});
+
 test('the dialogue lens clears scenery around the face at open approach angles', () => {
   const g = world.game, npcs = g.npcs as any;
   const { RAY_WORLD } = world.mod.physics;
@@ -21,7 +65,7 @@ test('the dialogue lens clears scenery around the face at open approach angles',
     for (let degrees = -180; degrees < 180; degrees += 15) {
       const yaw = degrees * Math.PI / 180;
       dir.set(Math.sin(yaw), 0, Math.cos(yaw));
-      // Use the same unobstructed three-metre mark as startTalk.
+      // Sample an unobstructed approach from three metres away.
       if (g.physics.raycast(origin, dir, 3.4, RAY_WORLD)) continue;
       g.player.pos.copy(origin).addScaledVector(dir, 3);
       npcs.frameSpeaker({ ...n, rig: null });

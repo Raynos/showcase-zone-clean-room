@@ -16,6 +16,7 @@ import { BAND_TINT, MAP_FONT, ZoneMap, iconPath, type MapPoi } from '../map';
 import type { TravelDest } from '../../systems/travel';
 import { calm, esc, type PanelSpec, type View } from './common';
 import { atlasPlate } from './atlasPlate';
+import { deliveryKey, dropHint, dropName, dropPoint, dropTime, isDropPoint, liveDrop } from '../atlasDrop';
 
 const TAU = Math.PI * 2;
 const DISPLAY = 'Georgia, "Times New Roman", serif';
@@ -62,6 +63,9 @@ export const mapPanel: PanelSpec = {
     let stops = false, activeArea = '', opening = !g.interior && !arg?.travel;
     let survey = opening, pendingRoute = false, routeView = false;
     let previousTrail: typeof nav.trail = null;
+    let requestedDrop = arg?.drop ? liveDrop(g) : null;
+    let ticket: HTMLButtonElement | null = null, ticketSig = '';
+    let followingDrop = false;
     const scheduleRoute = () => { previousTrail=nav.trail; pendingRoute=true; };
     const accessible = (root: Element) => {
       for (const el of root.querySelectorAll<HTMLElement>('[data-a]:not(button):not(svg *)')) {
@@ -127,7 +131,14 @@ export const mapPanel: PanelSpec = {
         { id: 'zone', label: 'Zone', ic: 'map' },
         { id: 'world', label: 'World', ic: 'globe' },
       ], view);
+      ticket = null; ticketSig = '';
       if (view !== 'zone') return;
+      if (!g.interior) {
+        ticket = document.createElement('button');
+        ticket.className = 'atlas-drop'; ticket.dataset.a = 'drop'; ticket.hidden = true;
+        ticket.innerHTML = icon('chest',20) + '<span><b></b><small></small></span><time></time>';
+        rail.appendChild(ticket);
+      }
       const dir = document.createElement('nav');
       dir.className = 'atlas-index'; dir.ariaLabel = 'Atlas index';
       rail.appendChild(dir);
@@ -222,7 +233,7 @@ export const mapPanel: PanelSpec = {
         const index = rail.querySelector<HTMLElement>('.atlas-index')!;
         const route = sheet.querySelector<HTMLElement>('.atlas-route')!;
         if (index.offsetWidth) {
-          if (route.parentElement!==rail) rail.insertBefore(route,index);
+          if (route.parentElement!==rail) rail.insertBefore(route,ticket ?? index);
           host.body.querySelector('.atlas-jumps')?.remove();
         } else if (route.parentElement!==host.body) host.body.insertBefore(route,cv.nextSibling);
         if (!index.firstElementChild || index.offsetWidth && !stops && !index.dataset.printed) directory(index);
@@ -232,8 +243,15 @@ export const mapPanel: PanelSpec = {
           cx = town ? w<460 ? -50 : -32 : p.x; cz = town ? 0 : p.z;
           zoom = Math.max(minZoom, Math.min(3, w<460 ? Math.min(w/147,(h-86)/135) : Math.max(w/310,1.48), (h-48)/141));
           if (w>460 && h<420) zoom=Math.min(zoom,h/223);
+          // On a short landscape screen the route and travel controls
+          // share the lower left. Put a nearby delivery in the open ink.
+          const drop = liveDrop(g);
+          if (!town && h<305 && w>h && drop && drop.z>p.z && drop.x<p.x && Math.hypot(p.x-drop.x,p.z-drop.z)<90) {
+            cx -= 50/zoom; cz += 30/zoom;
+          }
           if (nav.trail && (Math.abs(nav.trail.goal.x-cx)*zoom>w*.4 || Math.abs(nav.trail.goal.z-cz)*zoom>h*.38)) pendingRoute = true;
-        } else if (routeView) focusRoute();
+        } else if (isDropPoint(selected)) { frameDrop(); return; }
+        else if (routeView) focusRoute();
         else if (first) selectArea('all');
       }
       limit();
@@ -363,8 +381,13 @@ export const mapPanel: PanelSpec = {
         spots.push(sp);
       };
       const overview = illustrated() || routeView;
-      const sites = [...zm.pois()].filter(poi => !isPost(poi));
-      if (!g.interior && nav.pin && !sites.some(poi => poi.id === 'quest_target')) sites.push({ ...nav.pin, id: 'quest_target', icon: 'star', big: true, color: '#ffcf3a' });
+      // The live event owns the final landing coordinates. Its chest
+      // remains distinct from the quest star at every survey scale.
+      const drop = liveDrop(g), tracked = nav.trail?.goal;
+      const detour = isDropPoint(nav.pin) || !!drop && tracked?.label === 'Supply drop' &&
+        Math.hypot(tracked.x-drop.x,tracked.z-drop.z) < .5;
+      const sites = [...zm.pois()].filter(poi => !isPost(poi) && poi.id !== 'cratefall' && !(detour && poi.id === 'quest_target'));
+      if (!g.interior && nav.pin && !detour && !sites.some(poi => poi.id === 'quest_target')) sites.push({ ...nav.pin, id: 'quest_target', icon: 'star', big: true, color: '#ffcf3a' });
       // A guide star at a named stop inherits its details and takes its place in the chooser.
       const goal = sites.find(poi => poi.id === 'quest_target');
       const stop = goal && sites.find(poi => poi !== goal && poi.label === goal.label && Math.hypot(poi.x-goal.x, poi.z-goal.z) < .5);
@@ -387,6 +410,23 @@ export const mapPanel: PanelSpec = {
         }
         add(sp);
       }
+      if (drop) {
+        const sp = poiSpot({ id:'cratefall', x:drop.x, z:drop.z, icon:'chest', label:dropName(drop), color:'#ffcd84' }, 2);
+        sp.r = 14;
+        const x = sp.x, y = sp.y;
+        // When the player, a star and a crate share a map pixel, separate
+        // the symbols with a leader. Taps still use the actual delivery.
+        if (x >= 0 && y >= 0 && x <= w && y <= h) {
+          for (const [dx,dy] of [[0,0],[38,0],[-38,0],[0,38],[0,-38],[32,32],[-32,32],[32,-32],[-32,-32]]) {
+            const u=x+dx, v=y+dy;
+            if (u<18 || u>w-18 || v<18 || v>h-18 || hits(u,v,31,31,fixed)) continue;
+            if (Math.hypot(u-sx(p.x),v-sz(p.z))<35 || spots.some(other=>Math.hypot(u-other.x,v-other.y)<34)) continue;
+            sp.x=u; sp.y=v;
+            if (dx || dy) sp.goal={x:drop.x,z:drop.z};
+            spots.push(sp); break;
+          }
+        }
+      }
       for (const d of dests()) if (!overview || d.unlocked) add({ x: sx(d.x), y: sz(d.z), r: overview ? 8 : d.unlocked ? 12 : 10, col: d.unlocked ? d.css : '#8a929c', icon: 'bolt', label: d.unlocked ? d.name : '', kind: d.unlocked ? 'post' : 'dark', id: d.id, n: 1, lvl: 1, moving: false, beat: d.band * 0.17 });
       for (const poi of all) if (poi.id !== 'quest_target' && !poi.minor && poi.big) add(poiSpot(poi, 2));
       for (const poi of all) if (!poi.minor && !poi.big) add(poiSpot(poi, 1));
@@ -406,7 +446,11 @@ export const mapPanel: PanelSpec = {
         ctx.beginPath(); ctx.arc(x, y, r + 1 + beat * 12, 0, TAU); ctx.globalAlpha = (1 - beat) * 0.8; ctx.lineWidth = 2; ctx.strokeStyle = sp.col; ctx.stroke(); ctx.globalAlpha = 1;
       }
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
-      ctx.fillStyle = 'rgba(20,23,28,0.92)'; ctx.fill();
+      if (sp.id==='cratefall') {
+        ctx.strokeStyle='#542d1c'; ctx.lineWidth=5; ctx.stroke();
+        ctx.fillStyle='#873d20';
+      } else ctx.fillStyle='rgba(20,23,28,0.92)';
+      ctx.fill();
       if (sp.kind === 'dark') {
         ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = sp.col; ctx.stroke(); ctx.setLineDash([]);
         ctx.font = `800 13px ${MAP_FONT}`; (ctx as any).letterSpacing = '0px'; ctx.fillStyle = '#aab1ba'; ctx.fillText('?', x, y + 0.5);
@@ -438,6 +482,34 @@ export const mapPanel: PanelSpec = {
     const around = (sp: Spot, size: number) => (tw: number): Array<[number, number]> => {
       const out = sp.r + (sp.n > 1 ? 5 : 0);
       return [[sp.x, sp.y + sp.r + size * 0.6 + 4], [sp.x, sp.y - out - size * 0.6 - 3], [sp.x + out + tw / 2 + 3, sp.y], [sp.x - sp.r - tw / 2 - 3, sp.y]];
+    };
+    const nameGoal = (sp: Spot, focused: boolean) => {
+      const {x, y, r} = sp;
+      // A short walk can displace the star even on a small local survey.
+      // Never leave its name behind when the star pans under the controls.
+      if (illustrated() && zoom <= 1.7 && !(survey && sp.goal && !nav.pin)) return;
+      if (x < r+2 || x > w-r-2 || y < r+2 || y > h-r-2 || hits(x,y,2*r+4,2*r+4,fixed)) return;
+      const name = nav.pin ? sp.label : sp.siteId?.startsWith('npc_')
+        ? sp.label.replace(/^(Yardmaster|Chief Engineer|Warden-Captain|Stable Hand|Armourer) /, '')
+        : sp.label.split(' · ')[0];
+      // Reserve the pulse, selection and keyboard sight for this caption only.
+      const guards = [sx(p.x), sz(p.z), 66, 66];
+      if (selected) guards.push(sx(selected.x), sz(selected.z), 40, 40);
+      if (focused) guards.push(w/2, h/2, 36, 36);
+      if (sp.goal) guards.push(x, (y + sz(sp.goal.z))/2, 12, 40);
+      const compact = !nav.pin && survey && sp.goal && zoom < 1.5;
+      const size = compact ? 13 : 14;
+      place(name, tw => {
+        const options = around(sp.moving && !calm() ? { ...sp, r: r+13 } : sp, size)(tw);
+        if (!nav.pin) {
+          // Tuck the name between silhouettes or just above their roofs.
+          const top = options[1][1];
+          options.push([x-tw/2-2, top], [x+tw/2+2, top]);
+          if (compact && !sp.moving) options.push([x+r+tw/2+3, y-r-6], [x-r-tw/2-3, y-r-6]);
+          for (let dy = 3; dy <= 18; dy += 3) options.push([x, top-dy]);
+        }
+        return options.filter(([a,b]) => !hits(a,b,tw,18,guards));
+      }, size, '#ffdc76', 800, .025);
     };
     const draw = () => {
       if (!w) return;
@@ -501,7 +573,7 @@ export const mapPanel: PanelSpec = {
       const artZoom = survey ? Math.min(1.8,zoom) : zoom;
       const pictures = relief(ctx,sx,sz,artZoom);
       surveyShift(g,ctx,sx,sz,zoom);
-      if (!g.interior) drawTrail(g, ctx, sx, sz);
+      if (!g.interior && (!isDropPoint(selected) || isDropPoint(nav.pin))) drawTrail(g, ctx, sx, sz);
       if (selected) {
         ctx.save(); ctx.strokeStyle = '#ffe4ae'; ctx.lineWidth = 2; ctx.beginPath();
         ctx.arc(sx(selected.x), sz(selected.z), 18, 0, TAU); ctx.stroke(); ctx.restore();
@@ -587,11 +659,11 @@ export const mapPanel: PanelSpec = {
       for (const v of pictures) taken.push(v);
       // names in order of weight: the objective and the lit posts, the great places, the rest
       const nameOf = (sp: Spot) => (sp.n > 1 && sp.lvl < 2 && sp.kind !== 'post' ? '' : sp.label);
-      if (!illustrated() || zoom>1.7) for (const sp of spots) if (sp.id === 'quest_target' && sp.label) {
-        place(sp.label, around(sp, 14), 14, '#ffdc76', 800, .025);
-      }
+      const focused = cv.matches(':focus-visible');
+      if (you) for (const sp of spots) if (sp.id === 'quest_target' && sp.label) nameGoal(sp, focused);
+      if (!isDropPoint(selected)) for (const sp of spots) if (sp.id==='cratefall') place(sp.label,around(sp,13),13,'#ffd292',800,.025);
       if (zoom > 1.5 && !survey && !routeView) for (const sp of spots) if (sp.kind === 'post') place(sp.id==='town'?'TOWN MAST':sp.label.toUpperCase(), around(sp, 11.5), 11.5, sp.col, 800, 0.06);
-      if (zoom > 1.05 && !illustrated()) for (const sp of spots) if (sp.kind === 'poi' && sp.lvl === 2 && sp.id !== 'quest_target' && sp.label && (zoom>2 || sp.icon!=='lock')) place(nameOf(sp), around(sp, 13), 13, sp.col, 750, .025);
+      if (zoom > 1.05 && !illustrated()) for (const sp of spots) if (sp.kind === 'poi' && sp.lvl === 2 && sp.id !== 'quest_target' && sp.id !== 'cratefall' && sp.label && (zoom>2 || sp.icon!=='lock')) place(nameOf(sp), around(sp, 13), 13, sp.col, 750, .025);
       if (zoom > 1.5 && !illustrated()) for (const sp of spots) if (sp.kind === 'poi' && sp.lvl === 1 && nameOf(sp) && (zoom>2 || sp.icon!=='lock')) place(nameOf(sp), around(sp, 13), 13, sp.col, 750, .025);
       const ps = clamp(9 + zoom * 2.1, 11, 15);
       const named = new Set<string>();
@@ -648,7 +720,7 @@ export const mapPanel: PanelSpec = {
         ZoneMap.arrow(ctx, you.x, you.y, g.player.yaw, 11);
       }
       for (const tg of heads) ink(tg);
-      if (cv.matches(':focus-visible')) {
+      if (focused) {
         ctx.save(); ctx.translate(w/2,h/2);
         for (const weight of [4,2]) {
           ctx.beginPath(); ctx.lineWidth=weight; ctx.strokeStyle=weight===4?'#271b17':'#ffdc71';
@@ -730,6 +802,69 @@ export const mapPanel: PanelSpec = {
       c.beginPath(); c.arc(60,60,8,0,TAU); c.fill(); c.stroke();
       accessible(wrap); host.body.appendChild(wrap);
     };
+    const frameDrop = () => {
+      if (!isDropPoint(selected) || !w) return;
+      // Reserve space for the open detail ticket and keep both the
+      // delivery and the player in view, even at the edge of the paper.
+      const wide = cv.classList.contains('wide-zone');
+      const tall = cv.classList.contains('tall-zone'), short = h < 305 && w > h;
+      const left = short ? Math.min(w-136,252) : wide ? 94 : 41;
+      const right = wide || short ? 82 : 41;
+      const top = tall ? 131 : wide || short ? 48 : 87;
+      const bottom = (host.body.querySelector<HTMLElement>('.atlas-card')?.offsetHeight ?? 72) + 43;
+      const dx = Math.abs(p.x-selected.x), dz = Math.abs(p.z-selected.z);
+      zoom = clamp(Math.min(4.75,(w-left-right)/Math.max(1,dx),(h-top-bottom)/Math.max(1,dz)),minZoom,7);
+      cx=(p.x+selected.x)/2+(right-left)/(2*zoom);
+      cz=(p.z+selected.z)/2+(bottom-top)/(2*zoom);
+      limit();
+      // The zoom controls move above the illustration on portrait phones.
+      // Keep both symbols below them, giving the chest priority at full extent.
+      const shift = (you:number, chest:number, from:number, to:number) => {
+        const edge = you < chest ? from : to;
+        const move = you < chest ? Math.min(0,you-edge) : Math.max(0,you-edge);
+        return (chest-clamp(chest-move,from,to))/zoom;
+      };
+      cx += shift(sx(p.x),sx(selected.x),left,w-right);
+      cz += shift(sz(p.z),sz(selected.z),top,h-bottom);
+    };
+    const updateDrop = () => {
+      if (!ticket) return;
+      const e = liveDrop(g);
+      if (isDropPoint(selected) && selected.delivery !== deliveryKey(e)) card(null);
+      // Restore framing only if the player stayed in the route view.
+      const following = isDropPoint(nav.trail?.goal ?? null);
+      if (routeView && followingDrop && !following && nav.trail) focusRoute();
+      followingDrop = following;
+      if (!e) { if (!ticket.hidden) ticket.hidden = true; ticketSig = ''; return; }
+      const pinned = isDropPoint(nav.pin) && nav.pin.delivery === deliveryKey(e);
+      const inspecting = isDropPoint(selected);
+      const hint = dropHint(e), sig = [e.serial,e.phase,hint,pinned,inspecting].join('/');
+      if (sig === ticketSig) return;
+      ticketSig = sig;
+      ticket.hidden = false;
+      ticket.querySelector('b')!.textContent = dropName(e);
+      ticket.querySelector('small')!.textContent = e.band.name;
+      ticket.querySelector('time')!.textContent = dropTime(e);
+      ticket.setAttribute('aria-label','Show '+dropName(e)+' in '+e.band.name+'. '+hint);
+      ticket.setAttribute('aria-pressed', String(inspecting));
+      if (inspecting) {
+        const c=host.body.querySelector<HTMLElement>('.atlas-card')!;
+        c.classList.add('delivery');
+        c.querySelector('span')!.textContent=hint;
+        const action=c.querySelector<HTMLElement>('[data-a=pin]')!;
+        action.textContent=pinned?'Resume':'Route';
+        action.setAttribute('aria-label',pinned?'Resume previous route':'Route to '+dropName(e));
+      }
+    };
+    const showDrop = () => {
+      const e = liveDrop(g);
+      if (!e) return;
+      host.body.querySelector('.atlas-jumps')?.remove();
+      if (travel || legend) { travel=legend=false; render(); }
+      changeView(true); survey=true;
+      card(dropPoint(e,nav.pin));
+      ticketSig=''; updateDrop(); frameDrop(); draw();
+    };
     const updateRoute = () => {
       const t = nav.trail;
       const label = t?.goal.label || (t ? 'Objective' : '');
@@ -782,7 +917,8 @@ export const mapPanel: PanelSpec = {
       }
       g.sfx('ui_click');
       const choose = (s: Spot) => {
-        if (s.kind === 'post' || s.kind === 'dark') pick(s.id);
+        if (s.id === 'cratefall') showDrop();
+        else if (s.kind === 'post' || s.kind === 'dark') pick(s.id);
         else card({ ...(s.goal ?? target(s.x,s.y)), label: s.label }, s.siteId ?? s.id);
       };
       if (best.n > 1) {
@@ -882,14 +1018,18 @@ export const mapPanel: PanelSpec = {
       });
       cv.addEventListener('pointercancel', (e) => { tapAt = null; up(e); });
       cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-      fit(); updateRoute(); if (pendingRoute) focusRoute(); draw();
+      fit(); updateDrop(); updateRoute(); if (pendingRoute) focusRoute(); draw();
+      if (requestedDrop) {
+        const valid = requestedDrop === liveDrop(g); requestedDrop=null;
+        if (valid) showDrop();
+      }
     };
     // The common panel host delegates pointer releases. Handle keyboard
     // and assistive clicks here, scoped to the lifetime of this atlas.
     const activate = (el: HTMLElement) => {
       const a=el.dataset.a!, v=el.dataset.v ?? '';
       panel.act?.(a,v,el);
-      const next = a==='stop' ? '.atlas-card [data-a=pin]' : a==='index' && host.body.querySelector('.atlas-jumps') ? '.atlas-jumps header button' : '';
+      const next = (a==='stop' || a==='drop') ? '.atlas-card [data-a=pin]' : a==='index' && host.body.querySelector('.atlas-jumps') ? '.atlas-jumps header button' : '';
       const replacement = next ? sheet.querySelector<HTMLElement>(next) :
         [...sheet.querySelectorAll<HTMLElement>('.pn-body [data-a],.pn-tabs [data-a]')].find(item=>
           item.offsetWidth && item.dataset.a===a && (item.dataset.v ?? '')===v);
@@ -937,7 +1077,7 @@ export const mapPanel: PanelSpec = {
         if (dt > 0) t += dt;
         if (view === 'world') return;
         if (view === 'floor' && !g.interior) { view = 'zone'; render(); }
-        fit(); updateRoute(); if (pendingRoute) focusRoute();
+        fit(); updateDrop(); updateRoute(); if (pendingRoute) focusRoute();
         if (follow && !g.interior) { cx = p.x; cz = p.z; limit(); }
         draw();
         const floor = view === 'floor' ? floorInfo(g) : null;
@@ -957,6 +1097,7 @@ export const mapPanel: PanelSpec = {
         pts.clear(); host.body.style.removeProperty('--side-room');
       },
       act(a, v) {
+        if (a==='drop') { showDrop(); g.sfx('ui_click'); return; }
         if (a==='area' || a==='overview') { locate(a==='area' ? v : 'all'); return; }
         if (a==='focus') {
           if (legend || travel) { legend = travel = false; render(); }
@@ -997,10 +1138,18 @@ export const mapPanel: PanelSpec = {
           if (g.interior) { void host.notice('Return to the surface', 'Shipments leave from outdoor freight posts.'); return; }
           scheduleRoute(); traceShipment(g,line); view = 'zone'; follow = false; g.sfx('ui_click'); render(); return;
         }
-        if (a === 'pin' && selected) { scheduleRoute(); pin(g, selected); card(null); g.sfx('ui_click'); return; }
+        if (a === 'pin' && selected) {
+          let target: Destination | null = selected;
+          if (isDropPoint(selected)) {
+            const e = liveDrop(g);
+            if (!e || selected.delivery !== deliveryKey(e)) { card(null); return; }
+            target = isDropPoint(nav.pin) ? nav.pin.resume : dropPoint(e, nav.pin);
+          }
+          scheduleRoute(); pin(g,target); card(null); g.sfx('ui_click'); return;
+        }
         if (a === 'unpin') {
           const reset = routeView;
-          pin(g,null); pendingRoute=routeView=false;
+          pin(g,isDropPoint(nav.pin) ? nav.pin.resume : null); pendingRoute=routeView=false;
           if (reset) locate('all'); else g.sfx('ui_click');
           return;
         }

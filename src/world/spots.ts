@@ -15,6 +15,19 @@ export interface DesignedSpot { id: string; x: number; z: number; yaw: number; /
 /** the town respawn (systems/combat.ts, world/east.ts, world/outposts.ts use the same spot) */
 export const TOWN_RESPAWN = { x: -30, z: 6, yaw: -Math.PI / 2 };
 
+/** The entrance sign and the transfer lift must agree, including on an old save. */
+export function vaultPass(s: {flag(k: string): number}): 0 | 1 | 2 | 3 | 4 {
+  const n = s.flag('vault_pass');
+  if (s.flag('vault_clear')) return n === 4 && !s.flag('vault_chest') ? 4 : 0;
+  return n === 1 || n === 2 || n === 3 || n === 4 ? n : 0;
+}
+
+/** Just inside the inner ring, facing the centre. Clear of Court I's solid switch. */
+export function courtCheckpoint(index: number) {
+  const c = GAUNTLET.courts[index];
+  return { x: c.x, z: c.z + 2.1, yaw: Math.PI, y: GAUNTLET.y + 0.4 };
+}
+
 // Approach each fight on its own road, on the near side of the lock.
 // The machine needs >16 m of room for a fresh spawn on the next scan.
 const APPROACHES: Record<string, [number, number]> = {
@@ -52,7 +65,6 @@ export function designedSpots(): DesignedSpot[] {
     if (mark) out.push({ id: 'retry:' + elite.id, ...mark });
   }
   for (const o of OUTPOSTS) out.push({ id: 'post:' + o.id, ...arrival(o.id) });
-  const A = GAUNTLET.courts[0];
-  out.push({ id: 'gauntlet-checkpoint', x: A.x, z: A.z + GAUNTLET.size / 2 + 6, yaw: Math.PI, y: GAUNTLET.y + 0.4 });
+  GAUNTLET.courts.forEach((_, i) => out.push({ id: 'gauntlet-checkpoint' + (i ? '-' + (i + 1) : ''), ...courtCheckpoint(i) }));
   return out;
 }

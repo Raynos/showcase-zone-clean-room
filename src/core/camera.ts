@@ -82,6 +82,8 @@ export interface CineShot {
   fov?: number;
   /** Distance in metres to the speaker. Omit for a deep field of focus. */
   focus?: number;
+  /** Omit the playable rig during a conversation close-up. */
+  speakerOnly?: boolean;
   /** false: no cinematic bars (trailer mode, systems/trailer.ts) */
   letterbox?: boolean;
 }
@@ -115,6 +117,8 @@ export class CameraRig {
   /** shoulder offset to the right, metres */
   shoulder = 0;
   autoFollow = true;
+  /** Ordinary foot travel stays steady by default. Rides can opt into the trailing lens. */
+  followRun = false;
   /** While unset, honour the old single follow preference on upgraded saves. */
   combatFollow?: boolean;
   get framesCombat() { return this.combatFollow ?? this.autoFollow; }
@@ -308,7 +312,14 @@ export class CameraRig {
   }
 
   /** `cut`: take the picture at once instead of blending from the current camera */
-  startCine(shot: CineShot, cut = false) { this.cine = shot; this.cineT = 0; if (cut) this.cineBlend = 1; }
+  private speakerOnly = false;
+  get framingSpeaker() { return this.speakerOnly && this.cineBlend > .57; }
+  startCine(shot: CineShot, cut = false) {
+    // Remember the shot through the exit blend, while the lens still
+    // passes through the player's head, weapons and back attachments.
+    this.speakerOnly = !!shot.speakerOnly;
+    this.cine = shot; this.cineT = 0; if (cut) this.cineBlend = 1;
+  }
   endCine() { this.cine = null; }
 
   /** forward vector on the ground plane for camera-relative movement */
@@ -919,7 +930,7 @@ export class CameraRig {
     this.campTurn = this.turnT>0;
     this.turnLeft = (this.held ? 1.22 : this.campTurn ? 1.94 : 2.6) * dt;
     const moving = !own && opts.moveHeading !== null && opts.speed > 1.5;
-    if (this.autoFollow && this.idleLook > 1.1 && moving && !aim && !this.cine) {
+    if (this.autoFollow && this.followRun && this.idleLook > 1.1 && moving && !aim && !this.cine) {
       // Let a held diagonal settle. Pure strafing and backing out of an
       // attack must never turn into a U-turn across the same hazard.
       const want = opts.moveHeading! + Math.PI;

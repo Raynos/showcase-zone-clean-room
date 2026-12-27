@@ -7,6 +7,42 @@ import { buildGame, close, load } from './built-world';
 
 after(close);
 
+test('First Day keeps 412 ahead of a sprint and credits either side of the gate under attack', async () => {
+  for (const z of [-5.8, 5.8]) {
+    const { game: g } = await buildGame();
+    const { LastShift } = await load('/src/systems/last-shift.ts');
+    const delivery = g.systems.find(s => s instanceof LastShift)!;
+    const dt = 1/30, p = g.player, st = g.state;
+    const step = () => delivery.update!(dt, dt);
+    assert.ok(g.quests.accept('q_welcome'));
+    let crossings = 0;
+    st.events.on('flag', e => { if (e.key === 'shift_trail') crossings++; });
+    p.pos.set(-35,0,1);
+    p.vel.x = p.sprintSpeed;
+    step();
+    const courier = g.scene.getObjectByName('relief-mite')!;
+    for (let i=1; p.pos.x < 15.9; i++) {
+      p.pos.x = -35 + p.sprintSpeed*i*dt;
+      if (p.pos.x > 10) g.mobs.inCombat = 2;
+      if (p.pos.x > 13) p.pos.z = z;
+      step();
+      assert.ok(courier.position.x - p.pos.x > 2, 'the sprinting hero can still see 412 ahead');
+      assert.equal(st.flag('shift_trail'), 0);
+    }
+    p.pos.x = 18;
+    p.controllable = false; step();
+    assert.equal(st.flag('shift_trail'), 0);
+    p.controllable = true; step();
+    assert.equal(st.flag('shift_trail'), 1, 'passing the guard counts during combat');
+    assert.equal(g.quests.status('q_welcome'),'active','still need to defeat a mite');
+    for (let i=0;i<115;i++) step();
+    assert.equal(courier.visible, false, '412 leaves the fighting lane');
+    assert.equal(crossings, 1);
+    st.events.emit('kill', { id:'mite', kind:'mite', variant:'normal', level:1, name:'Crate Mite' });
+    assert.equal(g.quests.status('q_welcome'),'ready');
+  }
+});
+
 test('Last Shift from the square through all work sites to the delayed card', async () => {
   const { game: g, mod } = await buildGame();
   const { MAIN_QUESTS, QUEST_BY_ID } = await load<typeof import('../src/data/quests')>('/src/data/quests.ts');
@@ -71,7 +107,7 @@ test('Last Shift from the square through all work sites to the delayed card', as
     const target = GUIDE_TARGETS.map((f: Function) => f('flag:' + station.flag)).find(Boolean);
     assert.equal(target?.x, x);
     assert.equal(target?.z, z);
-    const result = g.ground.check(x, g.terrain.h(x, z) + .08, z, { surface: true });
+    const result = g.ground.check(x, station.floor ?? g.terrain.h(x, z) + .08, z, { surface: true });
     if (result !== 'ok') clearances.push(station.flag + ' ' + result);
   }
   assert.deepEqual(clearances, []);
@@ -97,7 +133,7 @@ test('Last Shift from the square through all work sites to the delayed card', as
     assert.equal(it.enabled?.(), true, 'reachable next action ' + id);
     // Use the yellow key where it appears on screen, not a stand-in checkpoint.
     const { x, z } = id === 'shift_wedge' ? WEDGE_FACE : it.pos;
-    g.player.pos.set(x, g.terrain.h(x, z), z);
+    g.player.pos.set(x, STATIONS.find(s => s.flag === id)?.floor ?? g.terrain.h(x, z), z);
     shift.update?.(.03, .03);
     const lamp = id.startsWith('shift_') && !['shift_hob', 'shift_wedge', 'shift_stack'].includes(id);
     const glass = lamp ? (g.scene.getObjectByName(id)!.children[0] as import('three').Mesh).geometry.attributes.color : null;

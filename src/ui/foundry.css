@@ -71,6 +71,32 @@
 }
 .plate.npc .mark.y::before { background: linear-gradient(135deg,#fff9ce,#fcce6e 52%,#dd9238); }
 
+/* The person who will answer. Keep the tail inside the measured plate
+   and over its owner when the name slides around a notch or a neighbour. */
+.plate.npc.callout { padding: 3px 9px 11px; }
+.plate.npc.callout::before {
+  content: ""; position: absolute; inset: 0 0 7px; z-index: -1; border-radius: 5px;
+  background: linear-gradient(155deg,#284439f7,#10251ff7);
+  box-shadow: inset 0 0 0 1px #b0ead2, inset 0 0 0 3px #11281f, 0 1px 3px #0e1814b3;
+}
+.plate.npc.callout::after {
+  content: ""; position: absolute; bottom: 0; left: calc(50% + var(--pin,0px)); translate: -50% 0;
+  border: 7px solid transparent; border-top-color: #b0ead2; border-bottom: 0;
+  filter: drop-shadow(0 1px 1px #0b1914);
+}
+.plate.npc.callout .pn { color: #fff5d9; font: bold 13px/1.2 var(--font-display); letter-spacing: .005em; text-shadow: none; }
+.plate.npc.callout .pt { color: #bbefdb; text-shadow: none; }
+/* A quest already owns a pin. Only the face of the ticket changes. */
+.plate.npc.addressed .pn {
+  position: relative; isolation: isolate; background: #392a16; color: #261e10; text-shadow: none;
+  box-shadow: none;
+}
+.plate.npc.addressed .pn::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1; clip-path: inherit;
+  background: linear-gradient(150deg,#fff3c8,#e9bc70);
+}
+.plate.npc.addressed .plate-distance { color: #443115; border-color: #75532266; }
+
 /* Keep the prompt's hit box independent of its inset lip. */
 #ui .ibtn {
   padding: 0 14px 0 8px; gap: 9px; border-radius: 8px;
@@ -91,7 +117,22 @@
 #ui .ibtn.objective .ii { color: #302412; background: linear-gradient(135deg,#f8e5ac,#d0a869); box-shadow: inset 0 0 0 1px #fff1c4a6; }
 #ui .ibtn.on.down { background: #3d5b4d; box-shadow: inset 0 0 0 2px #d7e9ce; }
 #ui[data-form=desktop] .ibtn { padding-right: 10px; font-size: 16px; min-height: 46px; }
-#ui .ibtn small { min-width: 21px; padding: 3px 6px; border-radius: 4px; font: 800 13px/1 var(--font); color: #251f13; text-shadow: none; background: linear-gradient(#fff0c9,#d2b17d); box-shadow: 0 2px #886948; }
+#ui .ibtn small {
+  min-width: 21px; padding: 3px 6px; border-radius: 4px; font: 800 13px/1 system-ui,sans-serif;
+  color: #0c1512; text-shadow: none; background: linear-gradient(#fffdf3,#f4ebd3);
+  box-shadow: 0 0 0 1px #100f0b, 0 2px #95784e;
+}
+#ui .ibtn.talk { transition: none; }
+#ui .ibtn.talk:not(.objective) .ii { color: #12281f; background: #b0ead2; }
+/* On desktop keep Talk below the stride, above the status frame.
+   The occasional warning or cast sits above it. Phone seats stay fixed. */
+#ui[data-form=desktop] .ibtn.talk { translate: 0 70px; }
+/* In shorter windows use the vacant status row. The 230px bottom
+   offset plus 46px height leaves 92px above the edge at maximum drop. */
+#ui .hud[data-form=desktop][data-ctx=explore] .s-status:not(.fresh,.hurt) ~ .s-prompt .ibtn.talk {
+  translate: 0 clamp(70px, calc(276px - 21vh / var(--ku)), 138px);
+}
+.hud[data-form=desktop]:has(.ibtn.talk.on) :is(.cast,.capn) { translate: 0 -66px; }
 #ui:not([data-form=desktop]) .ibtn { font-size: 14px; padding-right: 11px; gap: 8px; }
 #ui:not([data-form=desktop]) .ibtn .il { text-wrap: balance; }
 @media (max-width: 385px) {

@@ -42,8 +42,21 @@ test('the Gatecrasher strip persists through selection, deselection and incident
 
 test('a charge teaches the Roll button only until the plate actually breaks', () => {
   const scene = {hud:{touchUi:true}, combat:{canAnswer:()=>false}} as unknown as Game;
-  const jack = Object.assign(mite(7), {state:'windup',atk:{type:'charge'},mech:{kind:'ram',tricks:[],trick:()=>null}});
+  const jack = Object.assign(mite(7), {state:'windup',forkArrival:.33,atk:{type:'charge'},mech:{kind:'ram',tricks:[],trick:()=>null}});
   assert.equal(readMech(scene,jack)?.action, 'dodge');
+  Object.assign(jack, {forkArrival:.82});
+  assert.equal(readMech(scene,jack)?.action, undefined);
+  Object.assign(jack, {forkArrival:null});
+  assert.equal(readMech(scene,jack)?.action, undefined);
+  Object.assign(scene.combat, {canAnswer:()=>true});
+  assert.equal(readMech(scene,jack)?.action, 'attack');
+  Object.assign(scene.combat, {stance:'shooter', shooter:{aim:{h:null}}});
+  assert.equal(readMech(scene,jack)?.action,'focus');
+  scene.combat.shooter.ads = true;
+  assert.equal(readMech(scene,jack)?.action, undefined);
+  Object.assign(scene.combat, {shooter:{aim:{h:jack}}});
+  assert.equal(readMech(scene,jack)?.action, 'fire');
+  assert.equal(readMech(scene,jack)?.answer, 'Fire to break the plate');
   Object.assign(jack, {broken:true});
   const answer = readMech(scene,jack);
   assert.equal(answer?.word,'Plate broken');

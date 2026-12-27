@@ -1,4 +1,5 @@
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic';
+export const REPAIR_KIT_PRICE = 12;
 export interface ItemDef { id: string; name: string; rarity: Rarity; kind: 'salvage' | 'consumable' | 'ammo' | 'quest' | 'trophy' | 'key'; desc: string; value: number; icon: string; stack: number }
 const I = (id: string, name: string, rarity: Rarity, kind: ItemDef['kind'], value: number, icon: string, desc: string, stack = 99): ItemDef => ({ id, name, rarity, kind, value, icon, desc, stack });
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries([

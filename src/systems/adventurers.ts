@@ -1,3 +1,4 @@
+import { cullBakedPose } from '../gfx/baked-cull';
 import { hasModel } from '../gfx/models';
 import * as THREE from 'three';
 import { RAY_WORLD } from '../core/physics';
@@ -543,6 +544,7 @@ export class Adventurers implements System {
     a.frames = { idle, walk, run, fight, sit };
     const proxy = new THREE.Mesh(idle, rig.materials[0]);
     proxy.castShadow = false; proxy.receiveShadow = true; proxy.visible = false; proxy.name = 'adv-' + a.def.id;
+    cullBakedPose(proxy);
     this.group.add(proxy);
     a.proxy = proxy;
   }

@@ -44,7 +44,7 @@ export function game(save = freshSave()) {
   assert.equal(st.xpBoost, 1);
   const g = {
     state: st, time: 0, player: { pos: { x: 0, y: 0, z: 0 } },
-    hud: { hud: document.createElement('div') }, fx: quiet, cameraRig: { shake: noop },
+    hud: { hud: document.createElement('div'), notices: quiet }, fx: quiet, cameraRig: { shake: noop },
     terrain: { h: () => 0 }, combat: { usePotion: noop, hurtPlayer: noop, stance: 'melee' },
     interact: { list: [], add: noop }, hooks: {}, pois: [], plateFns: [],
     addSystem: noop, haptic: noop, sfx: noop, npcName: id => id,
@@ -115,7 +115,11 @@ export function game(save = freshSave()) {
 // Use the actual wave scripts, collecting their spawns instead of creating rigs.
 export function waves(g, vault) {
   const pending = [], mocks = {
-    ...g, mobs: { after: (_t, _owner, fn) => fn(), spawn: (kind, opts) => pending.push({ kind, ...opts }) },
+    ...g, mobs: { after: (_t, _owner, fn) => fn(), spawn: (kind, opts) => {
+      const unit = { kind, ...opts };
+      pending.push(unit);
+      return unit;
+    } },
   };
   const room = Object.assign(Object.create((vault ? Vault : East).prototype), {
     game: mocks, stage: 'combat', waveMobs: [], gMobs: [], bell: quiet,
@@ -137,12 +141,12 @@ const { startFinds } = await source('world/dressing/finds');
 // Keep the arena's auto-banked film payout distinct from its optional box.
 export function victory(g, vault) {
   if (vault) {
-    const room = {
+    const room = Object.assign(Object.create(Vault.prototype), {
       game: { ...g, slowMo: noop, mobs: { clear: noop, after: noop,
         spawn: (_kind, opts) => ({ ...opts, takeHit: noop }) } },
       checkpoint: noop, setDoor: noop, exam: quiet, chest: {},
-    };
-    Vault.prototype.startBoss.call(room);
+    });
+    room.startBoss();
     assert.equal(room.warden.level, 12);
     room.warden.onDeath();
   } else {

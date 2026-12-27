@@ -41,6 +41,11 @@ export class ChunkCull {
   private readonly ranges: Uint32Array;
   private readonly counts = new Uint32Array(3);
   private dirty = 0;
+  // Optional refinement for packed solid world cells. The existing bins
+  // still decide both the primitive detail and triangle order.
+  private readonly faces?: Int8Array;
+  private readonly rays?: THREE.Vector3[];
+  private readonly packed = new Uint32Array(3);
   private readonly box = new THREE.Box3();
   private readonly center = new THREE.Vector3();
   private tiles: { x: number; z: number; start: number; end: number; cast: number }[] = [];
@@ -84,6 +89,7 @@ export class ChunkCull {
     const center = box.getCenter(this.center);
     const ids = new Map<number, number>(), tiles = new Map<number, number>();
     const bins = new Uint32Array(indices.length / 3);
+    const planes = origins && indices.length >= 6000 ? new Int8Array(bins.length * 4) : null;
     const bounds: number[] = [], sizes: number[] = [];
     for (let i = 0; i < indices.length; i += 3) {
       const a = indices[i] * 3, b = indices[i + 1] * 3, c = indices[i + 2] * 3;
@@ -113,6 +119,16 @@ export class ChunkCull {
       }
       bins[i / 3] = id; sizes[id]++;
       const j = id * STRIDE;
+      if (planes && length * scale > .002 * (Math.abs(ux) + Math.abs(uy) + Math.abs(uz) + Math.abs(vx) + Math.abs(vy) + Math.abs(vz))) {
+        // Signed distance relative to the original bin centre. Round the
+        // offset outwards. Leave slivers and overflows as zero (keep).
+        const d = Math.ceil(8 * (nx * (bounds[j+13]-ax) + ny * (center.y-ay) + nz * (bounds[j+14]-az)));
+        if (Math.abs(d) <= 127) {
+          const k = i / 3 * 4;
+          planes[k] = Math.round(120 * nx); planes[k+1] = Math.round(120 * ny);
+          planes[k+2] = Math.round(120 * nz); planes[k+3] = d;
+        }
+      }
       bounds[j] = Math.min(bounds[j], ax, bx, cx);
       bounds[j + 1] = Math.min(bounds[j + 1], ay, by, cy);
       bounds[j + 2] = Math.min(bounds[j + 2], az, bz, cz);
@@ -134,8 +150,14 @@ export class ChunkCull {
     const write = offsets.slice();
     this.order = bins.length > 65535 ? new Uint32Array(bins.length) : new Uint16Array(bins.length);
     this.source = indices.slice();
+    if (planes) {
+      this.faces = new Int8Array(planes.length);
+      this.rays = [new THREE.Vector3(Infinity), new THREE.Vector3(Infinity), new THREE.Vector3(Infinity)];
+    }
+    const input = planes && new Uint32Array(planes.buffer), output = this.faces && new Uint32Array(this.faces.buffer);
     for (let i = 0; i < bins.length; i++) {
       const dest = write[bins[i]]++;
+      if (input && output) output[dest] = input[i];
       this.order[dest] = i;
       this.source[3 * dest] = indices[3 * i];
       this.source[3 * dest + 1] = indices[3 * i + 1];
@@ -203,6 +225,11 @@ export class ChunkCull {
       }
     }
     this.counts[pass] = count * 3;
+    const ray = this.rays?.[pass];
+    if (ray && (changed || ray.distanceToSquared(direction) > (pass ? .0001 : .0625))) {
+      ray.copy(direction);
+      changed = true;
+    }
     if (changed) this.dirty |= 1 << pass;
     return changed;
   }
@@ -230,17 +257,41 @@ export class ChunkCull {
     return this.submit(pass);
   }
 
+  private refine(pass: number, offset: number) {
+    const {source, ranges, bounds, offsets} = this;
+    const ray = this.rays![pass], planes = this.faces!, dest = this.index.array;
+    const start = pass * (offsets.length - 1) * 2;
+    const y = ray.y - (pass ? 0 : this.center.y), d = pass ? 0 : 15;
+    let w = offset;
+    for (let j = 0, r = start, end = start + (offsets.length - 1)*2; r < end; j += STRIDE, r += 2) {
+      const lo = ranges[r], hi = ranges[r+1];
+      if (lo >= hi) continue;
+      const x = ray.x - (pass ? 0 : bounds[j+13]), z = ray.z - (pass ? 0 : bounds[j+14]);
+      // Normal components are within .5/120 of the originals. Also
+      // include a grazing band and travel since the previous upload
+      // (normal length <= sqrt(3), .25 m for colour or .01 for sun).
+      const limit = pass ? -8 : -66 - 3 * (Math.abs(x) + Math.abs(y) + Math.abs(z));
+      for (let i = lo*3, k = lo*4; i < hi*3; i += 3, k += 4) {
+        if (planes[k]*x + planes[k+1]*y + planes[k+2]*z + planes[k+3]*d < limit) continue;
+        dest[w++] = source[i]; dest[w++] = source[i+1]; dest[w++] = source[i+2];
+      }
+    }
+    return w;
+  }
+
   submit(pass: number) {
     const bit = 1 << pass;
-    if (!(this.dirty & bit)) return this.counts[pass];
+    if (!(this.dirty & bit)) return this.packed[pass];
     this.dirty &= ~bit;
-    const offset = this.start(pass), w = this.write(pass, this.index.array, offset);
+    const offset = this.start(pass);
+    const w = this.faces ? this.refine(pass, offset) : this.write(pass, this.index.array, offset);
+    this.packed[pass] = w - offset;
     if (w > offset) {
       this.index.clearUpdateRanges();
       this.index.addUpdateRange(offset, w - offset);
       this.index.needsUpdate = true;
     }
-    return this.counts[pass];
+    return this.packed[pass];
   }
 
   start(pass: number) { return pass === 0 ? 0 : this.source.length + (pass - 1) * (this.source.length - this.flat); }

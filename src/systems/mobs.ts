@@ -34,7 +34,8 @@ export interface MobOpts {
   /** fixed floor height (interiors); otherwise terrain */
   floor?: number; leash?: number; xpMul?: number;
 }
-interface Wave { x: number; y: number; z: number; r: number; max: number; speed: number; dmg: number; tele: Telegraph; hit: boolean; color: number; owner: Mob }
+interface Wave { x: number; y: number; z: number; r: number; max: number; speed: number; dmg: number; tele: Telegraph; hit: boolean; color: number; owner: Mob; note?: DamageNote }
+export interface DamageNote { cause: string; avoid: string }
 interface Pending { t: number; fn: () => void; owner: Mob | null }
 
 let NEXT_ID = 1;
@@ -100,7 +101,17 @@ export class Mob implements Hittable {
   private tele: Telegraph | null = null;
   private lockYaw = 0; private locked = false; private aimPt = new THREE.Vector3();
   private fired = 0; private tick = 0; private startPos = new THREE.Vector3();
-  alive = true; targetable = true; aggro = false;
+  alive = true; private exposed = true; aggro = false;
+  /** The walls keep yard fire out and prevent targeting the yard from a safe court. */
+  get targetable() { return this.exposed && !(this.floor === null && this.mobs.sealed); }
+  set targetable(value: boolean) { this.exposed = value; }
+  downAdvice?: (id: string) => string;
+  /** A delayed attack can land while this robot is already preparing a different move. */
+  get damageNote(): DamageNote | undefined {
+    if (!this.downAdvice) return;
+    const id = this.atk?.id;
+    return { cause: `${this.name} L${this.level}${id ? ' (' + id + ')' : ''}`, avoid: this.downAdvice(id ?? '') };
+  }
   flash = 0; private poiseDmg = 0; private poiseT = 0;
   private wanderT = 0; private wanderX = 0; private wanderZ = 0; private strafe = 1; private strafeT = 0;
   floor: number | null; leash: number; hover: number; lift = 0;
@@ -181,7 +192,7 @@ export class Mob implements Hittable {
     this.elite = o.elite ?? null; this.camp = o.camp ?? null;
     const V = VARIANT[this.variant];
     this.name = o.name ?? o.elite?.name ?? (V.title && this.variant !== 'elite' ? `${V.title} ${this.def.name}` : this.def.name);
-    if (o.elite && g.state.flag('shift_relieved_' + o.elite.id)) this.name = 'Stand-in · ' + this.name;
+    if (this.standIn) this.name = 'Stand-in · ' + this.name;
     const bossy = !!this.def.boss;
     this.maxHp = Math.round(enemyHp(o.level) * this.def.hp * (bossy ? 1 : V.hp) * (o.hpMul ?? 1));
     this.hp = this.maxHp;
@@ -311,10 +322,14 @@ export class Mob implements Hittable {
   }
   /** falling back to its home or holding it, out of the player's reach: shots do GUARD of their damage */
   get guarded() { return this.aggro && (this.state === 'return' || (this.state === 'idle' && this.holdT > 0)); }
+  get standIn() { return !!this.elite && !!this.mobs.game.state.flag('shift_relieved_' + this.elite.id); }
   /** The shift crew stay on the machinery until their replacement is ready.
    * This gates sight aggro only. A hit still pulls the worker immediately. */
   get watchesRoad() {
     if (!this.elite || this.floor !== null || this.aggro) return true;
+    // The relief crew keeps the gate open for passing traffic. A rematch
+    // still starts on the first hit and uses the full encounter.
+    if (this.standIn) return false;
     const st = this.mobs.game.state;
     switch (this.elite.id) {
       case 'slag_boss': return !!st.flag('shift_bypass') || st.d.quests.q_slag?.state === 'done';
@@ -397,7 +412,7 @@ export class Mob implements Hittable {
   /** 0..1 of the stagger meter: what the target frame draws under the health bar. Empty while immune after a break. */
   get staggerFrac() { return this.breakImmune > 0 && this.state !== 'broken' ? 0 : Math.min(1, this.stag / this.staggerCap); }
   takeHit(h: HitInfo): number {
-    if (!this.alive || this.invuln || this.state === 'spawn') return 0;
+    if (!this.alive || this.invuln || this.state === 'spawn' || (this.floor === null && this.mobs.insideCourt)) return 0;
     const g = this.mobs.game;
     const mechMul = (this.mech ? this.mech.takenMul(h) : 1) * (this.summoner?.mech?.larvaMul(h) ?? 1);
     let dmg = Math.max(1, Math.round(h.dmg * this.dmgTakenMul * this.run.taken * mechMul * (this.state === 'broken' ? BROKEN_TAKEN : this.state === 'stun' ? this.stunTaken : 1)));
@@ -464,6 +479,7 @@ export class Mob implements Hittable {
 
   private die() {
     this.powerDown();
+    this.summoner?.mech?.lostLarva();
     // The shield falls with one larva still alive. When its generator
     // dies, finish that fight too. A disconnected larva plays its death
     // pose but never awards a free kill, loot or XP.
@@ -492,6 +508,11 @@ export class Mob implements Hittable {
     this.seesT -= dt;
     tickStatus(this, dt);
     if (!this.alive && this.state !== 'dead') return;
+    // Losing aggro alone does not stop a committed beam or a locked wind-up.
+    if (this.mobs.sealed && this.floor === null && (this.state === 'windup' || this.state === 'active')) {
+      this.endTele(); this.locked = false; this.lift = 0;
+      this.mobs.release(this); this.atk = null; this.setState('return');
+    }
     this.mech?.update(dt);
     this.gcd -= dt;
     for (const [k, v] of this.cds) if (v > 0) this.cds.set(k, v - dt);
@@ -728,7 +749,8 @@ export class Mob implements Hittable {
         const a = this.atk!;
         const rec = a.recover * this.status.attackMul;
         this.pose.action = 'recover'; this.pose.t = clamp01(this.stT / rec); this.pose.charge = 0;
-        if (this.stT >= rec) { this.mobs.release(this); this.atk = null; this.locked = false; this.setState('chase'); this.gcd = rand(0.25, 0.7) * (this.isBoss ? 0.7 : 1) * this.status.attackMul; }
+        // Even the short lane stays still until the earned counter closes.
+        if (this.stT >= rec && g.combat.skiddingRam !== this) { this.mobs.release(this); this.atk = null; this.locked = false; this.setState('chase'); this.gcd = rand(0.25, 0.7) * (this.isBoss ? 0.7 : 1) * this.status.attackMul; }
         break;
       }
       case 'broken': {
@@ -869,6 +891,21 @@ export class Mob implements Hittable {
   windupOf(a: AttackDef) {
     if (this.state==='windup' && a===this.atk && this.announced>0) return this.announced;
     return a.windup * this.status.attackMul * (this.variant==='night' || this.variant==='nightElite' ? .9 : 1);
+  }
+  /** Seconds until the front of the forks crosses the hero. The first
+   * part of the tell still steers. A lane already passed is harmless. */
+  get forkArrival(): number | null {
+    const a = this.atk;
+    if (a?.type !== 'charge' || this.mech?.kind !== 'ram') return null;
+    const aiming = this.state === 'windup';
+    if (!aiming && (this.state !== 'active' || this.fired)) return null;
+    if (aiming && !this.locked) return Infinity;
+    const p = this.mobs.game.player.pos, x = p.x - this.pos.x, z = p.z - this.pos.z;
+    const sx = Math.sin(this.lockYaw), sz = Math.cos(this.lockYaw);
+    const forward = x*sx + z*sz, side = Math.abs(x*sz - z*sx);
+    const remaining = aiming ? a.length! : a.length! - Math.hypot(this.pos.x-this.startPos.x, this.pos.z-this.startPos.z);
+    if (side >= a.width!*.5 + .3 || forward <= -this.radius || forward > remaining + this.radius + 1.2) return null;
+    return (aiming ? Math.max(0, this.windupOf(a)-this.stT) : 0) + Math.max(0, forward - this.radius - 1.2)*a.active/a.length!;
   }
   /**
    * Whole-body pose the AI can give without touching the model: lean into a charge, rear back before a
@@ -1281,7 +1318,7 @@ export class Mob implements Hittable {
               const along=dx*sy+dz*cy, side=Math.abs(dx*cy-dz*sy);
               return along > -this.radius && along < this.radius + 1.2 && side < a.width! / 2 + 0.3 && Math.abs(p.y-this.pos.y)<2.2;
             };
-            const ram=this.mech?.kind==='ram', from=ram && g.combat.dodgeFrom;
+            const ram=this.mech?.kind==='ram', from=ram && g.combat.ramDodgeFrom;
             if (caught(pl.pos)) {
               this.fired = 1;
               // A pallet travelling through a successful hit runs over the
@@ -1474,6 +1511,8 @@ export class Mobs {
    * Robots an activity spawns stand on a floor of their own (`floor` set) and are not affected.
    */
   instanced: Array<() => boolean> = [];
+  /** Combat also asks before this frame's mob update, right as the player crosses the threshold. */
+  get insideCourt() { return this.instanced.some((f) => f()); }
   /** an instanced fight holds the player this frame (from `instanced`, or any interior) */
   sealed = false;
   inCombat = 0;
@@ -1553,7 +1592,7 @@ export class Mobs {
     const g = this.game;
     const tele = g.fx.telegraph({ shape: 0, x: owner.pos.x, y: owner.pos.y, z: owner.pos.z, radius: 1, inner: 0.2, dur: 99, color: a.color ?? 0x7ff0ff, hold: true });
     tele.u.uT.value = 1;
-    this.waves.push({ x: owner.pos.x, y: owner.pos.y, z: owner.pos.z, r: owner.radius, max: a.radius!, speed: a.speed ?? 9, dmg: owner.dmg * a.dmg, tele, hit: false, color: a.color ?? 0x7ff0ff, owner });
+    this.waves.push({ x: owner.pos.x, y: owner.pos.y, z: owner.pos.z, r: owner.radius, max: a.radius!, speed: a.speed ?? 9, dmg: owner.dmg * a.dmg, tele, hit: false, color: a.color ?? 0x7ff0ff, owner, note: owner.damageNote });
   }
 
   onKill(m: Mob) {
@@ -1714,10 +1753,13 @@ export class Mobs {
 
   update(dt: number) {
     const g = this.game, pl = g.player, p = pl.pos;
-    this.sealed = !!g.interior || this.instanced.some((f) => f());
+    const court = !g.interior && this.insideCourt;
+    if (court && !this.sealed) g.combat.clearShots();
+    this.sealed = !!g.interior || court;
     this.manageCamps(dt);
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const q = this.pending[i];
+      if (court && q.owner?.floor === null) { this.pending.splice(i, 1); continue; }
       q.t -= dt;
       if (q.t <= 0) { this.pending.splice(i, 1); if (!q.owner || q.owner.alive) q.fn(); }
     }
@@ -1776,6 +1818,9 @@ export class Mobs {
     // shockwave rings: jump or roll through them
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const w = this.waves[i];
+      if (court && (w.owner.floor === null || pl.dead)) {
+        g.fx.endTelegraph(w.tele); this.waves.splice(i, 1); continue;
+      }
       const prev = w.r;
       w.r += w.speed * dt;
       const t = w.tele;
@@ -1786,7 +1831,7 @@ export class Mobs {
       const d = Math.hypot(p.x - w.x, p.z - w.z);
       if (!w.hit && d >= prev - 0.5 && d <= w.r + 0.5 && Math.abs(p.y - w.y) < 0.9 && pl.grounded) {
         w.hit = true;
-        g.combat.hurtPlayer(w.dmg, _v.set(w.x, w.y, w.z), 5, w.owner);
+        g.combat.hurtPlayer(w.dmg, _v.set(w.x, w.y, w.z), 5, w.owner, false, w.note?.cause, w.note?.avoid);
       } else if (!w.hit && d < w.r - 0.6 && d > prev - 2 && !pl.grounded && Math.abs(p.y - w.y) < 5) {
         w.hit = true; g.combat.evaded();
       }

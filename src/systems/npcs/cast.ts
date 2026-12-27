@@ -82,7 +82,9 @@ export const FOLK: Record<string, FolkDef> = {
     'The hoverboard park is south of the wall. Grind a rail, flip off a kicker, land it clean. The score board remembers.',
     'I am saving up for a bow. Hold the string until it glints, then let go. That is the good shot.',
   ], look: { kind: 'townsfolk', skin: S.fair, hair: H.red, hairStyle: 'mohawk', top: 0x9a7852, bottom: 0x2f3640, accent: 0x5a777d, boots: 0x2a2624, hat: 'goggles', extra: ['backpack'], height: 0.9, build: 0.85 } },
-  folk17: { name: 'Edda Vane', title: 'Surveyor', walk: { path: 6, dir: -1, speed: 1.55, start: 0.05 }, lines: [
+  // Start the surveyor on the west stretch of the shopping street so she
+  // passes beside a departing runner before turning across the pavement.
+  folk17: { name: 'Edda Vane', title: 'Surveyor', walk: { path: 6, dir: -1, speed: 1.55, start: 0.14 }, lines: [
     'I mapped the far bands once. The Arc Field has three sealed courts in its corner. The courts and Foreman both stand between you and the Titan road.',
     'At the far east end of the main road, in the Slagworks, there is a portal ring. Ines has the keycard. Whatever is under there, it grades you.',
   ], look: { kind: 'townsfolk', skin: S.deep, hair: H.grey, hairStyle: 'long', top: 0x6e7884, bottom: 0x6e4a2a, accent: 0x9c7845, boots: 0x4a3626, hat: 'strawhat', extra: ['backpack', 'glasses'], height: 1.02, build: 0.95 } },

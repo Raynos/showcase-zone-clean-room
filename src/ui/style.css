@@ -700,18 +700,20 @@ body.desktop .skiphint { font-size: 13px; bottom: 56px; }
 .death { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; padding: calc(var(--sat) + 21vh) 20px 0; text-align: center; pointer-events: none; opacity: 0; transition: opacity .18s;
   background: radial-gradient(120% 90% at 50% 46%, transparent 38%, rgba(96, 10, 4, .5) 100%), linear-gradient(180deg, rgba(8, 10, 14, .5), transparent 46%); }
 .death.on { opacity: 1; }
-.death .d-k { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #ff9a80; text-shadow: var(--tsh); }
+.death .d-k { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; text-wrap: balance; color: #ffb098; text-shadow: var(--tsh); }
+.death .d-k svg { flex: none; }
 .death .d-t { font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: #ffe1d8; text-shadow: 0 2px 0 #4a0d04, 0 0 22px rgba(255, 74, 42, .7), 0 4px 10px #000; }
 .death.on .d-t { animation: d-in .18s cubic-bezier(.2, .9, .3, 1); }
 @keyframes d-in { 0% { transform: scale(1.3); opacity: 0; } }
-.death .d-s { font-size: 13px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--amber); text-shadow: var(--tsh); }
+.death .d-s { max-width: 34em; font-size: 16px; font-weight: 800; text-wrap: balance; color: var(--amber); text-shadow: var(--tsh); }
 .death .d-bar { width: min(220px, 56vw); height: 4px; margin: 7px 0 4px; border-radius: 2px; background: rgba(5, 7, 11, .8); box-shadow: 0 0 0 1px rgba(0, 0, 0, .7); overflow: hidden; }
 .death .d-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff6a4a, #ffd6cb); transform-origin: left; }
-.death.on .d-bar i { animation: d-run 3.4s linear forwards; }
-@keyframes d-run { to { transform: scaleX(0); } }
-.death .d-n { font-size: 12.5px; font-weight: 600; color: #ece6da; text-shadow: var(--tsh); }
+.death .d-n { font-size: 12.5px; font-weight: 600; text-wrap: balance; color: #ece6da; text-shadow: var(--tsh); }
 #ui.is-down .hud > :is(.slot:not(.s-status), .acts, .stick) { opacity: .16 !important; transition: opacity .18s; pointer-events: none; }
 #ui.is-down > .slot { opacity: 0 !important; }
+/* The cause line owns the final hit. Projected numbers can cross the
+   recovery bar when the camera tilts down over a fallen character. */
+#ui.is-down .dmg { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 520px) { .death { padding-top: calc(var(--sat) + 15vh); gap: 3px; } .death .d-t { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { .death.on .d-t { animation: none; } }
 

@@ -30,7 +30,7 @@ export const HINT: Record<string, string> = {
   cling: 'Static line: snap it with a heavy blow or a shot to the coil',
   grudge: 'Holds a grudge for every hit: break it to settle',
   guard: 'Raises a guard: wait it out, do not hit it',
-  link: 'Shielded by its links: roll through the lines to cut them',
+  link: 'Roll across both lines or destroy the Riveters',
 };
 
 export function makeTricks(m: Mob, o: { twist?: TrickId; name?: string; elite?: boolean; champion?: boolean }): Trick[] {

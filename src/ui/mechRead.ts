@@ -1,4 +1,4 @@
-import { skillKeys } from './bindings';
+import { recenterKey, skillKeys } from './bindings';
 import { Vector3 } from 'three';
 import type { Game } from '../game';
 import type { Mob } from '../systems/mobs';
@@ -59,12 +59,13 @@ const broodPoint = new Vector3();
 
 /** The shell is powered by the little mites. Offer one usable move from
  * the player's current bar. A held attack still works while it recharges. */
-function broodAnswer(g: Game, r: MechRead) {
+function broodAnswer(g: Game, m: Mob, r: MechRead) {
   const c = g.combat;
   if (c.kind !== 'sword' && c.kind !== 'spear') return 'Shoot the larvae';
   for (const [i, skill] of c.skillSlots.entries()) {
     if (skill && (skill.id === 'whirlwind' || skill.id === 'sweep') &&
         c.skillCd(skill.id) <= 0 && g.state.d.energy >= skill.energy) {
+      if (!c.inBroodRange(m, skill.id)) return 'Close on a larva';
       if (g.hud.touchUi) {
         r.action = 'skill' + (i + 1);
         return icon(skill.icon, 12, 2.4) + ' Use ' + skill.name;
@@ -72,6 +73,7 @@ function broodAnswer(g: Game, r: MechRead) {
       return skillKeys(c.stance === 'shooter')[i] + ' · Sweep larvae';
     }
   }
+  if (!c.inBroodRange(m)) return 'Close on a larva';
   if (g.hud.touchUi) r.action = 'attack';
   return g.hud.touchUi ? 'Hold Attack' : 'Hold left mouse';
 }
@@ -123,14 +125,29 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     if (dead?.down) return say('weak', 'Playing dead', 'target', ANSWER.playdead);
     if (enc?.reloading) return now('Reloading');
     if (grd?.open) return now('Open');
+    if (op && m.elite?.id === 'gatecrasher' && !mech.shielded) return now('Shell down', 'Hit Gatecrasher');
     // Sir Nibbles can crash a joust while the brood still powers its shield.
     if (op && !mech.shielded) return now(mech.kind === 'plumb' ? 'Line cut' : T('glass') ? 'Dazed' : T('joust') ? 'Unhorsed' : T('forks') ? 'Overreached' : mech.flyer ? 'Grounded' : 'Open');
     if (mech.kind === 'ram') {
       if (m.broken) return say('weak', 'Plate broken', 'target', NOW);
       if (m.atk?.type === 'charge') {
-        if (g.combat.canAnswer(m)) return now('Skidding',m.breakImmune>0?'Counter now':'Attack to break the plate');
+        if (g.combat.canAnswer(m)) {
+          const gun = g.combat.stance === 'shooter';
+          if (gun && g.combat.shooter.aim?.h !== m) {
+            if (g.combat.shooter.ads) return now('Skidding','Aim at Big Pallet');
+            const r = now('Skidding',g.hud.touchUi ? 'Turn to Big Pallet' : recenterKey + ' · Face Big Pallet');
+            if (g.hud.touchUi) r.action = 'focus';
+            return r;
+          }
+          const r = now('Skidding',m.breakImmune>0?'Counter now':gun?'Fire to break the plate':'Attack to break the plate');
+          if (g.hud.touchUi) r.action = gun ? 'fire' : 'attack';
+          return r;
+        }
         if (m.state === 'windup' || m.state === 'active') {
-          const r = say('rage','Ram','target','Roll sideways at the forks');
+          const eta = m.forkArrival;
+          if (eta === null) return say('note','Ram','target','Stay clear of the lane');
+          if (eta > .4) return say('rage','Ram','target','Wait for the forks');
+          const r = say('rage','Ram','target','Roll sideways now');
           if (g.hud.touchUi) r.action = 'dodge';
           return r;
         }
@@ -146,7 +163,7 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     // then what is turning hits
     if (mech.shielded) {
       const r = say('shield', `Shell up · ${m.mobs.countSummons(m)} larvae`, 'shield');
-      r.answer = broodAnswer(g, r);
+      r.answer = broodAnswer(g, m, r);
       r.at = hiddenBrood(g, m);
       return r;
     }
@@ -161,7 +178,12 @@ export function readMech(g: Game, m: Mob): MechRead | null {
     }
     if (mech.plated) return say('shield', 'Plated', 'shield', ANSWER.plate);
     if (grd?.guarding) return say('shield', 'Guarding', 'shield', ANSWER.guard);
-    if (T<Link>('link')?.linked) return say('shield', 'Linked', 'shield', ANSWER.link);
+    const link = T<Link>('link');
+    if (link) {
+      if (link.linked) return say('shield', 'Linked', 'shield', ANSWER.link);
+      if (!link.scanned) return say('note', '', '', 'Riveters power its shield');
+      return now('Shield down', 'Hit Volt');
+    }
     if (T<Glass>('glass')?.cloaked) return say('shield', 'Glass', 'shield', ANSWER.glass);
     // then what is counting
     if (dl && dl.clock > 0.02) {

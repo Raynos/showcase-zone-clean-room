@@ -331,6 +331,16 @@ test('an interrupted Titan release resumes the cleared hall without another kill
     assert.equal(titan.alive,true);
   };
   const prompt=(id:string)=>g.interact.list.find((i:any)=>i.id===id);
+  // A player can lock a jack long before the damage threshold. Exercise the
+  // production skeleton while still in the SAME phase and read its joints.
+  const pose = (frames: number) => {
+    for (let i=0;i<frames;i++) titan.rig.update(1/60,{
+      action:'idle', t:0, phase:titan.phase, time:i/60, aimPitch:0, aimYaw:0, charge:0, damage:0
+    });
+    titan.rig.root.updateMatrixWorld(true);
+  };
+  const joint = (name:string) => titan.rig.root.getObjectByName(name);
+  const height = (name:string) => joint(name).matrixWorld.elements[13] - titan.floor;
   const use=(id:string)=>{
     const it=prompt(id);
     assert.equal(it.enabled(),true,id);
@@ -340,11 +350,27 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   assert.equal(a.stage,'fight');
   floor(1,Math.ceil(titan.maxHp*.67));
   assert.equal(prompt('arena_grip').enabled(),false);
-  a.plantT=2; use('arena_grip');
+  pose(1);
+  const braced = height('shoeR');
+  a.plantT=2; pose(1); use('arena_grip');
+  a.plantT=0;
+  pose(120);
+  assert.equal(titan.phase,1);
+  assert.ok(height('shoeR') < braced-6,'the locked left jack takes the ram out of service');
+  assert.ok(height('foreL') > 12,'the second arm stays on the beam');
+  assert.equal(joint('shellA').scale.x,1,'the casing remains until the damage threshold');
+  assert.match(g.hooks.reliefRead().answer,/Titan’s legs/);
   hit(); a.update(4.8,4.8);
   floor(2,Math.ceil(titan.maxHp*.34));
   assert.ok(a.lit>=0);
   use('arena_pylon#'+a.lit);
+  pose(12);
+  assert.ok(height('foreL') > 12,'the second hand waits for the jack to seat');
+  pose(108);
+  assert.equal(titan.phase,2);
+  assert.ok(height('foreL') < 9,'powering the right jack releases the other arm');
+  assert.ok(joint('furnace').scale.x<.01,'the furnace stays closed until the casing breaks');
+  assert.match(g.hooks.reliefRead().answer,/casing/);
   hit(); a.update(5.4,5.4);
   floor(3,1);
   use('arena_bell');

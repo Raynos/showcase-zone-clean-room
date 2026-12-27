@@ -481,36 +481,56 @@ export class Guard extends Trick {
 }
 
 // ------------------------------------------------------------------------------------------------
-/** Overseer Volt: lines of current to the robots round it carry its shield. Roll through a line to cut it. */
+const lineA = new THREE.Vector3(), lineB = new THREE.Vector3();
+/** Overseer Volt: the two Riveters power its shield. Roll across a line to sever it for nine seconds. */
 export class Link extends Trick {
   private links: Array<{ o: Mob; cutT: number }> = []; private scanT = 0; private tick = 0;
   constructor(m: Mob) { super(m, 'link'); }
   private live() { let n = 0; for (const l of this.links) if (l.cutT <= 0 && l.o.alive) n++; return n; }
   /** at least one line is up (the target frame shows the shield: ui/mechRead.ts) */
   get linked() { return this.live() > 0; }
+  get scanned() { return this.scanT > 0; }
+  get count() { return this.live(); }
+  get relinkIn() {
+    let next = Infinity;
+    for (const l of this.links) if (l.o.alive && l.cutT > 0) next = Math.min(next, l.cutT);
+    return next === Infinity ? 0 : next;
+  }
   override takenMul() { return this.live() > 0 ? 0.3 : 1; }
   override poiseMul() { return this.live() > 0 ? 0.3 : 1; }
   override onHit() { if (this.live() > 0) { const g = this.g; if (g.time - this.tick > 0.6) { this.tick = g.time; this.word('LINKED', 'miss', 'mt_link_deflect'); } } }
   update(dt: number) {
     const g = this.g, m = this.m, pl = g.player;
+    if (!m.alive || pl.dead || m.state === 'spawn') return;
     this.scanT -= dt;
     if (this.scanT <= 0) {
       this.scanT = 1;
       this.links = this.links.filter((l) => l.o.alive);
-      for (const o of m.mobs.list) if (o !== m && o.alive && !o.isBoss && o.cls !== 'elite' && Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z) < 18 && !this.links.some((l) => l.o === o) && this.links.length < 3) this.links.push({ o, cutT: 0 });
+      for (const o of m.mobs.list) {
+        if (this.links.length >= 2) break;
+        if (o === m || !o.alive || o.floor !== m.floor || o.kind !== 'riveter' || o.cls === 'elite' || o.isBoss) continue;
+        if (Math.hypot(o.pos.x - m.pos.x, o.pos.z - m.pos.z) < 18 && !this.links.some(l => l.o === o)) this.links.push({ o, cutT: 0 });
+      }
     }
-    if (!m.alive) return;
     m.center(_v);
     for (const l of this.links) {
+      if (!l.o.alive) continue;
       if (l.cutT > 0) { l.cutT -= dt; if (l.cutT <= 0 && l.o.alive) { g.sfx('arc_zap', { pos: m.pos, vol: 0.5 }); } continue; }
       l.o.center(_w);
-      if (m.rig.root.visible) g.fx.beam(_v, _w, 0x7ff0ff, 0.09, 0.05, 0.3, 4);
+      if (m.rig.root.visible) {
+        g.fx.beam(_v, _w, 0x7ff0ff, 0.09, 0.05, 0.3, 4);
+        // Mark the actual crossing on the floor, even when the tall sentry fills the camera.
+        if (m.floor !== null) {
+          const y = m.floor + .16;
+          g.fx.beam(lineA.set(_v.x, y, _v.z), lineB.set(_w.x, y, _w.z), 0x6adfff, .13, .055, 0, 2.5);
+        }
+      }
       // the player crossing the line: a roll cuts it, a walk through takes a jolt and cuts it too
       const ax = _w.x - _v.x, az = _w.z - _v.z, L = Math.hypot(ax, az) || 1, px = pl.pos.x - _v.x, pz = pl.pos.z - _v.z;
       const along = (px * ax + pz * az) / L, side = Math.abs(px * az - pz * ax) / L;
       if (along > 0.5 && along < L - 0.5 && side < 0.7 && Math.abs(pl.pos.y - m.pos.y) < 2.5) {
         l.cutT = 9;
-        if (!pl.rolling) g.combat.hurtPlayer(m.dmg * 0.3, pl.pos, 0, m, true);
+        if (!pl.rolling) g.combat.hurtPlayer(m.dmg * 0.3, pl.pos, 0, m, true, 'Volt’s link', 'Roll across the line to cut it safely');
         g.fx.play('robot.crack', _w.lerpVectors(_v, _w, along / L), undefined, 0x7ff0ff, 0.6, 0.6);
         const linked = this.live();
         this.word(linked ? 'LINK CUT' : 'SHIELD DOWN', 'crit', linked ? 'mt_link_cut' : 'mt_link_down'); g.sfx('arc_zap', { pos: pl.pos, pitch: 0.7 });

@@ -153,6 +153,33 @@
 .equipment .pn-row .own .pn-btn.sq small { font-size: 12px; opacity: 1; }
 .equipment .pn-row .own .pn-btn.on { color: #071e17; }
 .equipment .gear-catalogue > .pn-sec { color: var(--brass); }
+/* Keep the sticky filter flush with the scroll clip, including the landscape rail. */
+.armoury .pn-body:has(.gear-racks):not(:has(.armoury-study)) { padding-top: 0; }
+.gear-racks {
+  display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); position: sticky; top: 0; z-index: 2;
+  background: #151d1c; border-block: 1px solid #c2a67080; box-shadow: 0 4px 10px #090d0b70;
+}
+/* Free the whole screen when comparing a weapon, especially on short phones. */
+.armoury .pn-body:has(.armoury-study) .gear-racks { position: static; }
+#ui .gear-racks button {
+  display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px;
+  color: var(--secondary); font-size: 13px; font-weight: 650; cursor: pointer; touch-action: pan-y;
+}
+#ui .gear-racks button:is(:hover,:focus-visible) { background-color: #353a30; color: var(--ivory); }
+#ui .gear-racks button[aria-pressed=true] {
+  color: #fff0c1; background: linear-gradient(#433b2a,#302b1f); box-shadow: inset 0 -3px #efc884;
+}
+@container equipment (max-width: 605px) {
+  #ui .gear-racks button { flex-direction: column; gap: 1px; font-size: 12px; }
+}
+@container equipment (max-width: 375px) {
+  .gear-racks button span { font-size: 11px; }
+  .gear-racks button[data-shelf="crossbow"] span { font-size: 0; }
+  .gear-racks button[data-shelf="crossbow"] span::after { content:"Xbows"; font-size: 11px; }
+}
+@container equipment (max-width: 265px) {
+  .gear-racks { grid-template-columns: repeat(3,minmax(0,1fr)); position: static; }
+}
 .equipment .wpn {
   display: grid; align-items: center; grid-template-columns: 60px minmax(0,1fr) auto;
   gap: 5px 12px; padding: 13px 12px 13px 15px;
@@ -312,6 +339,12 @@
 }
 .equipment .supply-step { gap: 8px; }
 .equipment .supply-step small { font-size: 12.5px; }
+.equipment .supply-step .fill { color: var(--jade); font-size: 15px; }
+@container equipment (max-width: 320px) {
+  .equipment .supply-step { gap: 3px; flex-wrap: wrap; }
+  .equipment .supply-step .pn-btn.sq { min-width: 44px; width: 44px; }
+  .equipment .supply-step .buy { margin-left: 0; padding: 0 4px; min-width: 78px; }
+}
 
 /* A fixed work surface keeps Rook in view when the selected item changes. */
 @media (max-width:699px) and (orientation:portrait) {

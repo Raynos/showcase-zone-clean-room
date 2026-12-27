@@ -15,6 +15,14 @@ export const boardPanel: PanelSpec = {
     const g = host.game, st = g.state, qs = g.quests;
     let focus = arg?.tab ? undefined : pendingContract(g);
     let tab: string = arg?.tab ?? focus?.tab ?? 'bounties', sig = '';
+    // Bring paid work within reach on short phones. Keep its place while
+    // collecting so a second press cannot land on a different contract.
+    const hunts = CONTRACTS.filter(c => !isWanted(c)), wanted = CONTRACTS.filter(isWanted);
+    const file = () => {
+      const priority = (c: ContractDef) => qs.contract(c).claimable ? 0 : 1;
+      for (const list of [hunts,wanted]) list.sort((a,b) => priority(a) - priority(b));
+    };
+    file();
     const xpLabel = (n: number) => {
       const xp = st.rewardXp(n);
       return xp ? `<span class="rxp">${icon('star', 13)}${xp.toLocaleString('en-US')} XP</span>` : '';
@@ -23,7 +31,6 @@ export const boardPanel: PanelSpec = {
       ? JSON.stringify([st.d.level, st.d.xp, st.d.inv, st.d.grind?.bounties, g.grind?.summary().refill.map(Math.ceil)]) : '');
     const render = () => {
       sig = signature();
-      const hunts = CONTRACTS.filter((c) => !isWanted(c)), wanted = CONTRACTS.filter(isWanted);
       host.setTabs([{ id: 'bounties', label: 'Bounties' }, { id: 'hunts', label: 'Hunts', pip: hunts.some((c) => qs.contract(c).claimable) }, { id: 'wanted', label: 'Wanted', pip: wanted.some((c) => qs.contract(c).claimable) }], tab);
       let h = '';
       if (tab === 'bounties') {
@@ -83,7 +90,7 @@ export const boardPanel: PanelSpec = {
       render,
       update() { if (signature() !== sig) render(); },
       act(a, v) {
-        if (a === 'tab') { tab = v; host.body.scrollTop = 0; render(); }
+        if (a === 'tab') { tab = v; file(); host.body.scrollTop = 0; render(); }
         else if (a === 'claim') { if (!qs.claim(v)) g.sfx('ui_deny'); render(); }
         else if (a === 'wall') host.open('trophies', null, true);
       },

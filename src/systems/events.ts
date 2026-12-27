@@ -164,7 +164,7 @@ export class ZoneEvents implements System {
     for (const m of [this.beam, this.core]) { m.frustumCulled = false; m.visible = false; m.renderOrder = 1012; m.castShadow = false; m.receiveShadow = false; m.name = 'cratefall-beam'; g.scene.add(m); }
     // the countdown card rides above the quest tracker
     this.card = document.createElement('div'); this.card.className = 'lz-evcard';
-    this.card.addEventListener('pointerdown', (e) => { e.stopPropagation(); g.hud.onMenu('map'); });
+    this.card.addEventListener('pointerdown', (e) => { e.stopPropagation(); g.panels?.open('map', { drop: true }); });
     g.hud.slots.tracker.prepend(this.card);
     this.chanEl = document.createElement('div'); this.chanEl.className = 'lz-chan';
     this.chanEl.innerHTML = '<div class="lz-chan-t"></div><div class="lz-chan-b"><i></i></div>';

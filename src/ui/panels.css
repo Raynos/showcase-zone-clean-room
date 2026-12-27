@@ -38,6 +38,24 @@
 /* the six menu screens, switched from the head of a window (the phone sheet has the tray for it) */
 .pn-nav { display: none; flex: none; gap: 3px; }
 .pn-nav:empty { display: none !important; }
+.pn-pager { display: none; }
+.pn-pager.on {
+  --read: 0%;
+  flex: none; position: relative; display: flex; align-items: center;
+  gap: 3px; border-radius: 9px; background: #171c1c; box-shadow: var(--lit-well);
+}
+.pn-pager::after {
+  content: ''; pointer-events: none; position: absolute; inset: auto 9px 2px;
+  height: 2px; border-radius: 2px; background: linear-gradient(to right, #ffc477 var(--read), #594c35 var(--read));
+}
+#ui .pn-pager button {
+  display: grid; place-items: center; width: 45px; height: 44px; border-radius: 8px;
+  cursor: pointer; color: #ffda94; background: linear-gradient(#47483a,#292923); box-shadow: inset 0 1px #ffe2a549;
+}
+#ui .pn-pager button:disabled { cursor: default; color: #948c7b; background: none; box-shadow: none; }
+#ui .pn-pager button.press:not(:disabled) { filter: brightness(1.4); }
+.pn-pager button:first-child svg { transform: rotate(-90deg); }
+.pn-pager button:last-child svg { transform: rotate(90deg); }
 .pn-nb { position: relative; width: var(--hit); height: var(--hit); display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 9px; border: 1.5px solid transparent; color: var(--text-3); }
 .pn-nb.on { color: #fff; background: linear-gradient(160deg, #45463b, #292d27) padding-box, var(--rim) border-box; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 5px rgba(0, 0, 0, .6); }
 .pn-nb.press { filter: brightness(1.5); }

@@ -667,6 +667,7 @@ export class Game {
       _breach.copy(breach.pos).y = pl.pos.y + Math.max(2, gap) * .61;
     }
     const sp = pl.speed2d;
+    this.cameraRig.followRun = !!pl.mode || this.state.d.settings.followRun === true;
     this.cameraRig.update(rdt, pl.pos.clone().setY(pl.pos.y + 1.0), {
       lookX: inp.lookX, lookY: inp.lookY, lookHeld: inp.holdingLook, zoom: inp.zoom, moveHeading: pl.moveHeading, speed: sp,
       aimTarget: breach ? _breach : eng.framed?.pos ?? null,
@@ -751,7 +752,11 @@ export class Game {
     this.updateAmbience(rdt);
 
     this.chunks.update(this.camera, this.renderer.height * this.renderer.pixelRatio, this.renderer.quality.viewDist);
-    this.mirror.renderFrame(this.renderer, this.scene, this.camera, this.farCull, rdt);
+    const visible = pl.root.visible;
+    if (this.cameraRig.framingSpeaker) pl.root.visible = false;
+    try {
+      this.mirror.renderFrame(this.renderer, this.scene, this.camera, this.farCull, rdt);
+    } finally { pl.root.visible = visible; }
     inp.endFrame();
   }
   private snapToPlayer() {

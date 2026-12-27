@@ -471,7 +471,7 @@ export function yardLine(game: Game) {
 export function fixture(game: Game, station: Station, active: () => boolean, dock: DockTransfer) {
   const { x, z, flag } = station, g = new Geo(), move = new Geo();
   const root = new THREE.Group();
-  const y = flag === 'shift_wedge' ? game.terrain.h(SPAN.x, SPAN.z) : game.terrain.h(x, z);
+  const y = station.floor ?? (flag === 'shift_wedge' ? game.terrain.h(SPAN.x, SPAN.z) : game.terrain.h(x, z));
   root.position.set(x, y, z);
   root.name = flag;
   root.visible = false;

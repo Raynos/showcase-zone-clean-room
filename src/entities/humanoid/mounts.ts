@@ -1,3 +1,4 @@
+import { cullSentry } from '../../gfx/sentry-cull';
 /**
  * Mounts: the yard horse and the hoverboard.
  *
@@ -110,6 +111,7 @@ export function makeHorse(): HorseRig & { stats: { meshes: number; tris: number 
       joint:front ? new THREE.Vector3(side*.2,-.2,.47) : new THREE.Vector3(side*.215,-.16,-.5)});
   }
   const mesh = horseMesh({body,neck,mane,head,tail1,tail2,ears,ribs},legs,mat);
+  cullSentry(mesh);
   root.add(mesh);
   const gait = new HorseGait();
   const rest = new Rng(gait.phase*0xffffffff);

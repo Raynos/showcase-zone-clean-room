@@ -119,6 +119,28 @@ test('a confirmed stack sale can be recovered by collecting the hand-in again', 
   assert.equal(st.d.scrip, 165);
 });
 
+test('bundles set the quantity without buying, stop at funds or capacity, then confirm the actual amount', async () => {
+  const {view, st, prompts, answer, render} = fixture(shopPanel,{tab:'supplies'});
+  assert.match(render(),/data-a="supply-batch"/);
+  const batch=()=>view.act('supply-batch','kit');
+  batch();
+  assert.match(render(),/5 ×<\/b>/);
+  batch();batch();
+  assert.equal(st.count('kit'),3);
+  assert.equal(prompts.length,0);
+  view.act('supply','kit');
+  assert.match(prompts[0].text,/9 × Repair Kit.*108 Scrip total/);
+  await answer(false);
+  st.addItem('kit',13);
+  batch();
+  view.act('supply','kit');
+  assert.match(prompts[1].text,/4 × Repair Kit.*48 Scrip total/);
+  await answer(true);
+  assert.equal(st.count('kit'),20);
+  assert.equal(st.d.scrip,60);
+  assert.doesNotMatch(render(),/data-a="supply-batch"/);
+});
+
 test('supply confirmation cancels, debounces and rechecks pack capacity', async () => {
   const { view, st, prompts, answer } = fixture(shopPanel, { tab: 'supplies' });
   view.act('supply-plus', 'kit');

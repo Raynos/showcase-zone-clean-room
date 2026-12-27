@@ -1,3 +1,4 @@
+import { cullStandards } from '../gfx/standard-cull';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Game } from '../game';
@@ -107,6 +108,7 @@ function guildStandards(loader: THREE.TextureLoader) {
     if (pieces !== hardware) mesh.customDepthMaterial = clothDepth;
     mesh.castShadow=true;
     mesh.receiveShadow=true;
+    cullStandards(mesh, pieces);
     group.add(mesh);
     pieces.forEach(geo=>geo.dispose());
   }

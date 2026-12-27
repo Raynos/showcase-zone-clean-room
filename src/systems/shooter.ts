@@ -355,7 +355,7 @@ export class Shooter {
     const mult = (o.mult ?? G.dmg * (0.3 + 0.7 * dr * dr));
     this.combat.spawnShot('arrow', _m, _d, speed, mult, {
       grav: G.grav, crit: perfect, knock: 2 + 4 * dr, heavy: full, poise: o.poise ?? (full ? 2.2 : G.poise),
-      precise: true, aimH: hit.h, aimPt: _p.clone(), aimZone: hit.zone, weakK: G.weak, weakPoise: full ? G.weakPoise : G.poise * 1.5,
+      precise: true, aimH: hit.h, aimPt: _p.clone(), aimZone: hit.zone, weakK: G.weak, weakPoise: Math.max(o.poise ?? 0, full ? G.weakPoise : G.poise * 1.5),
     });
     g.sfx('bow_release', { pitch: 0.9 + dr * 0.2 });
     this.kick(G, 0.5 + 0.5 * dr);
@@ -376,10 +376,13 @@ export class Shooter {
     c.muzzlePos(_m);
     launchDir(_m, _p, G.speed, G.grav, G.zero, _d);
     const mult = (o.mult ?? G.dmg) * (a === 'bolt' ? 1 : Math.max(1, A.mult));
+    // Only the lead bolt in a counter burst is a guaranteed critical.
+    // Give it the same plate-breaking impulse as a bow or rifle counter.
+    const poise = o.crit ? 3 : G.poise;
     c.spawnShot('bolt', _m, _d, G.speed, mult, {
       grav: G.grav, color: A.color, ammo: a, crit: !!o.crit, pierce: a === 'bolt_pierce', hit: a === 'bolt_pierce' ? new Set() : null,
-      blast: a === 'bolt_blast' ? 4 : 0, status: a === 'bolt_shock' ? 'shock' : undefined, knock: 1.5, poise: G.poise,
-      precise: true, aimH: hit.h, aimPt: _p.clone(), aimZone: hit.zone, weakK: G.weak, weakPoise: G.weakPoise,
+      blast: a === 'bolt_blast' ? 4 : 0, status: a === 'bolt_shock' ? 'shock' : undefined, knock: 1.5, poise,
+      precise: true, aimH: hit.h, aimPt: _p.clone(), aimZone: hit.zone, weakK: G.weak, weakPoise: Math.max(poise, G.weakPoise),
     });
     if (!o.free) { this.mag = this.mag - 1; this.fireCd = G.rof; }
     g.sfx('xbow_fire', { pitch: rand(0.95, 1.08), vol: 0.8 });

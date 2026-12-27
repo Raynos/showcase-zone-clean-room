@@ -2,6 +2,7 @@ import { afterHours } from '../shift-progress';
 import { SHIFT, shiftWave } from '../../data/overtime';
 import type { Game } from '../../game';
 import { GAUNTLET } from '../../world/layout';
+import { courtCheckpoint } from '../../world/spots';
 import type { Mob } from '../mobs';
 import type { Tally } from '../tally';
 import { playDt } from '../playclock';
@@ -29,20 +30,26 @@ export class LongShift {
 
   constructor(private game: Game) {
     // an instanced fight: the open world's robots outside court A leave the player alone (systems/mobs.ts)
-    game.mobs.instanced.push(() => this.on);
+    game.mobs.instanced.push(() => this.on && this.inCourt(.4));
     const g = game, it = g.interact.list.find((i) => i.id === 'gauntlet_start');
     if (it) {
       const use = it.onUse, label = it.label, enabled = it.enabled;
-      it.label = () => (this.unlocked() ? 'The gauntlet · Long Shift open' : typeof label === 'function' ? label() : label);
+      // The retry lever follows the player to their earned court. Long Shift always starts at the original switch.
+      const offer = () => this.unlocked() && !g.east?.retrying;
+      it.label = () => (offer() ? 'The gauntlet · Long Shift open' : typeof label === 'function' ? label() : label);
       it.enabled = () => !this.on && (enabled ? enabled() : true);
       it.onUse = () => {
-        if (!this.unlocked() || !g.panels) { use(); return; }
+        if (!offer() || !g.panels) { use(); return; }
         void this.choose().then((pick) => { if (pick === 'gauntlet') use(); else if (pick === 'shift') this.start(); });
       };
     }
-    // a fall ends the shift, but the respawn still comes back outside the court's door
+    // A fall ends the shift. Come back to the quiet switch with no wave in progress.
     g.state.events.on('playerDeath', () => { if (this.on) { this.holdCp = true; this.end('Down on the job'); } });
-    g.state.events.on('respawn', () => { if (this.holdCp) { this.holdCp = false; g.combat.checkpoint = null; } });
+    g.state.events.on('respawn', () => {
+      if (!this.holdCp) return;
+      if (this.mobs.length) this.clearWave();
+      this.holdCp = false; g.combat.checkpoint = null;
+    });
   }
   private holdCp = false;
   unlocked() { return afterHours(this.game.state); }
@@ -61,11 +68,11 @@ export class LongShift {
   private inCourt(pad = 0) { const p = this.game.player.pos, c = this.court, h = GAUNTLET.size / 2 + pad; return !this.game.interior && Math.abs(p.x - c.x) < h && Math.abs(p.z - c.z) < h; }
   start() {
     const g = this.game, c = this.court;
-    if (this.on) return;
+    if (this.on || g.player.dead || g.combat.checkpoint || g.east?.retrying || !this.inCourt()) return;
     this.on = true; this.wave = 0; this.cleared = 0; this.state = 'pre'; this.delay = 2.4; this.out = 0; this.run++;
     g.hud.banner('THE LONG SHIFT', 'Hold the court as long as you can', 'danger');
     g.sfx('gauntlet_start'); g.musicOverride = 'gauntlet';
-    g.combat.checkpoint = { x: c.x, y: GAUNTLET.y + 0.4, z: c.z + GAUNTLET.size / 2 + 6, yaw: Math.PI };
+    g.combat.checkpoint = courtCheckpoint(0);
     g.mobs.bounds = (pos, r) => { const h = GAUNTLET.size / 2 - 0.8 - r; pos.x = Math.min(c.x + h, Math.max(c.x - h, pos.x)); pos.z = Math.min(c.z + h, Math.max(c.z - h, pos.z)); };
     const s = otSave(g).shift; s.runs++; g.state.touch();
   }
@@ -86,13 +93,20 @@ export class LongShift {
     });
     this.delay = 0.25 * list.length + 0.6;
   }
+  private clearWave() {
+    const g = this.game;
+    for (const m of this.mobs) if (m.alive) g.mobs.remove(m);
+    this.mobs.length = 0;
+    if (this.holdCp && this.inCourt(.4)) g.combat.clearShots();
+  }
   /** The shift is over: records, the medal, the pay. */
   private end(why: string) {
     const g = this.game, s = otSave(g).shift, n = this.cleared;
     const tally = (g as unknown as { tally?: Tally }).tally;
     this.on = false; this.run++;
-    for (const m of this.mobs) if (m.alive) g.mobs.remove(m);
-    this.mobs.length = 0;
+    // A lethal hit can dispatch playerDeath from inside the robot update loop.
+    // Stop spawns and pay now. Remove the wave once that loop has returned.
+    if (!this.holdCp) this.clearWave();
     g.mobs.bounds = null;
     if (!this.holdCp) g.combat.checkpoint = null;
     if (g.musicOverride === 'gauntlet') g.musicOverride = null;
@@ -116,7 +130,10 @@ export class LongShift {
   }
 
   update(dt: number) {
-    if (!this.on) return;
+    if (!this.on) {
+      if (this.holdCp && this.mobs.length) this.clearWave();
+      return;
+    }
     const g = this.game;
     // walking out of the court (or being carried off by a portal or the menu's way home) ends the shift
     if (!this.inCourt(0.4)) { this.out += dt; if (this.out > 2 || g.interior || !this.inCourt(40)) { this.end('Walked off the floor'); return; } }

@@ -108,6 +108,16 @@ export const charPanel: PanelSpec = {
       } else if (tab === 'perks') {
         h += perksHtml(g);
       } else {
+        const hits = g.combat.lastDefeat;
+        if (hits?.length) {
+          const last = hits[hits.length - 1];
+          h += '<div class="pn-sec">Last defeat · Recent hits</div><div class="pn-pbs">';
+          for (const hit of hits) {
+            const when = hit === last ? 'Final hit' : `${(last.t-hit.t).toFixed(1)}s earlier`;
+            h += `<div class="has"><span>${when} · ${esc(hit.by)}</span><b>−${hit.amount} HP</b></div>`;
+          }
+          h += `</div><div class="pn-note">${esc(last.avoid)}</div>`;
+        }
         h += '<div class="pn-sec">Personal bests</div><div class="pn-pbs">';
         const keys = [...Object.keys(COURSES), ...Object.keys(d.pbs).filter((k) => !COURSES[k])];
         for (const k of keys) {

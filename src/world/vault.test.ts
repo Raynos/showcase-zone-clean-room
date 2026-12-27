@@ -5,6 +5,11 @@ const { test, before, after } = await import(nodeTest);
 const { default: assert } = await import(strict);
 const { buildGame, close, load } = await import(harness);
 let world: Awaited<ReturnType<typeof buildGame>>;
+async function preloadWarden() {
+  const models = await load('/src/gfx/models.ts');
+  await models.loadModels(['warden'], 1);
+  assert.ok(models.hasModel('warden'));
+}
 before(async () => { world = await buildGame(); });
 after(close);
 
@@ -24,7 +29,7 @@ test('the Vault pit floor is walkable in both directions below the east shuttle'
   }
 });
 
-test('Vault hints survive a wrong answer, an abandoned run and a replay', () => {
+test('Vault forgets partial answers but keeps the first certification across a supply trip', () => {
   const { game: g } = world;
   const v = g.vault;
   const guide = g.systems.find((s: { constructor: { name: string } }) => s.constructor.name === 'Guide');
@@ -53,6 +58,10 @@ test('Vault hints survive a wrong answer, an abandoned run and a replay', () => 
   plate((v.seq[1] + 1) % 4);
   assert.equal(v.step, 0);
   assert.ok(v.errT > 0);
+  exit.onUse();
+  v.enter();
+  assert.equal(v.round, 0);
+  assert.equal(target().label, 'Repeat the lights');
   g.player.pos.set(200, -70, 55);
   v.updateLogic(1);
   for (let round = 0; round < 3; round++) {
@@ -60,12 +69,18 @@ test('Vault hints survive a wrong answer, an abandoned run and a replay', () => 
     assert.equal(v.round, round + 1);
   }
   assert.equal(target().label, 'Open passage');
-  assert.match(exit.label(), /reset/);
+  assert.doesNotMatch(exit.label(), /reset/);
+  const xp = g.state.d.xp;
   exit.onUse();
   v.enter();
-  assert.equal(v.round, 0);
+  assert.equal(v.round, 3);
+  assert.equal(v.stage, 'combatWait');
+  assert.equal(v.doors[0].col, null);
+  assert.ok(v.doors[2].col);
+  assert.equal(g.state.d.xp, xp);
+  assert.equal(target().label, 'Open passage');
   assert.equal(v.step, 0);
-  assert.equal(exit.label(), 'Leave the vault');
+  assert.equal(g.state.flag('vault_pass'), 1);
 
   // Start at the post-fight boundary and exercise the actual chest and lift.
   v.stage = 'done';
@@ -80,6 +95,26 @@ test('Vault hints survive a wrong answer, an abandoned run and a replay', () => 
   g.player.pos.z = 65;
   assert.equal(target().label, 'Repeat the lights');
   assert.ok(g.state.flag('vault_chest'));
+});
+
+test('Warden retries land on the fixed deck even with the shuttle at the far stop', async () => {
+  await preloadWarden();
+  const { game: g } = world, v = g.vault, p = g.player;
+  g.interior = 'vault';
+  v.reset();
+  const old = g.hooks.wardenScene;
+  g.hooks.wardenScene = () => true;
+  try {
+    v.startBoss();
+    const cp = g.combat.checkpoint;
+    cp.onRespawn();
+    assert.equal(v.stage, 'bossWait');
+    assert.ok(cp.z < -38.5 && cp.z > -42, 'checkpoint outside the fixed landing at ' + cp.z);
+    p.placeUnchecked(cp.x, cp.y + .2, cp.z, cp.yaw);
+    const down = p.pos.clone().set(0, -.05, 0);
+    for (let i=0; i<20; i++) { p.grounded = p.moveBy(down); g.physics.step(1/60); }
+    assert.ok(p.grounded && Math.abs(p.pos.y+54) < .12, 'solid exam floor at ' + p.pos.toArray());
+  } finally { g.hooks.wardenScene = old; }
 });
 
 test('the gallery lift gives a true boarding window and holds both stops', async () => {
@@ -242,6 +277,77 @@ test('Express requires a gallery landing, outranks the lower retry and acknowled
     assert.equal(prompt.enabled(), false, 'old landing cleared');
     assert.deepEqual(notices, ['Express lift online','Express lift still online']);
   } finally { g.hud = hud; }
+});
+
+test('a first exam survives supply trips, a lost connection and an unclaimed chest', async () => {
+  const { game: g, mod } = await buildGame();
+  await preloadWarden();
+  const v = g.vault, st = g.state, p = g.player;
+  const portal = g.interact.list.find((i: { id: string }) => i.id === 'vault_portal');
+  st.setFlag('vault_open');
+  g.travel = (trip: { interior: string | null; x: number; y: number; z: number; onArrive: () => void }) => {
+    g.mobs.clear();
+    g.interior = trip.interior;
+    p.placeUnchecked(trip.x, trip.y+.03, trip.z);
+    trip.onArrive();
+  };
+  const readBack = (pass: number) => {
+    const saved = mod.state.State.load();
+    assert.equal(saved.flags.vault_pass, pass);
+    v.leave();
+    v.reachedGallery = v.express.active = false; // a cold page has no session state
+    assert.match(portal.label(), /Resume/);
+    portal.onUse();
+    const front = g.combat.checkpoint;
+    assert.equal(p.pos.z, front.z);
+    assert.equal(p.pos.x, front.x);
+    const down = p.pos.clone().set(0,-.06,0);
+    for (let i=0; i<12; i++) { p.grounded = p.moveBy(down); g.physics.step(1/60); }
+    assert.ok(p.grounded && Math.abs(p.pos.y-front.y) < .13, 'solid landing at ' + p.pos.toArray());
+  };
+  for (const raw of [undefined, 4.1, 8, -1, '4']) {
+    st.d.flags.vault_pass = raw;
+    assert.doesNotMatch(portal.label(), /Resume/);
+    portal.onUse();
+    assert.equal(v.stage,'logic');
+    v.leave();
+  }
+  delete st.d.flags.vault_pass;
+  v.enter();
+  v.stage = 'combat'; v.wave = 2; v.waveDelay = 0;
+  v.updateCombat(1/60);
+  readBack(2);
+  assert.equal(v.stage, 'ascent');
+  assert.equal(v.express.active, false);
+  p.placeUnchecked(202,-60.97,-39);
+  p.grounded = true;
+  v.update(1/60,1/60);
+  readBack(3);
+  assert.equal(v.stage, 'ascent');
+  assert.equal(v.express.active, true);
+  assert.equal(g.combat.checkpoint.yaw, 0);
+  g.hooks.wardenScene = () => true;
+  v.startBoss();
+  readBack(4);
+  assert.equal(v.stage,'bossWait');
+  assert.ok(v.doors.every((d: { col: unknown }) => !d.col));
+  assert.equal(g.combat.checkpoint.yaw, Math.PI);
+  assert.equal(st.flag('vault_clear'),0);
+  v.startBoss();
+  v.warden.onDeath();
+  st.save();
+  const xp = st.d.xp;
+  readBack(4);
+  assert.equal(v.stage,'done');
+  assert.equal(v.chest.visible,true);
+  assert.equal(st.d.xp, xp);
+  v.loot();
+  v.leave();
+  assert.doesNotMatch(portal.label(), /Resume/);
+  portal.onUse();
+  assert.equal(v.stage,'logic');
+  assert.equal(v.chest.visible,false);
+  assert.equal(st.d.xp, xp);
 });
 
 export {};

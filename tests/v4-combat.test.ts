@@ -50,12 +50,20 @@ test('running through an ordinary camp keeps the route until a stop, attack or e
   game.player.moveHeading=null; game.input.holdingMove=false;
   tick(5);
   assert.equal(eng.framed,null,'a flinch is not an invitation to orbit');
+  game.interact={current:{id:'shift_stack'}};
+  tick(35);
+  assert.equal(eng.framed,null,'inspect the seal without turning back to the pursuers');
+  game.interact.current={id:'fq_b6_drop_cell2'};
+  tick(35);
+  assert.equal(eng.framed,null,'a field pickup also holds the arriving view');
+  game.interact.current=null;
   tick(15);
   assert.equal(eng.framed,chosen);
   assert.equal(eng.openSide,-1,'look past the pack toward low ground');
   game.player.moveHeading=0;game.input.holdingMove=true;
   tick();
   assert.equal(eng.framed,null);
+  game.interact.current={id:'shift_stack'};
   eng.chooseTarget(); tick(8);
   assert.equal(eng.framed,chosen,'a flank attack does not override a tap');
   game.cameraRig.steering=true; tick();
@@ -235,6 +243,19 @@ test('shift workers ignore passers-by until their hand-off and still retaliate a
     assert.equal(m.watchesRoad,true,'a hit opens the fight');
     m.aggro=false;
     if (flag) flags.add(flag); else quests.q_foreman = {state:'active'};
+    assert.equal(m.watchesRoad,true,id);
+  }
+});
+
+test('a relieved gate stops chasing travellers but a challenge still starts a rematch', () => {
+  for (const id of ['gatecrasher','big_pallet','plumb_prime','slag_boss','old_reliable','foreman']) {
+    const flags = new Set(['shift_bypass','shift_props']);
+    const state = {flag:(id:string)=>flags.has(id),d:{quests:{q_foreman:{state:'done'}}}};
+    const m = Object.assign(Object.create(Mob.prototype), {elite:{id},floor:null,mobs:{game:{state}},aggro:false});
+    assert.equal(m.watchesRoad,true,id);
+    flags.add('shift_relieved_' + id);
+    assert.equal(m.watchesRoad,false,id);
+    m.aggro=true;
     assert.equal(m.watchesRoad,true,id);
   }
 });
@@ -704,18 +725,26 @@ test('combat in the built world', async t => {
       for(const m of brood) m.summoner=gate;
       gate.pose.broodPacked=0;
       assert.match(readMech(g,gate).word,/2 larvae/);
+      assert.equal(readMech(g,gate).action,undefined,'larvae still emerging cannot take a hit');
+      for(const m of brood) m.state='chase';
       const scene={...g,camera:g.camera.clone(),hud:{touchUi:false}};
       scene.camera.position.copy(g.player.pos);scene.camera.position.y+=2;
       scene.camera.lookAt(brood[0].pos);scene.camera.updateMatrixWorld();
       g.state.d.energy=g.state.maxEnergy;
       for (const [id,binding,skill] of [['shop_blade','Q','Whirlwind'],['rebar_pike','R','Great Sweep']]) {
         g.state.equip(id,g.state.d.active);
+        scene.hud.touchUi=true;
+        for (const m of brood) m.pos.z = 64;
+        assert.equal(readMech(scene,gate).answer,'Close on a larva');
+        assert.equal(readMech(scene,gate).action,undefined,'do not light a skill beyond its reach');
+        for (const m of brood) m.pos.z = 73.5;
         scene.hud.touchUi=false;
         const read=readMech(scene,brood[0]);
         assert.equal(read.answer,binding+' · Sweep larvae','the instruction survives selecting a larva');
         assert.equal(read.at,undefined,'a visible larva needs no edge arrow');
         scene.hud.touchUi=true;
         assert.ok(readMech(scene,gate).answer.endsWith(skill));
+        assert.equal(readMech(scene,gate).action,binding==='Q'?'skill1':'skill2');
         g.state.d.energy=0;
         assert.equal(readMech(scene,gate).answer,'Hold Attack');
         g.state.d.energy=g.state.maxEnergy;
@@ -765,6 +794,59 @@ test('combat in the built world', async t => {
       assert.ok(Math.abs(clock.clock-.7)<.001);
       foreman.forceBreak();
       assert.equal(clock.clock,0);
+      ai.clear();
+    });
+    await t.test('taking out the third generator buys an opening once, after any airborne pounce', async () => {
+      const { readMech }=await load('/src/ui/mechRead.ts');
+      const defs=new Mobs(g).elites;
+      for(const mode of ['attack','pounce','return','break','despawn','knight']){
+        ai.clear();
+        const def=defs.find(e=>e.def.id===(mode==='knight'?'sir_nibbles':'gatecrasher'))!.def;
+        const gate=ai.spawn(def.kind,{...def,elite:def,aggro:true,noLoot:true});
+        g.player.teleport(def.x,g.terrain.h(def.x,def.z+3),def.z+3,Math.PI);
+        gate.state='chase';gate.pose.broodPacked=0;
+        const brood=[0,1,2,3].map(i=>ai.spawn('mite',{level:2,x:def.x+i,z:def.z+1,aggro:true,noLoot:true}));
+        for (const m of brood) {m.summoner=gate;m.state='chase';}
+        const kill=(i:number)=>brood[i].takeDot(10000,0xffffff);
+        kill(0);kill(1);gate.mech!.update(dt);
+        assert.equal(gate.mech!.shielded,true);
+        assert.equal(gate.state,'chase');
+        if (mode==='pounce' || mode==='attack') {
+          gate.atk=gate.attacks.find((a:any)=>a.id==='pounce')!;
+          gate.state=mode==='pounce'?'active':'windup';
+        }
+        if(mode==='return') gate.aggro=false;
+        if(mode==='break') gate.forceBreak();
+        if(mode==='despawn') ai.remove(brood[2]);else kill(2);
+        gate.mech!.update(dt);
+        assert.equal(gate.mech!.shielded,false);
+        if (mode==='knight'||mode==='return'||mode==='despawn'){
+          assert.equal(gate.state,'chase',mode);
+          continue;
+        }
+        if (mode==='break') {
+          assert.equal(gate.broken,true,'never end an earned break early');
+          assert.ok(gate.breakLeft>=2.4);
+          continue;
+        }
+        if(mode==='pounce'){
+          assert.equal(gate.state,'active','the pounce still lands');
+          gate.state='recover';gate.mech!.update(dt);
+        }
+        assert.equal(gate.state,'stun');
+        assert.equal(gate.atk,null);
+        assert.equal(gate.stunTaken,1.25);
+        const cue=readMech(g,gate);
+        assert.equal(cue.word,'Shell down');
+        assert.equal(cue.answer,'Hit Gatecrasher');
+        assert.equal(cue.frac,1);
+        gate.stT+=.9;
+        kill(3);gate.mech!.update(dt);
+        assert.ok(readMech(g,gate).frac<.7,'the last kill cannot refresh the opening');
+        for(let i=0;i<48;i++) gate.update(dt);
+        assert.equal(String(gate.state),'chase');
+        assert.equal(gate.stunTaken,1);
+      }
       ai.clear();
     });
     await t.test('a brood hatching against the west wall stays reachable on the same shelf', () => {
@@ -898,6 +980,32 @@ test('combat in the built world', async t => {
       c.chosen=null; c.target=a; ai.remove(b);
       assert.equal(c.ensureTarget(9)===gate,true,'return to the exposed unit');
       ai.clear(); c.target=null;
+    });
+    await t.test('steering in short bursts keeps a fixed bearing and manual pitch until run follow is selected', () => {
+      const r=g.cameraRig, focus=new Vector3(65,g.terrain.h(65,57)+1,57);
+      const step=(x:number,y:number,lookX=0)=>{
+        r.setStick(x,y);
+        r.update(dt,focus,{lookX,lookY:0,zoom:0,speed:y?6:0,
+          moveHeading:y ? r.moveYaw+Math.PI-Math.atan2(x,y) : null,latch:!!y});
+      };
+      const old=r.followRun;
+      r.snap(0,.36);r.autoFollow=true;
+      try {
+        for(let i=0;i<6;i++){
+          for(let f=0;f<32;f++)step(.7,.7);
+          step(0,0);
+          assert.ok(Math.abs(r.moveYaw)<1e-6,'repressing forward would change direction at burst '+i);
+          assert.ok(Math.abs(r.pitch-.36)<1e-6);
+        }
+        step(0,1,.29);
+        for(let i=0;i<72;i++)step(.7,.7);
+        assert.ok(Math.abs(r.moveYaw-.29)<1e-6);
+        assert.ok(Math.abs(r.yaw-.29)<1e-6,'walking must not unwind a manual pan');
+        r.followRun=true;
+        for(let i=0;i<60;i++)step(.7,.7);
+        assert.ok(Math.abs(r.yaw-.29)>.2,'selectable follow still swings behind the runner');
+        assert.ok(Math.abs(r.moveYaw-.29)<1e-6,'the held movement basis is intact');
+      } finally {r.followRun=old;r.setStick(0,0);r.snap(0);}
     });
     await t.test('combat and movement assists respect direct control and preserve a continuous chord', () => {
       const r=g.cameraRig, focus=new Vector3(65,g.terrain.h(65,57)+1,57);
@@ -1043,6 +1151,39 @@ test('combat in the built world', async t => {
         s.equip('shop_blade',s.d.active);c.resetForTest();tick(1);
       }
     });
+    await t.test('a ranged counter keeps its plate break on the leading bolt and on a weak spot', () => {
+      const {player:p,state:s,input:i,combat:c}=g;
+      const shots:{crit:boolean;poise:number;weakPoise:number}[]=[], original=c.spawnShot;
+      const tick=()=>{g.time+=dt;c.update(dt,dt);i.endFrame();};
+      ai.clear();c.resetForTest();p.teleport(65,g.terrain.h(65,53),53,0);p.controllable=p.grounded=true;
+      const def=new Mobs(g).elites.find(e=>e.def.id==='big_pallet')!.def;
+      const m=ai.spawn('pallet',{...def,elite:def,aggro:true,noLoot:true});
+      m.atk=m.attacks.find((a:any)=>a.id==='ram');m.state='recover';
+      try {
+        c.spawnShot=(...args:any[])=>shots.push(args.at(-1));
+        for(const weapon of ['bolt_driver','trainer_bow']){
+          c.resetForTest();s.giveWeapon(weapon);s.equip(weapon,s.d.active);c.setHolster(false);
+          tick();c.perfectT=0;
+          c.evaded(m);assert.equal(c.skiddingRam,m);
+          for(let j=0;j<36;j++)tick();
+          assert.ok(c.canAnswer(m),'a turn and a fresh sight picture fit inside the counter');
+          shots.length=0;
+          i.press('attack');i.release('attack');tick();
+          for(let j=0;j<9;j++)tick();
+          assert.equal(c.skiddingRam,null);
+          const first=shots.find(o=>o.crit);
+          assert.ok(first,weapon);
+          assert.ok(first.poise>=3 && first.weakPoise>=3,weapon+' counter must crack the plate on either hit zone');
+          if(weapon==='bolt_driver') {
+            assert.equal(shots.filter(o=>o.crit).length,1);
+            assert.ok(shots.some(o=>!o.crit && o.poise<3),'ordinary follow-up bolts stay light');
+          }
+        }
+      } finally {
+        c.spawnShot=original;i.release('attack');ai.clear();c.resetForTest();
+        s.equip('shop_blade',s.d.active);c.setHolster(false);tick();
+      }
+    });
     await t.test('Piercer keeps the drawn bow and its limbs out of the reticle through release', () => {
       const {state:s,input:i,player:p,combat:c,camera:cam,cameraRig:r}=g;
       const saved=cam.clone(),view=r.view,vm=c.shooter.vm,cast=new Raycaster(),ndc=new Vector2();
@@ -1055,7 +1196,7 @@ test('combat in the built world', async t => {
         vm.update(dt);
       };
       try {
-        for(const [w,h] of [[852,393],[393,852]])for(const sighted of [false,true]) {
+        for(const [w,h] of [[852,393],[393,852],[1440,900],[960,960]])for(const sighted of [false,true]) {
           if (sighted) i.press('aim'); else i.release('aim');
           c.resetForTest();s.d.energy=s.maxEnergy;
           r.setView('first',true);r.setAspect(w/h);
@@ -1064,6 +1205,10 @@ test('combat in the built world', async t => {
           cam.lookAt(cam.position.x,cam.position.y,cam.position.z+1);cam.updateMatrixWorld();
           for(let j=0;j<30;j++)tick();
           cam.fov=r.fpFovNow*(sighted?r.adsZoom:1);cam.updateProjectionMatrix();
+          for(const x of [-.12,-.08,-.04,0,.04,.08,.12])for(const y of [-.12,0,.12]){
+            cast.setFromCamera(ndc.set(x,y),cam);
+            assert.equal(cast.intersectObject(p.weaponModel.object,true).length,0,w+' clear at rest '+x+','+y);
+          }
           assert.ok(c.cast(SKILL_BY_ID.piercer));
           let drawn=0;
           for(let j=0;j<24;j++) {
@@ -1262,7 +1407,9 @@ test('combat in the built world', async t => {
       const c=g.combat, s=g.state, p=g.player;
       ai.clear(); c.resetForTest(); c.checkpoint=null;
       const slot=new Mobs(g).elites.find(e=>e.def.id==='gatecrasher')!;
-      const prior=s.d.quests.q_gatecrasher, xp=s.d.xp;
+      const prior=s.d.quests.q_gatecrasher, xp=s.d.xp, hud=g.hud;
+      const messages:string[]=[];
+      g.hud=new Proxy(hud,{get:(target,key)=>key==='log' ? (text:string)=>messages.push(text) : Reflect.get(target,key)});
       try {
         s.d.quests.q_gatecrasher={state:'active',prog:[0]};
         ai.elites=[slot];
@@ -1270,7 +1417,13 @@ test('combat in the built world', async t => {
         const larva=ai.spawn('mite',{level:2,x:65,z:71,aggro:true,noLoot:true});
         larva.summoner=owner;
         p.teleport(65,g.terrain.h(65,70),70,0);
-        s.d.hp=0;c.die();c.respawn();
+        s.d.hp=2;
+        c.recordDamage(1,larva.pos,'Gate larva','Sweep the brood');
+        c.recordDamage(10,owner.pos,'Gatecrasher','Dodge the pounce');
+        c.die();c.respawn();
+        assert.equal(c.lastDefeat.at(-1).amount,1,'recap only counts HP actually lost');
+        assert.equal(c.lastDefeat.at(-2).by,'Gate larva');
+        assert.deepEqual(messages.filter(text=>text.includes('Gatecrasher')),['Downed by Gatecrasher · Dodge the pounce']);
         assert.ok(Math.hypot(p.pos.x-69,p.pos.z-50)<2);
         assert.equal(s.d.hp,s.maxHp);
         assert.equal(s.d.energy,s.maxEnergy);
@@ -1284,6 +1437,7 @@ test('combat in the built world', async t => {
         for(let i=0;i<20;i++) c.update(dt,dt);
         assert.ok(c.graceT<=0,'setting out ends retry protection');
       } finally {
+        g.hud=hud;
         ai.clear();ai.elites=[];
         if(prior) s.d.quests.q_gatecrasher=prior; else delete s.d.quests.q_gatecrasher;
         c.retrySpot=null;c.graceT=0;g.slowT=0;
@@ -1407,7 +1561,8 @@ test('combat in the built world', async t => {
       s.god=false;s.d.level=5;s.d.active=0;s.giveWeapon('shop_blade');s.equip('shop_blade',0);
       s.d.settings.view='third';c.setHolster(false);
       try {
-        for(const id of ['charge','ram'])for(const sidestep of [false,true]){
+        for(const id of ['charge','ram'])for(const response of ['still','late','prompt','deliberate']){
+          const sidestep=response!=='still';
           ai.clear();c.resetForTest();c.target=c.chosen=null;c.graceT=g.slowT=g.stopT=0;
           i.discardActions();i.moveX=i.moveY=0;i.endFrame();
           p.teleport(97,g.terrain.h(97,165)+.05,165,Math.PI/2);
@@ -1422,16 +1577,21 @@ test('combat in the built world', async t => {
           cam.lookAt(m.pos);cam.updateMatrixWorld();
           assert.ok(m.forceAttack(lane));
           assert.equal(readMech(g,m).word,'Ram');
-          let rolled=false,answered=false;
-          for(let t=0;t<84 && !m.broken;t++) {
+          assert.equal(readMech(g,m).answer,'Wait for the forks');
+          let rolled=false,answered=false,ready=0;
+          for(let t=0;t<102 && !m.broken;t++) {
             const twist=sidestep && !rolled && m.state==='active' &&
-              m.pos.x-p.pos.x < m.radius+1.2+.195*lane.length/lane.active;
-            if(twist) { i.moveX=1;i.press('dodge');rolled=true; }
+              m.pos.x-p.pos.x < m.radius+1.2+(response==='late' ? .195 : .36)*lane.length/lane.active;
+            if(twist) {
+              assert.equal(readMech(g,m).answer,'Roll sideways now');
+              i.moveX=1;i.press('dodge');rolled=true;
+            }
             const reply=c.canAnswer(m);
             if(reply){
               assert.equal(readMech(g,m).word,'Skidding');
-              assert.ok(m.pos.distanceTo(p.pos)<5.4,'forks stop within the return stroke');
-              i.press('attack');answered=true;
+              if (!ready && response==='late') assert.ok(m.pos.distanceTo(p.pos)<5.4,'forks stop within the return stroke');
+              ready+=dt;
+              if(response!=='deliberate' || ready>=.77){i.press('attack');answered=true;}
             }
             const step=g.slowT>0 ? dt*g.slowK : dt;
             g.time+=dt;g.simTime+=step;g.slowT-=dt;
@@ -1441,9 +1601,9 @@ test('combat in the built world', async t => {
             if(reply)i.release('attack');
           }
           if(sidestep){
-            assert.ok(rolled && answered,id+' earns a reply');
+            assert.ok(rolled && answered,id+' '+response+' earns a reply');
             assert.equal(hp,s.d.hp);
-            assert.ok(m.broken,id+' breaks the plate');
+            assert.ok(m.broken,id+' '+response+' breaks the plate');
           }else{
             assert.ok(s.d.hp<hp,id+' hits a stationary player');
             assert.ok(!answered && !m.broken);

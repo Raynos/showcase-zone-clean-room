@@ -93,9 +93,9 @@ test('save() never records a buried spot: the last safe spot, else nothing', () 
 test('every designed respawn and checkpoint stands on open ground in the current terrain', () => {
   // (the whole built world, buildings and rocks included, at the height each is put down: built-world.test.ts)
   const w = makeWorld();
-  // the gauntlet's checkpoint stands on its court's raised floor, which only the built world has: here it may float, nothing else
+  // The three raised court floors only exist in the built world. Every checkpoint is tested there too.
   const bad = designedSpots().map((s) => ({ id: s.id, state: w.ground.check(s.x, s.y ?? Y(w, s.x, s.z), s.z) }))
-    .filter((s) => s.state !== 'ok' && !(s.state === 'noground' && s.id === 'gauntlet-checkpoint'));
+    .filter((s) => s.state !== 'ok' && !(s.state === 'noground' && s.id.startsWith('gauntlet-checkpoint')));
   assert.deepEqual(bad, []);
   assert.ok(designedSpots().length >= 10);
 });

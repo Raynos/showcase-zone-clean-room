@@ -1,10 +1,12 @@
 import test from 'node:test';
+import { getEventListeners } from 'node:events';
 import assert from 'node:assert/strict';
 import { Quests } from '../src/systems/quests';
 import { State } from '../src/systems/state';
 import { QUEST_BY_ID } from '../src/data/quests';
 import { MAX_LEVEL } from '../src/data/balance';
 import { ITEMS } from '../src/data/items';
+import { OUTPOSTS } from '../src/data/outposts';
 import { Notices } from '../src/ui/notices';
 import { talkPanel } from '../src/ui/panels/dialog';
 import { shopPanel, tinkerPanel } from '../src/ui/panels/shop';
@@ -36,7 +38,7 @@ function fixture() {
   try { lane = new Notices(g, hud as any); }
   finally { if (old) Object.defineProperty(globalThis, 'document', old); else Reflect.deleteProperty(globalThis, 'document'); }
 
-  const host: any = { game: g, body: { addEventListener: noop, querySelector: () => null, querySelectorAll: () => [] }, setTabs: noop, confirm: async () => true };
+  const host: any = { game: g, body: { addEventListener: noop, removeEventListener: noop, querySelector: () => null, querySelectorAll: () => [] }, setTabs: noop, confirm: async () => true };
   const panel = (current: string | null) => {
     g.panels = { current, isOpen: !!current };
     lane.update(.016);
@@ -157,6 +159,60 @@ test('the finale keeps one accurate receipt after the scene, including a legacy 
     panel(null);
     assert.deepEqual(run(5), []);
     assert.equal(log.filter(t => /quest complete/i.test(t)).length, 1);
+  }
+});
+
+test('all six field keepers and Voss offer a direct repair-kit purchase through the conversation', async () => {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() });
+  try {
+    for (const npc of [...OUTPOSTS.map(o => o.vendor), 'weapons']) {
+      const { host, panel, state } = fixture();
+      const wallet = state.d.scrip;
+      panel('talk');
+      let shopArgs: any;
+      host.open = (id: string, arg: unknown, push: boolean) => {
+        assert.equal(id, 'shop');
+        assert.equal(push, true, 'back from the stall returns to its keeper');
+        shopArgs = arg;
+      };
+      const talk = talkPanel.make(host, { npc, line: 'Kits and bolts.' });
+      talk.render();
+      const html = host.body.innerHTML;
+      assert.ok(html.includes('data-a="supplies"'), npc);
+      assert.match(html, /12 [Ss]crip.*0 in pack/);
+      assert.equal(html.includes('Browse weapons'), npc === 'weapons');
+      talk.act!('supplies', '', {} as HTMLElement);
+      talk.dispose?.();
+      assert.deepEqual(shopArgs, { from: npc, tab: 'supplies' });
+      panel('shop');
+      let title = '';
+      host.setTitle = (s: string) => { title = s; };
+      const shop = shopPanel.make(host, shopArgs);
+      shop.render();
+      const post = OUTPOSTS.find(o => o.vendor === npc);
+      if (post) assert.equal(title, post.short + ' Supplies');
+      assert.ok(host.body.innerHTML.includes('Repair Kit'));
+      assert.equal(state.d.scrip, wallet);
+      shop.act!('supply', 'kit', {} as HTMLElement);
+      await Promise.resolve();
+      assert.equal(state.count('kit'), 1);
+      assert.equal(state.d.scrip, wallet - 12);
+      shop.dispose?.();
+      if (post) {
+        const again = talkPanel.make(host, { npc, resumed: true });
+        again.render();
+        assert.match(host.body.innerHTML, /1 in pack/);
+        assert.ok(host.body.innerHTML.includes('Sell salvage'));
+        again.act!('sell', '', {} as HTMLElement);
+        assert.deepEqual(shopArgs, { from: npc, tab: 'sell' });
+        again.dispose?.();
+      }
+      assert.equal(getEventListeners(window, 'keydown').length, 0, 'no counter shortcut stays active after leaving');
+    }
+  } finally {
+    if (old) Object.defineProperty(globalThis, 'window', old);
+    else Reflect.deleteProperty(globalThis, 'window');
   }
 });
 

@@ -2,6 +2,7 @@ import { Vector3, type Mesh } from 'three';
 import { smooth } from '../core/util';
 import { catchPath, CLEAR, CLEAT, DRIVE, HOB, LANDING, SAVE_HOB, SPAN, spanHeight, WEDGE_FACE, WEDGE_HOME } from '../data/rescue';
 import type { HumanoidRig } from '../entities/humanoid/types';
+import { CREW_ROLL } from '../data/shift';
 import type { Game } from '../game';
 import { spareWedge } from '../world/shift-fixtures';
 import { Rope } from '../world/west/kitB';
@@ -207,10 +208,10 @@ export class DockTransfer {
     const g = this.game, p = g.player.pos;
     this.elapsed += dt;
     if (this.action) this.advance(dt);
-    const crew = g.state.d.quests.q_gauntlet?.state === 'active' && !!g.state.flag('gauntlet_clear');
+    const crew = g.state.d.quests.q_gauntlet?.state === 'active' && !!g.state.flag('gauntlet_clear') && !g.combat.checkpoint;
     const dock = g.state.d.quests.q_bigpallet?.state === 'active' || !!this.action;
     const visible = !g.interior && !g.cameraRig.cine && (crew
-      ? Math.hypot(p.x - 94, p.z + 186) < 42 : dock && Math.hypot(p.x - SPAN.x, p.z - SPAN.z) < 52);
+      ? Math.hypot(p.x - CREW_ROLL.x, p.z - CREW_ROLL.z) < 42 : dock && Math.hypot(p.x - SPAN.x, p.z - SPAN.z) < 52);
     if (this.hob) this.hob.root.visible = visible;
     if (!visible || !g.human?.makeHumanoid) return;
     if (!this.hob) {
@@ -228,13 +229,13 @@ export class DockTransfer {
     const launch = this.base + spanHeight(HOB.x, t < SAVE_HOB.leave ? this.pitch : -.341);
     const path = catchPath(t, launch, g.terrain.h(LANDING.x, LANDING.z));
     const step = phase(t, SAVE_HOB.release, SAVE_HOB.clear);
-    const x = crew ? 93.75 : path.x + (CLEAR.x - LANDING.x) * step;
-    const z = crew ? -184.55 : path.z + (CLEAR.z - LANDING.z) * step;
-    this.hob.root.position.set(x, crew || step ? g.terrain.h(x, z) : path.y, z);
+    const x = crew ? CREW_ROLL.x - 1.45 : path.x + (CLEAR.x - LANDING.x) * step;
+    const z = crew ? CREW_ROLL.z - .32 : path.z + (CLEAR.z - LANDING.z) * step;
+    this.hob.root.position.set(x, crew ? CREW_ROLL.floor : step ? g.terrain.h(x, z) : path.y, z);
     const yaw = Math.PI + .39 - .56 * smooth(.67, 1.15, t)
       - 1.55 * smooth(1.77, 2.13, t) - 2.77 * smooth(2.68, SAVE_HOB.clear, t);
     const turn = this.action === 'shift_wedge' ? smooth(DRIVE.second, DRIVE.rest, this.t) : this.stroke;
-    this.hob.root.rotation.y = crew ? -2.06 : yaw - turn * .87;
+    this.hob.root.rotation.y = crew ? CREW_ROLL.yaw - .49 : yaw - turn * .87;
     const running = step > 0 && step < 1, salute = this.elapsed - this.certified;
     this.hob.update(dt, {
       time: this.elapsed, locomotion: path.flying ? 'air' : 'ground', speed: running ? runSpeed : 0, moveX: 0, moveZ: running ? 1 : 0,

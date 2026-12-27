@@ -48,6 +48,8 @@ export interface RobotPose {
   sweepYaw?: number;
   /** The arena is accepting strikes on the Titan’s planted hammer. */
   plantedFist?: boolean;
+  /** Supports engaged, left first. The mechanical transfer precedes a phase change. */
+  jacks?: 0 | 1 | 2;
   /** Progress of Unit 7’s shift clock and the position of its overtime flag. */
   deadline?: number;
   overtime?: boolean;

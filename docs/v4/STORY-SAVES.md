@@ -130,3 +130,18 @@ the card without another reward and returns to that tab.
 Run `node --test --import tsx tests/saves*.test.ts tests/last-shift*.test.ts tests/ending-choice.test.ts`.
 The built-world fixture uses real prompts and save data with simulated
 travel and kill events. It tests progression independently of combat pacing.
+
+## Exam and court recovery · R7
+
+The first Vault visit records the highest earned station in `vault_pass`. Absent, fractional and out-of-range values mean the receiving hall. Logic certification and its 400 XP are committed together.
+
+| Value | Resume at | Earned by |
+| ---: | --- | --- |
+| 1 | Combat hall | Logic sequence |
+| 2 | Ascent | Combat waves |
+| 3 | North gallery | First gallery landing |
+| 4 | Warden exam | Reaching the exam deck |
+
+A saved clear with pass 4 and an unclaimed chest returns to the reward. Once the player claims the chest the entrance offers a fresh replay. Existing clears without a station keep their old replay behaviour. The exam return stands on the upper floor at z −40.15.
+
+A Gauntlet defeat gives a retry in the same court for this visit. Court I starts at wave one, Court II at wave three and Court III at wave five. This retry lives in the running encounter. Only the earned clear and roster progress carry across sessions.

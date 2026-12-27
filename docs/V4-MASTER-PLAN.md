@@ -24,14 +24,25 @@ Keep the identity a returning player would recognise. The mountain, the old frei
 4. **Direct the ordinary camera.** Test the unassisted approach, turn, ride, conversation and crowded fight. Keep the route legible across weather, shadows and device rotation. Inspect HUD-on frames at normal scale before judging the art.
 5. **Judge a frozen build again.** Retain the six-category and 56-row record. Show any category under nine alongside the overall score. Repeat the head-to-head exercise, story run, input checks, savings and performance measurements. Keep physical-device results distinct from local emulation.
 
+### Integration review · 27 December
+
+The first complete route is playable. Prioritise getting someone through it unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
+
+| What changed the plan | Action | Repeat on the final candidate |
+|---|---|---|
+| R5 won all three map comparisons, two fight stills and two fight clips. The walk beyond the square placed fifth, third and fourth. | Let the winged freight stamp move over the arch. Show an inn at work below it. Keep room for a rider and a clean silhouette through the bunting. | Ride and walk both ways, rotate during a conversation, then compare the unscripted street with Sky Reach and Mossgate. |
+| Every early player lost their bearings. A player beside Big Pallet saw 27 m. | Keep movement steady by default, preserve manual and follow options, use live machine positions and keep the player’s route through a supply drop. | Sprint after 412, take the wrong turn, lure a boss off its post, heal, switch targets and get back to the road unaided. |
+| New players understood the shell before they could land the counter. | Teach distance as well as timing. Put the opening on the actual last larva and the advice on the actual killing blow. | Check both sides of the skill radius, a pounce already in flight and the weapons available before the pass. |
+| One long playthrough reached chapter 13 but lost time repeating the exam route and fighting to restart the Gauntlet. | Keep earned certifications, restart at a safe court and make each engaged jack visibly take the Titan’s weight. | Leave for kits, reload, die at the Warden, reach the next court and read the Titan’s objective from under its arm. |
+
 ## 1. The short version
 
 V4 aims to make Cratefall the first zone to score 9 out of 10. It scored 7.02
 in its last blind review, and polish was its lowest category at 6.50.
 
 1. **Polish three times over.** Fix the systems that cause the faults first.
-   Hold every new piece to counted pass marks. Then stop adding things and
-   spend the last third only on polish. Over half the budget is polish.
+   Hold every new piece to counted pass marks. Reserve the last third for
+   play, corrections and comparison. Over half the budget is polish.
 2. **Keep** the zone's map, the wet nights, the Titan, the supply drops, the
    western courses and the rule that robots attack in turn.
 3. **Rebuild** daylight, the people, the hero's motion, the blows, the cliffs,
@@ -786,9 +797,9 @@ Smaller work the pillars above would miss. Each has a test in `v4/TESTS.md`.
 
 ## 11. The phases
 
-Shares refer to the current build window. **Content stops at 65%, whatever is left over.**
-Unfinished work is cut, not carried. Phases 1, 4 and 5 are 55% of the work, and
-nothing in them is new content.
+Shares are planning estimates. Protect time for full runs and outside review.
+When a run exposes a problem, change the mechanic, scene or content that caused
+it. Freeze each candidate for measurement and repeat affected checks after a fix.
 
 ### Phase 0: know where we stand (5%)
 
@@ -808,7 +819,7 @@ new version in each test. A test that loses twice changes its method.
 ### Phase 1: solid (20%)
 
 - The systems in 4.1 first, then the eleven fixes through them, then the audit's
-  faults. No new content and no new art.
+  faults. Fix the affected art and content alongside the systems.
 - What the story needs from the code: the quest table, saves, gates, order, and
   sounds that no longer listen for English words.
 - One bot run from level 1 to 20 with no boost, to find where the middle drags.
@@ -841,14 +852,14 @@ The ending first, so it cannot be the part that gets rushed. Then docks, Heights
 Slagworks, Rivet Row, Arc Field, the Training Vault, High Workings, Drowned Locks,
 the gauntlet and the west, one at a time.
 
-**Gate, for each place, not once at the end:** the same as Phase 2's, by somebody
-who did not build it. A place that fails is fixed before the next one starts. The
-phase ends with a full dress rehearsal from a fresh save.
+Apply the Phase 2 gate to every place with an independent reviewer. Parallel
+work can continue while a failed place is repaired. End with a full rehearsal
+from a fresh save.
 
 ### Phase 4: freeze and polish (25%)
 
-Nothing is added. Every place is walked, ridden and fought through against the
-fault list, by somebody who did not build it. The town and the Titan are done
+An independent player walks, rides and fights through every place against the
+fault list. The town and the Titan are done
 twice. Every scene, reward and boss death is interrupted halfway and reloaded.
 
 **Gate:** every test is green on one build. Five strangers finish it from a fresh
@@ -921,7 +932,7 @@ scale, not a calendar: nobody has measured it for agents.
 
 | Risk                              | What we do about it                  |
 |-----------------------------------|--------------------------------------|
-| Polish is squeezed out again      | Content stops at 65%, no exceptions  |
+| Polish is squeezed out again      | Reserve full runs and fix observed failures first |
 | New people are not better         | Two methods, one face, blind, first  |
 | It passes here and fails on a real| Limits with room to spare, and every |
 | phone                             | report says what is unproven         |
