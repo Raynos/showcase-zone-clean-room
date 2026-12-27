@@ -167,7 +167,7 @@ export class Hud {
   private actFrame = 0;
   private actTmp: ActionSlot = { id: 'attack', icon: '', label: '', state: 'hidden' };
   private tStg!: HTMLElement; private bStg!: HTMLElement; private tFx!: HTMLElement; private bFx!: HTMLElement;
-  private tStateSig = ''; private tBroken = false;
+  private tStateSig = ''; private tStaggerPct = 0; private tBroken = false;
   /** the panel shortcuts: in the menu tray on a phone, in the micro menu on a desktop */
   menuBtns: Record<string, HTMLElement> = {};
   private hub!: HTMLElement; private tray!: HTMLElement; private trayGrid!: HTMLElement; private trayInfo!: HTMLElement; private micro!: HTMLElement; private trayOpen = false; private traySig = '';
@@ -669,9 +669,9 @@ export class Hud {
     return dock;
   }
   get inFight() { return this.ctx === 'fight' || this.bossOn; }
-  /** A notice has just lit: place the lane for it now, not on the next tick. */
+  /** A row changed size. Reposition the timer and notices before the next paint. */
   laneKick() { this.laneT = 0; }
-  private laneT = 0; private laneY = 0; private laneHold = 0; private laneUp = false; private timerY = 0;
+  private laneT = 0; private laneY = 0; private laneHold = 0; private laneRows = 0; private timerY = 0;
   private laneVisible = false;
   /**
    * The notice lane hangs under whatever holds the top centre: the target frame or the boss bar,
@@ -684,10 +684,13 @@ export class Hud {
     const ts = this.slots.timer, kids = ts.children;
     let tm = false;
     for (let i = 0; i < kids.length; i++) if (kids[i].classList.contains('on')) tm = true;
-    const tf = this.tframe.classList.contains('on'), bs = this.bossOn, up = tf || bs || tm, col0 = this.slots.tracker.classList;
+    const tf = this.tframe.classList.contains('on'), bs = this.bossOn, col0 = this.slots.tracker.classList;
+    // A wave timer can already be showing when an elite enters the reticle.
+    const rows = (tf ? 1 : 0) | (bs ? 2 : 0) | (tm ? 4 : 0);
+    const up = rows !== 0;
     if (up) this.laneHold = 1.5; else if (this.laneHold > 0) this.laneHold -= dt;
-    if ((this.laneT -= dt) > 0 && up === this.laneUp) return;
-    this.laneT = 0.12; this.laneUp = up;
+    if ((this.laneT -= dt) > 0 && rows === this.laneRows) return;
+    this.laneT = 0.12; this.laneRows = rows;
     const s = this.slots.banner;
     // Keep the initial place name beside the clock tower. Once a job,
     // encounter or timer needs the corner, use the normal notice lane.
@@ -1339,14 +1342,20 @@ export class Hud {
     if (!this.pinned) this.paintTargetState(s);
   }
   private paintTargetState(s: TargetState | null) {
-    const sig = s ? Math.round(clamp01(s.stagger) * 100) + (s.broken ? 'B' : '') + s.effects.join(',') : '';
-    if (sig === this.tStateSig) return;
-    this.tStateSig = sig; this.tBroken = !!s && s.broken;
+    // An effect can wrap the counter instruction. The stagger fill alone
+    // cannot, so leave its icons and the cached row heights alone.
+    const sig = s ? (s.broken ? 'B' : 'S') + s.effects.join(',') : '';
+    const fill = s ? (s.broken ? 1 : clamp01(s.stagger)) : 0;
+    const pct = Math.round(fill * 100), changed = sig !== this.tStateSig;
+    if (!changed && pct === this.tStaggerPct) return;
+    if (changed) this.laneKick();
+    this.tStateSig = sig; this.tStaggerPct = pct; this.tBroken = !!s && s.broken;
     for (const [root, bar, fx] of [[this.tframe, this.tStg, this.tFx], [this.boss, this.bStg, this.bFx]] as const) {
+      if (s) bar.style.transform = `scaleX(${fill})`;
+      if (!changed) continue;
       root.classList.toggle('has-stg', !!s);
       root.classList.toggle('broken', !!s && s.broken);
       if (!s) { fx.innerHTML = ''; continue; }
-      bar.style.transform = `scaleX(${s.broken ? 1 : clamp01(s.stagger)})`;
       // the word BROKEN is the pop over the robot's head when it happens; here the state is the icon and the white bar
       const html = (s.broken ? `<span class="fx brk" aria-label="Broken">${icon('broken', 12, 2.2)}</span>` : '') + s.effects.map((e) => `<span class="fx ${e}">${icon(FX_ICON[e] ?? e, 13, 2.2)}</span>`).join('');
       if (fx.innerHTML !== html) fx.innerHTML = html;
@@ -1384,13 +1393,13 @@ export class Hud {
     this.boss.classList.toggle('on', !!name);
     this.hud.classList.toggle('boss-on', !!name);
     if (!name) return;
-    if (this.bossName.textContent !== name) this.bossName.textContent = name;
+    if (this.bossName.textContent !== name) { this.bossName.textContent = name; this.laneKick(); }
     const s = `scaleX(${clamp01(frac)})`;
     this.bossFill.style.transform = s; this.bossLag.style.transform = s;
     // a boss with phases says which it is in, unless its own script already does (the Titan names its phases)
     const b = this.game.bossMob;
     if (b && b.def.boss && b.kind !== 'foreman' && !/phase/i.test(sub)) sub = `Phase ${b.phase} of 3 · ${sub}`;
-    if (this.bossSub.textContent !== sub) this.bossSub.textContent = sub;
+    if (this.bossSub.textContent !== sub) { this.bossSub.textContent = sub; this.laneKick(); }
   }
   private trkHtml = ''; private trkKeys = ''; private trkHold = 0; private trkPend: string | null = null;
   /** what a line of the quest column is about: its title, and for a bounty its words without the count */
@@ -1457,6 +1466,7 @@ export class Hud {
     // (the bar and the seconds change in place: a rebuilt chip would start its pulse again several times a second)
     const sig = r ? (boss ? 'B' : 'T') + r.kind + '|' + r.word + '|' + (r.frac === undefined ? '' : 'f') + (r.secs === undefined ? '' : 's') + '|' + (r.pips ?? '') + '|' + (r.shake ? '!' : '') + r.answer : '';
     if (sig !== this.mechSig) {
+      this.laneKick();
       this.mechSig = sig;
       let html = '';
       if (r) {
@@ -1521,6 +1531,7 @@ export class Hud {
     if (!info) { this.tLast = -1; return; }
     const sig = info.name + info.level + info.cls + threat(info.level, this.game.state.d.level);
     if (this.tName.dataset.sig !== sig) {
+      this.laneKick();
       this.tName.dataset.sig = sig;
       this.tName.innerHTML = levelStamp(info.level, this.game.state.d.level) + info.name;
       this.tframe.className = 'tframe on ' + info.cls + (this.tStateSig ? ' has-stg' : '') + (this.tBroken ? ' broken' : '');
@@ -1529,7 +1540,7 @@ export class Hud {
     const sub = drop?.focusGuard && drop.focusGuard === (this.pinned ?? this.game.combat.target)
       ? drop.guardsLeft() === 1 ? 'Last guard' : 'Supply guard'
       : info.sub;
-    if (this.tSub.textContent !== sub) this.tSub.textContent = sub;
+    if (this.tSub.textContent !== sub) { this.tSub.textContent = sub; this.laneKick(); }
     const q = Math.round(info.frac * 200);
     if (q !== this.tLast) {
       this.tLast = q;
