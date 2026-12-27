@@ -26,20 +26,20 @@ Keep the identity a returning player would recognise. The mountain, the old frei
 
 ### Integration review · 27 December
 
-**Estimated completion at R9 is 90%.** This is a work estimate. The six weights below total 100. The [build report](v4/BUILD.md#r9--27-december) records what ran and the [evidence register](v4/EVIDENCE.md) records what remains to be proved. Treat a new score as earned only when a new review covers the change.
+**Estimated completion at R14 is 94%.** This is a work estimate. The six weights below total 100. The [build report](v4/BUILD.md#r14--27-december) records what ran and the [evidence register](v4/EVIDENCE.md) records what remains to be proved. Treat a new score as earned only when a new review covers the change.
 
 | Part of the plan | Work credited | What keeps it open |
 |---|---:|---|
 | Baseline and audit | 4 / 5 | Complete a matched device comparison on an ordinary phone. |
 | Core systems | 19 / 20 | Remove the remaining long frames while keeping the same image and input quality. |
 | Opening quarter hour | 14 / 15 | Confirm that a newcomer can find the first hand-in, anticipate a charge and land the counter. |
-| Rest of the zone | 24 / 25 | Replay the full route after the dock, Vault, contract and checkpoint changes. |
-| Testing and polish | 23 / 25 | Both Simulator sessions covered 30 minutes. Verify interrupted play and repeat the weakest views in motion. |
-| Independent review and fixes | 6 / 10 | Repeat the ordinary-play comparison and collect complete, unguided playthroughs on one build. |
+| Rest of the zone | 25 / 25 | All 13 hand-ins reached the card on [the interrupted Safari run](v4/STORY-RUN.md#safari-at-medium--r12). Independent finishes count under review. |
+| Testing and polish | 24 / 25 | Three saved hand-offs survived page reloads. Check the remaining blocked wind-ups, short screens, long frames and device behaviour. |
+| Independent review and fixes | 8 / 10 | The rematch, first hours and short opening trials led to eight new changes. A fresh ranking and independent finishes on one candidate remain open. |
 
 All four [R6 hour reports](v4/PLAYTESTS.md#four-fresh-hours--r6) scored visuals 9 and overall 8. They averaged **7.5 for polish, 5.5 for controls and 6.75 for combat**. They played from still frames with no audio. Their lowest marks make camera recovery, control clarity and the time to recognise a counter more urgent than adding another set piece.
 
-The first complete route is playable. Prioritise getting someone through it unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
+The two complete [ten-minute runs](v4/PLAYTESTS.md#the-first-ten-minutes--r13) scored controls 6/10 before the R14 changes. Route now turns toward the next walkable leg. The first guard commits to the bite when Roll lights up, and a successful reply shows damage at contact. The [interactive journal](https://cratefall-v4-last-shift.raynos.chatgpt.site/#first-day) covers the route from Odell to Tally, the bell drill and both thumb settings. Test whether someone playing for the first time can recognise the attack and respond unaided. Keep [each build’s play reports](v4/PLAYTESTS.md) separate from the [56 verification rows](v4/EVIDENCE.md), the [controlled story runs](v4/STORY-RUN.md) and the [art comparison](v4/COMPARISON.md). A passing script can coexist with a confusing fight.
 
 | What changed the plan | Action | Repeat on the final candidate |
 |---|---|---|
