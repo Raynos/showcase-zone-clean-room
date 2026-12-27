@@ -88,9 +88,14 @@ test('an earned hunt opens on its claim and a stale mark never takes over the pl
     }};
   const host={game:g,body,setTabs:(_,id)=>tab=id,close:()=>closed++,setFoot(){}};
   const log=questsPanel.make(host);
+  d.xp=499;
   log.render();
-  assert.match(body.innerHTML,/40 XP to level 3 · Pest Control/);
-  assert.match(body.innerHTML,/Pest Control ready · \+40 XP/);
+  assert.match(body.innerHTML,/41 XP to level 3 · Pest Control · \+40 XP/);
+  assert.doesNotMatch(body.innerHTML,/on collection/);
+  d.xp=500;
+  log.render();
+  assert.match(body.innerHTML,/Level 3 on collection · Pest Control · \+40 XP/);
+  assert.equal(body.innerHTML.match(/Pest Control/g)?.length,1);
   assert.match(body.innerHTML,/Mark Contract Board/);
   assert.equal(navigation(g).pin,null);
   log.act('mark-pay','c_mite');
