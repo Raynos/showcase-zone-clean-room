@@ -415,16 +415,42 @@ export class Combat {
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < Math.max(bd, r * 0.6) && d < 170) { if (!best || d < bd) { bd = d; best = h; } }
     }
-    if (best) { this.target = this.chosen = best; this.game.engage.chooseTarget(); this.game.sfx('ui_target'); }
+    if (best) { this.cycleAt = -Infinity; this.target = this.chosen = best; this.game.engage.chooseTarget(); this.game.sfx('ui_target'); }
   }
+  // A run of taps visits each participant once even when they trade
+  // places. Keep no strong references to robots after they despawn.
+  private cycled = new WeakSet<Hittable>();
+  private cycleAt = -Infinity;
   private cycle() {
-    const p = this.game.player.pos;
-    // nearest first; a practice prop comes after everything that can fall
-    const list = [...this.candidates()].filter((h) => Math.hypot(h.pos.x - p.x, h.pos.z - p.z) < 40 && !this.covered(h))
-      .sort((a, b) => (a.practice ? 1e6 : 0) + a.pos.distanceToSquared(p) - (b.practice ? 1e6 : 0) - b.pos.distanceToSquared(p));
-    if (!list.length) { this.target = null; return; }
-    const i = this.target ? list.indexOf(this.target) : -1;
-    this.target = this.chosen = list[(i + 1) % list.length];
+    const g = this.game, p = g.player.pos;
+    const active = g.mobs.inCombat > 0, range = 40;
+    const options: Hittable[] = [];
+    for (const h of this.candidates()) {
+      const m = h as Partial<Mob>;
+      if (m.state === 'spawn' || Math.hypot(h.pos.x - p.x, h.pos.z - p.z) >= range) continue;
+      // In a fight the bar belongs to the attackers. Keep active exam
+      // lamps, Titan pylons and other encounter fittings in the rotation.
+      if (active && !((m.aggro && !m.guarded) || m.summoner?.aggro ||
+          (g.interior && this.extras.includes(h) && !h.drill && !h.practice))) continue;
+      if (!this.covered(h)) options.push(h);
+    }
+    if (!options.length) return;
+    const previous = this.target;
+    if (!this.targetChosen || g.time - this.cycleAt > 1.6) this.cycled = new WeakSet();
+    this.cycleAt = g.time;
+    if (previous) this.cycled.add(previous);
+    if (options.every(h => this.cycled.has(h))) this.cycled = new WeakSet();
+    let pick: Hittable | null = null, best = Infinity;
+    for (const h of options) {
+      if ((options.length > 1 && h === previous) || this.cycled.has(h)) continue;
+      const v = h.center(_v).project(g.camera);
+      const visible = v.z > 0 && v.z < 1 && Math.abs(v.x) < .98 && Math.abs(v.y) < .96;
+      const rank = h.practice ? 2 : visible ? 0 : 1;
+      const score = rank * range + Math.hypot(h.pos.x - p.x, h.pos.z - p.z);
+      if (score < best) { best = score; pick = h; }
+    }
+    if (!pick) return;
+    this.target = this.chosen = pick;
     this.game.engage.chooseTarget();
     this.game.sfx('ui_target');
   }

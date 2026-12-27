@@ -190,6 +190,76 @@ test('melee intent in the yard', async t => {
       }
     });
 
+    await t.test('a bar tap stays in the fight and reaches each moving attacker before repeating', () => {
+      frames = [1/60];
+      try {
+        reset();
+        cam.position.copy(p.pos).add({x:0,y:1.3,z:-1});
+        cam.lookAt(p.pos.x,p.pos.y+.5,p.pos.z+3); cam.updateMatrixWorld();
+        const active = [machine(0,2),machine(-1,3),machine(0,-2),machine(1,4)];
+        const old = machine(1,2);
+        old.state = 'idle'; old.aggro = false;
+        const waking = machine(0,2.1);
+        waking.state = 'spawn';
+        const retreat = machine(0,3.2);
+        retreat.state = 'return';
+        retreat.camp = mobs.camps[1];
+        mobs.inCombat = active.length;
+        c.target = active[0];
+        const seen = new Set([active[0]]);
+        for (let i=1;i<4;i++) {
+          tap('target'); tick();
+          const picked=active.find(m=>m===c.target);
+          assert.ok(picked && !seen.has(picked), 'no unengaged, waking, returning or repeated pick');
+          assert.ok(c.targetChosen);
+          if (i===1) assert.ok(c.target===active[1], 'visible before the nearer machine behind Rook');
+          seen.add(picked);
+          picked.pos.z = p.pos.z + 1; // make the previous ordering stale
+        }
+        assert.equal(seen.size,4);
+        for (const m of active.slice(1)) { m.alive=false; m.targetable=false; }
+        mobs.inCombat=1;
+        tap('target'); tick(); tap('target'); tick();
+        assert.ok(c.target===active[0], 'the lone remaining attacker owns the bar');
+        old.state='chase'; old.aggro=true;
+        mobs.inCombat=2;
+        tap('target'); tick();
+        assert.ok(c.target===old, 'a newly aggroed guard joins the cycle');
+        old.aggro=false; active[0].aggro=false; waking.aggro=false; retreat.aggro=false;
+        old.state=active[0].state='idle';
+        mobs.inCombat=0;
+        tap('target'); tick();
+        assert.ok(c.target!==old && c.targetChosen, 'the next idle pick still works');
+      } finally { mobs.inCombat=0; }
+    });
+
+    await t.test('a live exam fitting can be picked in a fight while dormant fittings stay out', () => {
+      reset();
+      const boss = machine(0,3);
+      const lamp = {
+        name:'Exam Pillar', pos:boss.pos.clone().setX(p.pos.x+3),
+        level:12, cls:'elite', radius:1.3, height:5, hpFrac:1,
+        alive:true, targetable:true, takeHit(){return 1;},
+        center(out: typeof p.pos) {return out.copy(this.pos);}
+      };
+      c.extras.push(lamp);
+      const outside = g.interior;
+      try {
+        g.interior='vault';
+        mobs.inCombat=1;
+        c.target=boss;
+        tap('target');tick();
+        assert.ok(c.target===lamp);
+        lamp.targetable=false;
+        tap('target');tick();
+        assert.ok(c.target===boss);
+      } finally {
+        g.interior=outside;
+        c.extras.pop();
+        mobs.inCombat=0;
+      }
+    });
+
     await t.test('a reachable mite beats a distant soft lock, a live larva beats a hatching one, Tab still wins', () => {
       reset();
       c.target = machine(0,10);

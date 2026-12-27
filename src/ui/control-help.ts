@@ -61,8 +61,8 @@ export function controlHelp(g: Game, orbit: boolean) {
       if (touch) row('Fine aim', 'Drag to turn. While aiming, use the second trigger above the stick.');
     } else {
       row('Melee', (touch ? 'Tap Attack' : 'Left-click') + ' to chain hits. Hold for a heavy strike.');
-      row('Target', touch ? 'Tap a robot to select it. Tap its bar to cycle. Hold through any hint to release.'
-        : key('target') + ' cycle enemies · ' + key('releaseTarget') + ' or middle-click to release');
+      row('Target', touch ? 'Tap a robot to pick it. Tap the bar to cycle attackers. Hold the bar to release.'
+        : key('target') + ' cycle attackers · ' + key('releaseTarget') + ' or middle-click to release');
     }
     if (!g.combat.holstered) {
       const bindings = g.combat.skillSlots.map((skill, i) => {
