@@ -6,11 +6,26 @@ import { Coach } from '../src/systems/coach';
 import { floorInfo, floorPlan } from '../src/ui/floor';
 import { reservePlate } from '../src/ui/nameplates';
 import { dialCentre, dialReach } from '../src/ui/dial';
-import { reserveFloat } from '../src/ui/floats';
+import { burstIndex, reserveFloat } from '../src/ui/floats';
 import { drawBoardwalk } from '../src/ui/survey';
 import { levelStamp, threat } from '../src/ui/threat';
 import { wheelLayout } from '../src/ui/quick-layout';
 import { CTX_SEAT, pickLayout } from '../src/ui/layout';
+
+test('one XP total per sweep without merging blows across robots, criticals or camp clears', () => {
+  const a = {}, b = {}, p = {x:32, y:2, z:8};
+  const hit = { ...p, kind:'', t:.12, amount:15, hits:1, target:a };
+  const xp = { ...p, kind:'xp', t:.06, amount:1, hits:0 };
+  const pile = [hit, xp, { ...hit, target:b }, { ...xp, amount:0 }];
+  assert.equal(burstIndex(pile, { ...p, x:42 }, 'xp'), 1);
+  assert.equal(burstIndex(pile, { ...p, z:23 }, 'xp'), -1);
+  assert.equal(burstIndex([{ ...xp, t:.33 }], p, 'xp'), -1);
+  assert.equal(burstIndex(pile, p, '', a), 0);
+  assert.equal(burstIndex(pile, p, '', b), 2);
+  assert.equal(burstIndex([...pile,{ ...hit, kind:'crit' }], p, '', a), -1);
+  assert.equal(burstIndex([{ ...hit, hits:6 }], p, '', a), -1);
+});
+
 
 test('every touch stance reserves an identical lower repair position independent of the context seat', () => {
   assert.ok(!CTX_SEAT.includes('kit'));

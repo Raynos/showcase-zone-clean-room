@@ -4,7 +4,7 @@ import { bearing, navigation, routeLook } from '../systems/navigation';
 import { TargetHold } from './target-hold';
 import { meleeScale, meleeSight } from './target-sight';
 import { reservePlate } from './nameplates';
-import { reserveFloat } from './floats';
+import { burstIndex, reserveFloat } from './floats';
 import { levelStamp, threat } from './threat';
 import type { Btn } from '../core/input';
 import { keyFor, viewKey } from './bindings';
@@ -169,6 +169,7 @@ export class Hud {
   private readAt = new THREE.Vector3();
   private readScore = Infinity;
   private damageBoxes: number[] = [];
+  private sightBox = { x: 0, y: 0, half: 0 };
   private dmgs: Dmg[] = []; private dmgPool: HTMLElement[] = [];
   acts = {} as Record<ActionId, ActBtn>;
   private actsEl!: HTMLElement; private barEl!: HTMLElement; private actsSig = ''; private mirror = false;
@@ -842,21 +843,17 @@ export class Hud {
     // Pool plain hits only. A weak spot, finishing shot, critical or status gets
     // its own immediate mark, even in a fast chain.
     const ordinary = target && (cls === '' || cls === 'shot') && /^\d+$/.test(text);
-    let amount = ordinary ? Number(text) : 0, hits = ordinary ? 1 : 0;
+    const earned = cls === 'xp' && /^\+\d+ XP$/.test(text);
+    let amount = ordinary ? Number(text) : earned ? parseInt(text, 10) : 0, hits = ordinary ? 1 : 0;
     let reused: HTMLElement | undefined;
-    if (ordinary) {
-      for (let i = this.dmgs.length - 1; i >= 0; i--) {
-        const old = this.dmgs[i];
-        if (old.target !== target) continue;
-        if (old.kind === cls && old.amount && old.t < .47 && old.hits < 6) {
-          amount += old.amount;
-          hits += old.hits;
-          text = String(amount);
-          reused = old.el;
-          this.dmgs.splice(i, 1);
-        }
-        break;
-      }
+    const i = amount ? burstIndex(this.dmgs, pos, cls, target) : -1;
+    if (i >= 0) {
+      const old = this.dmgs[i];
+      amount += old.amount;
+      hits += old.hits;
+      text = earned ? '+' + amount + ' XP' : String(amount);
+      reused = old.el;
+      this.dmgs.splice(i, 1);
     }
     if (this.dmgs.length > 40) return;
     const e = reused ?? this.dmgPool.pop() ?? el('div', 'dmg');
@@ -1963,6 +1960,7 @@ export class Hud {
     return K;
   }
   setReticle(pos: { x: number; y: number; z: number } | null, size = 1, picked?: boolean) {
+    this.sightBox.half = 0;
     if (pos && this.game.combat.safeGround) pos = null;
     if (!pos || !this.project(pos, this.scr)) { this.reticle.classList.remove('on'); return; }
     this.reticle.classList.add('on');
@@ -1971,6 +1969,10 @@ export class Hud {
     this.reticle.classList.toggle('picked', picked === true);
     const sc = picked === undefined ? clamp(7 / this.scr.d, 0.4, 1.6) * size :
       meleeScale(size, this.scr.d, this.game.camera.projectionMatrix.elements[5], this.w, this.game.renderer.height || this.h);
+    if (picked !== undefined) {
+      this.sightBox.x = this.scr.x; this.sightBox.y = this.scr.y;
+      this.sightBox.half = 32 * sc;
+    }
     this.reticle.style.transform = `translate(${this.scr.x.toFixed(1)}px,${this.scr.y.toFixed(1)}px) scale(${sc.toFixed(2)})`;
   }
 
@@ -2087,6 +2089,10 @@ export class Hud {
     // Leave the centre of each fighter clear. The shared list also keeps
     // a flurry's subtotals off the other numbers without measuring the DOM.
     if (this.dmgs.length) {
+      // The camera can be watching the mother while the player picks a
+      // larva. Keep damage and XP off the actual sight in either case.
+      const b = this.sightBox;
+      if (b.half) boxes.push(b.x, b.y, b.half, b.half);
       const focal = (g.renderer.height || this.h) * g.camera.projectionMatrix.elements[5] * .5;
       if (!g.cameraRig.fp && this.project(g.player.center, s)) {
         const size = clamp(focal / s.d, 14, 90);

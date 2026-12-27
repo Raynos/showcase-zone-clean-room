@@ -1,3 +1,24 @@
+interface Burst {
+  kind: string; target?: object; t: number; amount: number; hits: number;
+  x: number; y: number; z: number;
+}
+
+/** A sweep can pay for several defeats in one beat. Use one receipt for
+ * those kills, separate from a camp clear. Damage stays per machine. */
+export function burstIndex(active: readonly Burst[], pos: {x:number; y:number; z:number}, kind: string, target?: object) {
+  for (let i = active.length - 1; i >= 0; i--) {
+    const m = active[i];
+    if (kind === 'xp') {
+      if (m.kind !== kind || !m.amount || m.t >= .32) continue;
+      if ((m.x-pos.x)**2 + (m.y-pos.y)**2 + (m.z-pos.z)**2 <= 12**2) return i;
+    } else if (m.target === target) {
+      // Never reach back across a critical or weak hit for a subtotal.
+      return m.kind === kind && m.amount && m.t < .47 && m.hits < 6 ? i : -1;
+    }
+  }
+  return -1;
+}
+
 /** Place a burst of damage labels without forcing DOM layout on each hit.
  * Occupied labels use centre X/Y and half-extents. Plate Y is the bottom of
  * the overhead plate. HUD exclusions are ordinary LTRB rectangles. */
