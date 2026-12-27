@@ -5,6 +5,7 @@ import { T } from '../gfx/textures';
 import type { Game } from '../game';
 import { CART_PARTS } from '../systems/crane-order';
 import { screenBusy } from '../systems/intro';
+import type { Work } from '../systems/npcs/routines';
 import type { State } from '../systems/state';
 import { PAL } from './layout';
 import { pixelText } from './props';
@@ -20,6 +21,16 @@ const enamel = { color: 0x127775, layer: T.METAL, emit: .1 };
 const red = { color: 0xe44721, layer: T.METAL, emit: .145 };
 const cream = { color: PAL.cream, emit: .1 };
 const quarterTurn = Math.PI / 2;
+
+/** Dobbin lowers the parcel to his right, clear of his feet. The hoist
+ * takes its pickup point from the same mark, even if his route changes. */
+export function parcelMark(job: Work, back: boolean, out: THREE.Vector3) {
+  const run = job.post.run!, [x, z] = back ? run.to : run.from;
+  const yaw = job.yawAlong + (back ? 0 : Math.PI);
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  out.set(x + .45 * s - .12 * c, .055, z + .45 * c + .12 * s);
+  return yaw;
+}
 
 /** Both the piece in the porter's hands and the ones he has already loaded. */
 export function freightParcel(g: Geo) {
@@ -163,7 +174,9 @@ function inspection(state: State) {
     const condition = i < sent ? repair : i === sent ? 'next' : 'needed';
     return `${name} · <b>${condition}</b>`;
   });
-  const remark = [
+  const remark = state.flag('shift_hob') ? (state.flag('shift_party')
+    ? 'Hob’s dancing. North Wire’s on its tea break.'
+    : 'Hob rigged your rescue line to the North Wire. I’ve retired from stairs.') : [
     'I can carry the freight or the cart. Pick one.',
     'Takes a load now. Stopping takes a wall.',
     'The brakes work. So does the squeak.',

@@ -7,8 +7,9 @@ import { worldMat } from '../gfx/material';
 import { T } from '../gfx/textures';
 import type { Npc } from '../systems/npcs';
 import type { Work } from '../systems/npcs/routines';
-import { freightParcel, mountHandcart } from './handcart';
+import { freightParcel, mountHandcart, parcelMark } from './handcart';
 import { PAL, TOWN } from './layout';
+import { NorthWire } from './north-wire';
 import { cloth, gear, stringLights } from './props';
 
 const brass = { color: 0xd9a659, layer: T.BRASS };
@@ -111,13 +112,8 @@ function along(m: THREE.Mesh, n: Npc, side: number, y: number, fwd: number) {
 }
 
 function delivery(m: THREE.Mesh, n: Npc, job: Work) {
-  const run = job.post.run!;
   const back = job.progress >= 1 && job.elapsed >= job.period / 2;
-  const [x, z] = back ? run.to : run.from;
-  const yaw = job.yawAlong + (back ? 0 : Math.PI);
-  const s = Math.sin(yaw), c = Math.cos(yaw);
-  m.position.set(x + .45 * s - .12 * c, .055, z + .45 * c + .12 * s);
-  m.rotation.y = yaw;
+  m.rotation.y = parcelMark(job, back, m.position);
   if (!job.lift) return;
   // Keep the tray level even as the shoulders and hands rock with each stride.
   if (n.lod < 2) {
@@ -234,6 +230,7 @@ export class TownLife {
   private favors = new Map<Npc, THREE.Mesh>();
   private furniture = fixtures();
   private updateCart: () => void;
+  private wire?: NorthWire;
   private line?: THREE.Mesh;
   private chapter = -1; private party = false; private crack = 0;
   constructor(private game: Game, private group: THREE.Group, private list: Npc[]) {
@@ -244,6 +241,8 @@ export class TownLife {
       const m = workpiece(n.job); m.name = 'work-' + n.job.kind; m.visible = false;
       group.add(m); this.workers.set(n, m);
     }
+    const hob = list.find(n => n.id === 'folk13'), porter = list.find(n => n.job?.kind === 'freight');
+    if (hob && porter) this.wire = new NorthWire(game, group, hob, porter.job!, this.workers.get(porter)!, attachHandProp);
   }
   update(party: boolean, time: number, talk: Npc | null) {
     const { player, state, fx } = this.game, p = player.pos;
@@ -269,6 +268,7 @@ export class TownLife {
         work(this.game, m, n, job);
       }
     }
+    this.wire?.update(party, talk);
     for (const m of this.favors.values()) m.visible = false;
     if (!party || Math.hypot(p.x - TOWN.plazaX, p.z) > 42) return;
     for (const n of this.list) {

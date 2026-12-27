@@ -1,4 +1,5 @@
 import type { HumanLook } from '../../entities/humanoid/types';
+import type { State } from '../state';
 
 /** Everyone in Brasswick who is not a quest giver or a shopkeeper. */
 export interface FolkDef {
@@ -69,7 +70,7 @@ export const FOLK: Record<string, FolkDef> = {
   folk13: { name: 'Hob', title: 'Stablehand', lines: [
     'Biscuit jumps anything you point her at. Fences, hay bales, me once.',
     'Once Wren trusts you with the whistle, you can call Biscuit from either side of the wall. She comes at a gallop.',
-  ], look: { kind: 'townsfolk', skin: S.tan, hair: H.brown, hairStyle: 'short', top: 0x8a6a3a, bottom: 0x4a525e, accent: 0x727a56, boots: 0x4a3626, hat: 'cap', extra: ['toolbelt'], height: 0.94, build: 0.9 } },
+  ], look: { kind: 'townsfolk', skin: S.tan, hair: H.brown, hairStyle: 'curly', top: 0x7a5a3a, bottom: 0x3a414b, accent: 0xffe066, boots: 0x3a2a1e, hat: 'cap', extra: ['backpack', 'stubble'], height: .95, build: 1.05 } },
   folk14: { name: 'Ada Quill', title: 'Yard clerk', dayOnly: true, lines: [
     'There’s work on the contract board. Read the small print. It’s the only bit they let me write.',
     'I file the incident reports. "Forklift, unprovoked." "Forklift, provoked." It is mostly forklifts.',
@@ -139,13 +140,18 @@ const festivities: Record<string, string> = {
   folk19: 'Every lamp in town is lit. Even that stubborn one by the inn.',
   folk20: 'Nobody told me the last test was dancing.',
 };
-export function streetTalk(id: string, line: number, chapter: number, party: boolean, falling: boolean, landed: boolean) {
+export function streetTalk(id: string, line: number, state: State, party: boolean, falling: boolean, landed: boolean) {
   if (party && festivities[id]) return festivities[id];
+  if (id === 'folk13' && state.flag('shift_hob')) {
+    if (party) return 'There you are! Two steps left. Mind the wedge. That’s my good pocket.';
+    if (state.flag('shift_crew')) return line % 2
+      ? 'They put my name on the crew list. I made Wren read it back to me.'
+      : 'They gave me a stamp. I still use my thumb. Harder to lose.';
+    if (!(line % 2) && state.flag('shift_wedge')) return 'Kept that wedge. Funny how small it looks now I’m standing on solid ground.';
+    return 'Same line you threw me. First thing up it was me. Everything since has had a label.';
+  }
   if (falling) return 'There! Follow that streak past the wall. Watch where it lands.';
   if (landed) return line % 2 ? 'Hear that thump? Freight’s down. There goes the quiet.' : 'Saw it come down on the far side of the wall. That pilot owes me a window.';
-  if (id === 'folk13' && chapter >= 4) return chapter >= 11
-    ? 'They put my name on the crew list. I made Wren read it back to me.'
-    : 'Kept that wedge. Funny how small it looks now I’m standing on solid ground.';
-  const report = news[chapter];
+  const report = news[state.flag('shift_chapter')];
   if (report?.length && (line % 3 !== 2 || id === 'folk14')) return report[(line + Number(id.slice(4))) % report.length];
 }

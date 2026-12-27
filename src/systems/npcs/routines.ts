@@ -5,10 +5,14 @@ import type { Game } from '../../game';
 import type { Living } from '../living';
 import type { Npc } from '../npcs';
 
-type Job = 'step' | 'basin' | 'freight' | 'bread' | 'salvage' | 'lamps' | 'clock' | 'fruit' | 'parts' | 'dispatch';
+type Job = 'step' | 'basin' | 'freight' | 'bread' | 'salvage' | 'lamps' | 'clock' | 'fruit' | 'parts' | 'dispatch' | 'wire';
 type Point = [x: number, z: number];
 interface Run { from: Point; to: Point; speed: number; start: number }
-interface Post { kind: Job; seconds: number; run?: Run; at?: [x: number, z: number, yaw: number] }
+interface Post {
+  kind: Job; seconds: number; run?: Run; at?: [x: number, z: number, yaw: number];
+  /** A second worker can take cues from the first worker's clock. */
+  tend?: (job: Work, n: Npc, dt: number) => void;
+}
 
 // The four runs are short, straight lanes on the paving. Stand *beside* the goods
 // at each end so turning round never takes the carrier through the parcel.
@@ -56,6 +60,7 @@ export class Work implements Motion {
   // The parcel stays put when a speaker is interrupted. Its timer, the job
   // and foot travel all use the same local clock, including at proxy distance.
   update(n: Npc, dt: number) {
+    if (this.post.tend) return this.post.tend(this, n, dt);
     const { seconds, run } = this.post;
     if (this.breakTime >= 0 && run) {
       // After every third load Lotte takes a break at the inn. At dusk
@@ -139,6 +144,7 @@ const places: Record<string, Place> = {
   folk12: ['reel', -14.5, 7.4, Math.PI, 1],
   folk16: ['jig', -26, 7.6, 0, 0],
   folk20: ['jig', -26, 10.2, Math.PI, 0],
+  folk13: ['jig', -11.6, 8.25, -.76, 1],
   folk1: ['toast', -17.6, -9.9, .96, 0],
   folk18: ['toast', -15.8, -8.65, -2.18, 1],
   folk10: ['cheer', -32.5, -4.6, 2.12, 0],
@@ -203,6 +209,7 @@ export class Guest implements Motion {
 
 export function gather(n: Npc, party: boolean) {
   if (n.key || !places[n.id] || !!n.guest === party) return;
+  if (n.id === 'folk13' && !n.job) return;
   if (party) {
     n.guest = new Guest(places[n.id], [n.x, n.y, n.z, n.yaw]);
     n.y = .056;

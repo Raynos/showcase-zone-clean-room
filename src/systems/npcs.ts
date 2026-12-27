@@ -1,3 +1,4 @@
+import { inCourierShot } from './courier';
 import { cullBakedPose } from '../gfx/baked-cull';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -220,6 +221,12 @@ export class Npcs implements System {
         boost: () => { const m = g.quests?.marker(id); return m === 'y' || m === 't' ? 4 : 0; },
         enabled: () => {
           if (g.interior || n.hidden || n.fade <= .45 || !n.rig || this.talking || !g.panels) return false;
+          // After the theft the next action is to follow the running crate.
+          // A deliberate turn back still lets you talk to Odell at once.
+          if (id === 'quest1' && g.state.d.quests.q_welcome?.state === 'active' && !g.state.flag('shift_trail')) {
+            const p = g.player.pos, yaw = g.cameraRig.yaw;
+            if ((n.x-p.x)*Math.sin(yaw) + (n.z-p.z)*Math.cos(yaw) > 0) return false;
+          }
           if (key) return true;
           // A passer-by behind the camera must not steal the context button.
           // Leave the first view down the street to Odell until Rook sets off.
@@ -402,7 +409,7 @@ export class Npcs implements System {
     if (n.key) panels.open('talk', { npc: n.id, line: n.folk ? n.folk.lines[n.lineN++ % n.folk.lines.length] : undefined });
     else {
       const lines = n.folk?.lines ?? ['Lovely day for it.'];
-      const reply = n.id.startsWith('folk') ? streetTalk(n.id, n.lineN, g.state.flag('shift_chapter'), this.party, !!this.sky.active, this.sky.recent > 0) : undefined;
+      const reply = n.id.startsWith('folk') ? streetTalk(n.id, n.lineN, g.state, this.party, !!this.sky.active, this.sky.recent > 0) : undefined;
       panels.open('talk', { npc: n.id, name: n.name, title: n.title, line: reply ?? lines[n.lineN % lines.length] });
       n.lineN++;
     }
@@ -645,6 +652,7 @@ export class Npcs implements System {
       n.fade = n.hidden ? 0 : .03; this.setFade(n, n.hidden ? 1 : n.fade);
     }
     this.walkerChats();
+    const theft = g.hooks.storyScene?.() === 'theft';
     for (const n of this.list) {
       let dx = pl.pos.x - n.x, dz = pl.pos.z - n.z, d = Math.hypot(dx, dz);
       const drop = this.sky.active;
@@ -692,7 +700,7 @@ export class Npcs implements System {
       }
       const rig = n.rig;
       if (!rig) continue;
-      const vis = !n.hidden && d < SHOW_DIST;
+      const vis = !n.hidden && d < SHOW_DIST && !(theft && inCourierShot(n.x, n.z));
       if (n.guest) rig.setDetail?.(d < 10 || n === tk);
       if (n.prop) n.prop.visible = !n.guest && n !== tk && n.fade > .5 && (n.shotK ?? 0) < .5;
       // LOD 0: the rig, casting its own shadow. LOD 1: the rig, with one baked mesh casting the shadow for it.
