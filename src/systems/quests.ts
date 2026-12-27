@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ELITES, ENEMIES } from '../data/enemies';
+import { xpToNext } from '../data/balance';
 import { drillXp } from '../data/range';
 import { BOARD_JOB_KINDS } from '../data/quests-field';
 import { TOWN } from '../world/layout';
@@ -29,6 +30,27 @@ export function patrolCount(d: Game['state']['d'], band: number): number {
   const legacy = band === 2 ? (d.kills.pallet ?? 0) + (d.kills.big_pallet ?? 0) : 0;
   const limit = BOARD_JOB_KINDS.kind.n;
   return Math.max(legacy, board?.paid?.[key] === 1 ? limit : Math.min(marked, limit));
+}
+
+/** Experience still required for this offer, including intervening levels. */
+export function neededXp(g: Game, q: QuestDef) {
+  const d = g.state.d;
+  let missing = -d.xp;
+  for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
+  return Math.max(0, missing);
+}
+
+/** Only recommend another exercise if it can actually clear the level
+ * requirement. The Trainer Bow is paid at Odell, the bell at the range. */
+export function rangePlan(g: Game) {
+  const qs = g.quests, gate = QUEST_BY_ID.q_gatecrasher;
+  if (qs.status(gate.id) !== 'low') return;
+  const status = qs.status('q_range');
+  if (status === 'locked' || status === 'low') return;
+  const bow = status === 'done' ? 0 : g.state.rewardXp(QUEST_BY_ID.q_range.xp);
+  const short = Math.max(0, neededXp(g,gate) - bow);
+  const bell = short ? drillXp(g.state) : 0;
+  if (short <= bell) return { status, short, bell, bow };
 }
 
 /** Quest log, objective tracking and the kill-contract board. */
@@ -161,7 +183,9 @@ export class Quests {
       });
       if (!was && this.complete(q)) {
         const xp = id === 'q_range' ? drillXp(this.game.state) : 0;
-        const next = xp ? 'Bow at Odell’s · Optional roll drill here +' + xp + ' XP'
+        const plan = xp ? rangePlan(this.game) : undefined;
+        const next = plan?.short ? 'Bow leaves ' + plan.short + ' XP to go · Roll drill here +' + xp + ' XP'
+          : xp ? 'Bow at Odell’s · Optional roll drill here +' + xp + ' XP'
           : 'Objectives complete: return to ' + this.giverName(q);
         this.game.hud.toast(q.name, 'quest', next, 'check', { questId: id, ready: true });
       }

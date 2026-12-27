@@ -3,10 +3,21 @@ import test from 'node:test';
 import { Object3D, Vector3 } from 'three';
 import type { Game } from '../src/game';
 import { BellDrill } from '../src/systems/bell-drill';
-import { BELL_DRILL, BELL_XP } from '../src/data/range';
+import { BELL_DRILL, BELL_TARGET, BELL_XP } from '../src/data/range';
+import { navigation, pin } from '../src/systems/navigation';
 import { State } from '../src/systems/state';
 import type { Interactable } from '../src/systems/interact';
 import { installStorage } from './fake-storage';
+
+test('using the bell from the edge clears just the drill directions', () => {
+  for (const target of [BELL_TARGET, {...BELL_TARGET}]) {
+    const { g, prompt } = fixture();
+    g.player.pos.x = 5;
+    pin(g,target);
+    prompt.onUse();
+    assert.equal(navigation(g).pin, target === BELL_TARGET ? null : target);
+  }
+});
 
 function fixture() {
   installStorage();

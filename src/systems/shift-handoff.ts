@@ -1,5 +1,4 @@
-import { xpToNext } from '../data/balance';
-import { drillXp, RANGE_RING } from '../data/range';
+import { BELL_TARGET } from '../data/range';
 import { OUTPOSTS } from '../data/outposts';
 import { CAMPS } from '../data/enemies';
 import { CONTRACTS, MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
@@ -9,15 +8,8 @@ import type { Destination } from './navigation';
 import type { JobBoards } from './objectives/boards';
 import { craneStop } from './crane-order';
 import { LOAD_TEST } from './load-test';
-import { patrolCount } from './quests';
+import { neededXp, patrolCount, rangePlan } from './quests';
 
-/** Experience still required for this offer, including intervening levels. */
-function neededXp(g: Game, q: QuestDef) {
-  const d = g.state.d;
-  let missing = -d.xp;
-  for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
-  return Math.max(0, missing);
-}
 export function unlockGap(g: Game, q: QuestDef) {
   return neededXp(g, q).toLocaleString('en-US');
 }
@@ -194,16 +186,23 @@ export function storyHandoff(g: Game, npc: string): Handoff | undefined {
   }
 
   const work = districtWork(g, npc, id, line);
-  // A bow job can leave a handful of points to level three. Give that
-  // player a way back to the ring without displacing work ready to pay.
-  if (id === 'q_gatecrasher' && qs.status('q_range') === 'done' && !readyPay(g, npc) &&
+  // An unstarted salvage job needs a separate trip when Rook is short
+  // of plates. Keep earned pay and existing assignments ahead of a new one.
+  if (id === 'q_gatecrasher' && !readyPay(g,npc) &&
       (!work.local || qs.status(work.local.id) !== 'ready')) {
-    const xp = drillXp(g.state);
-    if (xp && xp >= neededXp(g, next)) return {
+    const plan = rangePlan(g);
+    if (plan?.status === 'available' && work.local?.id === 'q_salvage' &&
+        g.state.count('scrap') < work.local.objectives[0].n) return {
+      line: plan.bell
+        ? 'Three dummies and a clean reply to the bell. Bring me both and you’ll be ready for the south gate.'
+        : 'Put three dummies on the ground. I’ll have your bow and your orders for the south gate ready.',
+      local: QUEST_BY_ID.q_range,
+    };
+    if (plan?.status === 'done' && plan.bell) return {
       line: 'Hear that bell above the dummies? Roll when it rings. Hit back and I’ll clear you for the south gate.',
       local: work.local, detail: work.detail,
-      route: { label: 'Mark the roll drill', detail: 'Weapon Range · +' + xp + ' XP',
-        to: { ...RANGE_RING, label: 'Roll drill' } },
+      route: { label: 'Mark the roll drill', detail: 'Weapon Range · +' + plan.bell + ' XP',
+        to: BELL_TARGET },
     };
   }
   if (id !== 'q_reliable') return work;

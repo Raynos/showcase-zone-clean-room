@@ -3,7 +3,8 @@ import type { Game } from '../game';
 import type { Telegraph } from '../gfx/vfx/ground';
 import { keyFor } from '../ui/bindings';
 import { ROLL_DURATION, ROLL_PROTECTION } from '../data/moves';
-import { BELL_DRILL, BELL_XP, drillXp } from '../data/range';
+import { navigation, pin } from './navigation';
+import { BELL_DRILL, BELL_TARGET, BELL_XP, drillXp } from '../data/range';
 import { screenBusy } from './intro';
 
 const CHARGE = 1.55, LOCK = ROLL_PROTECTION, REPLY = 7;
@@ -54,6 +55,8 @@ export class BellDrill {
 
   private start() {
     if (!this.ready()) return;
+    // The ring is usable from further out than ordinary waypoint arrival.
+    if (navigation(this.g).pin === BELL_TARGET) pin(this.g, null);
     this.rolled = false;
     this.struck = 0;
     this.step = 'watch';

@@ -1,4 +1,6 @@
 import { districtJobs, readyPay, speakerPin, unlockGap } from '../../systems/shift-handoff';
+import { rangePlan } from '../../systems/quests';
+import { BELL_TARGET } from '../../data/range';
 import { MAX_LEVEL } from '../../data/balance';
 import { ITEMS } from '../../data/items';
 import { OUTPOSTS } from '../../data/outposts';
@@ -13,6 +15,10 @@ import { art, btn, itemTile, reveal, scripHtml, weaponTile, type Host, type Pane
 /** Let an explorer use the spare optics on the mail run. Once the parcel
  * has been taken, Ines should never send the player back to an empty box. */
 export function jobHint(g: Game, q: QuestDef) {
+  if (q.id === 'q_range') {
+    const plan = rangePlan(g);
+    if (plan?.bell) return 'North gate, then left. Drop three dummies. The roll drill there covers the last ' + plan.short + ' XP.';
+  }
   if (q.id !== 'q_lenses' || g.state.found('dispatch_3')) return q.mid;
   return !g.state.count('lens') && g.state.packUsed >= g.state.packSize
     ? 'Free one pack slot. Follow the winged signs east of Benchmark. Two lenses under the brass scope.'
@@ -47,6 +53,14 @@ export function fieldWork(g: Game) {
   if (g.quests.status(id) !== 'available') return '';
   const job = QUEST_BY_ID[id], post = OUTPOSTS.find(o => o.giver === job.giver)!;
   return btn(`${job.name}<small class="why">${post.name} · ${job.scrip.toLocaleString('en-US')} scrip</small>`, 'job', id, 'sm ghost', 'style="margin-bottom:8px"');
+}
+
+// When a character can finish training before heading home, keep the
+// choice available after the one-time message at the dummies has gone.
+function rangeOffer(g: Game) {
+  if (g.interior) return;
+  const plan = rangePlan(g);
+  if (plan?.bell && plan.status !== 'available') return plan;
 }
 
 export const questsPanel: PanelSpec = {
@@ -99,9 +113,13 @@ export const questsPanel: PanelSpec = {
         const next = chapter && (waiting || !act.length && qs.status(chapter) === 'available') ? QUEST_BY_ID[chapter] : undefined;
         if (next) {
           const pay = waiting ? readyPay(g) : null, speaker = speakerPin(g, next.giver);
-          const lead = pay ? btn(icon('map', 15) + 'Mark ' + pay.to.label, 'mark-pay', pay.key, 'sm pri')
+          const lesson = !pay && waiting && next.id === 'q_gatecrasher' ? rangeOffer(g) : undefined;
+          const lead = lesson?.status === 'active' ? ''
+            : lesson ? btn(icon('map', 15) + 'Mark drill', 'mark-drill', '', 'sm pri')
+            : pay ? btn(icon('map', 15) + 'Mark ' + pay.to.label, 'mark-pay', pay.key, 'sm pri')
             : speaker ? btn(icon('map', 15) + 'Mark giver', 'mark-giver', next.id, 'sm pri') : '';
-          const where = pay ? pay.name + ' ready · +' + pay.xp.toLocaleString('en-US') + ' XP'
+          const where = lesson ? (lesson.bow ? 'Bow +' + lesson.bow + ' · ' : '') + 'Roll drill +' + lesson.bell + ' XP'
+            : pay ? pay.name + ' ready · +' + pay.xp.toLocaleString('en-US') + ' XP'
             : (waiting ? 'Ask ' : 'Speak to ') + g.npcName(next.giver) + place(next.giver);
           const n = MAIN_QUESTS.indexOf(next.id) + 1;
           h += `<div class="pn-row shift-next"><div class="grow"><em>Last Shift · ${n} / ${MAIN_QUESTS.length}</em><b>${next.name}</b>
@@ -142,7 +160,13 @@ export const questsPanel: PanelSpec = {
       render,
       update() { if (signature() !== sig) render(); },
       act(a, v) {
-        if (a === 'mark-pay') {
+        if (a === 'mark-drill') {
+          const plan = rangeOffer(g);
+          if (!plan || plan.status === 'active' || readyPay(g)) { render(); return; }
+          pin(g, BELL_TARGET);
+          host.close(true);
+        }
+        else if (a === 'mark-pay') {
           const pay = readyPay(g);
           if (!pay || pay.key !== v) { render(); return; }
           pin(g, pay.to);
