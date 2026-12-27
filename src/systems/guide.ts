@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { ELITES, ENEMIES } from '../data/enemies';
+import { ELITE_SPAWN_ROOM, ELITES, ENEMIES } from '../data/enemies';
 import { FIELD_QUESTS } from '../data/quests-field';
-import type { QuestDef } from '../data/quests';
+import { RELIEF, type QuestDef } from '../data/quests';
+import { retryApproach } from '../world/spots';
 import type { Mob } from './mobs';
 import type { Game, System } from '../game';
 import { el } from '../ui/hud';
@@ -17,7 +18,7 @@ import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, nav
 import { fieldSave } from './objectives/save';
 
 /** A waypoint; `r` marks an area rather than a point (the map can ring it); `via` is walked to first (a door's mouth). */
-export type Target = Destination & { recovery?: boolean };
+export type Target = Destination & { recovery?: boolean; approach?: boolean };
 /** Other systems' answers for objective keys this file does not know (the field runner's `flag:fq:` keys). */
 export const GUIDE_TARGETS: Array<(key: string) => Target | null> = [];
 /** People the waypoint points at when nothing is tracked and they have work (field outposts add theirs). */
@@ -44,6 +45,7 @@ export class Guide implements System {
    * unnamed post and yields to the camp as soon as it disengages. */
   private post?: { mob: Mob | null; def: RoutePoint & { id?: string } };
   private liveId?: number;
+  private vacant?: Game['mobs']['elites'][number];
   private steps: RoutePoint[] = [];
   private lookout = -1;
   private side = 1;
@@ -240,8 +242,24 @@ export class Guide implements System {
       // and the wedge keeps the map until the last hammer stroke lands.
       if (t && !t.mapOnly && o.on.startsWith('kill:')) {
         const id = o.on.slice(5);
-        this.post = this.game.mobs.elites.find(s => s.def.id === id);
-        if (this.post) return { ...t };
+        const slot = this.game.mobs.elites.find(s => s.def.id === id);
+        if (slot) {
+          // After loading on a vacant post the machine can't enter until
+          // we give it space. Keep pointing out through the half-second
+          // camp scan and rig queue, then follow the actual opponent.
+          if (RELIEF[q.id] === id && !slot.mob) {
+            const p = this.game.player.pos, road = retryApproach(slot.def);
+            const d = Math.hypot(p.x-slot.def.x,p.z-slot.def.z);
+            const seen = this.vacant === slot;
+            if (road && (d <= ELITE_SPAWN_ROOM || (seen && this.goal?.approach && d < 28))) {
+              // Give a queued spawn one refresh before changing direction.
+              this.vacant = slot;
+              if (seen) return { x:road.x, z:road.z, label:'Step back · ' + slot.def.name, r:2, approach:true };
+            } else this.vacant = undefined;
+          } else this.vacant = undefined;
+          this.post = slot;
+          return { ...t };
+        }
         if (q.id === 'q_welcome' || q.patrolBand) {
           // A patrol target can leave its post by an entire screen. Keep
           // following the selected guard through a pack, then the same
@@ -336,9 +354,13 @@ export class Guide implements System {
     const g = this.game;
     this.turns.update(rdt);
     this.refreshT -= rdt;
-    const refresh = this.refreshT <= 0 || !!(this.post && g.interior);
+    const refresh = this.refreshT <= 0 || !!(this.post && g.interior) || !!this.vacant?.mob;
     if (!refresh && !this.post) return;
-    if (refresh) { this.refreshT = 0.25; this.goal = this.pick(); }
+    if (refresh) {
+      this.refreshT = 0.25;
+      this.goal = this.pick();
+      if (!this.goal?.approach && this.post !== this.vacant) this.vacant = undefined;
+    }
     const goal = this.goal, live = this.nearbyFighter();
     const changed = this.liveId !== live?.id;
     this.liveId = live?.id;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TAU, angleDiff, clamp, clamp01, damp, dampAngle, lerp, rand } from '../core/util';
 import { VARIANT, enemyDamage, enemyHp, killScrip, mobKillXp } from '../data/balance';
 import { SPAN } from '../data/rescue';
-import { CAMPS, ELITES, ENEMIES, type AttackDef, type CampDef, type EliteDef, type EnemyDef } from '../data/enemies';
+import { CAMPS, ELITE_SPAWN_ROOM, ELITES, ENEMIES, type AttackDef, type CampDef, type EliteDef, type EnemyDef } from '../data/enemies';
 import type { RobotKind, RobotPose, RobotRig, RobotVariant } from '../entities/robots/types';
 import type { Game } from '../game';
 import type { Telegraph } from '../gfx/fx';
@@ -1827,7 +1827,7 @@ export class Mobs {
         const d = Math.hypot(e.def.x - p.x, e.def.z - p.z);
         const allowed = this.outdoor && (!e.def.night || night);
         if (e.mob) { if ((!allowed || d > 130) && !e.mob.aggro) { const m = e.mob; this.remove(m); e.respawn = 0; } }
-        else if (allowed && d < 95 && d > 16 && e.respawn <= 0) {
+        else if (allowed && d < 95 && d > ELITE_SPAWN_ROOM && e.respawn <= 0) {
           e.respawn = 9999;
           this.spawnQueue.push(() => { e.mob = this.spawn(e.def.kind, { level: e.def.level, variant: e.def.variant, x: e.def.x, z: e.def.z, elite: e.def, hpMul: e.def.hpMul }); e.respawn = 0; });
         }

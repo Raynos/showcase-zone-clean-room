@@ -185,6 +185,34 @@ test('guide handoffs for named machines and the Vault', async t => {
     check(dest);
   });
 
+  const { retryApproach } = await load<typeof import('../src/world/spots')>('/src/world/spots.ts');
+  for (const id of Object.keys(RELIEF)) await t.test(id + ' leaves room to respawn a missing gate machine', () => {
+    const {e, slot, spawn} = seed(id);
+    g.mobs.clear();
+    slot.respawn = 0;
+    const road = retryApproach(e)!;
+    assert.ok(Math.hypot(road.x - e.x, road.z - e.z) > 16);
+    place(e.x, e.z);
+    tick(.26);
+    check(e); // allow a normal queued spawn to arrive
+    for (const dx of [0,16,17]) {
+      place(e.x - dx,e.z);
+      tick(.26);
+      check(road);
+      assert.match(poi.label,/Step back/);
+      assert.equal(nav.fighter,false);
+      assert.equal(slot.mob,null);
+    }
+    place(road.x,road.z);
+    slot.respawn = 9999;
+    tick(.26);
+    check(road);
+    const m = spawn();
+    check(m.pos);
+    assert.equal(nav.fighter,true);
+    assert.doesNotMatch(poi.label,/Step back/);
+  });
+
   await t.test('a retreat across the pickup radius keeps only the same machine in view', () => {
     const { m, e, spawn } = seed('q_gatecrasher');
     place(m.pos.x-36,m.pos.z); check(e);

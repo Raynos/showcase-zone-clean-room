@@ -189,6 +189,8 @@ export interface EliteDef {
   /** the line that introduces the fight; by default it is made from the mechanic and the twist */
   hint?: string;
 }
+// Named machines enter the field only outside this radius of the player.
+export const ELITE_SPAWN_ROOM = 16;
 export const ELITES: EliteDef[] = [
   { id: 'gatecrasher', name: 'Gatecrasher', kind: 'mite', level: 3, variant: 'elite', x: 65, z: 74, gate: 'g12', title: 'Bane of Boxes', respawn: 300, scale: 2.1, mech: 'brood', hpMul: 2.35 },
   { id: 'big_pallet', name: 'Big Pallet', kind: 'pallet', level: 6, variant: 'elite', x: 108, z: 165, gate: 'g23', title: 'Forklift Certified', respawn: 300, mech: 'ram' },
