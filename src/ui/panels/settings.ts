@@ -4,6 +4,7 @@ import { QUALITY } from '../../gfx/renderer';
 import { setView } from '../../systems/view';
 import { icon } from '../icons';
 import { rangedFor } from '../layout';
+import { bindThumbTrial } from '../touch-controls';
 import { controlHelp } from '../control-help';
 import '../control-help.css';
 import { applyComfort, btn, cap, playTime, type PanelSpec } from './common';
@@ -80,6 +81,20 @@ export const settingsPanel: PanelSpec = {
         const touch = g.hud.touchUi;
         let h = touch ? sec('Touch') + group(toggle('lefty', 'Left-handed controls', 'swap', s.lefty, 'Stick on the right, buttons on the left')
           + toggle('haptics', 'Vibration', 'blast', s.haptics, g.haptics.mode === 'none' ? 'This browser cannot vibrate, so this does nothing here' : 'A buzz on hits and button presses')) : '';
+        if (touch) {
+          const i = g.input;
+          h += sec('Thumb controls <em>This device</em>') + group(
+            `<div class="thumb-options${s.lefty ? ' lefty' : ''}">
+              <div><b>Stick travel</b>${seg('travel', 'Stick travel', i.travel, [['short', 'Short'], ['normal', 'Normal'], ['long', 'Long']])}
+                <div class="pn-note">Slide ${i.stickTravel} px for full speed. Return to your starting point to stop.</div></div>
+              <div><b>Button drag</b>${seg('guard', 'Button drag', i.guard, [['quick', 'Quick'], ['normal', 'Normal'], ['steady', 'Steady']])}
+                <div class="pn-note">Drag past ${i.buttonGuard} px on Attack, Fire or Aim to turn the camera.</div></div>
+            </div>
+            <div class="thumb-trial${s.lefty ? ' lefty' : ''}">
+              <div data-trial="move"><b>Try moving</b><i><span></span></i></div>
+              <div data-trial="turn"><b>Try turning</b><i><span>${icon('target', 20)}</span></i></div>
+            </div>`, true);
+        }
         // the shooter stance's two layouts (ui/layout.ts): the orbit layout is a phone's default
         const ranged = rangedFor(g.hud.layout.form, s.rangedLayout), orbit = ranged === 'orbit';
         h += sec('Ranged layout') + group(seg('rangedLayout', 'Ranged layout', ranged, [['orbit', 'Orbit'], ['classic', 'Classic']]), true)
@@ -139,6 +154,7 @@ export const settingsPanel: PanelSpec = {
       host.body.innerHTML = `<div class="pn-setp" data-tab="${tab}">${pages[tab]()}</div>`;
       host.body.scrollTop = top;
       fpsEl = host.body.querySelector('.fpsv');
+      if (tab === 'controls' && touchHelp) bindThumbTrial(host.body, g.input);
       // sliders are dragged directly
       host.body.querySelectorAll<HTMLElement>('.pn-slider').forEach((el) => {
         const d = sliders[el.dataset.s!], fill = el.querySelector('i') as HTMLElement, nub = el.querySelector('b') as HTMLElement, out = el.parentElement!.querySelector('em') as HTMLElement;
@@ -177,6 +193,10 @@ export const settingsPanel: PanelSpec = {
           s.adaptive = s.adaptive === false;
           g.renderer.setAdaptive(s.adaptive);
           st.touch(); g.sfx('ui_click'); render();
+        }
+        else if (a === 'travel' || a === 'guard') {
+          g.input.setTouchOption(a, v);
+          g.sfx('ui_click'); g.hud.applyLayout(); render();
         }
         else if (a === 'rangedLayout') { s.rangedLayout = v === 'classic' ? 'classic' : 'orbit'; st.touch(); g.sfx('ui_click'); g.hud.applyLayout(); render(); }
         else if (a === 'adsMode') { s.adsMode = v === 'hold' ? 'hold' : 'tap'; st.touch(); g.sfx('ui_click'); render(); }

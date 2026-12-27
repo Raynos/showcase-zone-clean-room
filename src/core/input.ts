@@ -33,7 +33,33 @@ export function inputCode(e: Pick<KeyboardEvent,'code'|'key'>) {
 }
 
 // CSS pixels. Quiet stick taps also inspect friendlies (living.ts).
-const RADIUS = 58, DEAD = 8;
+const DEAD = 8;
+const TOUCH_OPTIONS = {
+  travel: { short: 40, normal: 58, long: 72 },
+  guard: { quick: 4, normal: 8, steady: 14 },
+} as const;
+type TouchOption = keyof typeof TOUCH_OPTIONS;
+function touchOption<K extends TouchOption>(key: K, value?: string) {
+  // Hand size and screen size belong to this device. Do not dirty a
+  // character save or make a storage refusal disable the controls.
+  const id = 'cratefall.touch.' + key;
+  if (value === undefined) {
+    try { value = localStorage.getItem(id) ?? undefined; } catch { /* private browsing */ }
+  } else {
+    try {
+      if (value === 'normal' || !Object.hasOwn(TOUCH_OPTIONS[key], value)) localStorage.removeItem(id);
+      else localStorage.setItem(id, value);
+    } catch { /* this session only */ }
+  }
+  return (value && Object.hasOwn(TOUCH_OPTIONS[key], value) ? value : 'normal') as keyof typeof TOUCH_OPTIONS[K];
+}
+
+/** Radial response shared by the floating stick and the settings trial.
+ * The quiet inspection disc stays 8 px even on the shortest throw. */
+export function stickStrength(distance: number, travel: number) {
+  const t = clamp((distance - DEAD) / (travel - DEAD), 0, 1);
+  return t * (1 + (1 - t) ** 2);
+}
 const TOUCH_DRAG = 3, MOUSE_DRAG = 1;
 interface Drag { x: number; y: number; t: number; active: boolean }
 function contact(e: PointerEvent): Drag {
@@ -75,6 +101,17 @@ export class Input {
   taps: Array<{ x: number; y: number }> = [];
   /** live joystick visual state for the HUD */
   stick = { active: false, ox: 0, oy: 0, x: 0, y: 0 };
+  travel = touchOption('travel');
+  guard = touchOption('guard');
+  get stickTravel() { return TOUCH_OPTIONS.travel[this.travel]; }
+  get stickPower() { return stickStrength(Math.hypot(this.stick.x, this.stick.y) * this.stickTravel, this.stickTravel); }
+  get buttonGuard() { return TOUCH_OPTIONS.guard[this.guard]; }
+  setTouchOption(key: TouchOption, value: string) {
+    if (key === 'travel') this.travel = touchOption('travel', value);
+    else this.guard = touchOption('guard', value);
+  }
+  /** The first committed button drag steers until that finger lifts. */
+  steeringButton: Btn | null = null;
   lookSensitivity = 1;
   invertY = false;
   /** left-handed layout: the stick lives on the right half of the screen and the buttons on the left */
@@ -83,7 +120,7 @@ export class Input {
    * Where a touch takes the stick, set by the HUD layout: the stick-side `x` fraction of the width,
    * below the `y` fraction of the height. Null: no stick (desktop).
    */
-  stickZone: { x: number; y: number } | null = { x: 0.5, y: 0.42 };
+  stickZone: { x: number; y: number; nearAction?: (x: number, y: number) => boolean } | null = { x: 0.5, y: 0.42 };
   /** the shooter stance (systems/stance.ts): R reloads, the left mouse button fires, the right one aims */
   shooter = false;
   private btn = new Map<Btn, BtnState>();
@@ -98,7 +135,7 @@ export class Input {
   // WebKit can issue negative pointer IDs. Only null means nobody owns the stick.
   private stickId: number | null = null;
   /** the thumb that was on the stick when a menu took the screen: it takes the stick up again if it is still down when the menu goes */
-  private heldStick: number | null = null;
+  private heldStick: { id: number; mirror: boolean; portrait: boolean } | null = null;
   private lookIds = new Map<number, Drag>();
   // Desktop has no stick zone until HUD.beginFrame installs the touch layout.
   private pending = new Map<number, { down: PointerEvent; move?: PointerEvent; multi?: boolean }>();
@@ -133,6 +170,9 @@ export class Input {
     const lift=(e:PointerEvent)=>{ this.touches.delete(e.pointerId); };
     window.addEventListener('pointerup',lift,true);
     window.addEventListener('pointercancel',lift,true);
+    // A captured HUD button can disappear before its up reaches us.
+    // A stale touch would veto every later switch back to keys or mouse.
+    window.addEventListener('lostpointercapture',lift,true);
     el.addEventListener('pointerdown', (e) => this.onDown(e));
     window.addEventListener('pointermove', (e) => this.onMove(e));
     window.addEventListener('pointerup', (e) => this.onUp(e));
@@ -164,6 +204,7 @@ export class Input {
   /** Programmatic press (HUD buttons). */
   press(b: Btn) { this.bind(b, b); }
   release(b: Btn) { this.unbind(b); }
+  cancel(b: Btn) { this.unbind(b, true); }
 
   // Releasing one source must not drop another (both Shifts, or HUD + mouse).
   private bind(source: string, b: Btn) {
@@ -174,6 +215,7 @@ export class Input {
     if (!s.down) { s.down = true; s.pressed = true; s.heldFor = 0; s.order = ++this.edge; }
   }
   private unbind(source: string, cancel = false) {
+    if (this.steeringButton === source) this.steeringButton = null;
     const b = this.bindings.get(source);
     if (!b) return;
     this.bindings.delete(source);
@@ -182,13 +224,15 @@ export class Input {
     s.down = false;
     if (cancel) {
       s.pressed = s.released = false;
-      if (b === 'attack') this.onDiscardActions?.(); // don't loose a drawn arrow
+      // The other trigger can still be holding the same drawn bow.
+      if ((b === 'attack' || b === 'fire2') && !this.down(b === 'attack' ? 'fire2' : 'attack')) this.onDiscardActions?.();
     } else s.released = true;
   }
   /** Monotonic even when several events share a browser timestamp. */
   pressOrder(b: Btn) { const s = this.st(b); return s.pressed ? s.order : 0; }
   /** Drop field commands without manufacturing a release shot or losing a held direction. */
   discardActions() {
+    this.steeringButton = null;
     this.unsampled.clear();
     this.pending.clear();
     this.mouseId = this.mouseDrag = null;
@@ -266,7 +310,8 @@ export class Input {
   private touchDown(e: PointerEvent, multi = false) {
     const z = this.stickZone;
     const x = this.mirror ? window.innerWidth - e.clientX : e.clientX;
-    if (z && x < window.innerWidth * z.x && e.clientY > window.innerHeight * z.y && this.stickId === null) {
+    if (z && this.stickId === null && x < window.innerWidth * z.x && e.clientY > window.innerHeight * z.y &&
+        !z.nearAction?.(e.clientX, e.clientY)) {
       this.heldStick = null;
       this.stickId = e.pointerId;
       this.stick.active = true;
@@ -314,14 +359,19 @@ export class Input {
     if (e.pointerType === 'mouse') { this.mouseMove(e); return; }
     const queued = this.pending.get(e.pointerId);
     if (queued) { queued.move = e; return; }
-    if (e.pointerId === this.heldStick && this.stickId === null) {
-      this.stickId = e.pointerId; this.heldStick = null; this.stick.active = true;
+    const held = this.heldStick;
+    if (held && e.pointerId === held.id && this.stickId === null) {
+      this.heldStick = null;
+      // The panel may have changed hands or rotated. A contact from
+      // the old grip must never resume with a different screen origin.
+      if (held.mirror !== this.mirror || held.portrait !== (window.innerHeight > window.innerWidth) || !this.stickZone) return;
+      this.stickId = e.pointerId; this.stick.active = true;
     }
     if (e.pointerId === this.stickId) {
       // Clamp the knob, keeping the touchdown origin. Returning home always
       // stops, regardless of how far the thumb travelled outside the ring.
       const dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
-      const d = Math.max(RADIUS, Math.hypot(dx, dy));
+      const d = Math.max(this.stickTravel, Math.hypot(dx, dy));
       this.stick.x = dx / d; this.stick.y = dy / d;
       return;
     }
@@ -358,7 +408,7 @@ export class Input {
     const id = e.pointerId;
     const mouse = e.pointerType === 'mouse';
     if (mouse && id !== this.mouseId) return;
-    if (id === this.heldStick) this.heldStick = null;
+    if (id === this.heldStick?.id) this.heldStick = null;
     if (id === this.stickId) { this.endStick(); return; }
     const pending = this.pending.get(id);
     // A partner lifted before we could distinguish a pinch from stick + look.
@@ -388,7 +438,7 @@ export class Input {
   /** Pausing a look drag to inspect a threat is still manual control.
    * Captured mouse clicks and stationary taps are attacks, not a drag. */
   get holdingLook() {
-    if (this.mouseDrag?.active) return true;
+    if (this.steeringButton !== null || this.mouseDrag?.active) return true;
     for (const p of this.lookIds.values()) if (p.active) return true;
     return false;
   }
@@ -396,7 +446,9 @@ export class Input {
    * ends it. The mouse and touches awaiting their first layout are separate. */
   cancelTouches() {
     if (!this.uiCapture) this.heldStick = null;
-    else if (this.stickId !== null) this.heldStick = this.stickId;
+    else if (this.stickId !== null) this.heldStick = {
+      id: this.stickId, mirror: this.mirror, portrait: window.innerHeight > window.innerWidth,
+    };
     this.endStick();
     this.lookIds.clear();
   }
@@ -428,10 +480,7 @@ export class Input {
     else if (this.stick.active) {
       const { x, y } = this.stick;
       const m = Math.hypot(x, y);
-      const t = clamp((m * RADIUS - DEAD) / (RADIUS - DEAD), 0, 1);
-      // Ease into a walk by 11 px while preserving the full-throw sprint
-      // threshold. Apply gain radially so small diagonals keep their angle.
-      const gain = t ? t * (1 + (1 - t) ** 2) / m : 0;
+      const gain = m ? stickStrength(m * this.stickTravel, this.stickTravel) / m : 0;
       this.moveX = gain ? x * gain : 0;
       this.moveY = gain ? -y * gain : 0;
     } else { this.moveX = 0; this.moveY = 0; }
