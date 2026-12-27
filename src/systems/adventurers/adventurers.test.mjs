@@ -22,7 +22,7 @@ function shift({ night = false, weather = 'clear', playTime = 0 } = {}) {
   const set = (key, value = 1) => { flags[key] = value; state.events.emit('flag', { key }); };
   const rig = () => ({ root: new Group(), update() {}, dispose() {}, radius: .6, height: 1, materials: [] });
   const g = {
-    state, input: {}, cameraRig: {}, camera: { position: new Vector3() }, scene: new Scene(), pois: [], plateFns: [], addSystem() {},
+    state, input: {}, hooks: {}, cameraRig: {}, camera: { position: new Vector3() }, scene: new Scene(), pois: [], plateFns: [], addSystem() {},
     player: { pos: new Vector3(-15, 0, -7), controllable: true }, combat: {}, npcs: { list: [] },
     env: { isNight: () => night, weather }, hud: { plate: id => plates.push(id) }, physics: { raycast: () => null },
     terrain: { h: () => 0, reachable: () => true, slope: () => 0 }, ground: { isOpen: () => true },
@@ -264,6 +264,22 @@ test('a short interruption breaks both sides of the pairing and a new PB gets a 
   assert.equal(list.filter(a => a.acknowledgement).length, 1);
   assert.match(hollis.doing, /Trick Session gold/);
   assert.equal(hollis.pose.action, 'cheer');
+});
+
+test('the theft leaves the crate visible between camera control and the first free step', () => {
+  const { g, advance, pip, hollis } = shift();
+  g.player.pos.set(-30, 0, 6);
+  pip.x = -31; pip.z = 7.6;
+  hollis.x = -31; hollis.z = 4;
+  advance(.05);
+  assert.ok(pip.lod >= 0 && hollis.lod >= 0);
+  g.hooks.storyScene = () => 'theft';
+  advance(.05);
+  assert.equal(pip.lod, -1);
+  assert.ok(hollis.lod >= 0);
+  g.hooks.storyScene = () => null;
+  advance(.05);
+  assert.ok(pip.lod >= 0);
 });
 
 test('the two opening films leave the lesson and the courier gesture for play', () => {
