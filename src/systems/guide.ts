@@ -8,7 +8,7 @@ import { recenterKey } from '../ui/bindings';
 import { currentPin } from '../ui/atlasDrop';
 import { BEACONS, TITAN_YARD } from '../world/east';
 import { rockWalk } from '../world/west/rock';
-import { RING as RANGE_RING } from '../world/west/range';
+import { RANGE_RING } from '../data/range';
 import { BANDS, GAUNTLET, PADS, TOWN, VAULT_PORTAL } from '../world/layout';
 import { Router, WalkingRoute, type RoutePoint } from './route';
 import { bearing, gateRule, huntCamp, locksRoute, lookoutRoute, markerRange, navigation, roadBend, routeLook, scanPost, trail, vaultRoute, workingsRoute, type Destination } from './navigation';

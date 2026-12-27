@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ELITES, ENEMIES } from '../data/enemies';
+import { drillXp } from '../data/range';
 import { BOARD_JOB_KINDS } from '../data/quests-field';
 import { TOWN } from '../world/layout';
 import { CONTRACTS, QUESTS, QUEST_BY_ID, chapterOf, type ContractDef, type Objective, type QuestDef } from '../data/quests';
@@ -158,7 +159,12 @@ export class Quests {
           this.game.hud.toast(`${o.text}: ${s.prog[i]}/${o.n}`, 'quest', '', '', { questId: id, progress: { index: i, count: s.prog[i] } });
         }
       });
-      if (!was && this.complete(q)) this.game.hud.toast(q.name, 'quest', 'Objectives complete: return to ' + this.giverName(q), 'check', { questId: id, ready: true });
+      if (!was && this.complete(q)) {
+        const xp = id === 'q_range' ? drillXp(this.game.state) : 0;
+        const next = xp ? 'Bow at Odell’s · Optional roll drill here +' + xp + ' XP'
+          : 'Objectives complete: return to ' + this.giverName(q);
+        this.game.hud.toast(q.name, 'quest', next, 'check', { questId: id, ready: true });
+      }
     }
     if (changed) { this.game.state.touch(); this.game.state.events.emit('questUpdate', { id: key }); }
   }

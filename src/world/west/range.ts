@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { distancePost, firingGallery, proofButts, proofTarget, targetBed, targetCarriage, witnessSignal } from './proof-range';
 import { ASHLAR, BRASS, IRON, OAK } from './millwork';
 import { Rng, TAU, clamp, easeOutBack, rand } from '../../core/util';
+import { RANGE_RING as RING } from '../../data/range';
 import { enemyHp } from '../../data/balance';
 import type { Game } from '../../game';
 import type { Geo } from '../../gfx/geo';
@@ -25,7 +26,7 @@ const FIRE_X = -44;                                   // firing line; lanes run 
 const LANES = [-101.75, -106.25, -110.75, -115.25];
 const MARKS = [10, 20, 30, 40, 52];
 const BACK_X = -99.45, MID_Z = -108.5;
-export const RING = { x: -56, z: -70.5 };                    // dummy ring centre
+export { RING };
 const RUSH = { x: -84, z: -75.5, r: 10.5 };           // target rush arena
 const RUSH_N = 10;
 const _v = new THREE.Vector3();

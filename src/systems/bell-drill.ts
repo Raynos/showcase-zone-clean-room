@@ -2,10 +2,9 @@ import { Vector3 } from 'three';
 import type { Game } from '../game';
 import type { Telegraph } from '../gfx/vfx/ground';
 import { keyFor } from '../ui/bindings';
+import { BELL_DRILL, BELL_XP, drillXp } from '../data/range';
 import { screenBusy } from './intro';
 
-export const BELL_DRILL = 'range_bell';
-export const BELL_XP = 180; // A third of level two, once per character.
 const CHARGE = 1.55, LOCK = .42, REPLY = 7;
 type Step = 'idle' | 'watch' | 'roll' | 'reply' | 'early' | 'late' | 'timeout' | 'passed';
 
@@ -26,7 +25,7 @@ export class BellDrill {
       id: 'range_bell', pos: ring, radius: 6.6, priority: -1, icon: 'dodge',
       enabled: () => this.ready(),
       label: () => {
-        const xp = g.state.flag(BELL_DRILL) ? 0 : g.state.rewardXp(BELL_XP);
+        const xp = drillXp(g.state);
         return (this.again ? 'Retry roll drill' : 'Roll drill') + (xp ? ' · +' + xp + ' XP' : ' · Practice');
       },
       onUse: () => this.start(),
@@ -77,7 +76,7 @@ export class BellDrill {
     this.step='passed';
     this.time=2.1;
     this.again=false;
-    const paid=st.flag(BELL_DRILL) ? 0 : st.rewardXp(BELL_XP);
+    const paid=drillXp(st);
     if (!st.flag(BELL_DRILL)) st.commitReward(() => {
       st.setFlag(BELL_DRILL);
       st.addXp(BELL_XP);

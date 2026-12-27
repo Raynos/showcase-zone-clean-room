@@ -1,4 +1,5 @@
 import { xpToNext } from '../data/balance';
+import { drillXp, RANGE_RING } from '../data/range';
 import { OUTPOSTS } from '../data/outposts';
 import { CAMPS } from '../data/enemies';
 import { CONTRACTS, MAIN_QUESTS, QUEST_BY_ID, type QuestDef } from '../data/quests';
@@ -11,11 +12,14 @@ import { LOAD_TEST } from './load-test';
 import { patrolCount } from './quests';
 
 /** Experience still required for this offer, including intervening levels. */
-export function unlockGap(g: Game, q: QuestDef) {
+function neededXp(g: Game, q: QuestDef) {
   const d = g.state.d;
   let missing = -d.xp;
   for (let lv = d.level; lv < q.level; lv++) missing += xpToNext(lv);
-  return Math.max(0, missing).toLocaleString('en-US');
+  return Math.max(0, missing);
+}
+export function unlockGap(g: Game, q: QuestDef) {
+  return neededXp(g, q).toLocaleString('en-US');
 }
 
 /** A greeting can recommend a regular choice or offer directions. Only an
@@ -190,6 +194,18 @@ export function storyHandoff(g: Game, npc: string): Handoff | undefined {
   }
 
   const work = districtWork(g, npc, id, line);
+  // A bow job can leave a handful of points to level three. Give that
+  // player a way back to the ring without displacing work ready to pay.
+  if (id === 'q_gatecrasher' && qs.status('q_range') === 'done' && !readyPay(g, npc) &&
+      (!work.local || qs.status(work.local.id) !== 'ready')) {
+    const xp = drillXp(g.state);
+    if (xp && xp >= neededXp(g, next)) return {
+      line: 'Hear that bell above the dummies? Roll when it rings. Hit back and I’ll clear you for the south gate.',
+      local: work.local, detail: work.detail,
+      route: { label: 'Mark the roll drill', detail: 'Weapon Range · +' + xp + ' XP',
+        to: { ...RANGE_RING, label: 'Roll drill' } },
+    };
+  }
   if (id !== 'q_reliable') return work;
   // Brask can offer both a local route in the Slagworks and the
   // patrol a band ahead. Neither choice accepts or replaces other work.

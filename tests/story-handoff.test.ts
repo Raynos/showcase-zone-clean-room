@@ -390,3 +390,30 @@ test('Tally prices the south gate before the return trip and remembers the nest 
   assert.equal(lead().route!.detail, 'Report to Brasswick');
   assert.equal(lead().local, undefined);
 });
+
+test('Odell offers the bell only if a first clear would finish level three and pay is not waiting', () => {
+  const g = game(character(2, 2)), d = g.state.d;
+  const route = () => storyHandoff(g, 'quest1')?.route;
+  d.xp = xpToNext(2) - 93;
+  d.quests.q_range = {state:'active',prog:[1,2]};
+  const subtitles: string[] = [];
+  g.hud.toast = ((name:string, _kind:string, sub:string) => subtitles.push(sub)) as typeof g.hud.toast;
+  g.state.events.emit('kill',{ kind:'dummy', variant:'normal', level:2, name:'Training Dummy' });
+  assert.equal(g.quests.status('q_range'),'ready');
+  assert.match(subtitles.at(-1)!,/Bow at Odell.*Optional roll drill here \+180 XP/);
+  assert.notEqual(route()?.label, 'Mark the roll drill');
+  d.quests.q_range.state='done';
+  assert.deepEqual(route(),{label:'Mark the roll drill',detail:'Weapon Range · +180 XP',to:{x:-56,z:-70.5,label:'Roll drill'}});
+  assert.equal(navigation(g).pin, null, 'Odell asks before changing the route');
+  assert.equal(storyHandoff(g,'quest1')?.local?.id, 'q_salvage');
+  d.xp = xpToNext(2) - 181;
+  assert.notEqual(route()?.label, 'Mark the roll drill');
+  d.xp++;
+  assert.equal(route()?.label, 'Mark the roll drill');
+  d.quests.q_salvage={state:'active',prog:[0]}; d.inv.scrap=6;
+  assert.notEqual(route()?.label, 'Mark the roll drill');
+  d.quests.q_salvage.state='done';
+  assert.equal(route()?.label, 'Mark the roll drill');
+  g.state.setFlag('range_bell');
+  assert.notEqual(route()?.label, 'Mark the roll drill');
+});
