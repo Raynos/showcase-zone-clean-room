@@ -104,6 +104,63 @@ test('the phone makes room as the selected machine and a warning spread apart', 
   }
 });
 
+test('a roll towards a closing passage takes up the spare boom before the wall arrives', () => {
+  for (const hz of [30,60,120]) {
+    const c = new CameraContinuity(), cam = new PerspectiveCamera(65,393/852,.3,840);
+    const view = cam.quaternion.clone(), dt = 1/hz;
+    let room = 8, last = 7.5;
+    const frame = (resume: boolean, limit: number) => {
+      // The lens still has a view out through a gap while Rook moves
+      // past the side of the stack. The next post shuts it completely.
+      cam.position.copy(focus); cam.position.z += Math.min(7.5, room);
+      c.update(cam, focus, dt, resume, (_p,_dir,d) => Math.min(room,d),
+        view, .04, null, () => true, limit);
+      const next = cam.position.distanceTo(focus);
+      assert.ok(next <= room && last-next < 2, hz+' Hz moved '+(last-next)+' m');
+      last = next;
+    };
+    frame(false, Infinity);
+    for (let k=0; k<Math.ceil(.11*hz); k++) frame(true, 3.3);
+    room = 2.7; frame(true, 3.3);
+    room = 8; frame(true, Infinity);
+    assert.ok(last <= 2.7 + CameraContinuity.speed*dt + 1e-6);
+  }
+});
+
+test('a fast crossing anticipates the side post before the orbit itself is pinched', () => {
+  for (const hz of [30,60,120]) {
+    const c = new CameraContinuity(), cam = new PerspectiveCamera(52,852/393,.3,840);
+    const view = cam.quaternion.clone(), dt = 1/hz, at = focus.clone();
+    const reach = (p: Vector3, _dir: Vector3, d: number) => p.x >= 1.25 ? Math.min(2.8,d) : d;
+    let last = 8;
+    for (let i=0; i<=Math.ceil(hz*.22); i++) {
+      at.x = 13*i*dt-1.25;
+      cam.position.copy(at); cam.position.z += reach(at,at,8);
+      c.update(cam, at, dt, i>0, reach, view, 2.55*dt, duel.aimTarget, () => true, Infinity, null, true);
+      const d = cam.position.distanceTo(at);
+      assert.ok(last-d < 2, hz+' Hz moved '+(last-d)+' m');
+      assert.ok(at.x < 1.25 || d <= 2.8 + 1e-6);
+      last = d;
+    }
+  }
+});
+
+test('a gap at the top of a stack keeps the lens on the near shoulder', () => {
+  const c = new CameraContinuity(), cam = new PerspectiveCamera(52,852/393,.3,840);
+  const view = cam.quaternion.clone();
+  const old = new Vector3(.8,.25,1).setLength(4).add(focus);
+  cam.position.copy(old);
+  c.update(cam,focus,1/30,false,(_p,_v,d)=>d,view,.085,duel.aimTarget,()=>true,Infinity);
+  cam.position.copy(focus); cam.position.z += 4;
+  // The old boom is blocked. Both the top edge and the opposite
+  // shoulder have clearance, but the second cuts across Rook.
+  const reach = (_p: Vector3,v: Vector3,d: number) =>
+    v.x < -.8*v.z || (v.y > .44*v.z && Math.abs(v.x) < .27*v.z) ? d : 0;
+  c.update(cam,focus,1/30,true,reach,view,.085,duel.aimTarget,()=>true,Infinity);
+  assert.ok(cam.position.distanceTo(old) < 2);
+  assert.ok(reach(focus,cam.position.clone().sub(focus),4) > 0);
+});
+
 test('a post reaching the margin of a long shot leaves room for one more frame', () => {
   const c=new CameraContinuity(), cam=new PerspectiveCamera(64,393/852,.3,840);
   const occ=new CamOccluders();

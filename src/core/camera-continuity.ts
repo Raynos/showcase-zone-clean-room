@@ -1,12 +1,14 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { clamp } from './util';
 
+const advance = new Vector3(), ahead = new Vector3(), lead = new Vector3();
 const inverse = new Quaternion(), desired = new Vector3(), next = new Vector3();
 const turn = new Quaternion(), backup = new Vector3(), eye = new Vector3();
 const up = new Vector3(0,1,0), offset = new Vector3(), dir = new Vector3();
 const marked = new Vector3(), incoming = new Vector3();
 const detours = [[0,1],[-1,0],[1,0],[-.7,.7],[.7,.7],[0,-1]];
 const shifts = [.07,.14,.28,.56];
+const ledge = [0,.25,-.25,.5,-.5,.75,-.75];
 const sideTurns = [0,.05,-.05,.1,-.1,.18,-.18];
 type Reach = (focus: Vector3, direction: Vector3, distance: number) => number;
 type Visible = (subject: Vector3, lens: Vector3, view: Quaternion) => boolean;
@@ -19,20 +21,40 @@ type Visible = (subject: Vector3, lens: Vector3, view: Quaternion) => boolean;
  */
 export class CameraContinuity {
   static readonly speed = 7; // metres per second along an unobstructed boom
+  static readonly shortBoom = 3.3;
+  private readonly lastFocus = new Vector3();
   private readonly boom = new Vector3();
 
   update(cam: PerspectiveCamera, focus: Vector3, dt: number, resume: boolean, reach: Reach,
     view: Quaternion, step: number, subject: Vector3 | null, visible: Visible, limit: number,
-    selected: Vector3 | null = null) {
+    selected: Vector3 | null = null, anticipate = false) {
     inverse.copy(cam.quaternion).invert();
     desired.subVectors(cam.position,focus).applyQuaternion(inverse);
     const from = this.boom.length(), to = desired.length();
+    advance.subVectors(focus,this.lastFocus);
+    this.lastFocus.copy(focus);
     if (resume && from > 1.5 && to > 1.5) {
       // Use the usual 7 m/s extension in both directions, with a faster
       // approach for large deficits. A real obstruction can shorten it now.
+      // On a long shot, a roll can clear the near edge of a stack
+      // before the camera can follow. Probe 120 ms along the current
+      // orbit. This can only bring the lens in. Never anticipate while
+      // showing a warning, during a drag or across a teleport.
+      if (anticipate && subject && step>0 && dt>0 && from>4 && to>5 && limit===Infinity &&
+          advance.lengthSq() > (CameraContinuity.speed*dt)**2 && advance.lengthSq() < (16*dt)**2) {
+        const frames = .12/dt;
+        ahead.copy(focus).addScaledVector(advance,frames);
+        turn.copy(view).rotateTowards(cam.quaternion,step);
+        dir.copy(this.boom).applyQuaternion(view);
+        lead.copy(this.boom).applyQuaternion(turn).lerp(dir,-frames).normalize();
+        if (lead.y>=0 && reach(ahead,lead,from)<from*.65) limit = CameraContinuity.shortBoom;
+      }
       const goal = Math.min(to,limit);
       const speed = CameraContinuity.speed;
-      let range = clamp(goal, from - Math.max(speed,(from-goal)*6)*dt, from + speed*dt);
+      const pull = Math.max(speed*dt, (from-goal)*6*dt);
+      // Spread a forced contraction over the available approach.
+      const catchUp = limit < Infinity ? Math.min(1/3,15*dt)*(from-goal) : 0;
+      let range = clamp(goal, from - Math.max(pull,catchUp), from + speed*dt);
       next.copy(this.boom).divideScalar(from);
       offset.copy(desired).divideScalar(to);
       // A turn can lag behind the orbit when the marked fighter and a
@@ -99,9 +121,14 @@ export class CameraContinuity {
     // The old line can start grazing a jamb as the player moves. Try
     // small changes of framing before yielding to the hard collision cut.
     let best = Infinity, distance = 0;
-    for (let i=-1; i<detours.length*(rescue ? 1 : shifts.length); i++) {
+    const count = rescue ? detours.length+ledge.length : detours.length*shifts.length;
+    for (let i=-1; i<count; i++) {
       offset.copy(next);
-      if (i>=0) {
+      // Before crossing to the far shoulder, look for clearance over
+      // the top at a few points between the left and right corners.
+      if (rescue && i>=detours.length) {
+        offset.set(w*ledge[i-detours.length],h,1).normalize();
+      } else if (i>=0) {
         const [x,y] = detours[i%detours.length];
         const d = rescue ? 2 : shifts[Math.floor(i/detours.length)];
         offset.x = clamp(offset.x+x*d,-w*offset.z,w*offset.z);

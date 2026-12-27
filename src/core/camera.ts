@@ -14,7 +14,7 @@ const _startView = new THREE.Quaternion(), _subject = new THREE.Vector3();
 const LENS_R = 0.3;
 /** under this much free distance behind the hero the third-person lens swings round or rises (cramped) */
 const CRAMP = 1.5;
-const SHORT_BOOM = 3.3;
+const SHORT_BOOM = CameraContinuity.shortBoom;
 const _arcFrom = new THREE.Vector3(), _arcDir = new THREE.Vector3();
 const ARC_LIFT = [0, .08, .16, .24, .34, .47, .62];
 const ARC_UP = [.78, .33], ARC_SIDE = [0, -.72, .72];
@@ -944,7 +944,7 @@ export class CameraRig {
    * screen position. Shorten the arc at walls. An obstructed arc yields
    * immediately to the collision solver. Manual look is always direct. */
   private easeOrbit(focus: THREE.Vector3, dt: number, lookX: number, pitchDelta: number,
-    pack: boolean, subject: THREE.Vector3 | null, limit: number, selected: THREE.Vector3 | null) {
+    pack: boolean, subject: THREE.Vector3 | null, limit: number, selected: THREE.Vector3 | null, anticipate: boolean) {
     const cam=this.cam, q=cam.quaternion;
     const eligible = !this.cine && this.cineBlend<.002 &&
       this.fpK<.01 && this.shK<.01 && !this.fp && this.stance==='melee';
@@ -1003,7 +1003,7 @@ export class CameraRig {
     // _startView already contains the entire gesture. Spend no extra
     // turn on cover while that view has a safe place for the eye.
     if (eligible) this.continuity.update(cam,focus,dt,resume && this.bigK<.01,
-      this.boomReach,_startView,this.steering ? 0 : step,subject,this.visible,limit,selected);
+      this.boomReach,_startView,this.steering ? 0 : step,subject,this.visible,limit,selected,anticipate);
     this.campView.copy(q);
     this.viewReady=eligible;
   }
@@ -1430,7 +1430,8 @@ export class CameraRig {
     const selected = subject && subject!==_subject && cam.aspect<1 && this.coverBlend<.1 && !this.bankLift
       ? _subject : null;
     this.easeOrbit(focus,dt,opts.lookX,this.steering ? this.pitch-inputPitch : 0,pack,subject,
-      pinched ? 2.6 : closing ? SHORT_BOOM : Infinity,selected);
+      pinched ? 2.6 : closing ? SHORT_BOOM : Infinity,selected,
+      pack && !opts.danger && !opts.packThreat && opts.speed>CameraContinuity.speed);
 
     // first person, blended over the orbit while the view switches
     if (this.fpK > 0 && opts.fp) {
