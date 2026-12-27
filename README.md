@@ -1,6 +1,9 @@
 # Cratefall
 
-[Review the Highland Foundry remaster in the running game](docs/highland/REMASTER.md).
+Start with the [V4 Last Shift handoff](NEXT.md) for the current build,
+how to play locally and the next checks. The [development journal](https://cratefall-v4-last-shift.raynos.chatgpt.site/#r15)
+shows the eight latest changes. The [Highland Foundry review](docs/highland/REMASTER.md)
+covers the previous remaster.
 
 Make an absolutely amazing single-player game that feels like an MMO
 zone and plays like a AAA PS5 MMORPG. `ZONE-DESCRIPTION.md` describes

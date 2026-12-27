@@ -1,5 +1,5 @@
 #!/bin/bash
-# Release check: run before pushing to main (a push deploys to GitHub Pages).
+# Run before pushing to main. See NEXT.md for the current hosting arrangement.
 #
 #   tools/release-check.sh [--tiers low,medium,high,ultra] [--viewport 402x874] [--port 5194]
 #                          [--budget-mb 9] [--out <dir>] [--skip-build] [--keep]
