@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ELITES, ENEMIES } from '../data/enemies';
 import { FIELD_QUESTS } from '../data/quests-field';
 import type { QuestDef } from '../data/quests';
+import type { Mob } from './mobs';
 import type { Game, System } from '../game';
 import { el } from '../ui/hud';
 import { recenterKey } from '../ui/bindings';
@@ -37,7 +38,9 @@ export class Guide implements System {
   private target: Target | null = null; private refreshT = 0;
   /** the objective itself; `target` is where to walk now (the near side of a gate when a wall or ridge is in the way) */
   private goal: Target | null = null; private router: WalkingRoute;
-  private post?: Game['mobs']['elites'][number];
+  /** Named machines keep their live slot. A patrol fighter has an
+   * unnamed post and yields to the camp as soon as it disengages. */
+  private post?: { mob: Mob | null; def: RoutePoint & { id?: string } };
   private liveId?: number;
   private steps: RoutePoint[] = [];
   private lookout = -1;
@@ -235,6 +238,16 @@ export class Guide implements System {
         const id = o.on.slice(5);
         this.post = this.game.mobs.elites.find(s => s.def.id === id);
         if (this.post) return { ...t };
+        if (q.id === 'q_welcome' || q.patrolBand) {
+          // A patrol target can leave its post by an entire screen. Keep
+          // following the selected guard through a pack, then the same
+          // fighter until somebody else becomes the explicit target.
+          const guard = this.guard(id, q.patrolBand ?? 1);
+          if (guard) {
+            this.post = { mob:guard, def:t };
+            return { ...t, label:t.label || o.text };
+          }
+        }
       }
       if (t) return t.label ? t : { ...t, label: o.text };
     }
@@ -279,12 +292,31 @@ export class Guide implements System {
     return best;
   }
 
+  private guard(kind: string, district: number) {
+    const g = this.game;
+    if (!g.mobs.outdoor || g.mobs.sealed || g.player.dead || g.travelling) return;
+    let best: Mob | undefined, score = Infinity;
+    const p = g.player.pos;
+    for (const m of g.mobs.list) {
+      if (!m.aggro || !m.alive || m.kind !== kind || m.camp?.def.band !== district ||
+          m.elite || m.floor !== null || m.fakeDead || !m.targetable || !m.rig.root.visible ||
+          m.state === 'spawn' || m.state === 'return') continue;
+      const distance = Math.hypot(p.x-m.pos.x, p.z-m.pos.z);
+      if (distance > (m.id === this.liveId ? 40 : 34)) continue;
+      if (g.combat.target === m) return m;
+      const weight = m.id === this.liveId ? 0 : distance;
+      if (weight < score) { best = m; score = weight; }
+    }
+    return best;
+  }
+
   /** Stay inside nameplate range. The same visible machine can run back
    * out past the pickup radius without losing the bearing as aggro drops. */
-  private nearbyElite() {
+  private nearbyFighter() {
     const g = this.game, m = this.post?.mob;
     if (!m?.alive || !m.targetable || m.fakeDead || m.state === 'spawn' || !m.rig.root.visible ||
         m.floor !== null || m.elite?.id !== this.post?.def.id ||
+        (!m.elite && (!m.aggro || m.state === 'return')) ||
         g.player.dead || g.travelling || !g.mobs.outdoor || g.mobs.sealed) return;
     const p = g.player.pos;
     if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) <= (this.liveId === m.id ? 40 : 34)) return m;
@@ -296,7 +328,7 @@ export class Guide implements System {
     const refresh = this.refreshT <= 0 || !!(this.post && g.interior);
     if (!refresh && !this.post) return;
     if (refresh) { this.refreshT = 0.25; this.goal = this.pick(); }
-    const goal = this.goal, live = this.nearbyElite();
+    const goal = this.goal, live = this.nearbyFighter();
     const changed = this.liveId !== live?.id;
     this.liveId = live?.id;
     if (goal && this.post) {
@@ -358,8 +390,8 @@ export class Guide implements System {
     const { x0, x1, y0, y1 } = g.hud.freeBand(), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     // A steep bank can send the walking route around a corner even while
     // the machine is swinging at Rook. Keep that detour on the atlas.
-    const fightingElite = fight && this.liveId !== undefined && this.post?.mob?.aggro && !this.viaGate;
-    const angle = bearing(p, fightingElite ? goal : t, g.cameraRig.yaw);
+    const fightingTarget = fight && this.liveId !== undefined && this.post?.mob?.aggro && !this.viaGate;
+    const angle = bearing(p, fightingTarget ? goal : t, g.cameraRig.yaw);
     const edge = behind || sx < x0 || sx > x1 || sy < y0 || sy > y1;
     if (edge) {
       const dx = sx - cx, dy = sy - cy, k = Math.min((x1 - cx) / Math.max(1e-3, Math.abs(dx)), (y1 - cy) / Math.max(1e-3, Math.abs(dy)), 1);

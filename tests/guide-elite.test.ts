@@ -47,6 +47,44 @@ test('guide handoffs for named machines and the Vault', async t => {
     if (direct) assert.deepEqual(xy(next),xy(at));
   }
 
+  for (const [job,kind,band] of [
+    ['q_welcome','mite',1], ['q_docks','pallet',2], ['q_heights','drone',3], ['q_row','riveter',5],
+  ] as const) await t.test(job + ' measures the attacking guard, not its post', () => {
+    g.mobs.clear();
+    st.d = mod.state.freshSave();
+    const q = QUEST_BY_ID[job];
+    st.d.level=q.level;
+    st.d.quests[job]={state:'active',prog:q.objectives.map(o=>o.on.startsWith('kill:') ? 0 : o.n)};
+    if(job==='q_welcome') st.setFlag('shift_trail');
+    g.quests.track(job);
+    const camp=g.mobs.camps.find(c=>c.def.kind===kind && c.def.band===band && !c.def.night)!;
+    const {x,z,lo} = camp.def;
+    place(x-13,z);
+    const guard = g.mobs.spawn(kind,{camp,slot:0,x:x-11,z,level:lo,aggro:true,noLoot:true});
+    camp.slots[0].mob = guard;
+    guard.state='chase';
+    const other = g.mobs.spawn(kind,{x:x-12,z,level:lo,aggro:true,noLoot:true});
+    other.state='chase';
+    g.combat.target=other;
+    const t = tick(.26);
+    assert.equal(markerRange(p,t.goal,t.next,false),2);
+    check(guard.pos);
+    guard.pos.x-=.75;
+    check(guard.pos);
+    guard.aggro=false; guard.state='return';
+    tick(.26);
+    check(camp.def);
+    guard.aggro=true; guard.state='chase';
+    tick(.26); check(guard.pos);
+    pin(g,{x:x-9,z,label:'My pin'});
+    check({x:x-9,z});
+    pin(g,null);
+    guard.alive=false; other.alive=false;
+    g.combat.target=null;
+    tick(.26);
+    assert.notEqual(nav.trail?.goal.x,guard.pos.x);
+  });
+
   await t.test('Big Pallet beside the boat is 2 m away even when the post is 27 m away', () => {
     const { m } = seed('q_bigpallet');
     place(81,165);
