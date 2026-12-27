@@ -7,6 +7,7 @@ import type { Game } from '../../game';
 import type { Geo } from '../../gfx/geo';
 import { T } from '../../gfx/textures';
 import type { HitInfo, Hittable } from '../../systems/combat';
+import { BellDrill } from '../../systems/bell-drill';
 import { GuidedCourse } from './guided-course';
 import { PADS, PAL } from '../layout';
 import { barrel, cloth, crate, crateStack, hayBale, lampPost, pixelText, sack, stringLights, workbench } from '../props';
@@ -98,6 +99,15 @@ export function build(game: Game) {
     for (const s of [-1, 1]) g.box(0.24, 4.2, 0.24, { at: [s * 2.3, 2.1, 0], color: PAL.slateDark, layer: T.METAL, col: true, bevel: 0.03, grad: 0.7 });
     g.box(5.0, 2.7, 0.2, { at: [0, 2.85, -0.03], color: PAL.slateDeep, layer: T.PANEL, bevel: 0.05 });
     g.box(5.1, 0.3, 0.28, { at: [0, 4.3, 0], color: 0xbb9161, layer: T.STRIPE, uv: 'fit' });
+    // Bolt a bell frame to the meter. Keep the whole mechanism above
+    // the board and clear of the player's jump and the dummy sightline.
+    for (const s of [-1, 1]) {
+      g.box(.14, 1.68, .19, { at: [s*.91, 5.22, 0], color: IRON, layer: T.METAL });
+      g.box(.9, .14, .16, { at: [s*1.24, 4.79, 0], rot: [0, 0, -s*.81], color: OAK, layer: T.TIMBER });
+      g.cyl(.11, .11, .235, 8, { at: [s*.91, 5.93, 0], rot: [Math.PI/2,0,0], color: BRASS, layer: T.BRASS });
+    }
+    g.box(2.26, .21, .21, { at: [0, 6.09, 0], color: OAK, layer: T.TIMBER });
+    g.box(2.37, .055, .27, { at: [0, 6.22, 0], color: BRASS, layer: T.BRASS });
     g.push().translate(0, 4.3, 0.15); pixelText(g, 'DAMAGE METER', 0.05, { color: PAL.slateDeep, depth: 0.02 }); g.pop();
     for (const s of [-1, 1]) g.sphere(0.16, 8, 6, { at: [s * 2.3, 4.35, 0], color: PAL.cyan, emit: 2.4 });
     g.at(-3.4, 0, 0.3, 0.3, () => { barrel(g, 1); sack(g, 1, { x: 0.8, z: 0.3 }); });
@@ -381,7 +391,25 @@ export function start(game: Game) {
   };
 
   // ---- dummies ----
-  const dummies = DUMMIES.map((d) => new Dummy(game, d.x, Y, d.z, Math.atan2(RING.x - d.x, RING.z - 1 - d.z), d.tier, onDmg));
+  // One pivot and one shared-material draw up close. The flared lip
+  // curls back inside so the swinging bell has a real hollow mouth.
+  const bell = dynMesh(g => {
+    g.cyl(.073, .073, .43, 8, { at:[0, -.07, 0], color: IRON, layer:T.METAL });
+    g.lathe([[.18,-.4],[.28,-.55],[.33,-.87],[.48,-1.04],[.51,-1.04],[.51,-.96],[.4,-.86],
+      [.34,-.55],[.31,-.44],[.21,-.35],[.09,-.33],[.08,-.24],[0,-.24]], 14,
+      { color:0xe3b45f, layer:T.BRASS, grad:.66 });
+    g.cyl(.365,.377,.085,14,{ at:[0,-.71,0], color:PAL.slateDeep, layer:T.PANEL });
+    g.cyl(.39,.401,.032,14,{ at:[0,-.83,0], color:PAL.cyan, emit:.9 });
+    g.cyl(.04,.04,.72,6,{ at:[0,-.72,0],color:IRON,layer:T.METAL });
+    g.sphere(.115,8,5,{ at:[0,-1.09,0],color:BRASS,layer:T.BRASS });
+  }, false);
+  bell.position.set(RING.x+.5, Y+5.96, RING.z+8);
+  bell.visible = false;
+  game.scene.add(bell);
+  let stroke = 3;
+  const drill = new BellDrill(game, new THREE.Vector3(RING.x, Y+.12, RING.z), () => { stroke = 0; });
+  const dummyHit = (n: number, crit: boolean) => { onDmg(n,crit); drill.hit(); };
+  const dummies = DUMMIES.map((d) => new Dummy(game, d.x, Y, d.z, Math.atan2(RING.x - d.x, RING.z - 1 - d.z), d.tier, dummyHit));
   for (const d of dummies) game.combat.extras.push(d);
   const freight=freightDrill(game,RING,Y,onDmg);
 
@@ -476,6 +504,12 @@ export function start(game: Game) {
       if (rush.active) {
         if (!course.running) endRush();
         else if (Math.hypot(game.player.pos.x - RUSH.x, game.player.pos.z - RUSH.z) > RUSH.r + 9) { course.cancel(); endRush(); }
+      }
+      drill.update(dt);
+      bell.visible = near(game, RING.x, RING.z + 8, 50);
+      if (stroke < 3) {
+        stroke = Math.min(3, stroke + dt);
+        bell.rotation.z = stroke === 3 || game.view?.still ? 0 : .54 * Math.exp(-1.9*stroke) * Math.sin(12*stroke);
       }
       if (!near(game, -69, -90, 90)) return;
       freight(dt);
