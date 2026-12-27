@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Emitter, TAU, clamp, rand } from '../core/util';
-import { killScrip, killXp, MAX_LEVEL } from '../data/balance';
+import { killScrip, killXp } from '../data/balance';
 import { CAMPS, ELITES, ENEMIES } from '../data/enemies';
 import { OUTPOSTS } from '../data/outposts';
 import { RAY_SOLID } from '../core/physics';
@@ -511,7 +511,8 @@ export class ZoneEvents implements System {
     st.setFlag('evt_cratefall', n);
     if (gold) st.setFlag('evt_cratefall_gold', st.flag('evt_cratefall_gold') + 1);
     st.addKill('any:cratefall');
-    const xp = st.d.level >= MAX_LEVEL ? 0 : Math.round(killXp(L) * (gold ? 10 : 4));
+    const xp = Math.round(killXp(L) * (gold ? 10 : 4));
+    const earned = st.rewardXp(xp);
     st.addXp(xp, 'event');
     this.cf?.setLife(e.id, REMAINS);
     this.on.emit('open', e);
@@ -522,8 +523,7 @@ export class ZoneEvents implements System {
     g.sfx('coin', { pitch: 1.12 });
     g.haptic(18);
     const label = gold ? 'Gold drop' : storm ? 'Storm drop' : 'Supply drop';
-    const earned = Math.round(xp * st.xpBoost);
-    const total = `+${scrip} scrip${xp ? ' · +' + earned + ' XP' : ''}`;
+    const total = `+${scrip} scrip${earned ? ' · +' + earned + ' XP' : ''}`;
     g.hud.moment({ title: label + ' · ' + (gear || ITEMS[FEATURE[e.variant]].name), sub: total });
     g.hud.log(`${label} #${n} · ${total}${gear ? ' · ' + gear : ''}`, 'loot');
   }

@@ -1,4 +1,4 @@
-import { MAX_LEVEL, questXp } from '../data/balance';
+import { questXp } from '../data/balance';
 import { QUEST_BY_ID } from '../data/quests';
 import type { Game } from '../game';
 import type { State } from './state';
@@ -6,8 +6,7 @@ import type { State } from './state';
 export const LOAD_TEST = 'shift_load_test';
 const firstPay = questXp(QUEST_BY_ID.q_heights.level, .25);
 export const canTest = (s: State) => s.d.quests.q_bigpallet?.state === 'done';
-export const loadTestXp = (s: State) => canTest(s) && !s.flag(LOAD_TEST) && s.d.level < MAX_LEVEL
-  ? Math.round(firstPay * s.xpBoost) : 0;
+export const loadTestXp = (s: State) => canTest(s) && !s.flag(LOAD_TEST) ? s.rewardXp(firstPay) : 0;
 
 /** The model and the gauge share these dimensions, in metres. The
  * friction brake on the forks gives 8 cm under the full test load. */

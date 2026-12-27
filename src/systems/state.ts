@@ -392,10 +392,16 @@ export class State {
   }
 
   // ---- progression ----
-  /** Add XP (times the ?boost multiplier). Returns the number of levels gained. */
+  /** Credit the amount that actually fits. Quotes, receipts and XP events
+   * must agree even on the last kill of a boosted or multi-level save. */
   rewardXp(n: number): number {
-    return this.d.level >= MAX_LEVEL || n <= 0 ? 0 : Math.round(n * this.xpBoost);
+    if (this.d.level >= MAX_LEVEL || n <= 0) return 0;
+    const xp = Math.round(n * this.xpBoost);
+    let room = -this.d.xp;
+    for (let level = this.d.level; level < MAX_LEVEL && room < xp; level++) room += xpToNext(level);
+    return Math.max(0, Math.min(xp, room));
   }
+  /** Takes base XP and returns the number of levels gained. */
   addXp(n: number, src: XpSource = 'other'): number {
     n = this.rewardXp(n);
     if (n <= 0) return 0;

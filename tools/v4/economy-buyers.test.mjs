@@ -225,6 +225,24 @@ test('late job links open the correct offer without replacing tracked work', () 
   }
 });
 
+test('the strip, hand-in and log agree on the last few XP to level 20', async () => {
+  const { g, d } = fixture(shopPanel);
+  const { xpToNext } = await load('/src/data/balance.ts');
+  d.level = 19;
+  d.xp = xpToNext(19) - 3;
+  const q = QUEST_BY_ID.q_salvage;
+  assert.match(rewardsHtml(q, g), />3 XP</);
+  const log = [];
+  g.hud.log = text => log.push(text);
+  assert.equal(g.quests.status('q_salvage'), 'ready');
+  let receipt;
+  g.quests.turnIn('q_salvage', text => { receipt = text; });
+  assert.match(receipt, /^\+3 XP/);
+  assert.ok(log.some(line => line.includes('(+3 XP,')));
+  assert.equal(d.level, 20);
+  assert.match(rewardsHtml(q, g), />Max level</);
+});
+
 test('bow alternative and ownership, special bolts, live kit labels and one-time restoration', () => {
   const { g, d, st, view, render } = fixture(shopPanel);
   assert.match(render(), /Earn free · Mind Your Aim/);

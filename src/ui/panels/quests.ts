@@ -29,7 +29,7 @@ export { unlockGap };
 
 /** Reward strip shared by the quest log and conversations. */
 export function rewardsHtml(q: QuestDef, g: Game): string {
-  const xp = Math.round(q.xp * g.state.xpBoost);
+  const xp = g.state.rewardXp(q.xp);
   let h = `<div class="pn-rew"><span class="rxp">${icon('star', 14)}${g.state.d.level === MAX_LEVEL ? 'Max level' : xp.toLocaleString('en-US') + ' XP'}</span>${scripHtml(q.scrip)}`;
   for (const [id, n] of q.items ?? []) h += `<span class="ri">${itemTile(id, null, { size: 18 })}${n > 1 ? n + '× ' : ''}${ITEMS[id]?.name ?? id}</span>`;
   if (q.weapon) { const w = WEAPONS[q.weapon as WeaponId]; h += `<span class="rw"><span class="pn-it">${art(w.id)}</span>${w.name}${g.state.ownsWeapon(w.id) ? ' · Already owned' : ''}</span>`; }

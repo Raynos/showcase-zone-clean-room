@@ -1,4 +1,4 @@
-import { MAX_LEVEL, questXp } from '../data/balance';
+import { questXp } from '../data/balance';
 import { deliver } from './drops/cargo';
 import type { State } from './state';
 
@@ -32,7 +32,7 @@ export function sendLoad(s: State, order: number, whole: boolean) {
   // pays better in scrip and kits. Repeat orders pay for the cargo quality.
   const repeat = order < 3 ? 240 : 50;
   const base = order === 0 ? questXp(4, 1 / 3) : whole ? repeat : repeat / 2;
-  const paid = s.d.level < MAX_LEVEL ? Math.round(base * s.xpBoost) : 0;
+  const paid = s.rewardXp(base);
   const before = s.count('kit');
   let scrip = 0;
   s.commitReward(() => {

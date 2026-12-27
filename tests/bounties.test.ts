@@ -369,6 +369,31 @@ test('the board and receipt count only XP and parts that fit at the cap', async 
   assert.ok(receipts[0].endsWith(`(+3 XP, +${hunt.scrip} scrip).`));
 });
 
+test('a kill at the level cap shows only credited XP, even when crossing two levels', async () => {
+  const { game: g } = world, st = g.state, hud = g.hud;
+  const { xpToNext } = await load<typeof import('../src/data/balance')>('/src/data/balance.ts');
+  start(6);
+  st.d.level = 18; st.d.xp = xpToNext(18) - 2;
+  const remaining = xpToNext(19) + 2;
+  assert.equal(st.rewardXp(remaining * 2), remaining);
+  assert.equal(st.rewardXp(7), 7);
+  st.d.level = 19; st.d.xp = xpToNext(19) - 3;
+  const floats: string[] = [], paid: number[] = [];
+  const off = st.events.on('xp', e => { if (e.src === 'kill') paid.push(e.amount); });
+  g.hud = new Proxy(hud, { get: (o,k) => k === 'damage'
+    ? (_: unknown, text: string, kind: string) => { if (kind === 'xp') floats.push(text); } : Reflect.get(o,k) });
+  try {
+    for (let n = 0; n < 2; n++) {
+      const m = g.mobs.spawn('sentry', { level: 18, x: 98, z: -136, noLoot: true });
+      g.mobs.onKill(m); g.mobs.remove(m);
+    }
+    assert.equal(st.d.level,20);
+    assert.equal(st.d.xp,0);
+    assert.deepEqual(paid,[3]);
+    assert.deepEqual(floats,['+3 XP']);
+  } finally { g.hud = hud; off(); }
+});
+
 test('Lucky Lid points north toward lower Z and south toward higher Z, then pays the named order', () => {
   const { game: g } = world, p = g.player.pos, origin = p.clone(), hud = g.hud;
   const random = Math.random, log: string[] = [], toast: string[] = [];

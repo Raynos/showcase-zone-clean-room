@@ -252,7 +252,7 @@ export class Quests {
         if (!st.d.loadout[1]) st.equip(q.weapon as WeaponId, 1);
         if (!alreadyOwned) g.hud.toast(WEAPONS[q.weapon as WeaponId].name, 'loot', 'New weapon');
       }
-      g.hud.log(`Quest complete: ${q.name} (+${xp} XP, +${paid} Scrip)`, 'quest');
+      g.hud.log(`Quest complete: ${q.name} (${xp ? '+' + xp + ' XP, ' : ''}+${paid} Scrip)`, 'quest');
       st.addXp(q.xp, 'quest');
       if (q.onDone) this.effect(q.onDone, q);
       finishChapter(st, id);

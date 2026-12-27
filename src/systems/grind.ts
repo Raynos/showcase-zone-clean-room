@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TAU, clamp, rand } from '../core/util';
-import { MAX_LEVEL, killScrip, killXp, questXp, xpToNext } from '../data/balance';
+import { MAX_LEVEL, killScrip, killXp, questXp } from '../data/balance';
 import { PERKS } from '../data/perks';
 const PERK_RANKS = PERKS.reduce((n, p) => n + p.ranks, 0);
 import { CAMPS, ELITES, ENEMIES, type CampDef } from '../data/enemies';
@@ -167,10 +167,12 @@ export class Grind {
     this.peak = Math.max(this.peak, this.heat);
     const mul = streakMul(heat0);
     const xp = Math.round(base * mul);
-    this.streakXp += xp - base;
     this.tierCheck();
     if (this.streakN > this.s.best) this.s.best = this.streakN;
-    if (m.summoner) return xp;
+    if (m.summoner) {
+      this.streakXp += st.rewardXp(xp) - st.rewardXp(base);
+      return xp;
+    }
     this.kills++;
     // field training
     this.field(1);
@@ -187,6 +189,8 @@ export class Grind {
     if (cleared) this.campCheck(m, base);
     if (m === this.rare) this.rareDown(m);
     if (m === this.champ) this.champDown(m);
+    // A bounty or camp clear can take the last few XP before the kill.
+    this.streakXp += st.rewardXp(xp) - st.rewardXp(base);
     st.touch();
     return xp;
   }
@@ -201,12 +205,12 @@ export class Grind {
       g.sfx(t >= 3 ? 'trophy' : t === 2 ? 'pb' : 'quest_progress', { vol: 0.7 + t * 0.08 });
       if (t >= 2) g.cameraRig.shake(0.06 * t);
       g.haptic(12 * t);
-      if (t >= 3) { this.say(`${name}! ${this.streakN} kills without a break: XP ×${streakMul(this.heat).toFixed(2)}.`, 'combat'); if (Math.random() < 0.5) this.chatter(pick(['someone is having a day out east', 'that was a lot of robots very fast', 'save some for the rest of us']) + '.'); }
+      if (t >= 3) { this.say(`${name}! ${this.streakN} kills without a break${g.state.d.level < MAX_LEVEL ? ' · XP ×' + streakMul(this.heat).toFixed(2) : ''}.`, 'combat'); if (Math.random() < 0.5) this.chatter(pick(['someone is having a day out east', 'that was a lot of robots very fast', 'save some for the rest of us']) + '.'); }
     }
     this.tier = Math.max(this.tier, t);
   }
   private endStreak(why: string) {
-    if (this.streakN >= 8 && this.streakXp > 0) this.say(`Streak over${why}: ${this.streakN} kills, best ×${streakMul(this.peak).toFixed(2)}, +${Math.round(this.streakXp * this.game.state.xpBoost)} bonus XP.`, 'combat');
+    if (this.streakN >= 8 && this.streakXp > 0) this.say(`Streak over${why}: ${this.streakN} kills, best ×${streakMul(this.peak).toFixed(2)}, +${this.streakXp} bonus XP.`, 'combat');
     this.heat = 0; this.streakN = 0; this.tier = 0; this.streakXp = 0; this.peak = 0;
   }
   private onDeath() {
@@ -287,7 +291,9 @@ export class Grind {
     const g = this.game, c = m.camp!;
     const xp = Math.round(base * c.def.n * CAMP_CLEAR.xp);
     m.center(_v);
-    if (xp > 0) { g.state.addXp(xp, 'kill'); g.hud.damage({ x: _v.x, y: _v.y + 2.2, z: _v.z }, `CAMP CLEARED +${Math.round(xp * g.state.xpBoost)} XP`, 'xp'); }
+    const paid = g.state.rewardXp(xp);
+    if (paid) g.state.addXp(xp, 'kill');
+    g.hud.damage({ x: _v.x, y: _v.y + 2.2, z: _v.z }, paid ? `CAMP CLEARED +${paid} XP` : 'CAMP CLEARED', 'xp');
     g.loot.scrip(_v, killScrip(m.level) * c.def.n, 1.3);
     g.loot.item(_v, pick(ENEMIES[m.kind].salvage)[0], 1, 1.3);
     g.fx.ring(_v.set(c.def.x, g.terrain.h(c.def.x, c.def.z) + 0.2, c.def.z), c.def.r + 3, 0xffc46a, 0.7, 2.5);
@@ -559,12 +565,7 @@ export class Grind {
     return { name: BOUNTY.salvage[id] ?? id, n, room };
   }
   bountyXp(b: Bounty) {
-    const st = this.game.state;
-    if (st.d.level >= MAX_LEVEL) return 0;
-    const xp = Math.round(b.xp * st.xpBoost);
-    let room = -st.d.xp;
-    for (let level = st.d.level; level < MAX_LEVEL && room < xp; level++) room += xpToNext(level);
-    return Math.max(0, Math.min(xp, room));
+    return this.game.state.rewardXp(b.xp);
   }
   /** the bounty the tracker shows, and since when (performance.now ms): held, so the line does not hop between them */
   private shownId = -1; private shownAt = 0;

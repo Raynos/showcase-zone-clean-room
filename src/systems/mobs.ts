@@ -1692,7 +1692,11 @@ export class Mobs {
     const base = mobKillXp({ level: m.level, kindHp: m.def.hp, variant: m.variant, boss: !!m.def.boss, xpMul: m.xpMul }, st.d.level);
     const xp = g.grind ? g.grind.onKill(m, base) : base;
     m.center(_v);
-    if (xp > 0) { st.addXp(xp, 'kill'); g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, `+${Math.round(xp * st.xpBoost)} XP`, 'xp'); }
+    const paid = st.rewardXp(xp);
+    if (paid) {
+      st.addXp(xp, 'kill');
+      g.hud.damage({ x: _v.x, y: _v.y + 0.8, z: _v.z }, `+${paid} XP`, 'xp');
+    }
     if (!m.noLoot) {
       const scrip = Math.round(killScrip(m.level) * V.scrip * (m.def.boss ? 10 : 1) * rand(0.8, 1.25));
       g.loot.scrip(_v, scrip, m.isBoss ? 1.6 : 1);
