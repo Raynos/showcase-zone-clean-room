@@ -1,4 +1,41 @@
-# Cratefall V4 · The first hour of Last Shift
+# Cratefall V4 · Opening playtests
+
+## The first ten minutes · R13
+
+Four Codex players started on fresh profiles with the normal HUD on 27 December.
+They used silent screenshots to choose actions. Two finished the ten minutes.
+Two stopped early when the session was shortened. The different lengths,
+layouts and input methods matter. Keep these reports separate from the hour
+scores below.
+
+| Player | Input and viewport | Elapsed | Main jobs paid | Overall | Visuals | Polish | Controls | Combat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Moraine | Mouse and keys, 1440 × 900 | 10m 00s | 2 | 7 | 8 | 7 | 6 | 7 |
+| Canyon | Touch, 402 × 874 and rotated | 10m 00s | 1 | 8 | 9 | 8 | 6 | 7 |
+| Cairn | Touch, 393 × 852 and rotated | 4m 24s | 0 | — | — | — | — | — |
+| Scree | Touch, 852 × 393 | 4m 12s | 1 | — | — | — | — | — |
+
+Both full runs reached level 2 without a death. Moraine also collected Mind
+Your Aim. The recurring issue was direction. Canyon ran 225 metres off course.
+Scree reached the climb sign by the western arch. Cairn lost the marker by the
+fountain and reached the post eight metres from Tally at cutoff. Moraine lost
+the objective after a fight and discovered a 453 XP shortfall back at Odell,
+still 93 after the bow job. Players could clear the mites without understanding
+when a roll worked. Spaced screenshots limit conclusions about live timing.
+
+The private archive preserves the four play logs, both full reports with their
+ten-minute notes and 62 frames. The play logs and frames stay out of the site.
+
+### What changed in the next build
+
+R14 follows the stolen box around the fountain, turns from the film directly
+into pursuit and offers Route after a fight. Rook can practice the first
+counter at the range. Tally explains the shortfall before the player walks
+back to the yard. The [scripted touch sequence](BUILD.md#the-first-hand-in-and-the-bell)
+reproduces the choices in one fresh start. An independent, unassisted opening
+on the changed build remains open.
+
+## Earlier hour trials
 
 The [latest four hours](#four-fresh-hours--r6) averaged **8 overall, 9 visuals, 7.5 polish, 5.5 controls and 6.75 combat**. The earlier five hours below averaged 6.8, 8, 6.4, 5.4 and 6.8 respectively. The groups used different players and builds. Their repeated problems tell us where to spend effort. The differences in their means cannot establish a cause.
 

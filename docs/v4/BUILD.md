@@ -24,6 +24,181 @@ Follow the freight past the bell, walk up to Odell, and carry the first job out 
 | Sound | Six speaking roles, 89 captioned lines, 11 scored loops, 3 additional parts and 13 selected effects | [Cast and mix](CAST.md), [foley](FOLEY.md), skips, focus loss and offline playback |
 | Runtime | Projection-aware far rendering, terrain and wall visibility, batching, shadow work, shader warm-up for the actual render target, pinned service-worker versions | Profile a cold start, enter a busy wave, repeat under load, then try two upgrades with an old tab still open |
 
+## R14 · 27 December
+
+The local production candidate at `9cf6d185` serves `index-BgGE44cD.js`
+under worker `99863b0a46b4`. It weighs **59,616,919 bytes**. Medium
+downloaded 8.75 MiB in 156 requests before play. The build passed all 32
+release checks. With the crowd fixture and handoff test at `cb4cce9`, the
+same game passed TypeScript and **775 tests**. All 74 scripted camera cases
+and 81 route legs with deliberate turns passed.
+
+The [gallery and journal](https://cratefall-v4-last-shift.raynos.chatgpt.site)
+show all 25 V3 desktop scenes restaged on R14 at Ultra, 3840 × 2400.
+There are also 22 views without the HUD. The menu, pack and controls
+shots need their interfaces. All 47 originals had distinct file hashes.
+The 25 scene records agree on world stamp `0e14f5b74ee20745` and have
+no capture warnings. A before-and-after slider compares presentations
+at different resolutions. Use the playtests for judgments about ordinary
+play and the timing tools for performance.
+
+### The first hand-in and the bell
+
+One fresh run used Chrome touch emulation at 393 × 852, DPR 2, High.
+The controller sent touch events from Enter Brasswick through Tally’s
+payment, with no position changes or edits to the character. It could
+read the HUD and game state. The [18-frame walkthrough](https://cratefall-v4-last-shift.raynos.chatgpt.site/#first-day)
+also shows the separate range check and thumb settings.
+
+1. Walk to Odell, accept First Day and leave the conversation. The camera
+   follows the theft into the eastward chase. At the fountain the crate
+   left the screen. Route recovered it from the same position. The next
+   forward press went through the arch.
+2. Follow the guard marker and watch Roll. The script read the cue, rolled
+   through the bite and tapped the sword. The counter broke two mites for
+   **40 and 42** with Rook still at **120 HP**. Rook took damage clearing
+   the camp. Keep the first exchange distinct from the rest of the fight.
+3. After the last mite, Rook faced the wall. Route pointed back to the road.
+   Walk to Tally and collect. First Day paid 260 XP, 20 scrip and two kits
+   about **3m 10s** after entering. This character had 294 of 300 XP and
+   could take Four Hundred and Eleven immediately.
+4. For the next check, place the same character at the Weapon Range bell.
+   Wait for the signal, dodge and hit a dummy within seven seconds.
+   The first success added 180 XP and took Rook to level 2 with 174 XP.
+   Successful repeats in portrait and left-handed landscape stayed at 174.
+   Change the device settings to Short and Steady. Exercise both thumb
+   pads at once, then rotate. The movement control stayed on the right.
+
+### Eight changes to check in play
+
+| Player problem | What changed | How to challenge it |
+| --- | --- | --- |
+| A fight swings the view away from the road | Manual looks have priority. The lens holds the combat pair through a dodge and makes room for a second threat. | Reverse the approach, fight on a slope, then turn away with a target in reach. |
+| Touch controls require too many corrections | Stick travel offers 40, 58 or 72 CSS pixels. Button drag starts after 4, 8 or 14. The two settings stay on the device. | Mirror hands, steer through a stance swap, lose capture and resume. |
+| The right answer to a boss is hard to read | Gatecrasher and Big Pallet mark live targets and confirm a successful reply. | Switch from a larva to the shell. Try a roll with and without a follow-up. |
+| Hits look the same through a guard | Blade contact, blocked blows and counters have different cues. The first guard commits at the Roll cue. | Step clear without rolling, attack early and miss, then hit on time. |
+| Repeating the road after a defeat costs the next attempt | A defeat at either early gate offers a free, optional sheltered return and a separate supply choice. | Lose to an add, return with no kits, decline the purchase, then take the ordinary road. |
+| The first detailed outfit costs a frame | A measured Rook upload of 20 MiB took 32–44 ms in one call. Five staged calls took 0.4–0.8 ms each in an early Chrome check. All twelve mip levels matched byte for byte. | Check total frame time, including work outside the upload calls, before inferring a speedup. |
+| Repairing the bridge leaves little to do with it | After the wedge seats, haul the crew trolley to two cleats. Each tie persists and Ines recognises the work. Hob rejoins the crew. | Save after the first tie, reload, hand in the job and finish the optional work. |
+| The player loses the box or returns short of the next level | The carrier runs around the fountain. Route follows the next walkable leg. The guard distance follows the actual mite. Tally gives the level gap and an option nearby. | Take the wrong gate, recover on foot, compare one kill with a camp clear and check Odell after the bow job. |
+
+## R13 · 27 December
+
+At `9ee658f0`, worker `e0037e38cf02` served `index-Br37SeuM.js`.
+The 59,554,457-byte candidate passed 32 production checks. Medium
+downloaded 8.72 MiB before play. The [short playtests](PLAYTESTS.md#the-first-ten-minutes--r13)
+show where better input handling still left players disoriented.
+
+- Returning the stick to its starting point stopped movement in 240 of
+  240 overdrag probes. Quick presses between frames still delivered a move.
+  A stance change kept the held stick and the first excess drag on Fire
+  steered the view. Cancellation discarded the pending wheel selection.
+- The same sword light reached the 5.83 m case at 30, 60, 120 Hz and
+  variable steps. All four missed at 5.89 m. A queued reply could break
+  a plate, a roll alone could not. Ranged sight follows this frame’s
+  camera and muzzle cover can still block the shot.
+- The integrated camera trial finished 450 active fights. It kept all
+  1,839 warning starts visible but lost 28 later samples during one reverse
+  roll. Five camera steps exceeded 2 m. At idle one start was obscured.
+  All 27,360 sampled directional warning placements cleared the controls.
+  These checks cannot certify physical thumb comfort.
+- The shifted rock and return steering brought all 216 sampled rare Jacks
+  home beside Benchmark. Of 4,290 wider stress routes, 31 pre-existing
+  timeouts remained. That result leaves the general navigation risk open.
+
+## R12.1 · 27 December
+
+The change from R12 is confined to HUD layout. In wave three of the Gauntlet, the words **Back off the vent, then strike** could land underneath the wave counter. Safari caught it during the [R12 story run](STORY-RUN.md#safari-at-medium--r12). The target had gained a status icon and grown taller since the last measurement. Acquiring a target or changing an effect, instruction or label now invalidates the measurement before drawing the next frame. Updating the stagger bar alone can still use the cached size.
+
+The production build from `2a400978` serves `index-DrZYESPn.js` under worker `d690df5f2cc7`. It weighs 59,530,315 bytes, 203 bytes more than R12. A second build matched every file. TypeScript, **646 automated tests and all 32 release checks** passed. Medium took 155 requests and 8.72 MiB through ready plus 500 ms. The worker installation inventory contains 248 entries. The [desktop gallery](#the-4k-scene-book) still shows R12. Three later [controller tests](../../tools/bot/tests/calibration.test.mjs) brought the repository total to **649 passes**. Those tests and the controller fix are separate from the game bundle.
+
+### The Gauntlet warning
+
+The [repeatable browser check](../../tools/v4/hud-wave.mjs) uses the real HUD with a synthetic Cinder. It checks the first frame of acquiring a target, adding one and three effects, clearing them, reacquiring the target and holding steady. It repeats at simulated steps of 30, 60 and 120 Hz. The vent instruction must be present with at least two CSS pixels between it or the target box and the wave timer.
+
+| Layout | Too little space in R12 | Too little space in R12.1 | Smallest final gap |
+|---|---:|---:|---:|
+| 12 desktop and emulated phone sizes in Chrome | 93 / 216 | 0 / 216 | 2.30 px |
+| Safari at 402 × 714 on the iOS 27.0 Simulator | 12 / 18 | 0 / 18 | 2.88 px |
+
+In Safari, three effects moved the timer from 10.69 px inside the warning to 3.31 px below it. These are layout measurements. A [separate test](../../tests/hud-wave.test.ts) checks how often the HUD measures a steady target. Use a disposable profile at `?dev&hud-fixture` with the production module loaded. Wait for the HUD and fonts, evaluate `auditWave` from the linked file in that page and close it afterwards. The fixture disables saving and replaces the current combat display.
+
+## R12 · 27 December
+
+R12 serves `index-Bp1t3rHC.js` under worker `70ed0e6a6f1e` from `c2f75a7f`. The 59,530,112-byte build passed the type check, **643 automated tests and 32 production checks**. A fresh build matched every output file. Medium transferred 8.72 MiB in 155 requests through ready plus 500 ms. All 248 installation entries resolved. A return visit launched through the worker. The [WebKit walk](SIMULATOR.md#webkit-opening-route--27-december-2026) reached dialogue in both layouts. The [scene book](#the-4k-scene-book) was recaptured from this build. All 25 desktop IDs matched V3. All 47 PNGs were distinct, 3840 × 2400, at Ultra with the same world stamp.
+
+### Opening combat results
+
+The root test command found 643 tests, including the scene, save, equipment, buyer, input, horse and art checks. With the same snapshot, all **81 guided legs** including wrong turns and all **74 camera cases** passed. The eight combat probes counted a clear line to both centres on 744/744 tracked samples and 319/319 warning samples. These short probes exercise fewer approaches than the first-camp sweep below.
+
+The wider probe uses the starting sword at five camps. Each has ten approaches with the follow camera, split between 393 × 852 and 852 × 393. At each start the controller attacks repeatedly, dodges or follows a dodge with a counter. A separate idle character stands for 30 seconds. The tests check projected centres against the inner 96% of the view and cast rays against solid scenery and camera walls. They omit interface elements, animation detail and particles. Frequencies are simulation steps, independent of display speed.
+
+| Steps per second | Active clears | Wind-ups clear at onset | Samples in wind-up | Attacker outside | In frame behind cover | Peak turn per step |
+|---|---:|---:|---:|---:|---:|---:|
+| 30 | 150/150 | 612/612 | 9,274 | 0 | 5 | 4.87° |
+| 60 | 150/150 | 606/606 | 17,620 | 20 | 0 | 2.44° |
+| 120 | 150/150 | 644/644 | 36,376 | 10 | 23 | 1.22° |
+
+Every active attack warning started in view. **30 samples later left the frame** and 28 were behind scenery. Eleven of the off-screen samples happened while the player was vulnerable. Rook’s centre stayed on screen, with a blocked line once at 30 Hz. All 150 idle starts survived. Of 1,179 idle warnings, one at 30 Hz stayed behind scenery for its entire duration (seed 15). Fast movement along the viewing axis still needs visual checking. A single active step moved the lens as much as 5.03 m.
+
+At 30 Hz, repeated attacks took a median 7.52 seconds for a camp, with 1,229 HP lost across 50 starts. Rolling took 10.34 seconds, countering 7.25. Neither evasive strategy took damage. Only 30 of 50 attack-only starts lost the intended 18–36 HP. The separate three-seed encounter check saw 8/15 in that range. Its 15 idle characters all survived with at least 22 HP. Responding to Gatecrasher’s attacks won all three fights in 38.6–49.93 seconds. Holding attack lost all three in 20.6–27.27 seconds. These controllers can read machine state. A newcomer may struggle to identify the same cues.
+
+```sh
+for hz in 30 60 120; do
+  for side in '' --reverse; do
+    node --import tsx tools/v4/camp-controls.mts --wide --hz="$hz" $side
+    node --import tsx tools/v4/camp-controls.mts --wide --hz="$hz" $side --idle
+  done
+done
+node --import tsx tools/v4/combat.mts --seeds=11,42,73 --json
+```
+
+### Read the fight
+
+In the opening field a pair of ordinary hits for 18 and 17 used to float across the mite. Now a single **35** appears with **2 hits** below it. This combines at most six close hits of the same kind on one target, with less than 470 ms between updates. Weak spots, status words, critical hits, finishing shots and damage to Rook have their own feedback. The layout keeps room around Rook, the tracked opponent and attackers preparing to strike. It reuses the previous position when that still fits.
+
+For the [comparison](https://cratefall-v4-last-shift.raynos.chatgpt.site/#road-test) a local Chrome harness replayed two layouts on the same combat frames. Six staged fights used desktop and emulated touch at 1440 × 900, 393 × 852 and 852 × 393. At 30 Hz it measured text boxes above 30% opacity against projected centres. An overlap with a centre is an obvious obstruction. Passing the test still leaves hands, weapons, particles and silhouettes to check visually.
+
+| Same frames, two layouts | Earlier | R12 pilot |
+|---|---:|---:|
+| Frames with floating feedback | 1,456 | 1,456 |
+| Text crossing Rook’s centre | 88 | 0 |
+| Text crossing a tracked or attacking machine’s centre | 82 | 0 |
+| Labels with no room that frame | 33 | 1 |
+
+A second set of 1,642 frames compared the pilot to the final preference for a nearby free position. Both kept the two centres clear and both ran out of space four times. The median jump when a matched label changed position fell from 77.1 to 40.3 CSS pixels. Jumps over 100 pixels fell from 84 to 15. These are estimates from matching text between frames. Camera motion and repeated labels can affect them. See the [label regressions](../../tests/damage-labels.test.ts) and [HUD tests](../../tests/ui-readability.test.ts).
+
+### Keep a tuning until the player decides
+
+During the R9 Simulator finish a tuning offer covered the Titan’s pylon cue. The fight could temporarily have no aggressive target. R12 checks the encounter, menus and player state separately. The short offer can disappear while the choice stays in **Pack → Gear**. Older saves can omit the copy count. Identical pending offers share a row, and a fourth distinct offer no longer pushes out the first. A fit sells only extras. The other action sells all copies in that row. Both use the value at the level where the player chooses. A weapon with no tuning still takes its first one immediately.
+
+In a staged second phase the cue remained clear on desktop and both phone layouts, including a frame with ordinary aggro forced to zero. Back outside, fitting one of two copies took the wallet from 25 to 301. Selling the next three took it to 1,129. An earlier trial paid duplicate offers on pickup and upset two savings checks. Waiting for the choice kept the economy tests green. Both actions passed hit testing at 320 × 568, 568 × 320, 393 × 852, 874 × 292 and 1440 × 900. The smallest panels show the payout below the verb. See [tuning offers](../../tests/tuning-offer.test.ts).
+
+### R12 frame pacing
+
+The [fixed Medium route](#fixed-resolution-performance) ran in Chrome 157 on an Apple M5 Pro. The test kept the drawing buffers at 603 × 1311 and 1311 × 603. There were 36 checkpoints per row, 18 warm frames and 36 measured frames per checkpoint after launch. All 144 controls and all four deliberate faults checked out. Each row includes 1,260 play frames. The peaks include transitions. The geometry stayed under 280 calls and 900,000 triangles throughout these samples.
+
+| View | CPU | Play p50 / p95 / p99, ms | Worst play gap, ms | Gaps over 100 ms, play / whole route | Peak draws / triangles |
+|---|---:|---:|---:|---:|---:|
+| Portrait | 1× | 16.6 / 22.9 / 26.6 | 121.8 | 1 / 4 | 164 / 824,751 |
+| Landscape | 1× | 16.6 / 22.4 / 24.0 | 24.7 | 0 / 2 | 203 / 825,574 |
+| Portrait | 4× slowdown | 22.6 / 40.8 / 49.0 | 94.2 | 0 / 13 | 163 / 825,145 |
+| Landscape | 4× slowdown | 25.1 / 46.2 / 55.9 | 90.9 | 0 / 14 | 203 / 825,283 |
+
+The repeat with detailed profiling disabled ran landscape first. At 4× the p95 interval was **40.4 ms portrait and 44.4 ms landscape**. R9 measured 38.8 and 50.6 under that protocol. Neither meets 16.7 ms. No measured play interval exceeded 100 ms in that repeat. The full runs had 27 such gaps, including start, warm-up and travel. Titan phase p95 ranged from 22.0 to 28.0 ms. Its largest JavaScript heap sample was 385.42 MB. This omits GPU resources and other process memory. Both measurements used the shared Mac. Differences between single runs can reflect machine load or cache state.
+
+The local records `run-GzT8Um` and `run-wmFAHx` have manifest SHA-256 `fc9271cc9e029bece13e2fd64ff64f3ef8e0a739821cc716b0f0b5016cf39144`.
+
+## R10 and R11 · 27 December
+
+### Keep a pounce in sight
+
+R10 (`57ad52cb9ea4`, `6bf555ab`) lets the third-person camera give the next threat room before it begins its leap. Manual steering takes priority. Two trunks and two crate piles moved clear of the first approaches. The screen and the way forward can disagree. A jumping mite could see Rook through a gap while the camera saw a plank. R11 (`0d5c8bd78e99`, `f2ddca88`) gives that attacker time to step into view when the camera is following combat. One orbit takes at most two seconds, or three for a hidden jumper the lens is catching up with. It can close the gap until four seconds. Looking away cannot hold the entire pack indefinitely.
+
+In a paired 30 Hz sweep the largest single camera turn dropped from 125.57° on R9 to 10.91° on R10 and 4.87° on R11. A late pounce in one 120 Hz case still lost 66 of 66 warning frames before the approach fix. The climb beside Gallery 1 and a low tunnel also caught the lens. Two problem traces with jumps of 48.77° and 50.93° stayed under 4.88° on replay. Some straight movements toward the player remain sudden.
+
+Burrows in **Count the Holes** now close where the player acted. The open rim, visible eyes and the fitted lid distinguish the two states. A keyboard and two touch layouts tested cancelling the first action, then sealing 3 → 1 → 2 and coming back. The R11 build passed 636 automated tests. Local Chrome samples found both centres in the inner 96% of the frame on 389/389 desktop attack frames and 389/391 portrait frames. The last two misses were in one bite. A camera projection alone cannot verify that the player understands a warning.
+
 ## R9 · 27 December
 
 Worker `d2e88add3b53` serves `index-Blj8Wx-b.js` from `54d04dc6`. All 622 automated tests, the type check and all 29 production checks passed. The build weighed 59,521,177 bytes. Medium used 8.71 MiB in 155 requests through ready plus 500 ms. There were 248 install entries. The 81 guided legs with turns, 74 camera cases, 36 encounter records and eight combat projection records matched R8. One of 789 tracked samples still put the opponent’s centre outside the screen. A centre inside the screen cannot guarantee a clear view of the fight.
