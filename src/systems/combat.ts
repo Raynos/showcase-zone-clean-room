@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { loadPieces } from '../world/pieces';
 import { crateGeometry } from '../world/props';
-import { RAY_SOLID } from '../core/physics';
+import { RAY_SOLID, RAY_WORLD } from '../core/physics';
 import { TAU, angleDiff, clamp, clamp01, damp, lerp, rand } from '../core/util';
 import { CRIT_MULT } from '../data/balance';
 import { ROLL_DURATION, ROLL_PROTECTION, BOW, CHARGE_LV, CHARGE_MAX, CHARGE_MIN, COUNTER_WINDOW, HEAVY_HOLD, RIFLE, SPEAR, SWAP_STRIKE_CD, SWAP_WINDOW, SWORD, XBOW, type MeleeSet, type Swing } from '../data/moves';
@@ -405,15 +405,47 @@ export class Combat {
     }
     return best;
   }
-  private tapTarget(x: number, y: number) {
-    const hud = this.game.hud, s = { x: 0, y: 0, d: 0 };
-    let best: Hittable | null = null, bd = 70;
+  private canPick(h: Hittable) {
+    const p = this.game.player.pos;
+    return (h as Partial<Mob>).state !== 'spawn' &&
+      Math.hypot(h.pos.x-p.x,h.pos.z-p.z)<=55 && !this.covered(h);
+  }
+
+  private clearPick(h: Hittable, point: THREE.Vector3) {
+    const g = this.game, eye = g.camera.position;
+    _d.subVectors(point,eye);
+    const extent = Math.max(.01,_d.length()-Math.min(.65,h.radius));
+    _d.normalize();
+    return g.cameraRig.occ?.wall(eye,_d,extent)==null && !g.physics.raycast(eye,_d,extent,RAY_WORLD);
+  }
+
+  private atPointer(x: number, y: number) {
+    const g = this.game, cam = g.camera, eye = cam.position;
+    const {width,height} = g.renderer, m = cam.projectionMatrix.elements;
+    // The foreground machine can cover another one's centre exactly.
+    // Use the last rendered pose and the same surface a bolt would hit.
+    _d.set((2*x/width-1)/m[0],(1-2*y/height)/m[5],-1).normalize().applyQuaternion(cam.quaternion);
+    const [hit] = cast(g,eye,_d,55+eye.distanceTo(g.player.pos));
+    if (hit.h && this.canPick(hit.h) && g.cameraRig.occ?.wall(eye,_d,hit.t-.05)==null) return hit.h;
+
+    // Give small parts and the gaps between moving feet a forgiving
+    // border in CSS pixels. A near miss can't pull a lock through a wall.
+    const touch = g.input.isTouch, s = { x: 0, y: 0, d: 0 };
+    let best: Hittable | null = null, cost = Infinity;
     for (const h of this.candidates()) {
-      if (!hud.project(h.center(_v), s) || this.covered(h)) continue;
-      const r = clamp(h.height * 420 / s.d, 30, 160);
-      const d = Math.hypot(s.x - x, s.y - y);
-      if (d < Math.max(bd, r * 0.6) && d < 170) { if (!best || d < bd) { bd = d; best = h; } }
+      if (!g.hud.project(h.center(_v),s)) continue;
+      const scale = height*m[5]/(2*s.d);
+      const radius = clamp(scale*Math.min(h.radius,h.height*.55) + (touch ? 16 : 7),
+        touch ? 26 : 12, touch ? 56 : 40);
+      const d = Math.hypot(s.x-x,s.y-y);
+      if (d>radius || d>=cost || !this.canPick(h) || !this.clearPick(h,_v)) continue;
+      cost = d; best = h;
     }
+    return best;
+  }
+
+  private tapTarget(x: number, y: number) {
+    const best = this.atPointer(x,y);
     if (best) { this.cycleAt = -Infinity; this.target = this.chosen = best; this.game.engage.chooseTarget(); this.game.sfx('ui_target'); }
   }
   // A run of taps visits each participant once even when they trade
@@ -445,8 +477,9 @@ export class Combat {
     let pick: Hittable | null = null, best = Infinity;
     for (const h of options) {
       if ((options.length > 1 && h === previous) || this.cycled.has(h)) continue;
-      const v = h.center(_v).project(g.camera);
-      const visible = v.z > 0 && v.z < 1 && Math.abs(v.x) < .98 && Math.abs(v.y) < .96;
+      const point = h.center(_v), v = _v2.copy(point).project(g.camera);
+      const visible = v.z > 0 && v.z < 1 && Math.abs(v.x) < .98 && Math.abs(v.y) < .96 &&
+        this.clearPick(h,point);
       const shielded = active && (h as Partial<Mob>).mech?.shielded;
       const rank = h.practice ? 3 : shielded ? 2 : visible ? 0 : 1;
       const score = rank * range + Math.hypot(h.pos.x - p.x, h.pos.z - p.z);
