@@ -321,7 +321,7 @@ export class Arena implements System {
   private shieldT = 0; private lit = -1; private lastPylon = -1; private openT = 0;
   private tether!: THREE.Mesh; private tetherMat!: THREE.ShaderMaterial; private bolt!: THREE.Mesh; private boltM!: THREE.ShaderMaterial; private boltT = 0; private boltFrom = new THREE.Vector3();
   // phase 3: vents + core
-  private frontFx = 0; private frontSeen = false;
+  private frontFx = 0;
   /** phase 1: the fist left planted after a slam (seconds left, 0 when none), its cooldown, and the hittable */
   private plantT = 0; private plantCd = 0; private wasBroken = false; private fist!: Hittable;
   private ductBeds: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
@@ -509,7 +509,7 @@ export class Arena implements System {
         g.cameraRig.endCine(); g.cameraRig.snap(0, -0.05);
         this.beginFight(); return true;
       }
-      if (this.stage === 'dying') { this.updateDying(0, 21); return true; }
+      if (this.stage === 'dying') { this.updateDying(0, 0, true); return true; }
       return false;
     };
     // An interact option and a weapon strike both work at the moving fist.
@@ -532,6 +532,9 @@ export class Arena implements System {
       if (r.recalled && !r.crewClear) return {
         at, answer:r.instruction(m.phase), kind:'timer', ic:'target', word:'Crew',
         secs: Math.ceil((1-r.crewProgress)*6), frac: r.crewProgress,
+      };
+      if (r.vented && this.coreOpen) return {
+        at, answer:r.instruction(m.phase), kind:'weak', ic:'target', word:'Overheated',
       };
       return { at, answer: r.instruction(m.phase), kind: at ? 'weak' : 'note', ic: 'target',
         word: m.phase === 1 ? (r.left ? 'Left locked' : 'Grip')
@@ -686,7 +689,6 @@ export class Arena implements System {
             this.frontFx = this.t; this.core(_v);
             g.fx.emit(_v, { count: 6, speed: [4, 12], life: [0.2, 0.5], size: [0.12, 0.3], color: 0xffd27a, color2: 0xffffff, glow: 4, sprite: SP.EMBER, gravity: 10, radius: 1.2 });
           }
-          if (!this.frontSeen) { this.frontSeen = true; g.hud.toast('Weak point', 'good', 'Hits from the front strike the open core: +30% damage', 'target'); }
         }
       }
       return hit(h);
@@ -1099,7 +1101,6 @@ export class Arena implements System {
       this.coreOpen = true; m.stT = -2.6; m.dmgTakenMul = 1.75;
       this.core(_v); fx.flash(_v, 0xffaf62, 32, 10, .5); g.sfx('sparks', { pos: m.pos });
       if (!this.coreSeen) { this.coreSeen = true; g.hud.banner('OVERHEATED', 'Strike the core when the steam clears', 'level'); }
-      else g.hud.toast('Core exposed!', 'good', 'Strike now', 'bolt');
     } else if (!exposed && this.coreOpen) { this.coreOpen = false; if (m.alive && this.openT <= 0) m.dmgTakenMul = 1; }
     if (this.coreOpen && Math.random() < dt * 12) {
       this.core(_v);
@@ -1159,12 +1160,22 @@ export class Arena implements System {
       look: (t) => L.set(cx, Y + Math.max(2.5, 9 - t * 0.8), cz), fov: 50,
     });
   }
-  private updateDying(dt: number, rdt: number) {
+  private updateDying(_dt: number, rdt: number, skip = false) {
     const g = this.game, m = this.titan, fx = g.fx;
     const before = this.deathT;
-    this.deathT += rdt * (this.firstKill ? 10.8 / 20 : 2.7);
+    this.deathT = skip ? 10.8 : before + rdt * (this.firstKill ? 10.8 / 20 : 2.7);
     const t = this.deathT;
     const beat = (at: number, fn: () => void) => { if (before < at && t >= at) fn(); };
+    // Keep the payouts, chest and lift on their ordinary crossings. Fast-forward
+    // the rig without throwing every missed plate through the player's view.
+    if (skip) {
+      g.slowMo(1, 0);
+      this.holdDead = false;
+      this.setLook(1);
+      // Retire it now. Mob.finishDeath would otherwise schedule a second
+      // explosion and camera kick after control has returned.
+      if (m && g.mobs.list.includes(m)) g.mobs.remove(m);
+    }
     if (m && this.holdDead) {
       this.poseOv = { action: 'death', t: clamp01(t / 7.2) };
       const shakeLoose = (socket: string, size: number) => {
@@ -1221,7 +1232,9 @@ export class Arena implements System {
       if (i === 0) g.sfx('coin', {vol:.55,pitch:.82});
     });
     beat(10.8, () => {
-      g.cameraRig.endCine(); g.cameraRig.snap(0, 0.05);
+      const dx = g.player.pos.x - this.chest.position.x, dz = g.player.pos.z - this.chest.position.z;
+      g.cameraRig.endCine();
+      g.cameraRig.snap(Math.hypot(dx,dz) > 1 ? Math.atan2(dx,dz) : g.cameraRig.yaw, .12);
       g.player.controllable = true; g.player.invuln = 2;
       this.stage = 'done'; this.titan = null; this.poseOv = null;
       this.exitGate.visible = true;

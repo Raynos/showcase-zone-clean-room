@@ -45,6 +45,6 @@ export class Relief {
     if (phase === 2) return this.right ? 'Strike the casing' : 'Strike or use the lit pylon';
     if (!this.recalled) return 'Ring the crew bell by the entrance';
     if (!this.crewClear) return 'Crew crossing · Get to the vent';
-    return this.vented ? 'Attack the core from the front' : 'Open the vent at the Titan’s feet';
+    return this.vented ? 'Hit the core from the front · +30%' : 'Open the vent at the Titan’s feet';
   }
 }

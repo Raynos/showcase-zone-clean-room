@@ -308,6 +308,40 @@ test('the arena retains its live intro, payout clock and exit through holds at b
   g.mobs.clear(); g.interior = null;
 });
 
+test('skipping the Titan collapse releases the rig and faces the box without firing missed effects', () => {
+  const g = game, a = g.arena, fx = g.fx, chunks = fx.chunks, punch = g.cameraRig.punch;
+  const paid = g.state.d.scrip;
+  g.interior = 'arena';
+  try {
+    for (const elapsed of [0, 4, 15, 19]) {
+      a.reset(); a.replayRelease();
+      const m = a.titan;
+      let plates = 0, kicks = 0;
+      fx.chunks = (_: unknown, n: number) => { plates += n; };
+      g.cameraRig.punch = () => { kicks++; };
+      for (let i = 0; i < elapsed * 20; i++) a.updateDying(.05,.05);
+      if (elapsed >= 4) assert.ok(plates > 0, 'normal playback still sheds armour');
+      plates = kicks = 0;
+      g.player.teleport(98,-180,-134,0);
+      assert.equal(g.hooks.skipArenaScene(), true);
+      assert.equal(plates,0);
+      assert.equal(kicks,0);
+      assert.equal(a.holdDead,false);
+      // A dead mob left in the list would explode on the first controllable frame.
+      assert.equal(g.mobs.list.includes(m),false);
+      assert.ok(a.chest.visible && a.exitGate.visible && g.player.controllable);
+      const p = g.player.pos, c = a.chest.position;
+      assert.equal(g.cameraRig.yaw,Math.atan2(p.x-c.x,p.z-c.z));
+      assert.equal(g.state.d.scrip,paid);
+      assert.equal(g.hooks.skipArenaScene(),false);
+    }
+  } finally {
+    fx.chunks = chunks;
+    g.cameraRig.punch = punch;
+    a.shutdown(); g.mobs.clear(); g.interior = null;
+  }
+});
+
 test('normal playback stops voice on every out point, restores the camera and releases its temporary rigs', () => {
   const g = game;
   g.player.grounded = true; g.mobs.inCombat = 0;
@@ -420,6 +454,7 @@ test('an interrupted Titan release resumes the cleared hall without another kill
   assert.match(g.bossSub,/Open the vent/);
   use('arena_vent');
   assert.match(g.bossSub,/Core exposed/);
+  assert.match(g.hooks.reliefRead().answer,/front.*\+30%/i);
   const oldKills=g.state.d.kills.titan??0;
   hit(); tick(); a.updateDying(.05,3); tick();
   assert.equal(g.hooks.storyScene(),'release');
