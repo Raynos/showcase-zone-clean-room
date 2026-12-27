@@ -156,10 +156,11 @@ test('the range can cover all 453 missing points in one trip, with both payments
   panel.act!('mark-drill','');
   assert.equal(closed,0);
   d.quests.q_range.prog = [1,2];
-  const alerts: string[] = [];
-  g.hud.toast = ((_:string, _kind:string, detail:string) => alerts.push(detail)) as typeof g.hud.toast;
+  let detail!: string | (()=>string);
+  const read = () => typeof detail === 'string' ? detail : detail();
+  g.hud.toast = (_name,_kind,sub) => { detail = sub!; };
   g.state.events.emit('kill',{kind:'dummy', variant:'normal', level:2, name:'Training Dummy'});
-  assert.match(alerts.at(-1)!,/93 XP to go.*Roll drill here \+180 XP/);
+  assert.match(read(),/93 XP to go.*Roll drill here \+180 XP/);
   assert.equal(g.quests.status('q_range'),'ready');
   panel.render();
   assert.match(body.innerHTML,/Bow \+360 · Roll drill \+180 XP/);
@@ -173,6 +174,7 @@ test('the range can cover all 453 missing points in one trip, with both payments
   assert.equal(d.xp,xpToNext(2)-453);
   g.state.setFlag(BELL_DRILL);
   g.state.addXp(BELL_XP);
+  assert.equal(read(),'Collect the Trainer Bow from Odell');
   panel.act!('mark-drill','');
   assert.equal(closed,1,'the stale marker cannot be reused');
   assert.doesNotMatch(body.innerHTML,/Mark drill/);
@@ -469,7 +471,7 @@ test('Odell offers the bell only if a first clear would finish level three and p
   d.xp = xpToNext(2) - 93;
   d.quests.q_range = {state:'active',prog:[1,2]};
   const subtitles: string[] = [];
-  g.hud.toast = ((name:string, _kind:string, sub:string) => subtitles.push(sub)) as typeof g.hud.toast;
+  g.hud.toast = (_name,_kind,sub) => { subtitles.push(typeof sub === 'function' ? sub() : sub!); };
   g.state.events.emit('kill',{ kind:'dummy', variant:'normal', level:2, name:'Training Dummy' });
   assert.equal(g.quests.status('q_range'),'ready');
   assert.match(subtitles.at(-1)!,/Bow at Odell.*Optional roll drill here \+180 XP/);

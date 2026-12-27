@@ -75,7 +75,7 @@ test('reduced motion shows the whole trail immediately, and losing the route ret
   assert.ok(color.getW(color.count-1)>.9);
   turns.update(3.8);
   assert.ok(mesh.visible && color.getW(0)>.9);
-  for (const [obj,key] of [[g.combat,'inCombat'],[g.combat.shooter,'ads'],[g.hud,'away'],
+  for (const [obj,key] of [[g.combat,'inCombat'],[g.combat.shooter,'ads'],[g.hud,'away'],[g.hud,'drillAction'],
         [g.player,'rolling'],[path.goal,'mapOnly'],[g,'travelling'],[g.cameraRig,'cine']] as const) {
     turns.show(true);
     assert.equal(mesh.visible,true,key);

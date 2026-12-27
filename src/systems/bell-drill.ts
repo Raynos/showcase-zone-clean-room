@@ -60,6 +60,7 @@ export class BellDrill {
     this.rolled = false;
     this.struck = 0;
     this.step = 'watch';
+    this.g.hud.drillAction = 'wait';
     this.time = CHARGE;
     this.origin.copy(this.g.player.pos);
     this.tele = this.g.fx.telegraph({ shape: 0, x:this.origin.x, y:this.origin.y, z:this.origin.z,
@@ -79,7 +80,7 @@ export class BellDrill {
     if (this.step !== 'reply' || this.g.paused || !this.available() || !this.within(15)) return;
     const g=this.g, st=g.state;
     this.step='passed';
-    g.hud.drillAction = null;
+    g.hud.drillAction = 'result';
     this.time=2.1;
     this.again=false;
     const paid=drillXp(st);
@@ -130,9 +131,10 @@ export class BellDrill {
       }
     } else if (this.time <= 0) {
       if (this.step==='reply') { this.step='timeout'; this.time=1.65; }
-      else { this.again=this.step!=='passed'; this.step='idle'; g.hud.clearTimer(this); return; }
+      else { this.again=this.step!=='passed'; this.step='idle'; g.hud.drillAction=null; g.hud.clearTimer(this); return; }
     }
-    g.hud.drillAction=this.step==='roll' ? 'dodge' : this.step==='reply' ? 'hit' : null;
+    g.hud.drillAction=this.step==='watch' ? 'wait' : this.step==='roll' ? 'dodge'
+      : this.step==='reply' ? 'hit' : 'result';
     const roll=g.hud.touchUi ? 'Roll' : keyFor('dodge');
     const show=(a:string,b:string,c='')=>g.hud.setTimer(a,b,c, this.tele ? this.time / CHARGE : undefined, this);
     switch(this.step) {

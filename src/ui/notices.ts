@@ -190,7 +190,7 @@ export class Notices {
   tip(o: TipOpts): boolean {
     const fight = this.fighting();
     // the controls it teaches are away (a panel, a conversation, a cinematic): ask again
-    if (this.busy() || this.game.player.dead) return false;
+    if (this.busy() || this.hud.drillAction || this.game.player.dead) return false;
     // the lane is free when nothing is on it and nothing that could show now is waiting (a headline held for after the fight does not count)
     if (this.cur || this.gap > 0 || this.q.some((n) => !fight || n.fight)) return false;
     if (fight && !o.at) return false;
@@ -313,7 +313,9 @@ export class Notices {
 
   update(dt: number) {
     this.flushFeed();
-    const fight = this.fighting(), busy = this.busy();
+    // Keep a live lesson clear. Hold earned messages until it finishes,
+    // including the result. A real attack cancels the lesson immediately.
+    const fight = this.fighting(), busy = this.busy() || !!this.hud.drillAction;
     const resume = this.el.hidden && !busy;
     if (this.el.hidden !== busy) this.el.hidden = busy;
     // Waiting time includes time behind another notice. Reading a panel pauses

@@ -706,6 +706,21 @@ body.desktop .skiphint { font-size: 13px; bottom: 56px; }
 .ctimer .cw i { display: block; height: 100%; background: linear-gradient(180deg, #8dffbf, #2fae6c); transform-origin: left; transition: transform .25s; }
 .ctimer .cw.low i { background: linear-gradient(180deg, #ff8a6a, #d83424); }
 .s-timer.k-small .ctimer .cw { width: 52px; height: 4px; margin: 0; align-self: center; }
+/* Keep the bell cue legible over the lit scoreboard and sky. The bottom
+   strip counts down the actual dodge window without ward bar easing. */
+.hud:has(.ctimer.on[data-drill]) :is(.s-tracker, .zinfo) { visibility: hidden; }
+.ctimer.on[data-drill] {
+  color: #fff4d9; width: max-content; margin-inline: auto; padding: 5px 14px 6px;
+  background: linear-gradient(#17312df2,#0d181af5); border-radius: 5px;
+  box-shadow: inset 0 0 0 1px #edd49299,0 2px 6px #030d10a1;
+}
+.s-timer.k-small .ctimer.on[data-drill] { padding: 3px 10px 5px; }
+.ctimer[data-drill] .cw.on {
+  position: absolute; bottom: 1px; left: 5%; width: 90%; height: 3px; margin: 0;
+}
+.ctimer[data-drill] .cw.on i { transition: none; background: #ffd567; }
+.ctimer[data-drill="dodge"] .cw.on i { background: #73ffe2; }
+.ctimer[data-drill="dodge"] .ct, .ctimer[data-drill="hit"] .ct { color: #98ffe5; }
 /* a friend's plate wears a friend's bar: green, where a robot's is red */
 .plate.npc .pb i { background: linear-gradient(180deg, #8dffbf, #2fae6c); }
 

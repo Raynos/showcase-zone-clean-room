@@ -523,11 +523,13 @@ export function start(game: Game) {
   });
   game.plateFns.push(() => {
     if (!near(game, RING.x, RING.z, 26)) return;
+    meter.reserve();
+    if (drill.live) return;
     dummies.forEach((d, i) => {
       if (!d.alive || (d.practice && meter.behind(d.pos))) return;
       game.hud.plate('dummy' + i, d.center(_v).setY(d.pos.y + 2.55), {
         name: d.name, level: d.level, hp: d.hp < d.maxHp ? d.hpFrac : undefined,
-        cls: d.cls, title: d.practice ? 'Practice · reads damage' : undefined,
+        cls: d.cls, focus: game.combat.target === d || undefined, title: d.practice ? 'Practice · reads damage' : undefined,
       });
     });
   });

@@ -9,7 +9,8 @@ export function rangeMeter(game: Game, x: number, y: number, z: number) {
   const ctx = cv.getContext('2d')!;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3),
+  const width = 4.6, height = 2.3, corner = new THREE.Vector3();
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(width, height),
     new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   face.position.set(x, y, z); face.rotation.y = Math.PI;
   game.scene.add(face);
@@ -65,6 +66,21 @@ export function rangeMeter(game: Game, x: number, y: number, z: number) {
       // count. An idle meter needs no texture uploads between expiries.
       sinceDraw += dt;
       if (dirty && sinceDraw >= .05) draw();
+    },
+    reserve() {
+      if (game.camera.position.z >= z) return;
+      const hud = game.hud, w = hud.viewWidth, h = game.renderer.height || hud.viewHeight;
+      let l=w, r=0, t=h, b=0;
+      for (let i=0; i<4; i++) {
+        corner.set(x+(i&1 ? .5 : -.5)*width, y+(i&2 ? .5 : -.5)*height, z)
+          .applyMatrix4(game.camera.matrixWorldInverse);
+        if (corner.z > -.3) return;
+        corner.applyMatrix4(game.camera.projectionMatrix);
+        const px=(corner.x+1)*.5*w, py=(1-corner.y)*.5*h;
+        l=Math.min(l,px); r=Math.max(r,px); t=Math.min(t,py); b=Math.max(b,py);
+      }
+      if (r<=0 || b<=0 || l>=w || t>=h) return;
+      hud.reserveReadout((l+r)/2,b+3,r-l+6,b-t+6);
     },
     behind(p: THREE.Vector3) {
       // Only replace the floating Practice plate when the meter sits

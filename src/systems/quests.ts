@@ -182,15 +182,19 @@ export class Quests {
         }
       });
       if (!was && this.complete(q)) {
-        const xp = id === 'q_range' ? drillXp(this.game.state) : 0;
-        const plan = xp ? rangePlan(this.game) : undefined;
-        const next = plan?.short ? 'Bow leaves ' + plan.short + ' XP to go · Roll drill here +' + xp + ' XP'
-          : xp ? 'Bow at Odell’s · Optional roll drill here +' + xp + ' XP'
-          : 'Objectives complete: return to ' + this.giverName(q);
+        const next = id === 'q_range' ? () => this.rangeReturn() : 'Objectives complete: return to ' + this.giverName(q);
         this.game.hud.toast(q.name, 'quest', next, 'check', { questId: id, ready: true });
       }
     }
     if (changed) { this.game.state.touch(); this.game.state.events.emit('questUpdate', { id: key }); }
+  }
+  // A player can answer the bell before this message wins the notice lane.
+  private rangeReturn() {
+    const xp = drillXp(this.game.state);
+    if (!xp) return 'Collect the Trainer Bow from Odell';
+    const plan = rangePlan(this.game);
+    return plan?.short ? 'Bow leaves ' + plan.short + ' XP to go · Roll drill here +' + xp + ' XP'
+      : 'Bow at Odell’s · Optional roll drill here +' + xp + ' XP';
   }
   private giverName(q: QuestDef) { return this.game.npcName(q.turnIn ?? q.giver); }
 

@@ -256,6 +256,25 @@ test('a queued danger takes the first free frame, then restores the interrupted 
   assert.ok(run(10).includes('LEVEL 3'));
 });
 
+test('a timed bell lesson clears the hint and holds pending pay until the result ends', () => {
+  const { lane, g, run } = fixture();
+  const hint = {title:'Bounties',text:'Open the board',at:'menu',secs:6};
+  assert.ok(lane.tip(hint));
+  g.hud.drillAction='wait';
+  lane.toast('Shift paid','quest','+45 scrip');
+  assert.deepEqual(run(1.4),[]);
+  assert.equal(lane.tipOn,false);
+  g.hud.drillAction='dodge';
+  assert.equal(lane.tip(hint),false);
+  assert.deepEqual(run(.4),[]);
+  g.hud.drillAction='hit';
+  assert.deepEqual(run(3),[]);
+  g.hud.drillAction='result';
+  assert.deepEqual(run(2),[]);
+  g.hud.drillAction=null;
+  assert.ok(run(1).includes('Shift paid'));
+});
+
 test('time behind a tip counts against ordinary news, and the log keeps the detail', () => {
   const { lane, run, log, points } = fixture();
   assert.ok(lane.tip({ title: 'Fighting', text: 'Click to attack', at: 'attack', secs: 14 }));

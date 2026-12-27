@@ -1430,6 +1430,11 @@ export class Hud {
    */
   setTimer(label: string, time: string, sub = '', ward?: number, owner?: object) {
     this.timerOwner = owner;
+    const step = this.drillAction ?? '';
+    if ((this.timerEl.dataset.drill ?? '') !== step) {
+      if (step) this.timerEl.dataset.drill = step;
+      else delete this.timerEl.dataset.drill;
+    }
     this.timerT = 0.3;
     this.timerEl.classList.add('on');
     const w = ward === undefined ? -1 : Math.round(clamp(ward, 0, 1) * 100);
@@ -1504,7 +1509,7 @@ export class Hud {
   }
   private mechSig = '';
   private mechAct?: HTMLElement;
-  drillAction: 'dodge' | 'hit' | null = null;
+  drillAction: 'wait' | 'dodge' | 'hit' | 'result' | null = null;
   private timingButton?: HTMLElement;
 
   /** Use the existing button in both layouts. No extra card over the fight. */
@@ -1698,7 +1703,13 @@ export class Hud {
   }
 
   // ---- nameplates (immediate mode) ----
+  /** A painted world readout has first claim to its pixels. Reserve
+   * those before labels and floating damage choose their positions. */
+  reserveReadout(x: number, bottom: number, width: number, height: number) {
+    this.plateBoxes.push(x,bottom,width,height);
+  }
   beginPlates() {
+    this.plateBoxes.length = 0;
     for (const p of this.plates.values()) p.used = false;
     const g = this.game, goal = navigation(g).trail?.goal;
     this.safeGround = g.combat.safeGround;
@@ -1867,7 +1878,7 @@ export class Hud {
     this.reader = this.reading;
     if (this.reader) this.plate('scout', this.readAt, { name: '', level: this.reader.level, cls: 'scout' });
     const L = this.plateList, B = this.plateBoxes;
-    L.length = 0; B.length = 0;
+    L.length = 0;
     for (const [k, p] of this.plates) { if (!p.used) { p.root.remove(); this.plates.delete(k); } else L.push(p); }
     L.sort((a, b) => b.pri - a.pri);
     const speaker = this.plates.get(this.nearNpc);
@@ -1877,7 +1888,7 @@ export class Hud {
     // A tracked journey resumes immediately when a local encounter ends.
     // Leave any existing course or dungeon suppression untouched.
     const mark = this.guideMark ??= this.hud.querySelector<HTMLElement>('.gmark');
-    const yieldRoute = mark && !mark.hidden && (this.localThreat || courier && speaker?.shown);
+    const yieldRoute = mark && !mark.hidden && (this.localThreat || this.drillAction || courier && speaker?.shown);
     if (yieldRoute) mark.hidden = true;
     this.drawWaypoint?.(B);
     if (yieldRoute) mark.hidden = false;

@@ -15,6 +15,7 @@ test('using the bell from the edge clears just the drill directions', () => {
     g.player.pos.x = 5;
     pin(g,target);
     prompt.onUse();
+    assert.equal(g.hud.drillAction,'wait');
     assert.equal(navigation(g).pin, target === BELL_TARGET ? null : target);
   }
 });
@@ -58,6 +59,7 @@ test('bell pays once even when the hit levels up, saves and other impacts arrive
   begin(); drill.hit();
   assert.equal(state.flag(BELL_DRILL), 0);
   evade(); drill.hit(); drill.hit(); advance(1);
+  assert.equal(g.hud.drillAction,'result');
   assert.equal(timer[1], '+' + BELL_XP + ' XP');
   assert.equal(chimes(),2);
   assert.equal(messages.length,1);
@@ -65,6 +67,7 @@ test('bell pays once even when the hit levels up, saves and other impacts arrive
   assert.equal(after.flag(BELL_DRILL),1);
   assert.equal(after.d.level,3); assert.equal(after.d.xp,BELL_XP-93);
   advance(130);
+  assert.equal(g.hud.drillAction,null);
   g.player.pos.x=4;
   assert.ok(!prompt.enabled!());
   g.player.pos.x=2;

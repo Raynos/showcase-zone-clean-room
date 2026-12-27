@@ -93,7 +93,7 @@ export function navigation(game: Game): Nav {
  * job, a distant POI beyond a wall or a passing combatant is not a turn. */
 export function routeLook(g: Game) {
   const { trail: route, pin } = navigation(g);
-  if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly ||
+  if (!route || !(pin || g.quests.tracked) || route.goal.aim || route.goal.mapOnly || g.hud?.drillAction ||
       g.interior || g.travelling || g.activeCourse || g.cameraRig.cine ||
       g.player.mode || g.player.dead || g.player.rolling || !g.player.controllable ||
       g.combat.inCombat || g.combat.aiming || g.combat.shooter.ads || g.combat.skiddingRam) return null;
