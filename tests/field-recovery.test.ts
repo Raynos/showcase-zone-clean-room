@@ -523,6 +523,49 @@ test('mounted and foot runs never award partial gates and remain restartable aft
   }
 });
 
+test('a roll across ordinary and quest burrows stays clear of camera walls at chest height', () => {
+  const origin=g.player.pos.clone(), up=origin.clone().set(0,1,0);
+  // The last sample is a distinct decorative nest behind the shoring.
+  for (const [x,z] of [...jobs.b1_lid.steps[0].pts, [36.56,-37.61]]) {
+    for (let i=-5;i<=5;i++) for (let j=-5;j<=5;j++) {
+      const u=x+i*.2, v=z+j*.2;
+      origin.set(u,g.terrain.h(u,v)+.32,v);
+      assert.equal(g.chunks.camOcc.wall(origin,up,1.46),null,`camera wall at ${u}, ${v}`);
+    }
+  }
+});
+
+test('Lid on It fits one cover per saved charge, including a quiet retreat or a reset', async () => {
+  const { BurrowLids }=await load('/src/world/dressing/back-burrow.ts');
+  const lids=g.systems.find((s:any)=>s instanceof BurrowLids);
+  assert.ok(lids,'outposts register the covers');
+  const check=(i:number,closed:boolean) => {
+    place(...jobs.b1_lid.steps[0].pts[i]);
+    const old=JSON.stringify(g.state.d);
+    lids.update();
+    assert.equal(!!g.scene.getObjectByName('Sealed burrow '+(i+1))?.visible,closed,'lid '+i);
+    assert.equal(JSON.stringify(g.state.d),old,'drawing a lid never writes quest progress');
+  };
+  check(2,false);
+  start('b1_lid');
+  use('fq_b1_lid_dev2'); runner.update(1);
+  place(72,32); runner.update(2.7); check(2,false);
+  use('fq_b1_lid_dev2'); runner.update(2.7); check(2,true);
+  reload(); check(2,true); check(0,false); check(1,false);
+  use('fq_b1_lid_dev0'); runner.update(1);
+  g.state.events.emit('playerDeath',{});
+  runner.update(1); check(2,false); check(0,false);
+  for(const i of [1,2,0]) {
+    use('fq_b1_lid_dev'+i); runner.update(2.7); check(i,true);
+  }
+  reload(); check(2,true); check(0,true); check(1,true);
+  g.state.d.quests.b1_lid.state='done';
+  delete g.state.d.field.pts['b1_lid:0'];
+  check(1,true);
+  g.interior='vault'; check(1,false);
+  g.interior=null; check(1,true);
+});
+
 test('burrow identity survives reload, a death cancels a channel, and a time card still hands off to the elite', () => {
   start('b1_lid');
   use('fq_b1_lid_dev2'); runner.update(2.7);

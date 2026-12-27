@@ -79,9 +79,9 @@ const V1: Vig[] = [
   } },
   { r: 3.8, w: 2, f: (c, x, z, yaw, r, b) => { // mite burrows
     c.paint(x, z, 5, { grass: 0, color: 0x6b4f33, k: 0.7, dirt: 1 });
-    at(c, x, z, yaw, 0, 0, 0, (g) => burrow(g, r, 1.1));
-    at(c, x, z, yaw, 2.8, 1.0, -0.8, (g) => burrow(g, r, 0.8));
-    at(c, x, z, yaw, -2.6, 1.4, 0.9, (g) => burrow(g, r, 0.7));
+    at(c, x, z, yaw, 0, 0, 0, (g) => burrow(c, g, r, 1.1));
+    at(c, x, z, yaw, 2.8, 1.0, -0.8, (g) => burrow(c, g, r, 0.8));
+    at(c, x, z, yaw, -2.6, 1.4, 0.9, (g) => burrow(c, g, r, 0.7));
     at(c, x, z, yaw, 0.4, 2.8, 1.2, (g) => brokenCrate(g, r, 1));
     c.nook(b, x, z, yaw, -0.9, 2.7);
   } },
@@ -790,9 +790,9 @@ function camps(c: Ctx) {
       dirt(c, b, x, z, 3.4, 0.5);
       const first = !hero; hero = true;
       if (cp.kind === 'mite') {
-        if (first) { c.paint(x, z, 4, { grass: 0, color: 0x6b4f33, k: 0.7, dirt: 1 }); c.put(x, z, yaw, (g) => { burrow(g, r, 1.25); g.push().translate(2.2, 0, -0.4).rotateY(0.6); brokenCrate(g, r, 1); g.pop(); g.push().translate(-2.2, 0, -0.2); crateStack(g, r, 3); g.pop(); }); }
+        if (first) { c.paint(x, z, 4, { grass: 0, color: 0x6b4f33, k: 0.7, dirt: 1 }); c.put(x, z, yaw, (g) => { burrow(c, g, r, 1.25); g.push().translate(2.2, 0, -0.4).rotateY(0.6); brokenCrate(g, r, 1); g.pop(); g.push().translate(-2.2, 0, -0.2); crateStack(g, r, 3); g.pop(); }); }
         else if (i % 2) c.put(x, z, yaw, (g) => { crateStack(g, r, r.int(4, 7)); g.push().translate(1.8, 0, 0.6); brokenCrate(g, r, 0.9); g.pop(); });
-        else c.put(x, z, yaw, (g) => { burrow(g, r, 0.9); g.push().translate(-1.8, 0, 0.2); palletStack(g, r, 3); g.pop(); });
+        else c.put(x, z, yaw, (g) => { burrow(c, g, r, 0.9); g.push().translate(-1.8, 0, 0.2); palletStack(g, r, 3); g.pop(); });
       } else if (cp.kind === 'pallet') {
         if (first) c.put(x, z, yaw + Math.PI / 2, (g) => { conveyor(g, r, 7, 1); g.push().translate(0, 0, -1.8); palletStack(g, r, 6); g.pop(); });
         else if (i % 2) c.put(x, z, yaw, (g) => { palletStack(g, r, r.int(4, 9)); g.push().translate(1.5, 0, 0.1); palletStack(g, r, r.int(2, 6)); g.pop(); g.push().translate(0.6, 0, 0.8); palletLean(g, r); g.pop(); });

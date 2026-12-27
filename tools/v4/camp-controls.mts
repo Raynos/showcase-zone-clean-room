@@ -58,6 +58,12 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
   let wind=0,read=0,hero=0,total=0,leaps=0,bites=0,spawns=0,delay=-1;
   const prevView=cam.quaternion.clone(),prevEye=cam.position.clone();
   let clear=0,heroClear=0,selected=0,shown=0,maxTurn=0,maxStep=0,overTwo=0;
+  // Count consecutive frames per actual attack as well as raw samples.
+  // An entire unseen warning matters much more than a clipped frame on an
+  // invulnerable roll. A ray to the centre does not measure HUD overlap.
+  let outsideVulnerable=0, firstOutside=0, firstBlocked=0;
+  const warnings: {read:boolean; clear:boolean}[]=[];
+  const last=new Map<any,{read:boolean;clear:boolean;frame:number}>();
   const strike=c.strikeTarget;
   c.strikeTarget=function(m:any,mult:number,o:any){
     const struck=strike.call(this,m,mult,o);
@@ -118,7 +124,20 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
         const unobstructed=clearLine();
         v.project(cam);
         wind++;
-        if(inView()){read++;if(unobstructed)clear++;}
+        const framed=inView();
+        let seq=last.get(m);
+        if(!seq || seq.frame!==f-1) {
+          seq={read:false,clear:false,frame:f};
+          warnings.push(seq);
+          last.set(m,seq);
+          if(!framed)firstOutside++;
+          else if(!unobstructed)firstBlocked++;
+        }
+        seq.frame=f;
+        if(framed){
+          seq.read=true; read++;
+          if(unobstructed){seq.clear=true; clear++;}
+        } else if(p.invuln<=0)outsideVulnerable++;
         if(m.stT===0){if(m.atk.type==='leap')leaps++;else bites++;}
       }
     }
@@ -130,6 +149,8 @@ function trial(index:number,style:string,angle:number,n:number,width:number) {
   if(spawns!==camp.slots.length)throw Error('Incomplete spawn at station '+index);
   console.log(JSON.stringify({stamp,index,style,n,width,t:+(f*real).toFixed(2),spawns,kills:spawns-ai.list.filter((m:any)=>m.alive).length,
     lost:c.damageLog.reduce((s:number,d:any)=>s+d.amount,0),hp:st.d.hp,rolls,perfect,counterHits,hits,wind,read,clear,hero,heroClear,total,bites,leaps,
+    warnings:warnings.length,neverInFrame:warnings.filter(w=>!w.read).length,
+    neverClear:warnings.filter(w=>!w.clear).length,firstOutside,firstBlocked,outsideVulnerable,
     hz,reverse,night,selected,shown,maxTurn:+maxTurn.toFixed(3),maxStep:+maxStep.toFixed(3),overTwo}));
 }
 try {

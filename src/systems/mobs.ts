@@ -618,10 +618,11 @@ export class Mob implements Hittable {
         // At the first stations the next mite crosses into view before
         // committing. It moves its own feet, never the player's camera.
         const field = opening && this.camp?.def.posts && !keep && !g.cameraRig.fp && !g.cameraRig.cine;
-        let lane = g.cameraRig.yaw+Math.PI, reposition = false;
+        let lane = g.cameraRig.yaw+Math.PI, reposition = false, runIn = false;
         if (field && g.camera.position.distanceToSquared(pl.pos)<20*20) {
           const q = this.center(_v).project(g.camera), away = toPlayer+Math.PI;
-          const focus = g.cameraRig.framesCombat && !g.cameraRig.steering && g.engage.framed;
+          const follow = g.cameraRig.framesCombat && !g.cameraRig.steering;
+          const focus = follow && g.engage.framed;
           if (focus && focus!==this && focus.alive) {
             // Anticipate the edge of a turning shot. The waiting machine
             // approaches from beside the duel instead of passing behind it.
@@ -633,16 +634,24 @@ export class Mob implements Hittable {
           const jump = dist>=3;
           reposition = Math.abs(q.x) > (jump ? .55 : .74) || q.y < (jump ? -.40 : -.76) || q.y>.78 || q.z<0 || q.z>1 ||
             (jump && Math.abs(angleDiff(lane,away))>1.12);
-          // One approach per attack. A view pointed into the sky (or a
-          // player continuously orbiting) must not keep a whole pack idle.
-          if (reposition && seen && this.gcd <= 0 && this.mobs.canAttack(this)) this.approachT += dt;
-          // When the preceding target falls, a distant jumper can own
-          // the next turn before the camera finishes turning to face it.
-          // Let it close during that turn. Keep the ordinary deadline
-          // as soon as it enters the frame or the player takes over.
-          const catchingUp = jump && focus === this &&
-            (q.z > 1 || q.z < 0 || Math.abs(q.x) > .84 || Math.abs(q.y) > .82);
-          if (this.approachT >= (catchingUp ? 3 : 2)) reposition = false;
+          // A launch can be clear from the mite to Rook and still be
+          // hidden from the lens by a shoring plank or a gate pier.
+          const eligible = seen && this.gcd <= 0 && this.mobs.canAttack(this);
+          const hidden = jump && (q.z > 1 || q.z < 0 || Math.abs(q.x) > .84 || Math.abs(q.y) > .82);
+          const orbit = hidden && focus === this ? 3 : 2;
+          let screened = false;
+          if (eligible && follow && !hidden && (!reposition || this.approachT + dt >= orbit) && this.approachT < 4) {
+            const eye = g.camera.position, ray = this.center(_sight).sub(eye), d = ray.length();
+            if (d > .15) {
+              ray.divideScalar(d);
+              screened = !!g.physics.raycast(eye, ray, d-.15, RAY_WORLD) || g.chunks.camOcc.wall(eye, ray, d-.15) !== null;
+            }
+          }
+          // Give a flanker one orbit, then close the gap instead of
+          // committing unseen. Looking away can't stall the pack.
+          if (eligible && (reposition || screened)) this.approachT += dt;
+          if (this.approachT >= orbit) reposition = false;
+          runIn = !reposition && follow && (hidden || screened) && this.approachT < 4;
         }
         if (role?.turn) turn *= role.turn;
         this.strafeT -= dt;
@@ -693,7 +702,7 @@ export class Mob implements Hittable {
           else if (waiting) { wantVx = -dz * this.strafe * speed * 0.5; wantVz = dx * this.strafe * speed * 0.5; if (dist < stop - 1) { wantVx -= dx * speed * 0.5; wantVz -= dz * speed * 0.5; } }
         }
         // pick an attack (needs a line of sight; a player who stands still invites the leaps, lobs and charges)
-        if (!reposition && this.gcd <= 0 && !this.mech?.busy && this.mobs.canAttack(this) && (this.kind === 'titan' || Math.abs(angleDiff(this.yaw, toPlayer)) < 0.9) && seen && (this.isBoss || this.sees())) {
+        if (!reposition && !runIn && this.gcd <= 0 && !this.mech?.busy && this.mobs.canAttack(this) && (this.kind === 'titan' || Math.abs(angleDiff(this.yaw, toPlayer)) < 0.9) && seen && (this.isBoss || this.sees())) {
           const eff = dist - this.radius * (this.isBoss ? 0.5 : 0.3);
           const still = this.mobs.playerStill > 1.6;
           let total = 0;

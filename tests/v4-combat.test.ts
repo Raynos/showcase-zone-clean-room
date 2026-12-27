@@ -1485,6 +1485,73 @@ test('combat in the built world', async t => {
         cam.position.copy(eye);cam.quaternion.copy(q);cam.updateMatrixWorld();rig.yaw=yaw;
       }
     });
+    await t.test('a flanking mite closes a blind gap before pouncing into a duel', () => {
+      const p=g.player, cam=g.camera, rig=g.cameraRig, camp=new Mobs(g).camps[0];
+      const {x,z}=camp.def, eye=cam.position.clone(), q=cam.quaternion.clone();
+      const focus=g.engage.framed, yaw=rig.yaw, follow=rig.combatFollow, steering=rig.steering;
+      const hostile=ai.playerHostile, near=ai.nearCamp, named=ai.namedFight;
+      const setup=(age:number) => {
+        ai.clear(); ai.attackers.clear(); ai.openingBeat=0; ai.playerHostile=true;
+        ai.nearCamp=camp; ai.namedFight=false;
+        p.teleport(x,g.terrain.h(x,z),z,0);
+        cam.position.set(x,p.pos.y+2,z+4.8); cam.lookAt(x,p.pos.y+1,z); cam.updateMatrixWorld();
+        rig.combatFollow=true; rig.yaw=0; rig.steering=false;
+        g.engage.framed=ai.spawn('mite',{level:1,x:x+1,z:z-2,camp,slot:0,aggro:true,noLoot:true});
+        const flanker=ai.spawn('mite',{level:1,x,z:z+6,camp,slot:1,aggro:true,noLoot:true});
+        flanker.state='chase'; flanker.approachT=age; flanker.gcd=0; flanker.yaw=Math.PI;
+        return flanker;
+      };
+      try {
+        const m=setup(2), from=m.pos.z;
+        for(let n=0;n<6;n++) m.update(dt);
+        assert.equal(m.state,'chase','no pounce while the warning would be behind the lens');
+        assert.ok(m.pos.z < from-.03,'the attacker still closes on the player');
+        cam.position.set(x,p.pos.y+2,z-4.8); cam.lookAt(x,p.pos.y+1,z+2); cam.updateMatrixWorld();
+        rig.yaw=Math.PI;
+        m.update(dt);
+        assert.equal(m.state,'windup','attack as soon as the warning fits');
+        const timeout=setup(4);
+        timeout.update(dt);
+        assert.equal(timeout.state,'windup','a wall cannot hold the attacker indefinitely');
+        const manual=setup(2); rig.steering=true;
+        manual.update(dt);
+        assert.equal(manual.state,'windup','manually turning away keeps the normal timer');
+      } finally {
+        ai.clear(); ai.attackers.clear(); ai.openingBeat=0; ai.playerHostile=hostile;
+        ai.nearCamp=near; ai.namedFight=named; g.engage.framed=focus;
+        cam.position.copy(eye); cam.quaternion.copy(q); cam.updateMatrixWorld();
+        rig.yaw=yaw; rig.combatFollow=follow; rig.steering=steering;
+      }
+    });
+    await t.test('a launch across the shoring waits for a sightline from the lens', () => {
+      const p=g.player, cam=g.camera, rig=g.cameraRig, camp=new Mobs(g).camps[3];
+      const eye=cam.position.clone(), q=cam.quaternion.clone(), focus=g.engage.framed;
+      const yaw=rig.yaw, follow=rig.combatFollow, steering=rig.steering;
+      const hostile=ai.playerHostile, near=ai.nearCamp, named=ai.namedFight;
+      ai.clear(); ai.attackers.clear(); ai.openingBeat=0; ai.playerHostile=true;
+      ai.nearCamp=camp; ai.namedFight=false;
+      try {
+        p.teleport(47.12,.64,-30.38,Math.PI);
+        const m=ai.spawn('mite',{level:1,x:47.22,z:-34.92,camp,slot:1,aggro:true,noLoot:true});
+        m.state='chase'; m.gcd=0; m.yaw=0;
+        const point=m.center(new Vector3());
+        rig.combatFollow=true; rig.steering=false; rig.yaw=0; g.engage.framed=null;
+        cam.position.set(44.2,4.26,-25.23); cam.lookAt(point); cam.updateMatrixWorld();
+        const ray=point.clone().sub(cam.position);
+        assert.notEqual(g.chunks.camOcc.wall(cam.position,ray.clone().normalize(),ray.length()-.15),null);
+        assert.ok(m.sees(),'clear from the attacker to Rook');
+        m.update(dt);
+        assert.equal(m.state,'chase','the timber screens the warning, even at the centre of the frame');
+        cam.position.set(47.12,5,-25.23); cam.lookAt(point); cam.updateMatrixWorld();
+        m.update(dt);
+        assert.equal(m.state,'windup','the launch starts on a clear shot');
+      } finally {
+        ai.clear(); ai.attackers.clear(); ai.openingBeat=0; ai.playerHostile=hostile;
+        ai.nearCamp=near; ai.namedFight=named; g.engage.framed=focus;
+        cam.position.copy(eye); cam.quaternion.copy(q); cam.updateMatrixWorld();
+        rig.yaw=yaw; rig.combatFollow=follow; rig.steering=steering;
+      }
+    });
     await t.test('a pounce reads the end of a lunge without projecting the attack speed through the whole leap', () => {
       ai.clear();
       const p=g.player;

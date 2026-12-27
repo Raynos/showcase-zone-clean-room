@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { counterSeal, freightTurnouts } from './dispatch';
 import { relayHouse, signalRoom } from './dressing/arc-switchyard';
 import { benchmarkGallery, benchmarkGate, benchmarkWalk, datumStone, fieldTransit, levellingStaff } from './dressing/benchmark';
+import { backBurrow, BurrowLids } from './dressing/back-burrow';
 import { countedNest, tallyCounter, tallyLookout } from './dressing/tallyline';
 import { quenchTank } from './dressing/slag-cast-house';
 import { Rng, TAU } from '../core/util';
 import { OUTPOSTS, POSTS_OFF, TOWN_POST, type OutpostDef } from '../data/outposts';
-import { FIELD_QUESTS } from '../data/quests-field';
+import { FIELD_BY_ID, FIELD_QUESTS } from '../data/quests-field';
 import type { HumanLook } from '../entities/humanoid/types';
 import type { Game } from '../game';
 import type { Geo } from '../gfx/geo';
@@ -18,7 +19,7 @@ import { FOLK, type FolkDef } from '../systems/npcs/cast';
 import { JobBoards } from '../systems/objectives/boards';
 import { FieldRunner } from '../systems/objectives/runner';
 import { Travel, arrival } from '../systems/travel';
-import { Ctx, burrow, capacitorBank, drum, ingots, ladleCar, palletStack, pipeRack, rangePole, rivetPile, sandbags, tarpPile, tripod } from './dressing/kit';
+import { Ctx, capacitorBank, drum, ingots, ladleCar, palletStack, pipeRack, rangePole, rivetPile, sandbags, tarpPile, tripod } from './dressing/kit';
 import { FLORA_KEEPOUT } from './flora';
 import { PAL, inTown } from './layout';
 import { anvil, bench, cloth, crate, crateStack, lanternBody, marketStall, pixelText, Raw } from './props';
@@ -463,7 +464,7 @@ function buildQuestProps(ctx: Ctx) {
         countedNest(ctx,x,z,yaw,i);
         tallyLookout(ctx,sx,sz,yaw+Math.PI,i);
       });
-    } else if (s.t === 'sabotage') for (const [x, z] of s.pts) ctx.put(x, z, r.range(0, TAU), (g) => burrow(g, r, 1.25));
+    } else if (s.t === 'sabotage') for (const [x, z] of s.pts) backBurrow(ctx, x, z, r);
     else if (s.t === 'defend') {
       const [x, z] = s.at;
       const yaw = 0.3;
@@ -642,6 +643,8 @@ export function start(game: Game) {
     return best;
   };
   g.addSystem(new Camps(g, travel, boards));
+  const seal = FIELD_BY_ID.b1_lid.steps[0];
+  if (seal.t === 'sabotage') g.addSystem(new BurrowLids(g, seal.pts));
 }
 
 /**

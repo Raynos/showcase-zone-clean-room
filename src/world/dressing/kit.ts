@@ -434,18 +434,60 @@ export function scareDummy(g: Geo, r: Rng) {
   g.pop(); g.pop(); g.pop();
   g.colCyl(0.3, 2, { at: [0, 1, 0] });
 }
-/** Mite burrow: churned earth mound with a dark mouth and gnawed planks. */
-export function burrow(g: Geo, r: Rng, s = 1) {
-  g.ico(1.5 * s, 1, { at: [0, -0.1, 0], scale: [1.2, 0.42, 1.0], lump: 0.25, seed: r.int(0, 7), color: 0x6b4f33, layer: T.DIRT, uvScale: 0.5, flat: true, col: 'none', grad: 0.7 });
-  g.cyl(0.62 * s, 0.7 * s, 0.1, 9, { at: [0, 0.42 * s, 0.75 * s], rot: [1.05, 0, 0], color: 0x0c0b0a, col: 'none' });
-  g.torus(0.66 * s, 0.12 * s, 4, 8, { at: [0, 0.42 * s, 0.72 * s], rot: [1.05 - Math.PI / 2, 0, 0], color: 0x4f3a26, layer: T.DIRT, col: 'none' });
-  for (let i = 0; i < 5; i++) {
-    const a = -0.9 + i * 0.45 + r.range(-0.1, 0.1);
-    g.box(0.13, 0.04, r.range(0.5, 0.9), { at: [Math.sin(a) * 1.25 * s, 0.25 * s, 0.6 * s + Math.cos(a) * 0.9 * s], rot: [r.range(-0.5, -0.1), a, r.range(-0.3, 0.3)], color: 0xb98a55, layer: T.PLANKS, col: 'none', jit: 0.15 });
+/** The ordinary nests are open runs, distinct from the three metal hatches.
+ * Follow the hillside at each ring. A raised pipe here used to intersect
+ * the player after a roll and send the follow camera to the opposite side. */
+export function burrow(c: Ctx, g: Geo, r: Rng, s = 1) {
+  const soil = (x: number, z: number) => {
+    const [wx, y, wz] = wpos(g, x, 0, z);
+    return c.h(wx, wz) - y;
+  };
+  const seed = r.int(0, 7), count = 14, raw = new Raw(g);
+  type P = [number, number, number];
+  const point = (u: number, v: number, rise: number): P => {
+    const x = s*u, z = s*v;
+    return [x, soil(x,z) + rise*s, z];
+  };
+  const section = (i: number) => {
+    const a = (i % count) * TAU / count;
+    const x = Math.sin(a), z = Math.cos(a);
+    const chip = Math.sin(a*5 + seed), crest = .163 + .024*chip - .047*z;
+    return [
+      point(x*.48, .2 + z*.345, .042),
+      point(x*.57, .2 + z*.415, crest*.72),
+      point(x*.65, .2 + z*.486, crest),
+      point(x*.80, .19 + z*.595, crest-.023),
+      point(x*1.18, z*.957, .09 + .029*chip),
+      point(x*(1.63+.14*chip), z*(1.33+.14*chip), -.105),
+    ];
+  };
+  const centre = point(0, .2, .036);
+  let a = section(0);
+  for (let i = 0; i < count; i++) {
+    const b = section(i+1);
+    raw.mat(0x0f0c0a, T.FLAT); raw.flatTri(centre, a[0], b[0]);
+    const ring = (j: number) => raw.flatQuad(a[j], a[j+1], b[j+1], b[j], .67);
+    raw.mat(0x1d1611, T.DIRT); ring(0);
+    raw.mat(0x553726, T.DIRT); ring(1);
+    raw.mat(i % 3 ? 0x936441 : 0x74492c, T.DIRT); ring(2);
+    raw.mat(0x6b4f33, T.DIRT); ring(3);
+    raw.mat(i % 2 ? 0x74583e : 0x795b3e, T.DIRT); ring(4);
+    a = b;
   }
-  // two pairs of eyes in the dark
-  g.box(0.05, 0.05, 0.02, { at: [-0.14 * s, 0.34 * s, 0.56 * s], color: PAL.cyan, emit: 2.2, col: 'none' });
-  g.box(0.05, 0.05, 0.02, { at: [0.02 * s, 0.34 * s, 0.56 * s], color: PAL.cyan, emit: 2.2, col: 'none' });
+  // Five split slats. Keep the surrounding camp layouts on the same seed.
+  for (let i = 0; i < 5; i++) {
+    const angle = -.98 + i*.49 + r.range(-.1,.1);
+    const len = r.range(.5,.9)*s, skew = r.range(-.5,-.1), tilt = r.range(-.3,.3);
+    const x = Math.sin(angle)*.859*s, z = Math.cos(angle)*.852*s + .103*s;
+    const turn = angle + .35*skew, u = Math.sin(turn)*len/2, v = Math.cos(turn)*len/2;
+    const pitch = Math.atan2(soil(x-u,z-v) - soil(x+u,z+v) + .073*s, len);
+    g.push().translate(x, soil(x,z)+.092*s, z).rotateY(turn).rotateX(pitch).rotateZ(tilt);
+    g.box(.107*s,.034*s,len,{color:0xb98a55,layer:T.PLANKS,col:'none',jit:.15});
+    g.pop();
+  }
+  for (const side of [-1,1]) {
+    g.box(.079*s,.027*s,.097*s,{at:point(side*.104,.187,.06),color:PAL.cyan,emit:2.2,col:'none'});
+  }
 }
 /** ISO shipping container, 2.4 wide, 2.6 tall, doors on +Z. */
 export function container(g: Geo, len = 6, color: number = PAL.orange, o: { col?: boolean; open?: boolean; label?: number } = {}) {
