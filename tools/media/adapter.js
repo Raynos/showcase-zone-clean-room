@@ -114,7 +114,7 @@ window.MEDIA_ADAPTER = {
     if (!trailer && item.shake !== true) { g.cameraRig.shake = () => {}; g.cameraRig.kick = () => {}; g.cameraRig.punch = () => {}; }
     // coach cards are timed tutorials; they would cover the frame at random
     if (!item.tips) {
-      for (const t of ['move', 'quest', 'dodge', 'kit', 'night', 'elite', 'skills', 'mount', 'swap', 'aim', 'sprint', 'map']) g.state.d.flags['tip_' + t] = 1;
+      for (const t of ['move', 'quest', 'dodge', 'kit', 'night', 'elite', 'skills', 'mount', 'swap', 'aim', 'sprint', 'map', 'center', 'hook', 'gate', 'fight', 'level', 'ranged']) g.state.d.flags['tip_' + t] = 1;
       if (g.coach?.queue) g.coach.queue.length = 0;
       const css = document.createElement('style');
       css.textContent = '.coach{display:none!important}';
