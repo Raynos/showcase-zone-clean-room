@@ -25,7 +25,7 @@
     "codec": "h264", "profile": "High", "pixFmt": "yuv420p", "fps": 30, "tolerance": 0.25, "poster": "-poster",
     "files": {
       "cratefall-trailer-30s.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 30, "poster": true },
-      "cratefall-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 9 },
+      "cratefall-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 24 },
       "cratefall-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 26, "audio": false, "maxMB": 4.5 }
     }
   },

@@ -15,7 +15,7 @@ score.
 | File                               | What it is               | Size    |
 |------------------------------------|--------------------------|---------|
 | `cratefall-trailer-30s.mp4`        | The master, 1080p, sound | 27.9 MB |
-| `cratefall-trailer-30s-web.mp4`    | The same, for a website  | 8.8 MB  |
+| `cratefall-trailer-30s-web.mp4`    | The same, for a website  | 23.0 MB |
 | `cratefall-trailer-30s-loop.mp4`   | 720p, silent, no card    | 4.3 MB  |
 | `cratefall-trailer-30s-poster.jpg` | Frame 0 of the master    | 0.4 MB  |
 
