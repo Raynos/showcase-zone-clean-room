@@ -6,30 +6,30 @@
   "bpm": 150,
   "edits": {
     "trailer-30": {
-      "about": "The 30 s trailer (docs/media/trailer/TRAILER-30.md): landscape only, about 10 Mbps, laid under polish.mjs's sound design (design-30.json). Act 1 on the title score at 60 bpm, cuts every 2 s; act 2 on the gauntlet score at 150 bpm, a cut every 3 beats; act 3 on the boss score at 140 bpm, so its lengths are boss beats (15/14 of a grid beat); the card on the victory score.",
+      "about": "The 30 s trailer (docs/media/trailer/TRAILER-30.md): landscape only, about 7.5 Mbps, laid under polish.mjs's sound design (design-30.json). Act 1 on the title score at 60 bpm, cuts every 2 s; act 2 on the gauntlet score at 150 bpm, a cut every 3 beats; act 3 on the boss score at 140 bpm, so its lengths are boss beats (15/14 of a grid beat); the card on the victory score.",
       "file": "cratefall-trailer-30s",
-      "crf": 16, "maxrate": "10.5M", "bufsize": "21M",
+      "crf": 17, "maxrate": "7.1M", "bufsize": "14.2M",
       "beats": 75,
       "poster": 0,
       "shots": [
         { "shot": "t30-town", "in": 10, "beats": 5 },
-        { "shot": "t30-zone", "in": 14, "beats": 5, "grade": "curves=all='0/0 0.25/0.08 0.5/0.45 0.75/0.84 1/1',eq=saturation=1.22" },
+        { "shot": "t30-zone", "in": 14, "beats": 5, "grade": "curves=all='0/0 0.25/0.12 0.5/0.46 0.75/0.83 1/1',eq=saturation=1.16" },
         { "shot": "t30-zip", "in": 12, "beats": 5 },
-        { "shot": "t30-coil", "in": 8, "beats": 5 },
+        { "shot": "t30-coil", "in": 10, "beats": 5 },
         { "shot": "t30-mites", "in": 8, "beats": 3 },
         { "shot": "t30-horse", "in": 40, "beats": 3 },
-        { "shot": "t30-board", "in": 22, "beats": 3 },
+        { "shot": "t30-board", "in": 28, "beats": 3 },
         { "shot": "t30-counter", "in": 19, "beats": 3 },
         { "shot": "t30-meteor", "in": 16, "beats": 3 },
         { "shot": "t30-warden", "in": 20, "beats": 3, "grade": "curves=all='0/0 0.25/0.24 0.5/0.56 0.75/0.83 1/1',eq=saturation=1.05,colorbalance=rm=.05:gm=-.03:bm=.05" },
         { "shot": "t30-storm", "in": 0, "beats": 3 },
-        { "shot": "t30-night", "in": 6, "beats": 3 },
+        { "shot": "t30-night", "in": 6, "beats": 3, "grade": "curves=all='0/0 0.2/0.17 0.5/0.56 0.8/0.9 1/1',eq=saturation=1.2" },
         { "shot": "t30-slag", "in": 18, "beats": 3 },
         { "shot": "t30-blade", "in": 0, "beats": 3 },
-        { "shot": "t30-wake", "in": 6, "beats": 4.2857142857 },
-        { "shot": "t30-beam", "in": 18, "beats": 3.2142857143 },
-        { "shot": "t30-hero", "in": 37, "beats": 3.2142857143 },
-        { "shot": "t30-ult", "in": 1, "beats": 4.2857142857 },
+        { "shot": "t30-wake", "in": 6, "beats": 4.2857142857, "grade": "curves=all='0/0 0.25/0.2 0.5/0.52 0.75/0.83 1/1',eq=saturation=1.2" },
+        { "shot": "t30-hero", "in": 37, "beats": 3.2142857143, "grade": "curves=all='0/0 0.25/0.2 0.5/0.52 0.75/0.83 1/1',eq=saturation=1.2" },
+        { "shot": "t30-roof", "in": 2, "beats": 3.2142857143, "grade": "curves=all='0/0 0.25/0.2 0.5/0.52 0.75/0.83 1/1',eq=saturation=1.2" },
+        { "shot": "t30-ult", "in": 1, "beats": 4.2857142857, "grade": "curves=all='0/0 0.25/0.2 0.5/0.52 0.75/0.83 1/1',eq=saturation=1.2" },
         { "card": "30", "beats": 10 }
       ],
       "music": [
@@ -44,7 +44,7 @@
         { "at": 15.5, "sfx": "sentry_zap", "gain": 0.6 },
         { "at": 20, "sfx": "swing_heavy" }, { "at": 20.1, "sfx": "hit_metal_heavy" }, { "at": 21, "sfx": "hit_metal_light" }, { "at": 22.3, "sfx": "kill_big", "gain": 0.7 },
         { "at": 23, "sfx": "hoof" }, { "at": 23.5, "sfx": "horse_whinny", "gain": 0.8 },
-        { "at": 26.7, "sfx": "hover_trick" }, { "at": 28.3, "sfx": "hover_land" },
+        { "at": 26.2, "sfx": "hover_trick" }, { "at": 27.8, "sfx": "hover_land" },
         { "at": 29, "sfx": "pallet_charge", "gain": 0.8 }, { "at": 29.2, "sfx": "dodge_perfect" }, { "at": 30.8, "sfx": "swing_heavy", "gain": 0.8 }, { "at": 31, "sfx": "hit_crit" }, { "at": 31, "sfx": "hit_metal_heavy" },
         { "at": 33, "sfx": "explosion_big" },
         { "at": 35, "sfx": "swing_heavy", "gain": 0.8 }, { "at": 36, "sfx": "warden_slam" }, { "at": 36, "sfx": "hit_crit", "gain": 0.8 },
@@ -52,10 +52,10 @@
         { "at": 41.2, "sfx": "hit_metal_light" }, { "at": 42.3, "sfx": "hit_metal_heavy" }, { "at": 43.2, "sfx": "kill_big", "gain": 0.7 },
         { "at": 44.6, "sfx": "swing_heavy", "gain": 0.8 }, { "at": 44.85, "sfx": "hit_metal_heavy" }, { "at": 45.8, "sfx": "kill_big" },
         { "at": 47.1, "sfx": "swing_heavy" }, { "at": 47.6, "sfx": "hit_metal_light" }, { "at": 49.25, "sfx": "kill_big" },
-        { "at": 50, "sfx": "titan_assemble" },
-        { "at": 54.45, "sfx": "sentry_zap" }, { "at": 55.9, "sfx": "explosion", "gain": 0.9 },
-        { "at": 57.5, "sfx": "titan_roar" }, { "at": 60, "sfx": "titan_slam" },
-        { "at": 60.75, "sfx": "swing_heavy" }, { "at": 61.8, "sfx": "finisher_hit" }, { "at": 61.8, "sfx": "explosion_big" }, { "at": 63.9, "sfx": "titan_slam" }, { "at": 63.9, "sfx": "crate_break" }
+        { "at": 50, "sfx": "titan_step" }, { "at": 50.9, "sfx": "sentry_charge", "gain": 0.8 }, { "at": 53, "sfx": "titan_roar" },
+        { "at": 54.6, "sfx": "swing_heavy", "gain": 0.7 }, { "at": 56.786, "sfx": "titan_slam" },
+        { "at": 58.08, "sfx": "crate_break" }, { "at": 58.75, "sfx": "crate_break", "gain": 0.9 }, { "at": 59.42, "sfx": "crate_break" }, { "at": 60.25, "sfx": "crate_break" }, { "at": 60.25, "sfx": "explosion" },
+        { "at": 60.75, "sfx": "swing_heavy" }, { "at": 61.71, "sfx": "finisher_hit" }, { "at": 61.71, "sfx": "explosion_big" }, { "at": 62.4, "sfx": "titan_roar", "gain": 0.8 }
       ]
     }
   }

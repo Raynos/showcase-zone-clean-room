@@ -1,7 +1,7 @@
 {
   "about": "The media library's floors and formats, read by check.mjs. Copy to tools/media/floors.json. A floor is the least a section holds; lower one in docs/media/README.md under 'Below the floor', with a reason, never here. In a still section, 'min' counts shots and each 'views' floor counts that view's takes: every still is shot in portrait, landscape and desktop (stills.takes), so each view holds at least the section's floor. A section with 'asShot': '<reason>' is kept as it was shot before the move to three views: any take, or a one-view <name>.jpg, per shot, and no per-view floors. Sizes are WxH in pixels.",
   "sections": {
-    "zone": { "kind": "stills", "min": 30, "views": { "p": 30, "l": 30, "d": 30 } },
+    "zone": { "kind": "stills", "min": 50, "views": { "p": 50, "l": 50, "d": 50 } },
     "golden": { "kind": "stills", "min": 15, "views": { "p": 15, "l": 15, "d": 15 } },
     "hud": { "kind": "stills", "min": 15, "views": { "p": 15, "l": 15, "d": 15 } },
     "combat": { "kind": "stills", "min": 20, "views": { "p": 20, "l": 20, "d": 20 } },
@@ -24,9 +24,9 @@
     "about": "One trailer in three files, every video the trailer folder may hold. The names follow the edit's `file` in trailer/cuts.json; trailer/make.mjs reads the caps. The loop stops where the title card starts, so its secs is the card's start.",
     "codec": "h264", "profile": "High", "pixFmt": "yuv420p", "fps": 30, "tolerance": 0.25, "poster": "-poster",
     "files": {
-      "cratefall-trailer-30s.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 45, "poster": true },
-      "cratefall-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 24 },
-      "cratefall-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 26, "audio": false, "maxMB": 8 }
+      "cratefall-trailer-30s.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 30, "poster": true },
+      "cratefall-trailer-30s-web.mp4": { "size": "1920x1080", "secs": 30, "audio": true, "maxMB": 14 },
+      "cratefall-trailer-30s-loop.mp4": { "size": "1280x720", "secs": 26, "audio": false, "maxMB": 4.5 }
     }
   },
   "readme": {
