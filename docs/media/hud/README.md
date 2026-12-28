@@ -1,6 +1,6 @@
 # The HUD
 
-The HUD in its contexts and every panel. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.
+The HUD in its contexts, every panel, and the marks a Route press lays on the road. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. Panels show a staged save part way through the game. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.
 
 Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -21,11 +21,13 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 - [A busy fight](#a-busy-fight)
 - [Left-handed](#left-handed)
 - [Panel: the pack](#panel-the-pack)
+- [Panel: Rook in the pack's preview](#panel-rook-in-the-packs-preview)
 - [Panel: weapons compared](#panel-weapons-compared)
 - [Panel: character](#panel-character)
 - [Panel: loadout](#panel-loadout)
 - [Panel: perks](#panel-perks)
 - [Panel: quests](#panel-quests)
+- [Route: the way, marked on the road](#route-the-way-marked-on-the-road)
 - [Panel: fast travel over the map](#panel-fast-travel-over-the-map)
 - [Panel: the Tally Book](#panel-the-tally-book)
 - [Panel: Tally Book sets](#panel-tally-book-sets)
@@ -33,6 +35,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 - [Panel: comfort settings](#panel-comfort-settings)
 - [Panel: the armourer](#panel-the-armourer)
 - [Panel: the tinker](#panel-the-tinker)
+- [Panel: the tower clock's repairs](#panel-the-tower-clocks-repairs)
 - [Panel: an outpost stall](#panel-an-outpost-stall)
 - [Panel: the contract board](#panel-the-contract-board)
 - [Panel: the trophy wall](#panel-the-trophy-wall)
@@ -49,10 +52,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** In Brasswick, the player’s bars and tracked quest sit opposite the minimap. The brass waypoint remains visible over the plaza while the contextual controls leave room for the town.
+- **What:** In Brasswick with nothing to fight: the bars, minimap, tracked job and thumb cluster sit at the edges and the town has the rest. The job is behind Rook, so the marker says so and Route lights up.
 - **Where:** Brasswick plaza, level 3, first quest tracked, a Talk prompt up.
 - **Why:** Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).
-- **Staged by:** `hm:town-idle` in `tools/media/shots.js`.
+- **Staged by:** `hm:town-idle`.
 
 ## Fighting
 
@@ -60,10 +63,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A Broken Crate Mite with damage numbers flying, the target frame and its stagger bar at the top, and the action cluster in the corner. Portrait, landscape and desktop share the layout, scaled to the safe area; on desktop the buttons become a key-hinted bar along the bottom.
+- **What:** A Broken Crate Mite with damage numbers flying, a Pallet Jack beside it, the target's bar at the top and the action cluster in the corner. On a desktop the buttons become a key-hinted bar along the bottom.
 - **Where:** Crate Fields (40, 6), level 6, a Crate Mite targeted, a skill just used.
 - **Why:** In a fight the quest line goes, the target frame with its stagger meter comes, and only the moves a thumb needs are drawn (docs/HUD.md, Layouts).
-- **Staged by:** `hm:fight-target` in `tools/media/shots.js`.
+- **Staged by:** `hm:fight-target`.
 
 ## A boss on a clock
 
@@ -71,10 +74,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Foreman Unit 7 advances while its Deadline bar counts down. The mechanic’s timer and the instruction to break it before the whistle sit under the boss health bar.
+- **What:** Foreman Unit 7 comes on while its Deadline bar counts down: 10 seconds left. The timer and the instruction, break it before the whistle, sit under the boss's health.
 - **Where:** Foreman Unit 7 staged in the Crate Fields, with its deadline running.
 - **Why:** Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).
-- **Staged by:** `hm:boss-clock` plus its own setup in `tools/media/shots.js`.
+- **Staged by:** `hm:boss-clock` plus its own setup.
 
 ## A gate elite in its shell
 
@@ -82,10 +85,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them.
+- **What:** Gatecrasher behind its shield facets with its larvae out. The card at the top names the state, three larvae, and the answer in full; Attack itself says Hold, because a held swing sweeps them.
 - **Where:** Gatecrasher staged in the Crate Fields with its larvae out.
 - **Why:** The state chip and a one-line answer sit under the target frame; the elite's introduction runs in the notice lane (docs/HUD.md).
-- **Staged by:** `hm:elite-shield` in `tools/media/shots.js`.
+- **Staged by:** `hm:elite-shield`.
 
 ## Shooter stance, from the hip
 
@@ -93,10 +96,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A Rivet Rifle from the hip at a Pallet Jack, in first person as every ranged weapon now is: a small crosshair and the round count (5/5), fire in the attack seat with aim (a white reticle) and the skills around it.
+- **What:** A Rivet Rifle from the hip at a Pallet Jack that is lining up a charge: the round count sits by the crosshair, with fire in the attack seat, aim beside it and the rifle's skills round it.
 - **Where:** Rifle in hand in the Crate Fields, robots ahead.
 - **Why:** A ranged weapon swaps the cluster: fire takes attack's seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).
-- **Staged by:** `hm:shooter-rifle` plus its own setup in `tools/media/shots.js`.
+- **Staged by:** `hm:shooter-rifle` plus its own setup.
 
 ## Shooter stance, aimed down sights
 
@@ -104,7 +107,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Rivet Rifle scope frames the dock crawler’s eye and lifting forks. The target bar sits above the scope. The touch layouts keep the fire, aim and reload controls within reach.
+- **What:** The Rivet Rifle's scope on a Pallet Jack's eye, which is marked as the weak spot. The target's bar stays above the scope, and a second fire button waits under the left thumb on a phone.
 - **Where:** Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.
 - **Why:** Aiming down sights always goes to first person, from either view (owner's ruling, docs/AAA-PLAN.md section 2).
 
@@ -114,8 +117,8 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** First person with a sword in the Crate Fields: the blade crosses the lower half of the frame toward a Pallet Jack, and the HUD does not change. The sword is the only part of the hero you see.
-- **Where:** Crate Fields (52, -16), a Pallet Jack ahead. Settings, Camera, View, or the V key.
+- **What:** A sword blow in first person: the blade crosses the frame into a Pallet Jack at arm's length, with the hit's number over it. The HUD does not change with the view.
+- **Where:** Crate Fields (40, 24), a Pallet Jack ahead. Settings, Camera, View, or the V key.
 - **Why:** The whole game plays in first person too: the hero's own body, hands and weapon in view (docs/FIRST-PERSON.md).
 
 ## Riding
@@ -124,10 +127,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** On the horse on the riding course: the action cluster collapses to stick, dismount and jump; the lap timer and the ring count sit under the bars.
+- **What:** On the horse the thumb cluster shrinks to dismount and jump. The lap timer and the count of hoops sit at the top.
 - **Where:** On the loaner horse at the riding course (-125, 82), lap timer running.
 - **Why:** Riding is its own HUD context: no fight buttons, a dismount, the sprint (docs/HUD.md, Principle 6).
-- **Staged by:** `golden:riding-course` in `tools/media/shots.js`.
+- **Staged by:** `golden:riding-course`.
 
 ## The quick wheel
 
@@ -135,10 +138,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402. Single view: The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).)
 
-- **What:** The quick wheel opened from the cluster: the second weapon (Trainer Bow), Holster, Heal kit, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.
+- **What:** The quick wheel open under the right thumb: the second weapon (Trainer Bow), Holster, Emote, Chat and First person as labelled round buttons on an arc.
 - **Where:** Long-press the weapon chip.
 - **Why:** Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).
-- **Staged by:** `hm:wheel-open` in `tools/media/shots.js`.
+- **Staged by:** `hm:wheel-open`.
 
 ## The menu tray
 
@@ -146,10 +149,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The menu tray from the top right: Pack, Quests, Map, Character, Tally and Settings, with the time, the place, the scrip and the level and XP. On desktop the frame shows no tray: the same buttons sit at the right end of the bottom bar with their keys.
+- **What:** The menu tray from the top right: Pack, Quests, Map, Character, Tally and Settings, with the hour, the place, the scrip, the level and the XP. A desktop needs no tray: the same buttons sit at the bottom right with their keys.
 - **Where:** Tap the menu glyph (top right on a phone; the micro menu on a desktop).
 - **Why:** Five panels behind one glyph instead of five buttons on screen (docs/HUD.md, Panels).
-- **Staged by:** `hm:tray-open` in `tools/media/shots.js`.
+- **Staged by:** `hm:tray-open`.
 
 ## The cluster at its peak
 
@@ -157,10 +160,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A fight with every button lit: skills, dash, the Overdrive button glowing gold because the meter is full, a Crate Mite inside its red attack ring.
+- **What:** Everything lit at once: three skills, Overdrive full, a kit pulsing because Rook is hurt, and a Crate Mite underfoot inside its red ring.
 - **Where:** Level 12 melee, hurt with kits left and Overdrive full.
 - **Why:** The action budget's worst case: seven buttons, Overdrive on its own seat with a gold pulse (docs/HUD.md, Principle 1).
-- **Staged by:** `hm:hurt-overdrive` in `tools/media/shots.js`.
+- **Staged by:** `hm:hurt-overdrive`.
 
 ## Level 1: what is locked is not drawn
 
@@ -168,10 +171,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A level 1 player at the Great Stack: no skill buttons, no Overdrive, no dash, because nothing locked is drawn. The cluster grows as the player levels.
+- **What:** Level 1 on the haul road: sword, two skills, roll, jump and kits. The third skill and Overdrive are not drawn, locked or otherwise; they appear when they are earned.
 - **Where:** A fresh level 1 hero in the Crate Fields.
 - **Why:** No padlocks: the third skill and Overdrive take no space until they open (docs/HUD.md, Principle 4).
-- **Staged by:** `hm:level1-locked` in `tools/media/shots.js`.
+- **Staged by:** `hm:level1-locked`.
 
 ## A busy fight
 
@@ -179,10 +182,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A Crate Mite and a Pallet Jack at once, the LEVEL 3 banner ('Health and energy restored') over the fight. The banner sits high so it does not cover the robots.
-- **Where:** Toasts, a level, a zone name, a streak and a tip raised at once.
+- **What:** A Crate Mite and a Pallet Jack at once, with a first-fight tip under the target's bar and the streak counter by the health. The tip explains the red shapes, and Roll lights to answer them.
+- **Where:** A level, a zone name, a streak and a tip raised at once.
 - **Why:** The notice lane shows one thing at a time and the feed two, so a busy moment never stacks text over the fight (src/ui/notices.ts).
-- **Staged by:** `hm:busy-fight` in `tools/media/shots.js`.
+- **Staged by:** `hm:busy-fight` plus its own setup.
 
 ## Left-handed
 
@@ -190,10 +193,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402. Single view: Left-handed controls are a touch setting (Settings, Touch): a desktop has keys and a mouse, with no stick or thumb cluster to mirror.)
 
-- **What:** The left-handed layout in landscape: the action cluster on the left, the stick on the right, the minimap moved to match; a Crate Mite in its red ring.
+- **What:** The left-handed layout: the action cluster under the left thumb, the stick at the right, and the minimap and menu swapped to match, in a fight with a Crate Mite and a Pallet Jack.
 - **Where:** Settings, Controls, Left-handed.
 - **Why:** Every slot mirrors; the stick and the cluster trade corners (docs/HUD.md, Left-handed).
-- **Staged by:** `hm:lefty-fight` in `tools/media/shots.js`.
+- **Staged by:** `hm:lefty-fight`.
 
 ## Panel: the pack
 
@@ -201,10 +204,21 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The pack on the items tab: 8 of 16 slots, the Repair Kit selected with its uses, sale price and Use and Sell buttons. Portrait is a bottom sheet, landscape a side panel, desktop a window.
+- **What:** The pack on its Items tab: 8 of 16 slots, the Repair Kit selected with what it does, what it sells for, and Use and Sell. A sheet on an upright phone, a window on the others.
 - **Where:** Menu tray, Pack (I on a desktop).
 - **Why:** One frame for every screen: a bottom sheet on an upright phone, a window on its side and on a desktop (docs/HUD.md, Panels).
-- **Staged by:** `pn:bag-items` in `tools/media/shots.js`.
+- **Staged by:** `pn:bag-items`.
+
+## Panel: Rook in the pack's preview
+
+<a href="pack-preview-p.jpg"><img src="pack-preview-p.jpg" height="180" alt="Panel: Rook in the pack's preview, portrait 402x874"></a> <a href="pack-preview-l.jpg"><img src="pack-preview-l.jpg" height="180" alt="Panel: Rook in the pack's preview, landscape 874x402"></a> <a href="pack-preview-d.jpg"><img src="pack-preview-d.jpg" height="180" alt="Panel: Rook in the pack's preview, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The Wear tab: a keepsake won from a gate elite, the Brood Shell's feelers, shown on Rook before it is put on. Three of the six are owned, and the figure turns with a drag.
+- **Where:** Pack, Wear.
+- **Why:** Gear and keepsakes show on a live figure before they are put on (src/ui/panels/wardrobe.ts).
+- **Staged by:** `pn:bag-gear` plus its own setup.
 
 ## Panel: weapons compared
 
@@ -212,10 +226,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The pack's gear tab: five weapons in a row, the Rebar Pike selected and compared with the Bandsaw Saber in hand (-10 power), with Equip slot 1 and Equip slot 2.
+- **What:** The Gear tab: Rook stands in the weapon and plate they own, beside the five weapons. The Bandsaw Saber in hand shows its power, its trait and its skills, with buttons for the two slots.
 - **Where:** Pack, a weapon selected.
-- **Why:** A weapon is compared against the one in hand before it is equipped.
-- **Staged by:** `pn:bag-gear` in `tools/media/shots.js`.
+- **Why:** A weapon is compared against the one in hand before it is equipped, on a live figure of the hero.
+- **Staged by:** `pn:bag-gear`.
 
 ## Panel: character
 
@@ -223,10 +237,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The character overview: Rook, level 12, the weapons in hand and in slot 2, kits, and the attribute list with where each number comes from (health from level and plate, attack from the weapon and level).
+- **What:** The character page: Rook at level 12 as they look in the game, weapon in hand and in slot 2, kits, and each attribute with where it comes from.
 - **Where:** Menu tray, Character (P on a desktop).
 - **Why:** The hero, stats and records.
-- **Staged by:** `pn:char-overview` in `tools/media/shots.js`.
+- **Staged by:** `pn:char-overview`.
 
 ## Panel: loadout
 
@@ -234,10 +248,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The loadout tab for the Bandsaw Saber: five skills with cost and cooldown, each put on button 1, 2 or 3; Bladestorm shown as the Overdrive.
+- **What:** The loadout: the Bandsaw Saber with its trait and skills, each with cost and cooldown and put on button 1, 2 or 3. The desktop shows both weapons side by side.
 - **Where:** Character, Loadout.
 - **Why:** Two weapons and three skill slots each; skill names live here, not on the buttons (docs/HUD.md, Principle 3).
-- **Staged by:** `pn:char-loadout` in `tools/media/shots.js`.
+- **Staged by:** `pn:char-loadout`.
 
 ## Panel: perks
 
@@ -245,10 +259,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The perks tab: 11 points to spend, the Vanguard tree (Breakpoint, Shoulder Check, Riposte, Iron Stance, Second Wind, Last Stand) with Learn buttons and the point cost of the locked rows.
+- **What:** The Perks tab with 11 points to spend: the Vanguard tree, with Learn on the open rows and what each locked row still needs.
 - **Where:** Character, Perks.
 - **Why:** Perk trees with points from levels, Field Training and the Tally Book (docs/AAA-PLAN.md, Perk points).
-- **Staged by:** `pn:char-perks` in `tools/media/shots.js`.
+- **Staged by:** `pn:char-perks`.
 
 ## Panel: quests
 
@@ -256,10 +270,20 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The quest log: First Day on the Yard tracked, its step (Crate Mites broken 0/5), the reward (XP, scrip, two repair kits) and Tracking, Map and Abandon.
+- **What:** The quest log with the first job of the main story tracked, First Day, 1 of 13: follow crate 412 east, stop a guard mite. Below are the reward and Tracking, Map and Abandon.
 - **Where:** Menu tray, Quests (L on a desktop).
 - **Why:** Active quests, one tracked; the tracked one drives the waypoint.
-- **Staged by:** `pn:quests-active` in `tools/media/shots.js`.
+- **Staged by:** `pn:quests-active`.
+
+## Route: the way, marked on the road
+
+<a href="route-p.jpg"><img src="route-p.jpg" height="180" alt="Route: the way, marked on the road, portrait 402x874"></a> <a href="route-l.jpg"><img src="route-l.jpg" height="180" alt="Route: the way, marked on the road, landscape 874x402"></a> <a href="route-d.jpg"><img src="route-d.jpg" height="180" alt="Route: the way, marked on the road, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook under the east gate just after pressing Route: brass arrows mark the way out along the haul road, and the marker gives the job and the distance.
+- **Where:** Press Route (N on a desktop) with a job tracked; here under the east gate, on the second job.
+- **Why:** One press turns the camera to the next leg and stamps up to six brass marks along it for four seconds; nothing trails the player the rest of the time (src/systems/route-marks.ts).
 
 ## Panel: fast travel over the map
 
@@ -267,10 +291,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.
+- **What:** The atlas with the signal posts listed: Brasswick, Tallyline Post, Berth Nine and Cinder Gate can be travelled to; the three not reached yet are unnamed and locked.
 - **Where:** Map, Travel; or a signal post terminal.
 - **Why:** Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).
-- **Staged by:** `pn:map-travel` in `tools/media/shots.js`.
+- **Staged by:** `pn:map-travel`.
 
 ## Panel: the Tally Book
 
@@ -278,10 +302,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book on its finds tab: 62 of 154 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.
+- **What:** The Tally Book on its finds tab: 62 of 154 entered, a count for each of the twelve kinds, and the vistas still to find, each with a clue.
 - **Where:** Menu tray, Tally.
 - **Why:** One log of 154 finds across twelve kinds (the plan named 155), with a clue for each missing entry (docs/AAA-PLAN.md, Collections).
-- **Staged by:** `pn:tally-finds` in `tools/media/shots.js`.
+- **Staged by:** `pn:tally-finds`.
 
 ## Panel: Tally Book sets
 
@@ -289,10 +313,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book's sets: 3 of 18 paid, bars for 'Every cog in the yard', 'Every elite and boss', 'Every vista', 'A medal on every course', each with its title, perk point and scrip reward.
+- **What:** The sets: 3 of 18 paid, with a bar for each and what it pays, a title, a perk point, scrip or parts.
 - **Where:** Tally, Sets.
 - **Why:** 18 sets pay scrip, items, titles, perk points; never XP.
-- **Staged by:** `pn:tally-sets` in `tools/media/shots.js`.
+- **Staged by:** `pn:tally-sets`.
 
 ## Panel: settings
 
@@ -300,10 +324,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Settings on its first tab (Touch on a phone: left-handed controls and vibration; Keys on a desktop), the ranged layout (Orbit, a phone's default, or Classic, a desktop's) and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).
+- **What:** Settings on the first tab. On a phone: left-handed controls, vibration, and how far the stick and buttons travel, with pads to try them on. On a desktop: the ranged layout and the full key list.
 - **Where:** Menu tray, Settings.
 - **Why:** Controls first; camera, aiming, display, sound, comfort and game follow.
-- **Staged by:** `pn:settings` in `tools/media/shots.js`.
+- **Staged by:** `pn:settings`.
 
 ## Panel: comfort settings
 
@@ -311,10 +335,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Comfort tab: reduce motion, screen shake, head bob and its amount, and flash strength. Each slider says what it changes.
+- **What:** The Comfort tab: reduce motion, screen shake, head bob and its amount, and the strength of flashes. Each line says what it changes.
 - **Where:** Settings, Comfort.
 - **Why:** Motion, shake, head bob and flashes, for first person especially (docs/FIRST-PERSON.md, Comfort settings).
-- **Staged by:** `pn:settings-comfort` in `tools/media/shots.js`.
+- **Staged by:** `pn:settings-comfort`.
 
 ## Panel: the armourer
 
@@ -322,10 +346,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The armourer's weapons tab: Shop Blade and Bandsaw Saber owned with slot buttons, Arc Cutter locked until level 15, Rebar Pike, and a Jackhammer Lance for 1,400 scrip.
+- **What:** The Armoury: weapons by kind, each with its power, a Try on button, and slots for the ones owned. The Arc Cutter shows its price and the level it waits for.
 - **Where:** Armourer Voss, Brasswick (-49, -8).
-- **Why:** Weapons unlocked by level, priced in Scrip (ZONE-DESCRIPTION.md, Quests and economy).
-- **Staged by:** `pn:shop` in `tools/media/shots.js`.
+- **Why:** Weapons unlocked by level, priced in Scrip, and tried on before they are paid for (ZONE-DESCRIPTION.md, Quests and economy).
+- **Staged by:** `pn:shop`.
 
 ## Panel: the tinker
 
@@ -333,10 +357,21 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Pim's workshop: permanent upgrades (Forge Tier, Plate Lining, Energy Cell, Crit Lens, Servo Boots), each with its tier, its effect, the parts it needs and its price.
+- **What:** Pim's Workshop: permanent upgrades, with the ones Rook can afford listed first. Each row gives the change before it is bought, for example 43.2 to 49.6 attack.
 - **Where:** Pim the Tinker, Brasswick (-47, 8).
 - **Why:** Upgrades, including forge tiers that improve every weapon.
-- **Staged by:** `pn:tinker` in `tools/media/shots.js`.
+- **Staged by:** `pn:tinker`.
+
+## Panel: the tower clock's repairs
+
+<a href="clock-repair-p.jpg"><img src="clock-repair-p.jpg" height="180" alt="Panel: the tower clock's repairs, portrait 402x874"></a> <a href="clock-repair-l.jpg"><img src="clock-repair-l.jpg" height="180" alt="Panel: the tower clock's repairs, landscape 874x402"></a> <a href="clock-repair-d.jpg"><img src="clock-repair-d.jpg" height="180" alt="Panel: the tower clock's repairs, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The last row at Pim's: the Brasswick clock, two of five parts fitted, the next one the fly governor at 9,000 scrip.
+- **Where:** Pim the Tinker, Brasswick (-47, 8), or the case at the foot of the clock tower.
+- **Why:** The late game's scrip has somewhere to go: five parts put the town's strike back together (src/data/economy.ts, CLOCK).
+- **Staged by:** `pn:tinker` plus its own setup.
 
 ## Panel: an outpost stall
 
@@ -344,10 +379,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Tallyline Post's supply stall: repair kits and crossbow bolt types (shock, blast, piercing) with prices; the hint explains how to cycle bolts in a fight.
+- **What:** Tallyline's supply stall: repair kits and shock, blast and piercing bolts, each with a count to buy and a price.
 - **Where:** Any field outpost's stall.
 - **Why:** Kits and bolts in the field, under the stall's own name.
-- **Staged by:** `pn:shop-outpost` in `tools/media/shots.js`.
+- **Staged by:** `pn:shop-outpost`.
 
 ## Panel: the contract board
 
@@ -355,10 +390,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The contract board: three kill contracts (drop 8 robots with a ranged weapon, scrap 12 Welder Units, break 16 robots in the Slagworks) with XP and scrip, and the field record below.
+- **What:** The Contract Board on its Bounties tab: jobs by camp and by manner, such as ranged kills or staggers, with a bar and the pay. The field record is below on a desktop.
 - **Where:** Brasswick plaza (-11, -12).
 - **Why:** Kill contracts for each kind, elite and the boss (ZONE-DESCRIPTION.md).
-- **Staged by:** `pn:board` in `tools/media/shots.js`.
+- **Staged by:** `pn:board`.
 
 ## Panel: the trophy wall
 
@@ -366,10 +401,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The trophy wall: 0 of 19, one tile per robot kind and elite with its band and a count to break; elites not yet broken are greyed.
+- **What:** The Trophy Wall before the first trophy: a tile for each robot kind, elite and boss, with where it lives and how many to break.
 - **Where:** Brasswick plaza (-11, 12).
 - **Why:** A trophy and a joke title the first time each contract is paid.
-- **Staged by:** `pn:trophies` in `tools/media/shots.js`.
+- **Staged by:** `pn:trophies`.
 
 ## A conversation
 
@@ -377,10 +412,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Yardmaster Odell in close-up with his line ('Good timing. I have a job with your name on it.') and the reply list: the new job, the quest in progress, Leave. In landscape and on desktop the replies move to the right.
+- **What:** Yardmaster Odell up close, with one line and the replies: a new job, the one in progress, Leave. The replies are at the right on a wide screen and below on an upright phone.
 - **Where:** Yardmaster Odell, Brasswick (-36, 4).
 - **Why:** Speaker, line and choices over the scene, the camera on the speaker (docs/HUD.md, Conversations).
-- **Staged by:** `pn:dialogue` in `tools/media/shots.js`.
+- **Staged by:** `pn:dialogue`.
 
 ## A job offered
 
@@ -388,10 +423,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A job offered: Odell's line, then the card for The Grand Tour (level 1) with its steps (physics yard, climb yard, movers run, hoverboard park, grapple course, the Rock lookout) and reward, Accept and Not now.
+- **What:** The end of an offer: the card for The Grand Tour with its six stops, its pay, and Accept or Not now.
 - **Where:** A quest giver's last beat.
 - **Why:** Terms and reward shown before accepting.
-- **Staged by:** `pn:dialogue-offer` in `tools/media/shots.js`.
+- **Staged by:** `pn:dialogue-offer` plus its own setup.
 
 ## Level up
 
@@ -399,10 +434,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** LEVEL 5 over the field: 'Health and energy restored'. Big and brief, then gone.
+- **What:** Level 5: a line at the top, health and energy restored, while Rook raises a fist. Nothing stops.
 - **Where:** Any level gained.
 - **Why:** A short moment, then out of the way.
-- **Staged by:** `pn:level-up` in `tools/media/shots.js`.
+- **Staged by:** `pn:level-up`.
 
 ## Down
 
@@ -410,10 +445,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Down: the world drains to grey, 'Systems down, returning to safety, nothing is lost'. A soft failure for a single-player zone.
+- **What:** Down: the colour drains, and the line says what is kept, gear and scrip, and that Rook returns at full health.
 - **Where:** Health to zero.
 - **Why:** The fall and the way back: respawn at the nearest unlocked post.
-- **Staged by:** `pn:death` in `tools/media/shots.js`.
+- **Staged by:** `pn:death`.
 
 ## The title screen
 
@@ -421,10 +456,10 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Cratefall: Highland Foundry opens over the live town. Enter Brasswick starts a new game at the east gate with Yardmaster Odell. Settings and the view toggle sit below it.
+- **What:** The title, Cratefall: Last Shift, over the live town at first light. One button starts the game and says what for: report to Odell, find the missing freight.
 - **Where:** Load the game without ?dev.
 - **Why:** The title sits over the live town scene (golden frame 1).
-- **Staged by:** `pn:title` in `tools/media/shots.js`.
+- **Staged by:** `pn:title`.
 
 ## The Overtime choice
 
@@ -432,7 +467,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault's door choice: Start Overtime under this run's rule (Double Time: signature moves come twice as often), with its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.
-- **Where:** The vault or arena door after the first Titan kill.
+- **What:** The choice at the Training Vault's door: Start Overtime under this run's rule, with its three medal times and the best so far, or a normal run, or not now.
+- **Where:** The vault or arena door once the main story is finished.
 - **Why:** After hours: this run's rule and the medal row (docs/AAA-PLAN.md, After hours).
-- **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.
+- **Staged by:** `pn:choice-overtime`.
