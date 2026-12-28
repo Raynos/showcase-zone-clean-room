@@ -6,11 +6,9 @@
 //     start frame (docs/golden/now) and its target (docs/highland/targets),
 //     titled from tools/golden/scenes.js;
 //   - combat/elites/README.md: the elite tell sheets from tools/vfx/mech.sh.
-// clips.js also lists a clip shot outside the library (`workshop-drive`, shot
-// with --out docs/highland/film); the page the kit writes for it is removed.
 //
 //   node tools/media/readme.room.mjs [--out docs/media] [--height 180]
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -21,9 +19,6 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const OUT = resolve(arg('out', join(ROOT, 'docs/media')));
 const HEIGHT = Number(arg('height', 180));
 execFileSync(process.execPath, [join(HERE, 'readme.mjs'), '--out', OUT, '--height', String(HEIGHT)], { stdio: 'inherit' });
-
-const stray = join(OUT, 'workshop-drive');
-if (existsSync(stray) && readdirSync(stray).every((f) => f === 'README.md')) rmSync(stray, { recursive: true, force: true });
 
 const src = (f) => readFileSync(join(HERE, f), 'utf8');
 const run = (code, name) => new Function('window', code + `\n;return ${name};`)({});
