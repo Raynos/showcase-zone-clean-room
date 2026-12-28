@@ -10,38 +10,47 @@ CRATEFALL is a single-player action RPG made to feel like logging into an
 MMO zone when nobody else is online. It is one hand-made 500 x 500 m zone,
 mobile first (an iPhone held upright, 402x874, touch), with landscape and
 desktop layouts too; TypeScript, three.js on WebGL2, Rapier physics, Vite.
-The hero, Rook, starts at level 1 in the walled town of Brasswick. West of
-town is peaceful: a weapon range, a riding course, a physics yard, climbing,
-a hoverboard park and a long zipline. East of the Blast Wall are six combat
-bands of robots, levels 1 to 20 (Crate Fields, Pallet Docks, Plumb Heights,
-the Slagworks, Rivet Row, the Arc Field), each with a field outpost and a
-gate elite. There is a four-room mini dungeon (the Training Vault and its
-Vault Warden), a five-wave gauntlet, and a raid-style final boss, the 15 m
-Crate Titan. Around that: field quests, bounties and kill contracts, a
+The hero, Rook, starts at level 1 in the walled town of Brasswick, and the
+main story, Last Shift, begins at once: the yardmaster counts one crate
+short, crate 412 walks off on a robot's back, and thirteen main jobs follow it to
+the bottom of the yard. Twelve short films, played by the game's own people
+in the live world and skippable, carry it, and a Route mark leads to the
+next job. West of town is peaceful: a weapon range, a riding course, a
+physics yard, climbing, a hoverboard park and a long zipline. East of the
+Blast Wall are six combat bands of robots, levels 1 to 20 (Crate Fields,
+Pallet Docks, Plumb Heights, the Slagworks, Rivet Row, the Arc Field), each
+with its own cliffs, a field outpost and a gate elite. There are three mini
+dungeons, each with a boss (the Drowned Locks under the docks, the High
+Workings up in the cliffs, and the Training Vault with its Vault Warden), a
+gauntlet, and a raid-style final boss, the 15 m Crate Titan, beaten with
+jacks as much as with a sword. Around that: field quests, bounties and kill
+contracts, a rescue at the broken bridge, a town clock to repair, a
 collection log (the Tally Book), after-hours challenges, simulated
-adventurers and zone chat, a supply-drop zone event, a day cycle, rain and
-storms, first person, a horse and a hoverboard. The brief is
-`../../README.md`, the zone spec `../../ZONE-DESCRIPTION.md`, the roadmap and
-the owner's decisions `../AAA-PLAN.md`.
+adventurers and zone chat, a supply-drop zone event, maps of the zone and
+the world, a day cycle, rain and storms, first person, a horse and a
+hoverboard. The brief is `../../README.md`, the zone spec
+`../../ZONE-DESCRIPTION.md`, the roadmap and the owner's decisions
+`../AAA-PLAN.md`, and what the newest version changed `../v4/BUILD.md`.
 
 ## Playable Highland Foundry
 
 | Gallery | What is in it |
 | --- | --- |
-| [Zone](zone/README.md) | 41 views, Brasswick to the Titan foundry |
+| [Zone](zone/README.md) | 58 views in 174 takes, dungeons and cliffs included |
 | [Golden](golden/README.md) | 25 frames beside their targets |
-| [HUD](hud/README.md) | 36 interface states in 106 takes |
-| [Combat](combat/README.md) | 27 scenes of weapons and hits in 81 takes |
-| [Elites](combat/elites/README.md) | 13 mechanic sheets, near and far |
-| [Features](features/README.md) | 29 scenes in 87 takes |
-| [Clips](clips/README.md) | 18 silent clips at 30 fps, with posters |
+| [HUD](hud/README.md) | 39 interface states in 115 takes |
+| [Combat](combat/README.md) | 37 scenes of weapons, robots and bosses in 111 takes |
+| [Elites](combat/elites/README.md) | 18 mechanic sheets, near and far |
+| [Features](features/README.md) | 49 scenes in 147 takes; the last is a spoiler |
+| [Clips](clips/README.md) | 26 silent clips at 30 fps, with posters |
 | [Trailer](trailer/README.md) | The 30 s trailer, with sound |
 | [Alignment](alignment/README.md) | 14 proof sheets, kept as made |
 
-The 158 gameplay and interface scenes have 472 captures across portrait, landscape and desktop. The quick wheel and left-handed controls each have two touch captures. Each row in a gallery links directly to the full-size images.
+The 183 gameplay and interface scenes have 547 captures across portrait, landscape and desktop. The quick wheel and left-handed controls each have two touch captures. Each row in a gallery links directly to the full-size images.
 
-The [204-frame art register](../highland/frames.json) pairs each gallery
-still and film poster with a concept image. Its `source` paths for the
+The [204-frame art register](../highland/frames.json) was made before V4. It
+pairs each still and film poster the gallery had then with a concept image;
+the 48 stills V4 added are not in it. Its `source` paths for the
 original stills name the images the galleries carried
 before they were shot in three views (`<name>.jpg`, kept in the history
 at `8aab767`, where `tools/highland/package-review.py` reads them); the
@@ -53,16 +62,15 @@ comparison are in the [remaster review](../highland/REMASTER.md).
 
 ## How it was shot
 
-The December 3 gallery contains **503 JPEGs and 18 videos**, all shot on
-one production build, `f565b75`, served locally. Every still, golden
-frame, mechanic sheet and clip was taken again on it; no take from an
-older build is left in those sections. The trailer was shot the same way
-on build `fe309a5`, on December 18: one video in three files (the master,
-a web copy and a silent loop) and a poster. Up to four browser
-sessions shot against the one server at once, each a section or a view
-at a time. The takes were judged on contact sheets after an automatic
-check for black and flat frames, and a caption was rewritten only where
-the new take differs from it.
+The December 27 gallery contains **667 JPEGs and 29 videos**, all of the
+game's fourth version, V4 (Last Shift), whose code last changed at
+`96f78947`. Every still, golden frame and mechanic sheet was taken again on
+one production build, `c4a1ff89`, served locally; no take from an older
+build is left in those sections. The clips and the trailer were shot the
+same way the same day: the trailer is one video in three files (the master,
+a web copy and a silent loop) and a poster. Every take was looked at on contact sheets,
+the doubtful ones at full size, and every caption was written again from
+what the new frame shows.
 
 Portrait (`<name>-p.jpg`, 402 × 874) and landscape (`<name>-l.jpg`, 874 × 402) use touch controls in emulated Chromium viewports at device ratio 2, then scale down. Desktop (`<name>-d.jpg`, 1440 × 900) uses mouse and keyboard. Each layout has its own HUD. The stills use JPEG quality 80. A section README shows a shot's
 takes side by side in one row, each linked to its full-size file. The
@@ -71,7 +79,7 @@ Highland concepts they are measured against do. A lens framed for an
 upright phone can lose its subject on a wide screen, so a shot may carry
 a per-view lens (`lens` in `shots.js`).
 
-The 13 mechanic sheets come from the encounter rigs in `tools/vfx/`, in
+The 18 mechanic sheets come from the encounter rigs in `tools/vfx/`, in
 landscape, scaled to 1700 px wide. The trailer is recorded at 1920 × 1080
 with the HUD off, cut on the beat of the game's own score, and mastered
 over a layer of booms, risers and hits.
@@ -102,20 +110,24 @@ the in-game 24-hour clock.
 
 ## What is not here yet
 
-- The original register omits the swap strike and a separate still for
-  each Warden phase.
-- Foliage frames the right edge of the wide Rock Lookout views.
-- Captions that start "Weak:" mark frames kept because they are the best
-  available, with what is wrong in them. On this build: the Titan Works
-  freight lift shows shut (zone); the first-person ranged shots, where
-  the Pallet Jack charges to point-blank or out of the lens (combat
-  bow-draw, crossbow-burst, rifle-shot, skill-concussion), the shock
-  chain, the meteor crater and the telegraph (combat); Riveting Rita's
-  sheet, where a tree in her yard blocks the fixed cameras (elites); and
-  the empty street in one clip.
-- `tools/vfx/mech.sh` stages more mechanics than the 13 sheets kept
-  here (among them Champion Grudge, Overseer Volt and Proctor Slagjaw);
-  the library has no sheet for them yet.
+- Stills of the last film and of how the Titan's fight ends. The one still
+  that gives the ending away, `features/ending-card`, says SPOILER in its
+  title; the clips and the trailer stop before it.
+- A tree still stands at the right edge of the wide Rock Lookout views.
+- Captions with "Weak:" mark frames kept because they are the best
+  available, with what is wrong in them. On this build: the crossbow's
+  bolts, too quick to see in a still (`combat/crossbow-burst`); Riveting
+  Rita's sheet, where a tree in her yard blocks the 15 metre rows and the
+  fail column; the Titan's sheet, whose far row plays its last three
+  columns after the fist is already free; and one riding clip, where dark
+  track fills the lower half.
+- `tools/vfx/mech.sh` stages three more robots than the 18 sheets kept
+  here. Glimmer and the diving drones are hidden by boulders and Staccato
+  by a crate from the fixed cameras, so they have no sheet.
+- `tools/vfx/mech.sh warden-exam` does not reach the exam on this build:
+  the Warden now stops at each phase, and the script takes its health off
+  in two big hits. The sheet here was made with a copy of `mech.js` that
+  lowers it 4% at a time, as `MS.warden` in `shots.js` does.
 
 ## Single-view shots
 
@@ -211,4 +223,4 @@ try it away from this folder.
 
 The media check validates every required layout against the shot list and the per-view floors.
 
-The gallery occupies about 189 MB in Git working files, the alignment and remaster sheets included. Its 18 clips account for about 31 MB and the trailer, in three files, for about 72 MB: it runs at about 10.5 Mbps so water, sparks and fast moves never block. `floors.json` (`trailers.files`) caps the master at 45 MB, the web copy at 24 MB and the loop at 8 MB. The average desktop JPEG is 247 KB. The stills retain their original output dimensions. The per-clip target is about 3 MB and the gallery exceeds its 120 MB target. These review files live under `docs/media` and ship separately from the playable game.
+The gallery occupies about 167 MB in Git working files, the alignment and remaster sheets included; the seven sections shot from the game are just under 150 MB, their limit. The 26 clips account for about 17 MB and the trailer, in three files, for about 42 MB: the master is 27.9 MB at about 7.2 Mbps. `floors.json` (`trailers.files`) caps the master at 30 MB, the web copy at 9 MB and the loop at 4.5 MB. The web copy was made smaller to keep the library under its limit, and softens in the fastest shots; judge the picture on the master. The average desktop JPEG is 262 KB. The stills retain their original output dimensions. A clip may be 3.5 MB at most. These review files live under `docs/media` and ship separately from the playable game.
