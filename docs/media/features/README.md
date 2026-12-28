@@ -1,6 +1,6 @@
 # Features
 
-One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`. Each scene has portrait, landscape and desktop captures.
+One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, the loading screen, a frame from each story film up to the Titan, the spoken first job, the chase, the people of the town and the hero before and after the shops, the tower clock and the bridge haul. The last still gives away the ending and says so in its title. Where a feature is better seen moving, the clip is in `../clips/`. Each scene has portrait, landscape and desktop captures.
 
 Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -13,7 +13,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [Field quest: escort](#field-quest-escort)
 - [Field quest: the lamp-order puzzle](#field-quest-the-lamp-order-puzzle)
 - [Field quest: a timed foot run](#field-quest-a-timed-foot-run)
-- [Bounties and a crate drop](#bounties-and-a-crate-drop)
+- [A bounty in the field](#a-bounty-in-the-field)
 - [The kill-contract board](#the-kill-contract-board)
 - [The Tally Book](#the-tally-book)
 - [Old Bram's cog exchange](#old-brams-cog-exchange)
@@ -35,6 +35,26 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [Day cycle: night](#day-cycle-night)
 - [Weather: rain](#weather-rain)
 - [Weather: storm](#weather-storm)
+- [Story film: The first film: arrival](#story-film-the-first-film-arrival)
+- [Story film: The theft of crate 412](#story-film-the-theft-of-crate-412)
+- [Story film: The crack in the span](#story-film-the-crack-in-the-span)
+- [Story film: Hob under the span](#story-film-hob-under-the-span)
+- [Story film: Storm Hour begins](#story-film-storm-hour-begins)
+- [Story film: Brask's order](#story-film-brasks-order)
+- [Story film: Old Reliable and the roof](#story-film-old-reliable-and-the-roof)
+- [Story film: The roll call](#story-film-the-roll-call)
+- [Story film: the Vault Warden](#story-film-the-vault-warden)
+- [Story film: the Crate Titan](#story-film-the-crate-titan)
+- [Odell's first job, spoken and captioned](#odells-first-job-spoken-and-captioned)
+- [After crate 412](#after-crate-412)
+- [The people of Brasswick](#the-people-of-brasswick)
+- [A shopkeeper up close](#a-shopkeeper-up-close)
+- [Rook on day one](#rook-on-day-one)
+- [Rook after the shops](#rook-after-the-shops)
+- [The Brasswick clock](#the-brasswick-clock)
+- [The clock's strike case](#the-clocks-strike-case)
+- [The bridge haul](#the-bridge-haul)
+- [SPOILER: the completion card](#spoiler-the-completion-card)
 
 ## The first frame after Start
 
@@ -42,10 +62,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook arrives in Brasswick beside the orrery fountain. The clock tower frames the broad street to the east gate, and a brass waypoint marks the next objective.
+- **What:** The first view of play: Rook from behind on the plaza stones, the clock tower and its bunting straight ahead, Yardmaster Odell six metres off under the first job mark.
 - **Where:** Title, Start, on a fresh save.
 - **Why:** The brief asks for a wow from the very first frame (README.md; golden frame 2).
-- **Staged by:** `golden:first-frame` in `tools/media/shots.js`.
+- **Staged by:** `golden:first-frame`.
 
 ## Install and loading
 
@@ -53,9 +73,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Highland Foundry loading screen includes a playable crate stack, a rotating tip and progress for the engine, character models, painted surfaces and world construction.
+- **What:** The loading screen: a crate on a hook over a pad to play with while you wait, a tip or a piece of zone lore, and four bars for the engine, the cast, the painted surfaces and the zone.
 - **Where:** The first visit, before the zone is built (throttled network here so the stages show).
-- **Why:** Tens of megabytes are acceptable if staged, with an informative, interactive loading screen and PWA caching (AAA-PLAN section 2; src/ui/loading.ts, tools/release/sw.js).
+- **Why:** The big download is staged, with something to do and read meanwhile (src/ui/loading.ts, tools/release/sw.js).
 
 ## Field quest: scope the nests (first person)
 
@@ -63,8 +83,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook sights a mite nest in first person. The Mite Nest timer records a partial survey while the player holds the nest in view.
-- **Where:** Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14); a nest at (82, -24).
+- **What:** Bow drawn in first person at a mite nest across the grass. The ring closes as the nest is held in the sights, 87% here, and the job counts nests out of three.
+- **Where:** Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14): the lookout at (55, -9), a nest at (48, -34).
 - **Why:** Fifteen field quests, none a kill count; this one is played through the scope in first person (docs/AAA-PLAN.md, Field outposts and quests; src/data/quests-field.ts).
 
 ## Field quest: sabotage a burrow at night
@@ -73,7 +93,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook sets a charge by the water after dark. The charge timer runs above the field while the Lid on It tracker counts sealed burrows.
+- **What:** Rook sets a charge on a burrow lid after dark: the charge timer runs at the top and the blue light of the open burrow shows at Rook's feet.
 - **Where:** Lid on It, band 1: seal three burrows, the first at (92, -30).
 - **Why:** A channel that a hit breaks; a charge set next to an awake mite brings the family up (src/systems/objectives/steps.ts).
 
@@ -83,9 +103,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Hob sets off through the loading yard with Rook behind him. His health and Moving status appear above the suspended freight.
-- **Where:** Dead Freight, band 2: walk Hob from (70, 104) up the trail to the north crane.
-- **Why:** An escort with two ambushes; if Hob goes down the step resets, the quest stays in hand (docs/AAA-PLAN.md).
+- **What:** Egan, in a yellow hard hat, walks ahead of Rook through the loading yard toward the crane and its hanging container. Egan's health and Moving sit at the top of the screen.
+- **Where:** Dead Freight, band 2: walk Egan from (70, 104) south to the crane.
+- **Why:** An escort with two ambushes; if Egan goes down the step resets, the quest stays in hand (docs/AAA-PLAN.md).
 
 ## Field quest: the lamp-order puzzle
 
@@ -93,7 +113,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook watches the theodolite at Benchmark Camp. The lamp sequence and True North objective appear on the HUD, with survey gear and the striped supply stall against the red bluffs.
+- **What:** True North at Benchmark Camp: the theodolite's lamp order is read out along the top (gold, red, blue) and the first stake is marked 24 m off, with Ilse Marrow by the camp stall.
 - **Where:** True North, band 3: watch the theodolite lamp at (178, 141), then reset the stakes in its order.
 - **Why:** A puzzle step in the open world; the wrong stake resets it (src/systems/objectives/steps.ts).
 
@@ -103,20 +123,19 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The ingot timer counts down as the hot freight leaves Cinder Gate. The first pair of striped gateposts marks the route across the cobbles.
+- **What:** A hot ingot out of Cinder Gate: 12.7 s left, the first gate 15 m down the cobbles, and orange light off the ladle all over Rook.
 - **Where:** Hot Delivery, band 4: run an ingot from (202, -9) through four gates in 14 s.
 - **Why:** A timer step with gates in the world (src/systems/objectives/steps.ts).
 
-## Bounties and a crate drop
+## A bounty in the field
 
-<a href="bounty-p.jpg"><img src="bounty-p.jpg" height="180" alt="Bounties and a crate drop, portrait 402x874"></a> <a href="bounty-l.jpg"><img src="bounty-l.jpg" height="180" alt="Bounties and a crate drop, landscape 874x402"></a> <a href="bounty-d.jpg"><img src="bounty-d.jpg" height="180" alt="Bounties and a crate drop, desktop 1440x900"></a>
+<a href="bounty-p.jpg"><img src="bounty-p.jpg" height="180" alt="A bounty in the field, portrait 402x874"></a> <a href="bounty-l.jpg"><img src="bounty-l.jpg" height="180" alt="A bounty in the field, landscape 874x402"></a> <a href="bounty-d.jpg"><img src="bounty-d.jpg" height="180" alt="A bounty in the field, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.
-- **Where:** Out in the bands: a bounty line in the tracker column.
+- **What:** A hunt from the board part done: BOUNTY 5/12, scrap Crate Mites, in the tracker just after a kill, with the main job's mark over the East Gate.
+- **Where:** The Crate Fields, on the grass south of the road (40, 24), looking back at the town.
 - **Why:** Bounties are priced in kills (at most 3.5 kills' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).
-- **Staged by:** `hm:first-minute` in `tools/media/shots.js`.
 
 ## The kill-contract board
 
@@ -124,10 +143,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout.
+- **What:** The Contract Board on Bounties: three Slagworks jobs, each with its count, its pay and how far off the nearest camp is; tabs for hunts and wanted robots, and the trophy wall below.
 - **Where:** Brasswick plaza (-11, -12).
 - **Why:** Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).
-- **Staged by:** `pn:board` in `tools/media/shots.js`.
+- **Staged by:** `pn:board`.
 
 ## The Tally Book
 
@@ -135,10 +154,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book: 62 of 154 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.
+- **What:** The Tally Book on Finds: 62 of 154 entered, a tile for each kind with its count, and the vista list by district.
 - **Where:** Menu tray, Tally.
 - **Why:** 154 entries in twelve kinds (the plan named 155), read from what the save already keeps (src/systems/tally.ts).
-- **Staged by:** `pn:tally-finds` in `tools/media/shots.js`.
+- **Staged by:** `pn:tally-finds`.
 
 ## Old Bram's cog exchange
 
@@ -146,10 +165,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book's trade tab: 9 brass cogs to spend, and what Old Bram has in his drawers (repair kits, scrip, blast bolts, a logic core, a weapon tuning) with prices in cogs.
+- **What:** The Tally Book's Trade tab at Old Bram's bench: 9 brass cogs in hand, and repair kits, scrip, blast bolts and a logic core priced in cogs. The desktop shows the tunings and the title as well.
 - **Where:** Old Bram, Brasswick (-28, 10).
 - **Why:** Brass cogs found across the zone buy kits, scrip, tunings and a title (docs/AAA-PLAN.md, Collections).
-- **Staged by:** `pn:tally-trade` in `tools/media/shots.js`.
+- **Staged by:** `pn:tally-trade`.
 
 ## After hours: the records
 
@@ -157,10 +176,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Tally Book's shifts tab: the after-hours records: Training Vault best 7:12 with the next run's Overtime rule and its first clear paid, the Titan's Arena times, the Long Shift's best and its 20-wave reward.
-- **Where:** Tally Book, After hours; opens with the first Titan kill.
+- **What:** The Tally Book on Shifts, with a staged save: the Training Vault's best time and medals, the rule of the next Overtime run, the Titan's times and, on the desktop, the Long Shift and the course medals.
+- **Where:** Tally Book, Shifts; opens once the main story is finished.
 - **Why:** Overtime and the Long Shift, each with rewards paid once per save (src/systems/overtime/).
-- **Staged by:** `pn:tally-after` in `tools/media/shots.js`.
+- **Staged by:** `pn:tally-after` plus its own setup.
 
 ## After hours: Overtime
 
@@ -168,10 +187,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Training Vault door: Start Overtime under this run's rule (Double Time: signature moves come twice as often), its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.
-- **Where:** The vault door or the arena door after the first Titan kill.
+- **What:** At the vault door: start Overtime under this run's rule (Double Time, signature moves twice as often) against three medal times, take a normal run, or leave it.
+- **Where:** The vault door or the arena door once the main story is finished.
 - **Why:** The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).
-- **Staged by:** `pn:choice-overtime` in `tools/media/shots.js`.
+- **Staged by:** `pn:choice-overtime`.
 
 ## After hours: the Long Shift
 
@@ -179,10 +198,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Gauntlet's choice: Start the Long Shift ('wave after wave of level 20 robots until you drop or walk out', with 15, 10 and 3 wave medals) or the normal Gauntlet.
+- **What:** At the Gauntlet: start the Long Shift, wave after wave in the first court, with medals at 3, 10 and 15 waves, or run the Gauntlet as it always is.
 - **Where:** The gauntlet start post (88, -203).
 - **Why:** Endless waves at level 20 in court A, medals by waves.
-- **Staged by:** `pn:choice-longshift` in `tools/media/shots.js`.
+- **Staged by:** `pn:choice-longshift`.
 
 ## The Long Shift running
 
@@ -190,8 +209,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook stands in Court I as the Long Shift begins: wave 1 with 4 left on the counter, a level 20 Pallet Jack targeted, and red markers at the screen's edges pointing to robots out of view.
-- **Where:** Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.
+- **What:** Court I as wave 1 begins: two robots wait by the far wall, red arrows at the edges point to the others, and a red line shows a shot being lined up. The wave text sits over the court's painted name.
+- **Where:** Court I, once the main story is finished. Choose the Long Shift at the gauntlet console.
 - **Why:** The endless shift runs in the first court. Its timer counts live enemies in the current wave.
 
 ## Simulated adventurers
@@ -200,8 +219,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Hollis Brae, a level 4 adventurer titled Mostly Unbitten, on the field road outside Brasswick in a broad hat and green quilted coat, seen in first person with a Crate Mite at the lower left. Who is nearest depends on where the adventurers have walked; on this seed it is Hollis.
-- **Where:** Follow a named adventurer in the Crate Fields outside Brasswick.
+- **What:** Dace Morrow, one of the zone's other adventurers, in the Crate Fields with a pike and a yellow cap, over a mite tagged as Dace's fight. Seen in first person; who is nearest depends on where they have walked.
+- **Where:** The Crate Fields outside Brasswick, beside the nearest named adventurer.
 - **Why:** Other adventurers fight, travel and chat in the open world as ambient life; they never join the player's party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).
 
 ## Zone chat
@@ -210,8 +229,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Zone chat open over the Live Yard gate: tabs (all, zone, trade, group, system), lines from adventurers, and quick replies and emotes ('o/', Thanks!, On my way, Nice one).
-- **Where:** The chat glyph, bottom corner.
+- **What:** Zone chat open beside the fountain: tabs, lines from other adventurers and, on a phone, the quick replies along the bottom.
+- **Where:** The chat glyph, bottom left.
 - **Why:** The player cannot type: quick replies and emotes, and the zone's adventurers answer (src/ui/chat.ts, src/systems/chat/).
 
 ## An emote
@@ -220,7 +239,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The hero waving under the LIVE YARD gate; a townsperson by the gate.
+- **What:** Rook waves, facing the camera, inside the East Gate with the portcullis up behind and Warden-Captain Brask on watch.
 - **Where:** Quick wheel, Emote; or the chat panel.
 - **Why:** Emotes are wheel items (docs/HUD.md); adventurers nearby may answer.
 
@@ -230,8 +249,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event.
-- **Where:** Anywhere in the bands: a freighter pass drops a crate, marked by a beam over the zone.
+- **What:** A crate has just come down in the Crate Fields: dust and a pillar of gold light over it, Cratefall 2:30 on the clock and three guards left to beat.
+- **Where:** Anywhere in the bands; here the Crate Fields. A freighter drops a crate, marked by a beam.
 - **Why:** The event the game is named for: a fight to open, a short channel, better loot; gold and booby-trapped variants (src/systems/events.ts).
 
 ## Mounts: the horse
@@ -240,10 +259,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run.
+- **What:** Rook on the loaner horse at the start of the riding course: the first ring ahead, more along the lake, the bell frame at the left and the lap clock running.
 - **Where:** Borrowed from the stable; the riding course (-125, 82).
 - **Why:** A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).
-- **Staged by:** `golden:riding-course` in `tools/media/shots.js`.
+- **Staged by:** `golden:riding-course`.
 
 ## Mounts: the hoverboard
 
@@ -251,7 +270,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook rides past a cone on worn concrete. Painted arrows mark the approach and the South Road sign is visible beyond the fence.
+- **What:** Rook rides the hoverboard across the painted slab of the hoverboard park, past the start line, with the quarter pipe at the left and the wooden bank ahead.
 - **Where:** The board rack at (-40, 159); the hoverboard park (-67, 187).
 - **Why:** Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).
 
@@ -261,7 +280,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle.
+- **What:** Down the Rivet Rifle's scope at a Pallet Jack on the docks: its plates, tracks and forks fill the glass, and the eye is marked as the weak point.
 - **Where:** Pallet Docks, aiming down the Rivet Rifle sights.
 - **Why:** Aiming down sights always goes to first person (owner's ruling; docs/FIRST-PERSON.md).
 
@@ -271,10 +290,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Fast travel from the map: the signal post list (4 of 7 lit) with Travel on Brasswick, Tallyline Post, Berth Nine and Cinder Gate; the unreached posts are locked.
+- **What:** The Freight Atlas with Travel open: signal posts lit at Brasswick, Tallyline Post, Berth Nine and Cinder Gate, and three still unknown.
 - **Where:** A signal post terminal at any outpost, or Map, Travel.
 - **Why:** A post unlocks on approach; travel is refused in combat, indoors or mid-run (docs/AAA-PLAN.md, Fast travel).
-- **Staged by:** `pn:map-travel` in `tools/media/shots.js`.
+- **Staged by:** `pn:map-travel`.
 
 ## Day cycle: dawn
 
@@ -282,7 +301,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Crate Fields at 06:24 from a fixed spot: the sky orange and violet, the Great Stack and the gate in long light.
+- **What:** The Crate Fields at first light: a violet sky, orange haze on the cliffs and the long grass lit gold.
 - **Where:** Crate Fields road (30, 6) looking east.
 - **Why:** A full day and night cycle with a colour script per hour (src/world/environment.ts; docs/LOOK.md, Light).
 
@@ -292,7 +311,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same spot at 12:30: a blue sky, white clouds, hard short shadows.
+- **What:** The same spot at half past twelve: a blue sky and white cliffs, the Great Stack's wheel and the Tallyline mast clear against them.
 - **Where:** As above.
 - **Why:** As above.
 
@@ -302,7 +321,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same spot at 18:36: a purple sky, the stack's lamp and the gate's lights coming on.
+- **What:** The same spot in the evening: a dull rose sky, and the mast and the outpost lamps coming on.
 - **Where:** As above.
 - **Why:** As above.
 
@@ -312,7 +331,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same spot at 23:00: a starry sky, the gate and the stack lit, the night-shift notice in chat.
+- **What:** The same spot at eleven at night: stars, blue moonlight on the road, lamps at the outpost and beams from the mast and the stack.
 - **Where:** As above.
 - **Why:** As above; night-shift robots come out.
 
@@ -322,7 +341,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same spot at 14:00 in rain: grey clouds, rain streaks, a wet sheen on the road.
+- **What:** The same spot at two in the afternoon in rain: grey cloud, the road wet enough to reflect the lamps, and Rook's cape blowing.
 - **Where:** As above.
 - **Why:** Rain with rings on the ground and wet surfaces; Shock chains further (src/gfx/rain.ts).
 
@@ -332,6 +351,207 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The same spot at 19:24 in the storm: a dark sky, heavy rain, the lamps reflected in the wet road.
+- **What:** The same spot in Storm Hour: a near-black sky, heavy rain and the lamps running down the wet stones.
 - **Where:** As above, Storm Hour.
 - **Why:** The storm quest turns the whole zone to an evening storm until four beacons are lit.
+
+## Story film: The first film: arrival
+
+<a href="film-arrival-p.jpg"><img src="film-arrival-p.jpg" height="180" alt="Story film: The first film: arrival, portrait 402x874"></a> <a href="film-arrival-l.jpg"><img src="film-arrival-l.jpg" height="180" alt="Story film: The first film: arrival, landscape 874x402"></a> <a href="film-arrival-d.jpg"><img src="film-arrival-d.jpg" height="180" alt="Story film: The first film: arrival, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Yardmaster Odell, on the street in Brasswick, takes on the new pair of hands: "Two spare hands. I'll take them."
+- **Where:** The first minutes of the game, on the road into Brasswick.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: The theft of crate 412
+
+<a href="film-theft-p.jpg"><img src="film-theft-p.jpg" height="180" alt="Story film: The theft of crate 412, portrait 402x874"></a> <a href="film-theft-l.jpg"><img src="film-theft-l.jpg" height="180" alt="Story film: The theft of crate 412, landscape 874x402"></a> <a href="film-theft-d.jpg"><img src="film-theft-d.jpg" height="180" alt="Story film: The theft of crate 412, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Crate 412 stands on the plaza on the back of a small walking robot while Tally counts the morning's freight and comes up one short.
+- **Where:** Brasswick, after Odell's first job.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: The crack in the span
+
+<a href="film-crack-p.jpg"><img src="film-crack-p.jpg" height="180" alt="Story film: The crack in the span, portrait 402x874"></a> <a href="film-crack-l.jpg"><img src="film-crack-l.jpg" height="180" alt="Story film: The crack in the span, landscape 874x402"></a> <a href="film-crack-d.jpg"><img src="film-crack-d.jpg" height="180" alt="Story film: The crack in the span, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The new crack runs white across the rock face, and Odell wants the children out of the north street.
+- **Where:** After Gatecrasher, in the cliff over Brasswick's north street.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: Hob under the span
+
+<a href="film-span-p.jpg"><img src="film-span-p.jpg" height="180" alt="Story film: Hob under the span, portrait 402x874"></a> <a href="film-span-l.jpg"><img src="film-span-l.jpg" height="180" alt="Story film: Hob under the span, landscape 874x402"></a> <a href="film-span-d.jpg"><img src="film-span-d.jpg" height="180" alt="Story film: Hob under the span, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Hob beside the broken span at Pallet Docks: "I'm all right! Pass me that wedge."
+- **Where:** Pallet Docks, before Big Pallet.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: Storm Hour begins
+
+<a href="film-storm-p.jpg"><img src="film-storm-p.jpg" height="180" alt="Story film: Storm Hour begins, portrait 402x874"></a> <a href="film-storm-l.jpg"><img src="film-storm-l.jpg" height="180" alt="Story film: Storm Hour begins, landscape 874x402"></a> <a href="film-storm-d.jpg"><img src="film-storm-d.jpg" height="180" alt="Story film: Storm Hour begins, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rain at Plumb Heights, and Ines says to look at the robots' feet: legs and wet stone, seen from the ground.
+- **Where:** Plumb Heights, before the beacons.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: Brask's order
+
+<a href="film-order-p.jpg"><img src="film-order-p.jpg" height="180" alt="Story film: Brask's order, portrait 402x874"></a> <a href="film-order-l.jpg"><img src="film-order-l.jpg" height="180" alt="Story film: Brask's order, landscape 874x402"></a> <a href="film-order-d.jpg"><img src="film-order-d.jpg" height="180" alt="Story film: Brask's order, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Warden-Captain Brask at the Slagworks: "I signed the all-clear. I never sent relief."
+- **Where:** Slagworks, after the vault.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: Old Reliable and the roof
+
+<a href="film-reliable-p.jpg"><img src="film-reliable-p.jpg" height="180" alt="Story film: Old Reliable and the roof, portrait 402x874"></a> <a href="film-reliable-l.jpg"><img src="film-reliable-l.jpg" height="180" alt="Story film: Old Reliable and the roof, landscape 874x402"></a> <a href="film-reliable-d.jpg"><img src="film-reliable-d.jpg" height="180" alt="Story film: Old Reliable and the roof, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Old Reliable between the roof props at Rivet Row, still holding, as Brask says: "You can put it down now."
+- **Where:** Rivet Row, after the props.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: The roll call
+
+<a href="film-rollcall-p.jpg"><img src="film-rollcall-p.jpg" height="180" alt="Story film: The roll call, portrait 402x874"></a> <a href="film-rollcall-l.jpg"><img src="film-rollcall-l.jpg" height="180" alt="Story film: The roll call, landscape 874x402"></a> <a href="film-rollcall-d.jpg"><img src="film-rollcall-d.jpg" height="180" alt="Story film: The roll call, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The tally board marked BELOW, with one name tag left on it, and Brask beside it: "That one's mine."
+- **Where:** After the gauntlet, with the crew.
+- **Why:** Twelve short films carry the story, staged with the game's own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).
+
+## Story film: the Vault Warden
+
+<a href="film-warden-p.jpg"><img src="film-warden-p.jpg" height="180" alt="Story film: the Vault Warden, portrait 402x874"></a> <a href="film-warden-l.jpg"><img src="film-warden-l.jpg" height="180" alt="Story film: the Vault Warden, landscape 874x402"></a> <a href="film-warden-d.jpg"><img src="film-warden-d.jpg" height="180" alt="Story film: the Vault Warden, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The Vault Warden in its hall, shield on its arm: "One last examiner. Mind the shield." The low lens crops its head on the wide frames.
+- **Where:** The Warden's hall, before the exam.
+- **Why:** As above; a boss introduction plays in its own room.
+
+## Story film: the Crate Titan
+
+<a href="film-titan-p.jpg"><img src="film-titan-p.jpg" height="180" alt="Story film: the Crate Titan, portrait 402x874"></a> <a href="film-titan-l.jpg"><img src="film-titan-l.jpg" height="180" alt="Story film: the Crate Titan, landscape 874x402"></a> <a href="film-titan-d.jpg"><img src="film-titan-d.jpg" height="180" alt="Story film: the Crate Titan, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The Crate Titan between its two jacks under the roof beam, seen from the floor, with Rook's line: "Jacks first. Nobody moves alone."
+- **Where:** The arena, on the way in.
+- **Why:** As above.
+
+## Odell's first job, spoken and captioned
+
+<a href="odell-first-talk-p.jpg"><img src="odell-first-talk-p.jpg" height="180" alt="Odell's first job, spoken and captioned, portrait 402x874"></a> <a href="odell-first-talk-l.jpg"><img src="odell-first-talk-l.jpg" height="180" alt="Odell's first job, spoken and captioned, landscape 874x402"></a> <a href="odell-first-talk-d.jpg"><img src="odell-first-talk-d.jpg" height="180" alt="Odell's first job, spoken and captioned, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The first conversation, voiced: Odell close up, the line captioned, and the job card for First Day with its pay beside it.
+- **Where:** Yardmaster Odell, Brasswick (-36, 4), on a new save.
+- **Why:** The main road's lines are voiced, with the words on screen as they are said (src/systems/scene-voice.ts).
+
+## After crate 412
+
+<a href="courier-chase-p.jpg"><img src="courier-chase-p.jpg" height="180" alt="After crate 412, portrait 402x874"></a> <a href="courier-chase-l.jpg"><img src="courier-chase-l.jpg" height="180" alt="After crate 412, landscape 874x402"></a> <a href="courier-chase-d.jpg"><img src="courier-chase-d.jpg" height="180" alt="After crate 412, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook runs after crate 412, a few paces ahead under its own mark, toward the East Gate.
+- **Where:** Brasswick, First Day: follow the courier from the fountain to the east gate.
+- **Why:** The first objective is a chase, not a fight: the courier keeps a few paces ahead and waits if the player stops (src/systems/courier.ts).
+
+## The people of Brasswick
+
+<a href="townsfolk-p.jpg"><img src="townsfolk-p.jpg" height="180" alt="The people of Brasswick, portrait 402x874"></a> <a href="townsfolk-l.jpg"><img src="townsfolk-l.jpg" height="180" alt="The people of Brasswick, landscape 874x402"></a> <a href="townsfolk-d.jpg"><img src="townsfolk-d.jpg" height="180" alt="The people of Brasswick, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook by the fountain with townspeople and other adventurers: rebuilt faces, hands and work clothes, and the clock tower behind.
+- **Where:** The plaza by the fountain, (-18, -6).
+- **Why:** Every townsperson was rebuilt with a face, hands and work clothes of their own (docs/v4/BUILD.md).
+
+## A shopkeeper up close
+
+<a href="armourer-voss-p.jpg"><img src="armourer-voss-p.jpg" height="180" alt="A shopkeeper up close, portrait 402x874"></a> <a href="armourer-voss-l.jpg"><img src="armourer-voss-l.jpg" height="180" alt="A shopkeeper up close, landscape 874x402"></a> <a href="armourer-voss-d.jpg"><img src="armourer-voss-d.jpg" height="180" alt="A shopkeeper up close, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Armourer Voss behind the counter in an oilskin and braces, with what the shop does listed beside: weapons, kits and bolts, and buying salvage.
+- **Where:** Armourer Voss, Brasswick (-49, -8): Talk.
+- **Why:** A talk brings the camera to the speaker, so the rebuilt faces are seen at arm's length (src/systems/npcs.ts).
+
+## Rook on day one
+
+<a href="hero-day-one-p.jpg"><img src="hero-day-one-p.jpg" height="180" alt="Rook on day one, portrait 402x874"></a> <a href="hero-day-one-l.jpg"><img src="hero-day-one-l.jpg" height="180" alt="Rook on day one, landscape 874x402"></a> <a href="hero-day-one-d.jpg"><img src="hero-day-one-d.jpg" height="180" alt="Rook on day one, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook as the game begins: an orange scarf, a plain steel shoulder and a work jacket.
+- **Where:** Brasswick plaza, level 1, before any shop.
+- **Why:** What is bought shows on the hero: this still and the next are the same spot, before and after (src/systems/wardrobe.ts).
+
+## Rook after the shops
+
+<a href="hero-geared-p.jpg"><img src="hero-geared-p.jpg" height="180" alt="Rook after the shops, portrait 402x874"></a> <a href="hero-geared-l.jpg"><img src="hero-geared-l.jpg" height="180" alt="Rook after the shops, landscape 874x402"></a> <a href="hero-geared-d.jpg"><img src="hero-geared-d.jpg" height="180" alt="Rook after the shops, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook from the same spot at level 18: a winged brass cap, banded plate on both arms, a steel chest and new boots.
+- **Where:** The same spot at level 18: plate, boots and forge tiers from Pim, a keepsake from the pack.
+- **Why:** As above.
+
+## The Brasswick clock
+
+<a href="tower-clock-p.jpg"><img src="tower-clock-p.jpg" height="180" alt="The Brasswick clock, portrait 402x874"></a> <a href="tower-clock-l.jpg"><img src="tower-clock-l.jpg" height="180" alt="The Brasswick clock, landscape 874x402"></a> <a href="tower-clock-d.jpg"><img src="tower-clock-d.jpg" height="180" alt="The Brasswick clock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The Brasswick clock, bell and compass over the town arch, from the street below. The clock was stopped before the story starts.
+- **Where:** The clock tower at the west end of the plaza.
+- **Why:** It stopped before the story starts; five paid repairs put its strike back (src/world/clock-house.ts, src/data/economy.ts).
+
+## The clock's strike case
+
+<a href="clock-case-p.jpg"><img src="clock-case-p.jpg" height="180" alt="The clock's strike case, portrait 402x874"></a> <a href="clock-case-l.jpg"><img src="clock-case-l.jpg" height="180" alt="The clock's strike case, landscape 874x402"></a> <a href="clock-case-d.jpg"><img src="clock-case-d.jpg" height="180" alt="The clock's strike case, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The clock's gilt case at the foot of the tower, with its gear train showing, and the next part to pay for on the prompt: the hammer arm.
+- **Where:** The foot of the clock tower (-69, 5).
+- **Why:** Each part bought is fitted in the case in front of the player.
+
+## The bridge haul
+
+<a href="bridge-haul-p.jpg"><img src="bridge-haul-p.jpg" height="180" alt="The bridge haul, portrait 402x874"></a> <a href="bridge-haul-l.jpg"><img src="bridge-haul-l.jpg" height="180" alt="The bridge haul, landscape 874x402"></a> <a href="bridge-haul-d.jpg"><img src="bridge-haul-d.jpg" height="180" alt="The bridge haul, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The broken span at Pallet Docks half righted: Rook at the rope, Crew tools 1/2 over the load, wedges and tie points marked in yellow.
+- **Where:** Pallet Docks, the broken span at (71, 144), after Hob is clear.
+- **Why:** A rescue worked by hand: throw the line, drive the wedge, then walk the rope back and tie it off twice (src/systems/span-haul.ts).
+
+## SPOILER: the completion card
+
+<a href="ending-card-p.jpg"><img src="ending-card-p.jpg" height="180" alt="SPOILER: the completion card, portrait 402x874"></a> <a href="ending-card-l.jpg"><img src="ending-card-l.jpg" height="180" alt="SPOILER: the completion card, landscape 874x402"></a> <a href="ending-card-d.jpg"><img src="ending-card-d.jpg" height="180" alt="SPOILER: the completion card, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** SPOILER. The card after the last film: Zone complete, Last Shift, the closing line, and the run's numbers with entry 412 ready to stamp. The numbers here are a staged save's.
+- **Where:** After the last job of the main story.
+- **Why:** The story ends on a card with the player's own record (src/ui/panels/ending.ts). Shown here once, and labelled, because it gives the ending away.
+- **Staged by:** `pn:tally-finds` plus its own setup.
