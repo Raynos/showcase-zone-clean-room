@@ -196,11 +196,11 @@ const MEDIA_SECTIONS = {
     'Every part of the 500 x 500 m map: Brasswick, the six combat bands east of the Blast Wall, the six field outposts, the peaceful west with its courses, the rock face behind each band, the three dungeons (the Drowned Locks, the High Workings and the Training Vault) room by room, the gauntlet and the Crate Titan\'s arena, plus both pages of the map. Day unless the title says otherwise; a few at night or in a storm. Coordinates are game metres (x east, z south; the town is near (-30, 0), x > 0 is the combat half). Every frame is the phone tier (`?q=medium`), shot three times: portrait (402x874), landscape (874x402) and desktop (1440x900), each with that layout\'s HUD as a player sees it.'],
   golden: ['Golden frames', 'Twenty-five fixed shots that every art phase is measured against (tools/media/readme.room.mjs writes this page with their start and target frames).'],
   hud: ['The HUD',
-    'The HUD in its contexts and every panel. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.'],
+    'The HUD in its contexts, every panel, and the marks a Route press lays on the road. Each panel and context is shown in portrait, landscape and desktop. The quick wheel and left-handed controls are touch-only and have two takes. Panels show a staged save part way through the game. The design and its rules are in `docs/HUD.md` (built from the study in `docs/HUD-STUDY.md`); the staging is borrowed from the HUD matrix (`tools/hud-matrix/states.js`, `tools/hud-matrix/panels.js`), so these frames match what `tools/hud-matrix.sh` checks.'],
   combat: ['Combat',
-    'Weapons, skills, Overdrive, stagger and Broken, finishers, statuses, telegraphs, the robots and the bosses. The design contract with every number is `docs/COMBAT.md`. Each elite\'s signature mechanic and its tell, state by state, is in the [tell sheets](elites/README.md) under `elites/`. Frames are staged with the hero made invulnerable and the camera held, so they show the move, not a real fight\'s chaos; the clips show it moving. Each scene has portrait, landscape and desktop captures.'],
+    'Weapons, skills, the swap strike, Overdrive, stagger and Broken, finishers, statuses, telegraphs, the first guarded fight (roll, dodge, counter), the robots, the Vault Warden\'s three phases and the Crate Titan\'s jacks, crew bell and strongbox. The design contract with every number is `docs/COMBAT.md`. Each elite\'s signature mechanic and its tell, state by state, is in the [tell sheets](elites/README.md) under `elites/`. Frames are staged with the hero made invulnerable and the camera held, so they show the move, not a real fight\'s chaos; the clips show it moving. Each scene has portrait, landscape and desktop captures.'],
   features: ['Features',
-    'One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, and the loading screen. Where a feature is better seen moving, the clip is in `../clips/`. Each scene has portrait, landscape and desktop captures.'],
+    'One showcase per system: field quests, bounties and contracts, the Tally Book, After hours, simulated adventurers, chat, zone events, emotes, mounts, first person, fast travel, the day cycle and weather, the loading screen, a frame from each story film up to the Titan, the spoken first job, the chase, the people of the town and the hero before and after the shops, the tower clock and the bridge haul. The last still gives away the ending and says so in its title. Where a feature is better seen moving, the clip is in `../clips/`. Each scene has portrait, landscape and desktop captures.'],
   clips: ['Clips',
     'Short gameplay videos, each 10 s or less, H.264 MP4 at 30 fps with no sound. Each is frame-stepped: the game runs on a fixed 60 Hz clock and is frozen for a screenshot every two simulation frames, so motion is smooth whatever the machine was doing. The poster frame links to the video. Portrait clips are 540 wide; landscape ones 540 high. Note that HUD fades and other CSS animations run on the wall clock and may look slightly faster than the game.'],
 };
@@ -465,20 +465,20 @@ const MEDIA_SHOTS = [
   // ================================================================ hud
   { id: 'hud/exploring', use: 'hm:town-idle', views: ['p', 'l', 'd'], title: 'Exploring',
     where: 'Brasswick plaza, level 3, first quest tracked, a Talk prompt up.',
-    why: 'Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).', what: "In Brasswick, the player’s bars and tracked quest sit opposite the minimap. The brass waypoint remains visible over the plaza while the contextual controls leave room for the town." },
+    why: 'Out of a fight the HUD is nearly empty: health, the quest line, minimap, menu glyph, and the thumb cluster at rest (docs/HUD.md, Principles 5-7).', what: 'In Brasswick with nothing to fight: the bars, minimap, tracked job and thumb cluster sit at the edges and the town has the rest. The job is behind Rook, so the marker says so and Route lights up.' },
   { id: 'hud/fighting', use: 'hm:fight-target', views: ['p', 'l', 'd'], title: 'Fighting',
     where: 'Crate Fields (40, 6), level 6, a Crate Mite targeted, a skill just used.',
-    why: 'In a fight the quest line goes, the target frame with its stagger meter comes, and only the moves a thumb needs are drawn (docs/HUD.md, Layouts).', what: 'A Broken Crate Mite with damage numbers flying, the target frame and its stagger bar at the top, and the action cluster in the corner. Portrait, landscape and desktop share the layout, scaled to the safe area; on desktop the buttons become a key-hinted bar along the bottom.' },
+    why: 'In a fight the quest line goes, the target frame with its stagger meter comes, and only the moves a thumb needs are drawn (docs/HUD.md, Layouts).', what: 'A Broken Crate Mite with damage numbers flying, a Pallet Jack beside it, the target\'s bar at the top and the action cluster in the corner. On a desktop the buttons become a key-hinted bar along the bottom.' },
   { id: 'hud/boss-clock', use: 'hm:boss-clock', views: ['p', 'l', 'd'], title: 'A boss on a clock',
     where: 'Foreman Unit 7 staged in the Crate Fields, with its deadline running.',
     async setup(M, { G, g }) {
       const foreman = g.mobs.list.find((m) => m.kind === 'foreman');
       if (foreman) { G.camTrack(foreman, 0.12, 1.02, 0.10); await G.frames(12); }
     },
-    why: 'Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).', what: "Foreman Unit 7 advances while its Deadline bar counts down. The mechanic’s timer and the instruction to break it before the whistle sit under the boss health bar." },
+    why: 'Elites and bosses put their phase, state chip and the answer under the boss bar, so the mechanic reads with the sound off (docs/HUD.md, Elites and bosses on the frame).', what: 'Foreman Unit 7 comes on while its Deadline bar counts down: 10 seconds left. The timer and the instruction, break it before the whistle, sit under the boss\'s health.' },
   { id: 'hud/elite-shield', use: 'hm:elite-shield', title: 'A gate elite in its shell',
     where: 'Gatecrasher staged in the Crate Fields with its larvae out.',
-    why: 'The state chip and a one-line answer sit under the target frame; the elite\'s introduction runs in the notice lane (docs/HUD.md).', what: "Gatecrasher’s shield facets protect its timber shell while its larvae are alive. The Shelled state and larva count appear under the target bar with the instruction to sweep them." },
+    why: 'The state chip and a one-line answer sit under the target frame; the elite\'s introduction runs in the notice lane (docs/HUD.md).', what: 'Gatecrasher behind its shield facets with its larvae out. The card at the top names the state, three larvae, and the answer in full; Attack itself says Hold, because a held swing sweeps them.' },
   { id: 'hud/shooter-hip', use: 'hm:shooter-rifle', views: ['p', 'l', 'd'], title: 'Shooter stance, from the hip',
     where: 'Rifle in hand in the Crate Fields, robots ahead.',
     // a ranged weapon now goes first person, and the borrowed fight's mite ran into the lens: stage the
@@ -492,11 +492,11 @@ const MEDIA_SHOTS = [
       g.combat.target = pallet; g.player.invuln = 60;
       await G.secs(0.6); G.quiet();
     },
-    why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A Rivet Rifle from the hip at a Pallet Jack, in first person as every ranged weapon now is: a small crosshair and the round count (5/5), fire in the attack seat with aim (a white reticle) and the skills around it.' },
+    why: 'A ranged weapon swaps the cluster: fire takes attack\'s seat, aim the inner arc, reload beside fire (docs/HUD.md, Shooter stance; docs/COMBAT.md, Shooter stance).', what: 'A Rivet Rifle from the hip at a Pallet Jack that is lining up a charge: the round count sits by the crosshair, with fire in the attack seat, aim beside it and the rifle\'s skills round it.' },
   { id: 'hud/shooter-aimed', hour: 12.5, views: ['p', 'l', 'd'], title: 'Shooter stance, aimed down sights',
     where: 'Pallet Docks. Equip a Rivet Rifle, fire two rounds and aim down sights.',
     async setup(M, { G, g }) { await MS.scopeMachine(G, g, true); },
-    why: 'Aiming down sights always goes to first person, from either view (owner\'s ruling, docs/AAA-PLAN.md section 2).', what: "The Rivet Rifle scope frames the dock crawler’s eye and lifting forks. The target bar sits above the scope. The touch layouts keep the fire, aim and reload controls within reach." },
+    why: 'Aiming down sights always goes to first person, from either view (owner\'s ruling, docs/AAA-PLAN.md section 2).', what: 'The Rivet Rifle\'s scope on a Pallet Jack\'s eye, which is marked as the weak spot. The target\'s bar stays above the scope, and a second fire button waits under the left thumb on a phone.' },
   { id: 'hud/first-person', hour: 12.5, title: 'First person, sword drawn',
     where: 'Crate Fields (40, 24), a Pallet Jack ahead. Settings, Camera, View, or the V key.',
     why: 'The whole game plays in first person too: the hero\'s own body, hands and weapon in view (docs/FIRST-PERSON.md).',
@@ -506,55 +506,55 @@ const MEDIA_SHOTS = [
       g.view.apply('first', true); g.state.d.settings.view = 'first';
       G.camBehind(pallet.pos.x, pallet.pos.z, 0.1, 1); G.camFree(); await G.secs(0.8);
       await G.tap('attack', 3); await G.secs(0.22); G.quiet();
-    }, what: 'First person with a sword in the Crate Fields: the blade crosses the lower half of the frame toward a Pallet Jack, and the HUD does not change. The sword is the only part of the hero you see.' },
+    }, what: 'A sword blow in first person: the blade crosses the frame into a Pallet Jack at arm\'s length, with the hit\'s number over it. The HUD does not change with the view.' },
   { id: 'hud/mounted', use: 'golden:riding-course', title: 'Riding',
     where: 'On the loaner horse at the riding course (-125, 82), lap timer running.',
-    why: 'Riding is its own HUD context: no fight buttons, a dismount, the sprint (docs/HUD.md, Principle 6).', what: 'On the horse on the riding course: the action cluster collapses to stick, dismount and jump; the lap timer and the ring count sit under the bars.' },
+    why: 'Riding is its own HUD context: no fight buttons, a dismount, the sprint (docs/HUD.md, Principle 6).', what: 'On the horse the thumb cluster shrinks to dismount and jump. The lap timer and the count of hoops sit at the top.' },
   { id: 'hud/quick-wheel', use: 'hm:wheel-open', views: ['p', 'l'],
     single: 'The quick wheel is a touch control, opened from the weapon chip; a desktop has hotbar keys and the micro menu instead (docs/HUD.md).',
     title: 'The quick wheel',
     where: 'Long-press the weapon chip.',
-    why: 'Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).', what: 'The quick wheel opened from the cluster: the second weapon (Trainer Bow), Holster, Heal kit, Emote, Chat and First person as labelled round buttons on an arc. The actions that are not needed every second live here, not on the screen.' },
+    why: 'Rare actions live in one wheel: kit, mount, emote, chat, the view toggle (docs/HUD.md, Principle 5).', what: 'The quick wheel open under the right thumb: the second weapon (Trainer Bow), Holster, Emote, Chat and First person as labelled round buttons on an arc.' },
   { id: 'hud/menu-tray', use: 'hm:tray-open', views: ['p', 'l', 'd'], title: 'The menu tray',
     where: 'Tap the menu glyph (top right on a phone; the micro menu on a desktop).',
-    why: 'Five panels behind one glyph instead of five buttons on screen (docs/HUD.md, Panels).', what: 'The menu tray from the top right: Pack, Quests, Map, Character, Tally and Settings, with the time, the place, the scrip and the level and XP. On desktop the frame shows no tray: the same buttons sit at the right end of the bottom bar with their keys.' },
+    why: 'Five panels behind one glyph instead of five buttons on screen (docs/HUD.md, Panels).', what: 'The menu tray from the top right: Pack, Quests, Map, Character, Tally and Settings, with the hour, the place, the scrip, the level and the XP. A desktop needs no tray: the same buttons sit at the bottom right with their keys.' },
   { id: 'hud/peak-cluster', use: 'hm:hurt-overdrive', title: 'The cluster at its peak',
     where: 'Level 12 melee, hurt with kits left and Overdrive full.',
-    why: 'The action budget\'s worst case: seven buttons, Overdrive on its own seat with a gold pulse (docs/HUD.md, Principle 1).', what: 'A fight with every button lit: skills, dash, the Overdrive button glowing gold because the meter is full, a Crate Mite inside its red attack ring.' },
+    why: 'The action budget\'s worst case: seven buttons, Overdrive on its own seat with a gold pulse (docs/HUD.md, Principle 1).', what: 'Everything lit at once: three skills, Overdrive full, a kit pulsing because Rook is hurt, and a Crate Mite underfoot inside its red ring.' },
   { id: 'hud/level-1', use: 'hm:level1-locked', title: 'Level 1: what is locked is not drawn',
     where: 'A fresh level 1 hero in the Crate Fields.',
-    why: 'No padlocks: the third skill and Overdrive take no space until they open (docs/HUD.md, Principle 4).', what: 'A level 1 player at the Great Stack: no skill buttons, no Overdrive, no dash, because nothing locked is drawn. The cluster grows as the player levels.' },
+    why: 'No padlocks: the third skill and Overdrive take no space until they open (docs/HUD.md, Principle 4).', what: 'Level 1 on the haul road: sword, two skills, roll, jump and kits. The third skill and Overdrive are not drawn, locked or otherwise; they appear when they are earned.' },
   { id: 'hud/busy-fight', use: 'hm:busy-fight',
     // the Pallet Jack runs in between Rook and the lens: come round to the side of it
     async setup(M, { G, g }) {
-      const m = g.mobs.list.find((x) => x.kind === 'pallet'); if (m) { G.camTrack(m, 0.2, 1.25, 0.9); await G.frames(10); }
+      const m = g.mobs.list.find((x) => x.kind === 'pallet'); if (m) { G.camTrack(m, 0.2, G.v === 'p' ? 1.6 : 1.25, G.v === 'p' ? 0.45 : 0.9); await G.frames(G.v === 'p' ? 3 : 10); }
     }, title: 'A busy fight',
-    where: 'Toasts, a level, a zone name, a streak and a tip raised at once.',
-    why: 'The notice lane shows one thing at a time and the feed two, so a busy moment never stacks text over the fight (src/ui/notices.ts).', what: 'A Crate Mite and a Pallet Jack at once, the LEVEL 3 banner (\'Health and energy restored\') over the fight. The banner sits high so it does not cover the robots.' },
+    where: 'A level, a zone name, a streak and a tip raised at once.',
+    why: 'The notice lane shows one thing at a time and the feed two, so a busy moment never stacks text over the fight (src/ui/notices.ts).', what: 'A Crate Mite and a Pallet Jack at once, with a first-fight tip under the target\'s bar and the streak counter by the health. The tip explains the red shapes, and Roll lights to answer them.' },
   { id: 'hud/lefty', use: 'hm:lefty-fight', views: ['p', 'l'], title: 'Left-handed',
     single: 'Left-handed controls are a touch setting (Settings, Touch): a desktop has keys and a mouse, with no stick or thumb cluster to mirror.',
     where: 'Settings, Controls, Left-handed.',
-    why: 'Every slot mirrors; the stick and the cluster trade corners (docs/HUD.md, Left-handed).', what: 'The left-handed layout in landscape: the action cluster on the left, the stick on the right, the minimap moved to match; a Crate Mite in its red ring.' },
+    why: 'Every slot mirrors; the stick and the cluster trade corners (docs/HUD.md, Left-handed).', what: 'The left-handed layout: the action cluster under the left thumb, the stick at the right, and the minimap and menu swapped to match, in a fight with a Crate Mite and a Pallet Jack.' },
   { id: 'hud/bag', use: 'pn:bag-items', views: ['p', 'l', 'd'], title: 'Panel: the pack',
     where: 'Menu tray, Pack (I on a desktop).',
-    why: 'One frame for every screen: a bottom sheet on an upright phone, a window on its side and on a desktop (docs/HUD.md, Panels).', what: 'The pack on the items tab: 8 of 16 slots, the Repair Kit selected with its uses, sale price and Use and Sell buttons. Portrait is a bottom sheet, landscape a side panel, desktop a window.' },
+    why: 'One frame for every screen: a bottom sheet on an upright phone, a window on its side and on a desktop (docs/HUD.md, Panels).', what: 'The pack on its Items tab: 8 of 16 slots, the Repair Kit selected with what it does, what it sells for, and Use and Sell. A sheet on an upright phone, a window on the others.' },
   { id: 'hud/pack-preview', use: 'pn:bag-gear', title: 'Panel: Rook in the pack\'s preview',
     where: 'Pack, Wear.', why: 'Gear and keepsakes show on a live figure before they are put on (src/ui/panels/wardrobe.ts).',
     async setup(M, { G, g }) {
       for (const k of ['gatecrasher', 'big_pallet', 'plumb_prime']) g.state.setFlag('wear_' + k);
       g.panels.close(true); await G.secs(0.3);
       g.panels.open('bag', { tab: 'wear' }); await G.secs(1.2);
-    }, what: '' },
+    }, what: 'The Wear tab: a keepsake won from a gate elite, the Brood Shell\'s feelers, shown on Rook before it is put on. Three of the six are owned, and the figure turns with a drag.' },
   { id: 'hud/bag-gear', use: 'pn:bag-gear', title: 'Panel: weapons compared',
-    where: 'Pack, a weapon selected.', why: 'A weapon is compared against the one in hand before it is equipped.', what: 'The pack\'s gear tab: five weapons in a row, the Rebar Pike selected and compared with the Bandsaw Saber in hand (-10 power), with Equip slot 1 and Equip slot 2.' },
+    where: 'Pack, a weapon selected.', why: 'A weapon is compared against the one in hand before it is equipped, on a live figure of the hero.', what: 'The Gear tab: Rook stands in the weapon and plate they own, beside the five weapons. The Bandsaw Saber in hand shows its power, its trait and its skills, with buttons for the two slots.' },
   { id: 'hud/character', use: 'pn:char-overview', views: ['p', 'l', 'd'], title: 'Panel: character',
-    where: 'Menu tray, Character (P on a desktop).', why: 'The hero, stats and records.', what: 'The character overview: Rook, level 12, the weapons in hand and in slot 2, kits, and the attribute list with where each number comes from (health from level and plate, attack from the weapon and level).' },
+    where: 'Menu tray, Character (P on a desktop).', why: 'The hero, stats and records.', what: 'The character page: Rook at level 12 as they look in the game, weapon in hand and in slot 2, kits, and each attribute with where it comes from.' },
   { id: 'hud/loadout', use: 'pn:char-loadout', title: 'Panel: loadout',
-    where: 'Character, Loadout.', why: 'Two weapons and three skill slots each; skill names live here, not on the buttons (docs/HUD.md, Principle 3).', what: 'The loadout tab for the Bandsaw Saber: five skills with cost and cooldown, each put on button 1, 2 or 3; Bladestorm shown as the Overdrive.' },
+    where: 'Character, Loadout.', why: 'Two weapons and three skill slots each; skill names live here, not on the buttons (docs/HUD.md, Principle 3).', what: 'The loadout: the Bandsaw Saber with its trait and skills, each with cost and cooldown and put on button 1, 2 or 3. The desktop shows both weapons side by side.' },
   { id: 'hud/perks', use: 'pn:char-perks', title: 'Panel: perks',
-    where: 'Character, Perks.', why: 'Perk trees with points from levels, Field Training and the Tally Book (docs/AAA-PLAN.md, Perk points).', what: 'The perks tab: 11 points to spend, the Vanguard tree (Breakpoint, Shoulder Check, Riposte, Iron Stance, Second Wind, Last Stand) with Learn buttons and the point cost of the locked rows.' },
+    where: 'Character, Perks.', why: 'Perk trees with points from levels, Field Training and the Tally Book (docs/AAA-PLAN.md, Perk points).', what: 'The Perks tab with 11 points to spend: the Vanguard tree, with Learn on the open rows and what each locked row still needs.' },
   { id: 'hud/quests', use: 'pn:quests-active', title: 'Panel: quests',
-    where: 'Menu tray, Quests (L on a desktop).', why: 'Active quests, one tracked; the tracked one drives the waypoint.', what: 'The quest log: First Day on the Yard tracked, its step (Crate Mites broken 0/5), the reward (XP, scrip, two repair kits) and Tracking, Map and Abandon.' },
+    where: 'Menu tray, Quests (L on a desktop).', why: 'Active quests, one tracked; the tracked one drives the waypoint.', what: 'The quest log with the first job of the main story tracked, First Day, 1 of 13: follow crate 412 east, stop a guard mite. Below are the reward and Tracking, Map and Abandon.' },
   { id: 'hud/route', hour: 11, title: 'Route: the way, marked on the road',
     where: 'Press Route (N on a desktop) with a job tracked; here under the east gate, on the second job.', why: 'One press turns the camera to the next leg and stamps up to six brass marks along it for four seconds; nothing trails the player the rest of the time (src/systems/route-marks.ts).',
     async setup(M, { G, g }) {
@@ -564,96 +564,98 @@ const MEDIA_SHOTS = [
       // the press itself, then the lens a little higher and to the side, off the line of marks
       g.view.recenter(); await G.secs(1.0);
       G.cam(g.cameraRig.yaw + 0.34, 0.38, 1.3); await G.secs(0.5); G.quiet();
-    }, what: '' },
+    }, what: 'Rook under the east gate just after pressing Route: brass arrows mark the way out along the haul road, and the marker gives the job and the distance.' },
   { id: 'hud/map-travel', use: 'pn:map-travel', title: 'Panel: fast travel over the map',
-    where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The map with the signal posts listed for travel: Brasswick, Tallyline Post, Berth Nine and Cinder Gate lit with a Travel button, the posts not yet reached shown as Unknown.' },
+    where: 'Map, Travel; or a signal post terminal.', why: 'Signal posts unlock on approach; four lit, three unknown here (docs/AAA-PLAN.md, Fast travel).', what: 'The atlas with the signal posts listed: Brasswick, Tallyline Post, Berth Nine and Cinder Gate can be travelled to; the three not reached yet are unnamed and locked.' },
   { id: 'hud/tally-book', use: 'pn:tally-finds', title: 'Panel: the Tally Book',
-    where: 'Menu tray, Tally.', why: 'One log of 154 finds across twelve kinds (the plan named 155), with a clue for each missing entry (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book on its finds tab: 62 of 154 entered (40%), counts per kind (cogs, vistas, caches, secrets, posts, elites, rares, medals, trophies, arms, shifts, places) and the vista list for Brasswick and the west.' },
+    where: 'Menu tray, Tally.', why: 'One log of 154 finds across twelve kinds (the plan named 155), with a clue for each missing entry (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book on its finds tab: 62 of 154 entered, a count for each of the twelve kinds, and the vistas still to find, each with a clue.' },
   { id: 'hud/tally-sets', use: 'pn:tally-sets', title: 'Panel: Tally Book sets',
-    where: 'Tally, Sets.', why: '18 sets pay scrip, items, titles, perk points; never XP.', what: 'The Tally Book\'s sets: 3 of 18 paid, bars for \'Every cog in the yard\', \'Every elite and boss\', \'Every vista\', \'A medal on every course\', each with its title, perk point and scrip reward.' },
+    where: 'Tally, Sets.', why: '18 sets pay scrip, items, titles, perk points; never XP.', what: 'The sets: 3 of 18 paid, with a bar for each and what it pays, a title, a perk point, scrip or parts.' },
   { id: 'hud/settings', use: 'pn:settings', title: 'Panel: settings',
-    where: 'Menu tray, Settings.', why: 'Controls first; camera, aiming, display, sound, comfort and game follow.', what: 'Settings on its first tab (Touch on a phone: left-handed controls and vibration; Keys on a desktop), the ranged layout (Orbit, a phone\'s default, or Classic, a desktop\'s) and a How to Play list (move, look, attack, skills, Overdrive, roll and jump, target).' },
+    where: 'Menu tray, Settings.', why: 'Controls first; camera, aiming, display, sound, comfort and game follow.', what: 'Settings on the first tab. On a phone: left-handed controls, vibration, and how far the stick and buttons travel, with pads to try them on. On a desktop: the ranged layout and the full key list.' },
   { id: 'hud/settings-comfort', use: 'pn:settings-comfort', title: 'Panel: comfort settings',
-    where: 'Settings, Comfort.', why: 'Motion, shake, head bob and flashes, for first person especially (docs/FIRST-PERSON.md, Comfort settings).', what: 'The Comfort tab: reduce motion, screen shake, head bob and its amount, and flash strength. Each slider says what it changes.' },
+    where: 'Settings, Comfort.', why: 'Motion, shake, head bob and flashes, for first person especially (docs/FIRST-PERSON.md, Comfort settings).', what: 'The Comfort tab: reduce motion, screen shake, head bob and its amount, and the strength of flashes. Each line says what it changes.' },
   { id: 'hud/shop', use: 'pn:shop', title: 'Panel: the armourer',
-    where: 'Armourer Voss, Brasswick (-49, -8).', why: 'Weapons unlocked by level, priced in Scrip (ZONE-DESCRIPTION.md, Quests and economy).', what: 'The armourer\'s weapons tab: Shop Blade and Bandsaw Saber owned with slot buttons, Arc Cutter locked until level 15, Rebar Pike, and a Jackhammer Lance for 1,400 scrip.' },
+    where: 'Armourer Voss, Brasswick (-49, -8).', why: 'Weapons unlocked by level, priced in Scrip, and tried on before they are paid for (ZONE-DESCRIPTION.md, Quests and economy).', what: 'The Armoury: weapons by kind, each with its power, a Try on button, and slots for the ones owned. The Arc Cutter shows its price and the level it waits for.' },
   { id: 'hud/tinker', use: 'pn:tinker', title: 'Panel: the tinker',
-    where: 'Pim the Tinker, Brasswick (-47, 8).', why: 'Upgrades, including forge tiers that improve every weapon.', what: 'Pim\'s workshop: permanent upgrades (Forge Tier, Plate Lining, Energy Cell, Crit Lens, Servo Boots), each with its tier, its effect, the parts it needs and its price.' },
+    where: 'Pim the Tinker, Brasswick (-47, 8).', why: 'Upgrades, including forge tiers that improve every weapon.', what: 'Pim\'s Workshop: permanent upgrades, with the ones Rook can afford listed first. Each row gives the change before it is bought, for example 43.2 to 49.6 attack.' },
   { id: 'hud/clock-repair', use: 'pn:tinker', title: 'Panel: the tower clock\'s repairs',
     where: 'Pim the Tinker, Brasswick (-47, 8), or the case at the foot of the clock tower.', why: 'The late game\'s scrip has somewhere to go: five parts put the town\'s strike back together (src/data/economy.ts, CLOCK).',
     async setup(M, { G, g }) {
       g.state.setFlag('clock_repair', 2); g.state.d.scrip = 12000; g.state.touch?.();
       await G.secs(0.6); document.querySelector('.clock-work')?.scrollIntoView({ block: 'center' }); await G.secs(0.4);
-    }, what: '' },
+    }, what: 'The last row at Pim\'s: the Brasswick clock, two of five parts fitted, the next one the fly governor at 9,000 scrip.' },
   { id: 'hud/outpost-stall', use: 'pn:shop-outpost', title: 'Panel: an outpost stall',
-    where: 'Any field outpost\'s stall.', why: 'Kits and bolts in the field, under the stall\'s own name.', what: 'Tallyline Post\'s supply stall: repair kits and crossbow bolt types (shock, blast, piercing) with prices; the hint explains how to cycle bolts in a fight.' },
+    where: 'Any field outpost\'s stall.', why: 'Kits and bolts in the field, under the stall\'s own name.', what: 'Tallyline\'s supply stall: repair kits and shock, blast and piercing bolts, each with a count to buy and a price.' },
   { id: 'hud/contract-board', use: 'pn:board', title: 'Panel: the contract board',
-    where: 'Brasswick plaza (-11, -12).', why: 'Kill contracts for each kind, elite and the boss (ZONE-DESCRIPTION.md).', what: 'The contract board: three kill contracts (drop 8 robots with a ranged weapon, scrap 12 Welder Units, break 16 robots in the Slagworks) with XP and scrip, and the field record below.' },
+    where: 'Brasswick plaza (-11, -12).', why: 'Kill contracts for each kind, elite and the boss (ZONE-DESCRIPTION.md).', what: 'The Contract Board on its Bounties tab: jobs by camp and by manner, such as ranged kills or staggers, with a bar and the pay. The field record is below on a desktop.' },
   { id: 'hud/trophies', use: 'pn:trophies', title: 'Panel: the trophy wall',
-    where: 'Brasswick plaza (-11, 12).', why: 'A trophy and a joke title the first time each contract is paid.', what: 'The trophy wall: 0 of 19, one tile per robot kind and elite with its band and a count to break; elites not yet broken are greyed.' },
+    where: 'Brasswick plaza (-11, 12).', why: 'A trophy and a joke title the first time each contract is paid.', what: 'The Trophy Wall before the first trophy: a tile for each robot kind, elite and boss, with where it lives and how many to break.' },
   { id: 'hud/conversation', use: 'pn:dialogue', fastPump: false, views: ['p', 'l', 'd'], title: 'A conversation',
-    where: 'Yardmaster Odell, Brasswick (-36, 4).', why: 'Speaker, line and choices over the scene, the camera on the speaker (docs/HUD.md, Conversations).', what: 'Yardmaster Odell in close-up with his line (\'Good timing. I have a job with your name on it.\') and the reply list: the new job, the quest in progress, Leave. In landscape and on desktop the replies move to the right.' },
+    where: 'Yardmaster Odell, Brasswick (-36, 4).', why: 'Speaker, line and choices over the scene, the camera on the speaker (docs/HUD.md, Conversations).', what: 'Yardmaster Odell up close, with one line and the replies: a new job, the one in progress, Leave. The replies are at the right on a wide screen and below on an upright phone.' },
   { id: 'hud/conversation-offer', use: 'pn:dialogue-offer', fastPump: false,
     // straight to the last beat, where the job is taken or left
     async setup(M, { G, g }) { g.panels.view.act('terms', ''); await G.secs(0.6); }, title: 'A job offered',
-    where: 'A quest giver\'s last beat.', why: 'Terms and reward shown before accepting.', what: 'A job offered: Odell\'s line, then the card for The Grand Tour (level 1) with its steps (physics yard, climb yard, movers run, hoverboard park, grapple course, the Rock lookout) and reward, Accept and Not now.' },
+    where: 'A quest giver\'s last beat.', why: 'Terms and reward shown before accepting.', what: 'The end of an offer: the card for The Grand Tour with its six stops, its pay, and Accept or Not now.' },
   { id: 'hud/level-up', use: 'pn:level-up', title: 'Level up',
-    where: 'Any level gained.', why: 'A short moment, then out of the way.', what: 'LEVEL 5 over the field: \'Health and energy restored\'. Big and brief, then gone.' },
+    where: 'Any level gained.', why: 'A short moment, then out of the way.', what: 'Level 5: a line at the top, health and energy restored, while Rook raises a fist. Nothing stops.' },
   { id: 'hud/death', use: 'pn:death', title: 'Down',
-    where: 'Health to zero.', why: 'The fall and the way back: respawn at the nearest unlocked post.', what: 'Down: the world drains to grey, \'Systems down, returning to safety, nothing is lost\'. A soft failure for a single-player zone.' },
+    where: 'Health to zero.', why: 'The fall and the way back: respawn at the nearest unlocked post.', what: 'Down: the colour drains, and the line says what is kept, gear and scrip, and that Rook returns at full health.' },
   { id: 'hud/title', use: 'pn:title', views: ['p', 'l', 'd'], title: 'The title screen',
-    where: 'Load the game without ?dev.', why: 'The title sits over the live town scene (golden frame 1).', what: "Cratefall: Highland Foundry opens over the live town. Enter Brasswick starts a new game at the east gate with Yardmaster Odell. Settings and the view toggle sit below it." },
+    where: 'Load the game without ?dev.', why: 'The title sits over the live town scene (golden frame 1).', what: 'The title, Cratefall: Last Shift, over the live town at first light. One button starts the game and says what for: report to Odell, find the missing freight.' },
   { id: 'hud/overtime-choice', use: 'pn:choice-overtime', title: 'The Overtime choice',
-    where: 'The vault or arena door after the first Titan kill.', why: 'After hours: this run\'s rule and the medal row (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault\'s door choice: Start Overtime under this run\'s rule (Double Time: signature moves come twice as often), with its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.' },
+    where: 'The vault or arena door once the main story is finished.', why: 'After hours: this run\'s rule and the medal row (docs/AAA-PLAN.md, After hours).', what: 'The choice at the Training Vault\'s door: Start Overtime under this run\'s rule, with its three medal times and the best so far, or a normal run, or not now.' },
 
   // ================================================================ combat
   { id: 'combat/sword-string', hour: 12.5, title: 'Sword: the third light of the string',
     where: 'Crate Fields (40, 24), a Pallet Jack; level 3, Shop Blade.',
     why: 'Three-hit string, the third the heaviest (1.8x); hit-stop and sparks sell the weight (docs/COMBAT.md, As built).',
-    async setup(M, { G, g }) { MS.arm(G, g, 3, 'shop_blade'); await MS.duel(G, g, 'pallet'); await G.comboFreeze(3); }, what: 'Rook finishes the Shop Blade combination against a Pallet Jack. A short arc follows the blade edge. The hit sheds filings from the painted shell.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 3, 'shop_blade'); await MS.duel(G, g, 'pallet'); await G.comboFreeze(3); }, what: 'Rook brings the Shop Blade down on a Pallet Jack in the third blow of the string. A white arc follows the blade, sparks fly from the shell, and the number is well above the first two hits\'.' },
   { id: 'combat/sword-heavy', hour: 12.5, title: 'Sword: a charged heavy',
     where: 'As above; hold attack.',
     why: 'Hold 0.28 s to charge, two levels; real anticipation, fast strike, long recovery (docs/COMBAT.md, Player moves).',
-    async setup(M, { G, g }) { MS.arm(G, g, 3, 'shop_blade'); await MS.duel(G, g, 'pallet'); g.input.press('attack'); await G.secs(1.25); g.input.release('attack'); await G.until(() => g.combat.swing && g.combat.swingHit, 120); }, what: 'Rook lands a charged blow on a Pallet Jack. The forks and tracks stay visible through the impact, with the damage number above the casing.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 3, 'shop_blade'); await MS.duel(G, g, 'pallet'); g.input.press('attack'); await G.secs(1.25); g.input.release('attack'); await G.until(() => g.combat.swing && g.combat.swingHit, 120); }, what: 'The charged blow lands with the word HEAVY over its number, a longer arc than the light string and a burst of sparks.' },
   { id: 'combat/spear-poke', hour: 12.5, title: 'Spear: long reach',
     where: 'As above, Rebar Pike, robot at 4.2 m.',
     why: 'Fast pokes, long reach, slow recovery, the best breaker (docs/COMBAT.md, Weapon identity).',
-    async setup(M, { G, g }) { MS.arm(G, g, 5, 'rebar_pike'); await MS.duel(G, g, 'pallet', { dist: 4.2 }); await G.comboFreeze(2); }, what: 'The Rebar Pike\'s thrust reaching a Pallet Jack at spear length, the hit flash and numbers on the robot.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 5, 'rebar_pike'); await MS.duel(G, g, 'pallet', { dist: 4.2 }); await G.comboFreeze(2); }, what: 'The Rebar Pike\'s thrust reaches a Pallet Jack at arm\'s length and a half, and the whole robot flashes with the hit.' },
   { id: 'combat/bow-draw', lens: FP_AIM, hour: 12.5, title: 'Bow: full draw',
     where: 'As above, Trainer Bow, robot at 10 m.',
     why: 'Charged shots and weak points; a full draw staggers a common robot (docs/COMBAT.md).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10, hold: true }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: "Rook holds the Trainer Bow at full draw in first person, as every ranged weapon now is, the reticle over the Crate Fields. Weak: the targeted Pallet Jack has closed in under the lens and is out of the frame." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); await MS.duel(G, g, 'pallet', { dist: 10, hold: true }); G.camFree(); g.input.press('attack'); await G.secs(1.3); }, what: 'The Trainer Bow at full draw in first person, arrow on the string and Attack lit. The Pallet Jack stands off down the field with its eye marked as the weak point.' },
   { id: 'combat/crossbow-burst', lens: FP_AIM, hour: 12.5, title: 'Crossbow: a burst',
     where: 'As above, Bolt Driver, robot at 7 m.',
     why: 'A press looses three bolts from a magazine of six; the first carries the chosen ammunition (docs/COMBAT.md).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'bolt_driver'); await MS.duel(G, g, 'pallet', { dist: 7, hold: true }); G.camFree(); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.18); }, what: "The Bolt Driver in first person against a Pallet Jack that has charged up to it: 17 of 18 bolts loaded, the reticle on its hull, a hit number above. Weak: at this range the robot fills the frame and the burst's trails do not read." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'bolt_driver'); await MS.duel(G, g, 'pallet', { dist: 7, hold: true }); G.camFree(); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.18); }, what: 'The Bolt Driver in first person, seven metres from a Pallet Jack: the burst has just gone and the count by the crosshair drops. Weak: the bolts themselves are too quick to see in a still.' },
   { id: 'combat/rifle-shot', lens: FP_AIM, hour: 12.5, title: 'Rifle: a piercing round',
     where: 'As above, Rivet Rifle, three robots in a line at 12 m.',
     why: 'Slow, piercing, charged: a round goes through up to three robots (docs/COMBAT.md).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rivet_rifle'); await MS.duel(G, g, 'pallet', { dist: 8, extra: 2, hold: true, zoom: 1.0, off: 0.3 }); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.12); }, what: "The Rivet Rifle in first person against a Pallet Jack that has charged to point-blank: a hit number on it and 4 of 5 rounds left. Weak: at this range the robot fills the frame." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rivet_rifle'); await MS.duel(G, g, 'pallet', { dist: 8, extra: 2, hold: true, zoom: 1.0, off: 0.3, pitch: G.v === 'd' ? 0.22 : 0.16 }); await G.secs(0.4); await G.tap('attack', 3); await G.secs(0.12); }, what: 'A charged Rivet Rifle round lands on a Pallet Jack across the field and breaks its poise, with the reload running on the fire button.' },
   { id: 'combat/skill-arc-wave', hour: 12.5, title: 'Sword skill: Arc Wave',
     where: 'As above, level 10.',
     why: 'Four skills per weapon, three slotted; skills cost energy and cool down (docs/COMBAT.md, Skills).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'shop_blade'); MS.skills(g, 'sword', ['arc_wave', 'whirlwind', 'rising_cut']); await MS.duel(G, g, 'pallet', { dist: 7, extra: 2 }); await G.tap('skill1', 3); await G.secs(0.35); }, what: 'Arc Wave: a gold crescent leaving the saber and a red attack ring under the hero, a Pallet Jack hit for 36.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'shop_blade'); MS.skills(g, 'sword', ['arc_wave', 'whirlwind', 'rising_cut']); await MS.duel(G, g, 'pallet', { dist: 7, extra: 2 }); await G.tap('skill1', 3); await G.secs(0.35); }, what: 'Arc Wave: a tall gold crescent leaves the saber and cuts through a Pallet Jack on its way across the grass.' },
   { id: 'combat/skill-whirlwind', hour: 12.5, title: 'Sword skill: Whirlwind',
     where: 'As above, robots close.', why: 'A spinning crowd skill for camps.',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'shop_blade'); MS.skills(g, 'sword', ['whirlwind', 'arc_wave', 'rising_cut']); await MS.duel(G, g, 'pallet', { dist: 3, extra: 2 }); await G.tap('skill1', 3); await G.secs(0.4); }, what: 'Whirlwind: the hero spinning with the saber in a gold ring, hits landing on a Pallet Jack and a mite at once.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'shop_blade'); MS.skills(g, 'sword', ['whirlwind', 'arc_wave', 'rising_cut']); await MS.duel(G, g, 'pallet', { dist: 3, extra: 2 }); await G.tap('skill1', 3); await G.secs(0.4); }, what: 'Whirlwind: Rook spins inside two gold rings, hitting a Crate Mite and a Pallet Jack at the same time.' },
   { id: 'combat/skill-javelin', hour: 12.5, title: 'Spear skill: Javelin',
     where: 'As above, Rebar Pike, robot at 9 m.', why: 'A thrown spear: the spear\'s answer to range.',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rebar_pike'); MS.skills(g, 'spear', ['javelin', 'sweep', 'impale']); await MS.duel(G, g, 'pallet', { dist: 9, hold: true }); await G.tap('skill1', 3); await G.secs(0.45); }, what: 'Javelin: the pike thrown at a Pallet Jack, its streak and the hit on the robot.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rebar_pike'); MS.skills(g, 'spear', ['javelin', 'sweep', 'impale']); await MS.duel(G, g, 'pallet', { dist: 9, hold: true }); await G.tap('skill1', 3); await G.secs(0.22); }, what: 'Javelin: the pike leaves Rook\'s hand in a ring of light and a white streak, with the Pallet Jack nine metres off.' },
   { id: 'combat/skill-arrow-rain', lens: FP_AIM, hour: 12.5, title: 'Bow skill: Arrow Rain',
     where: 'As above, Trainer Bow, a camp at 10 m.', why: 'An area skill for the bow.',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: "Arrow Rain in first person: white arrow streaks falling round a Pallet Jack inside the skill's ring, hit numbers on it, the drawn bow at the left." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['arrow_rain', 'piercer', 'shock_arrow']); await MS.duel(G, g, 'pallet', { dist: 10, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'Arrow Rain in first person: white shafts fall all round a Pallet Jack inside the skill\'s ring, with hits bursting on its shell and the bow at the left.' },
   { id: 'combat/skill-concussion', lens: FP_AIM, hour: 12.5, title: 'Rifle skill: Concussion Round',
     where: 'As above, Rivet Rifle.', why: 'A blast round that knocks a group back.',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 7.5, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: "The Concussion Round in first person into a Pallet Jack at close range: hit numbers on its hull and the Rivet Rifle across the lower frame. Weak: in landscape and on desktop the robot is mostly behind the rifle." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'rivet_rifle'); MS.skills(g, 'rifle', ['concussion', 'snap_shot', 'arc_mine']); await MS.duel(G, g, 'pallet', { dist: 7.5, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.5); }, what: 'The Concussion Round has gone off among a Pallet Jack and two mites: three numbers near 150, and the robots thrown back and tilted. The rifle fills the right of the frame.' },
   { id: 'combat/overdrive-bladestorm', hour: 12.5, title: 'Overdrive: Bladestorm (sword)',
     where: 'As above, level 12, meter full.',
     why: 'One shared meter from damage, perfect dodges and breaks; each weapon spends it on its own ultimate (docs/COMBAT.md, Overdrive).',
-    async setup(M, { G, g }) { MS.arm(G, g, 12, 'shop_blade'); await MS.duel(G, g, 'pallet', { dist: 3, extra: 2, zoom: 1.1 }); g.combat.od = 100; await G.secs(0.2); await G.tap('overdrive', 3); await G.secs(0.9); }, what: 'Bladestorm, the saber\'s Overdrive: the BLADESTORM label over the hero, a gold slash ring, a Crate Mite and a Pallet Jack hit (27, 28), the Brasswick gate behind.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 12, 'shop_blade'); await MS.duel(G, g, 'pallet', { dist: 3, extra: 2, zoom: 1.1 }); g.combat.od = 100; await G.secs(0.2); await G.tap('overdrive', 3); await G.secs(0.9); }, what: 'Bladestorm, the sword\'s Overdrive: its name over Rook, a gold ring of blades, and a crowd of mites and a Pallet Jack all being hit.' },
   { id: 'combat/overdrive-meteor', hour: 12.5, title: 'Overdrive: Meteor Drive (spear)',
     where: 'As above with the Rebar Pike.', why: 'The spear\'s ultimate: a leap and a crater.',
-    async setup(M, { G, g }) { MS.arm(G, g, 12, 'rebar_pike'); await MS.duel(G, g, 'pallet', { dist: 6, extra: 2, zoom: 1.2 }); g.combat.od = 100; await G.secs(0.2); await G.tap('overdrive', 3); await G.secs(1.4); }, what: 'Meteor Drive, the pike\'s Overdrive, in its landing: the hero among a Pallet Jack and two mites. Weak: in the still the crater and the leap barely read; the clip clips/meteor-drive shows it better.' },
+    async setup(M, { G, g }) { MS.arm(G, g, 12, 'rebar_pike'); await MS.duel(G, g, 'pallet', { dist: 6, extra: 2, zoom: 1.2 }); g.combat.od = 100; await G.secs(0.2); const was = g.mobs.list.map((x) => [x, x.hp]); await G.tap('overdrive', 3);
+      // hold on the landing: how long the leap takes varies with where the robot stands
+      if (!await G.until(() => was.some(([x, hp]) => x.hp < hp - 1), 180)) throw new Error('the drive missed'); await G.frames(4); }, what: 'Meteor Drive, the spear\'s Overdrive, at the landing: a column of light, fire and dust round the Pallet Jack, and numbers near 180 on every robot close by.' },
   { id: 'combat/broken', hour: 14, title: 'Stagger full: Broken',
     where: 'Shift Boss Slag\'s gate in the Slagworks (185, -68).',
     why: 'A full stagger meter breaks a robot for 3-5 s: it cannot act, its core shows, it takes 40% more (docs/COMBAT.md, Enemy states).',
@@ -665,7 +667,7 @@ const MEDIA_SHOTS = [
       G.camTrack(m, 0.08, 1, -0.3);
       await G.settleMobs(); g.combat.target = m;
       await G.secs(0.8); G.quiet(); m.forceBreak(); await G.secs(0.6);
-    }, what: 'A Broken shift boss: the BROKEN label and the PLATE CRACKED tag on the target frame, the robot knocked down on its side and the hero standing over it, with the cue to strike now.' },
+    }, what: 'Shift Boss Slag on its knees in front of the Rivet Row gate under the word BROKEN. The tag on its bar says Plate cracked, strike now.' },
   { id: 'combat/finisher', hour: 14, title: 'A finisher',
     where: 'Open yard in the Slagworks. Approach the broken elite below a quarter health and choose Finish.',
     why: 'A 1.45 s invulnerable kill; +25 Overdrive and full energy (docs/COMBAT.md, As tuned).',
@@ -681,15 +683,15 @@ const MEDIA_SHOTS = [
       await G.secs(0.5); G.quiet(); G.camFree();
       const f = g.interact.list.find((i) => i.id === 'finisher'); if (f && f.enabled()) f.onUse(); else G.note('no finisher offered');
       await G.secs(0.91);
-    }, what: "Rook drives the sword into the broken Shift Boss. The finisher camera closes in as the blow lights the armour and the furnace mouth behind it." },
+    }, what: 'The finisher on the broken Shift Boss: the camera drops low and close with the HUD away as Rook drives the blow up into the chest and parts fly off the armour.' },
   { id: 'combat/statuses-shock-rain', lens: FP_AIM, hour: 13, weather: 'rain', title: 'Status: Shock chaining in rain',
     where: 'Crate Fields in rain; a Shock Arrow into a camp.',
     why: 'Shock interrupts; in rain or storm it chains up to 7 m to three robots (docs/COMBAT.md, Statuses).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['shock_arrow', 'piercer', 'arrow_rain']); await MS.duel(G, g, 'pallet', { dist: 9, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.8); }, what: "A Shock Arrow in rain, in first person: the Pallet Jack lit pale blue by the shock, a mite to its left, rain over the field and the bow drawn at the left. Weak: the chain to the other robots does not read at phone size." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'trainer_bow'); MS.skills(g, 'bow', ['shock_arrow', 'piercer', 'arrow_rain']); await MS.duel(G, g, 'pallet', { dist: 9, extra: 2, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.8); }, what: 'A Shock Arrow in the rain: the Pallet Jack crackles pale blue, and the charge has jumped to the mite at the left. Clearest on the desktop take.' },
   { id: 'combat/status-jam', lens: FP_AIM, hour: 13, title: 'Status: Jam',
     where: 'Crate Fields, a Jam Bolt from the Bolt Driver.',
     why: 'Jam halves speed and stretches wind-ups (docs/COMBAT.md, Statuses).',
-    async setup(M, { G, g }) { MS.arm(G, g, 10, 'bolt_driver'); MS.skills(g, 'crossbow', ['jam_bolt', 'barrage', 'flip_volley']); await MS.duel(G, g, 'pallet', { dist: 7, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: "A Jam Bolt into a Pallet Jack at point-blank, in first person: yellow crackle lines and gear sparks round the robot, a hit number on it, the Bolt Driver across the frame." },
+    async setup(M, { G, g }) { MS.arm(G, g, 10, 'bolt_driver'); MS.skills(g, 'crossbow', ['jam_bolt', 'barrage', 'flip_volley']); await MS.duel(G, g, 'pallet', { dist: 7, hold: true }); G.camFree(); await G.tap('skill1', 3); await G.secs(0.9); }, what: 'A Jam Bolt: yellow sparks and gears spill round the Pallet Jack inside the bolt\'s ring, and it slows.' },
   { id: 'combat/telegraph', hour: 12.5, title: 'A telegraph: red means leave',
     where: 'Crate Fields, a Pallet Jack winding up its big attack.',
     why: 'Red floor shapes mean leave; each attack has its own wind-up pose; the shortest is 0.5 s (docs/COMBAT.md, Telegraphs).',
@@ -699,11 +701,11 @@ const MEDIA_SHOTS = [
       const a = m.attacks.slice().sort((x, y) => (y.windup ?? 0) - (x.windup ?? 0))[0];
       m.gcd = 0; m.cds.clear(); m.forceAttack(a);
       await G.until(() => m.state === 'windup' && m.pose.t >= 0.6, 300);
-    }, what: 'A Pallet Jack winding up its ram: a red line on the ground ahead of it, the hero to the side. Weak: the red shape is thin and the wind-up pose is small at this distance.' },
+    }, what: 'A Pallet Jack lines up its ram: a red lane with arrows runs from its forks along the road, straight through the spot where Rook stands.' },
   { id: 'combat/first-guard-roll', hour: 11, title: 'The first guard: Roll lights',
     where: 'The first camp past the east gate (26, 14), First Day; level 1.',
     why: 'The first robot teaches the dodge: while its bite or pounce can still be rolled, the Roll button lights and nothing else does (src/systems/combat.ts, guardRoll).',
-    async setup(M, { G, g }) { await MS.guard(G, g); }, what: '' },
+    async setup(M, { G, g }) { await MS.guard(G, g); }, what: 'The first robot of the game starts its bite: a red ring on the ground, and Roll lit bright while everything else stays quiet.' },
   { id: 'combat/first-guard-dodged', hour: 11, title: 'The first guard: the answer lights',
     where: 'As above, a moment later: roll while the button is lit.',
     why: 'A roll in time slows the world and turns Attack into Counter, with the time left drawn round it (docs/COMBAT.md, Player moves).',
@@ -711,15 +713,20 @@ const MEDIA_SHOTS = [
       await MS.guard(G, g); G.cam(g.cameraRig.yaw, 0.34, 1.35); await G.tap('dodge', 3);
       if (!await G.until(() => g.combat.counterFraction > 0, 90)) throw new Error('the roll opened no counter');
       await G.frames(8);
-    }, what: '' },
+    }, what: 'Rolled in time: DODGED, and Attack turns into Counter with the time left running round it. On a desktop the word and its bar sit over the keys.' },
   { id: 'combat/first-guard-counter', hour: 11, title: 'The first guard: the counter',
     where: 'As above: attack while Counter is lit.',
     why: 'A counter is always critical and breaks a common robot (docs/COMBAT.md, Player moves).',
     async setup(M, { G, g }) {
       await MS.guard(G, g); G.camFree(); g.cameraRig.zoom = 1.1; await G.tap('dodge', 3);
       if (!await G.until(() => g.combat.counterFraction > 0, 90)) throw new Error('the roll opened no counter');
-      await G.frames(8); await G.tap('attack', 3); await G.secs(0.24);
-    }, what: '' },
+      await G.frames(8);
+      // hold on the blow itself: it lands a few frames sooner or later with where the robots stand
+      const was = g.mobs.list.map((x) => [x, x.hp]), struck = () => was.some(([x, hp]) => x.hp < hp - 1);
+      await G.tap('attack', 3);
+      if (!await G.until(struck, 120)) throw new Error('the counter missed');
+      await G.frames(3);
+    }, what: 'The counter lands: COUNTER, BREAK, a burst of sparks and a mite knocked open in one blow.' },
   { id: 'combat/swap-strike', hour: 12.5, title: 'The swap strike',
     where: 'Crate Fields, a Pallet Jack; swap weapon just after a hit lands.',
     why: 'Swapping in a swing\'s recovery brings the other weapon in with a strike (docs/COMBAT.md, Player moves).',
@@ -728,27 +735,27 @@ const MEDIA_SHOTS = [
       await MS.duel(G, g, 'pallet', { dist: 3 });
       await G.tap('attack', 3); await G.until(() => g.combat.swing && g.combat.swingHit, 180);
       await G.tap('swap', 3); await G.until(() => g.combat.kind === 'spear' && g.combat.swing && g.combat.swingHit, 120); await G.frames(3);
-    }, what: '' },
+    }, what: 'A swap in the middle of a string: the sword goes away, the pike comes in with its own thrust, and the label says Swap strike.' },
   // the robots
   { id: 'combat/robot-mite', title: 'Crate Mite (band 1, L1-3)', where: 'Crate Fields.',
     why: 'Small, quick, many: the first robot (ZONE-DESCRIPTION.md, Enemies; Blender model in public/models, built by art/build.py).',
-    async setup(M, { G, g }) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: "The Mite stands in the Crate Fields on six jointed legs. Its sight glass sits beneath a strapped timber lid." },
+    async setup(M, { G, g }) { await MS.robot(G, g, 'mite', { dist: 2.8 }); }, what: 'A Crate Mite by the road through the Crate Fields: a strapped wooden crate on jointed legs, its lid ajar over a blue glass eye.' },
   { id: 'combat/robot-pallet', title: 'Pallet Jack (band 2, L4-6)', where: 'Pallet Docks.',
-    why: 'A forklift brawler with a ram.', async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: "The Pallet Jack freight crawler rests on its tracks in the loading yard. Low lifting forks run beneath the overlapping armour of the hood." },
+    why: 'A forklift brawler with a ram.', async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 5 }); }, what: 'A Pallet Jack in the loading yard: low forks, two tracks, and plates folded over a round brass body with a lamp for an eye.' },
   { id: 'combat/robot-drone', title: 'Plumb Drone (band 3, L7-9)', where: 'Plumb Heights.',
-    why: 'A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).', async setup(M, { G, g }) { await MS.robot(G, g, 'drone', { level: 8, dist: 3 }); }, what: "The Plumb Drone hovers against the red survey bluffs. A brass wheel projects above its curved housing, with the pointed plumb bob suspended below." },
+    why: 'A flyer: holds off and shoots; dives that end GROUNDED give melee a way in (docs/COMBAT.md).', async setup(M, { G, g }) { await MS.robot(G, g, 'drone', { level: 8, dist: 3 }); }, what: 'A Plumb Drone over the survey ground: four rotor arms, small blue lamps and a plumb bob hanging on its cord below.' },
   { id: 'combat/robot-welder', title: 'Welder Unit (band 4, L10-12)', where: 'Slagworks.',
-    why: 'A torch at close range; burns on slag ground.', async setup(M, { G, g }) { await MS.robot(G, g, 'welder', { level: 11, dist: 3.8 }); }, what: "The Welder Unit stands on articulated legs above the wet Slagworks road. A vented chest, torch arm and protective hood face the camera." },
+    why: 'A torch at close range; burns on slag ground.', async setup(M, { G, g }) { await MS.robot(G, g, 'welder', { level: 11, dist: 3.8 }); }, what: 'A Welder Unit on the Slagworks road: a chipped white mask and chest plates, heavy legs, and a torch burning in one hand.' },
   { id: 'combat/robot-riveter', title: 'Riveter (band 5, L13-15)', where: 'Rivet Row.',
-    why: 'An armoured gunner.', async setup(M, { G, g }) { await MS.robot(G, g, 'riveter', { level: 14, dist: 3.9 }); }, what: "The Riveter faces the camera on a rail siding. Its rivet gun, optical sight and two compact legs read against the gantries behind." },
+    why: 'An armoured gunner.', async setup(M, { G, g }) { await MS.robot(G, g, 'riveter', { level: 14, dist: 3.9 }); }, what: 'A Riveter on the Rivet Row siding: a gun barrel and a sight on a squat armoured body, over two thin legs.' },
   { id: 'combat/robot-sentry', title: 'Arc Sentry (band 6, L16-18)', where: 'Arc Field.',
-    why: 'Storm caster: arcs from range.', async setup(M, { G, g }) { await MS.robot(G, g, 'sentry', { level: 17, dist: 4.1 }); }, what: "The Arc Sentry balances on three legs beside the cable trench. Wound steel coils and ceramic insulators carry the exposed top electrode." },
+    why: 'Storm caster: arcs from range.', async setup(M, { G, g }) { await MS.robot(G, g, 'sentry', { level: 17, dist: 4.1 }); }, what: 'An Arc Sentry over the cable trench: three long legs, a blue eye and a stack of coils up to a brass electrode, the same shapes as the Arc Field behind it.' },
   { id: 'combat/robot-night', hour: 23.5, title: 'A night-shift variant', where: 'Any band after dark.',
     why: 'Night variants of each kind, a little tougher, with their own colours (ZONE-DESCRIPTION.md).',
-    async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 6, opts: { variant: 'night' } }); }, what: "The night-shift Pallet Jack waits in the dark loading yard. Its lamps cast coloured reflections across the wet ground." },
+    async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 6, opts: { variant: 'night' } }); }, what: 'The night-shift Pallet Jack in the dark yard: dark plates, bone-white forks and pink lamps that show it from a long way off.' },
   { id: 'combat/robot-rare', title: 'A rare: Pallet Royale', where: 'Rares turn up among the commons.',
     why: 'Named rares carry one trick each (docs/COMBAT.md, Elites and bosses).',
-    async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 6, dist: 3.8, opts: { variant: 'rare', name: 'Pallet Royale', scale: 1.35 } }); }, what: "The Pallet Royale wears pale painted armour over its tracked chassis. The elite’s optics and lamps pick it out from the ordinary dock machines." },
+    async setup(M, { G, g }) { await MS.robot(G, g, 'pallet', { level: 6, dist: 3.8, opts: { variant: 'rare', name: 'Pallet Royale', scale: 1.35 } }); }, what: 'Pallet Royale, a rare Pallet Jack: bone-white plates and forks in place of the ordinary dark ones, and a pale blue eye.' },
   { id: 'combat/titan-intro', title: 'The Crate Titan', dev: true, where: 'The arena, after the boss portal.',
     why: 'The loading hall is scaled for the 15 m walking foundry.',
     async setup(M, { G, g }) {
@@ -761,25 +768,25 @@ const MEDIA_SHOTS = [
       g.player.teleport(titan.pos.x,titan.pos.y,titan.pos.z+23,MPI);
       g.combat.target=titan; g.mobs.inCombat=6; titan.aggro=true;
       G.camTrack(titan, -0.05, 1.2, 0.12); await G.secs(1.5); G.quiet();
-    }, what: "Rook stands at the feet of the Crate Titan. The boiler’s barred firebox faces the player between the steel gauntlets and exhaust stacks." },
+    }, what: 'The Crate Titan stands at the end of the iron runway between its two jacks, with Rook small in front of it. The bar gives the first job: release the fist.' },
 
   { id: 'combat/warden-phase-1', hour: 12, title: 'The Vault Warden, phase 1: theory',
     where: 'The Warden\'s hall, underground at (200, -54, -65).',
     why: 'Three phases, each an exam paper; the shield is on in the first (src/world/vault.ts; docs/COMBAT.md, Elites and bosses).',
-    async setup(M, { G, g }) { await MS.warden(G, g, 1); }, what: '' },
+    async setup(M, { G, g }) { await MS.warden(G, g, 1); }, what: 'Phase 1: the Vault Warden, shield up, lines up a charge at Rook down a red lane in the examination ring.' },
   { id: 'combat/warden-phase-2', hour: 12, title: 'The Vault Warden, phase 2: practical',
     where: 'As above, at two thirds of its health.', why: 'It calls its drones.',
-    async setup(M, { G, g }) { await MS.warden(G, g, 2); }, what: '' },
+    async setup(M, { G, g }) { await MS.warden(G, g, 2); }, what: 'Phase 2 begins: the Warden bows and staggers as its bar passes the first mark.' },
   { id: 'combat/warden-phase-3', hour: 12, title: 'The Vault Warden, phase 3: final',
     where: 'As above, at one third.', why: 'The shield plates blow off, the core runs hot and the pillar lamps ask the question that breaks it.',
-    async setup(M, { G, g }) { await MS.warden(G, g, 3); }, what: '' },
+    async setup(M, { G, g }) { await MS.warden(G, g, 3); }, what: 'Phase 3: the Warden stands with its plates open and its core lit, and marks a wide red circle round itself.' },
   { id: 'combat/titan-left-jack', title: 'The Crate Titan: the left jack locked',
     where: 'The arena, phase 1: strike the planted fist.',
     why: 'Damage alone cannot end the fight: each phase needs a piece of the hall\'s load moved off the Titan and onto a jack (src/systems/relief.ts).',
     async setup(M, { G, g }) {
       const t = await MS.titan(G, g, -117); g.combat.target = t;
       g.arena.plantT = 2; g.arena.transfer('fist'); G.camTrack(t, 0.08, 1.35, 0.35); await G.secs(0.22); G.quiet();
-    }, what: '' },
+    }, what: 'The left jack has locked and taken its share of the load; the bar turns to the next job, hit the Titan\'s legs.' },
   { id: 'combat/titan-crew-bell', title: 'The Crate Titan: the crew recalled',
     where: 'The arena, phase 3: the bell by the entrance (92, -87).',
     why: 'The third phase stops for the people still in the hall: ring the bell, wait for the crossing, then open the vent.',
@@ -789,7 +796,7 @@ const MEDIA_SHOTS = [
       a.relief.release(2, 'pylon'); hit(0.42); await G.until(() => t.phase === 3 && a.transT <= 0, 900);
       g.player.teleport(91, -180, -90, 0); g.player.invuln = 600; G.camBehind(80, -120, 0.15, 1.15); await G.secs(0.6);
       a.transfer('bell'); await G.secs(2.2); G.quiet();
-    }, what: '' },
+    }, what: 'Red light fills the hall as the bell calls the crew out. The bar counts their crossing and tells Rook to get to the vent.' },
   { id: 'combat/titan-strongbox', title: 'The Crate Titan\'s strongbox',
     where: 'The arena, after the fight.', why: 'The payout is a box on the hall floor, opened by hand.',
     async setup(M, { G, g }) {
@@ -803,14 +810,14 @@ const MEDIA_SHOTS = [
       const c = a.chest.position, y = a.chest.rotation.y;
       g.player.teleport(c.x + Math.sin(y) * 3, -180, c.z + Math.cos(y) * 3, y + MPI);
       G.camBehind(c.x, c.z, 0.16, 1.0, 0.4); await G.secs(1); G.quiet();
-    }, what: '' },
+    }, what: 'After the fight: the Titan\'s strongbox on the hall floor between the two jacks, both now lit green.' },
 
   // ================================================================ features
   { id: 'features/opening-shot', use: 'golden:first-frame', dev: false, title: 'The first frame after Start',
-    where: 'Title, Start, on a fresh save.', why: 'The brief asks for a wow from the very first frame (README.md; golden frame 2).', what: "Rook arrives in Brasswick beside the orrery fountain. The clock tower frames the broad street to the east gate, and a brass waypoint marks the next objective." },
+    where: 'Title, Start, on a fresh save.', why: 'The brief asks for a wow from the very first frame (README.md; golden frame 2).', what: 'The first view of play: Rook from behind on the plaza stones, the clock tower and its bunting straight ahead, Yardmaster Odell six metres off under the first job mark.' },
   { id: 'features/loading', loading: { selector: '.ld', at: 9000 }, title: 'Install and loading',
     where: 'The first visit, before the zone is built (throttled network here so the stages show).',
-    why: 'Tens of megabytes are acceptable if staged, with an informative, interactive loading screen and PWA caching (AAA-PLAN section 2; src/ui/loading.ts, tools/release/sw.js).', what: "The Highland Foundry loading screen includes a playable crate stack, a rotating tip and progress for the engine, character models, painted surfaces and world construction." },
+    why: 'The big download is staged, with something to do and read meanwhile (src/ui/loading.ts, tools/release/sw.js).', what: 'The loading screen: a crate on a hook over a pad to play with while you wait, a tip or a piece of zone lore, and four bars for the engine, the cast, the painted surfaces and the zone.' },
   { id: 'features/field-scope', hour: 11, title: 'Field quest: scope the nests (first person)',
     where: 'Count the Holes, band 1, from Tally Brock at Tallyline Post (64, -14): the lookout at (55, -9), a nest at (48, -34).',
     why: 'Fifteen field quests, none a kill count; this one is played through the scope in first person (docs/AAA-PLAN.md, Field outposts and quests; src/data/quests-field.ts).',
@@ -822,7 +829,7 @@ const MEDIA_SHOTS = [
       const target = g.player.pos.clone().set(48, g.terrain.h(48, -34) + 0.7, -34).sub(g.camera.position);
       G.cam(Math.atan2(target.x, target.z) - MPI, -Math.atan2(target.y, Math.hypot(target.x, target.z)));
       await G.secs(0.5); G.quiet();
-    }, what: "Rook sights a mite nest in first person. The Mite Nest timer records a partial survey while the player holds the nest in view." },
+    }, what: 'Bow drawn in first person at a mite nest across the grass. The ring closes as the nest is held in the sights, 87% here, and the job counts nests out of three.' },
   { id: 'features/field-sabotage', hour: 21.5, title: 'Field quest: sabotage a burrow at night',
     where: 'Lid on It, band 1: seal three burrows, the first at (92, -30).',
     why: 'A channel that a hit breaks; a charge set next to an awake mite brings the family up (src/systems/objectives/steps.ts).',
@@ -831,7 +838,7 @@ const MEDIA_SHOTS = [
       g.state.d.quests.b1_holes = { state: 'done', prog: [3] }; g.quests.accept('b1_lid'); await G.secs(0.5);
       G.place(90.7, -29, Math.atan2(1.3, -1)); G.camBehind(92, -30, 0.21, 0.93, 0.32);
       await G.frames(12); G.use('fq_b1_lid_dev0'); await G.secs(1.1); G.quiet();
-    }, what: "Rook sets a charge by the water after dark. The charge timer runs above the field while the Lid on It tracker counts sealed burrows." },
+    }, what: 'Rook sets a charge on a burrow lid after dark: the charge timer runs at the top and the blue light of the open burrow shows at Rook\'s feet.' },
   { id: 'features/field-escort', hour: 10, title: 'Field quest: escort',
     where: 'Dead Freight, band 2: walk Egan from (70, 104) south to the crane.',
     why: 'An escort with two ambushes; if Egan goes down the step resets, the quest stays in hand (docs/AAA-PLAN.md).',
@@ -840,7 +847,7 @@ const MEDIA_SHOTS = [
       g.quests.accept('b2_freight'); await G.secs(0.5);
       G.place(71.2, 103, Math.atan2(-1.2, 1)); G.camBehind(68, 106, 0.09, 0.86, 0.12);
       G.use('fq_b2_freight_go'); await G.secs(0.85); G.quiet();
-    }, what: "Hob sets off through the loading yard with Rook behind him. His health and Moving status appear above the suspended freight." },
+    }, what: 'Egan, in a yellow hard hat, walks ahead of Rook through the loading yard toward the crane and its hanging container. Egan\'s health and Moving sit at the top of the screen.' },
   { id: 'features/field-puzzle', hour: 15, title: 'Field quest: the lamp-order puzzle',
     where: 'True North, band 3: watch the theodolite lamp at (178, 141), then reset the stakes in its order.',
     why: 'A puzzle step in the open world; the wrong stake resets it (src/systems/objectives/steps.ts).',
@@ -849,7 +856,7 @@ const MEDIA_SHOTS = [
       g.quests.accept('b3_north'); await G.secs(0.5);
       G.place(179.5, 145.6, Math.atan2(-1.5,-4.6)); G.camBehind(178,141,0.10,0.91,0.13);
       await G.secs(2); G.quiet();
-    }, what: "Rook watches the theodolite at Benchmark Camp. The lamp sequence and True North objective appear on the HUD, with survey gear and the striped supply stall against the red bluffs." },
+    }, what: 'True North at Benchmark Camp: the theodolite\'s lamp order is read out along the top (gold, red, blue) and the first stake is marked 24 m off, with Ilse Marrow by the camp stall.' },
   { id: 'features/field-timed', hour: 13, title: 'Field quest: a timed foot run',
     where: 'Hot Delivery, band 4: run an ingot from (202, -9) through four gates in 14 s.',
     why: 'A timer step with gates in the world (src/systems/objectives/steps.ts).',
@@ -858,28 +865,39 @@ const MEDIA_SHOTS = [
       g.quests.accept('b4_hot'); await G.secs(0.5);
       G.place(201.1, -8.6, Math.atan2(-13.1, 6.6)); G.camBehind(188, -2, 0.1, 1.08);
       G.use('fq_b4_hot_run'); await G.secs(1.25); G.quiet();
-    }, what: "The ingot timer counts down as the hot freight leaves Cinder Gate. The first pair of striped gateposts marks the route across the cobbles." },
-  { id: 'features/bounty', use: 'hm:first-minute', title: 'Bounties and a crate drop',
-    where: 'Out in the bands: a bounty line in the tracker column.',
-    why: 'Bounties are priced in kills (at most 3.5 kills\' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).', what: 'A first minute in town: a Cratefall timer (2:08, 64 m, guarded) in the tracker, chat from other adventurers, the hint for jobs, Yardmaster Odell ahead.' },
+    }, what: 'A hot ingot out of Cinder Gate: 12.7 s left, the first gate 15 m down the cobbles, and orange light off the ladle all over Rook.' },
+  { id: 'features/bounty', hour: 11, title: 'A bounty in the field',
+    where: 'The Crate Fields, on the grass south of the road (40, 24), looking back at the town.',
+    why: 'Bounties are priced in kills (at most 3.5 kills\' worth) so they stay a side order to the grind (docs/AAA-PLAN.md, QA round four).',
+    async setup(M, { G, g }) {
+      MS.arm(G, g, 3, 'shop_blade'); await G.secs(0.5);
+      // the plain hunt for this band, part done: which three are on the board changes from run to run
+      const b = g.grind.s.bounties[0]; if (!b) throw new Error('no bounty posted');
+      Object.assign(b, { kind: 'hunt', route: 'district', target: 'mite', n: 12, prog: 4, text: 'Scrap 12 Crate Mites · Crate Fields' });
+      const m = await MS.duel(G, g, 'mite', { dist: 3, hpMul: 1, yaw: -1.87, off: 0.3 });
+      m.takeHit({ dmg: m.maxHp * 2, crit: false, dirX: 0, dirZ: 1, knock: 0, heavy: true, source: 'melee', color: 0xffffff });
+      // the line gives way to the target bar in a fight: wait until it is over, with the job's mark in the frame
+      G.camBehind(6, 0, 0.12, 1); await G.secs(6); G.quiet();
+      if (b.prog !== 5) throw new Error('the kill did not count: ' + b.prog);
+    }, what: 'A hunt from the board part done: BOUNTY 5/12, scrap Crate Mites, in the tracker just after a kill, with the main job\'s mark over the East Gate.' },
   { id: 'features/contracts', use: 'pn:board', title: 'The kill-contract board',
-    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: "The board lists three Slagworks contracts for ranged kills, Welder Units and band kills. Each has its own progress counter and payout." },
+    where: 'Brasswick plaza (-11, -12).', why: 'Contracts pay for each enemy kind, elite and the boss, with a trophy and a joke title the first time (ZONE-DESCRIPTION.md).', what: 'The Contract Board on Bounties: three Slagworks jobs, each with its count, its pay and how far off the nearest camp is; tabs for hunts and wanted robots, and the trophy wall below.' },
   { id: 'features/tally-book', use: 'pn:tally-finds', title: 'The Tally Book',
-    where: 'Menu tray, Tally.', why: '154 entries in twelve kinds (the plan named 155), read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book: 62 of 154 finds, a tile for each kind with its count, and the vista checklist for Brasswick and the west.' },
+    where: 'Menu tray, Tally.', why: '154 entries in twelve kinds (the plan named 155), read from what the save already keeps (src/systems/tally.ts).', what: 'The Tally Book on Finds: 62 of 154 entered, a tile for each kind with its count, and the vista list by district.' },
   { id: 'features/cog-exchange', use: 'pn:tally-trade', title: 'Old Bram\'s cog exchange',
-    where: 'Old Bram, Brasswick (-28, 10).', why: 'Brass cogs found across the zone buy kits, scrip, tunings and a title (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book\'s trade tab: 9 brass cogs to spend, and what Old Bram has in his drawers (repair kits, scrip, blast bolts, a logic core, a weapon tuning) with prices in cogs.' },
+    where: 'Old Bram, Brasswick (-28, 10).', why: 'Brass cogs found across the zone buy kits, scrip, tunings and a title (docs/AAA-PLAN.md, Collections).', what: 'The Tally Book\'s Trade tab at Old Bram\'s bench: 9 brass cogs in hand, and repair kits, scrip, blast bolts and a logic core priced in cogs. The desktop shows the tunings and the title as well.' },
   { id: 'features/after-hours-backhaul', use: 'pn:tally-after', title: 'After hours: the records',
     // the borrowed panel state predates the completion card, which now opens the shifts
     async setup(M, { G, g }) { g.state.setFlag('zone_card'); g.panels.close?.(); await G.secs(0.6); g.panels.open('tally', { tab: 'after' }); await G.secs(1.2); },
     where: 'Tally Book, Shifts; opens once the main story is finished.',
-    why: 'Overtime and the Long Shift, each with rewards paid once per save (src/systems/overtime/).', what: 'The Tally Book\'s shifts tab: the after-hours records: Training Vault best 7:12 with the next run\'s Overtime rule and its first clear paid, the Titan\'s Arena times, the Long Shift\'s best and its 20-wave reward.' },
+    why: 'Overtime and the Long Shift, each with rewards paid once per save (src/systems/overtime/).', what: 'The Tally Book on Shifts, with a staged save: the Training Vault\'s best time and medals, the rule of the next Overtime run, the Titan\'s times and, on the desktop, the Long Shift and the course medals.' },
   { id: 'features/after-hours-overtime', use: 'pn:choice-overtime', title: 'After hours: Overtime',
-    where: 'The vault door or the arena door after the first Titan kill.',
-    why: 'The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).', what: 'The Training Vault door: Start Overtime under this run\'s rule (Double Time: signature moves come twice as often), its gold, silver and bronze times and the best so far, or a Normal Run, or Not now.' },
+    where: 'The vault door or the arena door once the main story is finished.',
+    why: 'The vault or the Titan at level 20, one of five rules that turn over with each run, medals against par (docs/AAA-PLAN.md, After hours).', what: 'At the vault door: start Overtime under this run\'s rule (Double Time, signature moves twice as often) against three medal times, take a normal run, or leave it.' },
   { id: 'features/after-hours-long-shift', use: 'pn:choice-longshift', title: 'After hours: the Long Shift',
-    where: 'The gauntlet start post (88, -203).', why: 'Endless waves at level 20 in court A, medals by waves.', what: 'The Gauntlet\'s choice: Start the Long Shift (\'wave after wave of level 20 robots until you drop or walk out\', with 15, 10 and 3 wave medals) or the normal Gauntlet.' },
+    where: 'The gauntlet start post (88, -203).', why: 'Endless waves at level 20 in court A, medals by waves.', what: 'At the Gauntlet: start the Long Shift, wave after wave in the first court, with medals at 3, 10 and 15 waves, or run the Gauntlet as it always is.' },
   { id: 'features/long-shift-wave', hour: 13, title: 'The Long Shift running',
-    where: 'Court I, after the first Titan kill. Choose the Long Shift at the gauntlet console.',
+    where: 'Court I, once the main story is finished. Choose the Long Shift at the gauntlet console.',
     why: 'The endless shift runs in the first court. Its timer counts live enemies in the current wave.',
     async setup(M, { G, g }) {
       G.noCamps(); G.clearMobs(); G.level(20); g.state.setFlag('titan_dead');
@@ -887,9 +905,9 @@ const MEDIA_SHOTS = [
       g.player.invuln=90; g.overtime.shift.start();
       await G.until(() => g.overtime.shift.wave === 1 && g.mobs.list.length >= 3, 420);
       await G.secs(1.5); G.quiet();
-    }, what: "Rook stands in Court I as the Long Shift begins: wave 1 with 4 left on the counter, a level 20 Pallet Jack targeted, and red markers at the screen's edges pointing to robots out of view." },
+    }, what: 'Court I as wave 1 begins: two robots wait by the far wall, red arrows at the edges point to the others, and a red line shows a shot being lined up. The wave text sits over the court\'s painted name.' },
   { id: 'features/adventurers', hour: 11, title: 'Simulated adventurers',
-    where: 'Follow a named adventurer in the Crate Fields outside Brasswick.',
+    where: 'The Crate Fields outside Brasswick, beside the nearest named adventurer.',
     why: 'Other adventurers fight, travel and chat in the open world as ambient life; they never join the player\'s party or touch their fights or loot (AAA-PLAN section 2; src/systems/adventurers.ts).',
     async setup(M, { G, g }) {
       G.noCamps(); G.clearMobs(); G.level(3); G.place(30,-2,0); await G.secs(2);
@@ -902,20 +920,20 @@ const MEDIA_SHOTS = [
       const eye=g.camera.position;
       G.cam(Math.atan2(eye.x-nearest.x,eye.z-nearest.z),Math.atan2(eye.y-nearest.y-1.10,Math.hypot(eye.x-nearest.x,eye.z-nearest.z)));
       G.note('adventurer '+nearest.def.name); await G.frames(8); G.quiet();
-    }, what: "Hollis Brae, a level 4 adventurer titled Mostly Unbitten, on the field road outside Brasswick in a broad hat and green quilted coat, seen in first person with a Crate Mite at the lower left. Who is nearest depends on where the adventurers have walked; on this seed it is Hollis." },
+    }, what: 'Dace Morrow, one of the zone\'s other adventurers, in the Crate Fields with a pike and a yellow cap, over a mite tagged as Dace\'s fight. Seen in first person; who is nearest depends on where they have walked.' },
   { id: 'features/zone-chat', hour: 11, title: 'Zone chat',
-    where: 'The chat glyph, bottom corner.',
+    where: 'The chat glyph, bottom left.',
     why: 'The player cannot type: quick replies and emotes, and the zone\'s adventurers answer (src/ui/chat.ts, src/systems/chat/).',
-    async setup(M, { G, g }) { G.place(-24, 4, MPI / 2); G.cam(-MPI / 2, 0.12, 1); await G.secs(20); g.hud.chatApi?.open(); await G.secs(1); }, what: 'Zone chat open over the Live Yard gate: tabs (all, zone, trade, group, system), lines from adventurers, and quick replies and emotes (\'o/\', Thanks!, On my way, Nice one).' },
+    async setup(M, { G, g }) { G.place(-24, 4, MPI / 2); G.cam(-MPI / 2, 0.12, 1); await G.secs(20); g.hud.chatApi?.open(); await G.secs(1); }, what: 'Zone chat open beside the fountain: tabs, lines from other adventurers and, on a phone, the quick replies along the bottom.' },
   { id: 'features/emote', hour: 10, title: 'An emote',
     where: 'Quick wheel, Emote; or the chat panel.', why: 'Emotes are wheel items (docs/HUD.md); adventurers nearby may answer.',
     async setup(M, { G, g }) {
       G.place(-14, -2, -MPI / 2); G.cam(-MPI / 2, 0.1, 0.8); await G.secs(0.8); G.quiet();
       const em = g.hud.chatApi?.emotes() || []; if (em[0]) em[0].run(); else G.note('no emotes');
       await G.secs(1.0);
-    }, what: 'The hero waving under the LIVE YARD gate; a townsperson by the gate.' },
+    }, what: 'Rook waves, facing the camera, inside the East Gate with the portcullis up behind and Warden-Captain Brask on watch.' },
   { id: 'features/zone-event', hour: 15, title: 'Zone event: a cratefall',
-    where: 'Anywhere in the bands: a freighter pass drops a crate, marked by a beam over the zone.',
+    where: 'Anywhere in the bands; here the Crate Fields. A freighter drops a crate, marked by a beam.',
     why: 'The event the game is named for: a fight to open, a short channel, better loot; gold and booby-trapped variants (src/systems/events.ts).',
     async setup(M, { G, g }) {
       G.noCamps(); G.clearMobs(); G.level(3); G.place(30,6,MPI/2);
@@ -928,9 +946,9 @@ const MEDIA_SHOTS = [
       const k = G.v === 'd' ? -1 : 1;
       G.place(ev.x-7*k,ev.z-4*k,Math.atan2(7*k,4*k)); G.camBehind(ev.x,ev.z,0.09,0.94,0.09);
       await G.secs(0.75); G.quiet();
-    }, what: "Dust billows across the landing site as the freighter’s cargo hits the field. The guarded supply-drop marker, amber beam and reclaim timer mark the event." },
+    }, what: 'A crate has just come down in the Crate Fields: dust and a pillar of gold light over it, Cratefall 2:30 on the clock and three guards left to beat.' },
   { id: 'features/horse', use: 'golden:riding-course', title: 'Mounts: the horse',
-    where: 'Borrowed from the stable; the riding course (-125, 82).', why: 'A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).', what: "Rook rides the loaner horse toward a brass course hoop by the lakeshore. The lap timer and ring count track the run." },
+    where: 'Borrowed from the stable; the riding course (-125, 82).', why: 'A mount with weight: gallop, jumps, a lap timer (src/world/west/mounts.ts).', what: 'Rook on the loaner horse at the start of the riding course: the first ring ahead, more along the lake, the bell frame at the left and the lap clock running.' },
   { id: 'features/hoverboard', hour: 14, title: 'Mounts: the hoverboard',
     where: 'The board rack at (-40, 159); the hoverboard park (-67, 187).', why: 'Kickers, a halfpipe, rails and a bowl (src/world/west/hover.ts).',
     async setup(M, { G, g }) {
@@ -939,74 +957,74 @@ const MEDIA_SHOTS = [
       G.cam(MPI + 0.5, 0.22, 1.0);
       g.input.stick = { active: true, ox: 86, oy: 724, x: 0, y: -1 };
       await G.secs(1.4); G.quiet();
-    }, what: 'Rook rides past a cone on worn concrete. Painted arrows mark the approach and the South Road sign is visible beyond the fence.' },
+    }, what: 'Rook rides the hoverboard across the painted slab of the hoverboard park, past the start line, with the quarter pipe at the left and the wooden bank ahead.' },
   { id: 'features/first-person-rifle', hour: 12.5, title: 'First person: a rifle aimed',
     where: 'Pallet Docks, aiming down the Rivet Rifle sights.', why: 'Aiming down sights always goes to first person (owner\'s ruling; docs/FIRST-PERSON.md).',
     async setup(M, { G, g }) {
       await MS.scopeMachine(G, g);
-    }, what: "The Rivet Rifle’s scope frames a Pallet Jack on the dock. The target bar and ammunition count remain visible above the reticle." },
+    }, what: 'Down the Rivet Rifle\'s scope at a Pallet Jack on the docks: its plates, tracks and forks fill the glass, and the eye is marked as the weak point.' },
   { id: 'features/fast-travel', use: 'pn:map-travel', title: 'Fast travel',
-    where: 'A signal post terminal at any outpost, or Map, Travel.', why: 'A post unlocks on approach; travel is refused in combat, indoors or mid-run (docs/AAA-PLAN.md, Fast travel).', what: 'Fast travel from the map: the signal post list (4 of 7 lit) with Travel on Brasswick, Tallyline Post, Berth Nine and Cinder Gate; the unreached posts are locked.' },
+    where: 'A signal post terminal at any outpost, or Map, Travel.', why: 'A post unlocks on approach; travel is refused in combat, indoors or mid-run (docs/AAA-PLAN.md, Fast travel).', what: 'The Freight Atlas with Travel open: signal posts lit at Brasswick, Tallyline Post, Berth Nine and Cinder Gate, and three still unknown.' },
   { id: 'features/day-dawn', hour: 6.4, title: 'Day cycle: dawn', where: 'Crate Fields road (30, 6) looking east.',
     why: 'A full day and night cycle with a colour script per hour (src/world/environment.ts; docs/LOOK.md, Light).',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The Crate Fields at 06:24 from a fixed spot: the sky orange and violet, the Great Stack and the gate in long light.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The Crate Fields at first light: a violet sky, orange haze on the cliffs and the long grass lit gold.' },
   { id: 'features/day-noon', hour: 12.5, title: 'Day cycle: noon', where: 'As above.', why: 'As above.',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 12:30: a blue sky, white clouds, hard short shadows.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at half past twelve: a blue sky and white cliffs, the Great Stack\'s wheel and the Tallyline mast clear against them.' },
   { id: 'features/day-dusk', hour: 18.6, title: 'Day cycle: dusk', where: 'As above.', why: 'As above.',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 18:36: a purple sky, the stack\'s lamp and the gate\'s lights coming on.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot in the evening: a dull rose sky, and the mast and the outpost lamps coming on.' },
   { id: 'features/day-night', hour: 23, title: 'Day cycle: night', where: 'As above.', why: 'As above; night-shift robots come out.',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 23:00: a starry sky, the gate and the stack lit, the night-shift notice in chat.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at eleven at night: stars, blue moonlight on the road, lamps at the outpost and beams from the mast and the stack.' },
   { id: 'features/weather-rain', hour: 14, weather: 'rain', title: 'Weather: rain', where: 'As above.',
     why: 'Rain with rings on the ground and wet surfaces; Shock chains further (src/gfx/rain.ts).',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 14:00 in rain: grey clouds, rain streaks, a wet sheen on the road.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at two in the afternoon in rain: grey cloud, the road wet enough to reflect the lamps, and Rook\'s cape blowing.' },
   { id: 'features/weather-storm', hour: 19.4, weather: 'storm', title: 'Weather: storm', where: 'As above, Storm Hour.',
     why: 'The storm quest turns the whole zone to an evening storm until four beacons are lit.',
-    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot at 19:24 in the storm: a dark sky, heavy rain, the lamps reflected in the wet road.' },
+    async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); }, what: 'The same spot in Storm Hour: a near-black sky, heavy rain and the lamps running down the wet stones.' },
 
   // the story films, one still each up to the Titan; the ending is a spoiler and has only the card below
   { id: 'features/film-arrival', hour: 11, weather: 'clear', title: 'Story film: The first film: arrival',
     where: 'The first minutes of the game, on the road into Brasswick.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'arrival', 9); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'arrival', 9); }, what: 'Yardmaster Odell, on the street in Brasswick, takes on the new pair of hands: "Two spare hands. I\'ll take them."' },
   { id: 'features/film-theft', hour: 11, weather: 'clear', title: 'Story film: The theft of crate 412',
     where: 'Brasswick, after Odell\'s first job.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'theft', 5); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'theft', 5); }, what: 'Crate 412 stands on the plaza on the back of a small walking robot while Tally counts the morning\'s freight and comes up one short.' },
   { id: 'features/film-crack', hour: 14, weather: 'clear', title: 'Story film: The crack in the span',
-    where: 'After Gatecrasher, in the Crate Fields.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { g.state.setFlag('shift_crack', 1); await MS.film(G, g, 'crack', 3.6); }, what: '' },
+    where: 'After Gatecrasher, in the cliff over Brasswick\'s north street.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
+    async setup(M, { G, g }) { g.state.setFlag('shift_crack', 1); await MS.film(G, g, 'crack', 3.6); }, what: 'The new crack runs white across the rock face, and Odell wants the children out of the north street.' },
   { id: 'features/film-span', hour: 13, weather: 'clear', title: 'Story film: Hob under the span',
     where: 'Pallet Docks, before Big Pallet.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'span', 6.5); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'span', 6.5); }, what: 'Hob beside the broken span at Pallet Docks: "I\'m all right! Pass me that wedge."' },
   { id: 'features/film-storm', hour: 19.4, weather: 'storm', title: 'Story film: Storm Hour begins',
     where: 'Plumb Heights, before the beacons.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'storm', 12); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'storm', 12); }, what: 'Rain at Plumb Heights, and Ines says to look at the robots\' feet: legs and wet stone, seen from the ground.' },
   { id: 'features/film-order', hour: 15, weather: 'clear', title: 'Story film: Brask\'s order',
     where: 'Slagworks, after the vault.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'order', 6); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'order', 6); }, what: 'Warden-Captain Brask at the Slagworks: "I signed the all-clear. I never sent relief."' },
   { id: 'features/film-reliable', hour: 14, weather: 'clear', title: 'Story film: Old Reliable and the roof',
     where: 'Rivet Row, after the props.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'reliable', 11); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'reliable', 11); }, what: 'Old Reliable between the roof props at Rivet Row, still holding, as Brask says: "You can put it down now."' },
   { id: 'features/film-rollcall', hour: 15, weather: 'clear', title: 'Story film: The roll call',
     where: 'After the gauntlet, with the crew.', why: 'Twelve short films carry the story, staged with the game\'s own people and machines in the live world and captioned line by line (docs/v4/FILMS.md; src/systems/scene-script.ts).',
-    async setup(M, { G, g }) { await MS.film(G, g, 'rollcall', 7.7); }, what: '' },
+    async setup(M, { G, g }) { await MS.film(G, g, 'rollcall', 7.7); }, what: 'The tally board marked BELOW, with one name tag left on it, and Brask beside it: "That one\'s mine."' },
   { id: 'features/film-warden', hour: 12, title: 'Story film: the Vault Warden',
     where: 'The Warden\'s hall, before the exam.', why: 'As above; a boss introduction plays in its own room.',
     async setup(M, { G, g }) {
       await MS.inside(G, g, 'vault', { vault_pass: 3 }, { level: 12 }); await MS.film(G, g, 'warden', 2.4);
-    }, what: '' },
+    }, what: 'The Vault Warden in its hall, shield on its arm: "One last examiner. Mind the shield." The low lens crops its head on the wide frames.' },
   { id: 'features/film-titan', hour: 12, title: 'Story film: the Crate Titan',
     where: 'The arena, on the way in.', why: 'As above.',
     async setup(M, { G, g }) {
       G.level(20); g.arena.retry = false; g.hooks.enterArena();
       await G.until(() => g.interior === 'arena' && !g.travelling && g.player.controllable, 600);
       await MS.film(G, g, 'titan', 9.8);
-    }, what: '' },
+    }, what: 'The Crate Titan between its two jacks under the roof beam, seen from the floor, with Rook\'s line: "Jacks first. Nobody moves alone."' },
   { id: 'features/odell-first-talk', hour: 9, fastPump: false, title: 'Odell\'s first job, spoken and captioned',
     where: 'Yardmaster Odell, Brasswick (-36, 4), on a new save.', why: 'The main road\'s lines are voiced, with the words on screen as they are said (src/systems/scene-voice.ts).',
     async setup(M, { G, g }) {
       const n = g.npcs.list.find((x) => x.id === 'quest1'), y = n.baseYaw;
       G.place(n.x + Math.sin(y) * 2.3, n.z + Math.cos(y) * 2.3, y + MPI); g.cameraRig.snap(y + MPI, 0.14); await G.secs(0.7);
       g.npcs.startTalk(n); await G.secs(1.8); g.panels.view.act('offer', 'q_welcome'); await G.secs(3.2);
-    }, what: '' },
+    }, what: 'The first conversation, voiced: Odell close up, the line captioned, and the job card for First Day with its pay beside it.' },
   { id: 'features/courier-chase', hour: 11, title: 'After crate 412',
     where: 'Brasswick, First Day: follow the courier from the fountain to the east gate.',
     why: 'The first objective is a chase, not a fight: the courier keeps a few paces ahead and waits if the player stops (src/systems/courier.ts).',
@@ -1015,38 +1033,38 @@ const MEDIA_SHOTS = [
       G.place(-24, 8, MPI / 2); G.camBehind(0, 5, 0.14, 1.05, 0.12); await G.secs(0.6);
       g.input.stick = { active: true, ox: 86, oy: 724, x: 0, y: -1 };
       await G.secs(1.7); G.quiet();
-    }, what: '' },
+    }, what: 'Rook runs after crate 412, a few paces ahead under its own mark, toward the East Gate.' },
   { id: 'features/townsfolk', hour: 10, title: 'The people of Brasswick',
     where: 'The plaza by the fountain, (-18, -6).', why: 'Every townsperson was rebuilt with a face, hands and work clothes of their own (docs/v4/BUILD.md).',
     async setup(M, { G, g }) {
       G.noCamps(); G.clearMobs(); G.place(-18, -6, MPI / 2); G.cam(MPI / 2 + 0.2, 0.04, 0.55); await G.secs(3.6); G.quiet();
-    }, what: '' },
+    }, what: 'Rook by the fountain with townspeople and other adventurers: rebuilt faces, hands and work clothes, and the clock tower behind.' },
   { id: 'features/armourer-voss', hour: 10, title: 'A shopkeeper up close',
     where: 'Armourer Voss, Brasswick (-49, -8): Talk.', why: 'A talk brings the camera to the speaker, so the rebuilt faces are seen at arm\'s length (src/systems/npcs.ts).',
     async setup(M, { G, g }) {
       const n = g.npcs.list.find((x) => x.id === 'weapons'), y = n.baseYaw;
       G.place(n.x + Math.sin(y) * 2.3, n.z + Math.cos(y) * 2.3, y + MPI); g.cameraRig.snap(y + MPI, 0.14); await G.secs(0.7);
       g.npcs.startTalk(n); await G.secs(2.5);
-    }, what: '' },
+    }, what: 'Armourer Voss behind the counter in an oilskin and braces, with what the shop does listed beside: weapons, kits and bolts, and buying salvage.' },
   { id: 'features/hero-day-one', hour: 10, title: 'Rook on day one',
     where: 'Brasswick plaza, level 1, before any shop.', why: 'What is bought shows on the hero: this still and the next are the same spot, before and after (src/systems/wardrobe.ts).',
-    async setup(M, { G, g }) { await MS.hero(G, g); }, what: '' },
+    async setup(M, { G, g }) { await MS.hero(G, g); }, what: 'Rook as the game begins: an orange scarf, a plain steel shoulder and a work jacket.' },
   { id: 'features/hero-geared', hour: 10, title: 'Rook after the shops',
     where: 'The same spot at level 18: plate, boots and forge tiers from Pim, a keepsake from the pack.', why: 'As above.',
     async setup(M, { G, g }) {
       G.level(18); Object.assign(g.state.d.upgrades ??= {}, { armor: 5, boots: 3, forge: 5 });
       g.state.setFlag('wear_foreman'); g.state.setFlag('wear_big_pallet'); g.state.setFlag('wear_slot', 2); G.weapon('arc_cutter', 0); g.state.touch?.();
       await MS.hero(G, g);
-    }, what: '' },
+    }, what: 'Rook from the same spot at level 18: a winged brass cap, banded plate on both arms, a steel chest and new boots.' },
   { id: 'features/tower-clock', hour: 10, title: 'The Brasswick clock',
     where: 'The clock tower at the west end of the plaza.', why: 'It stopped before the story starts; five paid repairs put its strike back (src/world/clock-house.ts, src/data/economy.ts).',
-    async setup(M, { G, g }) { await MS.vista(G, g, -46, 2, -70, 2, { pitch: -0.22, zoom: 1.2, off: 0.05 }); }, what: '' },
+    async setup(M, { G, g }) { await MS.vista(G, g, -46, 2, -70, 2, { pitch: -0.22, zoom: 1.2, off: 0.05 }); }, what: 'The Brasswick clock, bell and compass over the town arch, from the street below. The clock was stopped before the story starts.' },
   { id: 'features/clock-case', hour: 11, title: 'The clock\'s strike case',
     where: 'The foot of the clock tower (-69, 5).', why: 'Each part bought is fitted in the case in front of the player.',
     async setup(M, { G, g }) {
       g.state.setFlag('clock_repair', 3); g.state.d.scrip = 20000; g.state.touch?.();
       G.place(-66.4, 5, -MPI / 2); G.camBehind(-68.9, 4.9, 0.08, 0.7, 0.5); await G.secs(1.4); G.quiet();
-    }, what: '' },
+    }, what: 'The clock\'s gilt case at the foot of the tower, with its gear train showing, and the next part to pay for on the prompt: the hammer arm.' },
   { id: 'features/bridge-haul', hour: 13, title: 'The bridge haul',
     where: 'Pallet Docks, the broken span at (71, 144), after Hob is clear.', why: 'A rescue worked by hand: throw the line, drive the wedge, then walk the rope back and tie it off twice (src/systems/span-haul.ts).',
     async setup(M, { G, g }) {
@@ -1054,7 +1072,7 @@ const MEDIA_SHOTS = [
       for (const f of ['shift_span', 'shift_hob', 'shift_wedge']) g.state.setFlag(f);
       g.state.setFlag('shift_span_haul', 1); g.quests.accept('q_bigpallet');
       await MS.vista(G, g, 68.5, 139.6, 71, 144, { pitch: 0.1, zoom: 1.2, level: 5 });
-    }, what: '' },
+    }, what: 'The broken span at Pallet Docks half righted: Rook at the rope, Crew tools 1/2 over the load, wedges and tie points marked in yellow.' },
   { id: 'features/ending-card', use: 'pn:tally-finds', hour: 17.5, title: 'SPOILER: the completion card',
     where: 'After the last job of the main story.', why: 'The story ends on a card with the player\'s own record (src/ui/panels/ending.ts). Shown here once, and labelled, because it gives the ending away.',
     async setup(M, { G, g }) {
@@ -1064,7 +1082,7 @@ const MEDIA_SHOTS = [
       for (const e of g.tally.entries) if (e.cat === 'wanted' && e.src.k === 'kill') d.kills[e.src.id] = e.src.n || 1;
       Object.assign(d.kills, { mite: 214, pallet: 96, drone: 71, welder: 58, riveter: 44, sentry: 37 });
       g.panels.close?.(); await G.secs(0.6); g.panels.open('ending', { first: false }); await G.secs(3);
-    }, what: '' },
+    }, what: 'SPOILER. The card after the last film: Zone complete, Last Shift, the closing line, and the run\'s numbers with entry 412 ready to stamp. The numbers here are a staged save\'s.' },
 
   // ================================================================ golden
   // the golden frames, "now": each borrows its scene from tools/golden/scenes.js with that scene's
