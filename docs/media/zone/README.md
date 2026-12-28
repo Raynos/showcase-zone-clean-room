@@ -1,6 +1,6 @@
 # The zone, segment by segment
 
-Every part of the 500 x 500 m map: Brasswick, the six combat bands east of the Blast Wall, the six field outposts, the peaceful west with its courses, the Training Vault, the gauntlet and the Crate Titan's arena, plus the map panel. Day unless the title says otherwise; a few at night or in a storm. Coordinates are game metres (x east, z south; the town is near (-30, 0), x > 0 is the combat half). Every frame is the phone tier (`?q=medium`), shot three times: portrait (402x874), landscape (874x402) and desktop (1440x900), each with that layout's HUD as a player sees it.
+Every part of the 500 x 500 m map: Brasswick, the six combat bands east of the Blast Wall, the six field outposts, the peaceful west with its courses, the rock face behind each band, the three dungeons (the Drowned Locks, the High Workings and the Training Vault) room by room, the gauntlet and the Crate Titan's arena, plus both pages of the map. Day unless the title says otherwise; a few at night or in a storm. Coordinates are game metres (x east, z south; the town is near (-30, 0), x > 0 is the combat half). Every frame is the phone tier (`?q=medium`), shot three times: portrait (402x874), landscape (874x402) and desktop (1440x900), each with that layout's HUD as a player sees it.
 
 Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -40,13 +40,30 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 - [The west: the Rock lookout](#the-west-the-rock-lookout)
 - [The west: the hoverboard park](#the-west-the-hoverboard-park)
 - [The west: the movers run](#the-west-the-movers-run)
+- [Band 1: the cliff over the Crate Fields](#band-1-the-cliff-over-the-crate-fields)
+- [Band 2: the cliff behind the Pallet Docks](#band-2-the-cliff-behind-the-pallet-docks)
+- [Band 3: the cliff at Plumb Heights and the High Workings hoist](#band-3-the-cliff-at-plumb-heights-and-the-high-workings-hoist)
+- [Band 4: the cliff over the Slagworks](#band-4-the-cliff-over-the-slagworks)
+- [Band 5: the cliff at Rivet Row](#band-5-the-cliff-at-rivet-row)
+- [Band 6: the cliff at the Arc Field](#band-6-the-cliff-at-the-arc-field)
+- [The Drowned Locks: the way in, Culvert Nine](#the-drowned-locks-the-way-in-culvert-nine)
+- [The Drowned Locks: the lock](#the-drowned-locks-the-lock)
+- [The Drowned Locks: the bilge](#the-drowned-locks-the-bilge)
+- [The Drowned Locks: Old Barnacle in the graving dock](#the-drowned-locks-old-barnacle-in-the-graving-dock)
+- [The High Workings: the winding room](#the-high-workings-the-winding-room)
+- [The High Workings: the benches](#the-high-workings-the-benches)
+- [The High Workings: the Counterweight in the crown](#the-high-workings-the-counterweight-in-the-crown)
 - [The Training Vault portal](#the-training-vault-portal)
+- [The Training Vault: the plate room](#the-training-vault-the-plate-room)
+- [The Training Vault: the works floor](#the-training-vault-the-works-floor)
+- [The Training Vault: the ascent](#the-training-vault-the-ascent)
 - [The Training Vault: the Warden's hall](#the-training-vault-the-wardens-hall)
 - [The gauntlet courts](#the-gauntlet-courts)
 - [The gauntlet, mid-wave](#the-gauntlet-mid-wave)
 - [The boss portal to the Crate Titan](#the-boss-portal-to-the-crate-titan)
 - [The Crate Titan's arena](#the-crate-titans-arena)
 - [The zone map](#the-zone-map)
+- [The world map](#the-world-map)
 
 ## Brasswick, the town square
 
@@ -54,10 +71,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The brass orrery fills the middle of the fountain, with Rook facing it from the dark stone paving. Brasswick’s masonry towers and timbered houses rise on either side.
+- **What:** Rook faces the fountain and the brass orrery in its great gear ring, with dark slate paving in front and timbered houses and a domed tower behind. Yardmaster Odell's name and distance hang in the frame: the first job is across the square.
 - **Where:** Brasswick plaza, hero at (-10, 0) looking west down the main street; 08:12.
 - **Why:** The hub every session starts from: warm plaster, slate and brass under a low morning sun (docs/LOOK.md, Light). Built in src/world/town.ts.
-- **Staged by:** `golden:town-square-morning` in `tools/media/shots.js`.
+- **Staged by:** `golden:town-square-morning`.
 
 ## Brasswick, the market street
 
@@ -65,10 +82,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook passes a tree planter and striped working stalls on the cobbles. The market vendors stand under the limestone wall and its roofed bastion.
+- **What:** Striped and tiled stalls stand under the town wall round a tree in a stone planter. Vendors work behind the counters, and a pole with a string of lamps stands close to the lens at the left.
 - **Where:** South-west quarter of Brasswick, hero at (-45, -24); 10:30.
 - **Why:** Dense, readable props at walking pace: stalls, awnings, crates (docs/LOOK.md, Materials).
-- **Staged by:** `golden:market-street` in `tools/media/shots.js`.
+- **Staged by:** `golden:market-street`.
 
 ## Brasswick, the stable and paddock
 
@@ -76,7 +93,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook stands by the timber paddock fence outside Brasswick’s stable. A yard worker, roof pennant and an opening through the stone wall stand against the distant mountain.
+- **What:** Rook looks over the paddock rail at the stable, where Stable Hand Wren waits. In the wide frames the corner of a brick shop, bottles in its lit window, fills the left.
 - **Where:** West side of town, Stable Hand Wren at (-86, 32); the loaner horse is here.
 - **Why:** Mounts start here: the stable hand lends the horse (src/world/west/mounts.ts). The paddock leads out to the riding course.
 
@@ -86,7 +103,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Yard Trophies panel displays round brass plaques under a tiled canopy. A yellow objective marker, passers-by and the signal post frame the working courtyard.
+- **What:** The Yard Trophies board, ten brass plaques under a small tiled roof, stands beside the east gate and its raised portcullis. Depot 7's red brick shows behind the tree in the wide frames.
 - **Where:** East end of the plaza, trophy wall at (-11, 12), contract board at (-11, -12).
 - **Why:** The kill-contract board pays for each enemy kind; the first kill of each hangs a trophy here with a joke title (ZONE-DESCRIPTION.md, Quests and economy; src/world/trophies.ts).
 
@@ -96,10 +113,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Lamps light the BRASSWICK lettering and masonry arch at night. Their warm reflections follow the wet cobbles under the portcullis.
+- **What:** The main street at ten at night, looking to the winged crest on the arch under the BRASSWICK sign. Lanterns, shop windows and the globes on the stone steps light the street, with pennants strung across it.
 - **Where:** Main street, hero at (-60, 0) looking east; 22:00.
 - **Why:** Night is lit by the town itself: lanterns, windows and a baked lamp map (docs/LOOK.md, Light; AAA-PLAN run 2).
-- **Staged by:** `golden:town-night` in `tools/media/shots.js`.
+- **Staged by:** `golden:town-night`.
 
 ## Brasswick in a storm
 
@@ -107,7 +124,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rain streaks run across the plaza. The clock tower and orrery fountain frame Rook while warm window and street light catches the wet paving.
+- **What:** Rain on the plaza after sunset. The clock face and lamps shine through it, and their light lies in long streaks on the wet paving round the dark fountain.
 - **Where:** The plaza during Storm Hour (a quest turns the zone to an evening storm until four beacons are lit).
 - **Why:** Weather changes the whole zone: rain, wet ground, lightning and a dark grade (src/world/environment.ts, src/gfx/rain.ts).
 
@@ -117,10 +134,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook stands beneath the deep limestone vault of the east gate. The teeth of the raised portcullis frame the Great Stack and paired smelter chimneys across the road.
+- **What:** Rook stands under the raised portcullis, with Sergeant Hale by the wall. Through the arch are the winding wheel, the tall stacks and snowy peaks, with freight drones crossing the sky.
 - **Where:** Brasswick east gate, hero at (-1.5, 0); 15:00. The west half is peaceful, the east is combat.
 - **Why:** The one way across into the combat half, framed as a threshold with the bands beyond (ZONE-DESCRIPTION.md, Shape).
-- **Staged by:** `golden:blast-wall-gate` in `tools/media/shots.js`.
+- **Staged by:** `golden:blast-wall-gate`.
 
 ## The skyline from town
 
@@ -128,7 +145,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** From the eastern parapet, Rook can see the paired chimney stacks and raised freight jib in the valley. Cargo hangs from the flying carriers crossing the evening sky.
+- **What:** From the wall walk near sunset: the winding wheel, the stacks and a natural arch stand in front of pink rock, and drones carry crates over them. The parapet hides the ground below.
 - **Where:** Brasswick’s eastern wall walk at (7, -25), reached by the service stair from the north wall.
 - **Why:** Sky traffic, the freighter lanes and far landmarks make the zone feel part of a bigger world (src/world/vista/, AAA-PLAN phase 7).
 
@@ -138,7 +155,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A nailed freight crate and wildflowers flank the road. The Great Stack rises beside a marked gate, with the limestone escarpment behind it.
+- **What:** The haul road curves past Tallyline Post's sign and lamp tower toward the winding wheel and the gate at the far end. Long yellow grass grows on the verge and pale cliffs close both sides.
 - **Where:** Just east of the Blast Wall, hero at (30, 6) looking east toward the Great Stack (91, -8).
 - **Why:** The first band: open meadow, crate stacks and Crate Mites, soft and readable for a level 1 hero (ZONE-DESCRIPTION.md, The east).
 
@@ -148,10 +165,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A level 1 hero fighting a Crate Mite beside a crate stack on the field road; a red attack ring on the ground, the target frame (1 Crate Mite) at the top, the quest tracker and minimap.
+- **What:** A level 1 fight beside the Great Stack: Rook stands in a Crate Mite's red attack ring, with the target's bar at the top and the road running on to the Slagworks gate.
 - **Where:** Crate Fields beside Tallyline Post, (80, 0), three Crate Mites; 12:30.
 - **Why:** Golden frame 8: grass, robots and the HUD in a fight (docs/AAA-PLAN.md section 3).
-- **Staged by:** `golden:crate-fields-fight` in `tools/media/shots.js`.
+- **Staged by:** `golden:crate-fields-fight`.
 
 ## Band 1 at night: the night shift
 
@@ -159,10 +176,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Two night-shift machines occupy the wet road beneath the Great Stack. Their working lamps and the red attack warning remain visible on the dark paving.
+- **What:** Three night-shift robots, two Crate Mites and a Pallet Jack with pink lamps, close in on Rook at the roadside by Tallyline. The camp's fires and strung lamps show behind them.
 - **Where:** Field road at (40, 6) looking east; 23:30. Night-shift robots spawn after dark.
 - **Why:** Some enemies only come out at night; night variants are a little tougher and must stay readable (ZONE-DESCRIPTION.md).
-- **Staged by:** `golden:night-shift-fields` in `tools/media/shots.js`.
+- **Staged by:** `golden:night-shift-fields`.
 
 ## Band 2: the Pallet Docks (L4-6)
 
@@ -170,10 +187,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** An inset rail curves through the stone loading yard. An oak bridge crane lifts a green freight box between two stacks, with the tower crane beyond it.
+- **What:** Dock Crane 1 stands over stacks of red and green containers. Rook is by a pile of strapped cases on the pale flags, with rope posts, barrels and a loose pallet round the yard.
 - **Where:** North-east, hero at (46, 184) looking south over the cranes; 11:00.
 - **Why:** Hard surfaces and container stacks: the docks band of Pallet Jacks, gated by Big Pallet.
-- **Staged by:** `golden:pallet-docks` in `tools/media/shots.js`.
+- **Staged by:** `golden:pallet-docks`.
 
 ## Band 2 at night
 
@@ -181,7 +198,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The dock lamps throw warm pools of light onto the wet loading yard. The crane and the rock wall recede into the blue night.
+- **What:** The docks at 22:30 in blue moonlight: cliffs, cranes and the Plumb Heights gate read clearly, with one lamp over the timber loading bench in front of Rook.
 - **Where:** Pallet Docks at (70, 150) looking north-east; 22:30.
 - **Why:** Floodlights and lamp heads carry the docks at night (docs/LOOK.md, Light).
 
@@ -191,10 +208,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A hinged oak tripod holds a brass weight over its engraved dial. The worn survey path leads toward the Great Plumb, with field standards on its timber legs and banded sandstone mesas behind it.
+- **What:** A timber tripod holds a brass plumb bob over its dial. Behind it survey masts and banded red sandstone rise out of ochre ground.
 - **Where:** High ground around the plumb tower (206, 174); 16:00.
 - **Why:** Height and depth: the band with long views and Plumb Drones, gated by Plumb Line Prime.
-- **Staged by:** `golden:plumb-heights-vista` in `tools/media/shots.js`.
+- **Staged by:** `golden:plumb-heights-vista`.
 
 ## Band 4: the Slagworks (L10-12) by day
 
@@ -202,7 +219,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook follows the dark haul lane beside the furnace. The curb separates the wheel tracks from the pale loading apron, and the quarry face rises beyond the signal lantern.
+- **What:** A ladle pours beside the brick furnace while Rook stands on the edge of the haul road. Lamps and small fires run along the works to dark, hazy cliffs.
 - **Where:** Inside the service gate, hero at (140, 8) looking east over the slag floor.
 - **Why:** Heat and industry: Welder Units on slag ground where Burn is stronger (docs/COMBAT.md, statuses).
 
@@ -212,10 +229,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The late sun picks out the joints in the freight-road flags. Water collects along the verge beside the furnace platform. The lift entrance is visible beyond the bend.
+- **What:** Evening on the freight road: the pouring channel and the furnace mouths glow against the brick, and the East Road gate stands at the far end. In the wide frames a violet light sits by the left kerb.
 - **Where:** Hero at (146, -3) looking east; 18:18.
 - **Why:** Golden frame 12: emissive slag, furnace glow and heat haze against the evening.
-- **Staged by:** `golden:slagworks-dusk` in `tools/media/shots.js`.
+- **Staged by:** `golden:slagworks-dusk`.
 
 ## Band 5: Rivet Row (L13-15)
 
@@ -223,10 +240,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook crosses a rail siding below iron gantries. The yard holds a loaded wagon, stacked plate and pipework, with the rock face visible beyond the works.
+- **What:** Frame Line 2's iron gantry stands over a rail siding with a flat wagon on it. Stacked plate, strapped crates and rolls lie on patched paving in front of the quarried cliff.
 - **Where:** South-east, hero at (174, -144) looking north-east; 14:00.
 - **Why:** Industrial detail at street scale: gantries and riveted plate, the Riveters' band, gated by Old Reliable.
-- **Staged by:** `golden:rivet-row` in `tools/media/shots.js`.
+- **Staged by:** `golden:rivet-row`.
 
 ## Band 6: the Arc Field (L16-18)
 
@@ -234,10 +251,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The ribbed porcelain power bushings rise over cable trenches. Rook stands on the pale yard paving with the Titan gate visible through the electrical works.
+- **What:** The Great Coil rises over the cable trench with ribbed insulator columns on both sides. The red Crate Titan sign shows to its left, in front of the zone's outer wall.
 - **Where:** South, hero at (80, -178) looking west; 13:00.
 - **Why:** The last band: coils and arcs of energy, Arc Sentries, Foreman Unit 7 at its gate.
-- **Staged by:** `golden:arc-field` in `tools/media/shots.js`.
+- **Staged by:** `golden:arc-field`.
 
 ## Band 6 in a storm
 
@@ -245,10 +262,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rain cuts across the porcelain bushings and cable trenches at Arc Field. The electrical discharge lights the wet yard beneath a dark cloud bank.
+- **What:** The same spot in a storm: the coil's lit bands, the lamps and the red Crate Titan sign all reflect in the flooded yard while the wind takes Rook's cape.
 - **Where:** Arc Field, hero at (80, -178) looking west, Storm Hour.
 - **Why:** Shock chains further in rain and storm (docs/COMBAT.md), and the coils read best against a dark sky.
-- **Staged by:** `golden:arc-field` in `tools/media/shots.js`.
+- **Staged by:** `golden:arc-field`.
 
 ## Storm Hour at a beacon
 
@@ -256,10 +273,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Storm Hour on the northern causeway: rain across a lit lighthouse-like beacon, wet boards, a dark storm sky with sun breaking low.
+- **What:** The lit beacon tower throws its rays through the storm above the causeway, and its light runs down the wet cobbles past Rook.
 - **Where:** Beacon 1 on the northern causeway (-11, 146), one beacon lit; 19:24, storm.
 - **Why:** Golden frame 17: the storm quest lights four beacons across the zone to end it.
-- **Staged by:** `golden:storm-beacon` in `tools/media/shots.js`.
+- **Staged by:** `golden:storm-beacon`.
 
 ## Outpost, band 1: Tallyline Post
 
@@ -267,7 +284,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook reaches the semaphore from the stone haul road. The twin paddles, oil lantern and striped pennant silhouette against the sky above the meadow stalls.
+- **What:** Tallyline's lamp tower, with its two signal arms and orange pennant, stands behind Rook over the camp's sign and stall. The town wall runs off to the left.
 - **Where:** (64, -14), Crate Fields. Giver Tally Brock, vendor Dobbs.
 - **Why:** A semaphore and a lantern mark the place where rookies pick up work and unlock the dispatch post.
 
@@ -277,7 +294,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The semaphore stands to the left of the supply stall. The camp’s striped pennant and yellow canvas carry through to the barrels and loading yard below the cliffs.
+- **What:** Berth Nine's lamp tower stands against the pale docks cliff, with the camp's name board, the yellow supply stall and the Drowned Locks sign beside it. The Crate Fields gate is at the left of the wide frames.
 - **Where:** (76, 101), Pallet Docks. Giver Marlo Venn, vendor Jessa Pike.
 - **Why:** The dispatch post and the gear at ground level identify the work done in this camp.
 
@@ -287,7 +304,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Brass surveying rings encircle the signal post below the lantern. The camp sits in red earth among range markers, a small fire and striped canvas against the bluffs.
+- **What:** Benchmark's survey tower, ringed in brass and timber, stands over canvas stores and a stone pedestal, with red sandstone and the Slagworks chimneys behind.
 - **Where:** (172, 132), Plumb Heights. Giver Ilse Marrow, vendor Fennick.
 - **Why:** The dispatch post and the gear at ground level identify the work done in this camp.
 
@@ -297,7 +314,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The stoker’s signal post, with four flared louvres beneath its lantern, rises above the wet cobbles. Furnace light reflects across the camp at dusk.
+- **What:** Cinder Gate after sunset: the lamp tower with its purple pennant, the camp sign, an ore wagon and the QUENCH tank, with orange furnace light along the ground.
 - **Where:** (198, -17), Slagworks. Giver Okoro Hale, vendor Cass Ember.
 - **Why:** The warm signal lamp and hearth guide the return along the wet slag road at dusk.
 
@@ -307,7 +324,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Hoist wheels flank a crosshead beneath the post lantern. Rook faces the supply yard with its blue-and-cream awning and the pale rock wall beyond.
+- **What:** The camp's lamp tower and blue-striped supply stall stand in front of the columned quarry face. A scaffold holds a tall sheet of plate at the left.
 - **Where:** (186, -166), Rivet Row. Giver Pell Quarry, vendor Old Tamsy.
 - **Why:** The dispatch post and the gear at ground level identify the work done in this camp.
 
@@ -317,7 +334,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The lantern and suspended ceramic insulators rise above Rook against the stars. The hearth and blue yard lights reflect off the wet road beside the wall.
+- **What:** Last Light at night: the lamp tower with its hanging insulators, a lantern at its foot, and the zone's outer wall running off under the stars.
 - **Where:** (22, -100), Arc Field. Giver Sorrel Vey, vendor Wick.
 - **Why:** The signal lantern marks the safe camp among the power lines after dark.
 
@@ -327,7 +344,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The range lanes run from marked targets to a water tower, backed by autumn trees and grey quarry peaks.
+- **What:** The weapon range from the back of the lanes: round targets and dummies, sandbags, a red water tower and autumn trees under the grey quarry face.
 - **Where:** (-69, -90), north-west of town. Practice dummies and long lanes; Target Rush at (-84, -75).
 - **Why:** Somewhere safe to learn every weapon (ZONE-DESCRIPTION.md, The west; src/world/west/range.ts).
 
@@ -337,10 +354,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook rides the loaner horse toward the first brass hoop on the lakeshore. The lap timer and ring count appear above the water.
+- **What:** Rook rides the loaner horse at the first brass hoop, past the start bell, with the lap time at the top. More hoops follow the rail along the lakeside.
 - **Where:** Riding course (-125, 82), loaner horse from the stable; 16:30.
 - **Why:** Golden frame 19: rings, jumps and a lap timer for the horse (src/world/west/riding.ts).
-- **Staged by:** `golden:riding-course` in `tools/media/shots.js`.
+- **Staged by:** `golden:riding-course`.
 
 ## The west: the physics yard
 
@@ -348,7 +365,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Loose crates sit on the stone and iron paving. The Lock-up gate and its mechanical scale stand at left, with a seesaw and ramps in the yard.
+- **What:** Crates, a brass-banded ball and a great gear plate lie on the marked iron floor in front of the Lock-up, with the ball run on its trestle at the right.
 - **Where:** (-145, -100). Pressure plates, crates, see-saws, a ball run; lever at (-125, -117).
 - **Why:** A toy box for the physics engine (Rapier): plates open a gate, crates tumble (src/world/west/physics.ts).
 
@@ -358,10 +375,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook hangs from the cable above Brasswick. Slate and clay roofs, lit workshop signs and crenellated walls pass underneath.
+- **What:** Rook hangs from the pulley above the Range Gate, dropping toward the town. The gate and the roofs ahead stay sharp while the near ground blurs with speed.
 - **Where:** From the tower at (-52, 30 m up, -159) down into Brasswick; 16:30.
 - **Why:** Golden frame 20: speed and a composed view of the town on the way in.
-- **Staged by:** `golden:zipline-into-town` in `tools/media/shots.js`.
+- **Staged by:** `golden:zipline-into-town`.
 
 ## The west: the climb yard
 
@@ -369,7 +386,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A posted route marks the Summit Climb. A cut-stone arch, raised platforms and cable work stand against the quarried face just beyond the approach.
+- **What:** The Climb Yard's stone arch and the Summit Climb board, which gives the route: wall, bridge, ladder, ring the summit bell. A brass cog, one of the collectables, hangs in the arch.
 - **Where:** (-204, -62): scramble wall, ladders, rope bridges; the summit ledge at (-230, -76).
 - **Why:** Vertical play in the peaceful half (src/world/west/climb.ts).
 
@@ -379,10 +396,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** From the Rock’s bench, the range and its water tower sit below a long aqueduct. Quarry cliffs rise across the valley in the afternoon light.
+- **What:** The view from the bench on the Rock, with the HUD away: the grapple masts and the red water tower below, the long wall and Brasswick's roofs behind it, and the combat half in the haze. A tree by the deck still fills the bottom right corner of the wide frames.
 - **Where:** The bench on the Rock (-179, 39 m up, -199), with its vista camera; 15:30.
 - **Why:** Golden frame 18: the zone's big vista, earned by a climb.
-- **Staged by:** `golden:rock-lookout` in `tools/media/shots.js`.
+- **Staged by:** `golden:rock-lookout` plus its own setup.
 
 ## The west: the hoverboard park
 
@@ -390,7 +407,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A black iron rail runs across the pale apron. Beyond the curved ramps stand the open drying shop and the kiln chimney.
+- **What:** The hoverboard park: the Board Club ring painted on worn concrete, a brass rail, plate ramps and quarter pipes, with a bottle kiln and an open shed behind.
 - **Where:** (-67, 187), south-west of town; the board rack is at (-40, 159).
 - **Why:** Kickers, a halfpipe, rails and a bowl for the hoverboard (src/world/west/hover.ts).
 
@@ -400,9 +417,139 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A lamp-framed sign marks the paved approach to Movers Run. The coolant reflects the platforms and the five stone spans that carry the return pipe on the far bank.
+- **What:** The Movers Run board at the edge of the vat: "Timed run over the vat. Fall in, try again". The course's platforms and frames stand over the coolant behind it.
 - **Where:** (-70, 96): moving platforms, lifts and conveyors.
 - **Why:** A timed platform course (src/world/west/moversrun.ts).
+
+## Band 1: the cliff over the Crate Fields
+
+<a href="cliff-crate-fields-p.jpg"><img src="cliff-crate-fields-p.jpg" height="180" alt="Band 1: the cliff over the Crate Fields, portrait 402x874"></a> <a href="cliff-crate-fields-l.jpg"><img src="cliff-crate-fields-l.jpg" height="180" alt="Band 1: the cliff over the Crate Fields, landscape 874x402"></a> <a href="cliff-crate-fields-d.jpg"><img src="cliff-crate-fields-d.jpg" height="180" alt="Band 1: the cliff over the Crate Fields, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Rook looks across the long grass to the grey rock that closes the field, with pines growing on its ledges. A mite nest, a pit ringed with broken planks, is behind.
+- **Where:** Crate Fields, hero at (89, 53) looking to the wall at (103, 80).
+- **Why:** Every rock face of the combat half was rebuilt in bedded, jointed strata, each band in its own stone (src/world/strata.ts, src/world/escarpment.ts).
+
+## Band 2: the cliff behind the Pallet Docks
+
+<a href="cliff-pallet-docks-p.jpg"><img src="cliff-pallet-docks-p.jpg" height="180" alt="Band 2: the cliff behind the Pallet Docks, portrait 402x874"></a> <a href="cliff-pallet-docks-l.jpg"><img src="cliff-pallet-docks-l.jpg" height="180" alt="Band 2: the cliff behind the Pallet Docks, landscape 874x402"></a> <a href="cliff-pallet-docks-d.jpg"><img src="cliff-pallet-docks-d.jpg" height="180" alt="Band 2: the cliff behind the Pallet Docks, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The pale docks cliff, folded and streaked, with rock bolts and straps holding the face. The Drowned Locks culvert is cut into it at the left of the wide frames.
+- **Where:** Pallet Docks, hero at (95, 115) looking to the wall at (112, 96).
+- **Why:** As above: the docks cut into the same escarpment from its north side.
+
+## Band 3: the cliff at Plumb Heights and the High Workings hoist
+
+<a href="cliff-plumb-heights-p.jpg"><img src="cliff-plumb-heights-p.jpg" height="180" alt="Band 3: the cliff at Plumb Heights and the High Workings hoist, portrait 402x874"></a> <a href="cliff-plumb-heights-l.jpg"><img src="cliff-plumb-heights-l.jpg" height="180" alt="Band 3: the cliff at Plumb Heights and the High Workings hoist, landscape 874x402"></a> <a href="cliff-plumb-heights-d.jpg"><img src="cliff-plumb-heights-d.jpg" height="180" alt="Band 3: the cliff at Plumb Heights and the High Workings hoist, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The warm rock of band 3, with the High Workings' hoist frame set into it: brass plumb weights, gear wheels, stacked crates and the dungeon's sign.
+- **Where:** Hero at (146, 100) looking to the wall at (123, 90).
+- **Why:** As above: the survey band stands in red sandstone.
+
+## Band 4: the cliff over the Slagworks
+
+<a href="cliff-slagworks-p.jpg"><img src="cliff-slagworks-p.jpg" height="180" alt="Band 4: the cliff over the Slagworks, portrait 402x874"></a> <a href="cliff-slagworks-l.jpg"><img src="cliff-slagworks-l.jpg" height="180" alt="Band 4: the cliff over the Slagworks, landscape 874x402"></a> <a href="cliff-slagworks-d.jpg"><img src="cliff-slagworks-d.jpg" height="180" alt="Band 4: the cliff over the Slagworks, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Glowing cracks run down the dark cliff at the back of the Slagworks, over cinder ground, slag boulders and stacks of hot brick.
+- **Where:** Hero at (151, 54) looking to the wall at (143, 80).
+- **Why:** As above: the furnace band stands in dark, sooted stone.
+
+## Band 5: the cliff at Rivet Row
+
+<a href="cliff-rivet-row-p.jpg"><img src="cliff-rivet-row-p.jpg" height="180" alt="Band 5: the cliff at Rivet Row, portrait 402x874"></a> <a href="cliff-rivet-row-l.jpg"><img src="cliff-rivet-row-l.jpg" height="180" alt="Band 5: the cliff at Rivet Row, landscape 874x402"></a> <a href="cliff-rivet-row-d.jpg"><img src="cliff-rivet-row-d.jpg" height="180" alt="Band 5: the cliff at Rivet Row, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The quarried grey face behind Rivet Row, with iron straps hung on it and two old machine tools on the gravel at its foot.
+- **Where:** Hero at (210, -106) looking to the wall at (216, -80).
+- **Why:** As above: a quarried face with the marks of the work.
+
+## Band 6: the cliff at the Arc Field
+
+<a href="cliff-arc-field-p.jpg"><img src="cliff-arc-field-p.jpg" height="180" alt="Band 6: the cliff at the Arc Field, portrait 402x874"></a> <a href="cliff-arc-field-l.jpg"><img src="cliff-arc-field-l.jpg" height="180" alt="Band 6: the cliff at the Arc Field, landscape 874x402"></a> <a href="cliff-arc-field-d.jpg"><img src="cliff-arc-field-d.jpg" height="180" alt="Band 6: the cliff at the Arc Field, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** A branching blue vein of charge lights the dark cliff at the edge of the Arc Field, above insulators and a striped control desk.
+- **Where:** Hero at (82, -108) looking to the wall at (96, -80).
+- **Why:** As above: grey stone behind the power lines.
+
+## The Drowned Locks: the way in, Culvert Nine
+
+<a href="locks-outfall-p.jpg"><img src="locks-outfall-p.jpg" height="180" alt="The Drowned Locks: the way in, Culvert Nine, portrait 402x874"></a> <a href="locks-outfall-l.jpg"><img src="locks-outfall-l.jpg" height="180" alt="The Drowned Locks: the way in, Culvert Nine, landscape 874x402"></a> <a href="locks-outfall-d.jpg"><img src="locks-outfall-d.jpg" height="180" alt="The Drowned Locks: the way in, Culvert Nine, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The way into the Drowned Locks, the second dungeon of the zone: Culvert 9's concrete front, its lit turbine fan and the sluice gate, with the name board and levels at the left.
+- **Where:** Pallet Docks, the culvert mouth at (97, 95.6), under the cliff.
+- **Why:** A small dungeon for the docks band, reached through a gate wound open by hand (src/world/locks.ts).
+
+## The Drowned Locks: the lock
+
+<a href="locks-lock-room-p.jpg"><img src="locks-lock-room-p.jpg" height="180" alt="The Drowned Locks: the lock, portrait 402x874"></a> <a href="locks-lock-room-l.jpg"><img src="locks-lock-room-l.jpg" height="180" alt="The Drowned Locks: the lock, landscape 874x402"></a> <a href="locks-lock-room-d.jpg"><img src="locks-lock-room-d.jpg" height="180" alt="The Drowned Locks: the lock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The first room: ankle-deep water in front of the Lock 9 gate, lit by its turbine fan, with wet steps up to the wheel and a water gauge on the wall.
+- **Where:** First room, on the quay at (64, -60, 106).
+- **Why:** A working canal lock as a puzzle: paddles and gates raise a pontoon to the upper canal (src/world/locks.ts).
+
+## The Drowned Locks: the bilge
+
+<a href="locks-bilge-p.jpg"><img src="locks-bilge-p.jpg" height="180" alt="The Drowned Locks: the bilge, portrait 402x874"></a> <a href="locks-bilge-l.jpg"><img src="locks-bilge-l.jpg" height="180" alt="The Drowned Locks: the bilge, landscape 874x402"></a> <a href="locks-bilge-d.jpg"><img src="locks-bilge-d.jpg" height="180" alt="The Drowned Locks: the bilge, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The second room, waist-deep: iron rafts to stand on, two turbine fans round the Live Water switchboard, and robots waiting for the current to be turned on them. The way on is marked Graving Dock.
+- **Where:** Second room, on the grating at (88, -56.6, 126).
+- **Why:** A fight over live water: the current runs through the flooded floor in pulses, for the robots and the player alike.
+
+## The Drowned Locks: Old Barnacle in the graving dock
+
+<a href="locks-graving-dock-p.jpg"><img src="locks-graving-dock-p.jpg" height="180" alt="The Drowned Locks: Old Barnacle in the graving dock, portrait 402x874"></a> <a href="locks-graving-dock-l.jpg"><img src="locks-graving-dock-l.jpg" height="180" alt="The Drowned Locks: Old Barnacle in the graving dock, landscape 874x402"></a> <a href="locks-graving-dock-d.jpg"><img src="locks-graving-dock-d.jpg" height="180" alt="The Drowned Locks: Old Barnacle in the graving dock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Old Barnacle, the level 6 boss, sits broken on the drained dock floor in front of the gate marked 9. The bar says Stranded, strike now: it has come down on dry stone.
+- **Where:** Third room, the dock floor at (98, -56.6, 178); level 6 boss.
+- **Why:** It breaches out of the flooded end; only a landing on dry stone turns it on its back and opens the shell.
+
+## The High Workings: the winding room
+
+<a href="workings-winding-room-p.jpg"><img src="workings-winding-room-p.jpg" height="180" alt="The High Workings: the winding room, portrait 402x874"></a> <a href="workings-winding-room-l.jpg"><img src="workings-winding-room-l.jpg" height="180" alt="The High Workings: the winding room, landscape 874x402"></a> <a href="workings-winding-room-d.jpg"><img src="workings-winding-room-d.jpg" height="180" alt="The High Workings: the winding room, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The first room of the High Workings: a timber hall with tall windows, the winding shaft in the middle, and marked ballast blocks of two, four and five tonnes to load on the hoist.
+- **Where:** First room, at (128, 150, 97), over the quarry behind Benchmark Camp.
+- **Why:** A second small dungeon, for Plumb Heights: a jib crane, four blocks and a cage that rises only for the right weight (src/world/workings.ts).
+
+## The High Workings: the benches
+
+<a href="workings-benches-p.jpg"><img src="workings-benches-p.jpg" height="180" alt="The High Workings: the benches, portrait 402x874"></a> <a href="workings-benches-l.jpg"><img src="workings-benches-l.jpg" height="180" alt="The High Workings: the benches, landscape 874x402"></a> <a href="workings-benches-d.jpg"><img src="workings-benches-d.jpg" height="180" alt="The High Workings: the benches, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The quarry cut behind the winding room: numbered rock benches climb one above the other to the lit door of the crown.
+- **Where:** Second room, from the gallery at (128, 157, 72).
+- **Why:** A climb up quarry benches round a pit, with robots on each ledge.
+
+## The High Workings: the Counterweight in the crown
+
+<a href="workings-crown-p.jpg"><img src="workings-crown-p.jpg" height="180" alt="The High Workings: the Counterweight in the crown, portrait 402x874"></a> <a href="workings-crown-l.jpg"><img src="workings-crown-l.jpg" height="180" alt="The High Workings: the Counterweight in the crown, landscape 874x402"></a> <a href="workings-crown-d.jpg"><img src="workings-crown-d.jpg" height="180" alt="The High Workings: the Counterweight in the crown, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The Counterweight, the level 9 boss, lines up a charge at Rook down a red lane in the crown hall. The pale ring on the floor marks where the hoisted load will drop, which is what cracks its shield.
+- **Where:** Third room, at (128, 167.5, 27); level 9 boss.
+- **Why:** The hoisted load follows the player; dropping it on the boss cracks its plating.
 
 ## The Training Vault portal
 
@@ -410,9 +557,39 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The stone-arched Training Vault lift stands on the Slagworks landing. Its iron gates stay closed until Ines issues a keycard.
+- **What:** The Training Vault's stone lift house on the edge of the Slagworks, its doors shut and lamps lit, beside the East Road gate.
 - **Where:** Slagworks edge, portal at (215, 8).
 - **Why:** The mini dungeon sits physically inside the zone cube, underground, reached by a portal (ZONE-DESCRIPTION.md, Shape).
+
+## The Training Vault: the plate room
+
+<a href="vault-plates-p.jpg"><img src="vault-plates-p.jpg" height="180" alt="The Training Vault: the plate room, portrait 402x874"></a> <a href="vault-plates-l.jpg"><img src="vault-plates-l.jpg" height="180" alt="The Training Vault: the plate room, landscape 874x402"></a> <a href="vault-plates-d.jpg"><img src="vault-plates-d.jpg" height="180" alt="The Training Vault: the plate room, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The passage into Chamber 1, Logic: red carpet, lamps and sealed crates, with the light puzzle waiting in the blue room beyond. The marker says what to do: repeat the lights.
+- **Where:** First room, underground at (200, -70, 66).
+- **Why:** The vault opens with a logic room before its first fight (src/world/vault.ts).
+
+## The Training Vault: the works floor
+
+<a href="vault-works-p.jpg"><img src="vault-works-p.jpg" height="180" alt="The Training Vault: the works floor, portrait 402x874"></a> <a href="vault-works-l.jpg"><img src="vault-works-l.jpg" height="180" alt="The Training Vault: the works floor, landscape 874x402"></a> <a href="vault-works-d.jpg"><img src="vault-works-d.jpg" height="180" alt="The Training Vault: the works floor, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Chamber 2, Combat: the first of three waves of level 12 robots closes on Rook in a red brick hall under a ring of lamps. The door to Chamber 3 is behind them.
+- **Where:** Second room, underground at (200, -70, 20).
+- **Why:** The fight room: three waves on a sealed floor.
+
+## The Training Vault: the ascent
+
+<a href="vault-ascent-p.jpg"><img src="vault-ascent-p.jpg" height="180" alt="The Training Vault: the ascent, portrait 402x874"></a> <a href="vault-ascent-l.jpg"><img src="vault-ascent-l.jpg" height="180" alt="The Training Vault: the ascent, landscape 874x402"></a> <a href="vault-ascent-d.jpg"><img src="vault-ascent-d.jpg" height="180" alt="The Training Vault: the ascent, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Chamber 3, Ascent: iron ledges climb the walls of a tall green shaft round a lit turbine fan. The first steps are at the left.
+- **Where:** Third room, the climb to the Warden's gallery.
+- **Why:** Shuttles and ledges carry the player up to the hall; an express lift opens once the gallery is reached.
 
 ## The Training Vault: the Warden's hall
 
@@ -420,10 +597,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook faces the Warden inside the brass examination ring. Round columns flank the gallery doors, with amber lights under the timber roof.
+- **What:** Rook strikes at the Vault Warden inside its red charge lane. The hall is lit by amber doors and a half-round window under the word CERTIFICATION.
 - **Where:** Fourth room of the vault, underground at (200, -54, -60).
 - **Why:** Golden frame 21: interior light; the vault is a puzzle, a fight, a climb and the Vault Warden (src/world/vault.ts).
-- **Staged by:** `golden:vault-warden` in `tools/media/shots.js`.
+- **Staged by:** `golden:vault-warden`.
 
 ## The gauntlet courts
 
@@ -431,7 +608,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook faces the central floor markings of Court I. The guild’s banners and spectator arcade line the north wall below the quarry face.
+- **What:** Court I of the gauntlet: a paved ring in front of an arcaded wall with dark banners and the court's name, and the quarry cliffs above.
 - **Where:** Inside Court I, just through the south door. The start console is at (88, -203).
 - **Why:** Wave survival in three sealed courts, five waves, an elite in the middle waves (ZONE-DESCRIPTION.md, The east).
 
@@ -441,10 +618,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook fights Crate Mites on the flagstone ring in Court I. The red attack marks, damage numbers and wave counter show the first wave in progress.
+- **What:** Wave 1 of 5 in Court I: Rook swings in the middle of Crate Mites and two Pallet Jacks on the ringed flagstones, with nine left to break.
 - **Where:** Court A, a wave running; 13:00.
 - **Why:** Golden frame 22: crowd combat.
-- **Staged by:** `golden:gauntlet-wave` in `tools/media/shots.js`.
+- **Staged by:** `golden:gauntlet-wave`.
 
 ## The boss portal to the Crate Titan
 
@@ -452,7 +629,7 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Rook faces the Titan Works freight lift against the yard's inner wall, its sign reading Test Hall and Freight Lift between two lanterns. Weak: the lift's timber doors show shut; the staging sets the gauntlet-clear flag after the yard is built, and the lift reads that flag only when it is built.
+- **What:** Rook in front of the Titan Works freight lift: the sign, two lanterns and the lift's timber doors, with stacked crates against the yard wall.
 - **Where:** Arc Field: the Titan yard at (24, -118), its freight lift against the inner wall at (21, -116). The yard's door opens after the first gauntlet clear.
 - **Why:** A raid door: the arena is hidden, reached through this portal (ZONE-DESCRIPTION.md).
 
@@ -462,10 +639,10 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Unpacked Titan faces Rook across the iron runway. High windows light the hall behind it, and a red attack warning covers the floor between them.
+- **What:** The Crate Titan stands at the end of the iron runway between its two pylons, and its red warning covers the floor at Rook's feet. The bar gives the phase and the job: power the jack.
 - **Where:** The arena interior at (80, -179, -120), phase 2 of the fight.
 - **Why:** Phase two strips the chest shutters from the Titan and exposes the working firebox.
-- **Staged by:** `golden:crate-titan-phase2` in `tools/media/shots.js`.
+- **Staged by:** `golden:crate-titan-phase2`.
 
 ## The zone map
 
@@ -473,7 +650,18 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The map panel (a bottom sheet in portrait, a window in landscape and desktop): Brasswick with its gates, the west courses (physics yard, weapon range, riding course, movers run), the gates into Crate Fields and Pallet Docks, the tracked quest pinned top left. It opens on the player's surroundings; pinch or the +/- buttons show the whole zone.
+- **What:** The Freight Atlas on its zone page: the land drawn as a printed sheet, each band in its own colour, with the tracked job, the way there and buttons for the legend and travel. The desktop view lists every district with its levels.
 - **Where:** Menu tray, Map (or M on a desktop). A bottom sheet on an upright phone; a window in landscape and on a desktop.
 - **Why:** The whole zone at a glance: bands with their levels, gates, camps, courses (src/ui/map.ts; docs/HUD.md, Panels).
-- **Staged by:** `pn:map` in `tools/media/shots.js`.
+- **Staged by:** `pn:map`.
+
+## The world map
+
+<a href="map-world-p.jpg"><img src="map-world-p.jpg" height="180" alt="The world map, portrait 402x874"></a> <a href="map-world-l.jpg"><img src="map-world-l.jpg" height="180" alt="The world map, landscape 874x402"></a> <a href="map-world-d.jpg"><img src="map-world-d.jpg" height="180" alt="The world map, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The atlas on its world page: Brasswick on the coast of the Copper Sea, with roads to Greyhaven, White Pass and Eastwatch. The ledger says what freight each sends; the three towns are on paper only.
+- **Where:** Map, the World tab.
+- **Why:** The zone is one stop on a freight network: the world view says where it sits (src/ui/panels/freight.ts).
+- **Staged by:** `pn:map` plus its own setup.
