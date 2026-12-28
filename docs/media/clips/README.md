@@ -37,7 +37,7 @@ Re-shoot: `node tools/media/shoot.mjs clips/` (see `../README.md`). Captions liv
 
 [![Pim's forge](pims-forge.jpg)](pims-forge.mp4)
 
-Video: [pims-forge.mp4](pims-forge.mp4), 6 s, desktop 1440x900, 536 KB.
+Video: [pims-forge.mp4](pims-forge.mp4), 6 s, desktop 1440x900, 404 KB.
 
 - **What:** The forge bay of Pim's workshop from the street: the hearth alight, Pim at the anvil, a townsman walking past as the camera slides by.
 - **Where:** The open working bay of Pim's workshop in Brasswick.
@@ -47,7 +47,7 @@ Video: [pims-forge.mp4](pims-forge.mp4), 6 s, desktop 1440x900, 536 KB.
 
 [![The arrival](opening-shot.jpg)](opening-shot.mp4)
 
-Video: [opening-shot.mp4](opening-shot.mp4), 10 s, portrait 402x874, 618 KB.
+Video: [opening-shot.mp4](opening-shot.mp4), 10 s, portrait 402x874, 485 KB.
 
 - **What:** A mail drone brings the last crate in over the hills. Rook says the papers read "Relief", Yardmaster Odell takes the spare hands, and the film ends behind Rook in Brasswick with Odell marked ahead.
 - **Where:** A fresh save: Enter Brasswick on the title screen.
@@ -57,7 +57,7 @@ Video: [opening-shot.mp4](opening-shot.mp4), 10 s, portrait 402x874, 618 KB.
 
 [![Sword string into a finisher](sword-string-finisher.jpg)](sword-string-finisher.mp4)
 
-Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 4.6 s, portrait 402x874, 994 KB.
+Video: [sword-string-finisher.mp4](sword-string-finisher.mp4), 4.6 s, portrait 402x874, 683 KB.
 
 - **What:** Shift Boss Slag, plate cracked, takes a string of saber cuts until Finish comes up; the camera closes in, the last blow blows it apart, and Rook stands in the dust under the Rivet Row sign.
 - **Where:** Shift Boss Slag outside the Rivet Row gate (185, -68), with a Shop Blade at level 14.
@@ -77,7 +77,7 @@ Video: [rifle-first-person.mp4](rifle-first-person.mp4), 5 s, portrait 402x874, 
 
 [![A perfect dodge into a counter](dodge-counter.jpg)](dodge-counter.mp4)
 
-Video: [dodge-counter.mp4](dodge-counter.mp4), 2.8 s, portrait 402x874, 559 KB.
+Video: [dodge-counter.mp4](dodge-counter.mp4), 2.8 s, portrait 402x874, 431 KB.
 
 - **What:** A Pallet Jack charges down its marked lane. Rook rolls late, Dodged comes up, the attack button offers the counter, and the blow lands as the machine runs past.
 - **Where:** Crate Fields road (55, 4), at the east approach to Brasswick.
@@ -97,7 +97,7 @@ Video: [elite-gatecrasher.mp4](elite-gatecrasher.mp4), 8 s, portrait 402x874, 11
 
 [![The Vault Warden's exam](warden-exam.jpg)](warden-exam.mp4)
 
-Video: [warden-exam.mp4](warden-exam.mp4), 9 s, portrait 402x874, 622 KB.
+Video: [warden-exam.mp4](warden-exam.mp4), 9 s, portrait 402x874, 414 KB.
 
 - **What:** The Warden asks its question: lamps light on the pillars, each right answer is called out, and the third breaks it. Rook runs in and cuts at it while Punish is on offer.
 - **Where:** The Training Vault, the Warden's hall; phase 3 below a third of its health.
@@ -107,7 +107,7 @@ Video: [warden-exam.mp4](warden-exam.mp4), 9 s, portrait 402x874, 622 KB.
 
 [![The Crate Titan's planted fist](titan-fist.jpg)](titan-fist.mp4)
 
-Video: [titan-fist.mp4](titan-fist.mp4), 5.6 s, portrait 402x874, 598 KB.
+Video: [titan-fist.mp4](titan-fist.mp4), 5.6 s, portrait 402x874, 452 KB.
 
 - **What:** The Titan's ram slips and its fist comes down and stays down. Rook sprints to it, cuts at the grip, and the left lock lets go.
 - **Where:** The Titan's arena; phase 1.
@@ -117,7 +117,7 @@ Video: [titan-fist.mp4](titan-fist.mp4), 5.6 s, portrait 402x874, 598 KB.
 
 [![Riding the horse](riding.jpg)](riding.mp4)
 
-Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 820 KB.
+Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 536 KB.
 
 - **What:** Along the lake shore at a gallop, through the hoops and over a row of bales, dust behind the hooves. Weak: the track is dark brown and fills the lower half.
 - **Where:** The riding course by the lake (-172, 82), the loaner horse from the stable.
@@ -127,7 +127,7 @@ Video: [riding.mp4](riding.mp4), 8 s, portrait 402x874, 820 KB.
 
 [![The zipline into town](zipline-into-town.jpg)](zipline-into-town.mp4)
 
-Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 1159 KB.
+Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 692 KB.
 
 - **What:** Off the hill tower and down the wire into Brasswick: over the road and the weapon range, past the vista's name, to the landing by the Mainspring fountain.
 - **Where:** The tower at (-52, 30 m up, -159) down into Brasswick.
@@ -137,7 +137,7 @@ Video: [zipline-into-town.mp4](zipline-into-town.mp4), 10 s, portrait 402x874, 1
 
 [![Storm hour](storm.jpg)](storm.mp4)
 
-Video: [storm.mp4](storm.mp4), 7 s, portrait 402x874, 777 KB.
+Video: [storm.mp4](storm.mp4), 7 s, portrait 402x874, 669 KB.
 
 - **What:** Rain on Brasswick's square: lamps and shop windows shine in the wet stones as Rook runs past Odell, down the main street and under the town arch.
 - **Where:** Brasswick plaza in the storm; Storm Hour lasts until four beacons are lit.
@@ -147,7 +147,7 @@ Video: [storm.mp4](storm.mp4), 7 s, portrait 402x874, 777 KB.
 
 [![Town life in Brasswick](town-life.jpg)](town-life.mp4)
 
-Video: [town-life.mp4](town-life.mp4), 8 s, portrait 402x874, 1295 KB.
+Video: [town-life.mp4](town-life.mp4), 8 s, portrait 402x874, 895 KB.
 
 - **What:** Rook walks the main street in the morning light, past Chief Engineer Ines and the townsfolk at their posts, under the winged arch to the west gate.
 - **Where:** The main street west of the square, from (-41, 1) toward the west gate.
@@ -157,7 +157,7 @@ Video: [town-life.mp4](town-life.mp4), 8 s, portrait 402x874, 1295 KB.
 
 [![The hoverboard](hoverboard.jpg)](hoverboard.mp4)
 
-Video: [hoverboard.mp4](hoverboard.mp4), 7 s, portrait 402x874, 943 KB.
+Video: [hoverboard.mp4](hoverboard.mp4), 7 s, portrait 402x874, 645 KB.
 
 - **What:** Off a kicker, over in a backflip that scores 800 points, and away down the course.
 - **Where:** The hoverboard park (-67, 187); the board rack at (-40, 159).
@@ -167,7 +167,7 @@ Video: [hoverboard.mp4](hoverboard.mp4), 7 s, portrait 402x874, 943 KB.
 
 [![Bow: a full draw](bow-full-draw.jpg)](bow-full-draw.mp4)
 
-Video: [bow-full-draw.mp4](bow-full-draw.mp4), 5 s, portrait 402x874, 403 KB.
+Video: [bow-full-draw.mp4](bow-full-draw.mp4), 5 s, portrait 402x874, 399 KB.
 
 - **What:** Two full draws from behind the bow: the limb bends, the arrow bursts on the Pallet Jack's eye, and gears spill out of it.
 - **Where:** The Crate Fields road, with a Trainer Bow and a Pallet Jack.
@@ -177,7 +177,7 @@ Video: [bow-full-draw.mp4](bow-full-draw.mp4), 5 s, portrait 402x874, 403 KB.
 
 [![Overdrive: Meteor Drive](meteor-drive.jpg)](meteor-drive.mp4)
 
-Video: [meteor-drive.mp4](meteor-drive.mp4), 2.8 s, portrait 402x874, 475 KB.
+Video: [meteor-drive.mp4](meteor-drive.mp4), 2.8 s, portrait 402x874, 486 KB.
 
 - **What:** Overdrive with the pike: Rook leaps over the machines and comes down in a column of fire that takes the pack apart.
 - **Where:** Pallet Docks, the quay under the crane; Rebar Pike, level 12, Overdrive full.
@@ -187,7 +187,7 @@ Video: [meteor-drive.mp4](meteor-drive.mp4), 2.8 s, portrait 402x874, 475 KB.
 
 [![Bladestorm in a crowd](bladestorm-crowd.jpg)](bladestorm-crowd.mp4)
 
-Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 3.4 s, portrait 402x874, 576 KB.
+Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 3.4 s, portrait 402x874, 442 KB.
 
 - **What:** Crate Mites close in from every side of the court and Rook spins through them, the blade drawing a ring of light and a number over each.
 - **Where:** Gauntlet court I, a wave of mites; level 18, Shop Blade.
@@ -197,7 +197,7 @@ Video: [bladestorm-crowd.mp4](bladestorm-crowd.mp4), 3.4 s, portrait 402x874, 57
 
 [![The night shift](night-shift.jpg)](night-shift.mp4)
 
-Video: [night-shift.mp4](night-shift.mp4), 5.4 s, portrait 402x874, 973 KB.
+Video: [night-shift.mp4](night-shift.mp4), 5.4 s, portrait 402x874, 650 KB.
 
 - **What:** Violet lamps and red warnings on the dark road: Rook breaks two Night-Shift Crate Mites, then a Night-Shift Pallet Jack.
 - **Where:** Crate Fields road (40, 6) at 23:30; night-shift robots.
@@ -207,7 +207,7 @@ Video: [night-shift.mp4](night-shift.mp4), 5.4 s, portrait 402x874, 973 KB.
 
 [![A day in ten seconds](day-cycle.jpg)](day-cycle.mp4)
 
-Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 1281 KB.
+Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 592 KB.
 
 - **What:** One fixed view of the Crate Fields from before dawn through noon to night: the haze goes gold, then blue, then grey, and the gate lamps and the beacon come on.
 - **Where:** Crate Fields road (30, 6) looking east; the clock run from 05:00 to 23:00.
@@ -217,7 +217,7 @@ Video: [day-cycle.mp4](day-cycle.mp4), 10 s, portrait 402x874, 1281 KB.
 
 [![A camp fight, phone on its side](fight-landscape.jpg)](fight-landscape.mp4)
 
-Video: [fight-landscape.mp4](fight-landscape.mp4), 4.2 s, landscape 874x402, 1338 KB.
+Video: [fight-landscape.mp4](fight-landscape.mp4), 4.2 s, landscape 874x402, 835 KB.
 
 - **What:** A pack of Crate Mites with the phone on its side: the action cluster sits under the right thumb and the road stays clear while Rook breaks them, one on a counter.
 - **Where:** The Crate Fields road (58, 4); Crate Mites; landscape 874x402.
@@ -227,7 +227,7 @@ Video: [fight-landscape.mp4](fight-landscape.mp4), 4.2 s, landscape 874x402, 133
 
 [![The theft and the chase](theft-and-chase.jpg)](theft-and-chase.mp4)
 
-Video: [theft-and-chase.mp4](theft-and-chase.mp4), 10 s, portrait 402x874, 1775 KB.
+Video: [theft-and-chase.mp4](theft-and-chase.mp4), 10 s, portrait 402x874, 1173 KB.
 
 - **What:** Tally counts four hundred and eleven; crate 412 has grown legs and trots off across the square. The film hands over and Rook runs after it, through the East Gate and out onto the Crate Fields road.
 - **Where:** A fresh save, Odell's first job (Late Load): crate 412 goes, and the East Gate is open.
@@ -237,7 +237,7 @@ Video: [theft-and-chase.mp4](theft-and-chase.mp4), 10 s, portrait 402x874, 1775 
 
 [![The first roll and counter](first-counter.jpg)](first-counter.mp4)
 
-Video: [first-counter.mp4](first-counter.mp4), 3.4 s, portrait 402x874, 769 KB.
+Video: [first-counter.mp4](first-counter.mp4), 3.4 s, portrait 402x874, 495 KB.
 
 - **What:** A Crate Mite's ring closes, Rook rolls out of it, turns and cuts back until the machine breaks.
 - **Where:** Crate Fields, one Crate Mite; level 1, the starting blade.
@@ -247,7 +247,7 @@ Video: [first-counter.mp4](first-counter.mp4), 3.4 s, portrait 402x874, 769 KB.
 
 [![A conversation with Odell](conversation.jpg)](conversation.mp4)
 
-Video: [conversation.mp4](conversation.mp4), 9 s, portrait 402x874, 356 KB.
+Video: [conversation.mp4](conversation.mp4), 9 s, portrait 402x874, 354 KB.
 
 - **What:** Yardmaster Odell gives Rook the first job of the day, the camera on the speaker and each line printed under the picture.
 - **Where:** Yardmaster Odell in Brasswick (-36, 4), the first job of a fresh save.
@@ -257,7 +257,7 @@ Video: [conversation.mp4](conversation.mp4), 9 s, portrait 402x874, 356 KB.
 
 [![The Drowned Locks: Old Barnacle breaches](drowned-locks.jpg)](drowned-locks.mp4)
 
-Video: [drowned-locks.mp4](drowned-locks.mp4), 8.4 s, portrait 402x874, 470 KB.
+Video: [drowned-locks.mp4](drowned-locks.mp4), 8.4 s, portrait 402x874, 474 KB.
 
 - **What:** Rook waits on the red ring in the dry dock and rolls off it as Old Barnacle comes up through it; it lands on its back, shell open, and takes the blows.
 - **Where:** The Drowned Locks under the Pallet Docks, the graving dock; level 6.
@@ -267,7 +267,7 @@ Video: [drowned-locks.mp4](drowned-locks.mp4), 8.4 s, portrait 402x874, 470 KB.
 
 [![The High Workings: the load on the Counterweight](high-workings.jpg)](high-workings.mp4)
 
-Video: [high-workings.mp4](high-workings.mp4), 7 s, portrait 402x874, 691 KB.
+Video: [high-workings.mp4](high-workings.mp4), 7 s, portrait 402x874, 474 KB.
 
 - **What:** Rook stands where the block should fall, drops it and steps clear: it cracks the Counterweight's plating, and the opening lasts a few good blows.
 - **Where:** The High Workings above Plumb Heights, the crown; level 9.
@@ -277,7 +277,7 @@ Video: [high-workings.mp4](high-workings.mp4), 7 s, portrait 402x874, 691 KB.
 
 [![A story film: the span comes down](film-the-span.jpg)](film-the-span.mp4)
 
-Video: [film-the-span.mp4](film-the-span.mp4), 8 s, portrait 402x874, 527 KB.
+Video: [film-the-span.mp4](film-the-span.mp4), 8 s, portrait 402x874, 422 KB.
 
 - **What:** "That pin's walking out." The pin goes, the span drops at one end with Hob on it, and Hob calls for a wedge.
 - **Where:** The Pallet Docks, once Odell sends you to the fallen span (the quest The Big Pallet).
@@ -287,7 +287,7 @@ Video: [film-the-span.mp4](film-the-span.mp4), 8 s, portrait 402x874, 527 KB.
 
 [![A story film: roll call](film-roll-call.jpg)](film-roll-call.mp4)
 
-Video: [film-roll-call.mp4](film-roll-call.mp4), 8.4 s, portrait 402x874, 473 KB.
+Video: [film-roll-call.mp4](film-roll-call.mp4), 8.4 s, portrait 402x874, 470 KB.
 
 - **What:** The muster whistle sounds over the Arc Field. The board marked Below still carries one tag, and Captain Brask owns to it.
 - **Where:** The Foreman's yard in the Arc Field, before the last shift boss.

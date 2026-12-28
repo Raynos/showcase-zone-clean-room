@@ -56,7 +56,7 @@ const CL = {
 };
 
 const MEDIA_CLIPS = [
-  { id: 'clips/pims-forge', views: ['d'], secs: 6, crf: 30, hour: 10.2, poster: 0.44,
+  { id: 'clips/pims-forge', views: ['d'], secs: 6, crf: 32, hour: 10.2, poster: 0.44,
     title: "Pim's forge",
     where: "The open working bay of Pim's workshop in Brasswick.",
     why: 'A masonry hearth gathers smoke into the roof stack. The hand-in bench and the smith share its street frontage.',
@@ -70,7 +70,7 @@ const MEDIA_CLIPS = [
       await G.secs(0.6); G.quiet();
     },
     what: 'The forge bay of Pim\'s workshop from the street: the hearth alight, Pim at the anvil, a townsman walking past as the camera slides by.' },
-  { id: 'clips/opening-shot', dev: false, marker: true, secs: 10, crf: 32, poster: 0.3, title: 'The arrival',
+  { id: 'clips/opening-shot', dev: false, marker: true, secs: 10, crf: 34, poster: 0.3, title: 'The arrival',
     where: 'A fresh save: Enter Brasswick on the title screen.',
     why: 'A new game opens on a 12 second film: the last freight in, the hero under it, the yardmaster asking for word from the company (src/systems/scene-script.ts, arrival).',
     async setup(M, { G, g }) {
@@ -84,7 +84,7 @@ const MEDIA_CLIPS = [
       await G.secs(2.6);
     },
     async act(M, { G, g }) { await G.until(() => !g.hooks.storyScene(), 640); }, what: 'A mail drone brings the last crate in over the hills. Rook says the papers read "Relief", Yardmaster Odell takes the spare hands, and the film ends behind Rook in Brasswick with Odell marked ahead.' },
-  { id: 'clips/sword-string-finisher', secs: 4.6, crf: 32, shake: true, hour: 14, poster: 0.45, title: 'Sword string into a finisher',
+  { id: 'clips/sword-string-finisher', secs: 4.6, crf: 35, shake: true, hour: 14, poster: 0.45, title: 'Sword string into a finisher',
     where: 'Shift Boss Slag outside the Rivet Row gate (185, -68), with a Shop Blade at level 14.',
     why: 'Lights chain a string, a breaker fills the stagger meter, Broken under a quarter health offers the finisher (docs/COMBAT.md).',
     async setup(M, { G, g }) { const m = await CL.slagFight(G, g); m.hp = m.maxHp * 0.2; m.mech && (m.mech.crackT = 9); this.m = m; },
@@ -119,7 +119,7 @@ const MEDIA_CLIPS = [
       if (this.m.hp >= before) throw Error('Scoped shots missed the crawler');
       G.note('Scoped damage '+Math.round(before-this.m.hp));
     }, what: 'Four scoped shots into a Pallet Jack on the road: the round flashes on its eye, plates fly off, it breaks, and the reload runs down on the trigger button.' },
-  { id: 'clips/dodge-counter', secs: 2.8, crf: 32, shake: true, hour: 12.5, poster: 0.55, title: 'A perfect dodge into a counter',
+  { id: 'clips/dodge-counter', secs: 2.8, crf: 34, shake: true, hour: 12.5, poster: 0.55, title: 'A perfect dodge into a counter',
     where: 'Crate Fields road (55, 4), at the east approach to Brasswick.',
     why: 'A perfect dodge slows time; an attack within 0.6 s is a counter: a sure critical with x3 stagger (docs/COMBAT.md, Player moves).',
     async setup(M, { G, g }) {
@@ -138,7 +138,7 @@ const MEDIA_CLIPS = [
       await G.tap('attack', 3);
       await G.secs(1.4);
     }, what: 'A Pallet Jack charges down its marked lane. Rook rolls late, Dodged comes up, the attack button offers the counter, and the blow lands as the machine runs past.' },
-  { id: 'clips/elite-gatecrasher', secs: 8, crf: 32, shake: true, hour: 12, poster: 0.35, title: 'An elite mechanic and its answer: Gatecrasher',
+  { id: 'clips/elite-gatecrasher', secs: 8, crf: 36, shake: true, hour: 12, poster: 0.35, title: 'An elite mechanic and its answer: Gatecrasher',
     where: 'Gatecrasher at the band 1 gate (65, 74); level 6.',
     why: 'Gatecrasher is shelled (x0.2 damage) while two or more larvae live; the answer is a sweep that clears them (docs/COMBAT.md, Gate elites).',
     async setup(M, { G, g }) {
@@ -161,7 +161,7 @@ const MEDIA_CLIPS = [
       await CL.taps(G, 'attack', 3, 0.3);
       await G.secs(1);
     }, what: 'The Gatecrasher opens and sets its larvae down, its shell shrugging off taps. Rook sweeps the brood away, the shell drops, and the first real blow goes in under the Pallet Docks sign.' },
-  { id: 'clips/warden-exam', secs: 9, crf: 32, hour: 12, poster: 0.3, title: 'The Vault Warden\'s exam',
+  { id: 'clips/warden-exam', secs: 9, crf: 34, hour: 12, poster: 0.3, title: 'The Vault Warden\'s exam',
     where: 'The Training Vault, the Warden\'s hall; phase 3 below a third of its health.',
     why: 'Exam: Final. Three of eight pillar lamps light in order; strike them in that order to break the Warden (docs/COMBAT.md, Vault Warden phase 3).',
     async setup(M, { G, g }) {
@@ -195,7 +195,7 @@ const MEDIA_CLIPS = [
       CL.halt(g);
       for (let i = 0; i < 9; i++) { g.combat.target = m; await G.tap('attack', 3); await G.secs(0.24); }
     }, what: 'The Warden asks its question: lamps light on the pillars, each right answer is called out, and the third breaks it. Rook runs in and cuts at it while Punish is on offer.' },
-  { id: 'clips/titan-fist', secs: 5.6, crf: 32, shake: true, poster: 0.5, title: 'The Crate Titan\'s planted fist',
+  { id: 'clips/titan-fist', secs: 5.6, crf: 34, shake: true, poster: 0.5, title: 'The Crate Titan\'s planted fist',
     where: 'The Titan\'s arena; phase 1.',
     why: 'A slipping ram plants the fist; hits on it break the grip and set the jack free (docs/COMBAT.md, Crate Titan phase 1).',
     async setup(M, { G, g }) {
@@ -218,7 +218,7 @@ const MEDIA_CLIPS = [
       f.takeHit({ dmg: 1, crit: false, dirX: 0, dirZ: -1, knock: 0, heavy: true, source: 'melee', color: 0xffc46a, poise: 999 });
       await G.secs(3);
     }, what: 'The Titan\'s ram slips and its fist comes down and stays down. Rook sprints to it, cuts at the grip, and the left lock lets go.' },
-  { id: 'clips/riding', secs: 8, crf: 33, hour: 16.5, poster: 0.5, title: 'Riding the horse',
+  { id: 'clips/riding', secs: 8, crf: 36, hour: 16.5, poster: 0.5, title: 'Riding the horse',
     where: 'The riding course by the lake (-172, 82), the loaner horse from the stable.',
     why: 'A mount with weight and a gallop camera (src/world/west/mounts.ts, src/world/west/riding.ts).',
     async setup(M, { G, g }) {
@@ -239,7 +239,7 @@ const MEDIA_CLIPS = [
       CL.steer(G, g, Math.atan2(R[this.k].x - P.x, R[this.k].z - P.z), { zoom: 1.05, pitch: 0.12, off: 0.22, ease: 0.05 });
     },
     async act(M, { G, g }) { await G.secs(8); }, what: 'Along the lake shore at a gallop, through the hoops and over a row of bales, dust behind the hooves. Weak: the track is dark brown and fills the lower half.' },
-  { id: 'clips/zipline-into-town', secs: 10, crf: 32, hour: 16.5, poster: 0.6, title: 'The zipline into town',
+  { id: 'clips/zipline-into-town', secs: 10, crf: 36, hour: 16.5, poster: 0.6, title: 'The zipline into town',
     where: 'The tower at (-52, 30 m up, -159) down into Brasswick.',
     why: 'Speed and a composed arrival over the town (golden frame 20).',
     async setup(M, { G, g }) {
@@ -250,18 +250,18 @@ const MEDIA_CLIPS = [
       G.cam(this.yaw + 0.42 + CPI, 0.3, 1.0); await G.secs(0.4); G.quiet();
     },
     async act(M, { G, g }) { this.z.onUse(); await G.secs(10); }, what: 'Off the hill tower and down the wire into Brasswick: over the road and the weapon range, past the vista\'s name, to the landing by the Mainspring fountain.' },
-  { id: 'clips/storm', secs: 7, crf: 35, hour: 19.4, weather: 'storm', poster: 0.5, title: 'Storm hour',
+  { id: 'clips/storm', secs: 7, crf: 36, hour: 19.4, weather: 'storm', poster: 0.5, title: 'Storm hour',
     where: 'Brasswick plaza in the storm; Storm Hour lasts until four beacons are lit.',
     why: 'Rain, lightning, wet ground and thunder across the zone (src/world/environment.ts, src/gfx/rain.ts).',
     async setup(M, { G, g }) { G.place(-14, 4, -CPI / 2 - 0.1); G.cam(CPI / 2 - 0.1, 0.06, 1.25); await G.secs(1.2); G.quiet(); },
     async act(M, { G, g }) { await CL.walk(G, g, 0, -1, 7.5); }, what: 'Rain on Brasswick\'s square: lamps and shop windows shine in the wet stones as Rook runs past Odell, down the main street and under the town arch.' },
-  { id: 'clips/town-life', secs: 8, crf: 33, hour: 10.5, poster: 0.5, title: 'Town life in Brasswick',
+  { id: 'clips/town-life', secs: 8, crf: 36, hour: 10.5, poster: 0.5, title: 'Town life in Brasswick',
     where: 'The main street west of the square, from (-41, 1) toward the west gate.',
     why: 'A town full of people: smiths and traders at their posts, townsfolk walking their rounds (src/systems/npcs.ts, src/systems/living.ts).',
     async setup(M, { G, g }) { G.place(-43, 0, -CPI / 2); G.cam(CPI / 2 - 0.14, 0.1, 1.15); await G.secs(3); G.quiet(); },
     each(M, { G, g }) { if (window.MEDIA.acting) CL.steer(G, g, -CPI / 2 - g.player.pos.z * 0.2, { off: -0.14, zoom: 1.15, pitch: 0.1, k: 0.6 }); },
     async act(M, { G, g }) { await G.secs(8); }, what: 'Rook walks the main street in the morning light, past Chief Engineer Ines and the townsfolk at their posts, under the winged arch to the west gate.' },
-  { id: 'clips/hoverboard', secs: 7, crf: 33, hour: 14, poster: 0.4, title: 'The hoverboard',
+  { id: 'clips/hoverboard', secs: 7, crf: 36, hour: 14, poster: 0.4, title: 'The hoverboard',
     where: 'The hoverboard park (-67, 187); the board rack at (-40, 159).',
     why: 'Kickers, a halfpipe, rails and a bowl; dodge in the air is a flip (src/world/west/hover.ts).',
     async setup(M, { G, g }) {
@@ -308,7 +308,7 @@ const MEDIA_CLIPS = [
       if (!await G.until(() => g.combat.od < 50, 120)) throw Error('Overdrive did not fire');
       await G.secs(4);
     }, what: 'Overdrive with the pike: Rook leaps over the machines and comes down in a column of fire that takes the pack apart.' },
-  { id: 'clips/bladestorm-crowd', secs: 3.4, crf: 33, shake: true, hour: 13, poster: 0.45, title: 'Bladestorm in a crowd',
+  { id: 'clips/bladestorm-crowd', secs: 3.4, crf: 35, shake: true, hour: 13, poster: 0.45, title: 'Bladestorm in a crowd',
     where: 'Gauntlet court I, a wave of mites; level 18, Shop Blade.',
     why: 'Crowd combat in the gauntlet; the sword\'s ultimate clears a ring (docs/COMBAT.md).',
     async setup(M, { G, g }) {
@@ -321,7 +321,7 @@ const MEDIA_CLIPS = [
       g.player.invuln = 900; await G.settleMobs(); await G.secs(2.6); G.quiet();
     },
     async act(M, { G, g }) { await CL.taps(G, 'attack', 2, 0.28); g.combat.od = 100; await G.secs(0.1); await G.tap('overdrive', 3); await G.secs(4.5); }, what: 'Crate Mites close in from every side of the court and Rook spins through them, the blade drawing a ring of light and a number over each.' },
-  { id: 'clips/night-shift', secs: 5.4, crf: 32, shake: true, hour: 23.5, poster: 0.5, title: 'The night shift',
+  { id: 'clips/night-shift', secs: 5.4, crf: 35, shake: true, hour: 23.5, poster: 0.5, title: 'The night shift',
     where: 'Crate Fields road (40, 6) at 23:30; night-shift robots.',
     why: 'Some robots only come out at night, a little tougher, and must read in the dark (ZONE-DESCRIPTION.md).',
     async setup(M, { G, g }) {
@@ -334,14 +334,14 @@ const MEDIA_CLIPS = [
       G.camTrack(a, 0.14, 1.1, 0.4); await G.secs(0.3); G.quiet();
     },
     async act(M, { G, g }) { for (let i = 0; i < 4; i++) { await CL.taps(G, 'attack', 3, 0.28); await G.secs(0.4); const t = g.mobs.list.find((m) => m.alive); if (t) g.combat.target = t; } }, what: 'Violet lamps and red warnings on the dark road: Rook breaks two Night-Shift Crate Mites, then a Night-Shift Pallet Jack.' },
-  { id: 'clips/day-cycle', secs: 10, crf: 32, poster: 0.5, title: 'A day in ten seconds',
+  { id: 'clips/day-cycle', secs: 10, crf: 36, poster: 0.5, title: 'A day in ten seconds',
     where: 'Crate Fields road (30, 6) looking east; the clock run from 05:00 to 23:00.',
     why: 'Light, sky and fog follow the hour (src/world/environment.ts; docs/LOOK.md).',
     hour: 5,
     async setup(M, { G, g }) { await MS.vista(G, g, 30, 6, 91, -8, { pitch: 0.06, zoom: 1.3 }); this.h = 5; },
     each(M, { G, g }) { if (window.MEDIA.acting) { this.h = Math.min(23, (this.h ?? 5) + 18 / 600); G.time(this.h); } },
     async act(M, { G, g }) { await G.secs(10); }, what: 'One fixed view of the Crate Fields from before dawn through noon to night: the haze goes gold, then blue, then grey, and the gate lamps and the beacon come on.' },
-  { id: 'clips/fight-landscape', views: ['l'], secs: 4.2, crf: 33, shake: true, hour: 12.5, poster: 0.5, title: 'A camp fight, phone on its side',
+  { id: 'clips/fight-landscape', views: ['l'], secs: 4.2, crf: 36, shake: true, hour: 12.5, poster: 0.5, title: 'A camp fight, phone on its side',
     where: 'The Crate Fields road (58, 4); Crate Mites; landscape 874x402.',
     why: 'Landscape is a first-class layout: the cluster in the thumb corner, the middle kept for the game (docs/HUD.md, Layouts).',
     async setup(M, { G, g }) {
@@ -355,7 +355,7 @@ const MEDIA_CLIPS = [
     },
     async act(M, { G, g }) { for (let i = 0; i < 4; i++) { await CL.taps(G, 'attack', 3, 0.28); await G.tap('dodge', 2); await G.secs(0.4); const t = g.mobs.list.find((m) => m.alive); if (t) { g.combat.target = t; G.camTrack(t, 0.14, 1.35, 0.3); } } }, what: 'A pack of Crate Mites with the phone on its side: the action cluster sits under the right thumb and the road stays clear while Rook breaks them, one on a counter.' },
   // ---- V4: the opening hour's story and the two small dungeons
-  { id: 'clips/theft-and-chase', marker: true, secs: 10, crf: 33, hour: 10, poster: 0.2, title: 'The theft and the chase',
+  { id: 'clips/theft-and-chase', marker: true, secs: 10, crf: 36, hour: 10, poster: 0.2, title: 'The theft and the chase',
     where: 'A fresh save, Odell\'s first job (Late Load): crate 412 goes, and the East Gate is open.',
     why: 'The first quest is a pursuit: a mite takes the last crate of the morning and runs for the gate (src/systems/courier.ts, scene-script.ts, theft).',
     async setup(M, { G, g }) {
@@ -370,7 +370,7 @@ const MEDIA_CLIPS = [
       g.input.press('sprint');
       for (;;) { const x = P.x + 5; CL.steer(G, g, Math.atan2(5, lane(x) - P.z), { zoom: 1.15, pitch: 0.16, ease: 0.06 }); await G.frames(1); }
     }, what: 'Tally counts four hundred and eleven; crate 412 has grown legs and trots off across the square. The film hands over and Rook runs after it, through the East Gate and out onto the Crate Fields road.' },
-  { id: 'clips/first-counter', secs: 3.4, crf: 32, shake: true, hour: 11, poster: 0.5, title: 'The first roll and counter',
+  { id: 'clips/first-counter', secs: 3.4, crf: 35, shake: true, hour: 11, poster: 0.5, title: 'The first roll and counter',
     where: 'Crate Fields, one Crate Mite; level 1, the starting blade.',
     why: 'The first guard of the zone teaches one thing: roll as the ring closes, then strike back (docs/COMBAT.md, Player moves).',
     async setup(M, { G, g }) {
@@ -417,7 +417,7 @@ const MEDIA_CLIPS = [
       const m = L.boss; g.combat.target = m; G.camTrack(m, 0.14, 1.25, 0.35);
       for (let i = 0; i < 14; i++) { if (!m.alive) break; g.combat.target = m; await G.tap('attack', 3); await G.secs(0.24); }
     }, what: 'Rook waits on the red ring in the dry dock and rolls off it as Old Barnacle comes up through it; it lands on its back, shell open, and takes the blows.' },
-  { id: 'clips/high-workings', secs: 7, crf: 33, shake: true, poster: 0.55, title: 'The High Workings: the load on the Counterweight',
+  { id: 'clips/high-workings', secs: 7, crf: 36, shake: true, poster: 0.55, title: 'The High Workings: the load on the Counterweight',
     where: 'The High Workings above Plumb Heights, the crown; level 9.',
     why: 'The boss is plated; the hoisted block follows the hero, so the answer is to stand where it should fall, drop it and step away (src/world/workings.ts).',
     async setup(M, { G, g }) {
@@ -445,7 +445,7 @@ const MEDIA_CLIPS = [
       CL.halt(g);
       for (let i = 0; i < 12; i++) { g.combat.target = m; await G.tap('attack', 3); await G.secs(0.24); }
     }, what: 'Rook stands where the block should fall, drops it and steps clear: it cracks the Counterweight\'s plating, and the opening lasts a few good blows.' },
-  { id: 'clips/film-the-span', marker: true, secs: 8, crf: 33, hour: 11, poster: 0.62, title: 'A story film: the span comes down',
+  { id: 'clips/film-the-span', marker: true, secs: 8, crf: 35, hour: 11, poster: 0.62, title: 'A story film: the span comes down',
     where: 'The Pallet Docks, once Odell sends you to the fallen span (the quest The Big Pallet).',
     why: 'Short films carry the crew\'s story between jobs; this one puts a friend under the bridge you must hold up (src/systems/scene-script.ts, span).',
     async setup(M, { G, g }) { G.place(84, 150, 0); await CL.film(G, g, 'span', 0.5); G.quiet(); },
