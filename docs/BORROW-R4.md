@@ -1,7 +1,7 @@
 # Round 4: Cratefall
 
-Scored 7.15 (evidence: `docs/REVIEW-R4.md`). Aim: 7 everywhere.
-Weakest: polish 5.67, animation 7.25. Keep the story, side
+Scored 7.15 (`docs/REVIEW-R4.md`). Aim: 7 everywhere.
+Weakest: polish 5.67, animation 7.25. Keep story, side
 dungeons, readable tells, supply drops.
 
 ## Fix first
@@ -27,22 +27,23 @@ dungeons, readable tells, supply drops.
 ## Borrow
 
 1. **One whole shift, at normal pay.** Close fence wedges; masts face the
-   road. No grind at main jobs 4, 5 or levels 12–19. A climbing slip
-   costs one bench; a story Titan loss restarts at the phase reached.
-   Done: two fresh-save walks finish all 13 jobs, no boosts or skips,
-   never stuck 10 s, at most 10 minutes of camps between jobs.
+   road. No grind at main jobs 4, 5 or levels 12–19. Climbing slips cost
+   one bench; story Titan losses restart the phase, mid-fight reloads the
+   fight. Done: two fresh walks finish 13 jobs, unboosted, unskipped,
+   reloading in four fights, never stuck 10 s, camps under 10 minutes
+   between jobs.
 2. **Every yard holds up.** Recut Plumb Heights' red rocks; add close-up
    cliff grain; finish backs. Done: 28 walkable spots, eight directions
    each, no smears, stripes or bare backs.
 3. **Camera stays with the fight.** Pull in, slide sideways, fade
    blockers, whole faces in talks. Done: 60 s at 12 tight places; every
    hit came from a machine in view or under an arrow.
-4. **Seven buttons, one line.** Swap and re-centre join the quick wheel;
-   icons only; events borrow the Tour's line. Done: no fight shows over
-   seven buttons, one line, one message.
-5. **Town at work.** Sixteen workers with tools react to alarms; four
-   faces for Odell, Ines, Brask, Tally. Done: five working in
-   four trades at noon; 12 of 16 faces named without text.
+4. **Seven buttons, one line.** Swap, re-centre: quick wheel; icons
+   only; events borrow the Tour's line; notices queue. Done: no fight or
+   start shows over seven buttons, one line, one message.
+5. **Town at work.** Sixteen workers with tools talk mid-job, heed
+   alarms; four faces for Odell, Ines, Brask, Tally. Done: five working
+   in four trades at noon; 12 of 16 faces named without text.
 
 ## Not this round
 
